@@ -1,47 +1,59 @@
 import {
   LIBRARY_SECTION_LABELS_TR,
   LIBRARY_SECTION_ORDER,
-  OWNED_PLATFORM_LABELS_TR,
-  librarySectionOf,
   MEDIA_TYPES,
   MEDIA_TYPE_LABELS_TR,
+  OWNED_PLATFORM_LABELS_TR,
   libraryStatusLabel,
+  librarySectionOf,
   type LibraryItem,
+  type LibrarySection,
   type MediaType,
 } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
-
-import { TextField } from "@/components/form";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { SteamCard } from "@/components/steam-card";
 import { colors } from "@/constants/colors";
 import { listLibrary } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
 
-type Filter = "all" | MediaType;
+type TypeFilter = "all" | MediaType;
+type SectionFilter = "all" | LibrarySection;
 
-/** Her bölümde başta kaç kayıt gösterilir; "Daha fazla" her basışta bu kadar ekler. */
-const PAGE = 10;
+/** "Tümü" görünümünde her bölümün ön izlemesi. */
+const PREVIEW = 5;
+/** Tek bölüm seçiliyken kaydırdıkça eklenen kayıt sayısı. */
+const PAGE = 30;
 
-const normalize = (s: string) => s.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const normalize = (s: string) => s.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 function formatPlaytime(minutes: number): string {
   return minutes < 60 ? `${minutes} dk` : `${Math.round(minutes / 60)} saat`;
 }
+
+/** Bölüm çipleri için kısa adlar. */
+const SECTION_SHORT: Record<LibrarySection, string> = {
+  in_progress: "Devam",
+  backlog: "Sırada",
+  wishlist: "İstek listesi",
+  completed: "Bitti",
+  dropped: "Bırakıldı",
+};
 
 export default function LibraryScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
   const [items, setItems] = useState<LibraryItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>("all");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [sectionFilter, setSectionFilter] = useState<SectionFilter>("all");
   const [query, setQuery] = useState("");
-  // Bölüm başına gösterilen kayıt sayısı (sayfalama).
-  const [limits, setLimits] = useState<Partial<Record<string, number>>>({});
+  const [limit, setLimit] = useState(PAGE);
 
   // Yükler; dönen fonksiyon bekleyen isteğin sonucunu yok sayar.
   const load = useCallback(() => {
@@ -62,35 +74,81 @@ export default function LibraryScreen() {
   // Sekmeye her dönüldüğünde yenile — detay sayfasında yapılan değişiklikler görünsün.
   useFocusEffect(load);
 
+  function selectSection(next: SectionFilter) {
+    setSectionFilter(next);
+    setLimit(PAGE);
+  }
+
   const all = items ?? [];
   const availableTypes = MEDIA_TYPES.filter((t) => all.some((i) => i.media.type === t));
-  const activeFilter: Filter = filter !== "all" && !availableTypes.includes(filter) ? "all" : filter;
+  const activeType: TypeFilter = typeFilter !== "all" && !availableTypes.includes(typeFilter) ? "all" : typeFilter;
   const q = normalize(query.trim());
   const visible = all.filter(
     (i) =>
-      (activeFilter === "all" || i.media.type === activeFilter) &&
+      (activeType === "all" || i.media.type === activeType) &&
       (!q || normalize(i.media.title).includes(q) || normalize(i.media.originalTitle ?? "").includes(q)),
   );
-  const sections = LIBRARY_SECTION_ORDER.map((key) => {
-    const matching = visible.filter((i) => librarySectionOf(i) === key);
-    // Arama yaparken tüm eşleşmeleri göster; değilse sayfala.
-    const limit = q ? matching.length : (limits[key] ?? PAGE);
-    return {
-      key,
-      title: LIBRARY_SECTION_LABELS_TR[key],
-      total: matching.length,
-      data: matching.slice(0, limit),
-    };
-  }).filter((s) => s.total > 0);
+  const countBySection = (key: LibrarySection) => visible.filter((i) => librarySectionOf(i) === key).length;
+  const availableSections = LIBRARY_SECTION_ORDER.filter((key) => countBySection(key) > 0);
+  const activeSection: SectionFilter =
+    sectionFilter !== "all" && !availableSections.includes(sectionFilter) ? "all" : sectionFilter;
+
+  // Tümü: her bölümden kısa ön izleme ("Tümünü gör" ile o bölüme geçilir).
+  // Tek bölüm: kaydırdıkça yüklenen tam liste. Arama varken eşleşmelerin hepsi.
+  const sections = LIBRARY_SECTION_ORDER.filter((key) => activeSection === "all" || key === activeSection)
+    .map((key) => {
+      const matching = visible.filter((i) => librarySectionOf(i) === key);
+      const shown = q ? matching.length : activeSection === "all" ? PREVIEW : limit;
+      return { key, title: LIBRARY_SECTION_LABELS_TR[key], total: matching.length, data: matching.slice(0, shown) };
+    })
+    .filter((s) => s.total > 0);
+
+  const header = (
+    <View style={styles.header}>
+      {all.length > 10 ? (
+        <TextField
+          placeholder="Kütüphanende ara…"
+          value={query}
+          onChangeText={setQuery}
+          style={styles.search}
+          clearButtonMode="while-editing"
+          returnKeyType="search"
+        />
+      ) : null}
+
+      {availableTypes.length > 1 ? (
+        <ChipRow
+          options={["all", ...availableTypes] as TypeFilter[]}
+          selected={activeType}
+          label={(f) => (f === "all" ? "Tümü" : MEDIA_TYPE_LABELS_TR[f])}
+          count={(f) => (f === "all" ? all.length : all.filter((i) => i.media.type === f).length)}
+          onSelect={setTypeFilter}
+        />
+      ) : null}
+
+      {availableSections.length > 1 ? (
+        <ChipRow
+          options={["all", ...availableSections] as SectionFilter[]}
+          selected={activeSection}
+          label={(s) => (s === "all" ? "Hepsi" : SECTION_SHORT[s])}
+          count={(s) => (s === "all" ? visible.length : countBySection(s))}
+          onSelect={selectSection}
+          small
+        />
+      ) : null}
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
+      <Text style={styles.heading}>Kütüphanem</Text>
+      {/* Arama ve filtreler sabit: uzun listede yukarı kaydırmak gerekmez. */}
+      {header}
+
       <SectionList
         ListHeaderComponent={
           <>
-            <Text style={styles.heading}>Kütüphanem</Text>
-            <SteamCard onSynced={load} />
-
+            {!q ? <SteamCard onSynced={load} /> : null}
             {items === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
             {error ? <Text style={styles.message}>{error}</Text> : null}
             {items !== null && items.length === 0 ? (
@@ -98,41 +156,6 @@ export default function LibraryScreen() {
                 Kütüphanen boş. Ara sekmesinden bir şey bul ve &quot;İzledim&quot;, &quot;İzliyorum&quot; ya da
                 &quot;İzleyeceğim&quot; olarak işaretle.
               </Text>
-            ) : null}
-
-            {all.length > 10 ? (
-              <TextField
-                placeholder="Kütüphanende ara…"
-                value={query}
-                onChangeText={setQuery}
-                style={styles.search}
-                clearButtonMode="while-editing"
-              />
-            ) : null}
-
-            {availableTypes.length > 1 ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.filterScroll}
-                contentContainerStyle={styles.filters}
-              >
-                {(["all", ...availableTypes] as Filter[]).map((f) => {
-                  const selected = f === activeFilter;
-                  const count = f === "all" ? all.length : all.filter((i) => i.media.type === f).length;
-                  return (
-                    <Pressable
-                      key={f}
-                      onPress={() => setFilter(f)}
-                      style={[styles.filterChip, selected && styles.filterChipSelected]}
-                    >
-                      <Text style={[styles.filterText, selected && styles.filterTextSelected]}>
-                        {f === "all" ? "Tümü" : MEDIA_TYPE_LABELS_TR[f]} {count}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
             ) : null}
             {q && sections.length === 0 ? <Text style={styles.message}>Eşleşen kayıt yok.</Text> : null}
           </>
@@ -145,6 +168,13 @@ export default function LibraryScreen() {
         keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => item.media.id}
         stickySectionHeadersEnabled={false}
+        // Tek bölüm seçiliyken sona yaklaşınca devamını göster.
+        onEndReached={() => {
+          if (activeSection !== "all" && sections[0] && sections[0].data.length < sections[0].total) {
+            setLimit((l) => l + PAGE);
+          }
+        }}
+        onEndReachedThreshold={0.5}
         renderSectionHeader={({ section }) => (
           <Text style={styles.sectionHeader}>
             {section.title} <Text style={styles.sectionCount}>{section.total}</Text>
@@ -160,7 +190,7 @@ export default function LibraryScreen() {
                     {libraryStatusLabel(item.media.type, item.status)}
                     {item.owned ? (
                       <Text style={styles.owned}>
-                        {`  · ${item.ownedPlatform ? OWNED_PLATFORM_LABELS_TR[item.ownedPlatform] ?? "Sahibim" : "Sahibim"}`}
+                        {`  · ${item.ownedPlatform ? (OWNED_PLATFORM_LABELS_TR[item.ownedPlatform] ?? "Sahibim") : "Sahibim"}`}
                       </Text>
                     ) : null}
                     {item.rating ? <Text style={styles.rating}>{`  ★ ${item.rating}/10`}</Text> : null}
@@ -174,17 +204,9 @@ export default function LibraryScreen() {
           </Link>
         )}
         renderSectionFooter={({ section }) =>
-          section.data.length < section.total ? (
-            <Pressable
-              onPress={() =>
-                setLimits((l) => ({ ...l, [section.key]: section.data.length + PAGE * 2 }))
-              }
-              style={styles.more}
-              hitSlop={6}
-            >
-              <Text style={styles.moreText}>
-                Daha fazla göster ({section.total - section.data.length} kaldı)
-              </Text>
+          activeSection === "all" && section.data.length < section.total ? (
+            <Pressable onPress={() => selectSection(section.key)} style={styles.more} hitSlop={6}>
+              <Text style={styles.moreText}>Tümünü gör ({section.total}) →</Text>
             </Pressable>
           ) : null
         }
@@ -195,27 +217,59 @@ export default function LibraryScreen() {
   );
 }
 
+function ChipRow<T extends string>({
+  options,
+  selected,
+  label,
+  count,
+  onSelect,
+  small,
+}: {
+  options: T[];
+  selected: T;
+  label: (o: T) => string;
+  count: (o: T) => number;
+  onSelect: (o: T) => void;
+  small?: boolean;
+}) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
+      {options.map((o) => {
+        const isSelected = o === selected;
+        return (
+          <Pressable
+            key={o}
+            onPress={() => onSelect(o)}
+            style={[styles.chip, small && styles.chipSmall, isSelected && styles.chipSelected]}
+          >
+            <Text style={[styles.chipText, small && styles.chipTextSmall, isSelected && styles.chipTextSelected]}>
+              {label(o)} {count(o)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20 },
-  heading: { color: colors.text, fontSize: 28, fontWeight: "800", marginTop: 8, marginBottom: 8 },
+  heading: { color: colors.text, fontSize: 28, fontWeight: "800", marginTop: 8 },
+  header: { gap: 8, paddingBottom: 6 },
   spinner: { marginTop: 24 },
   message: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 24, textAlign: "center" },
-  filterScroll: { flexGrow: 0, marginTop: 8 },
-  filters: { gap: 8 },
-  filterChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-  },
-  filterChipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
-  filterText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
-  filterTextSelected: { color: colors.text },
+  search: { marginTop: 10, paddingVertical: 11 },
+  chipScroll: { flexGrow: 0 },
+  chips: { gap: 8 },
+  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 7 },
+  chipSmall: { paddingHorizontal: 11, paddingVertical: 5 },
+  chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
+  chipTextSmall: { fontSize: 13 },
+  chipTextSelected: { color: colors.text },
   list: { paddingBottom: 24 },
   sectionHeader: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 20, marginBottom: 4 },
   sectionCount: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
-  search: { marginTop: 10, paddingVertical: 11 },
   more: { paddingVertical: 12, alignItems: "center" },
   moreText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   separator: { height: 1, backgroundColor: colors.border },
