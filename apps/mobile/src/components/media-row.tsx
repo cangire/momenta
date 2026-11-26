@@ -8,6 +8,7 @@ import { colors } from "@/constants/colors";
 /** `footer`: satırın altına eklenecek ek bilgi (ör. kütüphane durumu ve puan). */
 export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactNode }) {
   const meta = [MEDIA_TYPE_LABELS_TR[item.type], item.year].filter(Boolean).join(" · ");
+  const showScore = item.voteAverage && (item.voteCount ?? 0) > 0;
   return (
     <View style={styles.row}>
       {item.posterUrl ? (
@@ -24,7 +25,12 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
             {item.originalTitle}
           </Text>
         ) : null}
-        <Text style={styles.meta}>{meta}</Text>
+        <Text style={styles.meta}>
+          {meta}
+          {showScore ? (
+            <Text style={styles.score}>{`  ★ ${item.voteAverage!.toFixed(1)}`}</Text>
+          ) : null}
+        </Text>
         {item.genres.length > 0 ? (
           <Text style={styles.genres} numberOfLines={1}>
             {item.genres.slice(0, 3).join(", ")}
@@ -45,4 +51,5 @@ const styles = StyleSheet.create({
   original: { color: colors.textMuted, fontSize: 13 },
   meta: { color: colors.accent, fontSize: 13, fontWeight: "600" },
   genres: { color: colors.textMuted, fontSize: 13 },
+  score: { color: "#FBBF24" },
 });

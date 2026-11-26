@@ -37,6 +37,9 @@ export interface SearchResult {
   year: number | null;
   posterUrl: string | null;
   genres: string[];
+  /** TMDB puanı (0-10) ve oy sayısı — sıralama ve gösterim için. */
+  voteAverage?: number | null;
+  voteCount?: number;
 }
 
 export type AvailabilityKind = "stream" | "free" | "rent" | "buy" | "store";
@@ -64,7 +67,6 @@ export interface MediaDetail extends SearchResult {
   runtimeMinutes: number | null;
   seasons: number | null;
   episodes: number | null;
-  voteAverage: number | null;
   cast: CastMember[];
   /** Ülke bazlı "nerede izlenir" listesi (şimdilik yalnızca TR). */
   availability: Availability[];
