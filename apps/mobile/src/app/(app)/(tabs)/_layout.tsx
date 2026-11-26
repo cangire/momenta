@@ -35,6 +35,13 @@ export default function AppLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="albums" color={color as string} size={size} />,
         }}
       />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: "Profil",
+          tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={color as string} size={size} />,
+        }}
+      />
     </Tabs>
   );
 }
