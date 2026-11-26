@@ -1,3 +1,4 @@
+import * as Linking from "expo-linking";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -29,7 +30,11 @@ export default function SignInScreen() {
     const { data, error } =
       mode === "signIn"
         ? await supabase.auth.signInWithPassword(credentials)
-        : await supabase.auth.signUp(credentials);
+        : await supabase.auth.signUp({
+            ...credentials,
+            // Onay linki uygulamayı açsın (Expo Go'da exp://…, kurulu uygulamada momenta://…).
+            options: { emailRedirectTo: Linking.createURL("auth-callback") },
+          });
     setLoading(false);
 
     if (error) {

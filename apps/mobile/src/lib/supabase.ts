@@ -18,6 +18,8 @@ export const supabase = createClient(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
+      // Onay e-postasındaki link uygulamaya ?code=… ile döner; oturum bu kodla açılır.
+      flowType: "pkce",
     },
   },
 );

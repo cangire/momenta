@@ -25,6 +25,8 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
+        {/* Onay linki yalnızca oturum yokken anlamlı; oturum açılınca guard kullanıcıyı içeri alır. */}
+        <Stack.Screen name="auth-callback" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !hasProfile}>
         <Stack.Screen name="onboarding" />
