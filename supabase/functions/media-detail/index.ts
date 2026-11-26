@@ -14,7 +14,7 @@ const COUNTRY = "TR";
 const GLOBAL = "GLOBAL";
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
-const DETAIL_VERSION = 6;
+const DETAIL_VERSION = 7;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
