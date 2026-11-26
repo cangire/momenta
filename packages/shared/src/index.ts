@@ -129,6 +129,7 @@ export interface Review {
     displayName: string | null;
     avatarUrl: string | null;
   };
-  /** Yazarın bu içeriğe verdiği puan (kütüphanesinden). */
+  /** Yazarın bu içeriğe verdiği puan ve kütüphane durumu. */
   authorRating: number | null;
+  authorStatus: LibraryStatus | null;
 }

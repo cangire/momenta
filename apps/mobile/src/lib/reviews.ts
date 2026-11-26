@@ -1,4 +1,4 @@
-import type { Review } from "@momenta/shared";
+import type { LibraryStatus, Review } from "@momenta/shared";
 
 import { supabase } from "@/lib/supabase";
 
@@ -24,16 +24,16 @@ export async function listReviews(mediaId: string, limit = 50): Promise<Review[]
   if (error) throw error;
   const rows = (data ?? []).filter((r) => r.profiles !== null);
 
-  // Yazarların puanlarını tek sorguda al.
-  const ratings = new Map<string, number | null>();
+  // Yazarların kütüphane durumunu ve puanını tek sorguda al.
+  const library = new Map<string, { status: LibraryStatus; rating: number | null }>();
   const userIds = [...new Set(rows.map((r) => r.user_id))];
   if (userIds.length > 0) {
     const { data: lib } = await supabase
       .from("user_library")
-      .select("user_id, rating")
+      .select("user_id, status, rating")
       .eq("media_id", mediaId)
       .in("user_id", userIds);
-    for (const l of lib ?? []) ratings.set(l.user_id, l.rating);
+    for (const l of lib ?? []) library.set(l.user_id, { status: l.status, rating: l.rating });
   }
 
   return rows.map((r) => ({
@@ -48,7 +48,8 @@ export async function listReviews(mediaId: string, limit = 50): Promise<Review[]
       displayName: r.profiles!.display_name,
       avatarUrl: r.profiles!.avatar_url,
     },
-    authorRating: ratings.get(r.user_id) ?? null,
+    authorRating: library.get(r.user_id)?.rating ?? null,
+    authorStatus: library.get(r.user_id)?.status ?? null,
   }));
 }
 

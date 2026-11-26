@@ -1,30 +1,54 @@
-import { REVIEW_MAX_LENGTH, type Review } from "@momenta/shared";
+import {
+  REVIEW_MAX_LENGTH,
+  libraryStatusLabel,
+  type LibraryEntry,
+  type MediaType,
+  type Review,
+} from "@momenta/shared";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Button, ErrorText } from "@/components/form";
+import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
+import { getLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { deleteReview, listReviews, saveReview, timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 
-export function ReviewsSection({ mediaId }: { mediaId: string }) {
+interface Props {
+  mediaId: string;
+  type: MediaType;
+  /** Değişince liste yeniden okunur (ör. kütüphanede puan değiştiğinde). */
+  syncKey?: number;
+  /** Yorumla birlikte puan kaydedilince çağrılır — üstteki kütüphane butonları tazelensin. */
+  onChange?: () => void;
+}
+
+export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) {
   const { session } = useAuth();
   const userId = session?.user.id;
   // `version` artınca liste yeniden yüklenir (yazma/silme sonrası).
   const [version, setVersion] = useState(0);
-  const [state, setState] = useState<{ key: string; reviews: Review[]; error: string | null } | null>(null);
-  const key = `${mediaId}:${version}`;
+  const [state, setState] = useState<{
+    key: string;
+    reviews: Review[];
+    myEntry: LibraryEntry | null;
+    error: string | null;
+  } | null>(null);
+  const key = `${mediaId}:${version}:${syncKey}`;
 
   useEffect(() => {
     let cancelled = false;
-    listReviews(mediaId)
-      .then((reviews) => !cancelled && setState({ key, reviews, error: null }))
-      .catch(() => !cancelled && setState({ key, reviews: [], error: "Yorumlar yüklenemedi." }));
+    Promise.all([listReviews(mediaId), userId ? getLibraryEntry(userId, mediaId) : Promise.resolve(null)])
+      .then(([reviews, myEntry]) => !cancelled && setState({ key, reviews, myEntry, error: null }))
+      .catch(
+        () => !cancelled && setState({ key, reviews: [], myEntry: null, error: "Yorumlar yüklenemedi." }),
+      );
     return () => {
       cancelled = true;
     };
-  }, [mediaId, key]);
+  }, [mediaId, userId, key]);
 
   // Yeniden yüklenirken eski listeyi göstermeye devam et (aynı içerikse).
   const current = state && state.key.startsWith(`${mediaId}:`) ? state : null;
@@ -63,9 +87,17 @@ export function ReviewsSection({ mediaId }: { mediaId: string }) {
         <ReviewComposer
           key={mine?.id ?? "new"}
           initial={mine}
+          initialRating={current?.myEntry?.rating ?? null}
           onCancel={mine ? () => setEditing(false) : undefined}
-          onSubmit={async (input) => {
+          onSubmit={async ({ rating, ...input }) => {
             await saveReview(userId, mediaId, input, mine?.id);
+            const entry = current?.myEntry ?? null;
+            if (rating !== (entry?.rating ?? null)) {
+              // Yorum yazıp puan veren içeriği bitirmiş sayılır; devam ediyorsa durumu korunur.
+              const status = entry && entry.status !== "planned" ? entry.status : "completed";
+              await saveLibraryEntry(userId, mediaId, { status, rating });
+              onChange?.();
+            }
             setEditing(false);
             reload();
           }}
@@ -75,6 +107,7 @@ export function ReviewsSection({ mediaId }: { mediaId: string }) {
       {mine && !editing ? (
         <ReviewCard
           review={mine}
+          type={type}
           own
           onEdit={() => setEditing(true)}
           onDelete={() => confirmDelete(mine)}
@@ -87,7 +120,7 @@ export function ReviewsSection({ mediaId }: { mediaId: string }) {
       ) : null}
 
       {others.map((r) => (
-        <ReviewCard key={r.id} review={r} />
+        <ReviewCard key={r.id} review={r} type={type} />
       ))}
     </View>
   );
@@ -95,14 +128,23 @@ export function ReviewsSection({ mediaId }: { mediaId: string }) {
 
 function ReviewComposer({
   initial,
+  initialRating,
   onSubmit,
   onCancel,
 }: {
   initial: Review | null;
-  onSubmit: (input: { body: string; hasSpoiler: boolean }) => Promise<void>;
+  initialRating: number | null;
+  onSubmit: (input: { body: string; hasSpoiler: boolean; rating: number | null }) => Promise<void>;
   onCancel?: () => void;
 }) {
   const [body, setBody] = useState(initial?.body ?? "");
+  const [rating, setRating] = useState<number | null>(initialRating);
+  // Puan yukarıdaki kütüphane butonlarından değişirse, yazılan metni kaybetmeden seçiciyi güncelle.
+  const [syncedRating, setSyncedRating] = useState(initialRating);
+  if (initialRating !== syncedRating) {
+    setSyncedRating(initialRating);
+    setRating(initialRating);
+  }
   const [hasSpoiler, setHasSpoiler] = useState(initial?.hasSpoiler ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -115,7 +157,7 @@ function ReviewComposer({
     setSaving(true);
     setError(null);
     try {
-      await onSubmit({ body, hasSpoiler });
+      await onSubmit({ body, hasSpoiler, rating });
       if (!initial) {
         setBody("");
         setHasSpoiler(false);
@@ -130,6 +172,8 @@ function ReviewComposer({
 
   return (
     <View style={styles.composer}>
+      <Text style={styles.ratingLabel}>Puanın{rating ? `: ${rating}/10` : " (isteğe bağlı)"}</Text>
+      <RatingPicker value={rating} onChange={setRating} />
       <TextInput
         style={styles.input}
         placeholder="Ne düşünüyorsun?"
@@ -163,11 +207,13 @@ function ReviewComposer({
 
 function ReviewCard({
   review,
+  type,
   own,
   onEdit,
   onDelete,
 }: {
   review: Review;
+  type: MediaType;
   own?: boolean;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -197,7 +243,11 @@ function ReviewCard({
             {review.updatedAt ? " · düzenlendi" : ""}
           </Text>
         </View>
-        {review.authorRating ? <Text style={styles.rating}>★ {review.authorRating}/10</Text> : null}
+        {review.authorRating ? (
+          <Text style={styles.rating}>★ {review.authorRating}/10</Text>
+        ) : review.authorStatus ? (
+          <Text style={styles.statusTag}>{libraryStatusLabel(type, review.authorStatus)}</Text>
+        ) : null}
       </View>
 
       {review.hasSpoiler && !revealed ? (
@@ -266,6 +316,8 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontSize: 14, fontWeight: "700" },
   meta: { color: colors.textMuted, fontSize: 12 },
   rating: { color: "#FBBF24", fontSize: 13, fontWeight: "700" },
+  statusTag: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
+  ratingLabel: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   body: { color: colors.textSoft, fontSize: 15, lineHeight: 22 },
   spoilerCover: { backgroundColor: colors.bg, borderRadius: 8, paddingVertical: 16, alignItems: "center" },
   spoilerCoverText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },

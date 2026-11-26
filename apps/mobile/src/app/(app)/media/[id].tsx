@@ -47,6 +47,9 @@ export default function MediaDetailScreen() {
   }, [id]);
 
   const current = state?.id === id ? state : null;
+  // Kütüphane butonları ile yorumlar aynı puanı gösterir; biri değişince diğeri yeniden okur.
+  const [syncKey, setSyncKey] = useState(0);
+  const bumpSync = () => setSyncKey((k) => k + 1);
 
   if (!current) {
     return (
@@ -96,7 +99,7 @@ export default function MediaDetailScreen() {
         </View>
       </View>
 
-      <LibraryControls mediaId={d.id} type={d.type} />
+      <LibraryControls mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} />
 
       {d.genres.length > 0 ? (
         <View style={styles.chips}>
@@ -138,7 +141,7 @@ export default function MediaDetailScreen() {
         </>
       ) : null}
 
-      <ReviewsSection mediaId={d.id} />
+      <ReviewsSection mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} />
 
       {d.sources.length > 0 ? (
         <Text style={styles.attribution}>

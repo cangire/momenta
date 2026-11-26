@@ -2,16 +2,25 @@ import { libraryStatusLabel, type LibraryEntry, type LibraryStatus, type MediaTy
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
 
 const MAIN_STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned"];
-const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 type Entry = Pick<LibraryEntry, "status" | "rating"> | null;
 
-export function LibraryControls({ mediaId, type }: { mediaId: string; type: MediaType }) {
+interface Props {
+  mediaId: string;
+  type: MediaType;
+  /** Değişince kayıt yeniden okunur (ör. yorumdan puan verildiğinde). */
+  syncKey?: number;
+  /** Kayıt değiştikten sonra çağrılır — yorumlar bölümü puanı tazelesin. */
+  onChange?: () => void;
+}
+
+export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props) {
   const { session } = useAuth();
   const userId = session?.user.id;
   // `loadedFor`: kaydın hangi içerik için yüklendiği — başka içeriğe geçince eski veri görünmesin.
@@ -27,7 +36,7 @@ export function LibraryControls({ mediaId, type }: { mediaId: string; type: Medi
     return () => {
       cancelled = true;
     };
-  }, [userId, mediaId]);
+  }, [userId, mediaId, syncKey]);
 
   const loaded = state?.loadedFor === mediaId;
   const entry = loaded ? state.entry : null;
@@ -41,6 +50,7 @@ export function LibraryControls({ mediaId, type }: { mediaId: string; type: Medi
     try {
       if (next) await saveLibraryEntry(userId, mediaId, next);
       else await removeLibraryEntry(userId, mediaId);
+      onChange?.();
     } catch {
       setState({ loadedFor: mediaId, entry: previous });
       setError("Kaydedilemedi, tekrar dene.");
@@ -56,8 +66,7 @@ export function LibraryControls({ mediaId, type }: { mediaId: string; type: Medi
     apply({ status, rating: status === "planned" ? null : (entry?.rating ?? null) });
   }
 
-  function setRating(rating: number) {
-    const next = entry?.rating === rating ? null : rating;
+  function setRating(next: number | null) {
     // Puan verilen ama listede olmayan içerik "bitirdim" sayılır.
     const status = entry && entry.status !== "planned" ? entry.status : "completed";
     apply({ status, rating: next });
@@ -86,21 +95,7 @@ export function LibraryControls({ mediaId, type }: { mediaId: string; type: Medi
           <Text style={styles.ratingLabel}>
             Puanın{entry.rating ? `: ${entry.rating}/10` : ""}
           </Text>
-          <View style={styles.ratingRow}>
-            {RATINGS.map((r) => {
-              const filled = entry.rating !== null && r <= entry.rating;
-              return (
-                <Pressable
-                  key={r}
-                  onPress={() => setRating(r)}
-                  style={[styles.ratingDot, filled && styles.ratingDotFilled]}
-                  accessibilityLabel={`${r} puan`}
-                >
-                  <Text style={[styles.ratingText, filled && styles.ratingTextFilled]}>{r}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <RatingPicker value={entry.rating} onChange={setRating} />
         </View>
       ) : null}
 
@@ -143,18 +138,5 @@ const styles = StyleSheet.create({
   droppedSelected: { color: colors.danger, fontWeight: "700" },
   ratingBlock: { marginTop: 6, gap: 8 },
   ratingLabel: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
-  ratingRow: { flexDirection: "row", justifyContent: "space-between" },
-  ratingDot: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  ratingDotFilled: { backgroundColor: "#FBBF24", borderColor: "#FBBF24" },
-  ratingText: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
-  ratingTextFilled: { color: "#1A1A1A" },
   error: { color: colors.danger, fontSize: 13, textAlign: "center" },
 });
