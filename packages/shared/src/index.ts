@@ -72,6 +72,9 @@ export interface MediaDetail extends SearchResult {
   cast: CastMember[];
   /** Animede karakterler (seslendirenleriyle), diğerlerinde oyuncular. */
   castKind?: "actors" | "characters";
+  /** Oyunlarda platformlar (PC, PS5, Switch…) ve geliştirici. */
+  platforms?: string[];
+  developer?: string | null;
   /** Ülke bazlı "nerede izlenir" listesi (şimdilik yalnızca TR). */
   availability: Availability[];
   /** Kaynak atfı gösterilecek veri sağlayıcıları. */
@@ -95,25 +98,52 @@ export function libraryStatusLabel(type: MediaType, status: LibraryStatus): stri
   return STATUS_VERBS[type][status];
 }
 
-/** Kütüphane ekranındaki bölüm başlıkları (türden bağımsız). */
-export const LIBRARY_SECTION_LABELS_TR: Record<LibraryStatus, string> = {
+/**
+ * Kütüphane ekranındaki bölümler. "planned" ikiye ayrılır:
+ * sahip olunanlar "Sırada bekleyenler" (aldım, başlamadım), olmayanlar "İstek listesi".
+ */
+export type LibrarySection = "in_progress" | "backlog" | "wishlist" | "completed" | "dropped";
+
+export const LIBRARY_SECTION_LABELS_TR: Record<LibrarySection, string> = {
   in_progress: "Devam edenler",
-  planned: "İstek listesi",
+  backlog: "Sırada bekleyenler",
+  wishlist: "İstek listesi",
   completed: "Bitirdiklerim",
   dropped: "Bıraktıklarım",
 };
 
-/** Ekranlarda gösterim sırası. */
-export const LIBRARY_STATUS_ORDER: LibraryStatus[] = ["in_progress", "planned", "completed", "dropped"];
+export const LIBRARY_SECTION_ORDER: LibrarySection[] = ["in_progress", "backlog", "wishlist", "completed", "dropped"];
+
+export function librarySectionOf(entry: Pick<LibraryEntry, "status" | "owned">): LibrarySection {
+  if (entry.status === "planned") return entry.owned ? "backlog" : "wishlist";
+  return entry.status;
+}
 
 export interface LibraryEntry {
   status: LibraryStatus;
   rating: number | null;
+  /** Satın alınmış / sahip olunan (durumdan bağımsız). */
+  owned: boolean;
+  ownedPlatform: string | null;
   updatedAt: string;
 }
 
+/** Sahiplik platformları (oyunlar için). */
+export const OWNED_PLATFORM_LABELS_TR: Record<string, string> = {
+  steam: "Steam",
+  epic: "Epic",
+  gog: "GOG",
+  playstation: "PlayStation",
+  xbox: "Xbox",
+  switch: "Switch",
+  physical: "Fiziksel",
+  other: "Diğer",
+};
+
 export interface LibraryItem extends LibraryEntry {
   media: SearchResult;
+  /** Steam'den gelen toplam oynama süresi (dakika). */
+  playtimeMinutes: number | null;
 }
 
 // ---------------------------------------------------------------------------

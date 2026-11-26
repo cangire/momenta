@@ -4,6 +4,8 @@
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { findAnilistMatch, getAnilistDetail, type AnilistDetail } from "../_shared/anilist.ts";
+import { getIgdbDetail, type IgdbDetail } from "../_shared/igdb.ts";
+import { getSteamStoreDetail, type SteamStoreDetail } from "../_shared/steam.ts";
 import { getTmdbDetail, type TmdbDetailResult } from "../_shared/tmdb.ts";
 
 const COUNTRY = "TR";
@@ -11,7 +13,7 @@ const COUNTRY = "TR";
 const GLOBAL = "GLOBAL";
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
-const DETAIL_VERSION = 3;
+const DETAIL_VERSION = 5;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -121,17 +123,27 @@ Deno.serve(async (req) => {
         }
       }
 
-      if (!tmdb && !anilist) throw new Error("Hiçbir kaynaktan detay alınamadı");
+      const steam: SteamStoreDetail | null =
+        typeof meta.steam_appid === "number" ? await getSteamStoreDetail(meta.steam_appid).catch(() => null) : null;
+
+      const igdbDetail: IgdbDetail | null =
+        typeof meta.igdb_id === "number" ? await getIgdbDetail(meta.igdb_id).catch(() => null) : null;
+
+      if (!tmdb && !anilist && !steam && !igdbDetail) throw new Error("Hiçbir kaynaktan detay alınamadı");
 
       meta = {
         ...meta,
-        overview: tmdb?.overview ?? anilist?.overview ?? null,
+        // Oyunlarda Steam'in Türkçe açıklaması IGDB'nin İngilizce özetinden önce gelir.
+        overview: tmdb?.overview ?? anilist?.overview ?? steam?.overview ?? igdbDetail?.overview ?? null,
         tagline: tmdb?.tagline ?? null,
-        backdrop_url: tmdb?.backdrop_url ?? anilist?.bannerUrl ?? null,
+        backdrop_url:
+          tmdb?.backdrop_url ?? anilist?.bannerUrl ?? igdbDetail?.backdropUrl ?? steam?.backdropUrl ?? null,
         runtime_minutes: tmdb?.runtime_minutes ?? anilist?.durationMinutes ?? null,
         seasons: tmdb?.seasons ?? null,
         episodes: tmdb?.episodes ?? anilist?.episodes ?? null,
-        vote_average: tmdb?.vote_average ?? anilist?.voteAverage ?? null,
+        vote_average: tmdb?.vote_average ?? anilist?.voteAverage ?? igdbDetail?.voteAverage ?? steam?.score ?? null,
+        platforms: igdbDetail?.platforms ?? (steam ? ["PC"] : []),
+        developer: igdbDetail?.developer ?? null,
         // Animede karakterler + seslendirenler oyuncu listesinden daha anlamlı.
         cast: anilist?.characters.length ? anilist.characters : (tmdb?.cast ?? []),
         cast_kind: anilist?.characters.length ? "characters" : "actors",
@@ -141,6 +153,8 @@ Deno.serve(async (req) => {
       };
       if (tmdb?.genres.length) genres = tmdb.genres;
       else if (anilist?.genres.length) genres = anilist.genres;
+      else if (igdbDetail?.genres.length) genres = igdbDetail.genres;
+      else if (steam?.genres.length) genres = steam.genres;
 
       const { error: upErr } = await db
         .from("media_items")
@@ -150,27 +164,45 @@ Deno.serve(async (req) => {
           // Animede başlık AniList'ten (İngilizce/romaji + Japonca).
           ...(anilist ? { title: anilist.title, original_title: anilist.originalTitle } : {}),
           // Yalnızca AniList'te olan kayıtlarda poster/yıl da oradan gelir.
-          ...(tmdb ? {} : { poster_url: anilist?.posterUrl ?? media.poster_url, year: anilist?.year ?? media.year }),
+          ...(tmdb
+            ? {}
+            : {
+                poster_url: anilist?.posterUrl ?? media.poster_url,
+                year: anilist?.year ?? steam?.year ?? media.year,
+              }),
           updated_at: new Date().toISOString(),
         })
         .eq("id", id);
       if (upErr) throw upErr;
 
-      if (tmdb) {
-        await replaceAvailability(
-          db,
-          id,
-          COUNTRY,
-          tmdb.providers.map((p) => ({
+      if (tmdb || steam) {
+        const rows: (AvailabilityRow & { price?: number | null; currency?: string | null })[] = [
+          ...(tmdb?.providers ?? []).map((p) => ({
             media_id: id,
             country: COUNTRY,
             provider: p.provider,
             kind: p.kind,
             provider_logo_url: p.logo_url,
             display_priority: p.display_priority,
-            url: tmdb.watch_link,
+            url: tmdb!.watch_link,
           })),
-        );
+          ...(steam
+            ? [
+                {
+                  media_id: id,
+                  country: COUNTRY,
+                  provider: "Steam",
+                  kind: steam.isFree ? "free" : "store",
+                  provider_logo_url: null,
+                  display_priority: 0,
+                  url: steam.storeUrl,
+                  price: steam.isFree ? 0 : (steam.price?.amount ?? null),
+                  currency: steam.price?.currency ?? null,
+                },
+              ]
+            : []),
+        ];
+        await replaceAvailability(db, id, COUNTRY, rows);
       }
       await replaceAvailability(
         db,
@@ -207,6 +239,8 @@ Deno.serve(async (req) => {
     const sources = [
       ...(meta.tmdb_id ? ["tmdb", "justwatch"] : []),
       ...(meta.anilist_id ? ["anilist"] : []),
+      ...(meta.steam_appid ? ["steam"] : []),
+      ...(meta.igdb_id ? ["igdb"] : []),
     ];
 
     return json({
@@ -226,6 +260,8 @@ Deno.serve(async (req) => {
       voteAverage: num(meta.vote_average),
       cast: Array.isArray(meta.cast) ? meta.cast : [],
       castKind: meta.cast_kind === "characters" ? "characters" : "actors",
+      platforms: Array.isArray(meta.platforms) ? meta.platforms : [],
+      developer: str(meta.developer),
       availability: (avail ?? []).map((a) => ({
         provider: a.provider,
         kind: a.kind,

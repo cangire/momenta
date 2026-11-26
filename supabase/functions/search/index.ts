@@ -1,9 +1,10 @@
-// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime). Oyun ve kitap kaynakları eklenecek.
+// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime) + IGDB (oyun). Kitap kaynağı eklenecek.
 // Aynı anime iki kaynakta da varsa tek kayıt olarak birleştirilir (TMDB kaydına AniList kimliği bağlanır).
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isSameAnime, searchAnilist, type AnilistSearchItem } from "../_shared/anilist.ts";
+import { searchIgdb, type IgdbSearchItem } from "../_shared/igdb.ts";
 import { searchTmdb, type CatalogItem } from "../_shared/tmdb.ts";
 
 const cors = {
@@ -25,6 +26,31 @@ async function upsert(db: SupabaseClient, source: string, items: CatalogItem[]):
   return new Map((data as { external_id: string; media_id: string }[]).map((r) => [r.external_id, r.media_id]));
 }
 
+/** IGDB oyunlarından Steam kimliği katalogda olanların IGDB kimliğini o kayda bağlar. */
+async function linkGamesToSteam(db: SupabaseClient, games: IgdbSearchItem[]) {
+  const withSteam = games.filter((g) => g.steamAppId);
+  if (withSteam.length === 0) return;
+  const { data } = await db
+    .from("external_ids")
+    .select("media_id, external_id")
+    .eq("source", "steam")
+    .in(
+      "external_id",
+      withSteam.map((g) => `game:${g.steamAppId}`),
+    );
+  const mediaBySteam = new Map((data ?? []).map((r) => [r.external_id, r.media_id]));
+  const rows = withSteam
+    .filter((g) => mediaBySteam.has(`game:${g.steamAppId}`))
+    .map((g) => ({
+      media_id: mediaBySteam.get(`game:${g.steamAppId}`)!,
+      source: "igdb",
+      external_id: g.item.external_id,
+    }));
+  if (rows.length) {
+    await db.from("external_ids").upsert(rows, { onConflict: "source,external_id", ignoreDuplicates: true });
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
@@ -40,11 +66,16 @@ Deno.serve(async (req) => {
 
   try {
     // AniList düşerse (ör. hız limiti) arama yalnızca TMDB ile devam eder.
-    const [tmdb, anilist] = await Promise.all([
+    // Yardımcı kaynaklardan biri düşerse arama diğerleriyle devam eder.
+    const [tmdb, anilist, games] = await Promise.all([
       searchTmdb(query),
       searchAnilist(query).catch((e) => {
         console.warn("AniList araması başarısız:", e);
         return [] as AnilistSearchItem[];
+      }),
+      searchIgdb(query).catch((e) => {
+        console.warn("IGDB araması başarısız:", e);
+        return [] as IgdbSearchItem[];
       }),
     ]);
 
@@ -65,10 +96,24 @@ Deno.serve(async (req) => {
     }
 
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const [tmdbIds, anilistIds] = await Promise.all([
+
+    // Steam'den içe aktarılmış oyunlar zaten katalogda olabilir: IGDB kaydını onlara bağla,
+    // böylece aynı oyun iki kez görünmez.
+    await linkGamesToSteam(db, games);
+
+    const [tmdbIds, anilistIds, gameIds] = await Promise.all([
       upsert(db, "tmdb", tmdb.map((t) => t.item)),
       upsert(db, "anilist", anilistOnly.map((a) => a.item)),
+      upsert(db, "igdb", games.map((g) => g.item)),
     ]);
+
+    // Yeni oyunların Steam kimliğini de kaydet — sonradan Steam'den içe aktarılınca aynı kayda düşsün.
+    const steamRows = games
+      .filter((g) => g.steamAppId && gameIds.get(g.item.external_id))
+      .map((g) => ({ media_id: gameIds.get(g.item.external_id)!, source: "steam", external_id: `game:${g.steamAppId}` }));
+    if (steamRows.length) {
+      await db.from("external_ids").upsert(steamRows, { onConflict: "source,external_id", ignoreDuplicates: true });
+    }
 
     // Eşleşen animelerin AniList kimliğini TMDB kaydına bağla (zaten bağlıysa dokunma).
     const linkRows = links
@@ -88,6 +133,7 @@ Deno.serve(async (req) => {
     const combined = [
       ...tmdb.map((t) => ({ item: t.item, score: t.score, id: tmdbIds.get(t.item.external_id) })),
       ...anilistOnly.map((a) => ({ item: a.item, score: a.score, id: anilistIds.get(a.item.external_id) })),
+      ...games.map((g) => ({ item: g.item, score: g.score, id: gameIds.get(g.item.external_id) })),
     ]
       .filter((x) => x.id)
       .sort((a, b) => b.score - a.score);

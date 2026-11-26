@@ -15,15 +15,23 @@ const KIND_LABELS: Record<AvailabilityKind, string> = {
   free: "Ücretsiz izle",
   rent: "Kirala",
   buy: "Satın al",
-  store: "Mağaza",
+  store: "Mağazada satın al",
 };
 const KIND_ORDER: AvailabilityKind[] = ["stream", "free", "rent", "buy", "store"];
+
+function formatPrice(amount: number, currency: string | null): string {
+  if (amount === 0) return "Ücretsiz";
+  const symbol = currency === "USD" ? "$" : currency === "TRY" ? "₺" : currency === "EUR" ? "€" : "";
+  return symbol ? `${symbol}${amount.toFixed(2)}` : `${amount.toFixed(2)} ${currency ?? ""}`.trim();
+}
 
 function attributionText(sources: string[]): string {
   const parts: string[] = [];
   if (sources.includes("tmdb")) parts.push("İçerik bilgileri TMDB'den");
   if (sources.includes("justwatch")) parts.push("Türkiye platformları JustWatch'tan");
   if (sources.includes("anilist")) parts.push("anime bilgileri ve yayın linkleri AniList'ten");
+  if (sources.includes("igdb")) parts.push("oyun bilgileri IGDB'den");
+  if (sources.includes("steam")) parts.push("Steam fiyatları Steam'den");
   let text = parts.join(", ") + " alınmaktadır.";
   text = text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
   if (sources.includes("tmdb")) {
@@ -108,6 +116,7 @@ export default function MediaDetailScreen() {
             <Text style={styles.muted}>{d.originalTitle}</Text>
           ) : null}
           <Text style={styles.facts}>{facts}</Text>
+          {d.developer ? <Text style={styles.muted}>{d.developer}</Text> : null}
           {d.voteAverage ? <Text style={styles.score}>★ {d.voteAverage.toFixed(1)}</Text> : null}
         </View>
       </View>
@@ -124,10 +133,14 @@ export default function MediaDetailScreen() {
         </View>
       ) : null}
 
+      {d.platforms && d.platforms.length > 0 ? (
+        <Text style={styles.platforms}>Platformlar: {d.platforms.join(" · ")}</Text>
+      ) : null}
+
       {d.tagline ? <Text style={styles.tagline}>“{d.tagline}”</Text> : null}
       {d.overview ? <Text style={styles.overview}>{d.overview}</Text> : null}
 
-      <WhereToWatch availability={d.availability} />
+      <WhereToWatch availability={d.availability} isGame={d.type === "game"} />
 
       {d.cast.length > 0 ? (
         <>
@@ -161,22 +174,25 @@ export default function MediaDetailScreen() {
   );
 }
 
-function WhereToWatch({ availability: all }: { availability: Availability[] }) {
+function WhereToWatch({ availability: all, isGame }: { availability: Availability[]; isGame: boolean }) {
+  const heading = isGame ? "Nereden alınır?" : "Nerede izlenir?";
   const availability = all.filter((a) => !a.global);
   const global = all.filter((a) => a.global);
 
   if (availability.length === 0 && global.length === 0) {
     return (
       <>
-        <Text style={styles.sectionTitle}>Nerede izlenir?</Text>
-        <Text style={styles.muted}>Türkiye&apos;de şu an bu içeriği sunan bir platform bulunamadı.</Text>
+        <Text style={styles.sectionTitle}>{heading}</Text>
+        <Text style={[styles.muted, styles.kindBlock]}>
+          Türkiye&apos;de şu an bu içeriği sunan bir platform bulunamadı.
+        </Text>
       </>
     );
   }
 
   return (
     <>
-      <Text style={styles.sectionTitle}>Nerede izlenir?</Text>
+      <Text style={styles.sectionTitle}>{heading}</Text>
       {availability.length === 0 ? (
         <Text style={[styles.muted, styles.kindBlock]}>Türkiye için platform bilgisi bulunamadı.</Text>
       ) : null}
@@ -220,6 +236,9 @@ function ProviderChip({ availability: a }: { availability: Availability }) {
       <Text style={styles.providerName} numberOfLines={1}>
         {a.provider}
       </Text>
+      {a.price !== null && a.price !== undefined ? (
+        <Text style={styles.price}>{formatPrice(a.price, a.currency)}</Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -241,6 +260,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20, marginTop: 16 },
   chip: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { color: colors.textSoft, fontSize: 13, fontWeight: "600" },
+  platforms: { color: colors.textMuted, fontSize: 13, paddingHorizontal: 20, marginTop: 12 },
   tagline: { color: colors.textMuted, fontStyle: "italic", fontSize: 15, paddingHorizontal: 20, marginTop: 16 },
   overview: { color: colors.textSoft, fontSize: 15, lineHeight: 23, paddingHorizontal: 20, marginTop: 12 },
   sectionTitle: { color: colors.text, fontSize: 19, fontWeight: "800", paddingHorizontal: 20, marginTop: 28, marginBottom: 10 },
@@ -257,6 +277,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   providerLogo: { width: 36, height: 36 },
+  price: { color: "#34D399", fontSize: 14, fontWeight: "700" },
   providerNoLogo: { paddingLeft: 12, paddingVertical: 9 },
   note: { color: colors.textMuted, fontSize: 12, marginTop: 8 },
   providerName: { color: colors.text, fontSize: 14, fontWeight: "600", maxWidth: 140 },

@@ -1,4 +1,10 @@
-import { libraryStatusLabel, type LibraryEntry, type LibraryStatus, type MediaType } from "@momenta/shared";
+import {
+  OWNED_PLATFORM_LABELS_TR,
+  libraryStatusLabel,
+  type LibraryEntry,
+  type LibraryStatus,
+  type MediaType,
+} from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -9,7 +15,11 @@ import { useAuth } from "@/providers/auth-provider";
 
 const MAIN_STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned"];
 
-type Entry = Pick<LibraryEntry, "status" | "rating"> | null;
+type Entry = Pick<LibraryEntry, "status" | "rating" | "owned" | "ownedPlatform"> | null;
+
+/** Sahiplik seçeneği gösterilen türler (satın alınan şeyler). */
+const OWNABLE: MediaType[] = ["game", "book"];
+const GAME_PLATFORMS = ["steam", "epic", "gog", "playstation", "xbox", "switch", "physical", "other"];
 
 interface Props {
   mediaId: string;
@@ -57,19 +67,37 @@ export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props)
     }
   }
 
+  const owned = entry?.owned ?? false;
+  const ownedPlatform = entry?.ownedPlatform ?? null;
+
   function toggleStatus(status: LibraryStatus) {
     if (entry?.status === status) {
-      apply(null); // Seçili duruma tekrar basmak kaydı kaldırır.
+      // Seçili duruma tekrar basmak kaydı kaldırır; sahip olunan içerik ise "sırada" kalır.
+      apply(owned && status !== "planned" ? { ...entry, status: "planned", rating: null } : null);
       return;
     }
     // "İstek listesi"nde puan anlamsız; diğerlerinde mevcut puanı koru.
-    apply({ status, rating: status === "planned" ? null : (entry?.rating ?? null) });
+    apply({ status, rating: status === "planned" ? null : (entry?.rating ?? null), owned, ownedPlatform });
+  }
+
+  function toggleOwned() {
+    if (!entry) {
+      // Aldım ama başlamadım → "Sırada bekleyenler".
+      apply({ status: "planned", rating: null, owned: true, ownedPlatform: null });
+      return;
+    }
+    apply({ ...entry, owned: !owned, ownedPlatform: owned ? null : entry.ownedPlatform });
+  }
+
+  function setPlatform(platform: string) {
+    if (!entry) return;
+    apply({ ...entry, owned: true, ownedPlatform: entry.ownedPlatform === platform ? null : platform });
   }
 
   function setRating(next: number | null) {
     // Puan verilen ama listede olmayan içerik "bitirdim" sayılır.
     const status = entry && entry.status !== "planned" ? entry.status : "completed";
-    apply({ status, rating: next });
+    apply({ status, rating: next, owned, ownedPlatform });
   }
 
   return (
@@ -84,6 +112,36 @@ export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props)
           />
         ))}
       </View>
+      {OWNABLE.includes(type) ? (
+        <View style={styles.ownedBlock}>
+          <Pressable
+            onPress={toggleOwned}
+            style={[styles.ownedToggle, owned && styles.ownedToggleOn]}
+            hitSlop={6}
+          >
+            <Text style={[styles.ownedText, owned && styles.ownedTextOn]}>
+              {owned ? "✓ Sahibim" : type === "book" ? "Kitabı aldım" : "Oyunu aldım / sahibim"}
+            </Text>
+          </Pressable>
+          {owned && type === "game" ? (
+            <View style={styles.platformRow}>
+              {GAME_PLATFORMS.map((p) => (
+                <Pressable
+                  key={p}
+                  onPress={() => setPlatform(p)}
+                  style={[styles.platformChip, ownedPlatform === p && styles.platformChipOn]}
+                  hitSlop={4}
+                >
+                  <Text style={[styles.platformText, ownedPlatform === p && styles.platformTextOn]}>
+                    {OWNED_PLATFORM_LABELS_TR[p]}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
       <Pressable onPress={() => toggleStatus("dropped")} hitSlop={8}>
         <Text style={[styles.dropped, entry?.status === "dropped" && styles.droppedSelected]}>
           {entry?.status === "dropped" ? "✕ Bıraktım" : "Bıraktım olarak işaretle"}
@@ -134,6 +192,23 @@ const styles = StyleSheet.create({
   statusSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
   statusText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
   statusTextSelected: { color: colors.text },
+  ownedBlock: { gap: 8 },
+  ownedToggle: {
+    alignSelf: "flex-start",
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  ownedToggleOn: { backgroundColor: "#065F46", borderColor: "#10B981" },
+  ownedText: { color: colors.textSoft, fontSize: 13, fontWeight: "700" },
+  ownedTextOn: { color: "#D1FAE5" },
+  platformRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  platformChip: { borderRadius: 8, backgroundColor: colors.surface, paddingHorizontal: 10, paddingVertical: 5 },
+  platformChipOn: { backgroundColor: "#10B981" },
+  platformText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
+  platformTextOn: { color: "#04291E" },
   dropped: { color: colors.textMuted, fontSize: 13, textAlign: "center" },
   droppedSelected: { color: colors.danger, fontWeight: "700" },
   ratingBlock: { marginTop: 6, gap: 8 },
