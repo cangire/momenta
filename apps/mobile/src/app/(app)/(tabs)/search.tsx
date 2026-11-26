@@ -103,7 +103,7 @@ export default function SearchScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <Text style={styles.heading}>Ara</Text>
       <TextField
-        placeholder="Film, dizi, anime, oyun ara…"
+        placeholder="Film, dizi, anime, oyun, kitap ara…"
         value={query}
         onChangeText={setQuery}
         returnKeyType="search"
@@ -171,8 +171,8 @@ export default function SearchScreen() {
         ListFooterComponent={
           results.length > 0 ? (
             <Text style={styles.attribution}>
-              Film ve dizi verileri TMDB&apos;den, anime verileri AniList&apos;ten, oyun verileri IGDB&apos;den
-              alınmaktadır. Bu ürün TMDB API&apos;sini kullanır ancak TMDB tarafından onaylanmamıştır.
+              Film ve dizi verileri TMDB&apos;den, anime verileri AniList&apos;ten, oyun verileri IGDB&apos;den,
+              kitap verileri Open Library&apos;den alınmaktadır. Bu ürün TMDB API&apos;sini kullanır ancak TMDB tarafından onaylanmamıştır.
             </Text>
           ) : undefined
         }

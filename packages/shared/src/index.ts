@@ -75,6 +75,9 @@ export interface MediaDetail extends SearchResult {
   /** Oyunlarda platformlar (PC, PS5, Switch…) ve geliştirici. */
   platforms?: string[];
   developer?: string | null;
+  /** Kitaplarda yazarlar ve sayfa sayısı. */
+  authors?: string[];
+  pages?: number | null;
   /** Ülke bazlı "nerede izlenir" listesi (şimdilik yalnızca TR). */
   availability: Availability[];
   /** Kaynak atfı gösterilecek veri sağlayıcıları. */

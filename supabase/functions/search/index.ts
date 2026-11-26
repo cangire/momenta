@@ -1,10 +1,11 @@
-// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime) + IGDB (oyun). Kitap kaynağı eklenecek.
+// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime) + IGDB (oyun) + Open Library (kitap).
 // Aynı anime iki kaynakta da varsa tek kayıt olarak birleştirilir (TMDB kaydına AniList kimliği bağlanır).
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isSameAnime, searchAnilist, type AnilistSearchItem } from "../_shared/anilist.ts";
 import { searchIgdb, type IgdbSearchItem } from "../_shared/igdb.ts";
+import { searchOpenLibrary, type BookSearchItem } from "../_shared/openlibrary.ts";
 import { searchTmdb, type CatalogItem } from "../_shared/tmdb.ts";
 
 const cors = {
@@ -67,7 +68,7 @@ Deno.serve(async (req) => {
   try {
     // AniList düşerse (ör. hız limiti) arama yalnızca TMDB ile devam eder.
     // Yardımcı kaynaklardan biri düşerse arama diğerleriyle devam eder.
-    const [tmdb, anilist, games] = await Promise.all([
+    const [tmdb, anilist, games, books] = await Promise.all([
       searchTmdb(query),
       searchAnilist(query).catch((e) => {
         console.warn("AniList araması başarısız:", e);
@@ -76,6 +77,10 @@ Deno.serve(async (req) => {
       searchIgdb(query).catch((e) => {
         console.warn("IGDB araması başarısız:", e);
         return [] as IgdbSearchItem[];
+      }),
+      searchOpenLibrary(query).catch((e) => {
+        console.warn("Open Library araması başarısız:", e);
+        return [] as BookSearchItem[];
       }),
     ]);
 
@@ -101,10 +106,11 @@ Deno.serve(async (req) => {
     // böylece aynı oyun iki kez görünmez.
     await linkGamesToSteam(db, games);
 
-    const [tmdbIds, anilistIds, gameIds] = await Promise.all([
+    const [tmdbIds, anilistIds, gameIds, bookIds] = await Promise.all([
       upsert(db, "tmdb", tmdb.map((t) => t.item)),
       upsert(db, "anilist", anilistOnly.map((a) => a.item)),
       upsert(db, "igdb", games.map((g) => g.item)),
+      upsert(db, "openlibrary", books.map((b) => b.item)),
     ]);
 
     // Yeni oyunların Steam kimliğini de kaydet — sonradan Steam'den içe aktarılınca aynı kayda düşsün.
@@ -134,6 +140,7 @@ Deno.serve(async (req) => {
       ...tmdb.map((t) => ({ item: t.item, score: t.score, id: tmdbIds.get(t.item.external_id) })),
       ...anilistOnly.map((a) => ({ item: a.item, score: a.score, id: anilistIds.get(a.item.external_id) })),
       ...games.map((g) => ({ item: g.item, score: g.score, id: gameIds.get(g.item.external_id) })),
+      ...books.map((b) => ({ item: b.item, score: b.score, id: bookIds.get(b.item.external_id) })),
     ]
       .filter((x) => x.id)
       .sort((a, b) => b.score - a.score);

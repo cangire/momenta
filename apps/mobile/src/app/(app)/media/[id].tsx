@@ -32,6 +32,7 @@ function attributionText(sources: string[]): string {
   if (sources.includes("anilist")) parts.push("anime bilgileri ve yayın linkleri AniList'ten");
   if (sources.includes("igdb")) parts.push("oyun bilgileri IGDB'den");
   if (sources.includes("steam")) parts.push("Steam fiyatları Steam'den");
+  if (sources.includes("openlibrary")) parts.push("kitap bilgileri Open Library'den");
   let text = parts.join(", ") + " alınmaktadır.";
   text = text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
   if (sources.includes("tmdb")) {
@@ -41,6 +42,7 @@ function attributionText(sources: string[]): string {
 }
 
 function formatRuntime(detail: MediaDetail): string | null {
+  if (detail.type === "book") return detail.pages ? `${detail.pages} sayfa` : null;
   if (detail.seasons) {
     return `${detail.seasons} sezon${detail.episodes ? ` · ${detail.episodes} bölüm` : ""}`;
   }
@@ -140,7 +142,7 @@ export default function MediaDetailScreen() {
       {d.tagline ? <Text style={styles.tagline}>“{d.tagline}”</Text> : null}
       {d.overview ? <Text style={styles.overview}>{d.overview}</Text> : null}
 
-      <WhereToWatch availability={d.availability} isGame={d.type === "game"} />
+      <WhereToWatch availability={d.availability} type={d.type} />
 
       {d.cast.length > 0 ? (
         <>
@@ -174,8 +176,9 @@ export default function MediaDetailScreen() {
   );
 }
 
-function WhereToWatch({ availability: all, isGame }: { availability: Availability[]; isGame: boolean }) {
-  const heading = isGame ? "Nereden alınır?" : "Nerede izlenir?";
+function WhereToWatch({ availability: all, type }: { availability: Availability[]; type: MediaDetail["type"] }) {
+  const purchasable = type === "game" || type === "book";
+  const heading = purchasable ? "Nereden alınır?" : "Nerede izlenir?";
   const availability = all.filter((a) => !a.global);
   const global = all.filter((a) => a.global);
 
@@ -201,7 +204,9 @@ function WhereToWatch({ availability: all, isGame }: { availability: Availabilit
         if (items.length === 0) return null;
         return (
           <View key={kind} style={styles.kindBlock}>
-            <Text style={styles.kindLabel}>{KIND_LABELS[kind]}</Text>
+            <Text style={styles.kindLabel}>
+              {type === "book" && kind === "store" ? "Kitapçılarda ara" : KIND_LABELS[kind]}
+            </Text>
             <View style={styles.providers}>
               {items.map((a) => (
                 <ProviderChip key={a.provider} availability={a} />
