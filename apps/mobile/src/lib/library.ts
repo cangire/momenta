@@ -25,6 +25,8 @@ export async function saveLibraryEntry(
     media_id: mediaId,
     status: entry.status,
     rating: entry.rating,
+    // Kullanıcı elle değiştirdi: Steam senkronu artık bu kaydın durumuna dokunmaz.
+    source: "manual",
     updated_at: new Date().toISOString(),
   });
   if (error) throw error;

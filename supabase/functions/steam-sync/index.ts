@@ -1,16 +1,24 @@
 // Bağlı Steam hesabındaki oyunları kataloğa ve kullanıcının kütüphanesine aktarır.
-// Kurallar: son 2 haftada oynanan → "Oynuyorum", hiç oynanmamış → "Oynayacağım", diğerleri → "Oynadım".
-// Kullanıcının elle verdiği durum/puan ezilmez; yalnızca oynama süreleri güncellenir.
+// Kurallar: son 60 günde oynanan → "Oynuyorum", hiç oynanmamış → "Oynayacağım", diğerleri → "Oynadım".
+// Kullanıcının elle değiştirdiği kayıtlar (source = 'manual') ezilmez; yalnızca oynama süreleri güncellenir.
+// Hâlâ Steam'in belirlediği durumda olan kayıtlar (source = 'steam') her senkronda yeniden değerlendirilir.
 
 import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
 import { getOwnedGames, steamGameToCatalogItem, type SteamOwnedGame } from "../_shared/steam.ts";
 
 const CHUNK = 500;
 
+const ACTIVE_WINDOW_MS = 60 * 24 * 60 * 60 * 1000;
+
 function statusFor(g: SteamOwnedGame): "in_progress" | "planned" | "completed" {
   if ((g.playtime_2weeks ?? 0) > 0) return "in_progress";
+  if (g.rtime_last_played && Date.now() - g.rtime_last_played * 1000 < ACTIVE_WINDOW_MS) return "in_progress";
   if (g.playtime_forever === 0) return "planned";
   return "completed";
+}
+
+function lastPlayed(g: SteamOwnedGame, fallback: string): string {
+  return g.rtime_last_played ? new Date(g.rtime_last_played * 1000).toISOString() : fallback;
 }
 
 Deno.serve(async (req) => {
@@ -48,20 +56,20 @@ Deno.serve(async (req) => {
       const mediaIds = [...mediaIdByAppId.values()];
       const { data: existing, error: exErr } = await db
         .from("user_library")
-        .select("media_id")
+        .select("media_id, source")
         .eq("user_id", userId)
         .in("media_id", mediaIds);
       if (exErr) throw exErr;
-      const have = new Set((existing ?? []).map((e) => e.media_id));
+      const have = new Map((existing ?? []).map((e) => [e.media_id, e.source as string]));
 
       const now = new Date().toISOString();
       const fresh = [];
-      const updates: { mediaId: string; g: SteamOwnedGame }[] = [];
+      const updates: { mediaId: string; g: SteamOwnedGame; steamOwned: boolean }[] = [];
       for (const g of chunk) {
         const mediaId = mediaIdByAppId.get(`game:${g.appid}`);
         if (!mediaId) continue;
         if (have.has(mediaId)) {
-          updates.push({ mediaId, g });
+          updates.push({ mediaId, g, steamOwned: have.get(mediaId) === "steam" });
         } else {
           fresh.push({
             user_id: userId,
@@ -71,17 +79,21 @@ Deno.serve(async (req) => {
             playtime_minutes: g.playtime_forever,
             playtime_2weeks_minutes: g.playtime_2weeks ?? 0,
             // Son oynama zamanı varsa kütüphane sıralaması için onu kullan.
-            updated_at: g.rtime_last_played ? new Date(g.rtime_last_played * 1000).toISOString() : now,
+            updated_at: lastPlayed(g, now),
           });
         }
       }
-      // Var olan kayıtlarda yalnızca süreleri güncelle (durum ve puan kullanıcınındır).
+      // Var olan kayıtlar: süreler her zaman; durum yalnızca kullanıcı değiştirmediyse güncellenir.
       for (let j = 0; j < updates.length; j += 50) {
         await Promise.all(
-          updates.slice(j, j + 50).map(({ mediaId, g }) =>
+          updates.slice(j, j + 50).map(({ mediaId, g, steamOwned }) =>
             db
               .from("user_library")
-              .update({ playtime_minutes: g.playtime_forever, playtime_2weeks_minutes: g.playtime_2weeks ?? 0 })
+              .update({
+                playtime_minutes: g.playtime_forever,
+                playtime_2weeks_minutes: g.playtime_2weeks ?? 0,
+                ...(steamOwned ? { status: statusFor(g), updated_at: lastPlayed(g, now) } : {}),
+              })
               .eq("user_id", userId)
               .eq("media_id", mediaId),
           ),

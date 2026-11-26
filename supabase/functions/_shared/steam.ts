@@ -88,7 +88,7 @@ export async function getOwnedGames(steamId: string): Promise<SteamOwnedGame[] |
   return data.response.games ?? [];
 }
 
-const STEAM_CDN = "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps";
+const STEAM_CDN = "https://shared.steamstatic.com/store_item_assets/steam/apps";
 
 export function steamGameToCatalogItem(g: SteamOwnedGame): CatalogItem {
   return {
