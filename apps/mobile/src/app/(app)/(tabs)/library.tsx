@@ -13,11 +13,16 @@ import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MediaRow } from "@/components/media-row";
+import { SteamCard } from "@/components/steam-card";
 import { colors } from "@/constants/colors";
 import { listLibrary } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
 
 type Filter = "all" | MediaType;
+
+function formatPlaytime(minutes: number): string {
+  return minutes < 60 ? `${minutes} dk` : `${Math.round(minutes / 60)} saat`;
+}
 
 export default function LibraryScreen() {
   const { session } = useAuth();
@@ -26,23 +31,24 @@ export default function LibraryScreen() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
 
+  // Yükler; dönen fonksiyon bekleyen isteğin sonucunu yok sayar.
+  const load = useCallback(() => {
+    if (!userId) return;
+    let cancelled = false;
+    listLibrary(userId)
+      .then((data) => {
+        if (cancelled) return;
+        setItems(data);
+        setError(null);
+      })
+      .catch(() => !cancelled && setError("Kütüphane yüklenemedi."));
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
   // Sekmeye her dönüldüğünde yenile — detay sayfasında yapılan değişiklikler görünsün.
-  useFocusEffect(
-    useCallback(() => {
-      if (!userId) return;
-      let cancelled = false;
-      listLibrary(userId)
-        .then((data) => {
-          if (cancelled) return;
-          setItems(data);
-          setError(null);
-        })
-        .catch(() => !cancelled && setError("Kütüphane yüklenemedi."));
-      return () => {
-        cancelled = true;
-      };
-    }, [userId]),
-  );
+  useFocusEffect(load);
 
   const all = items ?? [];
   const availableTypes = MEDIA_TYPES.filter((t) => all.some((i) => i.media.type === t));
@@ -57,6 +63,7 @@ export default function LibraryScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <Text style={styles.heading}>Kütüphanem</Text>
+      <SteamCard onSynced={load} />
 
       {items === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {error ? <Text style={styles.message}>{error}</Text> : null}
@@ -110,6 +117,9 @@ export default function LibraryScreen() {
                   <Text style={styles.status}>
                     {libraryStatusLabel(item.media.type, item.status)}
                     {item.rating ? <Text style={styles.rating}>{`  ★ ${item.rating}/10`}</Text> : null}
+                    {item.playtimeMinutes ? (
+                      <Text style={styles.playtime}>{`  · ${formatPlaytime(item.playtimeMinutes)}`}</Text>
+                    ) : null}
                   </Text>
                 }
               />
@@ -146,4 +156,5 @@ const styles = StyleSheet.create({
   separator: { height: 1, backgroundColor: colors.border },
   status: { color: colors.textSoft, fontSize: 13, fontWeight: "700", marginTop: 2 },
   rating: { color: "#FBBF24" },
+  playtime: { color: colors.textMuted, fontWeight: "600" },
 });
