@@ -1,0 +1,45 @@
+import { MEDIA_TYPE_LABELS_TR, type SearchResult } from "@momenta/shared";
+import { Image } from "expo-image";
+import { StyleSheet, Text, View } from "react-native";
+
+import { colors } from "@/constants/colors";
+
+export function MediaRow({ item }: { item: SearchResult }) {
+  const meta = [MEDIA_TYPE_LABELS_TR[item.type], item.year].filter(Boolean).join(" · ");
+  return (
+    <View style={styles.row}>
+      {item.posterUrl ? (
+        <Image source={item.posterUrl} style={styles.poster} contentFit="cover" transition={150} />
+      ) : (
+        <View style={[styles.poster, styles.placeholder]} />
+      )}
+      <View style={styles.info}>
+        <Text style={styles.title} numberOfLines={2}>
+          {item.title}
+        </Text>
+        {item.originalTitle && item.originalTitle !== item.title ? (
+          <Text style={styles.original} numberOfLines={1}>
+            {item.originalTitle}
+          </Text>
+        ) : null}
+        <Text style={styles.meta}>{meta}</Text>
+        {item.genres.length > 0 ? (
+          <Text style={styles.genres} numberOfLines={1}>
+            {item.genres.slice(0, 3).join(", ")}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", gap: 14, paddingVertical: 10 },
+  poster: { width: 64, height: 96, borderRadius: 8, backgroundColor: colors.surface },
+  placeholder: { borderWidth: 1, borderColor: colors.border },
+  info: { flex: 1, justifyContent: "center", gap: 3 },
+  title: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  original: { color: colors.textMuted, fontSize: 13 },
+  meta: { color: colors.accent, fontSize: 13, fontWeight: "600" },
+  genres: { color: colors.textMuted, fontSize: 13 },
+});

@@ -1,0 +1,73 @@
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  type TextInputProps,
+} from "react-native";
+
+import { colors } from "@/constants/colors";
+
+export function TextField(props: TextInputProps) {
+  return (
+    <TextInput
+      placeholderTextColor={colors.textMuted}
+      autoCapitalize="none"
+      autoCorrect={false}
+      {...props}
+      style={[styles.input, props.style]}
+    />
+  );
+}
+
+interface ButtonProps {
+  title: string;
+  onPress: () => void;
+  loading?: boolean;
+  variant?: "primary" | "ghost";
+}
+
+export function Button({ title, onPress, loading, variant = "primary" }: ButtonProps) {
+  const primary = variant === "primary";
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={loading}
+      style={({ pressed }) => [
+        styles.button,
+        primary ? styles.primary : styles.ghost,
+        (pressed || loading) && { opacity: 0.7 },
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={colors.text} />
+      ) : (
+        <Text style={[styles.buttonText, !primary && { color: colors.textMuted }]}>{title}</Text>
+      )}
+    </Pressable>
+  );
+}
+
+export function ErrorText({ children }: { children: string | null }) {
+  if (!children) return null;
+  return <Text style={styles.error}>{children}</Text>;
+}
+
+const styles = StyleSheet.create({
+  input: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 12,
+    color: colors.text,
+    fontSize: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  button: { borderRadius: 12, paddingVertical: 15, alignItems: "center" },
+  primary: { backgroundColor: colors.accent },
+  ghost: { backgroundColor: "transparent" },
+  buttonText: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  error: { color: colors.danger, fontSize: 14 },
+});

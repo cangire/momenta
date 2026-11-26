@@ -27,3 +27,14 @@ export const MEDIA_TYPE_LABELS_TR: Record<MediaType, string> = {
   game: "Oyun",
   book: "Kitap",
 };
+
+/** Arama sonucu — `search` Edge Function'ının döndürdüğü biçim. */
+export interface SearchResult {
+  id: string;
+  type: MediaType;
+  title: string;
+  originalTitle: string | null;
+  year: number | null;
+  posterUrl: string | null;
+  genres: string[];
+}

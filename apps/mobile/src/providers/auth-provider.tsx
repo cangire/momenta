@@ -1,0 +1,80 @@
+import type { Session } from "@supabase/supabase-js";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+
+import { supabase } from "@/lib/supabase";
+
+export interface Profile {
+  id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  country: string;
+}
+
+interface AuthState {
+  /** İlk oturum kontrolü bitene kadar true. */
+  loading: boolean;
+  session: Session | null;
+  /** Oturum var ama kullanıcı adı seçilmemişse null. */
+  profile: Profile | null;
+  refreshProfile: () => Promise<void>;
+  signOut: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthState | null>(null);
+
+async function fetchProfile(userId: string): Promise<Profile | null> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, username, display_name, avatar_url, country")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) console.warn("Profil alınamadı:", error.message);
+  return data;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+
+  useEffect(() => {
+    // Oturum değişikliklerini dinle (giriş, çıkış, token yenileme).
+    // İlk olay (INITIAL_SESSION) kayıtlı oturumu getirir.
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      if (!next) {
+        setProfile(null);
+        setLoading(false);
+        return;
+      }
+      // Supabase, callback içinde başka bir supabase çağrısını beklemeyi önermiyor;
+      // bu yüzden profili bir sonraki tick'te çekiyoruz.
+      setTimeout(async () => {
+        setProfile(await fetchProfile(next.user.id));
+        setLoading(false);
+      }, 0);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    if (session) setProfile(await fetchProfile(session.user.id));
+  }, [session]);
+
+  const signOut = useCallback(async () => {
+    await supabase.auth.signOut();
+  }, []);
+
+  return (
+    <AuthContext.Provider value={{ loading, session, profile, refreshProfile, signOut }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthState {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth, AuthProvider içinde kullanılmalı");
+  return ctx;
+}
