@@ -76,6 +76,8 @@ Deno.serve(async (req) => {
             media_id: mediaId,
             status: statusFor(g),
             source: "steam",
+            owned: true,
+            owned_platform: "steam",
             playtime_minutes: g.playtime_forever,
             playtime_2weeks_minutes: g.playtime_2weeks ?? 0,
             // Son oynama zamanı varsa kütüphane sıralaması için onu kullan.
@@ -90,6 +92,8 @@ Deno.serve(async (req) => {
             db
               .from("user_library")
               .update({
+                owned: true,
+                owned_platform: "steam",
                 playtime_minutes: g.playtime_forever,
                 playtime_2weeks_minutes: g.playtime_2weeks ?? 0,
                 ...(steamOwned ? { status: statusFor(g), updated_at: lastPlayed(g, now) } : {}),

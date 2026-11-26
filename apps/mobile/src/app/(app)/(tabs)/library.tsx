@@ -1,6 +1,8 @@
 import {
   LIBRARY_SECTION_LABELS_TR,
-  LIBRARY_STATUS_ORDER,
+  LIBRARY_SECTION_ORDER,
+  OWNED_PLATFORM_LABELS_TR,
+  librarySectionOf,
   MEDIA_TYPES,
   MEDIA_TYPE_LABELS_TR,
   libraryStatusLabel,
@@ -69,13 +71,13 @@ export default function LibraryScreen() {
       (activeFilter === "all" || i.media.type === activeFilter) &&
       (!q || normalize(i.media.title).includes(q) || normalize(i.media.originalTitle ?? "").includes(q)),
   );
-  const sections = LIBRARY_STATUS_ORDER.map((status) => {
-    const matching = visible.filter((i) => i.status === status);
+  const sections = LIBRARY_SECTION_ORDER.map((key) => {
+    const matching = visible.filter((i) => librarySectionOf(i) === key);
     // Arama yaparken tüm eşleşmeleri göster; değilse sayfala.
-    const limit = q ? matching.length : (limits[status] ?? PAGE);
+    const limit = q ? matching.length : (limits[key] ?? PAGE);
     return {
-      status,
-      title: LIBRARY_SECTION_LABELS_TR[status],
+      key,
+      title: LIBRARY_SECTION_LABELS_TR[key],
       total: matching.length,
       data: matching.slice(0, limit),
     };
@@ -156,6 +158,11 @@ export default function LibraryScreen() {
                 footer={
                   <Text style={styles.status}>
                     {libraryStatusLabel(item.media.type, item.status)}
+                    {item.owned ? (
+                      <Text style={styles.owned}>
+                        {`  · ${item.ownedPlatform ? OWNED_PLATFORM_LABELS_TR[item.ownedPlatform] ?? "Sahibim" : "Sahibim"}`}
+                      </Text>
+                    ) : null}
                     {item.rating ? <Text style={styles.rating}>{`  ★ ${item.rating}/10`}</Text> : null}
                     {item.playtimeMinutes ? (
                       <Text style={styles.playtime}>{`  · ${formatPlaytime(item.playtimeMinutes)}`}</Text>
@@ -170,7 +177,7 @@ export default function LibraryScreen() {
           section.data.length < section.total ? (
             <Pressable
               onPress={() =>
-                setLimits((l) => ({ ...l, [section.status]: section.data.length + PAGE * 2 }))
+                setLimits((l) => ({ ...l, [section.key]: section.data.length + PAGE * 2 }))
               }
               style={styles.more}
               hitSlop={6}
@@ -215,4 +222,5 @@ const styles = StyleSheet.create({
   status: { color: colors.textSoft, fontSize: 13, fontWeight: "700", marginTop: 2 },
   rating: { color: "#FBBF24" },
   playtime: { color: colors.textMuted, fontWeight: "600" },
+  owned: { color: "#34D399", fontWeight: "700" },
 });

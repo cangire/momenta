@@ -6,25 +6,35 @@ import { supabase } from "@/lib/supabase";
 export async function getLibraryEntry(userId: string, mediaId: string): Promise<LibraryEntry | null> {
   const { data, error } = await supabase
     .from("user_library")
-    .select("status, rating, updated_at")
+    .select("status, rating, owned, owned_platform, updated_at")
     .eq("user_id", userId)
     .eq("media_id", mediaId)
     .maybeSingle();
   if (error) throw error;
-  return data ? { status: data.status, rating: data.rating, updatedAt: data.updated_at } : null;
+  return data
+    ? {
+        status: data.status,
+        rating: data.rating,
+        owned: data.owned,
+        ownedPlatform: data.owned_platform,
+        updatedAt: data.updated_at,
+      }
+    : null;
 }
 
 /** Kaydı oluşturur ya da günceller. */
 export async function saveLibraryEntry(
   userId: string,
   mediaId: string,
-  entry: { status: LibraryStatus; rating: number | null },
+  entry: { status: LibraryStatus; rating: number | null; owned?: boolean; ownedPlatform?: string | null },
 ): Promise<void> {
   const { error } = await supabase.from("user_library").upsert({
     user_id: userId,
     media_id: mediaId,
     status: entry.status,
     rating: entry.rating,
+    // Sahiplik verilmediyse mevcut değere dokunma.
+    ...(entry.owned !== undefined ? { owned: entry.owned, owned_platform: entry.ownedPlatform ?? null } : {}),
     // Kullanıcı elle değiştirdi: Steam senkronu artık bu kaydın durumuna dokunmaz.
     source: "manual",
     updated_at: new Date().toISOString(),
@@ -39,6 +49,8 @@ export async function removeLibraryEntry(userId: string, mediaId: string): Promi
 
 interface LibraryRow {
   playtime_minutes: number | null;
+  owned: boolean;
+  owned_platform: string | null;
   status: LibraryStatus;
   rating: number | null;
   updated_at: string;
@@ -58,7 +70,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
   const { data, error } = await supabase
     .from("user_library")
     .select(
-      "status, rating, updated_at, playtime_minutes, media_items(id, type, title, original_title, year, poster_url, genres)",
+      "status, rating, owned, owned_platform, updated_at, playtime_minutes, media_items(id, type, title, original_title, year, poster_url, genres)",
     )
     .eq("user_id", userId)
     .order("updated_at", { ascending: false })
@@ -71,6 +83,8 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
       status: r.status,
       rating: r.rating,
       updatedAt: r.updated_at,
+      owned: r.owned,
+      ownedPlatform: r.owned_platform,
       playtimeMinutes: r.playtime_minutes,
       media: {
         id: r.media_items!.id,
