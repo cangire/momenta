@@ -19,6 +19,19 @@ const KIND_LABELS: Record<AvailabilityKind, string> = {
 };
 const KIND_ORDER: AvailabilityKind[] = ["stream", "free", "rent", "buy", "store"];
 
+function attributionText(sources: string[]): string {
+  const parts: string[] = [];
+  if (sources.includes("tmdb")) parts.push("İçerik bilgileri TMDB'den");
+  if (sources.includes("justwatch")) parts.push("Türkiye platformları JustWatch'tan");
+  if (sources.includes("anilist")) parts.push("anime bilgileri ve yayın linkleri AniList'ten");
+  let text = parts.join(", ") + " alınmaktadır.";
+  text = text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
+  if (sources.includes("tmdb")) {
+    text += " Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamıştır.";
+  }
+  return text;
+}
+
 function formatRuntime(detail: MediaDetail): string | null {
   if (detail.seasons) {
     return `${detail.seasons} sezon${detail.episodes ? ` · ${detail.episodes} bölüm` : ""}`;
@@ -118,7 +131,7 @@ export default function MediaDetailScreen() {
 
       {d.cast.length > 0 ? (
         <>
-          <Text style={styles.sectionTitle}>Oyuncular</Text>
+          <Text style={styles.sectionTitle}>{d.castKind === "characters" ? "Karakterler" : "Oyuncular"}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.castRow}>
             {d.cast.map((c) => (
               <View key={`${c.name}-${c.character}`} style={styles.castItem}>
@@ -143,18 +156,16 @@ export default function MediaDetailScreen() {
 
       <ReviewsSection mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} />
 
-      {d.sources.length > 0 ? (
-        <Text style={styles.attribution}>
-          İçerik bilgileri TMDB&apos;den, izleme platformları JustWatch&apos;tan alınmaktadır. Bu ürün TMDB
-          API&apos;sini kullanır ancak TMDB tarafından onaylanmamıştır.
-        </Text>
-      ) : null}
+      {d.sources.length > 0 ? <Text style={styles.attribution}>{attributionText(d.sources)}</Text> : null}
     </ScrollView>
   );
 }
 
-function WhereToWatch({ availability }: { availability: Availability[] }) {
-  if (availability.length === 0) {
+function WhereToWatch({ availability: all }: { availability: Availability[] }) {
+  const availability = all.filter((a) => !a.global);
+  const global = all.filter((a) => a.global);
+
+  if (availability.length === 0 && global.length === 0) {
     return (
       <>
         <Text style={styles.sectionTitle}>Nerede izlenir?</Text>
@@ -166,6 +177,9 @@ function WhereToWatch({ availability }: { availability: Availability[] }) {
   return (
     <>
       <Text style={styles.sectionTitle}>Nerede izlenir?</Text>
+      {availability.length === 0 ? (
+        <Text style={[styles.muted, styles.kindBlock]}>Türkiye için platform bilgisi bulunamadı.</Text>
+      ) : null}
       {KIND_ORDER.map((kind) => {
         const items = availability.filter((a) => a.kind === kind);
         if (items.length === 0) return null;
@@ -174,25 +188,39 @@ function WhereToWatch({ availability }: { availability: Availability[] }) {
             <Text style={styles.kindLabel}>{KIND_LABELS[kind]}</Text>
             <View style={styles.providers}>
               {items.map((a) => (
-                <Pressable
-                  key={a.provider}
-                  disabled={!a.url}
-                  onPress={() => a.url && WebBrowser.openBrowserAsync(a.url)}
-                  style={({ pressed }) => [styles.provider, pressed && { opacity: 0.6 }]}
-                >
-                  {a.logoUrl ? (
-                    <Image source={a.logoUrl} style={styles.providerLogo} contentFit="cover" />
-                  ) : null}
-                  <Text style={styles.providerName} numberOfLines={1}>
-                    {a.provider}
-                  </Text>
-                </Pressable>
+                <ProviderChip key={a.provider} availability={a} />
               ))}
             </View>
           </View>
         );
       })}
+      {global.length > 0 ? (
+        <View style={styles.kindBlock}>
+          <Text style={styles.kindLabel}>Uluslararası yayın linkleri</Text>
+          <View style={styles.providers}>
+            {global.map((a) => (
+              <ProviderChip key={a.provider} availability={a} />
+            ))}
+          </View>
+          <Text style={styles.note}>Bu platformlar bölgene göre değişebilir; Türkiye&apos;de erişilemeyebilir.</Text>
+        </View>
+      ) : null}
     </>
+  );
+}
+
+function ProviderChip({ availability: a }: { availability: Availability }) {
+  return (
+    <Pressable
+      disabled={!a.url}
+      onPress={() => a.url && WebBrowser.openBrowserAsync(a.url)}
+      style={({ pressed }) => [styles.provider, !a.logoUrl && styles.providerNoLogo, pressed && { opacity: 0.6 }]}
+    >
+      {a.logoUrl ? <Image source={a.logoUrl} style={styles.providerLogo} contentFit="cover" /> : null}
+      <Text style={styles.providerName} numberOfLines={1}>
+        {a.provider}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -229,6 +257,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   providerLogo: { width: 36, height: 36 },
+  providerNoLogo: { paddingLeft: 12, paddingVertical: 9 },
+  note: { color: colors.textMuted, fontSize: 12, marginTop: 8 },
   providerName: { color: colors.text, fontSize: 14, fontWeight: "600", maxWidth: 140 },
   castRow: { paddingHorizontal: 20, gap: 12 },
   castItem: { width: 84 },

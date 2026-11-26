@@ -1,10 +1,17 @@
-// İçerik detayı + "nerede izlenir". TMDB'den gelen veri 24 saat önbellekte tutulur.
+// İçerik detayı + "nerede izlenir".
+// Kaynaklar: TMDB (film/dizi/anime, TR platformları) ve AniList (anime: açıklama, karakterler,
+// uluslararası yayın linkleri). Veri 24 saat önbellekte tutulur.
 
-import { createClient } from "jsr:@supabase/supabase-js@2";
-import { getTmdbDetail } from "../_shared/tmdb.ts";
+import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { findAnilistMatch, getAnilistDetail, type AnilistDetail } from "../_shared/anilist.ts";
+import { getTmdbDetail, type TmdbDetailResult } from "../_shared/tmdb.ts";
 
 const COUNTRY = "TR";
+/** Bölgeye bağlı olmayan linkler (AniList) bu "ülke" koduyla saklanır. */
+const GLOBAL = "GLOBAL";
 const CACHE_MS = 24 * 60 * 60 * 1000;
+/** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
+const DETAIL_VERSION = 2;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -17,6 +24,55 @@ function json(body: unknown, status = 200) {
     status,
     headers: { ...cors, "Content-Type": "application/json" },
   });
+}
+
+interface AvailabilityRow {
+  media_id: string;
+  country: string;
+  provider: string;
+  kind: string;
+  provider_logo_url: string | null;
+  display_priority: number;
+  url: string | null;
+}
+
+/** Bir ülkenin listesini baştan yazar. */
+async function replaceAvailability(db: SupabaseClient, mediaId: string, country: string, rows: AvailabilityRow[]) {
+  const { error: delErr } = await db.from("availability").delete().eq("media_id", mediaId).eq("country", country);
+  if (delErr) throw delErr;
+  if (rows.length) {
+    const { error } = await db.from("availability").insert(rows);
+    if (error) throw error;
+  }
+}
+
+/** Bu kayda bağlı AniList kimliği; yoksa TMDB başlıklarıyla bulup bağlar. */
+async function resolveAnilistId(
+  db: SupabaseClient,
+  mediaId: string,
+  meta: Record<string, unknown>,
+  titles: string[],
+  year: number | null,
+): Promise<number | null> {
+  if (typeof meta.anilist_id === "number") return meta.anilist_id;
+  const { data } = await db
+    .from("external_ids")
+    .select("external_id")
+    .eq("media_id", mediaId)
+    .eq("source", "anilist")
+    .maybeSingle();
+  if (data) return Number(String(data.external_id).split(":")[1]);
+
+  const found = await findAnilistMatch(titles, year);
+  if (found) {
+    await db
+      .from("external_ids")
+      .upsert(
+        { media_id: mediaId, source: "anilist", external_id: `anime:${found}` },
+        { onConflict: "source,external_id", ignoreDuplicates: true },
+      );
+  }
+  return found;
 }
 
 Deno.serve(async (req) => {
@@ -45,66 +101,115 @@ Deno.serve(async (req) => {
     let genres = media.genres as string[];
     const fetchedAt = typeof meta.detail_fetched_at === "string" ? Date.parse(meta.detail_fetched_at) : 0;
 
-    // Önbellek eskiyse TMDB'den tazele.
-    if (Date.now() - fetchedAt > CACHE_MS && meta.tmdb_id && meta.tmdb_type) {
-      const d = await getTmdbDetail(meta.tmdb_type as "movie" | "tv", Number(meta.tmdb_id), COUNTRY);
+    // Önbellek eskiyse kaynaklardan tazele.
+    if (Date.now() - fetchedAt > CACHE_MS || meta.detail_version !== DETAIL_VERSION) {
+      const hasTmdb = typeof meta.tmdb_id === "number";
+      const tmdb: TmdbDetailResult | null = hasTmdb
+        ? await getTmdbDetail(meta.tmdb_type as "movie" | "tv", Number(meta.tmdb_id), COUNTRY)
+        : null;
+
+      let anilist: AnilistDetail | null = null;
+      let anilistId: number | null = null;
+      if (media.type === "anime") {
+        try {
+          const titles = [media.title, media.original_title].filter((t): t is string => !!t);
+          anilistId = await resolveAnilistId(db, id, meta, titles, media.year);
+          if (anilistId) anilist = await getAnilistDetail(anilistId);
+        } catch (e) {
+          // AniList düşerse TMDB verisiyle devam et.
+          console.warn("AniList detayı alınamadı:", e);
+        }
+      }
+
+      if (!tmdb && !anilist) throw new Error("Hiçbir kaynaktan detay alınamadı");
+
       meta = {
         ...meta,
-        overview: d.overview,
-        tagline: d.tagline,
-        backdrop_url: d.backdrop_url,
-        runtime_minutes: d.runtime_minutes,
-        seasons: d.seasons,
-        episodes: d.episodes,
-        vote_average: d.vote_average,
-        cast: d.cast,
+        overview: tmdb?.overview ?? anilist?.overview ?? null,
+        tagline: tmdb?.tagline ?? null,
+        backdrop_url: tmdb?.backdrop_url ?? anilist?.bannerUrl ?? null,
+        runtime_minutes: tmdb?.runtime_minutes ?? anilist?.durationMinutes ?? null,
+        seasons: tmdb?.seasons ?? null,
+        episodes: tmdb?.episodes ?? anilist?.episodes ?? null,
+        vote_average: tmdb?.vote_average ?? anilist?.voteAverage ?? null,
+        // Animede karakterler + seslendirenler oyuncu listesinden daha anlamlı.
+        cast: anilist?.characters.length ? anilist.characters : (tmdb?.cast ?? []),
+        cast_kind: anilist?.characters.length ? "characters" : "actors",
+        anilist_id: anilistId ?? meta.anilist_id ?? null,
         detail_fetched_at: new Date().toISOString(),
+        detail_version: DETAIL_VERSION,
       };
-      if (d.genres.length) genres = d.genres;
+      if (tmdb?.genres.length) genres = tmdb.genres;
+      else if (anilist?.genres.length) genres = anilist.genres;
 
       const { error: upErr } = await db
         .from("media_items")
-        .update({ metadata: meta, genres, updated_at: new Date().toISOString() })
+        .update({
+          metadata: meta,
+          genres,
+          // Yalnızca AniList'te olan kayıtlarda poster/yıl da oradan gelir.
+          ...(tmdb ? {} : { poster_url: anilist?.posterUrl ?? media.poster_url, year: anilist?.year ?? media.year }),
+          updated_at: new Date().toISOString(),
+        })
         .eq("id", id);
       if (upErr) throw upErr;
 
-      // Bu ülkenin listesini baştan yaz.
-      const { error: delErr } = await db.from("availability").delete().eq("media_id", id).eq("country", COUNTRY);
-      if (delErr) throw delErr;
-      if (d.providers.length) {
-        const { error: insErr } = await db.from("availability").insert(
-          d.providers.map((p) => ({
+      if (tmdb) {
+        await replaceAvailability(
+          db,
+          id,
+          COUNTRY,
+          tmdb.providers.map((p) => ({
             media_id: id,
             country: COUNTRY,
             provider: p.provider,
             kind: p.kind,
             provider_logo_url: p.logo_url,
             display_priority: p.display_priority,
-            url: d.watch_link,
+            url: tmdb.watch_link,
           })),
         );
-        if (insErr) throw insErr;
       }
+      await replaceAvailability(
+        db,
+        id,
+        GLOBAL,
+        (anilist?.streaming ?? []).map((s, i) => ({
+          media_id: id,
+          country: GLOBAL,
+          provider: s.site,
+          kind: "stream",
+          provider_logo_url: s.iconUrl,
+          display_priority: i,
+          url: s.url,
+        })),
+      );
     }
 
     const { data: avail, error: avErr } = await db
       .from("availability")
-      .select("provider, kind, provider_logo_url, url, price, currency")
+      .select("provider, kind, provider_logo_url, url, price, currency, country")
       .eq("media_id", id)
-      .eq("country", COUNTRY)
+      .in("country", [COUNTRY, GLOBAL])
       .order("display_priority");
     if (avErr) throw avErr;
 
+    const { data: fresh } = await db.from("media_items").select("poster_url, year").eq("id", id).single();
+
     const num = (v: unknown) => (typeof v === "number" ? v : null);
     const str = (v: unknown) => (typeof v === "string" ? v : null);
+    const sources = [
+      ...(meta.tmdb_id ? ["tmdb", "justwatch"] : []),
+      ...(meta.anilist_id ? ["anilist"] : []),
+    ];
 
     return json({
       id: media.id,
       type: media.type,
       title: media.title,
       originalTitle: media.original_title,
-      year: media.year,
-      posterUrl: media.poster_url,
+      year: fresh?.year ?? media.year,
+      posterUrl: fresh?.poster_url ?? media.poster_url,
       genres,
       overview: str(meta.overview),
       tagline: str(meta.tagline),
@@ -114,6 +219,7 @@ Deno.serve(async (req) => {
       episodes: num(meta.episodes),
       voteAverage: num(meta.vote_average),
       cast: Array.isArray(meta.cast) ? meta.cast : [],
+      castKind: meta.cast_kind === "characters" ? "characters" : "actors",
       availability: (avail ?? []).map((a) => ({
         provider: a.provider,
         kind: a.kind,
@@ -121,8 +227,9 @@ Deno.serve(async (req) => {
         url: a.url,
         price: a.price,
         currency: a.currency,
+        global: a.country === GLOBAL,
       })),
-      sources: meta.tmdb_id ? ["tmdb", "justwatch"] : [],
+      sources,
     });
   } catch (e) {
     console.error(e);
