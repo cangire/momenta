@@ -1,4 +1,5 @@
 import { MEDIA_TYPE_LABELS_TR, type SearchResult } from "@momenta/shared";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -14,7 +15,9 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
       {item.posterUrl ? (
         <Image source={item.posterUrl} style={styles.poster} contentFit="cover" transition={150} />
       ) : (
-        <View style={[styles.poster, styles.placeholder]} />
+        <View style={[styles.poster, styles.placeholder]}>
+          {item.type === "article" ? <Ionicons name="document-text-outline" size={26} color={colors.textMuted} /> : null}
+        </View>
       )}
       <View style={styles.info}>
         <Text style={styles.title} numberOfLines={2}>
@@ -45,7 +48,7 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 14, paddingVertical: 10 },
   poster: { width: 64, height: 96, borderRadius: 8, backgroundColor: colors.surface },
-  placeholder: { borderWidth: 1, borderColor: colors.border },
+  placeholder: { borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   info: { flex: 1, justifyContent: "center", gap: 3 },
   title: { color: colors.text, fontSize: 16, fontWeight: "700" },
   original: { color: colors.textMuted, fontSize: 13 },

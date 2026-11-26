@@ -33,6 +33,7 @@ function attributionText(sources: string[]): string {
   if (sources.includes("igdb")) parts.push("oyun bilgileri IGDB'den");
   if (sources.includes("steam")) parts.push("Steam fiyatları Steam'den");
   if (sources.includes("openlibrary")) parts.push("kitap bilgileri Open Library'den");
+  if (sources.includes("openalex")) parts.push("makale bilgileri OpenAlex'ten (CC0)");
   let text = parts.join(", ") + " alınmaktadır.";
   text = text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
   if (sources.includes("tmdb")) {
@@ -42,6 +43,9 @@ function attributionText(sources: string[]): string {
 }
 
 function formatRuntime(detail: MediaDetail): string | null {
+  if (detail.type === "article") {
+    return detail.citations ? `${detail.citations.toLocaleString("tr-TR")} atıf` : null;
+  }
   if (detail.type === "book") return detail.pages ? `${detail.pages} sayfa` : null;
   if (detail.seasons) {
     return `${detail.seasons} sezon${detail.episodes ? ` · ${detail.episodes} bölüm` : ""}`;
@@ -119,6 +123,11 @@ export default function MediaDetailScreen() {
           ) : null}
           <Text style={styles.facts}>{facts}</Text>
           {d.developer ? <Text style={styles.muted}>{d.developer}</Text> : null}
+          {d.venue ? (
+            <Text style={styles.muted} numberOfLines={2}>
+              {d.venue}
+            </Text>
+          ) : null}
           {(d.people ?? []).map((person) => (
             <Link key={person.personId} href={{ pathname: "/person/[id]", params: { id: person.personId } }} asChild>
               <Pressable hitSlop={4}>
@@ -200,7 +209,7 @@ export default function MediaDetailScreen() {
 
 function WhereToWatch({ availability: all, type }: { availability: Availability[]; type: MediaDetail["type"] }) {
   const purchasable = type === "game" || type === "book";
-  const heading = purchasable ? "Nereden alınır?" : "Nerede izlenir?";
+  const heading = type === "article" ? "Nereden okunur?" : purchasable ? "Nereden alınır?" : "Nerede izlenir?";
   const availability = all.filter((a) => !a.global);
   const global = all.filter((a) => a.global);
 
@@ -227,7 +236,13 @@ function WhereToWatch({ availability: all, type }: { availability: Availability[
         return (
           <View key={kind} style={styles.kindBlock}>
             <Text style={styles.kindLabel}>
-              {type === "book" && kind === "store" ? "Kitapçılarda ara" : KIND_LABELS[kind]}
+              {type === "book" && kind === "store"
+                ? "Kitapçılarda ara"
+                : type === "article" && kind === "free"
+                  ? "Ücretsiz oku (açık erişim)"
+                  : type === "article" && kind === "store"
+                    ? "Yayın sayfası"
+                    : KIND_LABELS[kind]}
             </Text>
             <View style={styles.providers}>
               {items.map((a) => (
