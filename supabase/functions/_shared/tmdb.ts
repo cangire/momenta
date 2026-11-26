@@ -30,6 +30,8 @@ interface TmdbResult {
   origin_country?: string[];
   overview?: string;
   popularity?: number;
+  vote_average?: number;
+  vote_count?: number;
 }
 
 export interface CatalogItem {
@@ -66,6 +68,8 @@ function toCatalogItem(r: TmdbResult): CatalogItem {
       tmdb_type: r.media_type,
       overview: r.overview ?? null,
       popularity: r.popularity ?? null,
+      vote_average: r.vote_average ? Math.round(r.vote_average * 10) / 10 : null,
+      vote_count: r.vote_count ?? 0,
     },
   };
 }
@@ -86,7 +90,29 @@ export async function searchTmdb(query: string): Promise<CatalogItem[]> {
 
   return data.results
     .filter((r) => r.media_type === "movie" || r.media_type === "tv")
-    .map(toCatalogItem);
+    .map((r, index) => ({ item: toCatalogItem(r), score: relevance(r, query, index) }))
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.item);
+}
+
+const normalize = (s: string) =>
+  s.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N} ]/gu, "").trim();
+
+/**
+ * TMDB'nin sırası çoğu zaman karışık geliyor (az bilinen yapımlar üstte).
+ * Basit alaka puanı: başlık eşleşmesi + oy sayısı (ne kadar bilindiği) + TMDB'nin kendi sırası.
+ */
+function relevance(r: TmdbResult, query: string, index: number): number {
+  const q = normalize(query);
+  const titles = [r.title, r.name, r.original_title, r.original_name].filter(Boolean).map((t) => normalize(t!));
+  let score = 0;
+  if (titles.some((t) => t === q)) score += 2;
+  else if (titles.some((t) => t.startsWith(q))) score += 1.5;
+  else if (titles.some((t) => t.includes(q))) score += 0.5;
+  // Oy sayısı logaritmik: 10 oy ≈ 1, 1.000 oy ≈ 3, 30.000 oy ≈ 4.5
+  score += Math.log10((r.vote_count ?? 0) + 1);
+  score -= index * 0.05;
+  return score;
 }
 
 // ---------------------------------------------------------------------------

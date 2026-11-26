@@ -5,6 +5,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { LibraryControls } from "@/components/library-controls";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 
@@ -88,6 +89,8 @@ export default function MediaDetailScreen() {
           {d.voteAverage ? <Text style={styles.score}>★ {d.voteAverage.toFixed(1)}</Text> : null}
         </View>
       </View>
+
+      <LibraryControls mediaId={d.id} type={d.type} />
 
       {d.genres.length > 0 ? (
         <View style={styles.chips}>

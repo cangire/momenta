@@ -19,6 +19,29 @@ import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
 
 type Filter = "all" | MediaType;
+type Sort = "relevance" | "rating" | "newest";
+
+const SORT_LABELS: Record<Sort, string> = { relevance: "En alakalı", rating: "Puan", newest: "En yeni" };
+
+/**
+ * Ağırlıklı puan (IMDb Top 250'nin kullandığı Bayes formülü): az oy almış 10/10'lar
+ * yüzlerce oy almış 8.5'lerin önüne geçmesin.
+ */
+function weightedRating(r: SearchResult): number {
+  const v = r.voteCount ?? 0;
+  const R = r.voteAverage ?? 0;
+  const m = 300; // güvenilir sayılması için gereken oy
+  const C = 6.5; // ortalama puan
+  return (v / (v + m)) * R + (m / (v + m)) * C;
+}
+
+function sortResults(results: SearchResult[], sort: Sort): SearchResult[] {
+  if (sort === "relevance") return results; // sunucu zaten alakaya göre sıralı döner
+  const sorted = [...results];
+  if (sort === "rating") sorted.sort((a, b) => weightedRating(b) - weightedRating(a));
+  else sorted.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+  return sorted;
+}
 
 /** Sonuçları MEDIA_TYPES sırasıyla (Film, Dizi, Anime, ...) bölümlere ayırır. */
 function groupByType(results: SearchResult[], filter: Filter) {
@@ -34,6 +57,7 @@ function groupByType(results: SearchResult[], filter: Filter) {
 export default function SearchScreen() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<Sort>("relevance");
   const debounced = useDebounced(query.trim());
   // Sonuç, hangi aramaya ait olduğuyla birlikte tutulur; böylece "yükleniyor"
   // durumu ayrı bir state olmadan türetilir.
@@ -73,7 +97,7 @@ export default function SearchScreen() {
   const availableTypes = MEDIA_TYPES.filter((type) => results.some((r) => r.type === type));
   // Seçili tür yeni aramada yoksa "Tümü"ne dön.
   const activeFilter: Filter = filter !== "all" && !availableTypes.includes(filter) ? "all" : filter;
-  const sections = groupByType(results, activeFilter);
+  const sections = groupByType(sortResults(results, sort), activeFilter);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -113,6 +137,16 @@ export default function SearchScreen() {
             );
           })}
         </ScrollView>
+      ) : null}
+      {results.length > 1 ? (
+        <View style={styles.sortRow}>
+          <Text style={styles.sortLabel}>Sırala:</Text>
+          {(Object.keys(SORT_LABELS) as Sort[]).map((s) => (
+            <Pressable key={s} onPress={() => setSort(s)} hitSlop={6}>
+              <Text style={[styles.sortOption, s === sort && styles.sortOptionSelected]}>{SORT_LABELS[s]}</Text>
+            </Pressable>
+          ))}
+        </View>
       ) : null}
       <SectionList
         sections={sections}
@@ -165,6 +199,10 @@ const styles = StyleSheet.create({
   filterChipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
   filterText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
   filterTextSelected: { color: colors.text },
+  sortRow: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 12 },
+  sortLabel: { color: colors.textMuted, fontSize: 13 },
+  sortOption: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
+  sortOptionSelected: { color: colors.accent, fontWeight: "800" },
   sectionHeader: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 20, marginBottom: 4 },
   sectionCount: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   separator: { height: 1, backgroundColor: colors.border },

@@ -56,6 +56,8 @@ Deno.serve(async (req) => {
         year: item.year,
         posterUrl: item.poster_url,
         genres: item.genres,
+        voteAverage: item.metadata.vote_average ?? null,
+        voteCount: item.metadata.vote_count ?? 0,
       })),
     });
   } catch (e) {
