@@ -42,7 +42,7 @@ export default function RootLayout() {
       <View style={styles.center}>
         <Text style={styles.title}>Supabase ayarlanmamış</Text>
         <Text style={styles.body}>
-          {"apps/mobile/.env dosyasına EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_ANON_KEY değerlerini ekleyip Expo'yu yeniden başlat."}
+          {"apps/mobile/.env dosyasına EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY değerlerini ekleyip Expo'yu yeniden başlat."}
         </Text>
       </View>
     );

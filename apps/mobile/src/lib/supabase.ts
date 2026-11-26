@@ -4,14 +4,14 @@ import { createClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
-const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "";
+const publishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 
 /** .env doldurulmadıysa uygulama çökmek yerine bir uyarı ekranı gösterir. */
-export const isSupabaseConfigured = url.length > 0 && anonKey.length > 0;
+export const isSupabaseConfigured = url.length > 0 && publishableKey.length > 0;
 
 export const supabase = createClient(
   isSupabaseConfigured ? url : "http://localhost:54321",
-  isSupabaseConfigured ? anonKey : "public-anon-key",
+  isSupabaseConfigured ? publishableKey : "sb_publishable_placeholder",
   {
     auth: {
       storage: Platform.OS === "web" ? undefined : AsyncStorage,
