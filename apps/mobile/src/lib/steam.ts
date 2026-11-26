@@ -49,11 +49,16 @@ export async function linkSteam(): Promise<LinkResult> {
 }
 
 export type SyncResult =
-  | { ok: true; total: number; imported: number; updated: number }
+  | { ok: true; total: number; imported: number; updated: number; wishlisted: number }
   | { ok: false; reason: "private" | "error" };
 
 export async function syncSteam(): Promise<SyncResult> {
-  const { data, error } = await supabase.functions.invoke<{ total: number; imported: number; updated: number }>(
+  const { data, error } = await supabase.functions.invoke<{
+    total: number;
+    imported: number;
+    updated: number;
+    wishlisted: number;
+  }>(
     "steam-sync",
   );
   if (error) {

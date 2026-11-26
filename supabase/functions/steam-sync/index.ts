@@ -2,9 +2,17 @@
 // Kurallar: son 60 günde oynanan → "Oynuyorum", hiç oynanmamış → "Oynayacağım", diğerleri → "Oynadım".
 // Kullanıcının elle değiştirdiği kayıtlar (source = 'manual') ezilmez; yalnızca oynama süreleri güncellenir.
 // Hâlâ Steam'in belirlediği durumda olan kayıtlar (source = 'steam') her senkronda yeniden değerlendirilir.
+// Steam istek listesi de "İstek listesi"ne (sahip değil + planned, source = 'steam_wishlist') aktarılır.
 
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
-import { getOwnedGames, steamGameToCatalogItem, type SteamOwnedGame } from "../_shared/steam.ts";
+import {
+  getOwnedGames,
+  getStoreItems,
+  getWishlist,
+  steamGameToCatalogItem,
+  type SteamOwnedGame,
+} from "../_shared/steam.ts";
 
 const CHUNK = 500;
 
@@ -19,6 +27,74 @@ function statusFor(g: SteamOwnedGame): "in_progress" | "planned" | "completed" {
 
 function lastPlayed(g: SteamOwnedGame, fallback: string): string {
   return g.rtime_last_played ? new Date(g.rtime_last_played * 1000).toISOString() : fallback;
+}
+
+/**
+ * Steam istek listesini aktarır. Sahip olunan oyunlar atlanır; kullanıcının elle eklediği kayıtlara
+ * dokunulmaz. Steam'de istek listesinden çıkarılanlar (ve hâlâ yalnızca istek listesinden gelenler) silinir.
+ */
+async function syncWishlist(
+  db: SupabaseClient,
+  userId: string,
+  steamId: string,
+  ownedAppIds: Set<number>,
+): Promise<number> {
+  let wishlist: { appid: number; dateAdded: number }[];
+  try {
+    wishlist = (await getWishlist(steamId)).filter((w) => !ownedAppIds.has(w.appid));
+  } catch (e) {
+    console.warn("İstek listesi alınamadı:", e);
+    return 0;
+  }
+
+  const items = await getStoreItems(wishlist.map((w) => w.appid));
+  const added = new Map(wishlist.map((w) => [`game:${w.appid}`, w.dateAdded]));
+  const mediaIds = new Set<string>();
+
+  for (let i = 0; i < items.length; i += CHUNK) {
+    const { data: ids, error } = await db.rpc("upsert_media_batch", {
+      p_source: "steam",
+      p_items: items.slice(i, i + CHUNK),
+    });
+    if (error) throw error;
+    const rows = ids as { external_id: string; media_id: string }[];
+    rows.forEach((r) => mediaIds.add(r.media_id));
+
+    const { data: existing } = await db
+      .from("user_library")
+      .select("media_id")
+      .eq("user_id", userId)
+      .in("media_id", rows.map((r) => r.media_id));
+    const have = new Set((existing ?? []).map((e) => e.media_id));
+    const fresh = rows
+      .filter((r) => !have.has(r.media_id))
+      .map((r) => ({
+        user_id: userId,
+        media_id: r.media_id,
+        status: "planned",
+        owned: false,
+        source: "steam_wishlist",
+        updated_at: new Date((added.get(r.external_id) ?? Date.now() / 1000) * 1000).toISOString(),
+      }));
+    if (fresh.length) {
+      const { error: insErr } = await db.from("user_library").insert(fresh);
+      if (insErr) throw insErr;
+    }
+  }
+
+  // Steam'de istek listesinden çıkarılanları temizle.
+  const { data: stale } = await db
+    .from("user_library")
+    .select("media_id")
+    .eq("user_id", userId)
+    .eq("source", "steam_wishlist")
+    .eq("owned", false);
+  const toRemove = (stale ?? []).map((s) => s.media_id).filter((id) => !mediaIds.has(id));
+  if (toRemove.length) {
+    await db.from("user_library").delete().eq("user_id", userId).in("media_id", toRemove);
+  }
+
+  return mediaIds.size;
 }
 
 Deno.serve(async (req) => {
@@ -69,7 +145,9 @@ Deno.serve(async (req) => {
         const mediaId = mediaIdByAppId.get(`game:${g.appid}`);
         if (!mediaId) continue;
         if (have.has(mediaId)) {
-          updates.push({ mediaId, g, steamOwned: have.get(mediaId) === "steam" });
+          // İstek listesinden gelip sonra satın alınan oyunlar da Steam'in yönetiminde sayılır.
+          const src = have.get(mediaId);
+          updates.push({ mediaId, g, steamOwned: src === "steam" || src === "steam_wishlist" });
         } else {
           fresh.push({
             user_id: userId,
@@ -96,7 +174,7 @@ Deno.serve(async (req) => {
                 owned_platform: "steam",
                 playtime_minutes: g.playtime_forever,
                 playtime_2weeks_minutes: g.playtime_2weeks ?? 0,
-                ...(steamOwned ? { status: statusFor(g), updated_at: lastPlayed(g, now) } : {}),
+                ...(steamOwned ? { status: statusFor(g), source: "steam", updated_at: lastPlayed(g, now) } : {}),
               })
               .eq("user_id", userId)
               .eq("media_id", mediaId),
@@ -112,13 +190,15 @@ Deno.serve(async (req) => {
       }
     }
 
+    const wishlisted = await syncWishlist(db, userId, link.external_user_id, new Set(games.map((g) => g.appid)));
+
     await db
       .from("linked_accounts")
       .update({ last_synced_at: new Date().toISOString(), item_count: games.length })
       .eq("user_id", userId)
       .eq("platform", "steam");
 
-    return json({ total: games.length, imported, updated });
+    return json({ total: games.length, imported, updated, wishlisted });
   } catch (e) {
     console.error(e);
     return json({ error: "Steam kütüphanesi aktarılamadı" }, 500);

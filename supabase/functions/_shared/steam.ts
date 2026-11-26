@@ -164,3 +164,52 @@ export async function getSteamStoreDetail(appId: number): Promise<SteamStoreDeta
     storeUrl: `https://store.steampowered.com/app/${appId}`,
   };
 }
+
+// ---------------------------------------------------------------------------
+// İstek listesi
+
+/** Kullanıcının Steam istek listesindeki uygulama kimlikleri (öncelik sırasıyla). Gizliyse boş döner. */
+export async function getWishlist(steamId: string): Promise<{ appid: number; dateAdded: number }[]> {
+  const url = `https://api.steampowered.com/IWishlistService/GetWishlist/v1/?key=${apiKey()}&steamid=${steamId}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Steam istek listesi hatası: ${res.status}`);
+  const data = (await res.json()) as {
+    response: { items?: { appid: number; priority: number; date_added: number }[] };
+  };
+  return (data.response.items ?? [])
+    .sort((a, b) => a.priority - b.priority)
+    .map((i) => ({ appid: i.appid, dateAdded: i.date_added }));
+}
+
+interface StoreItem {
+  appid: number;
+  name?: string;
+  assets?: { library_capsule?: string };
+  release?: { steam_release_date?: number };
+}
+
+/** Uygulama kimliklerinden ad, kapak ve çıkış yılı (100'lük gruplar halinde). */
+export async function getStoreItems(appids: number[]): Promise<CatalogItem[]> {
+  const items: CatalogItem[] = [];
+  for (let i = 0; i < appids.length; i += 100) {
+    const input = {
+      ids: appids.slice(i, i + 100).map((appid) => ({ appid })),
+      context: { language: "turkish", country_code: "TR" },
+      data_request: { include_basic_info: true, include_assets: true, include_release: true },
+    };
+    const url = `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Steam mağaza hatası: ${res.status}`);
+    const data = (await res.json()) as { response: { store_items?: StoreItem[] } };
+    for (const s of data.response.store_items ?? []) {
+      if (!s.name) continue; // kaldırılmış / bölgede olmayan uygulamalar
+      const base = steamGameToCatalogItem({ appid: s.appid, name: s.name, playtime_forever: 0 });
+      items.push({
+        ...base,
+        year: s.release?.steam_release_date ? new Date(s.release.steam_release_date * 1000).getUTCFullYear() : null,
+        poster_url: s.assets?.library_capsule ? `${STEAM_CDN}/${s.appid}/${s.assets.library_capsule}` : base.poster_url,
+      });
+    }
+  }
+  return items;
+}

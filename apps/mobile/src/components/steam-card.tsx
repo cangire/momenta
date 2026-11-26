@@ -46,12 +46,11 @@ export function SteamCard({ onSynced }: { onSynced: () => void }) {
     const result = await syncSteam();
     setBusy(null);
     if (result.ok) {
-      setMessage({
-        text:
-          result.imported > 0
-            ? `${result.imported} yeni oyun kütüphanene eklendi.`
-            : `Kütüphanen güncel (${result.total} oyun).`,
-      });
+      const parts = [
+        result.imported > 0 ? `${result.imported} yeni oyun eklendi` : `${result.total} oyun güncel`,
+        result.wishlisted > 0 ? `istek listende ${result.wishlisted} oyun` : null,
+      ].filter(Boolean);
+      setMessage({ text: `${parts.join(", ")}.` });
       onSynced();
     } else if (result.reason === "private") {
       setMessage({
