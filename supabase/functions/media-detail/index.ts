@@ -11,7 +11,7 @@ const COUNTRY = "TR";
 const GLOBAL = "GLOBAL";
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
-const DETAIL_VERSION = 2;
+const DETAIL_VERSION = 3;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -147,6 +147,8 @@ Deno.serve(async (req) => {
         .update({
           metadata: meta,
           genres,
+          // Animede başlık AniList'ten (İngilizce/romaji + Japonca).
+          ...(anilist ? { title: anilist.title, original_title: anilist.originalTitle } : {}),
           // Yalnızca AniList'te olan kayıtlarda poster/yıl da oradan gelir.
           ...(tmdb ? {} : { poster_url: anilist?.posterUrl ?? media.poster_url, year: anilist?.year ?? media.year }),
           updated_at: new Date().toISOString(),
@@ -194,7 +196,11 @@ Deno.serve(async (req) => {
       .order("display_priority");
     if (avErr) throw avErr;
 
-    const { data: fresh } = await db.from("media_items").select("poster_url, year").eq("id", id).single();
+    const { data: fresh } = await db
+      .from("media_items")
+      .select("title, original_title, poster_url, year")
+      .eq("id", id)
+      .single();
 
     const num = (v: unknown) => (typeof v === "number" ? v : null);
     const str = (v: unknown) => (typeof v === "string" ? v : null);
@@ -206,8 +212,8 @@ Deno.serve(async (req) => {
     return json({
       id: media.id,
       type: media.type,
-      title: media.title,
-      originalTitle: media.original_title,
+      title: fresh?.title ?? media.title,
+      originalTitle: fresh?.original_title ?? media.original_title,
       year: fresh?.year ?? media.year,
       posterUrl: fresh?.poster_url ?? media.poster_url,
       genres,

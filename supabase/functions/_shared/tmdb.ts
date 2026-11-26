@@ -54,14 +54,30 @@ function isAnime(r: TmdbResult): boolean {
   return genres.includes(ANIMATION_GENRE) && japanese;
 }
 
+/** Latin alfabesiyle mi yazılmış? (Japonca/Korece/Kiril orijinal başlıkları ayırmak için) */
+export const isLatin = (s: string) => /^[\p{Script=Latin}\p{N}\p{P}\p{S}\s]+$/u.test(s);
+
+/**
+ * Gösterilecek başlık: orijinal adı Latin alfabesindeyse onu kullan ("Inception", "Hunter x Hunter"),
+ * değilse Türkçe adı ("Avcı x Avcı" yerine AniList'in İngilizce adı ayrıca eşleştirmede gelir).
+ * İkinci satırda diğer ad gösterilir.
+ */
+export function pickTitles(localTitle: string, originalTitle: string | null): { title: string; subtitle: string | null } {
+  if (originalTitle && isLatin(originalTitle)) {
+    return { title: originalTitle, subtitle: localTitle !== originalTitle ? localTitle : null };
+  }
+  return { title: localTitle, subtitle: originalTitle };
+}
+
 function toCatalogItem(r: TmdbResult): CatalogItem {
   const date = r.release_date || r.first_air_date || "";
   const genreIds = r.genre_ids ?? [];
+  const { title, subtitle } = pickTitles(r.title ?? r.name ?? "", r.original_title ?? r.original_name ?? null);
   return {
     external_id: `${r.media_type}:${r.id}`,
     type: isAnime(r) ? "anime" : (r.media_type as "movie" | "tv"),
-    title: r.title ?? r.name ?? "",
-    original_title: r.original_title ?? r.original_name ?? null,
+    title,
+    original_title: subtitle,
     year: date ? Number(date.slice(0, 4)) : null,
     poster_url: r.poster_path ? `${IMAGE_BASE}${r.poster_path}` : null,
     genres: genreIds.map((id) => GENRES_TR[id]).filter(Boolean),

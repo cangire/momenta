@@ -101,8 +101,14 @@ export function isSameAnime(
   b: { titles: string[]; year: number | null },
 ): boolean {
   if (a.year && b.year && Math.abs(a.year - b.year) > 1) return false;
-  const na = new Set(a.titles.map(normalize).filter(Boolean));
-  return b.titles.map(normalize).some((t) => na.has(t));
+  // "Hunter x Hunter (2011)" ile "HUNTER×HUNTER" aynı yapım: yıl eklerini ve tek harfli ayraçları at.
+  const key = (t: string) =>
+    normalize(t.replace(/\(\d{4}\)/g, ""))
+      .split(" ")
+      .filter((w) => w.length > 1)
+      .join(" ");
+  const na = new Set(a.titles.map(key).filter(Boolean));
+  return b.titles.map(key).some((t) => na.has(t));
 }
 
 /** TMDB'den gelen bir anime için AniList kaydını bul. */

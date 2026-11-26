@@ -55,6 +55,9 @@ Deno.serve(async (req) => {
       const match = tmdb.find((t) => t.item.type === "anime" && isSameAnime(t, a));
       if (match) {
         links.push({ tmdbExternalId: match.item.external_id, anilistId: a.anilistId });
+        // Animede AniList'in İngilizce/romaji adı ("Hunter x Hunter") Türkçe çeviriden daha tanıdık.
+        match.item.title = a.item.title;
+        match.item.original_title = a.item.original_title;
         match.score = Math.max(match.score, a.score);
       } else {
         anilistOnly.push(a);
