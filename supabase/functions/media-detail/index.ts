@@ -4,6 +4,7 @@
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { findAnilistMatch, getAnilistDetail, type AnilistDetail } from "../_shared/anilist.ts";
+import { getIgdbDetail, type IgdbDetail } from "../_shared/igdb.ts";
 import { getSteamStoreDetail, type SteamStoreDetail } from "../_shared/steam.ts";
 import { getTmdbDetail, type TmdbDetailResult } from "../_shared/tmdb.ts";
 
@@ -12,7 +13,7 @@ const COUNTRY = "TR";
 const GLOBAL = "GLOBAL";
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
-const DETAIL_VERSION = 4;
+const DETAIL_VERSION = 5;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -125,17 +126,24 @@ Deno.serve(async (req) => {
       const steam: SteamStoreDetail | null =
         typeof meta.steam_appid === "number" ? await getSteamStoreDetail(meta.steam_appid).catch(() => null) : null;
 
-      if (!tmdb && !anilist && !steam) throw new Error("Hiçbir kaynaktan detay alınamadı");
+      const igdbDetail: IgdbDetail | null =
+        typeof meta.igdb_id === "number" ? await getIgdbDetail(meta.igdb_id).catch(() => null) : null;
+
+      if (!tmdb && !anilist && !steam && !igdbDetail) throw new Error("Hiçbir kaynaktan detay alınamadı");
 
       meta = {
         ...meta,
-        overview: tmdb?.overview ?? anilist?.overview ?? steam?.overview ?? null,
+        // Oyunlarda Steam'in Türkçe açıklaması IGDB'nin İngilizce özetinden önce gelir.
+        overview: tmdb?.overview ?? anilist?.overview ?? steam?.overview ?? igdbDetail?.overview ?? null,
         tagline: tmdb?.tagline ?? null,
-        backdrop_url: tmdb?.backdrop_url ?? anilist?.bannerUrl ?? steam?.backdropUrl ?? null,
+        backdrop_url:
+          tmdb?.backdrop_url ?? anilist?.bannerUrl ?? igdbDetail?.backdropUrl ?? steam?.backdropUrl ?? null,
         runtime_minutes: tmdb?.runtime_minutes ?? anilist?.durationMinutes ?? null,
         seasons: tmdb?.seasons ?? null,
         episodes: tmdb?.episodes ?? anilist?.episodes ?? null,
-        vote_average: tmdb?.vote_average ?? anilist?.voteAverage ?? steam?.score ?? null,
+        vote_average: tmdb?.vote_average ?? anilist?.voteAverage ?? igdbDetail?.voteAverage ?? steam?.score ?? null,
+        platforms: igdbDetail?.platforms ?? (steam ? ["PC"] : []),
+        developer: igdbDetail?.developer ?? null,
         // Animede karakterler + seslendirenler oyuncu listesinden daha anlamlı.
         cast: anilist?.characters.length ? anilist.characters : (tmdb?.cast ?? []),
         cast_kind: anilist?.characters.length ? "characters" : "actors",
@@ -145,6 +153,7 @@ Deno.serve(async (req) => {
       };
       if (tmdb?.genres.length) genres = tmdb.genres;
       else if (anilist?.genres.length) genres = anilist.genres;
+      else if (igdbDetail?.genres.length) genres = igdbDetail.genres;
       else if (steam?.genres.length) genres = steam.genres;
 
       const { error: upErr } = await db
@@ -231,6 +240,7 @@ Deno.serve(async (req) => {
       ...(meta.tmdb_id ? ["tmdb", "justwatch"] : []),
       ...(meta.anilist_id ? ["anilist"] : []),
       ...(meta.steam_appid ? ["steam"] : []),
+      ...(meta.igdb_id ? ["igdb"] : []),
     ];
 
     return json({
@@ -250,6 +260,8 @@ Deno.serve(async (req) => {
       voteAverage: num(meta.vote_average),
       cast: Array.isArray(meta.cast) ? meta.cast : [],
       castKind: meta.cast_kind === "characters" ? "characters" : "actors",
+      platforms: Array.isArray(meta.platforms) ? meta.platforms : [],
+      developer: str(meta.developer),
       availability: (avail ?? []).map((a) => ({
         provider: a.provider,
         kind: a.kind,

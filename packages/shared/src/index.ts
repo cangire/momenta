@@ -72,6 +72,9 @@ export interface MediaDetail extends SearchResult {
   cast: CastMember[];
   /** Animede karakterler (seslendirenleriyle), diğerlerinde oyuncular. */
   castKind?: "actors" | "characters";
+  /** Oyunlarda platformlar (PC, PS5, Switch…) ve geliştirici. */
+  platforms?: string[];
+  developer?: string | null;
   /** Ülke bazlı "nerede izlenir" listesi (şimdilik yalnızca TR). */
   availability: Availability[];
   /** Kaynak atfı gösterilecek veri sağlayıcıları. */

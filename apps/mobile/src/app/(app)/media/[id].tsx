@@ -30,7 +30,8 @@ function attributionText(sources: string[]): string {
   if (sources.includes("tmdb")) parts.push("İçerik bilgileri TMDB'den");
   if (sources.includes("justwatch")) parts.push("Türkiye platformları JustWatch'tan");
   if (sources.includes("anilist")) parts.push("anime bilgileri ve yayın linkleri AniList'ten");
-  if (sources.includes("steam")) parts.push("oyun bilgileri ve fiyatlar Steam'den");
+  if (sources.includes("igdb")) parts.push("oyun bilgileri IGDB'den");
+  if (sources.includes("steam")) parts.push("Steam fiyatları Steam'den");
   let text = parts.join(", ") + " alınmaktadır.";
   text = text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
   if (sources.includes("tmdb")) {
@@ -115,6 +116,7 @@ export default function MediaDetailScreen() {
             <Text style={styles.muted}>{d.originalTitle}</Text>
           ) : null}
           <Text style={styles.facts}>{facts}</Text>
+          {d.developer ? <Text style={styles.muted}>{d.developer}</Text> : null}
           {d.voteAverage ? <Text style={styles.score}>★ {d.voteAverage.toFixed(1)}</Text> : null}
         </View>
       </View>
@@ -129,6 +131,10 @@ export default function MediaDetailScreen() {
             </View>
           ))}
         </View>
+      ) : null}
+
+      {d.platforms && d.platforms.length > 0 ? (
+        <Text style={styles.platforms}>Platformlar: {d.platforms.join(" · ")}</Text>
       ) : null}
 
       {d.tagline ? <Text style={styles.tagline}>“{d.tagline}”</Text> : null}
@@ -254,6 +260,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20, marginTop: 16 },
   chip: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { color: colors.textSoft, fontSize: 13, fontWeight: "600" },
+  platforms: { color: colors.textMuted, fontSize: 13, paddingHorizontal: 20, marginTop: 12 },
   tagline: { color: colors.textMuted, fontStyle: "italic", fontSize: 15, paddingHorizontal: 20, marginTop: 16 },
   overview: { color: colors.textSoft, fontSize: 15, lineHeight: 23, paddingHorizontal: 20, marginTop: 12 },
   sectionTitle: { color: colors.text, fontSize: 19, fontWeight: "800", paddingHorizontal: 20, marginTop: 28, marginBottom: 10 },
