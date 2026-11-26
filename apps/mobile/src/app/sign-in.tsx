@@ -36,9 +36,19 @@ export default function SignInScreen() {
       setError(authErrorTr(error.message));
       return;
     }
+    // Supabase, e-posta zaten kayıtlıysa güvenlik gereği hata döndürmez ve mail göndermez;
+    // bunun yerine kimliği (identities) boş sahte bir kullanıcı döner. Bunu yakalayıp söyle.
+    if (mode === "signUp" && data.user && data.user.identities?.length === 0) {
+      setError("Bu e-posta ile zaten bir hesap var. Giriş yap ya da başka bir e-posta dene.");
+      setMode("signIn");
+      return;
+    }
     // E-posta onayı açıksa kayıttan sonra oturum gelmez.
     if (mode === "signUp" && !data.session) {
-      setInfo("Hesabın oluşturuldu! E-postana gelen bağlantıyla onayladıktan sonra giriş yapabilirsin.");
+      setInfo(
+        `Hesabın oluşturuldu! ${credentials.email} adresine gelen bağlantıyla onayladıktan sonra giriş yapabilirsin. ` +
+          "Mail birkaç dakika içinde gelmezse spam klasörüne bak.",
+      );
       setMode("signIn");
     }
     // Oturum açıldıysa AuthProvider bunu yakalar ve yönlendirme otomatik olur.
