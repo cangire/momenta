@@ -1,8 +1,10 @@
-// Birleşik arama: şimdilik TMDB (film, dizi, anime). Oyun ve kitap kaynakları eklenecek.
+// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime). Oyun ve kitap kaynakları eklenecek.
+// Aynı anime iki kaynakta da varsa tek kayıt olarak birleştirilir (TMDB kaydına AniList kimliği bağlanır).
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
 
-import { createClient } from "jsr:@supabase/supabase-js@2";
-import { searchTmdb } from "../_shared/tmdb.ts";
+import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { isSameAnime, searchAnilist, type AnilistSearchItem } from "../_shared/anilist.ts";
+import { searchTmdb, type CatalogItem } from "../_shared/tmdb.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -14,6 +16,13 @@ function json(body: unknown, status = 200) {
     status,
     headers: { ...cors, "Content-Type": "application/json" },
   });
+}
+
+async function upsert(db: SupabaseClient, source: string, items: CatalogItem[]): Promise<Map<string, string>> {
+  if (items.length === 0) return new Map();
+  const { data, error } = await db.rpc("upsert_media_batch", { p_source: source, p_items: items });
+  if (error) throw error;
+  return new Map((data as { external_id: string; media_id: string }[]).map((r) => [r.external_id, r.media_id]));
 }
 
 Deno.serve(async (req) => {
@@ -30,26 +39,62 @@ Deno.serve(async (req) => {
   if (query.length > 100) return json({ error: "Arama çok uzun" }, 400);
 
   try {
-    const items = await searchTmdb(query);
-    if (items.length === 0) return json({ results: [] });
+    // AniList düşerse (ör. hız limiti) arama yalnızca TMDB ile devam eder.
+    const [tmdb, anilist] = await Promise.all([
+      searchTmdb(query),
+      searchAnilist(query).catch((e) => {
+        console.warn("AniList araması başarısız:", e);
+        return [] as AnilistSearchItem[];
+      }),
+    ]);
 
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
-    const { data, error } = await admin.rpc("upsert_media_batch", {
-      p_source: "tmdb",
-      p_items: items,
-    });
-    if (error) throw error;
+    // AniList sonucunu TMDB'deki aynı animeyle eşleştir; eşleşmeyenler ayrı kayıt olur.
+    const links: { tmdbExternalId: string; anilistId: number }[] = [];
+    const anilistOnly: AnilistSearchItem[] = [];
+    for (const a of anilist) {
+      const match = tmdb.find((t) => t.item.type === "anime" && isSameAnime(t, a));
+      if (match) {
+        links.push({ tmdbExternalId: match.item.external_id, anilistId: a.anilistId });
+        // Animede AniList'in İngilizce/romaji adı ("Hunter x Hunter") Türkçe çeviriden daha tanıdık.
+        match.item.title = a.item.title;
+        match.item.original_title = a.item.original_title;
+        match.score = Math.max(match.score, a.score);
+      } else {
+        anilistOnly.push(a);
+      }
+    }
 
-    const idByExternal = new Map(
-      (data as { external_id: string; media_id: string }[]).map((r) => [r.external_id, r.media_id]),
-    );
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const [tmdbIds, anilistIds] = await Promise.all([
+      upsert(db, "tmdb", tmdb.map((t) => t.item)),
+      upsert(db, "anilist", anilistOnly.map((a) => a.item)),
+    ]);
+
+    // Eşleşen animelerin AniList kimliğini TMDB kaydına bağla (zaten bağlıysa dokunma).
+    const linkRows = links
+      .map((l) => ({
+        media_id: tmdbIds.get(l.tmdbExternalId),
+        source: "anilist",
+        external_id: `anime:${l.anilistId}`,
+      }))
+      .filter((r) => r.media_id);
+    if (linkRows.length) {
+      const { error } = await db
+        .from("external_ids")
+        .upsert(linkRows, { onConflict: "source,external_id", ignoreDuplicates: true });
+      if (error) console.warn("AniList bağlantısı yazılamadı:", error.message);
+    }
+
+    const combined = [
+      ...tmdb.map((t) => ({ item: t.item, score: t.score, id: tmdbIds.get(t.item.external_id) })),
+      ...anilistOnly.map((a) => ({ item: a.item, score: a.score, id: anilistIds.get(a.item.external_id) })),
+    ]
+      .filter((x) => x.id)
+      .sort((a, b) => b.score - a.score);
 
     return json({
-      results: items.map((item) => ({
-        id: idByExternal.get(item.external_id),
+      results: combined.map(({ item, id }) => ({
+        id,
         type: item.type,
         title: item.title,
         originalTitle: item.original_title,

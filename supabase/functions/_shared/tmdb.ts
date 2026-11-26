@@ -1,5 +1,7 @@
 // TMDB istemcisi — yalnızca Edge Function'larda çalışır, token telefona gitmez.
 
+import { titleMatchScore } from "./text.ts";
+
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const IMAGE_BASE = "https://image.tmdb.org/t/p/w342";
 const ANIMATION_GENRE = 16;
@@ -52,14 +54,30 @@ function isAnime(r: TmdbResult): boolean {
   return genres.includes(ANIMATION_GENRE) && japanese;
 }
 
+/** Latin alfabesiyle mi yazılmış? (Japonca/Korece/Kiril orijinal başlıkları ayırmak için) */
+export const isLatin = (s: string) => /^[\p{Script=Latin}\p{N}\p{P}\p{S}\s]+$/u.test(s);
+
+/**
+ * Gösterilecek başlık: orijinal adı Latin alfabesindeyse onu kullan ("Inception", "Hunter x Hunter"),
+ * değilse Türkçe adı ("Avcı x Avcı" yerine AniList'in İngilizce adı ayrıca eşleştirmede gelir).
+ * İkinci satırda diğer ad gösterilir.
+ */
+export function pickTitles(localTitle: string, originalTitle: string | null): { title: string; subtitle: string | null } {
+  if (originalTitle && isLatin(originalTitle)) {
+    return { title: originalTitle, subtitle: localTitle !== originalTitle ? localTitle : null };
+  }
+  return { title: localTitle, subtitle: originalTitle };
+}
+
 function toCatalogItem(r: TmdbResult): CatalogItem {
   const date = r.release_date || r.first_air_date || "";
   const genreIds = r.genre_ids ?? [];
+  const { title, subtitle } = pickTitles(r.title ?? r.name ?? "", r.original_title ?? r.original_name ?? null);
   return {
     external_id: `${r.media_type}:${r.id}`,
     type: isAnime(r) ? "anime" : (r.media_type as "movie" | "tv"),
-    title: r.title ?? r.name ?? "",
-    original_title: r.original_title ?? r.original_name ?? null,
+    title,
+    original_title: subtitle,
     year: date ? Number(date.slice(0, 4)) : null,
     poster_url: r.poster_path ? `${IMAGE_BASE}${r.poster_path}` : null,
     genres: genreIds.map((id) => GENRES_TR[id]).filter(Boolean),
@@ -74,45 +92,38 @@ function toCatalogItem(r: TmdbResult): CatalogItem {
   };
 }
 
-export async function searchTmdb(query: string): Promise<CatalogItem[]> {
-  const token = Deno.env.get("TMDB_API_READ_TOKEN");
-  if (!token) throw new Error("TMDB_API_READ_TOKEN tanımlı değil");
+export interface TmdbSearchItem {
+  item: CatalogItem;
+  /** Eşleştirme için tüm başlıklar (yerel + orijinal). */
+  titles: string[];
+  year: number | null;
+  score: number;
+}
 
-  const url = new URL(`${TMDB_BASE}/search/multi`);
-  url.searchParams.set("query", query);
-  url.searchParams.set("language", "tr-TR");
-  url.searchParams.set("include_adult", "false");
-  url.searchParams.set("page", "1");
-
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new Error(`TMDB hatası: ${res.status}`);
-  const data = (await res.json()) as { results: TmdbResult[] };
+export async function searchTmdb(query: string): Promise<TmdbSearchItem[]> {
+  const data = await tmdbGet<{ results: TmdbResult[] }>("/search/multi", {
+    query,
+    language: "tr-TR",
+    include_adult: "false",
+    page: "1",
+  });
 
   return data.results
     .filter((r) => r.media_type === "movie" || r.media_type === "tv")
-    .map((r, index) => ({ item: toCatalogItem(r), score: relevance(r, query, index) }))
-    .sort((a, b) => b.score - a.score)
-    .map((x) => x.item);
+    .map((r, index) => {
+      const item = toCatalogItem(r);
+      const titles = [r.title, r.name, r.original_title, r.original_name].filter((t): t is string => !!t);
+      return { item, titles, year: item.year, score: relevance(r, titles, query, index) };
+    });
 }
-
-const normalize = (s: string) =>
-  s.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N} ]/gu, "").trim();
 
 /**
  * TMDB'nin sırası çoğu zaman karışık geliyor (az bilinen yapımlar üstte).
  * Basit alaka puanı: başlık eşleşmesi + oy sayısı (ne kadar bilindiği) + TMDB'nin kendi sırası.
  */
-function relevance(r: TmdbResult, query: string, index: number): number {
-  const q = normalize(query);
-  const titles = [r.title, r.name, r.original_title, r.original_name].filter(Boolean).map((t) => normalize(t!));
-  let score = 0;
-  if (titles.some((t) => t === q)) score += 2;
-  else if (titles.some((t) => t.startsWith(q))) score += 1.5;
-  else if (titles.some((t) => t.includes(q))) score += 0.5;
+function relevance(r: TmdbResult, titles: string[], query: string, index: number): number {
   // Oy sayısı logaritmik: 10 oy ≈ 1, 1.000 oy ≈ 3, 30.000 oy ≈ 4.5
-  score += Math.log10((r.vote_count ?? 0) + 1);
-  score -= index * 0.05;
-  return score;
+  return titleMatchScore(titles, query) + Math.log10((r.vote_count ?? 0) + 1) - index * 0.05;
 }
 
 // ---------------------------------------------------------------------------

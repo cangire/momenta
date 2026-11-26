@@ -51,6 +51,8 @@ export interface Availability {
   url: string | null;
   price: number | null;
   currency: string | null;
+  /** Bölgeden bağımsız link (AniList) — Türkiye'de erişilemeyebilir. */
+  global?: boolean;
 }
 
 export interface CastMember {
@@ -68,6 +70,8 @@ export interface MediaDetail extends SearchResult {
   seasons: number | null;
   episodes: number | null;
   cast: CastMember[];
+  /** Animede karakterler (seslendirenleriyle), diğerlerinde oyuncular. */
+  castKind?: "actors" | "characters";
   /** Ülke bazlı "nerede izlenir" listesi (şimdilik yalnızca TR). */
   availability: Availability[];
   /** Kaynak atfı gösterilecek veri sağlayıcıları. */

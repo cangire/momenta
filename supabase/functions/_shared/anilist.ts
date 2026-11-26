@@ -1,0 +1,214 @@
+// AniList GraphQL istemcisi — anahtar gerektirmez. Limit: dakikada ~30 istek (IP başına).
+
+import type { CatalogItem } from "./tmdb.ts";
+import { normalize, titleMatchScore } from "./text.ts";
+
+const ENDPOINT = "https://graphql.anilist.co";
+
+// AniList türlerinin Türkçe karşılıkları.
+const GENRES_TR: Record<string, string> = {
+  Action: "Aksiyon", Adventure: "Macera", Comedy: "Komedi", Drama: "Dram", Ecchi: "Ecchi",
+  Fantasy: "Fantastik", Horror: "Korku", "Mahou Shoujo": "Büyülü Kız", Mecha: "Mecha",
+  Music: "Müzik", Mystery: "Gizem", Psychological: "Psikolojik", Romance: "Romantik",
+  "Sci-Fi": "Bilim Kurgu", "Slice of Life": "Gündelik Hayat", Sports: "Spor",
+  Supernatural: "Doğaüstü", Thriller: "Gerilim",
+};
+
+const FORMAT_TYPE: Record<string, "tv" | "movie"> = { MOVIE: "movie" };
+
+interface AnilistTitle {
+  romaji: string | null;
+  english: string | null;
+  native: string | null;
+}
+
+interface AnilistMedia {
+  id: number;
+  title: AnilistTitle;
+  format: string | null;
+  seasonYear: number | null;
+  startDate: { year: number | null } | null;
+  coverImage: { large: string | null } | null;
+  genres: string[];
+  averageScore: number | null;
+  popularity: number | null;
+  episodes: number | null;
+}
+
+async function gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+  const res = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ query, variables }),
+  });
+  if (!res.ok) throw new Error(`AniList hatası: ${res.status}`);
+  const json = (await res.json()) as { data: T; errors?: { message: string }[] };
+  if (json.errors?.length) throw new Error(`AniList: ${json.errors[0].message}`);
+  return json.data;
+}
+
+const SEARCH_QUERY = `
+query ($q: String) {
+  Page(perPage: 12) {
+    media(search: $q, type: ANIME, isAdult: false, sort: [SEARCH_MATCH, POPULARITY_DESC]) {
+      id title { romaji english native } format seasonYear startDate { year }
+      coverImage { large } genres averageScore popularity episodes
+    }
+  }
+}`;
+
+export interface AnilistSearchItem {
+  anilistId: number;
+  titles: string[];
+  year: number | null;
+  item: CatalogItem;
+  score: number;
+}
+
+export async function searchAnilist(query: string): Promise<AnilistSearchItem[]> {
+  const data = await gql<{ Page: { media: AnilistMedia[] } }>(SEARCH_QUERY, { q: query });
+  return data.Page.media.map((m, index) => {
+    const year = m.seasonYear ?? m.startDate?.year ?? null;
+    const titles = [m.title.english, m.title.romaji, m.title.native].filter((t): t is string => !!t);
+    const item: CatalogItem = {
+      external_id: `anime:${m.id}`,
+      type: "anime",
+      // Türkçe başlık yok; İngilizce varsa onu, yoksa romaji kullan.
+      title: m.title.english ?? m.title.romaji ?? m.title.native ?? "",
+      original_title: m.title.native ?? m.title.romaji,
+      year,
+      poster_url: m.coverImage?.large ?? null,
+      genres: m.genres.map((g) => GENRES_TR[g]).filter(Boolean),
+      metadata: {
+        anilist_id: m.id,
+        anilist_format: m.format,
+        tmdb_type: FORMAT_TYPE[m.format ?? ""] ?? "tv",
+        vote_average: m.averageScore ? m.averageScore / 10 : null,
+        // AniList "popularity" listesine ekleyen kullanıcı sayısıdır; TMDB oy sayısından ~25 kat büyük.
+        vote_count: Math.round((m.popularity ?? 0) / 25),
+        episodes: m.episodes,
+      },
+    };
+    const score =
+      titleMatchScore(titles, query) + Math.log10((m.popularity ?? 0) / 25 + 1) - index * 0.05;
+    return { anilistId: m.id, titles, year, item, score };
+  });
+}
+
+/** TMDB'deki bir animeyle aynı yapım mı? Başlıklardan biri tutmalı ve yıl ±1 olmalı. */
+export function isSameAnime(
+  a: { titles: string[]; year: number | null },
+  b: { titles: string[]; year: number | null },
+): boolean {
+  if (a.year && b.year && Math.abs(a.year - b.year) > 1) return false;
+  // "Hunter x Hunter (2011)" ile "HUNTER×HUNTER" aynı yapım: yıl eklerini ve tek harfli ayraçları at.
+  const key = (t: string) =>
+    normalize(t.replace(/\(\d{4}\)/g, ""))
+      .split(" ")
+      .filter((w) => w.length > 1)
+      .join(" ");
+  const na = new Set(a.titles.map(key).filter(Boolean));
+  return b.titles.map(key).some((t) => na.has(t));
+}
+
+/** TMDB'den gelen bir anime için AniList kaydını bul. */
+export async function findAnilistMatch(titles: string[], year: number | null): Promise<number | null> {
+  for (const title of titles.slice(0, 2)) {
+    const results = await searchAnilist(title);
+    const hit = results.find((r) => isSameAnime({ titles, year }, r));
+    if (hit) return hit.anilistId;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Detay
+
+const DETAIL_QUERY = `
+query ($id: Int) {
+  Media(id: $id, type: ANIME) {
+    id title { romaji english native } format seasonYear startDate { year }
+    coverImage { large } bannerImage genres averageScore popularity episodes duration
+    description(asHtml: false)
+    externalLinks { site url type isDisabled icon }
+    characters(sort: [ROLE, RELEVANCE], perPage: 10) {
+      edges {
+        role
+        node { name { full } image { medium } }
+        voiceActors(language: JAPANESE) { name { full } }
+      }
+    }
+  }
+}`;
+
+interface AnilistDetailRaw extends AnilistMedia {
+  bannerImage: string | null;
+  duration: number | null;
+  description: string | null;
+  externalLinks: { site: string; url: string; type: string; isDisabled: boolean | null; icon: string | null }[];
+  characters: {
+    edges: {
+      role: string;
+      node: { name: { full: string }; image: { medium: string | null } | null };
+      voiceActors: { name: { full: string } }[];
+    }[];
+  };
+}
+
+export interface AnilistDetail {
+  title: string;
+  originalTitle: string | null;
+  year: number | null;
+  posterUrl: string | null;
+  bannerUrl: string | null;
+  overview: string | null;
+  genres: string[];
+  episodes: number | null;
+  durationMinutes: number | null;
+  voteAverage: number | null;
+  characters: { name: string; character: string | null; photoUrl: string | null }[];
+  streaming: { site: string; url: string; iconUrl: string | null }[];
+}
+
+/** AniList açıklamalarındaki <br>, <i> vb. etiketleri temizler. */
+function stripHtml(s: string): string {
+  return s
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/&#039;/g, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+export async function getAnilistDetail(id: number): Promise<AnilistDetail> {
+  const { Media: m } = await gql<{ Media: AnilistDetailRaw }>(DETAIL_QUERY, { id });
+
+  // Aynı site birden çok kez gelebiliyor (ör. iki Crunchyroll linki) — ilkini al.
+  const streaming: AnilistDetail["streaming"] = [];
+  for (const l of m.externalLinks) {
+    if (l.type !== "STREAMING" || l.isDisabled) continue;
+    if (streaming.some((s) => s.site === l.site)) continue;
+    streaming.push({ site: l.site, url: l.url, iconUrl: l.icon });
+  }
+
+  return {
+    title: m.title.english ?? m.title.romaji ?? m.title.native ?? "",
+    originalTitle: m.title.native ?? m.title.romaji,
+    year: m.seasonYear ?? m.startDate?.year ?? null,
+    posterUrl: m.coverImage?.large ?? null,
+    bannerUrl: m.bannerImage,
+    overview: m.description ? stripHtml(m.description) : null,
+    genres: m.genres.map((g) => GENRES_TR[g]).filter(Boolean),
+    episodes: m.episodes,
+    durationMinutes: m.duration,
+    voteAverage: m.averageScore ? m.averageScore / 10 : null,
+    characters: m.characters.edges.map((e) => ({
+      name: e.node.name.full,
+      character: e.voiceActors[0]?.name.full ? `Seslendiren: ${e.voiceActors[0].name.full}` : null,
+      photoUrl: e.node.image?.medium ?? null,
+    })),
+    streaming,
+  };
+}
