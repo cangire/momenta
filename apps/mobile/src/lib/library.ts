@@ -1,0 +1,79 @@
+import type { LibraryEntry, LibraryItem, LibraryStatus, MediaType } from "@momenta/shared";
+
+import { supabase } from "@/lib/supabase";
+
+/** Kullanıcının bu içerik için kütüphane kaydı (yoksa null). */
+export async function getLibraryEntry(userId: string, mediaId: string): Promise<LibraryEntry | null> {
+  const { data, error } = await supabase
+    .from("user_library")
+    .select("status, rating, updated_at")
+    .eq("user_id", userId)
+    .eq("media_id", mediaId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { status: data.status, rating: data.rating, updatedAt: data.updated_at } : null;
+}
+
+/** Kaydı oluşturur ya da günceller. */
+export async function saveLibraryEntry(
+  userId: string,
+  mediaId: string,
+  entry: { status: LibraryStatus; rating: number | null },
+): Promise<void> {
+  const { error } = await supabase.from("user_library").upsert({
+    user_id: userId,
+    media_id: mediaId,
+    status: entry.status,
+    rating: entry.rating,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw error;
+}
+
+export async function removeLibraryEntry(userId: string, mediaId: string): Promise<void> {
+  const { error } = await supabase.from("user_library").delete().eq("user_id", userId).eq("media_id", mediaId);
+  if (error) throw error;
+}
+
+interface LibraryRow {
+  status: LibraryStatus;
+  rating: number | null;
+  updated_at: string;
+  media_items: {
+    id: string;
+    type: MediaType;
+    title: string;
+    original_title: string | null;
+    year: number | null;
+    poster_url: string | null;
+    genres: string[];
+  } | null;
+}
+
+/** Kullanıcının tüm kütüphanesi, en son güncellenen önce. */
+export async function listLibrary(userId: string): Promise<LibraryItem[]> {
+  const { data, error } = await supabase
+    .from("user_library")
+    .select("status, rating, updated_at, media_items(id, type, title, original_title, year, poster_url, genres)")
+    .eq("user_id", userId)
+    .order("updated_at", { ascending: false })
+    .returns<LibraryRow[]>();
+  if (error) throw error;
+
+  return (data ?? [])
+    .filter((r) => r.media_items !== null)
+    .map((r) => ({
+      status: r.status,
+      rating: r.rating,
+      updatedAt: r.updated_at,
+      media: {
+        id: r.media_items!.id,
+        type: r.media_items!.type,
+        title: r.media_items!.title,
+        originalTitle: r.media_items!.original_title,
+        year: r.media_items!.year,
+        posterUrl: r.media_items!.poster_url,
+        genres: r.media_items!.genres,
+      },
+    }));
+}

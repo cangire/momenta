@@ -71,3 +71,41 @@ export interface MediaDetail extends SearchResult {
   /** Kaynak atfı gösterilecek veri sağlayıcıları. */
   sources: string[];
 }
+
+// ---------------------------------------------------------------------------
+// Kütüphane
+
+/** Durum etiketleri içerik türüne göre değişir: film "İzledim", oyun "Oynadım", kitap "Okudum". */
+const STATUS_VERBS: Record<MediaType, { completed: string; in_progress: string; planned: string }> = {
+  movie: { completed: "İzledim", in_progress: "İzliyorum", planned: "İzleyeceğim" },
+  tv: { completed: "İzledim", in_progress: "İzliyorum", planned: "İzleyeceğim" },
+  anime: { completed: "İzledim", in_progress: "İzliyorum", planned: "İzleyeceğim" },
+  game: { completed: "Oynadım", in_progress: "Oynuyorum", planned: "Oynayacağım" },
+  book: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
+};
+
+export function libraryStatusLabel(type: MediaType, status: LibraryStatus): string {
+  if (status === "dropped") return "Bıraktım";
+  return STATUS_VERBS[type][status];
+}
+
+/** Kütüphane ekranındaki bölüm başlıkları (türden bağımsız). */
+export const LIBRARY_SECTION_LABELS_TR: Record<LibraryStatus, string> = {
+  in_progress: "Devam edenler",
+  planned: "İstek listesi",
+  completed: "Bitirdiklerim",
+  dropped: "Bıraktıklarım",
+};
+
+/** Ekranlarda gösterim sırası. */
+export const LIBRARY_STATUS_ORDER: LibraryStatus[] = ["in_progress", "planned", "completed", "dropped"];
+
+export interface LibraryEntry {
+  status: LibraryStatus;
+  rating: number | null;
+  updatedAt: string;
+}
+
+export interface LibraryItem extends LibraryEntry {
+  media: SearchResult;
+}

@@ -28,6 +28,13 @@ export default function AppLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="search" color={color as string} size={size} />,
         }}
       />
+      <Tabs.Screen
+        name="library"
+        options={{
+          title: "Kütüphanem",
+          tabBarIcon: ({ color, size }) => <Ionicons name="albums" color={color as string} size={size} />,
+        }}
+      />
     </Tabs>
   );
 }

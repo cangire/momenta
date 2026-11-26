@@ -1,10 +1,12 @@
 import { MEDIA_TYPE_LABELS_TR, type SearchResult } from "@momenta/shared";
 import { Image } from "expo-image";
+import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
 
-export function MediaRow({ item }: { item: SearchResult }) {
+/** `footer`: satırın altına eklenecek ek bilgi (ör. kütüphane durumu ve puan). */
+export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactNode }) {
   const meta = [MEDIA_TYPE_LABELS_TR[item.type], item.year].filter(Boolean).join(" · ");
   return (
     <View style={styles.row}>
@@ -28,6 +30,7 @@ export function MediaRow({ item }: { item: SearchResult }) {
             {item.genres.slice(0, 3).join(", ")}
           </Text>
         ) : null}
+        {footer}
       </View>
     </View>
   );
