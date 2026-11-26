@@ -5,9 +5,9 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isSameAnime, searchAnilist, type AnilistSearchItem } from "../_shared/anilist.ts";
 import { searchIgdb, type IgdbSearchItem } from "../_shared/igdb.ts";
-import { searchOpenLibrary } from "../_shared/openlibrary.ts";
+import { searchOpenLibrary, searchOpenLibraryAuthors } from "../_shared/openlibrary.ts";
 import { titleMatchScore } from "../_shared/text.ts";
-import { searchTmdb, type CatalogItem } from "../_shared/tmdb.ts";
+import { searchTmdb, searchTmdbPeople, type CatalogItem, type PersonResult } from "../_shared/tmdb.ts";
 
 /** Diğer kaynaklar bittikten sonra Open Library için ek bekleme süresi. */
 const BOOK_GRACE_MS = 700;
@@ -105,9 +105,10 @@ Deno.serve(async (req) => {
       console.warn("Open Library araması başarısız:", e);
       return null;
     });
+    const authorsPromise = searchOpenLibraryAuthors(query).catch(() => []);
 
     // Yardımcı kaynaklardan biri düşerse (ör. AniList hız limiti) arama diğerleriyle devam eder.
-    const [tmdb, anilist, games] = await Promise.all([
+    const [tmdb, anilist, games, tmdbPeople] = await Promise.all([
       searchTmdb(query),
       searchAnilist(query).catch((e) => {
         console.warn("AniList araması başarısız:", e);
@@ -117,13 +118,29 @@ Deno.serve(async (req) => {
         console.warn("IGDB araması başarısız:", e);
         return [] as IgdbSearchItem[];
       }),
+      searchTmdbPeople(query).catch(() => [] as PersonResult[]),
     ]);
 
     const LATE = Symbol("late");
-    const books = await Promise.race([
-      booksPromise,
-      new Promise<typeof LATE>((r) => setTimeout(() => r(LATE), BOOK_GRACE_MS)),
+    const grace = () => new Promise<typeof LATE>((r) => setTimeout(() => r(LATE), BOOK_GRACE_MS));
+    const [books, authors] = await Promise.all([
+      Promise.race([booksPromise, grace()]),
+      Promise.race([authorsPromise, grace()]),
     ]);
+
+    // Yazarlar da kitaplarla aynı ek süreyi alır; yetişmezse bu aramada yazar gösterilmez.
+    // Open Library'de aynı yazarın birden çok kaydı olabiliyor: ad + rol aynıysa birini tut.
+    const seenPeople = new Set<string>();
+    const people = [...tmdbPeople, ...(authors === LATE ? [] : authors)]
+      .sort((a, b) => b.score - a.score)
+      .filter((p) => {
+        const key = `${p.name.toLocaleLowerCase("tr")}|${p.role}`;
+        if (seenPeople.has(key)) return false;
+        seenPeople.add(key);
+        return true;
+      })
+      .slice(0, 5)
+      .map(({ score: _score, ...p }) => p);
 
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     let cachedBooks: Awaited<ReturnType<typeof searchCachedBooks>> = [];
@@ -199,6 +216,7 @@ Deno.serve(async (req) => {
       .sort((a, b) => b.score - a.score);
 
     return json({
+      people,
       results: combined.map(({ item, id }) => ({
         id,
         type: item.type,

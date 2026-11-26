@@ -1,6 +1,6 @@
 // Open Library istemcisi: kitap araması ve detayı. Anahtar gerektirmez.
 
-import { normalize, titleMatchScore } from "./text.ts";
+import { nameMatchScore, normalize, titleMatchScore } from "./text.ts";
 import { isLatin, type CatalogItem } from "./tmdb.ts";
 
 const BASE = "https://openlibrary.org";
@@ -12,6 +12,7 @@ const HEADERS = { "User-Agent": "Momenta/0.1 (https://github.com/cangire/momenta
 
 interface OlDoc {
   key: string; // "/works/OL123W"
+  author_key?: string[];
   title: string;
   author_name?: string[];
   author_alternative_name?: string[];
@@ -40,6 +41,44 @@ function pickAuthor(d: OlDoc): string | null {
 /** "Kürk Mantolu Madonna ; Özel Baskı" ve "Kürk mantolu madonna. Büyük hikâye" → aynı anahtar. */
 const baseTitle = (t: string) => normalize(t.split(/\s*[;]\s*|\.\s+/)[0]).replace(/ı/g, "i");
 
+const DOC_FIELDS =
+  "key,title,author_name,author_key,author_alternative_name,first_publish_year,cover_i,edition_count,ratings_average,ratings_count,number_of_pages_median";
+
+function toBookItem(d: OlDoc): CatalogItem {
+  const workId = d.key.replace("/works/", "");
+  const author = pickAuthor(d);
+  return {
+    external_id: `book:${workId}`,
+    type: "book",
+    title: d.title,
+    original_title: author, // kitaplarda ikinci satırda yazar gösterilir
+    year: d.first_publish_year ?? null,
+    poster_url: d.cover_i ? `${COVERS}/${d.cover_i}-L.jpg` : null,
+    genres: [],
+    metadata: {
+      ol_work_id: workId,
+      authors: author ? [author] : [],
+      author_keys: d.author_key?.slice(0, 1) ?? [],
+      pages: d.number_of_pages_median ?? null,
+      vote_average: d.ratings_average ? Math.round(d.ratings_average * 20) / 10 : null, // 5 → 10'luk
+      vote_count: d.ratings_count ?? 0,
+    },
+  };
+}
+
+/** Aynı kitabın kopya eser kayıtlarını ana başlığa göre tekilleştirir. */
+function dedupeBooks(docs: OlDoc[]): OlDoc[] {
+  const rank = (d: OlDoc) =>
+    (d.author_name?.length ? 1_000_000 : 0) + (d.cover_i ? 100_000 : 0) + (d.edition_count ?? 0);
+  const byKey = new Map<string, OlDoc>();
+  for (const d of docs) {
+    const k = baseTitle(d.title);
+    const prev = byKey.get(k);
+    if (!prev || rank(d) > rank(prev)) byKey.set(k, d);
+  }
+  return [...byKey.values()];
+}
+
 export interface BookSearchItem {
   item: CatalogItem;
   score: number;
@@ -52,7 +91,7 @@ export async function searchOpenLibrary(query: string, limit = 8): Promise<BookS
   url.searchParams.set("limit", "25");
   url.searchParams.set(
     "fields",
-    "key,title,author_name,author_alternative_name,first_publish_year,cover_i,edition_count,ratings_average,ratings_count,number_of_pages_median",
+    DOC_FIELDS,
   );
   const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`Open Library hatası: ${res.status}`);
@@ -60,34 +99,10 @@ export async function searchOpenLibrary(query: string, limit = 8): Promise<BookS
 
   // Open Library'de aynı kitabın birden çok "eser" kaydı olabiliyor (ör. üç ayrı "Suç ve Ceza",
   // "Özel Baskı" ekli kopyalar): ana başlığa göre tekilleştir, yazarı olan ve en çok baskısı olanı tut.
-  const rank = (d: OlDoc) => (d.author_name?.length ? 1_000_000 : 0) + (d.cover_i ? 100_000 : 0) + (d.edition_count ?? 0);
-  const byKey = new Map<string, OlDoc>();
-  for (const d of docs) {
-    const k = baseTitle(d.title);
-    const prev = byKey.get(k);
-    if (!prev || rank(d) > rank(prev)) byKey.set(k, d);
-  }
-
-  return [...byKey.values()]
+  return dedupeBooks(docs)
     .map((d, index) => {
-      const workId = d.key.replace("/works/", "");
+      const item = toBookItem(d);
       const author = pickAuthor(d);
-      const item: CatalogItem = {
-        external_id: `book:${workId}`,
-        type: "book",
-        title: d.title,
-        original_title: author, // kitaplarda ikinci satırda yazar gösterilir
-        year: d.first_publish_year ?? null,
-        poster_url: d.cover_i ? `${COVERS}/${d.cover_i}-L.jpg` : null,
-        genres: [],
-        metadata: {
-          ol_work_id: workId,
-          authors: author ? [author] : [],
-          pages: d.number_of_pages_median ?? null,
-          vote_average: d.ratings_average ? Math.round(d.ratings_average * 20) / 10 : null, // 5 → 10'luk
-          vote_count: d.ratings_count ?? 0,
-        },
-      };
       // Bilinirlik: baskı sayısı + puanlayan sayısı.
       const popularity = (d.edition_count ?? 0) * 5 + (d.ratings_count ?? 0) * 2;
       const score =
@@ -161,4 +176,91 @@ export function bookStoreLinks(title: string, author: string | null): { provider
     { provider: "D&R", url: `https://www.dr.com.tr/search?q=${q}` },
     { provider: "Amazon.com.tr", url: `https://www.amazon.com.tr/s?k=${q}&i=stripbooks` },
   ];
+}
+
+// ---------------------------------------------------------------------------
+// Yazarlar
+
+export interface AuthorResult {
+  id: string;
+  name: string;
+  role: string;
+  photoUrl: string | null;
+  knownFor: string | null;
+  score: number;
+}
+
+export async function searchOpenLibraryAuthors(query: string): Promise<AuthorResult[]> {
+  const url = new URL(`${BASE}/search/authors.json`);
+  url.searchParams.set("q", query);
+  url.searchParams.set("limit", "5");
+  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`Open Library hatası: ${res.status}`);
+  const { docs } = (await res.json()) as {
+    docs: { key: string; name: string; work_count?: number; top_work?: string }[];
+  };
+  return docs
+    // Bozuk (birden çok yazar birleşmiş, tek kelimelik) kayıtları ve az eserli yazarları atla.
+    .filter(
+      (a) =>
+        (a.work_count ?? 0) >= 15 &&
+        !a.name.includes(",") &&
+        a.name.trim().split(/\s+/).length >= 2 &&
+        nameMatchScore(a.name, query) > 0,
+    )
+    .slice(0, 2)
+    .map((a) => ({
+      id: `ol:${a.key}`,
+      name: a.name,
+      role: "Yazar",
+      photoUrl: `https://covers.openlibrary.org/a/olid/${a.key}-M.jpg?default=false`,
+      knownFor: a.top_work ?? null,
+      score: nameMatchScore(a.name, query) + Math.log10((a.work_count ?? 0) * 10 + 1),
+    }));
+}
+
+export interface AuthorDetail {
+  name: string;
+  bio: string | null;
+  born: string | null;
+  photoUrl: string | null;
+  books: CatalogItem[];
+}
+
+export async function getOpenLibraryAuthor(authorId: string): Promise<AuthorDetail> {
+  const worksUrl = new URL(`${BASE}/search.json`);
+  worksUrl.searchParams.set("author_key", authorId);
+  worksUrl.searchParams.set("sort", "editions");
+  worksUrl.searchParams.set("lang", "tr");
+  worksUrl.searchParams.set("limit", "80");
+  worksUrl.searchParams.set("fields", DOC_FIELDS);
+
+  const [author, works] = await Promise.all([
+    fetch(`${BASE}/authors/${authorId}.json`, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) }).then(
+      (r) =>
+        r.ok
+          ? (r.json() as Promise<{
+              name: string;
+              bio?: string | { value: string };
+              birth_date?: string;
+              death_date?: string;
+              photos?: number[];
+            }>)
+          : null,
+    ),
+    fetch(worksUrl, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) }).then((r) =>
+      r.ok ? (r.json() as Promise<{ docs: OlDoc[] }>) : { docs: [] },
+    ),
+  ]);
+  if (!author) throw new Error("Yazar bulunamadı");
+
+  const bio = typeof author.bio === "string" ? author.bio : author.bio?.value;
+  const photo = author.photos?.find((p) => p > 0);
+  return {
+    name: author.name,
+    bio: bio?.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim() || null,
+    born: [author.birth_date, author.death_date].filter(Boolean).join(" – ") || null,
+    photoUrl: photo ? `${COVERS}/${photo}-M.jpg` : null,
+    books: dedupeBooks(works.docs).map(toBookItem),
+  };
 }

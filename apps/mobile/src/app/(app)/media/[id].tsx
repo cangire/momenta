@@ -1,6 +1,6 @@
 import { MEDIA_TYPE_LABELS_TR, type Availability, type AvailabilityKind, type MediaDetail } from "@momenta/shared";
 import { Image } from "expo-image";
-import { useLocalSearchParams } from "expo-router";
+import { Link, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -119,6 +119,15 @@ export default function MediaDetailScreen() {
           ) : null}
           <Text style={styles.facts}>{facts}</Text>
           {d.developer ? <Text style={styles.muted}>{d.developer}</Text> : null}
+          {(d.people ?? []).map((person) => (
+            <Link key={person.personId} href={{ pathname: "/person/[id]", params: { id: person.personId } }} asChild>
+              <Pressable hitSlop={4}>
+                <Text style={styles.muted}>
+                  {person.role}: <Text style={styles.personLink}>{person.name}</Text>
+                </Text>
+              </Pressable>
+            </Link>
+          ))}
           {d.voteAverage ? <Text style={styles.score}>★ {d.voteAverage.toFixed(1)}</Text> : null}
         </View>
       </View>
@@ -148,23 +157,36 @@ export default function MediaDetailScreen() {
         <>
           <Text style={styles.sectionTitle}>{d.castKind === "characters" ? "Karakterler" : "Oyuncular"}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.castRow}>
-            {d.cast.map((c) => (
-              <View key={`${c.name}-${c.character}`} style={styles.castItem}>
-                {c.photoUrl ? (
-                  <Image source={c.photoUrl} style={styles.castPhoto} contentFit="cover" />
-                ) : (
-                  <View style={[styles.castPhoto, styles.posterEmpty]} />
-                )}
-                <Text style={styles.castName} numberOfLines={2}>
-                  {c.name}
-                </Text>
-                {c.character ? (
-                  <Text style={styles.castChar} numberOfLines={1}>
-                    {c.character}
+            {d.cast.map((c) => {
+              const card = (
+                <View style={styles.castItem}>
+                  {c.photoUrl ? (
+                    <Image source={c.photoUrl} style={styles.castPhoto} contentFit="cover" />
+                  ) : (
+                    <View style={[styles.castPhoto, styles.posterEmpty]} />
+                  )}
+                  <Text style={styles.castName} numberOfLines={2}>
+                    {c.name}
                   </Text>
-                ) : null}
-              </View>
-            ))}
+                  {c.character ? (
+                    <Text style={styles.castChar} numberOfLines={1}>
+                      {c.character}
+                    </Text>
+                  ) : null}
+                </View>
+              );
+              return c.personId ? (
+                <Link
+                  key={`${c.name}-${c.character}`}
+                  href={{ pathname: "/person/[id]", params: { id: c.personId } }}
+                  asChild
+                >
+                  <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>{card}</Pressable>
+                </Link>
+              ) : (
+                <View key={`${c.name}-${c.character}`}>{card}</View>
+              );
+            })}
           </ScrollView>
         </>
       ) : null}
@@ -265,6 +287,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20, marginTop: 16 },
   chip: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { color: colors.textSoft, fontSize: 13, fontWeight: "600" },
+  personLink: { color: colors.accent, fontWeight: "700" },
   platforms: { color: colors.textMuted, fontSize: 13, paddingHorizontal: 20, marginTop: 12 },
   tagline: { color: colors.textMuted, fontStyle: "italic", fontSize: 15, paddingHorizontal: 20, marginTop: 16 },
   overview: { color: colors.textSoft, fontSize: 15, lineHeight: 23, paddingHorizontal: 20, marginTop: 12 },

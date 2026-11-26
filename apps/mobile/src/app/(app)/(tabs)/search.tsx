@@ -1,4 +1,10 @@
-import { MEDIA_TYPES, MEDIA_TYPE_LABELS_TR, type MediaType, type SearchResult } from "@momenta/shared";
+import {
+  MEDIA_TYPES,
+  MEDIA_TYPE_LABELS_TR,
+  type MediaType,
+  type PersonSummary,
+  type SearchResult,
+} from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -14,6 +20,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
+import { PeopleRow } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
@@ -64,6 +71,7 @@ export default function SearchScreen() {
   const [response, setResponse] = useState<{
     query: string;
     results: SearchResult[];
+    people: PersonSummary[];
     error: string | null;
   } | null>(null);
 
@@ -72,13 +80,13 @@ export default function SearchScreen() {
     // Yeni arama başlarsa eski isteğin sonucu ekranı ezmesin.
     let cancelled = false;
     supabase.functions
-      .invoke<{ results: SearchResult[] }>("search", { body: { query: debounced } })
+      .invoke<{ results: SearchResult[]; people?: PersonSummary[] }>("search", { body: { query: debounced } })
       .then(({ data, error }) => {
         if (cancelled) return;
         setResponse(
           error || !data
-            ? { query: debounced, results: [], error: "Arama yapılamadı, tekrar dene." }
-            : { query: debounced, results: data.results, error: null },
+            ? { query: debounced, results: [], people: [], error: "Arama yapılamadı, tekrar dene." }
+            : { query: debounced, results: data.results, people: data.people ?? [], error: null },
         );
       });
     return () => {
@@ -90,6 +98,7 @@ export default function SearchScreen() {
   const current = active && response?.query === debounced ? response : null;
   const loading = active && current === null;
   const results = current?.results ?? [];
+  const people = current?.people ?? [];
   const error = current?.error ?? null;
 
   // Yalnızca sonuçlarda gerçekten bulunan türler için çip göster.
@@ -149,6 +158,7 @@ export default function SearchScreen() {
         </View>
       ) : null}
       <SectionList
+        ListHeaderComponent={activeFilter === "all" ? <PeopleRow people={people} /> : undefined}
         sections={sections}
         keyExtractor={(item) => item.id}
         stickySectionHeadersEnabled={false}
@@ -187,7 +197,8 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 24 },
   message: { color: colors.textMuted, fontSize: 15, marginTop: 24, textAlign: "center" },
   list: { paddingBottom: 24 },
-  filterScroll: { flexGrow: 0, marginTop: 12 },
+  // ScrollView varsayılan olarak küçülebilir (flexShrink: 1); uzun listede çipler yarım kalmasın.
+  filterScroll: { flexGrow: 0, flexShrink: 0, marginTop: 12 },
   filters: { gap: 8 },
   filterChip: {
     borderRadius: 999,

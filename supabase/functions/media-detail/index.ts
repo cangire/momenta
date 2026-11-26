@@ -14,7 +14,7 @@ const COUNTRY = "TR";
 const GLOBAL = "GLOBAL";
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
-const DETAIL_VERSION = 7;
+const DETAIL_VERSION = 8;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -158,6 +158,11 @@ Deno.serve(async (req) => {
         // Animede karakterler + seslendirenler oyuncu listesinden daha anlamlı.
         cast: anilist?.characters.length ? anilist.characters : (tmdb?.cast ?? []),
         cast_kind: anilist?.characters.length ? "characters" : "actors",
+        // Yönetmen / yaratıcı (film, dizi) — kişi sayfasına bağlanır.
+        people: (tmdb?.directors ?? []).map((d) => ({
+          ...d,
+          role: meta.tmdb_type === "tv" ? "Yaratıcı" : "Yönetmen",
+        })),
         anilist_id: anilistId ?? meta.anilist_id ?? null,
         detail_fetched_at: new Date().toISOString(),
         detail_version: DETAIL_VERSION,
@@ -293,6 +298,17 @@ Deno.serve(async (req) => {
       platforms: Array.isArray(meta.platforms) ? meta.platforms : [],
       developer: str(meta.developer),
       authors: Array.isArray(meta.authors) ? meta.authors : [],
+      people: [
+        ...(Array.isArray(meta.people) ? meta.people : []),
+        // Kitaplarda yazar (Open Library yazar kimliği aramada kaydedilir).
+        ...(Array.isArray(meta.author_keys) && Array.isArray(meta.authors)
+          ? (meta.author_keys as string[]).map((k, i) => ({
+              personId: `ol:${k}`,
+              name: (meta.authors as string[])[i] ?? (meta.authors as string[])[0],
+              role: "Yazar",
+            }))
+          : []),
+      ],
       pages: num(meta.pages),
       availability: (avail ?? []).map((a) => ({
         provider: a.provider,

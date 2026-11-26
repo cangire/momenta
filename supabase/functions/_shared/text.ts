@@ -17,3 +17,17 @@ export function titleMatchScore(titles: (string | null | undefined)[], query: st
   if (ts.some((t) => t.includes(q))) return 0.5;
   return 0;
 }
+
+/**
+ * Kişi adı eşleşmesi: sorgudaki her kelime addaki bir kelimenin başı olmalı.
+ * "nolan" → Christopher Nolan ✓, Nolan North ✓;  "dune" → Kyra Dune ✓ ama Dune ile ilgili kitaplar değil.
+ * Dönen değer: 0 (eşleşmiyor), 1 (tüm kelimeler var), 2 (ad tam olarak sorgu).
+ */
+export function nameMatchScore(name: string, query: string): number {
+  const n = normalize(name);
+  const q = normalize(query);
+  if (!q) return 0;
+  if (n === q) return 2;
+  const words = n.split(" ");
+  return q.split(" ").every((w) => words.some((x) => x.startsWith(w))) ? 1 : 0;
+}
