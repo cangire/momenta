@@ -1,0 +1,31 @@
+import "react-native-url-polyfill/auto";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createClient } from "@supabase/supabase-js";
+import { AppState, Platform } from "react-native";
+
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
+const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "";
+
+/** .env doldurulmadıysa uygulama çökmek yerine bir uyarı ekranı gösterir. */
+export const isSupabaseConfigured = url.length > 0 && anonKey.length > 0;
+
+export const supabase = createClient(
+  isSupabaseConfigured ? url : "http://localhost:54321",
+  isSupabaseConfigured ? anonKey : "public-anon-key",
+  {
+    auth: {
+      storage: Platform.OS === "web" ? undefined : AsyncStorage,
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: false,
+    },
+  },
+);
+
+// Uygulama ön plandayken oturum token'ını otomatik yenile.
+if (Platform.OS !== "web") {
+  AppState.addEventListener("change", (state) => {
+    if (state === "active") supabase.auth.startAutoRefresh();
+    else supabase.auth.stopAutoRefresh();
+  });
+}
