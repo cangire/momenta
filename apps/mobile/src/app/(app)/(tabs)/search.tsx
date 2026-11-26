@@ -1,6 +1,7 @@
 import type { SearchResult } from "@momenta/shared";
+import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TextField } from "@/components/form";
@@ -63,7 +64,13 @@ export default function SearchScreen() {
       <FlatList
         data={results}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <MediaRow item={item} />}
+        renderItem={({ item }) => (
+          <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+              <MediaRow item={item} />
+            </Pressable>
+          </Link>
+        )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"

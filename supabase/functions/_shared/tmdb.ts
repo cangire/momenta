@@ -88,3 +88,129 @@ export async function searchTmdb(query: string): Promise<CatalogItem[]> {
     .filter((r) => r.media_type === "movie" || r.media_type === "tv")
     .map(toCatalogItem);
 }
+
+// ---------------------------------------------------------------------------
+// Detay + "nerede izlenir"
+
+const LOGO_BASE = "https://image.tmdb.org/t/p/w92";
+const BACKDROP_BASE = "https://image.tmdb.org/t/p/w780";
+const PROFILE_BASE = "https://image.tmdb.org/t/p/w185";
+
+interface TmdbProvider {
+  provider_name: string;
+  logo_path: string | null;
+  display_priority: number;
+}
+
+interface TmdbDetail {
+  title?: string;
+  name?: string;
+  overview?: string;
+  tagline?: string;
+  backdrop_path?: string | null;
+  runtime?: number | null;
+  episode_run_time?: number[];
+  number_of_seasons?: number;
+  number_of_episodes?: number;
+  vote_average?: number;
+  genres?: { id: number; name: string }[];
+  credits?: { cast?: { name: string; character?: string; profile_path?: string | null }[] };
+  "watch/providers"?: {
+    results: Record<
+      string,
+      {
+        link?: string;
+        flatrate?: TmdbProvider[];
+        free?: TmdbProvider[];
+        ads?: TmdbProvider[];
+        rent?: TmdbProvider[];
+        buy?: TmdbProvider[];
+      }
+    >;
+  };
+}
+
+export interface TmdbDetailResult {
+  overview: string | null;
+  tagline: string | null;
+  backdrop_url: string | null;
+  runtime_minutes: number | null;
+  seasons: number | null;
+  episodes: number | null;
+  vote_average: number | null;
+  genres: string[];
+  cast: { name: string; character: string | null; photoUrl: string | null }[];
+  watch_link: string | null;
+  providers: {
+    provider: string;
+    kind: "stream" | "free" | "rent" | "buy";
+    logo_url: string | null;
+    display_priority: number;
+  }[];
+}
+
+async function tmdbGet<T>(path: string, params: Record<string, string>): Promise<T> {
+  const token = Deno.env.get("TMDB_API_READ_TOKEN");
+  if (!token) throw new Error("TMDB_API_READ_TOKEN tanımlı değil");
+  const url = new URL(`${TMDB_BASE}${path}`);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error(`TMDB hatası: ${res.status}`);
+  return (await res.json()) as T;
+}
+
+export async function getTmdbDetail(
+  type: "movie" | "tv",
+  id: number,
+  country = "TR",
+): Promise<TmdbDetailResult> {
+  const d = await tmdbGet<TmdbDetail>(`/${type}/${id}`, {
+    language: "tr-TR",
+    append_to_response: "watch/providers,credits",
+  });
+
+  // Türkçe özet yoksa İngilizcesini kullan.
+  let overview = d.overview?.trim() || null;
+  if (!overview) {
+    const en = await tmdbGet<TmdbDetail>(`/${type}/${id}`, { language: "en-US" });
+    overview = en.overview?.trim() || null;
+  }
+
+  const region = d["watch/providers"]?.results?.[country];
+  const providers: TmdbDetailResult["providers"] = [];
+  const add = (list: TmdbProvider[] | undefined, kind: TmdbDetailResult["providers"][number]["kind"]) => {
+    for (const p of list ?? []) {
+      // Aynı platform hem "free" hem "ads" altında gelebilir — tekrarı engelle.
+      if (providers.some((x) => x.provider === p.provider_name && x.kind === kind)) continue;
+      providers.push({
+        provider: p.provider_name,
+        kind,
+        logo_url: p.logo_path ? `${LOGO_BASE}${p.logo_path}` : null,
+        display_priority: p.display_priority,
+      });
+    }
+  };
+  add(region?.flatrate, "stream");
+  add(region?.free, "free");
+  add(region?.ads, "free");
+  add(region?.rent, "rent");
+  add(region?.buy, "buy");
+
+  return {
+    overview,
+    tagline: d.tagline?.trim() || null,
+    backdrop_url: d.backdrop_path ? `${BACKDROP_BASE}${d.backdrop_path}` : null,
+    runtime_minutes: d.runtime ?? d.episode_run_time?.[0] ?? null,
+    seasons: d.number_of_seasons ?? null,
+    episodes: d.number_of_episodes ?? null,
+    vote_average: d.vote_average ? Math.round(d.vote_average * 10) / 10 : null,
+    genres: (d.genres ?? []).map((g) => g.name),
+    cast: (d.credits?.cast ?? []).slice(0, 10).map((c) => ({
+      name: c.name,
+      character: c.character || null,
+      photoUrl: c.profile_path ? `${PROFILE_BASE}${c.profile_path}` : null,
+    })),
+    watch_link: region?.link ?? null,
+    providers,
+  };
+}

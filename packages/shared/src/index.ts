@@ -38,3 +38,36 @@ export interface SearchResult {
   posterUrl: string | null;
   genres: string[];
 }
+
+export type AvailabilityKind = "stream" | "free" | "rent" | "buy" | "store";
+
+export interface Availability {
+  provider: string;
+  kind: AvailabilityKind;
+  logoUrl: string | null;
+  url: string | null;
+  price: number | null;
+  currency: string | null;
+}
+
+export interface CastMember {
+  name: string;
+  character: string | null;
+  photoUrl: string | null;
+}
+
+/** İçerik detayı — `media-detail` Edge Function'ının döndürdüğü biçim. */
+export interface MediaDetail extends SearchResult {
+  overview: string | null;
+  tagline: string | null;
+  backdropUrl: string | null;
+  runtimeMinutes: number | null;
+  seasons: number | null;
+  episodes: number | null;
+  voteAverage: number | null;
+  cast: CastMember[];
+  /** Ülke bazlı "nerede izlenir" listesi (şimdilik yalnızca TR). */
+  availability: Availability[];
+  /** Kaynak atfı gösterilecek veri sağlayıcıları. */
+  sources: string[];
+}

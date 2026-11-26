@@ -1,0 +1,225 @@
+import { MEDIA_TYPE_LABELS_TR, type Availability, type AvailabilityKind, type MediaDetail } from "@momenta/shared";
+import { Image } from "expo-image";
+import { useLocalSearchParams } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { colors } from "@/constants/colors";
+import { supabase } from "@/lib/supabase";
+
+const KIND_LABELS: Record<AvailabilityKind, string> = {
+  stream: "Abonelikle izle",
+  free: "Ücretsiz izle",
+  rent: "Kirala",
+  buy: "Satın al",
+  store: "Mağaza",
+};
+const KIND_ORDER: AvailabilityKind[] = ["stream", "free", "rent", "buy", "store"];
+
+function formatRuntime(detail: MediaDetail): string | null {
+  if (detail.seasons) {
+    return `${detail.seasons} sezon${detail.episodes ? ` · ${detail.episodes} bölüm` : ""}`;
+  }
+  if (!detail.runtimeMinutes) return null;
+  const h = Math.floor(detail.runtimeMinutes / 60);
+  const m = detail.runtimeMinutes % 60;
+  return h ? `${h} sa ${m} dk` : `${m} dk`;
+}
+
+export default function MediaDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [state, setState] = useState<{ id: string; detail: MediaDetail | null; error: string | null } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    supabase.functions.invoke<MediaDetail>("media-detail", { body: { id } }).then(({ data, error }) => {
+      if (cancelled) return;
+      setState({ id, detail: data ?? null, error: error || !data ? "İçerik yüklenemedi." : null });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  const current = state?.id === id ? state : null;
+
+  if (!current) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    );
+  }
+  if (current.error || !current.detail) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.muted}>{current.error}</Text>
+      </View>
+    );
+  }
+
+  const d = current.detail;
+  const facts = [MEDIA_TYPE_LABELS_TR[d.type], d.year, formatRuntime(d)].filter(Boolean).join(" · ");
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <View style={styles.hero}>
+        {d.backdropUrl ? (
+          <Image source={d.backdropUrl} style={StyleSheet.absoluteFill} contentFit="cover" />
+        ) : null}
+        <View style={styles.heroShade} />
+      </View>
+
+      <View style={styles.header}>
+        {d.posterUrl ? (
+          <Image source={d.posterUrl} style={styles.poster} contentFit="cover" />
+        ) : (
+          <View style={[styles.poster, styles.posterEmpty]} />
+        )}
+        <View style={styles.headerInfo}>
+          <Text style={styles.title}>{d.title}</Text>
+          {d.originalTitle && d.originalTitle !== d.title ? (
+            <Text style={styles.muted}>{d.originalTitle}</Text>
+          ) : null}
+          <Text style={styles.facts}>{facts}</Text>
+          {d.voteAverage ? <Text style={styles.score}>★ {d.voteAverage.toFixed(1)}</Text> : null}
+        </View>
+      </View>
+
+      {d.genres.length > 0 ? (
+        <View style={styles.chips}>
+          {d.genres.map((g) => (
+            <View key={g} style={styles.chip}>
+              <Text style={styles.chipText}>{g}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {d.tagline ? <Text style={styles.tagline}>“{d.tagline}”</Text> : null}
+      {d.overview ? <Text style={styles.overview}>{d.overview}</Text> : null}
+
+      <WhereToWatch availability={d.availability} />
+
+      {d.cast.length > 0 ? (
+        <>
+          <Text style={styles.sectionTitle}>Oyuncular</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.castRow}>
+            {d.cast.map((c) => (
+              <View key={`${c.name}-${c.character}`} style={styles.castItem}>
+                {c.photoUrl ? (
+                  <Image source={c.photoUrl} style={styles.castPhoto} contentFit="cover" />
+                ) : (
+                  <View style={[styles.castPhoto, styles.posterEmpty]} />
+                )}
+                <Text style={styles.castName} numberOfLines={2}>
+                  {c.name}
+                </Text>
+                {c.character ? (
+                  <Text style={styles.castChar} numberOfLines={1}>
+                    {c.character}
+                  </Text>
+                ) : null}
+              </View>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+
+      {d.sources.length > 0 ? (
+        <Text style={styles.attribution}>
+          İçerik bilgileri TMDB&apos;den, izleme platformları JustWatch&apos;tan alınmaktadır. Bu ürün TMDB
+          API&apos;sini kullanır ancak TMDB tarafından onaylanmamıştır.
+        </Text>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+function WhereToWatch({ availability }: { availability: Availability[] }) {
+  if (availability.length === 0) {
+    return (
+      <>
+        <Text style={styles.sectionTitle}>Nerede izlenir?</Text>
+        <Text style={styles.muted}>Türkiye&apos;de şu an bu içeriği sunan bir platform bulunamadı.</Text>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Text style={styles.sectionTitle}>Nerede izlenir?</Text>
+      {KIND_ORDER.map((kind) => {
+        const items = availability.filter((a) => a.kind === kind);
+        if (items.length === 0) return null;
+        return (
+          <View key={kind} style={styles.kindBlock}>
+            <Text style={styles.kindLabel}>{KIND_LABELS[kind]}</Text>
+            <View style={styles.providers}>
+              {items.map((a) => (
+                <Pressable
+                  key={a.provider}
+                  disabled={!a.url}
+                  onPress={() => a.url && WebBrowser.openBrowserAsync(a.url)}
+                  style={({ pressed }) => [styles.provider, pressed && { opacity: 0.6 }]}
+                >
+                  {a.logoUrl ? (
+                    <Image source={a.logoUrl} style={styles.providerLogo} contentFit="cover" />
+                  ) : null}
+                  <Text style={styles.providerName} numberOfLines={1}>
+                    {a.provider}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        );
+      })}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.bg },
+  content: { paddingBottom: 48 },
+  center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24 },
+  hero: { height: 240, backgroundColor: colors.surface },
+  heroShade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(14,14,18,0.45)" },
+  header: { flexDirection: "row", gap: 16, paddingHorizontal: 20, marginTop: -60 },
+  poster: { width: 110, height: 165, borderRadius: 10, backgroundColor: colors.surface },
+  posterEmpty: { borderWidth: 1, borderColor: colors.border },
+  headerInfo: { flex: 1, justifyContent: "flex-end", gap: 4 },
+  title: { color: colors.text, fontSize: 24, fontWeight: "800" },
+  facts: { color: colors.textSoft, fontSize: 14 },
+  score: { color: "#FBBF24", fontSize: 15, fontWeight: "700" },
+  muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20, marginTop: 16 },
+  chip: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  chipText: { color: colors.textSoft, fontSize: 13, fontWeight: "600" },
+  tagline: { color: colors.textMuted, fontStyle: "italic", fontSize: 15, paddingHorizontal: 20, marginTop: 16 },
+  overview: { color: colors.textSoft, fontSize: 15, lineHeight: 23, paddingHorizontal: 20, marginTop: 12 },
+  sectionTitle: { color: colors.text, fontSize: 19, fontWeight: "800", paddingHorizontal: 20, marginTop: 28, marginBottom: 10 },
+  kindBlock: { paddingHorizontal: 20, marginBottom: 14 },
+  kindLabel: { color: colors.textMuted, fontSize: 13, fontWeight: "600", marginBottom: 8 },
+  providers: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  provider: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+    paddingRight: 12,
+    overflow: "hidden",
+  },
+  providerLogo: { width: 36, height: 36 },
+  providerName: { color: colors.text, fontSize: 14, fontWeight: "600", maxWidth: 140 },
+  castRow: { paddingHorizontal: 20, gap: 12 },
+  castItem: { width: 84 },
+  castPhoto: { width: 84, height: 110, borderRadius: 8, backgroundColor: colors.surface },
+  castName: { color: colors.text, fontSize: 12, fontWeight: "600", marginTop: 6 },
+  castChar: { color: colors.textMuted, fontSize: 11 },
+  attribution: { color: colors.textMuted, fontSize: 11, lineHeight: 16, textAlign: "center", paddingHorizontal: 20, marginTop: 32 },
+});
