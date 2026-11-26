@@ -259,7 +259,8 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 24 },
   message: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 24, textAlign: "center" },
   search: { marginTop: 10, paddingVertical: 11 },
-  chipScroll: { flexGrow: 0 },
+  // ScrollView varsayılan olarak küçülebilir (flexShrink: 1); uzun listede çipler yarım kalmasın.
+  chipScroll: { flexGrow: 0, flexShrink: 0 },
   chips: { gap: 8 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 7 },
   chipSmall: { paddingHorizontal: 11, paddingVertical: 5 },

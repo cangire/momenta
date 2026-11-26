@@ -1,4 +1,10 @@
-import { MEDIA_TYPES, MEDIA_TYPE_LABELS_TR, type MediaType, type SearchResult } from "@momenta/shared";
+import {
+  MEDIA_TYPES,
+  MEDIA_TYPE_LABELS_TR,
+  type MediaType,
+  type PersonSummary,
+  type SearchResult,
+} from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -14,6 +20,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
+import { PeopleRow } from "@/components/people-row";
+import { SearchSuggestions } from "@/components/search-suggestions";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
@@ -56,6 +64,8 @@ function groupByType(results: SearchResult[], filter: Filter) {
 
 export default function SearchScreen() {
   const [query, setQuery] = useState("");
+  // Öneri listesi yalnızca kutu odaktayken ve kullanıcı yazarken görünür.
+  const [suggesting, setSuggesting] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("relevance");
   const debounced = useDebounced(query.trim());
@@ -64,6 +74,7 @@ export default function SearchScreen() {
   const [response, setResponse] = useState<{
     query: string;
     results: SearchResult[];
+    people: PersonSummary[];
     error: string | null;
   } | null>(null);
 
@@ -72,13 +83,13 @@ export default function SearchScreen() {
     // Yeni arama başlarsa eski isteğin sonucu ekranı ezmesin.
     let cancelled = false;
     supabase.functions
-      .invoke<{ results: SearchResult[] }>("search", { body: { query: debounced } })
+      .invoke<{ results: SearchResult[]; people?: PersonSummary[] }>("search", { body: { query: debounced } })
       .then(({ data, error }) => {
         if (cancelled) return;
         setResponse(
           error || !data
-            ? { query: debounced, results: [], error: "Arama yapılamadı, tekrar dene." }
-            : { query: debounced, results: data.results, error: null },
+            ? { query: debounced, results: [], people: [], error: "Arama yapılamadı, tekrar dene." }
+            : { query: debounced, results: data.results, people: data.people ?? [], error: null },
         );
       });
     return () => {
@@ -90,6 +101,7 @@ export default function SearchScreen() {
   const current = active && response?.query === debounced ? response : null;
   const loading = active && current === null;
   const results = current?.results ?? [];
+  const people = current?.people ?? [];
   const error = current?.error ?? null;
 
   // Yalnızca sonuçlarda gerçekten bulunan türler için çip göster.
@@ -103,12 +115,21 @@ export default function SearchScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <Text style={styles.heading}>Ara</Text>
       <TextField
-        placeholder="Film, dizi, anime, oyun ara…"
+        placeholder="Film, dizi, anime, oyun, kitap ara…"
         value={query}
-        onChangeText={setQuery}
+        onChangeText={(t) => {
+          setQuery(t);
+          setSuggesting(true);
+        }}
+        onFocus={() => setSuggesting(true)}
+        onBlur={() => setSuggesting(false)}
+        onSubmitEditing={() => setSuggesting(false)}
         returnKeyType="search"
         clearButtonMode="while-editing"
       />
+      <View style={styles.suggestAnchor}>
+        <SearchSuggestions query={query} visible={suggesting} onPick={() => setSuggesting(false)} />
+      </View>
       {loading ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {error ? <Text style={styles.message}>{error}</Text> : null}
       {current && !error && results.length === 0 ? (
@@ -149,6 +170,7 @@ export default function SearchScreen() {
         </View>
       ) : null}
       <SectionList
+        ListHeaderComponent={activeFilter === "all" ? <PeopleRow people={people} /> : undefined}
         sections={sections}
         keyExtractor={(item) => item.id}
         stickySectionHeadersEnabled={false}
@@ -171,8 +193,8 @@ export default function SearchScreen() {
         ListFooterComponent={
           results.length > 0 ? (
             <Text style={styles.attribution}>
-              Film ve dizi verileri TMDB&apos;den, anime verileri AniList&apos;ten, oyun verileri IGDB&apos;den
-              alınmaktadır. Bu ürün TMDB API&apos;sini kullanır ancak TMDB tarafından onaylanmamıştır.
+              Film ve dizi verileri TMDB&apos;den, anime verileri AniList&apos;ten, oyun verileri IGDB&apos;den,
+              kitap verileri Open Library&apos;den alınmaktadır. Bu ürün TMDB API&apos;sini kullanır ancak TMDB tarafından onaylanmamıştır.
             </Text>
           ) : undefined
         }
@@ -183,11 +205,14 @@ export default function SearchScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20 },
+  // Önerilerin sonuçların üstünde açılması için sıfır yükseklikli çapa.
+  suggestAnchor: { height: 0, zIndex: 10 },
   heading: { color: colors.text, fontSize: 28, fontWeight: "800", marginTop: 8, marginBottom: 16 },
   spinner: { marginTop: 24 },
   message: { color: colors.textMuted, fontSize: 15, marginTop: 24, textAlign: "center" },
   list: { paddingBottom: 24 },
-  filterScroll: { flexGrow: 0, marginTop: 12 },
+  // ScrollView varsayılan olarak küçülebilir (flexShrink: 1); uzun listede çipler yarım kalmasın.
+  filterScroll: { flexGrow: 0, flexShrink: 0, marginTop: 12 },
   filters: { gap: 8 },
   filterChip: {
     borderRadius: 999,

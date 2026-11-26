@@ -1,6 +1,6 @@
 // TMDB istemcisi — yalnızca Edge Function'larda çalışır, token telefona gitmez.
 
-import { titleMatchScore } from "./text.ts";
+import { nameMatchScore, titleMatchScore } from "./text.ts";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const IMAGE_BASE = "https://image.tmdb.org/t/p/w342";
@@ -17,8 +17,9 @@ const GENRES_TR: Record<number, string> = {
   10767: "Talk Show", 10768: "Savaş & Politik",
 };
 
-interface TmdbResult {
+export interface TmdbResult {
   id: number;
+  department?: string;
   media_type: "movie" | "tv" | "person";
   title?: string;
   name?: string;
@@ -69,7 +70,7 @@ export function pickTitles(localTitle: string, originalTitle: string | null): { 
   return { title: localTitle, subtitle: originalTitle };
 }
 
-function toCatalogItem(r: TmdbResult): CatalogItem {
+export function toCatalogItem(r: TmdbResult): CatalogItem {
   const date = r.release_date || r.first_air_date || "";
   const genreIds = r.genre_ids ?? [];
   const { title, subtitle } = pickTitles(r.title ?? r.name ?? "", r.original_title ?? r.original_name ?? null);
@@ -151,7 +152,11 @@ interface TmdbDetail {
   number_of_episodes?: number;
   vote_average?: number;
   genres?: { id: number; name: string }[];
-  credits?: { cast?: { name: string; character?: string; profile_path?: string | null }[] };
+  credits?: {
+    cast?: { id: number; name: string; character?: string; profile_path?: string | null }[];
+    crew?: { id: number; name: string; job: string }[];
+  };
+  created_by?: { id: number; name: string }[];
   "watch/providers"?: {
     results: Record<
       string,
@@ -176,7 +181,9 @@ export interface TmdbDetailResult {
   episodes: number | null;
   vote_average: number | null;
   genres: string[];
-  cast: { name: string; character: string | null; photoUrl: string | null }[];
+  cast: { personId: string; name: string; character: string | null; photoUrl: string | null }[];
+  /** Filmde yönetmen(ler), dizide yaratıcı(lar). */
+  directors: { personId: string; name: string }[];
   watch_link: string | null;
   providers: {
     provider: string;
@@ -243,11 +250,146 @@ export async function getTmdbDetail(
     vote_average: d.vote_average ? Math.round(d.vote_average * 10) / 10 : null,
     genres: (d.genres ?? []).map((g) => g.name),
     cast: (d.credits?.cast ?? []).slice(0, 10).map((c) => ({
+      personId: `tmdb:${c.id}`,
       name: c.name,
       character: c.character || null,
       photoUrl: c.profile_path ? `${PROFILE_BASE}${c.profile_path}` : null,
     })),
+    directors: (type === "movie"
+      ? (d.credits?.crew ?? []).filter((c) => c.job === "Director")
+      : (d.created_by ?? [])
+    )
+      .slice(0, 3)
+      .map((c) => ({ personId: `tmdb:${c.id}`, name: c.name })),
     watch_link: region?.link ?? null,
     providers,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Kişiler (oyuncu, yönetmen, senarist)
+
+const DEPARTMENT_TR: Record<string, string> = {
+  Acting: "Oyuncu", Directing: "Yönetmen", Writing: "Senarist", Production: "Yapımcı",
+  Sound: "Müzik", Camera: "Görüntü Yönetmeni", Editing: "Kurgu", Creator: "Yaratıcı",
+};
+
+export interface PersonResult {
+  id: string;
+  name: string;
+  role: string;
+  photoUrl: string | null;
+  knownFor: string | null;
+  score: number;
+}
+
+export async function searchTmdbPeople(query: string): Promise<PersonResult[]> {
+  const data = await tmdbGet<{
+    results: {
+      id: number;
+      name: string;
+      known_for_department?: string;
+      popularity?: number;
+      profile_path?: string | null;
+      known_for?: { title?: string; name?: string }[];
+    }[];
+  }>("/search/person", { query, language: "tr-TR", include_adult: "false" });
+  return data.results
+    // Yalnızca adı gerçekten eşleşen ve az da olsa tanınan kişiler.
+    .filter((p) => nameMatchScore(p.name, query) > 0 && (p.popularity ?? 0) >= 1.5)
+    .slice(0, 4)
+    .map((p) => ({
+      id: `tmdb:${p.id}`,
+      name: p.name,
+      role: DEPARTMENT_TR[p.known_for_department ?? ""] ?? "Sinema",
+      photoUrl: p.profile_path ? `${PROFILE_BASE}${p.profile_path}` : null,
+      knownFor: (p.known_for ?? []).map((k) => k.title ?? k.name).filter(Boolean).slice(0, 3).join(", ") || null,
+      // Ad eşleşmesi + tanınırlık. Kişiler eserlerden ayrı listelendiği için aynı ölçekte olması gerekmez.
+      score: nameMatchScore(p.name, query) + Math.log10((p.popularity ?? 0) * 100 + 1),
+    }));
+}
+
+export interface PersonGroup {
+  title: string;
+  items: { item: CatalogItem; credit: string | null }[];
+}
+
+export interface TmdbPersonDetail {
+  name: string;
+  role: string;
+  photoUrl: string | null;
+  bio: string | null;
+  born: string | null;
+  groups: PersonGroup[];
+}
+
+// Talk show, haber, reality gibi "kendisi olarak" katıldığı yapımları gösterme.
+const NOISE_GENRES = new Set([10763, 10764, 10767]);
+
+export async function getTmdbPerson(id: number): Promise<TmdbPersonDetail> {
+  type Credit = TmdbResult & { character?: string; job?: string; vote_count?: number };
+  const d = await tmdbGet<{
+    name: string;
+    biography?: string;
+    birthday?: string | null;
+    place_of_birth?: string | null;
+    profile_path?: string | null;
+    known_for_department?: string;
+    combined_credits: { cast: Credit[]; crew: Credit[] };
+  }>(`/person/${id}`, { language: "tr-TR", append_to_response: "combined_credits" });
+
+  let bio = d.biography?.trim() || null;
+  if (!bio) {
+    const en = await tmdbGet<{ biography?: string }>(`/person/${id}`, { language: "en-US" });
+    bio = en.biography?.trim() || null;
+  }
+
+  const usable = (c: Credit) =>
+    (c.media_type === "movie" || c.media_type === "tv") &&
+    !(c.genre_ids ?? []).some((g) => NOISE_GENRES.has(g)) &&
+    !/^(self|himself|herself|kendisi)\b/i.test(c.character ?? "");
+
+  const group = (title: string, credits: Credit[], creditOf: (c: Credit) => string | null): PersonGroup => {
+    const seen = new Map<string, { item: CatalogItem; credit: string | null; votes: number }>();
+    for (const c of credits.filter(usable)) {
+      const item = toCatalogItem(c);
+      const prev = seen.get(item.external_id);
+      const credit = creditOf(c);
+      if (prev) {
+        // Aynı yapımda birden çok görev (ör. yazar + yönetmen) → birleştir.
+        if (credit && prev.credit && !prev.credit.includes(credit)) prev.credit += `, ${credit}`;
+        continue;
+      }
+      seen.set(item.external_id, { item, credit, votes: c.vote_count ?? 0 });
+    }
+    const items = [...seen.values()].sort((a, b) => b.votes - a.votes).slice(0, 60);
+    return { title, items: items.map(({ item, credit }) => ({ item, credit })) };
+  };
+
+  const crew = d.combined_credits.crew;
+  const groups = [
+    group("Yönetmen", crew.filter((c) => c.job === "Director"), () => null),
+    group("Oyuncu", d.combined_credits.cast, (c) => c.character?.trim() || null),
+    group(
+      "Senarist",
+      crew.filter((c) => c.department === "Writing"),
+      (c) => (c.job === "Novel" ? "Roman" : c.job === "Screenplay" ? "Senaryo" : c.job === "Writer" ? "Yazar" : c.job ?? null),
+    ),
+    group("Yapımcı", crew.filter((c) => c.job === "Producer" || c.job === "Executive Producer"), (c) =>
+      c.job === "Executive Producer" ? "Yönetici yapımcı" : null,
+    ),
+  ].filter((g) => g.items.length > 0);
+
+  // En çok bilinen alanı öne al (ör. Nolan için Yönetmen, DiCaprio için Oyuncu).
+  const main = DEPARTMENT_TR[d.known_for_department ?? ""];
+  groups.sort((a, b) => (a.title === main ? -1 : b.title === main ? 1 : 0));
+
+  return {
+    name: d.name,
+    role: main ?? "Sinema",
+    photoUrl: d.profile_path ? `${PROFILE_BASE}${d.profile_path}` : null,
+    bio,
+    born: [d.birthday, d.place_of_birth].filter(Boolean).join(" · ") || null,
+    groups,
   };
 }

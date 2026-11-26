@@ -1,11 +1,18 @@
-// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime) + IGDB (oyun). Kitap kaynağı eklenecek.
+// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime) + IGDB (oyun) + Open Library (kitap).
 // Aynı anime iki kaynakta da varsa tek kayıt olarak birleştirilir (TMDB kaydına AniList kimliği bağlanır).
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isSameAnime, searchAnilist, type AnilistSearchItem } from "../_shared/anilist.ts";
-import { searchIgdb, type IgdbSearchItem } from "../_shared/igdb.ts";
-import { searchTmdb, type CatalogItem } from "../_shared/tmdb.ts";
+import { searchIgdb, searchIgdbCompanies, type IgdbSearchItem, type StudioResult } from "../_shared/igdb.ts";
+import { searchOpenLibrary, searchOpenLibraryAuthors } from "../_shared/openlibrary.ts";
+import { titleMatchScore } from "../_shared/text.ts";
+import { searchTmdb, searchTmdbPeople, type CatalogItem, type PersonResult } from "../_shared/tmdb.ts";
+
+/** Diğer kaynaklar bittikten sonra Open Library için ek bekleme süresi. */
+const BOOK_GRACE_MS = 700;
+
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -51,6 +58,32 @@ async function linkGamesToSteam(db: SupabaseClient, games: IgdbSearchItem[]) {
   }
 }
 
+/** Kataloğa daha önce düşmüş kitaplarda başlık/yazar araması (Open Library yanıt vermezse). */
+async function searchCachedBooks(db: SupabaseClient, query: string) {
+  const pattern = `%${query.replace(/[%_]/g, "")}%`;
+  const { data } = await db
+    .from("media_items")
+    .select("id, type, title, original_title, year, poster_url, genres, metadata")
+    .eq("type", "book")
+    .or(`title.ilike.${pattern},original_title.ilike.${pattern}`)
+    .limit(8);
+  return (data ?? []).map((m) => {
+    const meta = (m.metadata ?? {}) as Record<string, unknown>;
+    const votes = typeof meta.vote_count === "number" ? meta.vote_count : 0;
+    const item: CatalogItem = {
+      external_id: "",
+      type: "book",
+      title: m.title,
+      original_title: m.original_title,
+      year: m.year,
+      poster_url: m.poster_url,
+      genres: m.genres,
+      metadata: meta,
+    };
+    return { item, score: titleMatchScore([m.title, m.original_title], query) + Math.log10(votes + 1), id: m.id as string };
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
@@ -65,9 +98,17 @@ Deno.serve(async (req) => {
   if (query.length > 100) return json({ error: "Arama çok uzun" }, 400);
 
   try {
-    // AniList düşerse (ör. hız limiti) arama yalnızca TMDB ile devam eder.
-    // Yardımcı kaynaklardan biri düşerse arama diğerleriyle devam eder.
-    const [tmdb, anilist, games] = await Promise.all([
+    // Open Library bazen çok yavaş (8 sn'ye kadar). Aramayı onu beklemeden başlat;
+    // diğer kaynaklar bitince en fazla BOOK_GRACE_MS daha bekle, yetişmezse önbellekteki kitaplara düş
+    // ve sonuçları arka planda kataloğa yaz (bir sonraki aramada hazır olur).
+    const booksPromise = searchOpenLibrary(query).catch((e) => {
+      console.warn("Open Library araması başarısız:", e);
+      return null;
+    });
+    const authorsPromise = searchOpenLibraryAuthors(query).catch(() => []);
+
+    // Yardımcı kaynaklardan biri düşerse (ör. AniList hız limiti) arama diğerleriyle devam eder.
+    const [tmdb, anilist, games, tmdbPeople, studios] = await Promise.all([
       searchTmdb(query),
       searchAnilist(query).catch((e) => {
         console.warn("AniList araması başarısız:", e);
@@ -77,7 +118,43 @@ Deno.serve(async (req) => {
         console.warn("IGDB araması başarısız:", e);
         return [] as IgdbSearchItem[];
       }),
+      searchTmdbPeople(query).catch(() => [] as PersonResult[]),
+      searchIgdbCompanies(query).catch(() => [] as StudioResult[]),
     ]);
+
+    const LATE = Symbol("late");
+    const grace = () => new Promise<typeof LATE>((r) => setTimeout(() => r(LATE), BOOK_GRACE_MS));
+    const [books, authors] = await Promise.all([
+      Promise.race([booksPromise, grace()]),
+      Promise.race([authorsPromise, grace()]),
+    ]);
+
+    // Yazarlar da kitaplarla aynı ek süreyi alır; yetişmezse bu aramada yazar gösterilmez.
+    // Open Library'de aynı yazarın birden çok kaydı olabiliyor: ad + rol aynıysa birini tut.
+    const seenPeople = new Set<string>();
+    const people = [...tmdbPeople, ...studios, ...(authors === LATE ? [] : authors)]
+      .sort((a, b) => b.score - a.score)
+      .filter((p) => {
+        const key = `${p.name.toLocaleLowerCase("tr")}|${p.role}`;
+        if (seenPeople.has(key)) return false;
+        seenPeople.add(key);
+        return true;
+      })
+      .slice(0, 5)
+      .map(({ score: _score, ...p }) => p);
+
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    let cachedBooks: Awaited<ReturnType<typeof searchCachedBooks>> = [];
+    if (books === LATE || books === null) {
+      cachedBooks = await searchCachedBooks(db, query);
+      if (books === LATE) {
+        // Yanıt döndükten sonra da çalışmaya devam et: geç gelen kitapları kataloğa ekle.
+        EdgeRuntime.waitUntil(
+          booksPromise.then((late) => (late?.length ? upsert(db, "openlibrary", late.map((b) => b.item)) : null)),
+        );
+      }
+    }
+    const freshBooks = books === LATE || books === null ? [] : books;
 
     // AniList sonucunu TMDB'deki aynı animeyle eşleştir; eşleşmeyenler ayrı kayıt olur.
     const links: { tmdbExternalId: string; anilistId: number }[] = [];
@@ -95,16 +172,15 @@ Deno.serve(async (req) => {
       }
     }
 
-    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-
     // Steam'den içe aktarılmış oyunlar zaten katalogda olabilir: IGDB kaydını onlara bağla,
     // böylece aynı oyun iki kez görünmez.
     await linkGamesToSteam(db, games);
 
-    const [tmdbIds, anilistIds, gameIds] = await Promise.all([
+    const [tmdbIds, anilistIds, gameIds, bookIds] = await Promise.all([
       upsert(db, "tmdb", tmdb.map((t) => t.item)),
       upsert(db, "anilist", anilistOnly.map((a) => a.item)),
       upsert(db, "igdb", games.map((g) => g.item)),
+      upsert(db, "openlibrary", freshBooks.map((b) => b.item)),
     ]);
 
     // Yeni oyunların Steam kimliğini de kaydet — sonradan Steam'den içe aktarılınca aynı kayda düşsün.
@@ -134,11 +210,14 @@ Deno.serve(async (req) => {
       ...tmdb.map((t) => ({ item: t.item, score: t.score, id: tmdbIds.get(t.item.external_id) })),
       ...anilistOnly.map((a) => ({ item: a.item, score: a.score, id: anilistIds.get(a.item.external_id) })),
       ...games.map((g) => ({ item: g.item, score: g.score, id: gameIds.get(g.item.external_id) })),
+      ...freshBooks.map((b) => ({ item: b.item, score: b.score, id: bookIds.get(b.item.external_id) })),
+      ...cachedBooks,
     ]
       .filter((x) => x.id)
       .sort((a, b) => b.score - a.score);
 
     return json({
+      people,
       results: combined.map(({ item, id }) => ({
         id,
         type: item.type,

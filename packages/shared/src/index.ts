@@ -56,6 +56,8 @@ export interface Availability {
 }
 
 export interface CastMember {
+  /** "tmdb:123" — kişi sayfasına bağlanır (animede karakterlerde yok). */
+  personId?: string;
   name: string;
   character: string | null;
   photoUrl: string | null;
@@ -75,6 +77,11 @@ export interface MediaDetail extends SearchResult {
   /** Oyunlarda platformlar (PC, PS5, Switch…) ve geliştirici. */
   platforms?: string[];
   developer?: string | null;
+  /** Kitaplarda yazarlar ve sayfa sayısı. */
+  authors?: string[];
+  /** Yönetmen / yaratıcı / yazar — kişi sayfasına bağlanır. */
+  people?: { personId: string; name: string; role: string }[];
+  pages?: number | null;
   /** Ülke bazlı "nerede izlenir" listesi (şimdilik yalnızca TR). */
   availability: Availability[];
   /** Kaynak atfı gösterilecek veri sağlayıcıları. */
@@ -166,4 +173,27 @@ export interface Review {
   /** Yazarın bu içeriğe verdiği puan ve kütüphane durumu. */
   authorRating: number | null;
   authorStatus: LibraryStatus | null;
+}
+
+// ---------------------------------------------------------------------------
+// Kişiler
+
+/** Aramada çıkan kişi (oyuncu, yönetmen, yazar). */
+export interface PersonSummary {
+  /** "tmdb:525" ya da "ol:OL97057A" */
+  id: string;
+  name: string;
+  role: string;
+  photoUrl: string | null;
+  knownFor: string | null;
+}
+
+export interface PersonDetail {
+  id: string;
+  name: string;
+  role: string;
+  photoUrl: string | null;
+  bio: string | null;
+  born: string | null;
+  groups: { title: string; items: (SearchResult & { credit: string | null })[] }[];
 }

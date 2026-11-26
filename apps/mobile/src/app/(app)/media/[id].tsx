@@ -1,6 +1,6 @@
 import { MEDIA_TYPE_LABELS_TR, type Availability, type AvailabilityKind, type MediaDetail } from "@momenta/shared";
 import { Image } from "expo-image";
-import { useLocalSearchParams } from "expo-router";
+import { Link, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -32,6 +32,7 @@ function attributionText(sources: string[]): string {
   if (sources.includes("anilist")) parts.push("anime bilgileri ve yayın linkleri AniList'ten");
   if (sources.includes("igdb")) parts.push("oyun bilgileri IGDB'den");
   if (sources.includes("steam")) parts.push("Steam fiyatları Steam'den");
+  if (sources.includes("openlibrary")) parts.push("kitap bilgileri Open Library'den");
   let text = parts.join(", ") + " alınmaktadır.";
   text = text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
   if (sources.includes("tmdb")) {
@@ -41,6 +42,7 @@ function attributionText(sources: string[]): string {
 }
 
 function formatRuntime(detail: MediaDetail): string | null {
+  if (detail.type === "book") return detail.pages ? `${detail.pages} sayfa` : null;
   if (detail.seasons) {
     return `${detail.seasons} sezon${detail.episodes ? ` · ${detail.episodes} bölüm` : ""}`;
   }
@@ -117,6 +119,15 @@ export default function MediaDetailScreen() {
           ) : null}
           <Text style={styles.facts}>{facts}</Text>
           {d.developer ? <Text style={styles.muted}>{d.developer}</Text> : null}
+          {(d.people ?? []).map((person) => (
+            <Link key={person.personId} href={{ pathname: "/person/[id]", params: { id: person.personId } }} asChild>
+              <Pressable hitSlop={4}>
+                <Text style={styles.muted}>
+                  {person.role}: <Text style={styles.personLink}>{person.name}</Text>
+                </Text>
+              </Pressable>
+            </Link>
+          ))}
           {d.voteAverage ? <Text style={styles.score}>★ {d.voteAverage.toFixed(1)}</Text> : null}
         </View>
       </View>
@@ -140,29 +151,42 @@ export default function MediaDetailScreen() {
       {d.tagline ? <Text style={styles.tagline}>“{d.tagline}”</Text> : null}
       {d.overview ? <Text style={styles.overview}>{d.overview}</Text> : null}
 
-      <WhereToWatch availability={d.availability} isGame={d.type === "game"} />
+      <WhereToWatch availability={d.availability} type={d.type} />
 
       {d.cast.length > 0 ? (
         <>
           <Text style={styles.sectionTitle}>{d.castKind === "characters" ? "Karakterler" : "Oyuncular"}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.castRow}>
-            {d.cast.map((c) => (
-              <View key={`${c.name}-${c.character}`} style={styles.castItem}>
-                {c.photoUrl ? (
-                  <Image source={c.photoUrl} style={styles.castPhoto} contentFit="cover" />
-                ) : (
-                  <View style={[styles.castPhoto, styles.posterEmpty]} />
-                )}
-                <Text style={styles.castName} numberOfLines={2}>
-                  {c.name}
-                </Text>
-                {c.character ? (
-                  <Text style={styles.castChar} numberOfLines={1}>
-                    {c.character}
+            {d.cast.map((c) => {
+              const card = (
+                <View style={styles.castItem}>
+                  {c.photoUrl ? (
+                    <Image source={c.photoUrl} style={styles.castPhoto} contentFit="cover" />
+                  ) : (
+                    <View style={[styles.castPhoto, styles.posterEmpty]} />
+                  )}
+                  <Text style={styles.castName} numberOfLines={2}>
+                    {c.name}
                   </Text>
-                ) : null}
-              </View>
-            ))}
+                  {c.character ? (
+                    <Text style={styles.castChar} numberOfLines={1}>
+                      {c.character}
+                    </Text>
+                  ) : null}
+                </View>
+              );
+              return c.personId ? (
+                <Link
+                  key={`${c.name}-${c.character}`}
+                  href={{ pathname: "/person/[id]", params: { id: c.personId } }}
+                  asChild
+                >
+                  <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>{card}</Pressable>
+                </Link>
+              ) : (
+                <View key={`${c.name}-${c.character}`}>{card}</View>
+              );
+            })}
           </ScrollView>
         </>
       ) : null}
@@ -174,8 +198,9 @@ export default function MediaDetailScreen() {
   );
 }
 
-function WhereToWatch({ availability: all, isGame }: { availability: Availability[]; isGame: boolean }) {
-  const heading = isGame ? "Nereden alınır?" : "Nerede izlenir?";
+function WhereToWatch({ availability: all, type }: { availability: Availability[]; type: MediaDetail["type"] }) {
+  const purchasable = type === "game" || type === "book";
+  const heading = purchasable ? "Nereden alınır?" : "Nerede izlenir?";
   const availability = all.filter((a) => !a.global);
   const global = all.filter((a) => a.global);
 
@@ -201,7 +226,9 @@ function WhereToWatch({ availability: all, isGame }: { availability: Availabilit
         if (items.length === 0) return null;
         return (
           <View key={kind} style={styles.kindBlock}>
-            <Text style={styles.kindLabel}>{KIND_LABELS[kind]}</Text>
+            <Text style={styles.kindLabel}>
+              {type === "book" && kind === "store" ? "Kitapçılarda ara" : KIND_LABELS[kind]}
+            </Text>
             <View style={styles.providers}>
               {items.map((a) => (
                 <ProviderChip key={a.provider} availability={a} />
@@ -260,6 +287,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20, marginTop: 16 },
   chip: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { color: colors.textSoft, fontSize: 13, fontWeight: "600" },
+  personLink: { color: colors.accent, fontWeight: "700" },
   platforms: { color: colors.textMuted, fontSize: 13, paddingHorizontal: 20, marginTop: 12 },
   tagline: { color: colors.textMuted, fontStyle: "italic", fontSize: 15, paddingHorizontal: 20, marginTop: 16 },
   overview: { color: colors.textSoft, fontSize: 15, lineHeight: 23, paddingHorizontal: 20, marginTop: 12 },

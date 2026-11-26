@@ -5,6 +5,7 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { findAnilistMatch, getAnilistDetail, type AnilistDetail } from "../_shared/anilist.ts";
 import { getIgdbDetail, type IgdbDetail } from "../_shared/igdb.ts";
+import { bookStoreLinks, getOpenLibraryDetail, type BookDetail } from "../_shared/openlibrary.ts";
 import { getSteamStoreDetail, type SteamStoreDetail } from "../_shared/steam.ts";
 import { getTmdbDetail, type TmdbDetailResult } from "../_shared/tmdb.ts";
 
@@ -13,7 +14,7 @@ const COUNTRY = "TR";
 const GLOBAL = "GLOBAL";
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
-const DETAIL_VERSION = 5;
+const DETAIL_VERSION = 8;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -129,24 +130,39 @@ Deno.serve(async (req) => {
       const igdbDetail: IgdbDetail | null =
         typeof meta.igdb_id === "number" ? await getIgdbDetail(meta.igdb_id).catch(() => null) : null;
 
-      if (!tmdb && !anilist && !steam && !igdbDetail) throw new Error("Hiçbir kaynaktan detay alınamadı");
+      const book: BookDetail | null =
+        typeof meta.ol_work_id === "string" ? await getOpenLibraryDetail(meta.ol_work_id).catch(() => null) : null;
+
+      if (!tmdb && !anilist && !steam && !igdbDetail && !book) throw new Error("Hiçbir kaynaktan detay alınamadı");
 
       meta = {
         ...meta,
         // Oyunlarda Steam'in Türkçe açıklaması IGDB'nin İngilizce özetinden önce gelir.
-        overview: tmdb?.overview ?? anilist?.overview ?? steam?.overview ?? igdbDetail?.overview ?? null,
+        overview:
+          tmdb?.overview ?? anilist?.overview ?? steam?.overview ?? igdbDetail?.overview ?? book?.overview ?? null,
         tagline: tmdb?.tagline ?? null,
         backdrop_url:
           tmdb?.backdrop_url ?? anilist?.bannerUrl ?? igdbDetail?.backdropUrl ?? steam?.backdropUrl ?? null,
         runtime_minutes: tmdb?.runtime_minutes ?? anilist?.durationMinutes ?? null,
         seasons: tmdb?.seasons ?? null,
         episodes: tmdb?.episodes ?? anilist?.episodes ?? null,
-        vote_average: tmdb?.vote_average ?? anilist?.voteAverage ?? igdbDetail?.voteAverage ?? steam?.score ?? null,
+        vote_average:
+          tmdb?.vote_average ??
+          anilist?.voteAverage ??
+          igdbDetail?.voteAverage ??
+          steam?.score ??
+          book?.voteAverage ??
+          (typeof meta.vote_average === "number" ? meta.vote_average : null),
         platforms: igdbDetail?.platforms ?? (steam ? ["PC"] : []),
         developer: igdbDetail?.developer ?? null,
         // Animede karakterler + seslendirenler oyuncu listesinden daha anlamlı.
         cast: anilist?.characters.length ? anilist.characters : (tmdb?.cast ?? []),
         cast_kind: anilist?.characters.length ? "characters" : "actors",
+        // Yönetmen / yaratıcı (film, dizi) — kişi sayfasına bağlanır.
+        people: (tmdb?.directors ?? []).map((d) => ({
+          ...d,
+          role: meta.tmdb_type === "tv" ? "Yaratıcı" : "Yönetmen",
+        })),
         anilist_id: anilistId ?? meta.anilist_id ?? null,
         detail_fetched_at: new Date().toISOString(),
         detail_version: DETAIL_VERSION,
@@ -155,6 +171,7 @@ Deno.serve(async (req) => {
       else if (anilist?.genres.length) genres = anilist.genres;
       else if (igdbDetail?.genres.length) genres = igdbDetail.genres;
       else if (steam?.genres.length) genres = steam.genres;
+      else if (book?.subjects.length) genres = book.subjects;
 
       const { error: upErr } = await db
         .from("media_items")
@@ -175,6 +192,23 @@ Deno.serve(async (req) => {
         .eq("id", id);
       if (upErr) throw upErr;
 
+      if (book) {
+        const author = Array.isArray(meta.authors) ? (meta.authors[0] as string) : null;
+        await replaceAvailability(
+          db,
+          id,
+          COUNTRY,
+          bookStoreLinks(media.title, author).map((l, i) => ({
+            media_id: id,
+            country: COUNTRY,
+            provider: l.provider,
+            kind: "store",
+            provider_logo_url: null,
+            display_priority: i,
+            url: l.url,
+          })),
+        );
+      }
       if (tmdb || steam) {
         const rows: (AvailabilityRow & { price?: number | null; currency?: string | null })[] = [
           ...(tmdb?.providers ?? []).map((p) => ({
@@ -241,6 +275,7 @@ Deno.serve(async (req) => {
       ...(meta.anilist_id ? ["anilist"] : []),
       ...(meta.steam_appid ? ["steam"] : []),
       ...(meta.igdb_id ? ["igdb"] : []),
+      ...(meta.ol_work_id ? ["openlibrary"] : []),
     ];
 
     return json({
@@ -262,6 +297,19 @@ Deno.serve(async (req) => {
       castKind: meta.cast_kind === "characters" ? "characters" : "actors",
       platforms: Array.isArray(meta.platforms) ? meta.platforms : [],
       developer: str(meta.developer),
+      authors: Array.isArray(meta.authors) ? meta.authors : [],
+      people: [
+        ...(Array.isArray(meta.people) ? meta.people : []),
+        // Kitaplarda yazar (Open Library yazar kimliği aramada kaydedilir).
+        ...(Array.isArray(meta.author_keys) && Array.isArray(meta.authors)
+          ? (meta.author_keys as string[]).map((k, i) => ({
+              personId: `ol:${k}`,
+              name: (meta.authors as string[])[i] ?? (meta.authors as string[])[0],
+              role: "Yazar",
+            }))
+          : []),
+      ],
+      pages: num(meta.pages),
       availability: (avail ?? []).map((a) => ({
         provider: a.provider,
         kind: a.kind,
