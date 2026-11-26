@@ -1,7 +1,15 @@
-import type { SearchResult } from "@momenta/shared";
+import { MEDIA_TYPES, MEDIA_TYPE_LABELS_TR, type MediaType, type SearchResult } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  SectionList,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TextField } from "@/components/form";
@@ -10,8 +18,22 @@ import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
 
+type Filter = "all" | MediaType;
+
+/** Sonuçları MEDIA_TYPES sırasıyla (Film, Dizi, Anime, ...) bölümlere ayırır. */
+function groupByType(results: SearchResult[], filter: Filter) {
+  return MEDIA_TYPES.filter((type) => filter === "all" || filter === type)
+    .map((type) => ({
+      type,
+      title: MEDIA_TYPE_LABELS_TR[type],
+      data: results.filter((r) => r.type === type),
+    }))
+    .filter((section) => section.data.length > 0);
+}
+
 export default function SearchScreen() {
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
   const debounced = useDebounced(query.trim());
   // Sonuç, hangi aramaya ait olduğuyla birlikte tutulur; böylece "yükleniyor"
   // durumu ayrı bir state olmadan türetilir.
@@ -46,6 +68,13 @@ export default function SearchScreen() {
   const results = current?.results ?? [];
   const error = current?.error ?? null;
 
+  // Yalnızca sonuçlarda gerçekten bulunan türler için çip göster.
+  // (React Compiler açık olduğu için useMemo'ya gerek yok.)
+  const availableTypes = MEDIA_TYPES.filter((type) => results.some((r) => r.type === type));
+  // Seçili tür yeni aramada yoksa "Tümü"ne dön.
+  const activeFilter: Filter = filter !== "all" && !availableTypes.includes(filter) ? "all" : filter;
+  const sections = groupByType(results, activeFilter);
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <Text style={styles.heading}>Ara</Text>
@@ -61,9 +90,39 @@ export default function SearchScreen() {
       {current && !error && results.length === 0 ? (
         <Text style={styles.message}>Sonuç bulunamadı.</Text>
       ) : null}
-      <FlatList
-        data={results}
+      {availableTypes.length > 1 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.filterScroll}
+          contentContainerStyle={styles.filters}
+        >
+          {(["all", ...availableTypes] as Filter[]).map((f) => {
+            const selected = f === activeFilter;
+            const count = f === "all" ? results.length : results.filter((r) => r.type === f).length;
+            return (
+              <Pressable
+                key={f}
+                onPress={() => setFilter(f)}
+                style={[styles.filterChip, selected && styles.filterChipSelected]}
+              >
+                <Text style={[styles.filterText, selected && styles.filterTextSelected]}>
+                  {f === "all" ? "Tümü" : MEDIA_TYPE_LABELS_TR[f]} {count}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+      <SectionList
+        sections={sections}
         keyExtractor={(item) => item.id}
+        stickySectionHeadersEnabled={false}
+        renderSectionHeader={({ section }) => (
+          <Text style={styles.sectionHeader}>
+            {section.title} <Text style={styles.sectionCount}>{section.data.length}</Text>
+          </Text>
+        )}
         renderItem={({ item }) => (
           <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
             <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
@@ -93,7 +152,21 @@ const styles = StyleSheet.create({
   heading: { color: colors.text, fontSize: 28, fontWeight: "800", marginTop: 8, marginBottom: 16 },
   spinner: { marginTop: 24 },
   message: { color: colors.textMuted, fontSize: 15, marginTop: 24, textAlign: "center" },
-  list: { paddingVertical: 12 },
+  list: { paddingBottom: 24 },
+  filterScroll: { flexGrow: 0, marginTop: 12 },
+  filters: { gap: 8 },
+  filterChip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  filterChipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  filterText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
+  filterTextSelected: { color: colors.text },
+  sectionHeader: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 20, marginBottom: 4 },
+  sectionCount: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   separator: { height: 1, backgroundColor: colors.border },
   attribution: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: 20, textAlign: "center" },
 });
