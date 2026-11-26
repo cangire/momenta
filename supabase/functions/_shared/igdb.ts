@@ -1,6 +1,6 @@
 // IGDB (Twitch) istemcisi: oyun araması ve detayı. Token sunucuda alınır ve önbellekte tutulur.
 
-import { titleMatchScore } from "./text.ts";
+import { nameMatchScore, titleMatchScore } from "./text.ts";
 import type { CatalogItem } from "./tmdb.ts";
 
 const IMAGE = "https://images.igdb.com/igdb/image/upload";
@@ -70,37 +70,44 @@ export async function searchIgdb(query: string, limit = 10): Promise<IgdbSearchI
   const games = await igdb<IgdbGame[]>(
     "games",
     `search "${escape(query)}";
-     fields name, first_release_date, cover.image_id, genres.name, total_rating, total_rating_count,
-            external_games.uid, external_games.external_game_source;
+     fields ${GAME_FIELDS};
      where themes != (${EROTIC_THEME}) & game_type = ${GAME_TYPES} & version_parent = null;
      limit 50;`,
   );
 
   return games
     .map((g, index) => {
-      const steamUid = g.external_games?.find((e) => e.external_game_source === STEAM_SOURCE && e.uid)?.uid;
-      const steamAppId = steamUid && /^\d+$/.test(steamUid) ? Number(steamUid) : null;
-      const item: CatalogItem = {
-        external_id: `game:${g.id}`,
-        type: "game",
-        title: g.name,
-        original_title: null,
-        year: g.first_release_date ? new Date(g.first_release_date * 1000).getUTCFullYear() : null,
-        poster_url: g.cover ? `${IMAGE}/t_cover_big/${g.cover.image_id}.jpg` : null,
-        genres: (g.genres ?? []).map((x) => GENRES_TR[x.name] ?? x.name),
-        metadata: {
-          igdb_id: g.id,
-          ...(steamAppId ? { steam_appid: steamAppId } : {}),
-          vote_average: g.total_rating ? Math.round(g.total_rating) / 10 : null,
-          vote_count: g.total_rating_count ?? 0,
-        },
-      };
+      const { item, steamAppId } = toGameItem(g);
       const score =
         titleMatchScore([g.name], query) + Math.log10((g.total_rating_count ?? 0) + 1) - index * 0.02;
       return { item, steamAppId, score };
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
+}
+
+const GAME_FIELDS = `name, first_release_date, cover.image_id, genres.name, total_rating, total_rating_count,
+  external_games.uid, external_games.external_game_source`;
+
+function toGameItem(g: IgdbGame): { item: CatalogItem; steamAppId: number | null } {
+  const steamUid = g.external_games?.find((e) => e.external_game_source === STEAM_SOURCE && e.uid)?.uid;
+  const steamAppId = steamUid && /^\d+$/.test(steamUid) ? Number(steamUid) : null;
+  const item: CatalogItem = {
+    external_id: `game:${g.id}`,
+    type: "game",
+    title: g.name,
+    original_title: null,
+    year: g.first_release_date ? new Date(g.first_release_date * 1000).getUTCFullYear() : null,
+    poster_url: g.cover ? `${IMAGE}/t_cover_big/${g.cover.image_id}.jpg` : null,
+    genres: (g.genres ?? []).map((x) => GENRES_TR[x.name] ?? x.name),
+    metadata: {
+      igdb_id: g.id,
+      ...(steamAppId ? { steam_appid: steamAppId } : {}),
+      vote_average: g.total_rating ? Math.round(g.total_rating) / 10 : null,
+      vote_count: g.total_rating_count ?? 0,
+    },
+  };
+  return { item, steamAppId };
 }
 
 export interface IgdbDetail {
@@ -136,5 +143,90 @@ export async function getIgdbDetail(id: number): Promise<IgdbDetail | null> {
     platforms: (g.platforms ?? []).map((p) => p.abbreviation ?? p.name),
     developer: g.involved_companies?.find((c) => c.developer)?.company.name ?? null,
     voteAverage: g.total_rating ? Math.round(g.total_rating) / 10 : null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Stüdyolar (geliştirici / yayıncı)
+
+interface IgdbCompany {
+  id: number;
+  name: string;
+  logo?: { image_id: string };
+  developed?: number[];
+  published?: number[];
+  description?: string;
+  start_date?: number;
+}
+
+export interface StudioResult {
+  id: string;
+  name: string;
+  role: string;
+  photoUrl: string | null;
+  knownFor: string | null;
+  score: number;
+}
+
+export async function searchIgdbCompanies(query: string): Promise<StudioResult[]> {
+  const companies = await igdb<IgdbCompany[]>(
+    "companies",
+    `fields name, logo.image_id, developed, published;
+     where name ~ *"${escape(query)}"* & developed != null;
+     limit 20;`,
+  );
+  return companies
+    .filter((c) => (c.developed?.length ?? 0) >= 3 && nameMatchScore(c.name, query) > 0)
+    .map((c) => ({
+      id: `igdb:${c.id}`,
+      name: c.name,
+      role: "Stüdyo",
+      photoUrl: c.logo ? `${IMAGE}/t_logo_med/${c.logo.image_id}.png` : null,
+      knownFor: "Oyun stüdyosu",
+      score: nameMatchScore(c.name, query) + Math.log10(c.developed!.length * 20 + 1),
+    }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 2);
+}
+
+export interface StudioDetail {
+  name: string;
+  logoUrl: string | null;
+  description: string | null;
+  founded: string | null;
+  developed: CatalogItem[];
+  published: CatalogItem[];
+}
+
+export async function getIgdbCompany(id: number): Promise<StudioDetail | null> {
+  const [c] = await igdb<IgdbCompany[]>(
+    "companies",
+    `fields name, logo.image_id, developed, published, description, start_date; where id = ${id};`,
+  );
+  if (!c) return null;
+
+  const fetchGames = async (ids: number[] | undefined) => {
+    if (!ids?.length) return [];
+    const games = await igdb<IgdbGame[]>(
+      "games",
+      `fields ${GAME_FIELDS};
+       where id = (${ids.slice(0, 300).join(",")}) & version_parent = null & game_type = ${GAME_TYPES};
+       sort total_rating_count desc;
+       limit 200;`,
+    );
+    return games.map((g) => toGameItem(g).item);
+  };
+
+  const developed = await fetchGames(c.developed);
+  const devIds = new Set(developed.map((g) => g.external_id));
+  const published = (await fetchGames(c.published)).filter((g) => !devIds.has(g.external_id));
+
+  return {
+    name: c.name,
+    logoUrl: c.logo ? `${IMAGE}/t_logo_med/${c.logo.image_id}.png` : null,
+    description: c.description?.trim() || null,
+    founded: c.start_date ? String(new Date(c.start_date * 1000).getUTCFullYear()) : null,
+    developed,
+    published,
   };
 }

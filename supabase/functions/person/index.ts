@@ -2,10 +2,11 @@
 // Eserler kataloğa yazılır, böylece her biri detay sayfasına açılabilir.
 
 import { adminClient, cors, json } from "../_shared/http.ts";
+import { getIgdbCompany } from "../_shared/igdb.ts";
 import { getOpenLibraryAuthor } from "../_shared/openlibrary.ts";
 import { getTmdbPerson, type CatalogItem } from "../_shared/tmdb.ts";
 
-const ID_RE = /^(tmdb:\d{1,10}|ol:OL\d{1,12}A)$/;
+const ID_RE = /^(tmdb:\d{1,10}|igdb:\d{1,10}|ol:OL\d{1,12}A)$/;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -59,6 +60,24 @@ Deno.serve(async (req) => {
           title: g.title,
           items: g.items.map(({ item, credit }) => toResult(item, ids.get(item.external_id), credit)).filter(Boolean),
         })),
+      });
+    }
+
+    if (id.startsWith("igdb:")) {
+      const c = await getIgdbCompany(Number(id.slice(5)));
+      if (!c) return json({ error: "Stüdyo bulunamadı" }, 404);
+      const ids = await upsert("igdb", [...c.developed, ...c.published]);
+      return json({
+        id,
+        name: c.name,
+        role: "Stüdyo",
+        photoUrl: c.logoUrl,
+        bio: c.description,
+        born: c.founded ? `Kuruluş: ${c.founded}` : null,
+        groups: [
+          { title: "Geliştirdiği", items: c.developed.map((g) => toResult(g, ids.get(g.external_id), null)).filter(Boolean) },
+          { title: "Yayımladığı", items: c.published.map((g) => toResult(g, ids.get(g.external_id), null)).filter(Boolean) },
+        ].filter((g) => g.items.length > 0),
       });
     }
 

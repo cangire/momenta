@@ -4,7 +4,7 @@
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isSameAnime, searchAnilist, type AnilistSearchItem } from "../_shared/anilist.ts";
-import { searchIgdb, type IgdbSearchItem } from "../_shared/igdb.ts";
+import { searchIgdb, searchIgdbCompanies, type IgdbSearchItem, type StudioResult } from "../_shared/igdb.ts";
 import { searchOpenLibrary, searchOpenLibraryAuthors } from "../_shared/openlibrary.ts";
 import { titleMatchScore } from "../_shared/text.ts";
 import { searchTmdb, searchTmdbPeople, type CatalogItem, type PersonResult } from "../_shared/tmdb.ts";
@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
     const authorsPromise = searchOpenLibraryAuthors(query).catch(() => []);
 
     // Yardımcı kaynaklardan biri düşerse (ör. AniList hız limiti) arama diğerleriyle devam eder.
-    const [tmdb, anilist, games, tmdbPeople] = await Promise.all([
+    const [tmdb, anilist, games, tmdbPeople, studios] = await Promise.all([
       searchTmdb(query),
       searchAnilist(query).catch((e) => {
         console.warn("AniList araması başarısız:", e);
@@ -119,6 +119,7 @@ Deno.serve(async (req) => {
         return [] as IgdbSearchItem[];
       }),
       searchTmdbPeople(query).catch(() => [] as PersonResult[]),
+      searchIgdbCompanies(query).catch(() => [] as StudioResult[]),
     ]);
 
     const LATE = Symbol("late");
@@ -131,7 +132,7 @@ Deno.serve(async (req) => {
     // Yazarlar da kitaplarla aynı ek süreyi alır; yetişmezse bu aramada yazar gösterilmez.
     // Open Library'de aynı yazarın birden çok kaydı olabiliyor: ad + rol aynıysa birini tut.
     const seenPeople = new Set<string>();
-    const people = [...tmdbPeople, ...(authors === LATE ? [] : authors)]
+    const people = [...tmdbPeople, ...studios, ...(authors === LATE ? [] : authors)]
       .sort((a, b) => b.score - a.score)
       .filter((p) => {
         const key = `${p.name.toLocaleLowerCase("tr")}|${p.role}`;
