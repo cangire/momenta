@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { LibraryControls } from "@/components/library-controls";
+import { ReviewsSection } from "@/components/reviews-section";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 
@@ -66,7 +67,12 @@ export default function MediaDetailScreen() {
   const facts = [MEDIA_TYPE_LABELS_TR[d.type], d.year, formatRuntime(d)].filter(Boolean).join(" · ");
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={styles.hero}>
         {d.backdropUrl ? (
           <Image source={d.backdropUrl} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -131,6 +137,8 @@ export default function MediaDetailScreen() {
           </ScrollView>
         </>
       ) : null}
+
+      <ReviewsSection mediaId={d.id} />
 
       {d.sources.length > 0 ? (
         <Text style={styles.attribution}>

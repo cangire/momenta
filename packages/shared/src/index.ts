@@ -111,3 +111,24 @@ export interface LibraryEntry {
 export interface LibraryItem extends LibraryEntry {
   media: SearchResult;
 }
+
+// ---------------------------------------------------------------------------
+// Yorumlar
+
+export const REVIEW_MAX_LENGTH = 5000;
+
+export interface Review {
+  id: string;
+  body: string;
+  hasSpoiler: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+  author: {
+    id: string;
+    username: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+  };
+  /** Yazarın bu içeriğe verdiği puan (kütüphanesinden). */
+  authorRating: number | null;
+}
