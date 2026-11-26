@@ -26,6 +26,16 @@ export default function AppLayout() {
           headerTintColor: colors.text,
         }}
       />
+      <Stack.Screen
+        name="profile-edit"
+        options={{
+          headerShown: true,
+          headerTransparent: true,
+          headerTitle: "Profili düzenle",
+          headerBackTitle: "Geri",
+          headerTintColor: colors.text,
+        }}
+      />
     </Stack>
   );
 }

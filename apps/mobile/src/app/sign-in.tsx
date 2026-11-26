@@ -1,3 +1,4 @@
+import * as Linking from "expo-linking";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -29,16 +30,30 @@ export default function SignInScreen() {
     const { data, error } =
       mode === "signIn"
         ? await supabase.auth.signInWithPassword(credentials)
-        : await supabase.auth.signUp(credentials);
+        : await supabase.auth.signUp({
+            ...credentials,
+            // Onay linki uygulamayı açsın (Expo Go'da exp://…, kurulu uygulamada momenta://…).
+            options: { emailRedirectTo: Linking.createURL("auth-callback") },
+          });
     setLoading(false);
 
     if (error) {
       setError(authErrorTr(error.message));
       return;
     }
+    // Supabase, e-posta zaten kayıtlıysa güvenlik gereği hata döndürmez ve mail göndermez;
+    // bunun yerine kimliği (identities) boş sahte bir kullanıcı döner. Bunu yakalayıp söyle.
+    if (mode === "signUp" && data.user && data.user.identities?.length === 0) {
+      setError("Bu e-posta ile zaten bir hesap var. Giriş yap ya da başka bir e-posta dene.");
+      setMode("signIn");
+      return;
+    }
     // E-posta onayı açıksa kayıttan sonra oturum gelmez.
     if (mode === "signUp" && !data.session) {
-      setInfo("Hesabın oluşturuldu! E-postana gelen bağlantıyla onayladıktan sonra giriş yapabilirsin.");
+      setInfo(
+        `Hesabın oluşturuldu! ${credentials.email} adresine gelen bağlantıyla onayladıktan sonra giriş yapabilirsin. ` +
+          "Mail birkaç dakika içinde gelmezse spam klasörüne bak.",
+      );
       setMode("signIn");
     }
     // Oturum açıldıysa AuthProvider bunu yakalar ve yönlendirme otomatik olur.
