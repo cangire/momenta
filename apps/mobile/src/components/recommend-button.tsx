@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
-import { listFollowing, sendRecommendations } from "@/lib/social";
+import { listMutuals, sendRecommendations } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 
 /** Detay sayfasında "Arkadaşına öner": takip ettiklerinden seç, not ekle, gönder. */
@@ -30,7 +30,8 @@ export function RecommendButton({ mediaId, title }: { mediaId: string; title: st
     setPicked(new Set());
     setNote("");
     setFriends(null);
-    setFriends(await listFollowing(myId).catch(() => []));
+    // Öneri yalnızca karşılıklı takipleşilenlere gönderilebilir (yabancılardan spam olmasın).
+    setFriends(await listMutuals(myId).catch(() => []));
   }
 
   async function send() {
@@ -69,7 +70,10 @@ export function RecommendButton({ mediaId, title }: { mediaId: string; title: st
           {friends === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : friends.length === 0 ? (
-            <Text style={styles.empty}>Öneri göndermek için önce Akış sekmesinden arkadaşlarını bulup takip et.</Text>
+            <Text style={styles.empty}>
+              Öneri yalnızca karşılıklı takipleştiğin arkadaşlarına gönderilebilir. Akış sekmesinden arkadaşlarını bul
+              ve takip et; seni geri takip ettiklerinde burada görünürler.
+            </Text>
           ) : (
             <FlatList
               data={friends}

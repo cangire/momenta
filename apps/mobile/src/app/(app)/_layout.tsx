@@ -61,9 +61,20 @@ export default function AppLayout() {
         options={{
           headerShown: true,
           headerTransparent: true,
-          headerTitle: "Gelen öneriler",
+          headerTitle: "Öneriler",
           headerBackTitle: "Geri",
           headerTintColor: colors.text,
+        }}
+      />
+      <Stack.Screen
+        name="recommendation/[id]"
+        options={{
+          headerShown: true,
+          headerTransparent: true,
+          headerTitle: "Sohbet",
+          headerBackTitle: "Geri",
+          headerTintColor: colors.text,
+          headerStyle: { backgroundColor: colors.bg },
         }}
       />
     </Stack>
