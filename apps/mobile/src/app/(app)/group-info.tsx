@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { UserSummary } from "@momenta/shared";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
@@ -96,29 +96,28 @@ export default function GroupInfoScreen() {
     }
   }
 
-  function confirm(title: string, message: string, action: () => Promise<void>) {
-    Alert.alert(title, message, [
-      { text: "Vazgeç", style: "cancel" },
-      { text: title, style: "destructive", onPress: () => void action() },
-    ]);
+  // Onay: açılır pencere yerine düğmenin kendisi "Emin misin?" olur (her platformda çalışır).
+  const [confirming, setConfirming] = useState<string | null>(null);
+
+  async function leave() {
+    if (!myId) return;
+    try {
+      await removeMember(id, myId);
+      router.dismissTo({ pathname: "/inbox", params: { tab: "groups" } });
+    } catch {
+      setError("Gruptan ayrılamadın.");
+    }
   }
 
-  const leave = () =>
-    confirm(
-      "Gruptan ayrıl",
-      "Mesajları artık göremezsin. Tekrar eklenmen için bir üyenin seni davet etmesi gerekir.",
-      async () => {
-        if (!myId) return;
-        await removeMember(id, myId);
-        router.dismissTo("/inbox");
-      },
-    );
-
-  const kick = (m: GroupMember) =>
-    confirm("Çıkar", `${m.displayName ?? m.username} gruptan çıkarılsın mı?`, async () => {
+  async function kick(m: GroupMember) {
+    try {
       await removeMember(id, m.id);
+      setConfirming(null);
       await load();
-    });
+    } catch {
+      setError("Çıkarılamadı.");
+    }
+  }
 
   if (!members) {
     return (
@@ -173,19 +172,41 @@ export default function GroupInfoScreen() {
                 </Pressable>
               </Link>
               {owner && m.id !== myId ? (
-                <Pressable onPress={() => kick(m)} hitSlop={8}>
-                  <Ionicons name="remove-circle-outline" size={22} color={colors.danger} />
-                </Pressable>
+                confirming === m.id ? (
+                  <Pressable onPress={() => kick(m)} style={styles.kickConfirm} hitSlop={6}>
+                    <Text style={styles.kickText}>Çıkar</Text>
+                  </Pressable>
+                ) : (
+                  <Pressable onPress={() => setConfirming(m.id)} hitSlop={8}>
+                    <Ionicons name="remove-circle-outline" size={22} color={colors.danger} />
+                  </Pressable>
+                )
               ) : null}
             </View>
           );
         })}
 
         <ErrorText>{error}</ErrorText>
-        <Pressable onPress={leave} style={styles.leave}>
-          <Ionicons name="exit-outline" size={18} color={colors.danger} />
-          <Text style={styles.leaveText}>Gruptan ayrıl</Text>
-        </Pressable>
+        {confirming === "leave" ? (
+          <View style={styles.confirmRow}>
+            <Text style={styles.confirmText}>
+              Mesajları artık göremezsin; tekrar katılmak için bir üyenin seni eklemesi gerekir.
+            </Text>
+            <View style={styles.confirmButtons}>
+              <Pressable onPress={() => setConfirming(null)} style={styles.cancelButton}>
+                <Text style={styles.cancelText}>Vazgeç</Text>
+              </Pressable>
+              <Pressable onPress={leave} style={styles.kickConfirm}>
+                <Text style={styles.kickText}>Evet, ayrıl</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <Pressable onPress={() => setConfirming("leave")} style={styles.leave}>
+            <Ionicons name="exit-outline" size={18} color={colors.danger} />
+            <Text style={styles.leaveText}>Gruptan ayrıl</Text>
+          </Pressable>
+        )}
       </ScrollView>
 
       <Modal
@@ -247,6 +268,19 @@ const styles = StyleSheet.create({
   muted: { color: colors.textMuted, fontSize: 13 },
   leave: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 24 },
   leaveText: { color: colors.danger, fontSize: 15, fontWeight: "700" },
+  confirmRow: { marginTop: 24, gap: 10, backgroundColor: colors.surface, borderRadius: 12, padding: 14 },
+  confirmText: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
+  confirmButtons: { flexDirection: "row", gap: 10, justifyContent: "flex-end" },
+  cancelButton: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  cancelText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  kickConfirm: { backgroundColor: colors.danger, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+  kickText: { color: colors.text, fontSize: 13, fontWeight: "800" },
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHeader: { flexDirection: "row", alignItems: "center", padding: 20 },
   sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },

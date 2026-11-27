@@ -10,12 +10,28 @@ const EROTIC_THEME = 42;
 const GAME_TYPES = "(0,4,8,9,10,11)";
 
 const GENRES_TR: Record<string, string> = {
-  Adventure: "Macera", "Role-playing (RPG)": "Rol Yapma", Shooter: "Nişancı", Strategy: "Strateji",
-  Simulator: "Simülasyon", Sport: "Spor", Racing: "Yarış", Puzzle: "Bulmaca", Platform: "Platform",
-  Fighting: "Dövüş", Indie: "Bağımsız", Arcade: "Arcade", "Real Time Strategy (RTS)": "Gerçek Zamanlı Strateji",
-  "Turn-based strategy (TBS)": "Sıra Tabanlı Strateji", Tactical: "Taktik",
-  "Hack and slash/Beat 'em up": "Hack and Slash", Music: "Müzik", "Point-and-click": "Tıkla ve Oyna",
-  "Card & Board Game": "Kart & Masa", MOBA: "MOBA", "Quiz/Trivia": "Bilgi Yarışması", Pinball: "Pinball",
+  Adventure: "Macera",
+  "Role-playing (RPG)": "Rol Yapma",
+  Shooter: "Nişancı",
+  Strategy: "Strateji",
+  Simulator: "Simülasyon",
+  Sport: "Spor",
+  Racing: "Yarış",
+  Puzzle: "Bulmaca",
+  Platform: "Platform",
+  Fighting: "Dövüş",
+  Indie: "Bağımsız",
+  Arcade: "Arcade",
+  "Real Time Strategy (RTS)": "Gerçek Zamanlı Strateji",
+  "Turn-based strategy (TBS)": "Sıra Tabanlı Strateji",
+  Tactical: "Taktik",
+  "Hack and slash/Beat 'em up": "Hack and Slash",
+  Music: "Müzik",
+  "Point-and-click": "Tıkla ve Oyna",
+  "Card & Board Game": "Kart & Masa",
+  MOBA: "MOBA",
+  "Quiz/Trivia": "Bilgi Yarışması",
+  Pinball: "Pinball",
   "Visual Novel": "Görsel Roman",
 };
 
@@ -78,8 +94,7 @@ export async function searchIgdb(query: string, limit = 10): Promise<IgdbSearchI
   return games
     .map((g, index) => {
       const { item, steamAppId } = toGameItem(g);
-      const score =
-        titleMatchScore([g.name], query) + Math.log10((g.total_rating_count ?? 0) + 1) - index * 0.02;
+      const score = titleMatchScore([g.name], query) + Math.log10((g.total_rating_count ?? 0) + 1) - index * 0.02;
       return { item, steamAppId, score };
     })
     .sort((a, b) => b.score - a.score)
@@ -244,4 +259,25 @@ export async function igdbRecentReleases(): Promise<CatalogItem[]> {
      limit 15;`,
   );
   return games.map((g) => toGameItem(g).item);
+}
+
+/** IGDB'nin benzer oyunları (öneri motoru için). */
+export async function igdbSimilar(id: number): Promise<CatalogItem[]> {
+  const [g] = await igdb<{ similar_games?: number[] }[]>("games", `fields similar_games; where id = ${id};`);
+  const ids = (g?.similar_games ?? []).slice(0, 10);
+  if (ids.length === 0) return [];
+  const games = await igdb<IgdbGame[]>(
+    "games",
+    `fields ${GAME_FIELDS}; where id = (${ids.join(",")}) & themes != (${EROTIC_THEME}); limit 10;`,
+  );
+  return games.map((x) => toGameItem(x).item);
+}
+
+/** Steam uygulama kimliğinden IGDB oyun kimliği (Steam'den içe aktarılan oyunlar için). */
+export async function igdbIdForSteam(appId: number): Promise<number | null> {
+  const rows = await igdb<{ game?: number }[]>(
+    "external_games",
+    `fields game; where uid = "${appId}" & external_game_source = ${STEAM_SOURCE}; limit 1;`,
+  );
+  return rows[0]?.game ?? null;
 }

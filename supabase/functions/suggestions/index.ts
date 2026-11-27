@@ -1,0 +1,311 @@
+// "Bunlar ilgini çekebilir": kişiye özel öneriler.
+//
+// İki kaynak:
+//  1) Benzerler — sevdiğin (puan ≥ 7) ya da bitirdiğin / devam ettiğin içeriklerden yola çıkarak
+//     TMDB "bunu sevenler şunu da sevdi", IGDB benzer oyunlar, Deezer benzer sanatçılar.
+//  2) Arkadaşlar — takip ettiklerinin yüksek puan verdiği, senin kütüphanende olmayanlar.
+// Kütüphanende olanlar elenir; türler karıştırılır. Hiç veri yoksa haftanın popülerleri.
+// Sonuç birkaç saat önbellekte; kütüphanedeki "tohumlar" değişince yeniden hesaplanır.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { deezerRelated } from "../_shared/deezer.ts";
+import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
+import { igdbIdForSteam, igdbSimilar } from "../_shared/igdb.ts";
+import { tmdbRecommendations, type CatalogItem } from "../_shared/tmdb.ts";
+
+const TTL_MS = 6 * 60 * 60 * 1000;
+const MAX_SEEDS = 10;
+const MAX_PER_TYPE_SEEDS = 4;
+const LIMIT = 30;
+/** İsteğe bağlı hata ayıklama çıktısı (debug: true). */
+const debugLog: string[] = [];
+
+interface Seed {
+  media_id: string;
+  rating: number | null;
+  status: string;
+  updated_at: string;
+  playtime_minutes: number | null;
+  media: { id: string; type: string; title: string; metadata: Record<string, unknown> | null } | null;
+}
+
+interface Suggestion {
+  id: string;
+  type: string;
+  title: string;
+  originalTitle: string | null;
+  year: number | null;
+  posterUrl: string | null;
+  genres: string[];
+  voteAverage: number | null;
+  voteCount: number;
+  reason: string;
+}
+
+const VERB: Record<string, string> = {
+  movie: "izlediğin",
+  tv: "izlediğin",
+  anime: "izlediğin",
+  game: "oynadığın",
+  music: "dinlediğin",
+  podcast: "dinlediğin",
+  book: "okuduğun",
+  article: "okuduğun",
+};
+
+/** Bir tohumdan benzer içerikler (kaynağına göre). */
+async function similarTo(seed: Seed): Promise<{ source: string; items: CatalogItem[] }> {
+  const m = seed.media!.metadata ?? {};
+  if (typeof m.tmdb_id === "number" && (m.tmdb_type === "movie" || m.tmdb_type === "tv")) {
+    return { source: "tmdb", items: await tmdbRecommendations(m.tmdb_type, m.tmdb_id) };
+  }
+  if (typeof m.igdb_id === "number") return { source: "igdb", items: await igdbSimilar(m.igdb_id) };
+  // Steam'den gelen oyunlarda IGDB kimliği yok: Steam kimliğinden bul.
+  if (typeof m.steam_appid === "number") {
+    const igdbId = await igdbIdForSteam(m.steam_appid);
+    if (igdbId) return { source: "igdb", items: await igdbSimilar(igdbId) };
+  }
+  if (typeof m.artist_id === "number") return { source: "deezer", items: await deezerRelated(m.artist_id) };
+  return { source: "", items: [] };
+}
+
+async function upsert(db: SupabaseClient, source: string, items: CatalogItem[]) {
+  const unique = [...new Map(items.map((i) => [i.external_id, i])).values()];
+  if (unique.length === 0) return new Map<string, string>();
+  const { data, error } = await db.rpc("upsert_media_batch", { p_source: source, p_items: unique });
+  if (error) throw error;
+  return new Map((data as { external_id: string; media_id: string }[]).map((r) => [r.external_id, r.media_id]));
+}
+
+/** Türleri karıştır: en yüksek puanlıdan başlayarak tür tür sırayla al. */
+function interleave(list: (Suggestion & { score: number })[]): Suggestion[] {
+  const byType = new Map<string, (Suggestion & { score: number })[]>();
+  for (const s of [...list].sort((a, b) => b.score - a.score)) {
+    byType.set(s.type, [...(byType.get(s.type) ?? []), s]);
+  }
+  const out: Suggestion[] = [];
+  while (out.length < LIMIT && [...byType.values()].some((l) => l.length)) {
+    // Her turda türleri en iyi kalan öğelerinin puanına göre sırala.
+    const order = [...byType.entries()].filter(([, l]) => l.length).sort((a, b) => b[1][0].score - a[1][0].score);
+    for (const [, l] of order) {
+      const { score: _s, ...rest } = l.shift()!;
+      out.push(rest);
+      if (out.length >= LIMIT) break;
+    }
+  }
+  return out;
+}
+
+/** Aynı içerik farklı kaynaklardan ayrı kayıt olabilir (Xbox / Steam / IGDB): tür + başlıkla da ele. */
+const titleKey = (type: string, title: string) =>
+  `${type}|${title.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, "")}`;
+
+async function compute(
+  db: SupabaseClient,
+  userId: string,
+  seeds: Seed[],
+  owned: Set<string>,
+  ownedTitles: Set<string>,
+) {
+  const candidates = new Map<string, Suggestion & { score: number }>();
+  const add = (s: Suggestion, score: number) => {
+    if (owned.has(s.id) || ownedTitles.has(titleKey(s.type, s.title))) return;
+    const prev = candidates.get(s.id);
+    if (prev) prev.score += score;
+    else candidates.set(s.id, { ...s, score });
+  };
+
+  // 1) Benzerler
+  const results = await Promise.all(
+    seeds.map((seed) =>
+      similarTo(seed)
+        .then((r) => ({ seed, ...r }))
+        .catch((e) => {
+          console.warn("Benzer içerik alınamadı:", seed.media?.title, e);
+          debugLog.push(`${seed.media?.title}: HATA ${String(e).slice(0, 200)}`);
+          return { seed, source: "", items: [] as CatalogItem[] };
+        }),
+    ),
+  );
+  for (const r of results)
+    debugLog.push(`${r.seed.media?.title} [${r.seed.media?.type}] → ${r.source || "-"}: ${r.items.length}`);
+  const bySource = new Map<string, CatalogItem[]>();
+  for (const r of results) if (r.source) bySource.set(r.source, [...(bySource.get(r.source) ?? []), ...r.items]);
+  const ids = new Map<string, string>();
+  for (const [source, items] of bySource)
+    for (const [k, v] of await upsert(db, source, items)) ids.set(`${source}|${k}`, v);
+
+  for (const r of results) {
+    const weight = r.seed.rating ? r.seed.rating / 10 : 0.6;
+    const seedTitle = r.seed.media!.title;
+    const verb = VERB[r.seed.media!.type] ?? "beğendiğin";
+    r.items.forEach((item, rank) => {
+      const id = ids.get(`${r.source}|${item.external_id}`);
+      if (!id) return;
+      add(
+        {
+          id,
+          type: item.type,
+          title: item.title,
+          originalTitle: item.original_title,
+          year: item.year,
+          posterUrl: item.poster_url,
+          genres: item.genres,
+          voteAverage: (item.metadata.vote_average as number | null) ?? null,
+          voteCount: (item.metadata.vote_count as number) ?? 0,
+          reason: `“${seedTitle}” ${r.seed.rating && r.seed.rating >= 8 ? "sevdiğin" : verb} için`,
+        },
+        weight / Math.sqrt(rank + 1),
+      );
+    });
+  }
+
+  // 2) Arkadaşlar: takip ettiklerinin yüksek puanlıları
+  const { data: follows } = await db.from("follows").select("following_id").eq("follower_id", userId);
+  const friendIds = (follows ?? []).map((f) => f.following_id as string);
+  if (friendIds.length) {
+    const { data: liked } = await db
+      .from("user_library")
+      .select(
+        "user_id, rating, media:media_items(id, type, title, original_title, year, poster_url, genres, metadata), profile:profiles(display_name, username)",
+      )
+      .in("user_id", friendIds)
+      .gte("rating", 8)
+      .order("updated_at", { ascending: false })
+      .limit(300);
+    type Row = {
+      rating: number;
+      media: {
+        id: string;
+        type: string;
+        title: string;
+        original_title: string | null;
+        year: number | null;
+        poster_url: string | null;
+        genres: string[] | null;
+        metadata: Record<string, unknown> | null;
+      } | null;
+      profile: { display_name: string | null; username: string } | null;
+    };
+    const byMedia = new Map<string, { row: Row; names: string[]; score: number }>();
+    for (const r of (liked ?? []) as unknown as Row[]) {
+      if (!r.media || owned.has(r.media.id)) continue;
+      const e = byMedia.get(r.media.id) ?? { row: r, names: [], score: 0 };
+      e.names.push(r.profile?.display_name ?? r.profile?.username ?? "Arkadaşın");
+      e.score += r.rating / 10;
+      byMedia.set(r.media.id, e);
+    }
+    for (const { row, names, score } of byMedia.values()) {
+      const m = row.media!;
+      add(
+        {
+          id: m.id,
+          type: m.type,
+          title: m.title,
+          originalTitle: m.original_title,
+          year: m.year,
+          posterUrl: m.poster_url,
+          genres: m.genres ?? [],
+          voteAverage: (m.metadata?.vote_average as number | null) ?? null,
+          voteCount: (m.metadata?.vote_count as number) ?? 0,
+          reason: names.length === 1 ? `${names[0]} sevdi` : `${names[0]} ve ${names.length - 1} arkadaşın sevdi`,
+        },
+        // Arkadaş beğenisi güçlü bir işaret: benzerlerden biraz önde.
+        0.8 + score,
+      );
+    }
+  }
+
+  // Popülerler öne: alaka puanına oy sayısı (logaritmik) ve ortalama puan eklenir.
+  // Kaynakların oy ölçekleri farklı (TMDB binler, IGDB yüzler) — logaritma bunu dengeler.
+  const ranked = [...candidates.values()].map((c) => ({
+    ...c,
+    score: c.score + 0.4 * Math.log10((c.voteCount ?? 0) + 1) + 0.08 * (c.voteAverage ?? 6),
+  }));
+  return interleave(ranked);
+}
+
+/** Hiç veri yoksa: vitrindeki popülerler. */
+async function popular(db: SupabaseClient): Promise<Suggestion[]> {
+  const { data } = await db.from("home_cache").select("key, payload");
+  const items: Suggestion[] = [];
+  for (const row of data ?? []) {
+    if (String(row.key).startsWith("articles")) continue;
+    const shelf = row.payload as { items: Omit<Suggestion, "reason">[] };
+    for (const i of shelf.items.slice(0, 5)) items.push({ ...i, reason: "Bu hafta popüler" });
+  }
+  return interleave(items.map((i, n) => ({ ...i, score: -n })));
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const db = adminClient();
+  const userId = await getUserId(req, db);
+  if (!userId) return json({ error: "Giriş gerekli" }, 401);
+
+  let refresh = false;
+  let debug = false;
+  debugLog.length = 0;
+  try {
+    ({ refresh = false, debug = false } = await req.json());
+  } catch {
+    // gövdesiz çağrı da olur
+  }
+
+  try {
+    const { data: lib, error } = await db
+      .from("user_library")
+      .select("media_id, rating, status, updated_at, playtime_minutes, media:media_items(id, type, title, metadata)")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      .limit(2000);
+    if (error) throw error;
+    const rows = (lib ?? []) as unknown as Seed[];
+    const owned = new Set(rows.map((r) => r.media_id));
+    const ownedTitles = new Set(rows.filter((r) => r.media).map((r) => titleKey(r.media!.type, r.media!.title)));
+
+    // Tohumlar: önce yüksek puanlılar, sonra bitirilen / devam edilenler; tür başına sınırlı.
+    const ranked = rows
+      .filter(
+        (r) =>
+          r.media && ((r.rating ?? 0) >= 7 || (!r.rating && (r.status === "completed" || r.status === "in_progress"))),
+      )
+      .sort(
+        (a, b) =>
+          (b.rating ?? 6.5) - (a.rating ?? 6.5) ||
+          // Steam oyunlarında en iyi işaret oynama süresi.
+          (b.playtime_minutes ?? 0) - (a.playtime_minutes ?? 0) ||
+          b.updated_at.localeCompare(a.updated_at),
+      );
+    const perType = new Map<string, number>();
+    const seeds: Seed[] = [];
+    for (const r of ranked) {
+      const t = r.media!.type;
+      if ((perType.get(t) ?? 0) >= MAX_PER_TYPE_SEEDS) continue;
+      perType.set(t, (perType.get(t) ?? 0) + 1);
+      seeds.push(r);
+      if (seeds.length >= MAX_SEEDS) break;
+    }
+    const seedKey = seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
+
+    if (!refresh) {
+      const { data: cached } = await db.from("suggestion_cache").select("*").eq("user_id", userId).maybeSingle();
+      if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
+        return json({ results: cached.payload, cached: true });
+      }
+    }
+
+    let results = await compute(db, userId, seeds, owned, ownedTitles);
+    if (results.length < 6) {
+      const extra = (await popular(db)).filter((p) => !owned.has(p.id) && !results.some((r) => r.id === p.id));
+      results = [...results, ...extra].slice(0, LIMIT);
+    }
+    await db
+      .from("suggestion_cache")
+      .upsert({ user_id: userId, seed_key: seedKey, payload: results, updated_at: new Date().toISOString() });
+    return json({ results, ...(debug ? { debug: debugLog } : {}) });
+  } catch (e) {
+    console.error(e);
+    return json({ error: "Öneriler şu an hazırlanamıyor" }, 500);
+  }
+});

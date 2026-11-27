@@ -164,3 +164,37 @@ export async function setLiked(listId: string, myId: string, liked: boolean) {
     : await supabase.from("list_likes").delete().eq("list_id", listId).eq("user_id", myId);
   if (error && error.code !== "23505") throw error;
 }
+
+/** Kapak fotoğrafını list-covers/<userId>/ altına yükler, listeye yazar; eski kapakları siler. */
+export async function uploadListCover(userId: string, listId: string, uri: string, mimeType: string): Promise<string> {
+  const { File } = await import("expo-file-system");
+  const ext = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
+  const path = `${userId}/${listId}-${Date.now()}.${ext}`;
+  const bytes = await new File(uri).bytes();
+  const bucket = supabase.storage.from("list-covers");
+  const { error } = await bucket.upload(path, bytes, { contentType: mimeType });
+  if (error) throw error;
+  const url = bucket.getPublicUrl(path).data.publicUrl;
+  const { error: uErr } = await supabase.from("lists").update({ cover_url: url }).eq("id", listId);
+  if (uErr) throw uErr;
+  await removeOldCovers(userId, listId, path);
+  return url;
+}
+
+export async function removeListCover(userId: string, listId: string) {
+  const { error } = await supabase.from("lists").update({ cover_url: null }).eq("id", listId);
+  if (error) throw error;
+  await removeOldCovers(userId, listId, null);
+}
+
+async function removeOldCovers(userId: string, listId: string, keep: string | null) {
+  const bucket = supabase.storage.from("list-covers");
+  const { data } = await bucket.list(userId, { search: listId });
+  const old = (data ?? []).map((f) => `${userId}/${f.name}`).filter((p) => p !== keep && p.includes(listId));
+  if (old.length) await bucket.remove(old);
+}
+
+export async function getListCoverUrl(listId: string): Promise<string | null> {
+  const { data } = await supabase.from("lists").select("cover_url").eq("id", listId).maybeSingle();
+  return (data?.cover_url as string | null) ?? null;
+}
