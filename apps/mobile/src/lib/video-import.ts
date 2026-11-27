@@ -1,0 +1,338 @@
+import type { LibraryStatus, SearchResult } from "@momenta/shared";
+import { gunzipSync, strFromU8, unzipSync } from "fflate";
+import { Platform } from "react-native";
+
+import { supabase } from "@/lib/supabase";
+
+// Film / dizi / anime içe aktarma: Netflix izleme geçmişi (CSV), Letterboxd dışa aktarması (zip),
+// IMDb puanlar / izleme listesi (CSV), MyAnimeList dışa aktarması (xml / xml.gz) ve AniList kullanıcı adı.
+// Dosyalar telefonda okunur; sunucuya yalnızca ad, yıl ve kimlikler gider.
+
+export type VideoSource = "netflix" | "letterboxd" | "imdb" | "anilist" | "mal";
+
+export interface ImportEntry {
+  title: string;
+  year: number | null;
+  kind: "movie" | "tv" | "any";
+  imdbId?: string;
+  malId?: number;
+  status: LibraryStatus;
+  rating: number | null;
+}
+
+export interface MatchedEntry {
+  media: SearchResult;
+  status: LibraryStatus;
+  rating: number | null;
+}
+
+export const MAX_ENTRIES = 600;
+
+// ---------------------------------------------------------------- yardımcılar
+
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (c === '"') quoted = false;
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell);
+      if (row.some((x) => x !== "")) rows.push(row);
+      row = [];
+      cell = "";
+    } else cell += c;
+  }
+  row.push(cell);
+  if (row.some((x) => x !== "")) rows.push(row);
+  return rows;
+}
+
+/** Başlık satırına göre nesne listesi. */
+function csvObjects(text: string): Record<string, string>[] {
+  const rows = parseCsv(text.replace(/^﻿/, ""));
+  if (rows.length < 2) return [];
+  const head = rows[0].map((h) => h.trim());
+  return rows.slice(1).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? "").trim()])));
+}
+
+const yearOf = (v: string | undefined) => (v && /^\d{4}/.test(v) ? Number(v.slice(0, 4)) : null);
+
+async function readBytes(asset: { uri: string; file?: File }): Promise<Uint8Array> {
+  if (Platform.OS === "web" && asset.file) return new Uint8Array(await asset.file.arrayBuffer());
+  const { File: FsFile } = await import("expo-file-system");
+  return new FsFile(asset.uri).bytes();
+}
+
+// ---------------------------------------------------------------- Netflix
+
+/** "Dizi: 2. Sezon: Bölüm adı" gibi satırlarda sezon / bölüm işaretleri. */
+const SEASON =
+  /^(season|sezon|part|kısım|limited series|mini ?dizi|miniseries|volume|cilt|chapter|bölüm|episode|\d+\.\s*(sezon|kısım|bölüm))\b/i;
+
+/** Netflix tarihleri hesabın diline göre: "11/27/26" (ay/gün/yıl) ya da "27.11.2026" (gün.ay.yıl). */
+function netflixDate(v: string): number {
+  const us = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  const eu = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/);
+  const m = us ? [us[3], us[1], us[2]] : eu ? [eu[3], eu[2], eu[1]] : null;
+  if (!m) return Date.parse(v) || 0;
+  const year = m[0].length === 2 ? 2000 + Number(m[0]) : Number(m[0]);
+  return Date.UTC(year, Number(m[1]) - 1, Number(m[2]));
+}
+
+function readNetflix(text: string): ImportEntry[] {
+  const rows = csvObjects(text);
+  const byTitle = new Map<string, ImportEntry & { last: number }>();
+  for (const r of rows) {
+    const raw = r.Title ?? r["Başlık"] ?? Object.values(r)[0];
+    if (!raw) continue;
+    const parts = raw.split(": ");
+    const seasonAt = parts.findIndex((p, i) => i > 0 && SEASON.test(p));
+    const series = seasonAt > 0 || parts.length >= 3;
+    const title = series ? parts.slice(0, seasonAt > 0 ? seasonAt : 1).join(": ") : raw;
+    const date = netflixDate(r.Date ?? r["Tarih"] ?? "");
+    const key = title.toLocaleLowerCase("tr");
+    const prev = byTitle.get(key);
+    if (!prev || date > prev.last) {
+      byTitle.set(key, {
+        title,
+        year: null,
+        kind: series ? "tv" : "any",
+        status: "completed",
+        rating: null,
+        last: date,
+      });
+    }
+  }
+  // Son 60 günde izlenen diziler "izliyorum", gerisi "izledim".
+  const recent = Date.now() - 60 * 86400_000;
+  return [...byTitle.values()].map(({ last, ...e }) => ({
+    ...e,
+    status: e.kind === "tv" && last > recent ? "in_progress" : "completed",
+  }));
+}
+
+// ---------------------------------------------------------------- Letterboxd
+
+function readLetterboxd(files: Record<string, string>): ImportEntry[] {
+  const key = (name: string, year: string) => `${name.toLocaleLowerCase("tr")}|${year}`;
+  const out = new Map<string, ImportEntry>();
+  const find = (name: string) => Object.entries(files).find(([f]) => f.split("/").pop()?.toLowerCase() === name)?.[1];
+  for (const r of csvObjects(find("watchlist.csv") ?? "")) {
+    if (r.Name)
+      out.set(key(r.Name, r.Year), {
+        title: r.Name,
+        year: yearOf(r.Year),
+        kind: "movie",
+        status: "planned",
+        rating: null,
+      });
+  }
+  for (const name of ["watched.csv", "diary.csv"]) {
+    for (const r of csvObjects(find(name) ?? "")) {
+      if (!r.Name) continue;
+      const prev = out.get(key(r.Name, r.Year));
+      out.set(key(r.Name, r.Year), {
+        title: r.Name,
+        year: yearOf(r.Year),
+        kind: "movie",
+        status: "completed",
+        rating: prev?.status === "completed" ? prev.rating : null,
+      });
+    }
+  }
+  for (const r of csvObjects(find("ratings.csv") ?? "")) {
+    if (!r.Name || !r.Rating) continue;
+    const rating = Math.max(1, Math.min(10, Math.round(Number(r.Rating) * 2)));
+    out.set(key(r.Name, r.Year), { title: r.Name, year: yearOf(r.Year), kind: "movie", status: "completed", rating });
+  }
+  return [...out.values()];
+}
+
+// ---------------------------------------------------------------- IMDb
+
+function readImdb(text: string): ImportEntry[] {
+  const rows = csvObjects(text);
+  return rows
+    .filter((r) => r.Const && r.Title)
+    .map((r) => {
+      const type = (r["Title Type"] ?? "").toLowerCase();
+      const rated = !!r["Your Rating"];
+      return {
+        title: r["Original Title"] || r.Title,
+        year: yearOf(r.Year),
+        kind:
+          type.includes("series") || type.includes("episode")
+            ? ("tv" as const)
+            : type
+              ? ("movie" as const)
+              : ("any" as const),
+        imdbId: r.Const,
+        // Puan dosyası → izledim + puan; izleme listesi → izleyeceğim.
+        status: rated ? ("completed" as const) : ("planned" as const),
+        rating: rated ? Math.max(1, Math.min(10, Math.round(Number(r["Your Rating"])))) : null,
+      };
+    });
+}
+
+// ---------------------------------------------------------------- MyAnimeList
+
+const MAL_STATUS: Record<string, LibraryStatus> = {
+  completed: "completed",
+  watching: "in_progress",
+  "on-hold": "in_progress",
+  "plan to watch": "planned",
+  dropped: "dropped",
+};
+
+function readMal(xml: string): ImportEntry[] {
+  const tag = (s: string, name: string) =>
+    s.match(new RegExp(`<${name}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${name}>`))?.[1]?.trim() ?? "";
+  return xml
+    .split("<anime>")
+    .slice(1)
+    .map((a) => {
+      const score = Number(tag(a, "my_score")) || 0;
+      return {
+        title: tag(a, "series_title"),
+        year: null,
+        kind: "any" as const,
+        malId: Number(tag(a, "series_animedb_id")) || undefined,
+        status: MAL_STATUS[tag(a, "my_status").toLowerCase()] ?? "completed",
+        rating: score > 0 ? Math.min(10, score) : null,
+      };
+    })
+    .filter((e) => e.malId);
+}
+
+// ---------------------------------------------------------------- dosya okuma
+
+export async function parseVideoFile(
+  source: Exclude<VideoSource, "anilist">,
+  asset: { uri: string; name: string; file?: File },
+): Promise<ImportEntry[]> {
+  const bytes = await readBytes(asset);
+  const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b;
+  const isGz = bytes[0] === 0x1f && bytes[1] === 0x8b;
+  let entries: ImportEntry[] = [];
+  if (source === "letterboxd") {
+    const files: Record<string, string> = {};
+    if (isZip) {
+      for (const [name, data] of Object.entries(unzipSync(bytes, { filter: (f) => /\.csv$/i.test(f.name) }))) {
+        files[name] = strFromU8(data);
+      }
+    } else files[asset.name] = strFromU8(bytes);
+    entries = readLetterboxd(files);
+  } else if (source === "mal") {
+    entries = readMal(strFromU8(isGz ? gunzipSync(bytes) : bytes));
+  } else {
+    const text = strFromU8(bytes);
+    entries = source === "netflix" ? readNetflix(text) : readImdb(text);
+  }
+  return entries.slice(0, MAX_ENTRIES);
+}
+
+// ---------------------------------------------------------------- eşleştirme
+
+const BATCH = 40;
+
+/** Dosyadan okunanları partiler hâlinde eşleştirir; durum ve puan girişten korunur. */
+export async function matchEntries(
+  entries: ImportEntry[],
+  onProgress: (p: number) => void,
+): Promise<{ matched: MatchedEntry[]; unmatched: number }> {
+  const matched: MatchedEntry[] = [];
+  let unmatched = 0;
+
+  // MyAnimeList: kimliklerle AniList'ten
+  const mal = entries.filter((e) => e.malId);
+  for (let i = 0; i < mal.length; i += 100) {
+    const part = mal.slice(i, i + 100);
+    const { data, error } = await supabase.functions.invoke<{ mal: (SearchResult | null)[] }>("video-match", {
+      body: { malIds: part.map((e) => e.malId) },
+    });
+    if (error || !data) throw new Error("Eşleştirme yapılamadı, tekrar dene.");
+    data.mal.forEach((m, j) =>
+      m ? matched.push({ media: m, status: part[j].status, rating: part[j].rating }) : unmatched++,
+    );
+    onProgress(Math.min(1, (i + part.length) / entries.length));
+  }
+
+  const rest = entries.filter((e) => !e.malId);
+  for (let i = 0; i < rest.length; i += BATCH) {
+    const part = rest.slice(i, i + BATCH);
+    const { data, error } = await supabase.functions.invoke<{ items: (SearchResult | null)[] }>("video-match", {
+      body: { items: part.map(({ title, year, kind, imdbId }) => ({ title, year, kind, imdbId })) },
+    });
+    if (error || !data) throw new Error("Eşleştirme yapılamadı, tekrar dene.");
+    data.items.forEach((m, j) =>
+      m ? matched.push({ media: m, status: part[j].status, rating: part[j].rating }) : unmatched++,
+    );
+    onProgress(Math.min(1, (mal.length + i + part.length) / entries.length));
+  }
+
+  // Aynı yapım birden çok satırdan gelebilir: en "ileri" durum ve en yüksek puan kalsın.
+  const rank: Record<LibraryStatus, number> = { completed: 3, in_progress: 2, dropped: 1, planned: 0 };
+  const byId = new Map<string, MatchedEntry>();
+  for (const m of matched) {
+    const prev = byId.get(m.media.id);
+    if (!prev) byId.set(m.media.id, m);
+    else
+      byId.set(m.media.id, {
+        media: m.media,
+        status: rank[m.status] > rank[prev.status] ? m.status : prev.status,
+        rating: Math.max(m.rating ?? 0, prev.rating ?? 0) || null,
+      });
+  }
+  return { matched: [...byId.values()], unmatched };
+}
+
+/** AniList kullanıcı adıyla listeyi doğrudan çeker. */
+export async function fetchAnilist(userName: string): Promise<MatchedEntry[]> {
+  const { data, error } = await supabase.functions.invoke<{
+    anilist?: { result: SearchResult; status: LibraryStatus; rating: number | null }[];
+    error?: string;
+  }>("video-match", { body: { anilistUser: userName } });
+  if (error || !data?.anilist) {
+    const msg = await (error as { context?: Response } | null)?.context?.json?.().catch(() => null);
+    throw new Error(
+      msg?.error ?? "AniList listesi alınamadı. Kullanıcı adını ve listenin herkese açık olduğunu kontrol et.",
+    );
+  }
+  return data.anilist.map((e) => ({ media: e.result, status: e.status, rating: e.rating }));
+}
+
+/**
+ * Kütüphaneye yazar. Puanı olanlar puanıyla; olmayanlarda mevcut puan korunur.
+ * source = "import": Akış'a yüzlerce satır düşmesin (Akış yalnızca elle eklenenleri gösterir).
+ */
+export async function saveImported(userId: string, entries: MatchedEntry[]) {
+  const now = new Date().toISOString();
+  const base = (e: MatchedEntry) => ({
+    user_id: userId,
+    media_id: e.media.id,
+    status: e.status,
+    source: "import",
+    updated_at: now,
+  });
+  const rated = entries.filter((e) => e.rating).map((e) => ({ ...base(e), rating: e.rating }));
+  const unrated = entries.filter((e) => !e.rating).map(base);
+  for (const rows of [rated, unrated]) {
+    for (let i = 0; i < rows.length; i += 200) {
+      const { error } = await supabase.from("user_library").upsert(rows.slice(i, i + 200));
+      if (error) throw error;
+    }
+  }
+}
