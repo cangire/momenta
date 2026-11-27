@@ -49,22 +49,29 @@ function Poster({ item, width }: { item: FeedItem; width: number }) {
   const height = Math.round(width * 1.5);
   return (
     <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
-      <Pressable style={({ pressed }) => [{ width }, pressed && { opacity: 0.7 }]}>
-        {item.media.posterUrl ? (
-          <Image source={item.media.posterUrl} style={[styles.poster, { width, height }]} contentFit="cover" transition={150} />
-        ) : (
-          <View style={[styles.poster, styles.posterEmpty, { width, height }]}>
-            <Text style={styles.posterFallback} numberOfLines={4}>
-              {item.media.title}
-            </Text>
-          </View>
-        )}
-        {item.rating ? (
-          <View style={styles.posterRating}>
-            <Ionicons name="star" size={10} color="#FBBF24" />
-            <Text style={styles.posterRatingText}>{item.rating}</Text>
-          </View>
-        ) : null}
+      <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+        <View style={{ width }}>
+          {item.media.posterUrl ? (
+            <Image
+              source={item.media.posterUrl}
+              style={[styles.poster, { width, height }]}
+              contentFit="cover"
+              transition={150}
+            />
+          ) : (
+            <View style={[styles.poster, styles.posterEmpty, { width, height }]}>
+              <Text style={styles.posterFallback} numberOfLines={4}>
+                {item.media.title}
+              </Text>
+            </View>
+          )}
+          {item.rating ? (
+            <View style={styles.posterRating}>
+              <Ionicons name="star" size={10} color="#FBBF24" />
+              <Text style={styles.posterRatingText}>{item.rating}</Text>
+            </View>
+          ) : null}
+        </View>
       </Pressable>
     </Link>
   );

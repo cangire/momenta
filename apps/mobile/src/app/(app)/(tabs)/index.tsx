@@ -3,7 +3,16 @@ import type { SearchResult } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
@@ -121,29 +130,35 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
         contentContainerStyle={styles.shelfRow}
         renderItem={({ item }) => (
           <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
-            <Pressable style={({ pressed }) => [styles.card, pressed && { opacity: 0.6 }]}>
-              {item.posterUrl ? (
-                <Image
-                  source={item.posterUrl}
-                  style={[styles.poster, square && styles.posterSquare]}
-                  contentFit="cover"
-                  transition={150}
-                />
-              ) : (
-                <View style={[styles.poster, square && styles.posterSquare, styles.posterEmpty]}>
-                  <Text style={styles.posterFallback} numberOfLines={4}>
-                    {item.title}
-                  </Text>
-                </View>
-              )}
-              <Text style={styles.cardTitle} numberOfLines={2}>
-                {item.title}
-              </Text>
-              <Text style={styles.cardMeta} numberOfLines={1}>
-                {square
-                  ? item.originalTitle
-                  : [item.year, item.voteAverage ? `★ ${item.voteAverage.toFixed(1)}` : null].filter(Boolean).join(" · ")}
-              </Text>
+            {/* Genişlik iç View'da: Link asChild ile Pressable'ın fonksiyon stili uygulanmıyor,
+                uzun başlık kartı genişletip yanına boşluk açıyordu. */}
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+              <View style={styles.card}>
+                {item.posterUrl ? (
+                  <Image
+                    source={item.posterUrl}
+                    style={[styles.poster, square && styles.posterSquare]}
+                    contentFit="cover"
+                    transition={150}
+                  />
+                ) : (
+                  <View style={[styles.poster, square && styles.posterSquare, styles.posterEmpty]}>
+                    <Text style={styles.posterFallback} numberOfLines={4}>
+                      {item.title}
+                    </Text>
+                  </View>
+                )}
+                <Text style={styles.cardTitle} numberOfLines={2}>
+                  {item.title}
+                </Text>
+                <Text style={styles.cardMeta} numberOfLines={1}>
+                  {square
+                    ? item.originalTitle
+                    : [item.year, item.voteAverage ? `★ ${item.voteAverage.toFixed(1)}` : null]
+                        .filter(Boolean)
+                        .join(" · ")}
+                </Text>
+              </View>
             </Pressable>
           </Link>
         )}
@@ -166,9 +181,18 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
         <Text style={styles.shelfTitle}>{shelf.title}</Text>
       </View>
       <Text style={styles.cornerNote}>Türkiye&apos;den yeni makaleler, konu konu</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.subjectScroll} contentContainerStyle={styles.subjects}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.subjectScroll}
+        contentContainerStyle={styles.subjects}
+      >
         {subjects.map((s) => (
-          <Pressable key={s} onPress={() => setSubject(s)} style={[styles.subjectChip, s === active && styles.subjectChipOn]}>
+          <Pressable
+            key={s}
+            onPress={() => setSubject(s)}
+            style={[styles.subjectChip, s === active && styles.subjectChipOn]}
+          >
             <Text style={[styles.subjectText, s === active && styles.subjectTextOn]}>{s}</Text>
           </Pressable>
         ))}
@@ -235,7 +259,13 @@ const styles = StyleSheet.create({
   },
   subjectScroll: { flexGrow: 0, flexShrink: 0, marginBottom: 10 },
   subjects: { gap: 8, paddingHorizontal: 20 },
-  subjectChip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
+  subjectChip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
   subjectChipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   subjectText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
   subjectTextOn: { color: colors.text },

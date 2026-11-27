@@ -51,9 +51,17 @@ function sortResults(results: SearchResult[], sort: Sort): SearchResult[] {
   return sorted;
 }
 
-/** Sonuçları MEDIA_TYPES sırasıyla (Film, Dizi, Anime, ...) bölümlere ayırır. */
+/**
+ * Sonuçları türlere ayırır. Bölüm sırası, bölümün en alakalı sonucunun sırasıdır
+ * ("tarkan" → önce Müzik); eşitlikte MEDIA_TYPES sırası.
+ */
 function groupByType(results: SearchResult[], filter: Filter) {
+  const firstIndex = (type: string) => {
+    const i = results.findIndex((r) => r.type === type);
+    return i === -1 ? Infinity : i;
+  };
   return MEDIA_TYPES.filter((type) => filter === "all" || filter === type)
+    .sort((a, b) => firstIndex(a) - firstIndex(b))
     .map((type) => ({
       type,
       title: MEDIA_TYPE_LABELS_TR[type],
