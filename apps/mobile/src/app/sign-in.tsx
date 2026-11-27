@@ -37,7 +37,13 @@ export default function SignInScreen() {
   async function resend() {
     setError(null);
     const { error } = await supabase.auth.resend({ type: "signup", email: email.trim() });
-    setInfo(error ? null : "Yeni kod gönderildi.");
+    // Supabase, hesap zaten doğrulanmışsa güvenlik gereği hata vermez ve mail göndermez.
+    setInfo(
+      error
+        ? null
+        : "Yeni kod istendi. Birkaç dakika içinde gelmezse hesabın zaten doğrulanmış olabilir: " +
+            "'Giriş ekranına dön' deyip şifrenle giriş yap.",
+    );
     if (error) setError(authErrorTr(error.message));
   }
 
