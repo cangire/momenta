@@ -142,7 +142,14 @@ export default function LibraryScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <Text style={styles.heading}>Kütüphanem</Text>
+      <View style={styles.headingRow}>
+        <Text style={styles.heading}>Kütüphanem</Text>
+        <Link href="/bulk-add" asChild>
+          <Pressable style={styles.bulkButton} hitSlop={6}>
+            <Text style={styles.bulkText}>+ Toplu ekle</Text>
+          </Pressable>
+        </Link>
+      </View>
       {/* Arama ve filtreler sabit: uzun listede yukarı kaydırmak gerekmez. */}
       {header}
 
@@ -259,6 +266,16 @@ function ChipRow<T extends string>({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20 },
+  headingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  bulkButton: {
+    marginTop: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  bulkText: { color: colors.accent, fontSize: 13, fontWeight: "800" },
   heading: { color: colors.text, fontSize: 28, fontWeight: "800", marginTop: 8 },
   header: { gap: 8, paddingBottom: 6 },
   spinner: { marginTop: 24 },

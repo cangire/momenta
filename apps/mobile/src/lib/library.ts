@@ -99,3 +99,28 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
       },
     }));
 }
+
+/**
+ * Birden çok içeriği tek seferde kütüphaneye ekler ya da günceller (Toplu ekle ekranı).
+ * Puan gönderilmediği için mevcut puanlar korunur; durum ve sahiplik seçilene göre yazılır.
+ */
+export async function saveLibraryEntries(
+  userId: string,
+  mediaIds: string[],
+  entry: { status: LibraryStatus; owned: boolean; ownedPlatform: string | null },
+): Promise<void> {
+  if (mediaIds.length === 0) return;
+  const now = new Date().toISOString();
+  const { error } = await supabase.from("user_library").upsert(
+    mediaIds.map((media_id) => ({
+      user_id: userId,
+      media_id,
+      status: entry.status,
+      owned: entry.owned,
+      owned_platform: entry.owned ? entry.ownedPlatform : null,
+      source: "manual",
+      updated_at: now,
+    })),
+  );
+  if (error) throw error;
+}
