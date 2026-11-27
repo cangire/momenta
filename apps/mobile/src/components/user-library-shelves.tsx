@@ -1,0 +1,130 @@
+import { MEDIA_TYPES, MEDIA_TYPE_LABELS_TR, type LibraryItem, type MediaType } from "@momenta/shared";
+import { Link } from "expo-router";
+import { useEffect, useState } from "react";
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { LibraryPoster } from "@/components/library-poster";
+import { colors } from "@/constants/colors";
+import { listLibrary } from "@/lib/library";
+
+export type FriendSection = "now" | "want" | "favorites" | "done";
+
+export const SECTION_TITLES: Record<FriendSection, string> = {
+  now: "Şu an",
+  want: "İstedikleri",
+  favorites: "En sevdikleri",
+  done: "Son bitirdikleri",
+};
+
+/** Bir bölümün öğeleri: "şu an" devam edenler, "istedikleri" sıradakiler / istek listesi, vb. */
+export function sectionItems(items: LibraryItem[], section: FriendSection): LibraryItem[] {
+  switch (section) {
+    case "now":
+      return items.filter((i) => i.status === "in_progress");
+    case "want":
+      return items.filter((i) => i.status === "planned");
+    case "favorites":
+      return items
+        .filter((i) => (i.rating ?? 0) >= 8)
+        .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.updatedAt.localeCompare(a.updatedAt));
+    case "done":
+      return items.filter((i) => i.status === "completed");
+  }
+}
+
+const CARD = 100;
+const PREVIEW = 15;
+
+/**
+ * Arkadaş profili: ne oynuyor / izliyor / okuyor, neleri istiyor, en sevdikleri, son bitirdikleri.
+ * Türe göre süzülür; "Tümü" bölümün tam listesini açar.
+ */
+export function UserLibraryShelves({ userId, name }: { userId: string; name: string }) {
+  const [items, setItems] = useState<{ userId: string; list: LibraryItem[] } | null>(null);
+  const [type, setType] = useState<MediaType | "all">("all");
+
+  useEffect(() => {
+    let cancelled = false;
+    listLibrary(userId)
+      .then((list) => !cancelled && setItems({ userId, list }))
+      .catch(() => !cancelled && setItems({ userId, list: [] }));
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  const all = items?.userId === userId ? items.list : [];
+  if (all.length === 0) return null;
+  const types = MEDIA_TYPES.filter((t) => all.some((i) => i.media.type === t));
+  const activeType = type !== "all" && !types.includes(type) ? "all" : type;
+  const visible = activeType === "all" ? all : all.filter((i) => i.media.type === activeType);
+
+  return (
+    <View style={styles.wrap}>
+      {types.length > 1 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipScroll}
+          contentContainerStyle={styles.chips}
+        >
+          {(["all", ...types] as (MediaType | "all")[]).map((t) => {
+            const n = t === "all" ? all.length : all.filter((i) => i.media.type === t).length;
+            return (
+              <Pressable key={t} onPress={() => setType(t)} style={[styles.chip, activeType === t && styles.chipOn]}>
+                <Text style={[styles.chipText, activeType === t && styles.chipTextOn]}>
+                  {t === "all" ? "Tümü" : MEDIA_TYPE_LABELS_TR[t]} {n}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+
+      {(Object.keys(SECTION_TITLES) as FriendSection[]).map((section) => {
+        const list = sectionItems(visible, section);
+        if (list.length === 0) return null;
+        return (
+          <View key={section} style={styles.shelf}>
+            <View style={styles.header}>
+              <Text style={styles.title}>
+                {SECTION_TITLES[section]} <Text style={styles.count}>{list.length}</Text>
+              </Text>
+              {list.length > PREVIEW ? (
+                <Link href={{ pathname: "/user-library", params: { userId, name, section, type: activeType } }} asChild>
+                  <Pressable hitSlop={8}>
+                    <Text style={styles.more}>Tümü →</Text>
+                  </Pressable>
+                </Link>
+              ) : null}
+            </View>
+            <FlatList
+              horizontal
+              data={list.slice(0, PREVIEW)}
+              keyExtractor={(i) => i.media.id}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.row}
+              renderItem={({ item }) => <LibraryPoster item={item} width={CARD} />}
+            />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { marginTop: 18 },
+  chipScroll: { flexGrow: 0, flexShrink: 0 },
+  chips: { gap: 8 },
+  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
+  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
+  chipTextOn: { color: colors.text },
+  shelf: { marginTop: 18 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  title: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  count: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
+  more: { color: colors.accent, fontSize: 14, fontWeight: "700" },
+  row: { gap: 12 },
+});

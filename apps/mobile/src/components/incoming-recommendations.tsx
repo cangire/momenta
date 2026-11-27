@@ -82,10 +82,11 @@ function Card({ g }: { g: Group }) {
   );
 }
 
-/** Ana sayfa: son 30 günde sana önerilenler, diğer raflar gibi yan yana. */
+/** Ana sayfa: okunmamış önerilerin, diğer raflar gibi yan yana. Hepsi okununca raf kaybolur. */
 export function IncomingRecommendations() {
   const { incoming } = useUnread();
-  const groups = groupByMedia(incoming);
+  // Yalnızca okunmamışlar: okunanlar zaten Öneriler kutusunda; ana sayfada boşa yer kaplamasın.
+  const groups = groupByMedia(incoming.filter((t) => unreadOf(t) > 0));
   if (groups.length === 0) return null;
   const unreadCount = groups.filter((g) => g.unread).length;
 

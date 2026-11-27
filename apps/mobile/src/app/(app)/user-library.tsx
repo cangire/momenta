@@ -1,0 +1,80 @@
+import { MEDIA_TYPE_LABELS_TR, type LibraryItem, type MediaType } from "@momenta/shared";
+import { useLocalSearchParams, useNavigation } from "expo-router";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { ActivityIndicator, FlatList, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { LibraryPoster } from "@/components/library-poster";
+import { SECTION_TITLES, sectionItems, type FriendSection } from "@/components/user-library-shelves";
+import { colors } from "@/constants/colors";
+import { listLibrary } from "@/lib/library";
+
+const COLUMNS = 3;
+const GAP = 10;
+
+/** Arkadaşın bir kütüphane bölümünün tamamı (ör. "Cantest · İstedikleri · Oyun"), 3 sütunlu ızgara. */
+export default function UserLibraryScreen() {
+  const { userId, name, section, type } = useLocalSearchParams<{
+    userId: string;
+    name: string;
+    section: FriendSection;
+    type?: MediaType | "all";
+  }>();
+  const navigation = useNavigation();
+  const { width } = useWindowDimensions();
+  const [items, setItems] = useState<LibraryItem[] | null>(null);
+
+  useLayoutEffect(() => {
+    const parts = [name, SECTION_TITLES[section] ?? "", type && type !== "all" ? MEDIA_TYPE_LABELS_TR[type] : ""];
+    navigation.setOptions({ headerTitle: parts.filter(Boolean).join(" · ") });
+  }, [navigation, name, section, type]);
+
+  useEffect(() => {
+    let cancelled = false;
+    listLibrary(userId)
+      .then((list) => {
+        if (cancelled) return;
+        const filtered = type && type !== "all" ? list.filter((i) => i.media.type === type) : list;
+        setItems(sectionItems(filtered, section));
+      })
+      .catch(() => !cancelled && setItems([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, section, type]);
+
+  const cell = Math.floor((width - 40 - GAP * (COLUMNS - 1)) / COLUMNS);
+
+  return (
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <FlatList
+        data={items ?? []}
+        numColumns={COLUMNS}
+        keyExtractor={(i) => i.media.id}
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={styles.list}
+        initialNumToRender={12}
+        ListEmptyComponent={
+          items === null ? (
+            <ActivityIndicator color={colors.accent} style={styles.spinner} />
+          ) : (
+            <Text style={styles.empty}>Burada bir şey yok.</Text>
+          )
+        }
+        renderItem={({ item }) => (
+          <View>
+            <LibraryPoster item={item} width={cell} showStatus={section === "favorites"} />
+          </View>
+        )}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.bg },
+  list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
+  row: { gap: GAP, marginBottom: 16 },
+  spinner: { marginTop: 30 },
+  empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", marginTop: 30 },
+});
