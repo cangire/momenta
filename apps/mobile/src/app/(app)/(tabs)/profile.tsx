@@ -17,6 +17,7 @@ import {
 } from "@/lib/profile";
 import { getFollowCounts } from "@/lib/social";
 import { timeAgoTr } from "@/lib/reviews";
+import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 
 /** Her tür için "bitirdim" ve "devam ediyorum" sayaçlarının etiketi. */
@@ -38,17 +39,24 @@ export default function ProfileScreen() {
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [counts, setCounts] = useState<{ followers: number; following: number } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       if (!userId) return;
       let cancelled = false;
-      Promise.all([getLibraryStats(userId), getRecentActivity(userId), getFollowCounts(userId)])
-        .then(([s, a, c]) => {
+      Promise.all([
+        getLibraryStats(userId),
+        getRecentActivity(userId),
+        getFollowCounts(userId),
+        supabase.rpc("is_admin").then((r) => r.data === true),
+      ])
+        .then(([s, a, c, admin]) => {
           if (cancelled) return;
           setStats(s);
           setActivity(a);
           setCounts(c);
+          setIsAdmin(admin);
         })
         .catch(() => !cancelled && setStats([]));
       return () => {
@@ -190,7 +198,10 @@ export default function ProfileScreen() {
         <Text style={styles.sectionTitle}>Hesap</Text>
         <View style={styles.settings}>
           <SettingsRow label="Öneriler ve sohbetler" onPress={() => router.push("/inbox")} />
+          <SettingsRow label="İstatistiklerim ve yıl özeti" onPress={() => router.push("/stats")} />
+          <SettingsRow label="Zevkimi güncelle (öneriler için)" onPress={() => router.push("/taste")} />
           <SettingsRow label="Nasıl kullanılır? (rehber)" onPress={() => router.push("/guide")} />
+          {isAdmin ? <SettingsRow label="Moderasyon (şikâyetler)" onPress={() => router.push("/admin")} /> : null}
           <SettingsRow label="Steam bağlantısı" onPress={() => router.navigate("/library")} />
           <SettingsRow label="Çıkış yap" onPress={signOut} />
           <SettingsRow
