@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ListCover } from "@/components/list-card";
 import { PersonAvatar } from "@/components/people-row";
+import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
 import { timeAgoTr } from "@/lib/reviews";
@@ -60,11 +61,7 @@ function Poster({ item, width }: { item: FeedItem; width: number }) {
               transition={150}
             />
           ) : (
-            <View style={[styles.poster, styles.posterEmpty, { width, height }]}>
-              <Text style={styles.posterFallback} numberOfLines={4}>
-                {item.media.title}
-              </Text>
-            </View>
+            <FallbackCover title={item.media.title} type={item.media.type} width={width} height={height} radius={8} />
           )}
           {item.rating ? (
             <View style={styles.posterRating}>

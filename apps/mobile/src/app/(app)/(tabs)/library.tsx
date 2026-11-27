@@ -159,6 +159,7 @@ export default function LibraryScreen() {
         <View style={styles.linksIcons}>
           <Ionicons name="logo-steam" size={15} color={colors.textMuted} />
           <Ionicons name="logo-xbox" size={15} color={colors.textMuted} />
+          <Ionicons name="film" size={15} color={colors.textMuted} />
           <Ionicons name="musical-notes" size={15} color={colors.textMuted} />
         </View>
         <Ionicons name={linksOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.textMuted} />
@@ -167,6 +168,19 @@ export default function LibraryScreen() {
         <>
           <SteamCard onSynced={load} />
           <XboxCard onSynced={load} />
+          {/* Netflix, Letterboxd, IMDb, AniList, MyAnimeList: dosyadan ya da kullanıcı adıyla. */}
+          <Link href="/video-import" asChild>
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+              <View style={styles.importCard}>
+                <Ionicons name="film" size={22} color="#E50914" />
+                <View style={styles.importInfo}>
+                  <Text style={styles.importTitle}>Film, dizi, anime aktar</Text>
+                  <Text style={styles.importSub}>Netflix, Letterboxd, IMDb, AniList, MyAnimeList</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              </View>
+            </Pressable>
+          </Link>
           {/* Spotify / YouTube Music: API sınırları yüzünden hesap bağlama yerine dosyadan aktarma. */}
           <Link href="/music-import" asChild>
             <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>

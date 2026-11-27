@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { IncomingRecommendations } from "@/components/incoming-recommendations";
+import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase";
@@ -149,11 +150,13 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
                     transition={150}
                   />
                 ) : (
-                  <View style={[styles.poster, square && styles.posterSquare, styles.posterEmpty]}>
-                    <Text style={styles.posterFallback} numberOfLines={4}>
-                      {item.title}
-                    </Text>
-                  </View>
+                  <FallbackCover
+                    title={item.title}
+                    type={item.type}
+                    subtitle={item.originalTitle}
+                    width={112}
+                    height={square ? 112 : 168}
+                  />
                 )}
                 <Text style={styles.cardTitle} numberOfLines={2}>
                   {item.title}

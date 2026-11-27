@@ -8,13 +8,33 @@ const ANIMATION_GENRE = 16;
 
 // TMDB tür kimliklerinin Türkçe karşılıkları (film + dizi).
 const GENRES_TR: Record<number, string> = {
-  28: "Aksiyon", 12: "Macera", 16: "Animasyon", 35: "Komedi", 80: "Suç",
-  99: "Belgesel", 18: "Dram", 10751: "Aile", 14: "Fantastik", 36: "Tarih",
-  27: "Korku", 10402: "Müzik", 9648: "Gizem", 10749: "Romantik",
-  878: "Bilim Kurgu", 10770: "TV Filmi", 53: "Gerilim", 10752: "Savaş",
-  37: "Western", 10759: "Aksiyon & Macera", 10762: "Çocuk", 10763: "Haber",
-  10764: "Reality", 10765: "Bilim Kurgu & Fantastik", 10766: "Pembe Dizi",
-  10767: "Talk Show", 10768: "Savaş & Politik",
+  28: "Aksiyon",
+  12: "Macera",
+  16: "Animasyon",
+  35: "Komedi",
+  80: "Suç",
+  99: "Belgesel",
+  18: "Dram",
+  10751: "Aile",
+  14: "Fantastik",
+  36: "Tarih",
+  27: "Korku",
+  10402: "Müzik",
+  9648: "Gizem",
+  10749: "Romantik",
+  878: "Bilim Kurgu",
+  10770: "TV Filmi",
+  53: "Gerilim",
+  10752: "Savaş",
+  37: "Western",
+  10759: "Aksiyon & Macera",
+  10762: "Çocuk",
+  10763: "Haber",
+  10764: "Reality",
+  10765: "Bilim Kurgu & Fantastik",
+  10766: "Pembe Dizi",
+  10767: "Talk Show",
+  10768: "Savaş & Politik",
 };
 
 export interface TmdbResult {
@@ -63,7 +83,10 @@ export const isLatin = (s: string) => /^[\p{Script=Latin}\p{N}\p{P}\p{S}\s]+$/u.
  * değilse Türkçe adı ("Avcı x Avcı" yerine AniList'in İngilizce adı ayrıca eşleştirmede gelir).
  * İkinci satırda diğer ad gösterilir.
  */
-export function pickTitles(localTitle: string, originalTitle: string | null): { title: string; subtitle: string | null } {
+export function pickTitles(
+  localTitle: string,
+  originalTitle: string | null,
+): { title: string; subtitle: string | null } {
   if (originalTitle && isLatin(originalTitle)) {
     return { title: originalTitle, subtitle: localTitle !== originalTitle ? localTitle : null };
   }
@@ -203,11 +226,7 @@ async function tmdbGet<T>(path: string, params: Record<string, string>): Promise
   return (await res.json()) as T;
 }
 
-export async function getTmdbDetail(
-  type: "movie" | "tv",
-  id: number,
-  country = "TR",
-): Promise<TmdbDetailResult> {
+export async function getTmdbDetail(type: "movie" | "tv", id: number, country = "TR"): Promise<TmdbDetailResult> {
   const d = await tmdbGet<TmdbDetail>(`/${type}/${id}`, {
     language: "tr-TR",
     append_to_response: "watch/providers,credits",
@@ -255,10 +274,7 @@ export async function getTmdbDetail(
       character: c.character || null,
       photoUrl: c.profile_path ? `${PROFILE_BASE}${c.profile_path}` : null,
     })),
-    directors: (type === "movie"
-      ? (d.credits?.crew ?? []).filter((c) => c.job === "Director")
-      : (d.created_by ?? [])
-    )
+    directors: (type === "movie" ? (d.credits?.crew ?? []).filter((c) => c.job === "Director") : (d.created_by ?? []))
       .slice(0, 3)
       .map((c) => ({ personId: `tmdb:${c.id}`, name: c.name })),
     watch_link: region?.link ?? null,
@@ -270,8 +286,14 @@ export async function getTmdbDetail(
 // Kişiler (oyuncu, yönetmen, senarist)
 
 const DEPARTMENT_TR: Record<string, string> = {
-  Acting: "Oyuncu", Directing: "Yönetmen", Writing: "Senarist", Production: "Yapımcı",
-  Sound: "Müzik", Camera: "Görüntü Yönetmeni", Editing: "Kurgu", Creator: "Yaratıcı",
+  Acting: "Oyuncu",
+  Directing: "Yönetmen",
+  Writing: "Senarist",
+  Production: "Yapımcı",
+  Sound: "Müzik",
+  Camera: "Görüntü Yönetmeni",
+  Editing: "Kurgu",
+  Creator: "Yaratıcı",
 };
 
 export interface PersonResult {
@@ -294,19 +316,26 @@ export async function searchTmdbPeople(query: string): Promise<PersonResult[]> {
       known_for?: { title?: string; name?: string }[];
     }[];
   }>("/search/person", { query, language: "tr-TR", include_adult: "false" });
-  return data.results
-    // Yalnızca adı gerçekten eşleşen ve az da olsa tanınan kişiler.
-    .filter((p) => nameMatchScore(p.name, query) > 0 && (p.popularity ?? 0) >= 1.5)
-    .slice(0, 4)
-    .map((p) => ({
-      id: `tmdb:${p.id}`,
-      name: p.name,
-      role: DEPARTMENT_TR[p.known_for_department ?? ""] ?? "Sinema",
-      photoUrl: p.profile_path ? `${PROFILE_BASE}${p.profile_path}` : null,
-      knownFor: (p.known_for ?? []).map((k) => k.title ?? k.name).filter(Boolean).slice(0, 3).join(", ") || null,
-      // Ad eşleşmesi + tanınırlık. Kişiler eserlerden ayrı listelendiği için aynı ölçekte olması gerekmez.
-      score: nameMatchScore(p.name, query) + Math.log10((p.popularity ?? 0) * 100 + 1),
-    }));
+  return (
+    data.results
+      // Yalnızca adı gerçekten eşleşen ve az da olsa tanınan kişiler.
+      .filter((p) => nameMatchScore(p.name, query) > 0 && (p.popularity ?? 0) >= 1.5)
+      .slice(0, 4)
+      .map((p) => ({
+        id: `tmdb:${p.id}`,
+        name: p.name,
+        role: DEPARTMENT_TR[p.known_for_department ?? ""] ?? "Sinema",
+        photoUrl: p.profile_path ? `${PROFILE_BASE}${p.profile_path}` : null,
+        knownFor:
+          (p.known_for ?? [])
+            .map((k) => k.title ?? k.name)
+            .filter(Boolean)
+            .slice(0, 3)
+            .join(", ") || null,
+        // Ad eşleşmesi + tanınırlık. Kişiler eserlerden ayrı listelendiği için aynı ölçekte olması gerekmez.
+        score: nameMatchScore(p.name, query) + Math.log10((p.popularity ?? 0) * 100 + 1),
+      }))
+  );
 }
 
 export interface PersonGroup {
@@ -368,15 +397,28 @@ export async function getTmdbPerson(id: number): Promise<TmdbPersonDetail> {
 
   const crew = d.combined_credits.crew;
   const groups = [
-    group("Yönetmen", crew.filter((c) => c.job === "Director"), () => null),
+    group(
+      "Yönetmen",
+      crew.filter((c) => c.job === "Director"),
+      () => null,
+    ),
     group("Oyuncu", d.combined_credits.cast, (c) => c.character?.trim() || null),
     group(
       "Senarist",
       crew.filter((c) => c.department === "Writing"),
-      (c) => (c.job === "Novel" ? "Roman" : c.job === "Screenplay" ? "Senaryo" : c.job === "Writer" ? "Yazar" : c.job ?? null),
+      (c) =>
+        c.job === "Novel"
+          ? "Roman"
+          : c.job === "Screenplay"
+            ? "Senaryo"
+            : c.job === "Writer"
+              ? "Yazar"
+              : (c.job ?? null),
     ),
-    group("Yapımcı", crew.filter((c) => c.job === "Producer" || c.job === "Executive Producer"), (c) =>
-      c.job === "Executive Producer" ? "Yönetici yapımcı" : null,
+    group(
+      "Yapımcı",
+      crew.filter((c) => c.job === "Producer" || c.job === "Executive Producer"),
+      (c) => (c.job === "Executive Producer" ? "Yönetici yapımcı" : null),
     ),
   ].filter((g) => g.items.length > 0);
 
@@ -418,4 +460,50 @@ export async function tmdbRecommendations(type: "movie" | "tv", id: number): Pro
     .filter((r) => (r.vote_count ?? 0) >= 50)
     .slice(0, 10)
     .map((r) => toCatalogItem({ ...r, media_type: type }));
+}
+
+// ---------------------------------------------------------------------------
+// İçe aktarma eşleştirmesi (Netflix / Letterboxd / IMDb dosyaları)
+
+/** IMDb kimliğinden (tt…) birebir TMDB kaydı. */
+export async function tmdbFindImdb(imdbId: string): Promise<CatalogItem | null> {
+  const d = await tmdbGet<{ movie_results: TmdbResult[]; tv_results: TmdbResult[] }>(`/find/${imdbId}`, {
+    external_source: "imdb_id",
+    language: "tr-TR",
+  });
+  const movie = d.movie_results[0];
+  if (movie) return toCatalogItem({ ...movie, media_type: "movie" });
+  const tv = d.tv_results[0];
+  return tv ? toCatalogItem({ ...tv, media_type: "tv" }) : null;
+}
+
+/** Ad (+ varsa yıl) ile en iyi film/dizi eşleşmesi; başlık tutmuyorsa null. */
+export async function tmdbMatch(
+  title: string,
+  year: number | null,
+  kind: "movie" | "tv" | "any",
+): Promise<CatalogItem | null> {
+  const kinds: ("movie" | "tv")[] = kind === "any" ? ["movie", "tv"] : [kind];
+  const all = (
+    await Promise.all(
+      kinds.map((k) =>
+        tmdbGet<{ results: TmdbResult[] }>(`/search/${k}`, {
+          query: title,
+          language: "tr-TR",
+          ...(year ? { [k === "movie" ? "year" : "first_air_date_year"]: String(year) } : {}),
+        }).then((r) => r.results.slice(0, 5).map((x) => ({ ...x, media_type: k }))),
+      ),
+    )
+  ).flat();
+  let best: { r: TmdbResult; score: number } | null = null;
+  for (const [i, r] of all.entries()) {
+    const titles = [r.title, r.name, r.original_title, r.original_name];
+    const match = titleMatchScore(titles, title);
+    if (match === 0) continue;
+    const y = Number((r.release_date || r.first_air_date || "").slice(0, 4)) || null;
+    const yearScore = year && y ? (Math.abs(y - year) <= 1 ? 1 : -1) : 0;
+    const score = match + yearScore + Math.log10((r.vote_count ?? 0) + 1) * 0.3 - i * 0.05;
+    if (!best || score > best.score) best = { r, score };
+  }
+  return best ? toCatalogItem(best.r) : null;
 }

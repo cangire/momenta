@@ -5,6 +5,7 @@ import { Link } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { PersonAvatar } from "@/components/people-row";
+import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { unreadOf, useUnread } from "@/providers/unread-provider";
 
@@ -57,11 +58,7 @@ function Card({ g }: { g: Group }) {
             {g.posterUrl ? (
               <Image source={g.posterUrl} style={styles.poster} contentFit="cover" transition={150} />
             ) : (
-              <View style={[styles.poster, styles.posterEmpty]}>
-                <Text style={styles.posterFallback} numberOfLines={4}>
-                  {g.title}
-                </Text>
-              </View>
+              <FallbackCover title={g.title} type={g.threads[0].media?.type ?? "book"} width={112} height={168} />
             )}
             {/* Önerenlerin fotoğrafları posterin köşesinde üst üste. */}
             <View style={styles.avatars}>
