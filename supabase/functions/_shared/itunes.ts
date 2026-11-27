@@ -1,0 +1,257 @@
+// Podcastler: Apple'ın iTunes Search API'si (anahtar gerektirmez). Arama, bölüm listesi
+// (doğrudan dinlenebilir ses linkleriyle) ve Türkiye'nin en popüler podcastleri.
+
+import { nameMatchScore, titleMatchScore, wordOverlap } from "./text.ts";
+import type { CatalogItem } from "./tmdb.ts";
+
+const COUNTRY = "TR";
+const TIMEOUT_MS = 6000;
+
+async function get<T>(url: string): Promise<T> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`iTunes hatası: ${res.status}`);
+  return (await res.json()) as T;
+}
+
+interface ItPodcast {
+  collectionId: number;
+  collectionName: string;
+  artistName: string;
+  artworkUrl600?: string;
+  artworkUrl100?: string;
+  feedUrl?: string;
+  genres?: string[];
+  primaryGenreName?: string;
+  trackCount?: number;
+  releaseDate?: string;
+  collectionViewUrl?: string;
+}
+interface ItEpisode {
+  wrapperType: string;
+  trackId: number;
+  trackName: string;
+  releaseDate?: string;
+  trackTimeMillis?: number;
+  episodeUrl?: string;
+  description?: string;
+  shortDescription?: string;
+}
+
+/** iTunes türlerinin Türkçeleri (sık görülenler); bilinmeyen İngilizce kalır. */
+const GENRES_TR: Record<string, string> = {
+  Arts: "Sanat",
+  Business: "İş",
+  Comedy: "Komedi",
+  Education: "Eğitim",
+  Fiction: "Kurgu",
+  History: "Tarih",
+  "Health & Fitness": "Sağlık",
+  "Kids & Family": "Çocuk ve Aile",
+  Leisure: "Hobi",
+  Music: "Müzik",
+  News: "Haber",
+  "Religion & Spirituality": "Din ve Maneviyat",
+  Science: "Bilim",
+  "Society & Culture": "Toplum ve Kültür",
+  Sports: "Spor",
+  Technology: "Teknoloji",
+  "True Crime": "Suç",
+  "TV & Film": "Dizi ve Film",
+  Politics: "Siyaset",
+  Philosophy: "Felsefe",
+  Documentary: "Belgesel",
+  "Personal Journals": "Kişisel",
+  "Self-Improvement": "Kişisel Gelişim",
+  "Mental Health": "Ruh Sağlığı",
+  Interviews: "Söyleşi",
+  "Music Interviews": "Müzik Söyleşileri",
+  "Daily News": "Günlük Haber",
+  "News Commentary": "Haber Yorum",
+  Economics: "Ekonomi",
+};
+
+const tr = (g: string) => GENRES_TR[g] ?? g;
+
+export function podcastItem(p: ItPodcast): CatalogItem {
+  const genres = [...new Set((p.genres ?? []).filter((g) => g !== "Podcasts").map(tr))].slice(0, 3);
+  return {
+    external_id: `podcast:${p.collectionId}`,
+    type: "podcast",
+    title: p.collectionName,
+    original_title: p.artistName,
+    // Yıl yerine son bölümün yılı anlamsız; podcastlerde yıl göstermiyoruz.
+    year: null,
+    poster_url: p.artworkUrl600 ?? p.artworkUrl100 ?? null,
+    genres: genres.length ? genres : ["Podcast"],
+    metadata: {
+      itunes_id: p.collectionId,
+      feed_url: p.feedUrl ?? null,
+      apple_url: p.collectionViewUrl ?? null,
+      episode_count: p.trackCount ?? null,
+      last_episode_at: p.releaseDate ?? null,
+    },
+  };
+}
+
+export interface PodcastSearchItem {
+  item: CatalogItem;
+  score: number;
+}
+
+/** Podcast araması: iTunes alaka sırası + başlık/sunucu eşleşmesi; hiç eşleşmeyenler elenir. */
+export async function searchPodcasts(query: string): Promise<PodcastSearchItem[]> {
+  const url = `https://itunes.apple.com/search?media=podcast&entity=podcast&country=${COUNTRY}&limit=10&term=${encodeURIComponent(query)}`;
+  const { results } = await get<{ results: ItPodcast[] }>(url);
+  return results
+    .map((p, i) => {
+      const match =
+        titleMatchScore([p.collectionName], query) +
+        nameMatchScore(p.artistName, query) +
+        wordOverlap(p.collectionName, query);
+      return {
+        item: podcastItem(p),
+        match,
+        score: match + 1.5 - i * 0.25 + 0.3 * Math.log10((p.trackCount ?? 0) + 1),
+      };
+    })
+    .filter((r) => r.match > 0)
+    .slice(0, 4)
+    .map(({ item, score }) => ({ item, score }));
+}
+
+export interface PodcastEpisode {
+  id: number;
+  title: string;
+  date: string | null;
+  durationSec: number | null;
+  audioUrl: string | null;
+  description: string | null;
+}
+
+export interface PodcastDetail {
+  overview: string | null;
+  genres: string[];
+  posterUrl: string | null;
+  episodeCount: number | null;
+  episodes: PodcastEpisode[];
+  appleUrl: string | null;
+  host: string;
+  title: string;
+}
+
+const stripHtml = (s: string) =>
+  s
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const tag = (xml: string, name: string) => {
+  const m = xml.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`));
+  return m ? stripHtml(m[1].replace(/<!\[CDATA\[|\]\]>/g, "")) : null;
+};
+
+/** "01:02:03", "62:03" ya da saniye → saniye. */
+function parseDuration(v: string | null): number | null {
+  if (!v) return null;
+  const parts = v.split(":").map(Number);
+  if (parts.some(Number.isNaN)) return null;
+  return parts.reduce((acc, n) => acc * 60 + n, 0) || null;
+}
+
+/** RSS'ten bölümler (iTunes bölüm vermediğinde yedek). */
+function episodesFromRss(xml: string): PodcastEpisode[] {
+  return xml
+    .split(/<item[\s>]/)
+    .slice(1, 51)
+    .map((item, i) => {
+      const date = tag(item, "pubDate");
+      const parsed = date ? Date.parse(date) : NaN;
+      return {
+        // RSS'te sayısal kimlik yok; listede benzersiz olması yeterli.
+        id: i + 1,
+        title: tag(item, "title") ?? "Bölüm",
+        date: Number.isNaN(parsed) ? null : new Date(parsed).toISOString(),
+        durationSec: parseDuration(tag(item, "itunes:duration")),
+        audioUrl: item.match(/<enclosure[^>]*url="([^"]+)"/)?.[1]?.replace(/&amp;/g, "&") ?? null,
+        description: (tag(item, "itunes:summary") ?? tag(item, "description"))?.slice(0, 400) ?? null,
+      };
+    });
+}
+
+/** Podcast bilgisi + en yeni 50 bölüm. Açıklama RSS'ten (iTunes vermiyor), alınamazsa ilk bölümden. */
+export async function getPodcastDetail(id: number): Promise<PodcastDetail> {
+  const { results } = await get<{ results: (ItPodcast & ItEpisode)[] }>(
+    `https://itunes.apple.com/lookup?id=${id}&entity=podcastEpisode&limit=50&country=${COUNTRY}`,
+  );
+  const show = results.find((r) => r.wrapperType === "track") as ItPodcast | undefined;
+  if (!show) throw new Error("Podcast bulunamadı");
+  const episodes: PodcastEpisode[] = results
+    .filter((r) => r.wrapperType === "podcastEpisode")
+    .map((e) => ({
+      id: e.trackId,
+      title: e.trackName,
+      date: e.releaseDate ?? null,
+      durationSec: e.trackTimeMillis ? Math.round(e.trackTimeMillis / 1000) : null,
+      audioUrl: e.episodeUrl ?? null,
+      description: e.description ? stripHtml(e.description).slice(0, 400) : null,
+    }));
+
+  let overview: string | null = null;
+  if (show.feedUrl) {
+    try {
+      const res = await fetch(show.feedUrl, { signal: AbortSignal.timeout(5000) });
+      const xml = await res.text();
+      // iTunes bazen bölümleri vermiyor: o zaman RSS'teki bölümleri kullan.
+      if (episodes.length === 0) episodes.push(...episodesFromRss(xml));
+      const channel = xml.slice(0, 60_000).split(/<item[\s>]/)[0];
+      const m =
+        channel.match(/<itunes:summary>([\s\S]*?)<\/itunes:summary>/) ??
+        channel.match(/<description>([\s\S]*?)<\/description>/);
+      if (m) overview = stripHtml(m[1].replace(/<!\[CDATA\[|\]\]>/g, "")).slice(0, 1200) || null;
+    } catch {
+      // RSS yavaş ya da kapalı olabilir; açıklamasız devam.
+    }
+  }
+
+  const item = podcastItem(show);
+  return {
+    overview,
+    genres: item.genres,
+    posterUrl: item.poster_url,
+    episodeCount: show.trackCount ?? null,
+    episodes,
+    appleUrl: show.collectionViewUrl ?? null,
+    host: show.artistName,
+    title: show.collectionName,
+  };
+}
+
+/** Dinleme platformları: Apple Podcasts sayfası + diğerlerinde arama. */
+export function podcastLinks(title: string, appleUrl: string | null) {
+  const q = encodeURIComponent(title);
+  return [
+    ...(appleUrl ? [{ provider: "Apple Podcasts", url: appleUrl }] : []),
+    { provider: "Spotify", url: `https://open.spotify.com/search/${q}/podcasts` },
+    { provider: "YouTube Music", url: `https://music.youtube.com/search?q=${q}` },
+  ];
+}
+
+/** Türkiye'de en popüler podcastler (Apple listesi). */
+export async function topPodcastsTR(): Promise<CatalogItem[]> {
+  const feed = await get<{ feed: { entry?: { id: { attributes: { "im:id": string } } }[] } }>(
+    `https://itunes.apple.com/tr/rss/toppodcasts/limit=20/json`,
+  );
+  const ids = (feed.feed.entry ?? []).map((e) => e.id.attributes["im:id"]);
+  if (ids.length === 0) return [];
+  const { results } = await get<{ results: ItPodcast[] }>(
+    `https://itunes.apple.com/lookup?id=${ids.join(",")}&country=${COUNTRY}`,
+  );
+  // Lookup sırası garanti değil: listedeki sıraya göre diz.
+  const byId = new Map(results.map((r) => [String(r.collectionId), r]));
+  return ids
+    .map((id) => byId.get(id))
+    .filter((p): p is ItPodcast => !!p)
+    .map(podcastItem);
+}

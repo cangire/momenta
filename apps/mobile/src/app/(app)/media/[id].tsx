@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { MusicTracks } from "@/components/music-tracks";
+import { PodcastEpisodes } from "@/components/podcast-episodes";
 import { LibraryControls } from "@/components/library-controls";
 import { RecommendButton } from "@/components/recommend-button";
 import { ReviewsSection } from "@/components/reviews-section";
@@ -36,6 +37,7 @@ function attributionText(sources: string[]): string {
   if (sources.includes("steam")) parts.push("Steam fiyatları Steam'den");
   if (sources.includes("openlibrary")) parts.push("kitap bilgileri Open Library'den");
   if (sources.includes("openalex")) parts.push("makale bilgileri OpenAlex'ten (CC0)");
+  if (sources.includes("itunes")) parts.push("podcast bilgileri ve bölümler Apple Podcasts'ten");
   if (sources.includes("deezer")) parts.push("müzik bilgileri ve önizlemeler Deezer'dan");
   let text = parts.join(", ") + " alınmaktadır.";
   text = text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
@@ -50,6 +52,7 @@ function formatRuntime(detail: MediaDetail): string | null {
     return detail.citations ? `${detail.citations.toLocaleString("tr-TR")} atıf` : null;
   }
   if (detail.type === "book") return detail.pages ? `${detail.pages} sayfa` : null;
+  if (detail.type === "podcast") return detail.episodeCount ? `${detail.episodeCount} bölüm` : null;
   if (detail.type === "music") {
     const kind = detail.musicKind === "track" ? "Şarkı" : "Albüm";
     return detail.runtimeMinutes ? `${kind} · ${detail.runtimeMinutes} dk` : kind;
@@ -102,7 +105,8 @@ export default function MediaDetailScreen() {
 
   const d = current.detail;
   const facts = [MEDIA_TYPE_LABELS_TR[d.type], d.year, formatRuntime(d)].filter(Boolean).join(" · ");
-  const music = d.type === "music";
+  // Müzik ve podcastte kapak kare, arka plan kapağın bulanık hâli.
+  const music = d.type === "music" || d.type === "podcast";
 
   return (
     <ScrollView
@@ -174,7 +178,8 @@ export default function MediaDetailScreen() {
       {d.tagline ? <Text style={styles.tagline}>“{d.tagline}”</Text> : null}
       {d.overview ? <Text style={styles.overview}>{d.overview}</Text> : null}
 
-      {music ? <MusicTracks detail={d} /> : null}
+      {d.type === "music" ? <MusicTracks detail={d} /> : null}
+      {d.type === "podcast" ? <PodcastEpisodes detail={d} /> : null}
 
       <WhereToWatch availability={d.availability} type={d.type} />
 
@@ -229,7 +234,7 @@ function WhereToWatch({ availability: all, type }: { availability: Availability[
   const availability = all.filter((a) => !a.global);
   const global = all.filter((a) => a.global);
 
-  if (type === "music") {
+  if (type === "music" || type === "podcast") {
     if (global.length === 0) return null;
     return (
       <>

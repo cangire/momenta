@@ -29,6 +29,7 @@ const DONE_LABEL: Record<MediaType, string> = {
   book: "kitap",
   article: "makale",
   music: "albüm/şarkı",
+  podcast: "podcast",
 };
 
 interface State {

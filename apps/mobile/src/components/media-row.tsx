@@ -15,7 +15,7 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
       {item.posterUrl ? (
         <Image
           source={item.posterUrl}
-          style={[styles.poster, item.type === "music" && styles.square]}
+          style={[styles.poster, (item.type === "music" || item.type === "podcast") && styles.square]}
           contentFit="cover"
           transition={150}
         />
@@ -23,6 +23,7 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
         <View style={[styles.poster, styles.placeholder]}>
           {item.type === "article" ? <Ionicons name="document-text-outline" size={26} color={colors.textMuted} /> : null}
           {item.type === "music" ? <Ionicons name="musical-notes-outline" size={26} color={colors.textMuted} /> : null}
+          {item.type === "podcast" ? <Ionicons name="mic-outline" size={26} color={colors.textMuted} /> : null}
         </View>
       )}
       <View style={styles.info}>

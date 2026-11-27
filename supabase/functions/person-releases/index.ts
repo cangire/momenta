@@ -21,6 +21,8 @@ function noun(w: PersonWork): string {
   switch (w.type) {
     case "music":
       return w.genres[0] === "Single" ? "single" : w.genres[0] === "EP" ? "EP" : "albüm";
+    case "podcast":
+      return "podcast";
     case "movie":
       return "film";
     case "tv":

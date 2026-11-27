@@ -1,5 +1,5 @@
 /** Momenta'daki beş içerik türü. */
-export const MEDIA_TYPES = ["movie", "tv", "anime", "game", "book", "article", "music"] as const;
+export const MEDIA_TYPES = ["movie", "tv", "anime", "game", "book", "article", "music", "podcast"] as const;
 export type MediaType = (typeof MEDIA_TYPES)[number];
 
 /** Kullanıcının bir içerikle ilişkisi (izledim / oynuyorum / istek listesi ...). */
@@ -7,7 +7,7 @@ export const LIBRARY_STATUSES = ["planned", "in_progress", "completed", "dropped
 export type LibraryStatus = (typeof LIBRARY_STATUSES)[number];
 
 /** Dış veri kaynakları. */
-export type ExternalSource = "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer";
+export type ExternalSource = "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer" | "itunes";
 
 export interface MediaItem {
   id: string;
@@ -28,6 +28,7 @@ export const MEDIA_TYPE_LABELS_TR: Record<MediaType, string> = {
   book: "Kitap",
   article: "Makale",
   music: "Müzik",
+  podcast: "Podcast",
 };
 
 /** Arama sonucu — `search` Edge Function'ının döndürdüğü biçim. */
@@ -86,6 +87,16 @@ export interface MediaDetail extends SearchResult {
   /** Albümde şarkı listesi. Önizleme linkleri birkaç saatte eskir; çalarken `id` ile tazelenir. */
   tracks?: { id: number; position: number; title: string; durationSec: number; previewUrl: string | null }[];
   previewUrl?: string | null;
+  /** Podcast bölümleri (en yeni önce); ses linki doğrudan çalınabilir. */
+  podcastEpisodes?: {
+    id: number;
+    title: string;
+    date: string | null;
+    durationSec: number | null;
+    audioUrl: string | null;
+    description: string | null;
+  }[];
+  episodeCount?: number | null;
   /** Deezer albüm/şarkı kimliği (müzik). */
   deezerId?: number | null;
   /** Makalelerde yayımlandığı dergi/konferans, atıf sayısı ve DOI. */
@@ -113,6 +124,7 @@ const STATUS_VERBS: Record<MediaType, { completed: string; in_progress: string; 
   book: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
   article: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
   music: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
+  podcast: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
 };
 
 export function libraryStatusLabel(type: MediaType, status: LibraryStatus): string {

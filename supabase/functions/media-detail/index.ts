@@ -3,6 +3,7 @@
 // uluslararası yayın linkleri). Veri 24 saat önbellekte tutulur.
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { getPodcastDetail, podcastLinks, type PodcastDetail } from "../_shared/itunes.ts";
 import { getDeezerDetail, type MusicDetail } from "../_shared/deezer.ts";
 import { findAnilistMatch, getAnilistDetail, type AnilistDetail } from "../_shared/anilist.ts";
 import { getIgdbDetail, type IgdbDetail } from "../_shared/igdb.ts";
@@ -16,7 +17,7 @@ const COUNTRY = "TR";
 const GLOBAL = "GLOBAL";
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
-const DETAIL_VERSION = 10;
+const DETAIL_VERSION = 13;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -146,7 +147,15 @@ Deno.serve(async (req) => {
             })
           : null;
 
-      if (!tmdb && !anilist && !steam && !igdbDetail && !book && !article && !music) {
+      const podcast: PodcastDetail | null =
+        typeof meta.itunes_id === "number"
+          ? await getPodcastDetail(meta.itunes_id).catch((e) => {
+              console.warn("Podcast detayı alınamadı:", e);
+              return null;
+            })
+          : null;
+
+      if (!tmdb && !anilist && !steam && !igdbDetail && !book && !article && !music && !podcast) {
         throw new Error("Hiçbir kaynaktan detay alınamadı");
       }
 
@@ -161,14 +170,18 @@ Deno.serve(async (req) => {
           book?.overview ??
           article?.overview ??
           music?.overview ??
+          podcast?.overview ??
           null,
         tagline: tmdb?.tagline ?? null,
-        backdrop_url:
-          tmdb?.backdrop_url ?? anilist?.bannerUrl ?? igdbDetail?.backdropUrl ?? steam?.backdropUrl ?? null,
+        backdrop_url: tmdb?.backdrop_url ?? anilist?.bannerUrl ?? igdbDetail?.backdropUrl ?? steam?.backdropUrl ?? null,
         runtime_minutes:
-          tmdb?.runtime_minutes ?? anilist?.durationMinutes ?? (music?.durationSec ? Math.round(music.durationSec / 60) : null),
+          tmdb?.runtime_minutes ??
+          anilist?.durationMinutes ??
+          (music?.durationSec ? Math.round(music.durationSec / 60) : null),
         duration_sec: music?.durationSec ?? null,
         tracks: music?.tracks ?? null,
+        podcast_episodes: podcast?.episodes ?? null,
+        episode_count: podcast?.episodeCount ?? meta.episode_count ?? null,
         preview_url: music?.previewUrl ?? meta.preview_url ?? null,
         seasons: tmdb?.seasons ?? null,
         episodes: tmdb?.episodes ?? anilist?.episodes ?? null,
@@ -202,6 +215,7 @@ Deno.serve(async (req) => {
       else if (book?.subjects.length) genres = book.subjects;
       else if (article?.topics.length) genres = article.topics;
       else if (music?.genres.length) genres = music.genres;
+      else if (podcast?.genres.length) genres = podcast.genres;
 
       const { error: upErr } = await db
         .from("media_items")
@@ -239,6 +253,22 @@ Deno.serve(async (req) => {
             country: COUNTRY,
             provider: l.provider,
             kind: l.kind,
+            provider_logo_url: null,
+            display_priority: i,
+            url: l.url,
+          })),
+        );
+      }
+      if (podcast) {
+        await replaceAvailability(
+          db,
+          id,
+          GLOBAL,
+          podcastLinks(podcast.title, podcast.appleUrl).map((l, i) => ({
+            media_id: id,
+            country: GLOBAL,
+            provider: l.provider,
+            kind: "stream",
             provider_logo_url: null,
             display_priority: i,
             url: l.url,
@@ -308,20 +338,21 @@ Deno.serve(async (req) => {
         ];
         await replaceAvailability(db, id, COUNTRY, rows);
       }
-      if (!music) await replaceAvailability(
-        db,
-        id,
-        GLOBAL,
-        (anilist?.streaming ?? []).map((s, i) => ({
-          media_id: id,
-          country: GLOBAL,
-          provider: s.site,
-          kind: "stream",
-          provider_logo_url: s.iconUrl,
-          display_priority: i,
-          url: s.url,
-        })),
-      );
+      if (!music && !podcast)
+        await replaceAvailability(
+          db,
+          id,
+          GLOBAL,
+          (anilist?.streaming ?? []).map((s, i) => ({
+            media_id: id,
+            country: GLOBAL,
+            provider: s.site,
+            kind: "stream",
+            provider_logo_url: s.iconUrl,
+            display_priority: i,
+            url: s.url,
+          })),
+        );
     }
 
     const { data: avail, error: avErr } = await db
@@ -348,6 +379,7 @@ Deno.serve(async (req) => {
       ...(meta.ol_work_id ? ["openlibrary"] : []),
       ...(meta.openalex_id ? ["openalex"] : []),
       ...(meta.deezer_id ? ["deezer"] : []),
+      ...(meta.itunes_id ? ["itunes"] : []),
     ];
 
     return json({
@@ -397,6 +429,8 @@ Deno.serve(async (req) => {
       tracks: Array.isArray(meta.tracks) ? meta.tracks : [],
       previewUrl: str(meta.preview_url),
       deezerId: num(meta.deezer_id),
+      podcastEpisodes: Array.isArray(meta.podcast_episodes) ? meta.podcast_episodes : [],
+      episodeCount: num(meta.episode_count),
       availability: (avail ?? []).map((a) => ({
         provider: a.provider,
         kind: a.kind,
