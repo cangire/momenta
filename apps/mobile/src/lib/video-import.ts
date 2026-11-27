@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 // IMDb puanlar / izleme listesi (CSV), MyAnimeList dışa aktarması (xml / xml.gz) ve AniList kullanıcı adı.
 // Dosyalar telefonda okunur; sunucuya yalnızca ad, yıl ve kimlikler gider.
 
-export type VideoSource = "netflix" | "letterboxd" | "imdb" | "anilist" | "mal";
+export type VideoSource = "netflix" | "prime" | "letterboxd" | "imdb" | "anilist" | "mal" | "paste";
 
 export interface ImportEntry {
   title: string;
@@ -92,17 +92,25 @@ function netflixDate(v: string): number {
   return Date.UTC(year, Number(m[1]) - 1, Number(m[2]));
 }
 
-function readNetflix(text: string): ImportEntry[] {
-  const rows = csvObjects(text);
+/**
+ * "Dizi: 2. Sezon: Bölüm" ya da "Dizi - Season 1 - Bölüm" gibi satırlardan dizi adını çıkarır.
+ * Sezon / bölüm işareti yoksa ve 3+ parça varsa da dizidir; "Mission: Impossible" gibi 2 parçalılar film sayılır.
+ */
+function splitSeries(raw: string): { title: string; series: boolean } {
+  const parts = raw.split(/: | - | – /);
+  const seasonAt = parts.findIndex((p, i) => i > 0 && (SEASON.test(p) || /^s\d+\s*e\d+/i.test(p)));
+  const series = seasonAt > 0 || parts.length >= 3;
+  if (!series) return { title: raw, series: false };
+  const sep = raw.includes(": ") ? ": " : " - ";
+  return { title: parts.slice(0, seasonAt > 0 ? seasonAt : 1).join(sep), series: true };
+}
+
+/** İzleme geçmişi satırlarını içerik başına teke indirir; son 60 günde izlenen diziler "izliyorum". */
+function collapseHistory(rows: { raw: string; date: number }[]): ImportEntry[] {
   const byTitle = new Map<string, ImportEntry & { last: number }>();
-  for (const r of rows) {
-    const raw = r.Title ?? r["Başlık"] ?? Object.values(r)[0];
+  for (const { raw, date } of rows) {
     if (!raw) continue;
-    const parts = raw.split(": ");
-    const seasonAt = parts.findIndex((p, i) => i > 0 && SEASON.test(p));
-    const series = seasonAt > 0 || parts.length >= 3;
-    const title = series ? parts.slice(0, seasonAt > 0 ? seasonAt : 1).join(": ") : raw;
-    const date = netflixDate(r.Date ?? r["Tarih"] ?? "");
+    const { title, series } = splitSeries(raw);
     const key = title.toLocaleLowerCase("tr");
     const prev = byTitle.get(key);
     if (!prev || date > prev.last) {
@@ -116,12 +124,62 @@ function readNetflix(text: string): ImportEntry[] {
       });
     }
   }
-  // Son 60 günde izlenen diziler "izliyorum", gerisi "izledim".
   const recent = Date.now() - 60 * 86400_000;
   return [...byTitle.values()].map(({ last, ...e }) => ({
     ...e,
     status: e.kind === "tv" && last > recent ? "in_progress" : "completed",
   }));
+}
+
+function readNetflix(text: string): ImportEntry[] {
+  return collapseHistory(
+    csvObjects(text).map((r) => ({
+      raw: r.Title ?? r["Başlık"] ?? Object.values(r)[0] ?? "",
+      date: netflixDate(r.Date ?? r["Tarih"] ?? ""),
+    })),
+  );
+}
+
+// ---------------------------------------------------------------- Prime Video
+
+/** Amazon veri talebindeki Prime Video izleme geçmişi; sütun adları değişebildiği için başlıklardan bulunur. */
+function readPrime(text: string): ImportEntry[] {
+  const rows = csvObjects(text);
+  if (rows.length === 0) return [];
+  const keys = Object.keys(rows[0]);
+  const titleKey =
+    keys.find((k) => /^title$/i.test(k)) ??
+    keys.find((k) => /title/i.test(k) && !/id|asin|type/i.test(k)) ??
+    keys.find((k) => /name/i.test(k));
+  const dateKey = keys.find((k) => /(date|time)/i.test(k));
+  if (!titleKey) return [];
+  return collapseHistory(rows.map((r) => ({ raw: r[titleKey], date: dateKey ? Date.parse(r[dateKey]) || 0 : 0 })));
+}
+
+// ---------------------------------------------------------------- Listeden yapıştır
+
+/** Alt alta yazılmış adlar: madde işaretleri ve numaralar atılır, sondaki yıl ayrılır. */
+export function parsePastedList(text: string, status: LibraryStatus): ImportEntry[] {
+  const seen = new Set<string>();
+  const out: ImportEntry[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    let t = line.trim().replace(/^([-•*·]|\d+[.)])\s+/, "");
+    if (t.length < 2) continue;
+    const y = t.match(/\s*[([]?((?:19|20)\d{2})[)\]]?\s*$/);
+    const year = y ? Number(y[1]) : null;
+    if (y) t = t.slice(0, y.index).trim();
+    // "Breaking Bad S01E02" gibi ayırıcısız bölüm kodu: diziye çevir.
+    const episode = t.match(/\s+s\d{1,2}\s*e\d{1,3}\b.*$/i);
+    if (episode) t = t.slice(0, episode.index).trim();
+    const split = splitSeries(t);
+    const title = split.title;
+    const series = split.series || !!episode;
+    const key = `${title.toLocaleLowerCase("tr")}|${year ?? ""}`;
+    if (!title || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ title, year, kind: series ? "tv" : "any", status, rating: null });
+  }
+  return out.slice(0, MAX_ENTRIES);
 }
 
 // ---------------------------------------------------------------- Letterboxd
@@ -220,7 +278,7 @@ function readMal(xml: string): ImportEntry[] {
 // ---------------------------------------------------------------- dosya okuma
 
 export async function parseVideoFile(
-  source: Exclude<VideoSource, "anilist">,
+  source: Exclude<VideoSource, "anilist" | "paste">,
   asset: { uri: string; name: string; file?: File },
 ): Promise<ImportEntry[]> {
   const bytes = await readBytes(asset);
@@ -237,6 +295,14 @@ export async function parseVideoFile(
     entries = readLetterboxd(files);
   } else if (source === "mal") {
     entries = readMal(strFromU8(isGz ? gunzipSync(bytes) : bytes));
+  } else if (source === "prime") {
+    // Amazon'un zip'inde Prime Video izleme geçmişi CSV'sini bul; tek CSV verildiyse doğrudan oku.
+    if (isZip) {
+      const files = unzipSync(bytes, { filter: (f) => /\.csv$/i.test(f.name) && /prime ?video/i.test(f.name) });
+      const name =
+        Object.keys(files).find((f) => /viewing ?history/i.test(f)) ?? Object.keys(files).find((f) => /watch/i.test(f));
+      entries = name ? readPrime(strFromU8(files[name])) : [];
+    } else entries = readPrime(strFromU8(bytes));
   } else {
     const text = strFromU8(bytes);
     entries = source === "netflix" ? readNetflix(text) : readImdb(text);

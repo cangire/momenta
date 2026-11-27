@@ -12,6 +12,7 @@ import { MediaRow } from "@/components/media-row";
 import { colors } from "@/constants/colors";
 import {
   fetchAnilist,
+  parsePastedList,
   matchEntries,
   MAX_ENTRIES,
   parseVideoFile,
@@ -24,10 +25,12 @@ import { useAuth } from "@/providers/auth-provider";
 
 const SOURCES: { key: VideoSource; label: string }[] = [
   { key: "netflix", label: "Netflix" },
+  { key: "prime", label: "Prime Video" },
   { key: "letterboxd", label: "Letterboxd" },
   { key: "imdb", label: "IMDb" },
   { key: "anilist", label: "AniList" },
   { key: "mal", label: "MyAnimeList" },
+  { key: "paste", label: "Diğer platformlar" },
 ];
 
 const GUIDE: Record<VideoSource, { steps: string[]; url: string; urlLabel: string; note: string }> = {
@@ -40,6 +43,26 @@ const GUIDE: Record<VideoSource, { steps: string[]; url: string; urlLabel: strin
     url: "https://www.netflix.com/viewingactivity",
     urlLabel: "Netflix izleme etkinliği",
     note: "İzlediğin filmler ve diziler gelir. Son 60 günde izlediğin diziler “izliyorum” olarak eklenir. Netflix puan vermediği için puanlar boş kalır.",
+  },
+  prime: {
+    steps: [
+      "Amazon'a tarayıcıdan gir: Hesabım → Veri ve gizlilik → “Verilerini iste” (Request your data).",
+      "Listeden “Prime Video”yu seç ve isteği gönder; Amazon e-postayla indirme bağlantısı yollar (birkaç gün sürebilir).",
+      "İnen zip dosyasını açmadan buradan seç.",
+    ],
+    url: "https://www.amazon.com.tr/hz/privacy-central/data-requests/preview.html",
+    urlLabel: "Amazon veri talebi",
+    note: "İzlediğin filmler ve diziler gelir. Son 60 günde izlediğin diziler “izliyorum” olarak eklenir.",
+  },
+  paste: {
+    steps: [
+      "HBO Max, Disney+, Exxen, TOD, tabii, Gain… izleme geçmişi dışa aktarmayan her platform için.",
+      "İzlediklerinin adlarını alt alta yaz ya da bir yerden kopyalayıp yapıştır. Sona yıl ekleyebilirsin: “Kızıl Goncalar (2023)”.",
+      "Dizi bölümlerini (“Dizi: 2. Sezon: …”) olduğu gibi yapıştırabilirsin; diziye birleştirilir.",
+    ],
+    url: "https://www.justwatch.com/tr",
+    urlLabel: "Hatırlamak için: JustWatch",
+    note: "Her satır TMDB'de aranır; inceleme ekranında yanlış eşleşenleri çıkarabilirsin.",
   },
   letterboxd: {
     steps: [
@@ -86,6 +109,8 @@ export default function VideoImportScreen() {
   const [source, setSource] = useState<VideoSource>("netflix");
   const [entries, setEntries] = useState<ImportEntry[] | null>(null);
   const [user, setUser] = useState("");
+  const [pasted, setPasted] = useState("");
+  const [pasteStatus, setPasteStatus] = useState<LibraryStatus>("completed");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [result, setResult] = useState<{ matched: MatchedEntry[]; unmatched: number } | null>(null);
@@ -103,7 +128,7 @@ export default function VideoImportScreen() {
   }
 
   async function pick() {
-    if (source === "anilist") return;
+    if (source === "anilist" || source === "paste") return;
     setError(null);
     const res = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
     if (res.canceled || !res.assets?.[0]) return;
@@ -126,6 +151,10 @@ export default function VideoImportScreen() {
       if (source === "anilist") {
         const list = await fetchAnilist(user.trim());
         setResult({ matched: list, unmatched: 0 });
+      } else if (source === "paste") {
+        const list = parsePastedList(pasted, pasteStatus);
+        if (list.length === 0) throw new Error("Listede ad bulunamadı.");
+        setResult(await matchEntries(list, setProgress));
       } else if (entries) {
         setResult(await matchEntries(entries, setProgress));
       }
@@ -220,7 +249,9 @@ export default function VideoImportScreen() {
     );
   }
 
-  const ready = source === "anilist" ? user.trim().length >= 2 : !!entries?.length;
+  const ready =
+    source === "anilist" ? user.trim().length >= 2 : source === "paste" ? pasted.trim().length >= 2 : !!entries?.length;
+  const pasteCount = source === "paste" ? parsePastedList(pasted, pasteStatus).length : 0;
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
@@ -254,6 +285,31 @@ export default function VideoImportScreen() {
 
         {source === "anilist" ? (
           <TextField placeholder="AniList kullanıcı adı" value={user} onChangeText={setUser} autoCapitalize="none" />
+        ) : source === "paste" ? (
+          <View style={styles.pasteBlock}>
+            <TextField
+              placeholder={"Kızıl Goncalar (2023)\nThe Last of Us\nOppenheimer 2023"}
+              value={pasted}
+              onChangeText={setPasted}
+              multiline
+              style={styles.pasteInput}
+              autoCapitalize="none"
+            />
+            <View style={styles.statusRow}>
+              {(["completed", "in_progress", "planned"] as LibraryStatus[]).map((st) => (
+                <Pressable
+                  key={st}
+                  onPress={() => setPasteStatus(st)}
+                  style={[styles.tab, pasteStatus === st && styles.tabOn]}
+                >
+                  <Text style={[styles.tabText, pasteStatus === st && styles.tabTextOn]}>
+                    {libraryStatusLabel("movie", st)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            {pasteCount ? <Text style={styles.note}>{pasteCount} ad bulundu.</Text> : null}
+          </View>
         ) : (
           <Text style={styles.privacy}>
             Dosya telefonunda okunur; sunucuya yalnızca ad, yıl ve kimlikler eşleştirme için gönderilir.
@@ -293,7 +349,7 @@ export default function VideoImportScreen() {
             onPress={run}
             loading={progress !== null}
           />
-        ) : source !== "anilist" ? (
+        ) : source !== "anilist" && source !== "paste" ? (
           <Button title="Dosya seç" onPress={pick} loading={busy} />
         ) : null}
       </View>
@@ -342,6 +398,9 @@ const styles = StyleSheet.create({
   count: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   itemRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   dim: { opacity: 0.35 },
+  pasteBlock: { gap: 10 },
+  pasteInput: { minHeight: 160, textAlignVertical: "top" },
+  statusRow: { flexDirection: "row", gap: 8 },
   myRating: { color: "#FBBF24", fontSize: 12, fontWeight: "700" },
   doneText: { color: colors.text, fontSize: 16, fontWeight: "700", textAlign: "center" },
 });
