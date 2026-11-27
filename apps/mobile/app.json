@@ -9,7 +9,12 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "app.momenta.mobile"
+      "bundleIdentifier": "app.momenta.mobile",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +24,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.momenta.mobile"
+      "package": "app.momenta.mobile",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "single",
@@ -40,6 +46,12 @@
         {
           "photosPermission": "Profil fotoğrafını seçebilmen için Momenta fotoğraflarına erişmek istiyor.",
           "cameraPermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#8B5CF6"
         }
       ],
       "expo-audio"

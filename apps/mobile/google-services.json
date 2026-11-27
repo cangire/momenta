@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "700900395411",
+    "project_id": "momenta-e8c3f",
+    "storage_bucket": "momenta-e8c3f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700900395411:android:eb76b08d07f30719c70066",
+        "android_client_info": {
+          "package_name": "app.momenta.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD1cpcE5GdrS07bRl3y62T0ArPxll5sXXs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
