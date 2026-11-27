@@ -22,6 +22,7 @@ import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { PeopleRow } from "@/components/people-row";
 import { SearchSuggestions } from "@/components/search-suggestions";
+import { SuggestionsList } from "@/components/suggestions-list";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
@@ -212,7 +213,14 @@ export default function SearchScreen() {
         </View>
       ) : null}
       <SectionList
-        ListHeaderComponent={activeFilter === "all" ? <PeopleRow people={people} /> : undefined}
+        ListHeaderComponent={
+          // Arama yokken boş ekran yerine kişiye özel öneriler.
+          debounced.length < 2 ? (
+            <SuggestionsList />
+          ) : activeFilter === "all" ? (
+            <PeopleRow people={people} />
+          ) : undefined
+        }
         sections={sections}
         keyExtractor={(item) => item.id}
         stickySectionHeadersEnabled={false}

@@ -336,6 +336,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: 14,
     padding: 14,
+    // Steam / Xbox kartlarıyla aynı aralık.
+    marginTop: 8,
     marginBottom: 12,
   },
   importInfo: { flex: 1, gap: 2 },

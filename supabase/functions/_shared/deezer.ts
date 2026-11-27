@@ -331,3 +331,16 @@ export async function matchArtist(name: string): Promise<{ id: string; name: str
   const hit = res.data.find((a) => nameMatchScore(a.name, name) === 2);
   return hit ? { id: `dz:${hit.id}`, name: hit.name, photoUrl: hit.picture_xl ?? hit.picture_big ?? null } : null;
 }
+
+/** Benzer sanatçıların en popüler şarkıları (öneri motoru için). */
+export async function deezerRelated(artistId: number): Promise<CatalogItem[]> {
+  const { data } = await get<{ data: DzArtist[] }>(`/artist/${artistId}/related`, { limit: "5" });
+  const tops = await Promise.all(
+    data.slice(0, 5).map((a) =>
+      get<{ data: DzTrack[] }>(`/artist/${a.id}/top`, { limit: "1" })
+        .then((r) => r.data[0])
+        .catch(() => undefined),
+    ),
+  );
+  return tops.filter((t): t is DzTrack => !!t).map(trackItem);
+}

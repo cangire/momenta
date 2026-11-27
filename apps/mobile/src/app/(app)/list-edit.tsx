@@ -1,3 +1,6 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
@@ -5,7 +8,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
-import { createList, deleteList, getList, updateList } from "@/lib/lists";
+import {
+  createList,
+  deleteList,
+  getList,
+  getListCoverUrl,
+  removeListCover,
+  updateList,
+  uploadListCover,
+} from "@/lib/lists";
+import { useAuth } from "@/providers/auth-provider";
 
 /** Liste oluştur (id yoksa) ya da başlık / açıklama / görünürlük düzenle, sil. */
 export default function ListEditScreen() {
@@ -14,14 +26,21 @@ export default function ListEditScreen() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [isPublic, setIsPublic] = useState(true);
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  // Kapak: sunucudaki adres, yeni seçilen (henüz yüklenmemiş) görsel ya da kaldırma isteği.
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const [pickedCover, setPickedCover] = useState<{ uri: string; mimeType: string } | null>(null);
+  const [removeCover, setRemoveCover] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    getList(id).then((r) => {
+    Promise.all([getList(id), getListCoverUrl(id)]).then(([r, cover]) => {
       if (cancelled || !r) return;
+      setCoverUrl(cover);
       setTitle(r.summary.title);
       setDescription(r.summary.description ?? "");
       setIsPublic(r.summary.isPublic);
@@ -31,6 +50,25 @@ export default function ListEditScreen() {
       cancelled = true;
     };
   }, [id]);
+
+  async function pickCover() {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const a = result.assets[0];
+    setPickedCover({ uri: a.uri, mimeType: a.mimeType ?? "image/jpeg" });
+    setRemoveCover(false);
+  }
+
+  async function applyCover(listId: string) {
+    if (!userId) return;
+    if (pickedCover) await uploadListCover(userId, listId, pickedCover.uri, pickedCover.mimeType);
+    else if (removeCover && coverUrl) await removeListCover(userId, listId);
+  }
 
   async function save() {
     if (!title.trim()) {
@@ -42,9 +80,11 @@ export default function ListEditScreen() {
     try {
       if (id) {
         await updateList(id, { title, description, isPublic });
+        await applyCover(id);
         router.back();
       } else {
         const newId = await createList({ title, description, isPublic });
+        await applyCover(newId);
         router.replace({ pathname: "/list/[id]", params: { id: newId } });
       }
     } catch {
@@ -84,6 +124,36 @@ export default function ListEditScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text style={styles.label}>Kapak</Text>
+        <View style={styles.coverRow}>
+          <Pressable onPress={pickCover} style={styles.cover}>
+            {pickedCover || (coverUrl && !removeCover) ? (
+              <Image source={pickedCover?.uri ?? coverUrl!} style={styles.coverImage} contentFit="cover" />
+            ) : (
+              <Ionicons name="image-outline" size={30} color={colors.textMuted} />
+            )}
+          </Pressable>
+          <View style={styles.flex}>
+            <Pressable onPress={pickCover} hitSlop={6}>
+              <Text style={styles.link}>
+                {pickedCover || (coverUrl && !removeCover) ? "Fotoğrafı değiştir" : "Fotoğraf seç"}
+              </Text>
+            </Pressable>
+            {pickedCover || (coverUrl && !removeCover) ? (
+              <Pressable
+                onPress={() => {
+                  setPickedCover(null);
+                  setRemoveCover(true);
+                }}
+                hitSlop={6}
+              >
+                <Text style={styles.removeLink}>Kaldır (posterlerden kolaj kullanılır)</Text>
+              </Pressable>
+            ) : (
+              <Text style={styles.hint}>Seçmezsen ilk 4 içeriğin posterlerinden kolaj yapılır.</Text>
+            )}
+          </View>
+        </View>
         <Text style={styles.label}>Ad</Text>
         <TextField
           placeholder="ör. Yaz playlist'im, Kış için 10 film"
@@ -134,5 +204,20 @@ const styles = StyleSheet.create({
   switchTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
   hint: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
   delete: { alignItems: "center", marginTop: 16 },
+  coverRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  cover: {
+    width: 88,
+    height: 88,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  coverImage: { width: 88, height: 88 },
+  link: { color: colors.accent, fontSize: 14, fontWeight: "700" },
+  removeLink: { color: colors.danger, fontSize: 13, marginTop: 6 },
   deleteText: { color: colors.danger, fontSize: 14, fontWeight: "700" },
 });

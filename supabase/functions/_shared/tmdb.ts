@@ -410,3 +410,12 @@ export async function tmdbTrendingTv(): Promise<CatalogItem[]> {
   const d = await tmdbGet<{ results: TmdbResult[] }>("/trending/tv/week", { language: "tr-TR" });
   return d.results.map((r) => toCatalogItem({ ...r, media_type: "tv" })).filter((i) => i.type === "tv");
 }
+
+/** TMDB "bunu sevenler şunları da sevdi" (öneri motoru için). */
+export async function tmdbRecommendations(type: "movie" | "tv", id: number): Promise<CatalogItem[]> {
+  const d = await tmdbGet<{ results: TmdbResult[] }>(`/${type}/${id}/recommendations`, { language: "tr-TR" });
+  return d.results
+    .filter((r) => (r.vote_count ?? 0) >= 50)
+    .slice(0, 10)
+    .map((r) => toCatalogItem({ ...r, media_type: type }));
+}

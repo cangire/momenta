@@ -245,3 +245,15 @@ export async function igdbRecentReleases(): Promise<CatalogItem[]> {
   );
   return games.map((g) => toGameItem(g).item);
 }
+
+/** IGDB'nin benzer oyunları (öneri motoru için). */
+export async function igdbSimilar(id: number): Promise<CatalogItem[]> {
+  const [g] = await igdb<{ similar_games?: number[] }[]>("games", `fields similar_games; where id = ${id};`);
+  const ids = (g?.similar_games ?? []).slice(0, 10);
+  if (ids.length === 0) return [];
+  const games = await igdb<IgdbGame[]>(
+    "games",
+    `fields ${GAME_FIELDS}; where id = (${ids.join(",")}) & themes != (${EROTIC_THEME}); limit 10;`,
+  );
+  return games.map((x) => toGameItem(x).item);
+}
