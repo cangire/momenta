@@ -132,6 +132,7 @@ const TOPICS: Topic[] = [
       "Gruba bir ad ver, karşılıklı takipleştiğin arkadaşlarını seç. Sonradan da kişi ekleyebilirsin (en fazla 50).",
       "Sonu ya da sürprizi anlatacaksan mesajını göz simgesiyle spoiler işaretle; diğerleri dokununca görür.",
       "Yeni mesajlar anında gelir; zilde grup başına tek satırda toplanır. İstediğin zaman gruptan ayrılabilirsin.",
+      "“İzleme planla” ile gün ve saat seç: gruptakilere bildirim gider, katılım (katılıyorum / belki / katılamam) toplanır, başlamadan ~1 saat önce hatırlatırız.",
     ],
     go: { label: "Gruplarımı aç", href: "/inbox?tab=groups" },
   },
