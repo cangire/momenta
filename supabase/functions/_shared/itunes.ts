@@ -255,3 +255,25 @@ export async function topPodcastsTR(): Promise<CatalogItem[]> {
     .filter((p): p is ItPodcast => !!p)
     .map(podcastItem);
 }
+
+// iTunes Search API dakikada ~20 istekle sınırlı: podcast eşleştirmesini yavaş tut.
+let nextSlot = 0;
+async function throttled<T>(fn: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  const wait = Math.max(0, nextSlot - now);
+  nextSlot = Math.max(now, nextSlot) + 1500;
+  if (wait) await new Promise((r) => setTimeout(r, wait));
+  return fn();
+}
+
+/** İçe aktarma: podcast adını (ve varsa yayıncıyı) iTunes'ta bul. */
+export async function matchPodcast(name: string, publisher: string | null): Promise<CatalogItem | null> {
+  const url = `https://itunes.apple.com/search?media=podcast&entity=podcast&country=${COUNTRY}&limit=5&term=${encodeURIComponent(name)}`;
+  const { results } = await throttled(() => get<{ results: ItPodcast[] }>(url));
+  const hit =
+    results.find(
+      (p) =>
+        titleMatchScore([p.collectionName], name) === 2 && (!publisher || nameMatchScore(p.artistName, publisher) > 0),
+    ) ?? results.find((p) => titleMatchScore([p.collectionName], name) === 2);
+  return hit ? podcastItem(hit) : null;
+}
