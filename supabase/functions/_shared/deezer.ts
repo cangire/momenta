@@ -148,22 +148,24 @@ export interface ArtistResult {
 
 export async function searchDeezerArtists(query: string): Promise<ArtistResult[]> {
   const { data } = await get<{ data: DzArtist[] }>("/search/artist", { q: query, limit: "4" });
-  return data
-    // Tribute/cover hesaplarını ele: tam ad eşleşmesinde az, kısmi eşleşmede çok hayran şartı.
-    .filter((a) => {
-      const m = nameMatchScore(a.name, query);
-      const fans = a.nb_fan ?? 0;
-      return (m === 2 && fans >= 5000) || (m === 1 && fans >= 100000);
-    })
-    .slice(0, 2)
-    .map((a) => ({
-      id: `dz:${a.id}`,
-      name: a.name,
-      role: "Sanatçı",
-      photoUrl: a.picture_xl ?? a.picture_big ?? null,
-      knownFor: a.nb_fan ? `${a.nb_fan.toLocaleString("tr-TR")} hayran` : null,
-      score: nameMatchScore(a.name, query) + Math.log10((a.nb_fan ?? 0) / 1000 + 1),
-    }));
+  return (
+    data
+      // Tribute/cover hesaplarını ele: tam ad eşleşmesinde az, kısmi eşleşmede çok hayran şartı.
+      .filter((a) => {
+        const m = nameMatchScore(a.name, query);
+        const fans = a.nb_fan ?? 0;
+        return (m === 2 && fans >= 5000) || (m === 1 && fans >= 100000);
+      })
+      .slice(0, 2)
+      .map((a) => ({
+        id: `dz:${a.id}`,
+        name: a.name,
+        role: "Sanatçı",
+        photoUrl: a.picture_xl ?? a.picture_big ?? null,
+        knownFor: a.nb_fan ? `${a.nb_fan.toLocaleString("tr-TR")} hayran` : null,
+        score: nameMatchScore(a.name, query) + Math.log10((a.nb_fan ?? 0) / 1000 + 1),
+      }))
+  );
 }
 
 export interface MusicDetail {
@@ -202,9 +204,10 @@ export async function getDeezerDetail(kind: "album" | "track", id: number): Prom
     >(`/album/${id}`);
     const genres = (a.genres?.data ?? []).map((g) => g.name);
     return {
-      overview: [a.label ? `Plak şirketi: ${a.label}` : null, a.nb_tracks ? `${a.nb_tracks} şarkı` : null]
-        .filter(Boolean)
-        .join(" · ") || null,
+      overview:
+        [a.label ? `Plak şirketi: ${a.label}` : null, a.nb_tracks ? `${a.nb_tracks} şarkı` : null]
+          .filter(Boolean)
+          .join(" · ") || null,
       genres: genres.length ? genres : ["Albüm"],
       year: yearOf(a.release_date),
       posterUrl: a.cover_xl ?? a.cover_big ?? null,
@@ -271,4 +274,73 @@ const TOP_TURKEY_PLAYLIST = 1116189071;
 export async function deezerTopTurkey(): Promise<CatalogItem[]> {
   const { data } = await get<{ data: DzTrack[] }>(`/playlist/${TOP_TURKEY_PLAYLIST}/tracks`, { limit: "20" });
   return data.map(trackItem);
+}
+
+// ---------------------------------------------------------------------------
+// İçe aktarma eşleştirmesi (Spotify / YouTube Music dosyaları).
+// Deezer'ın sınırı 5 sn'de 50 istek: istekleri ~110 ms aralıkla sıraya koy.
+
+let nextSlot = 0;
+async function throttled<T>(fn: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  const wait = Math.max(0, nextSlot - now);
+  nextSlot = Math.max(now, nextSlot) + 110;
+  if (wait) await new Promise((r) => setTimeout(r, wait));
+  return fn();
+}
+
+const clean = (s: string) =>
+  s
+    // "(Remastered 2011)", "- Live", "[feat. X]" gibi ekler aramayı bozuyor.
+    .replace(/\s*[([][^)\]]*(remaster|live|feat\.?|ft\.|version|edit|mono|stereo|deluxe)[^)\]]*[)\]]/gi, "")
+    .replace(/\s+-\s+.*(remaster|live|version|edit).*$/i, "")
+    .replace(/"/g, "")
+    .trim();
+
+/** Sanatçı + şarkı adıyla tek şarkı bul; sanatçı uyuşmuyorsa null. */
+export async function matchTrack(title: string, artist: string): Promise<CatalogItem | null> {
+  const strict = await throttled(() =>
+    get<{ data: DzTrack[] }>("/search/track", { q: `artist:"${clean(artist)}" track:"${clean(title)}"`, limit: "3" }),
+  );
+  let hit = strict.data.find((t) => nameMatchScore(t.artist.name, artist) > 0) ?? strict.data[0];
+  if (!hit) {
+    const loose = await throttled(() =>
+      get<{ data: DzTrack[] }>("/search/track", { q: `${clean(artist)} ${clean(title)}`, limit: "3" }),
+    );
+    hit = loose.data.find(
+      (t) => nameMatchScore(t.artist.name, artist) > 0 && titleMatchScore([t.title], clean(title)) > 0,
+    );
+  }
+  return hit ? trackItem(hit) : null;
+}
+
+export async function matchAlbum(title: string, artist: string): Promise<CatalogItem | null> {
+  const res = await throttled(() =>
+    get<{ data: DzAlbum[] }>("/search/album", { q: `artist:"${clean(artist)}" album:"${clean(title)}"`, limit: "3" }),
+  );
+  const hit =
+    res.data.find(
+      (a) => a.artist && nameMatchScore(a.artist.name, artist) > 0 && titleMatchScore([a.title], clean(title)) > 0,
+    ) ?? res.data.find((a) => a.artist && nameMatchScore(a.artist.name, artist) > 0);
+  return hit ? albumItem(hit) : null;
+}
+
+/** Sanatçıyı tam adıyla bul (takip etmek için). */
+export async function matchArtist(name: string): Promise<{ id: string; name: string; photoUrl: string | null } | null> {
+  const res = await throttled(() => get<{ data: DzArtist[] }>("/search/artist", { q: name, limit: "3" }));
+  const hit = res.data.find((a) => nameMatchScore(a.name, name) === 2);
+  return hit ? { id: `dz:${hit.id}`, name: hit.name, photoUrl: hit.picture_xl ?? hit.picture_big ?? null } : null;
+}
+
+/** Benzer sanatçıların en popüler şarkıları (öneri motoru için). */
+export async function deezerRelated(artistId: number): Promise<CatalogItem[]> {
+  const { data } = await get<{ data: DzArtist[] }>(`/artist/${artistId}/related`, { limit: "5" });
+  const tops = await Promise.all(
+    data.slice(0, 5).map((a) =>
+      get<{ data: DzTrack[] }>(`/artist/${a.id}/top`, { limit: "1" })
+        .then((r) => r.data[0])
+        .catch(() => undefined),
+    ),
+  );
+  return tops.filter((t): t is DzTrack => !!t).map(trackItem);
 }

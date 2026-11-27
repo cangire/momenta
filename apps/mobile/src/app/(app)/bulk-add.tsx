@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
+import { SuggestionsList } from "@/components/suggestions-list";
 import { colors } from "@/constants/colors";
 import { saveLibraryEntries } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
@@ -184,7 +185,7 @@ export default function BulkAddScreen() {
         {!searching ? (
           <Text style={styles.hint}>
             {selected.size === 0
-              ? "Ara ve listeden istediğin kadar seç. Aradıkça seçimin korunur."
+              ? "Ara ve istediğin kadar seç; ya da aşağıdaki önerilerden seç. Aradıkça seçimin korunur."
               : "Seçtiklerin aşağıda. Çıkarmak için dokun ya da aramaya devam et."}
           </Text>
         ) : null}
@@ -199,6 +200,10 @@ export default function BulkAddScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
+        // Arama yokken seçilenlerin altında öneriler: dokununca seçime eklenir.
+        ListFooterComponent={
+          !searching ? <SuggestionsList onToggle={toggle} exclude={new Set(selected.keys())} /> : undefined
+        }
         renderItem={({ item }) => {
           const on = selected.has(item.id);
           return (

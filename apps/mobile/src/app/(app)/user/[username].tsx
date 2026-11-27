@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
+import { ListsShelf } from "@/components/lists-shelf";
 import { colors } from "@/constants/colors";
 import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
 import { timeAgoTr } from "@/lib/reviews";
@@ -29,6 +30,7 @@ const DONE_LABEL: Record<MediaType, string> = {
   book: "kitap",
   article: "makale",
   music: "albüm/şarkı",
+  podcast: "podcast",
 };
 
 interface State {
@@ -192,28 +194,32 @@ export default function UserScreen() {
           </View>
         ) : null}
 
+        {!relation.blocked ? <ListsShelf userId={user.id} title="Listeleri" /> : null}
+
         {!relation.blocked && activity.length > 0 ? (
           <>
             <Text style={styles.sectionTitle}>Son hareketleri</Text>
             {activity.map((a, i) => (
               <Link key={`${a.media.id}-${i}`} href={{ pathname: "/media/[id]", params: { id: a.media.id } }} asChild>
-                <Pressable style={({ pressed }) => [styles.activity, pressed && { opacity: 0.6 }]}>
-                  {a.media.posterUrl ? (
-                    <Image source={a.media.posterUrl} style={styles.thumb} contentFit="cover" />
-                  ) : (
-                    <View style={styles.thumb} />
-                  )}
-                  <View style={styles.flex}>
-                    <Text style={styles.activityTitle} numberOfLines={1}>
-                      {a.media.title}
-                    </Text>
-                    <Text style={styles.muted} numberOfLines={2}>
-                      {a.kind === "review"
-                        ? `Yorum: “${a.body}”`
-                        : `${libraryStatusLabel(a.media.type, a.status!)}${a.rating ? ` · ★ ${a.rating}/10` : ""}`}
-                    </Text>
+                <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                  <View style={styles.activity}>
+                    {a.media.posterUrl ? (
+                      <Image source={a.media.posterUrl} style={styles.thumb} contentFit="cover" />
+                    ) : (
+                      <View style={styles.thumb} />
+                    )}
+                    <View style={styles.flex}>
+                      <Text style={styles.activityTitle} numberOfLines={1}>
+                        {a.media.title}
+                      </Text>
+                      <Text style={styles.muted} numberOfLines={2}>
+                        {a.kind === "review"
+                          ? `Yorum: “${a.body}”`
+                          : `${libraryStatusLabel(a.media.type, a.status!)}${a.rating ? ` · ★ ${a.rating}/10` : ""}`}
+                      </Text>
+                    </View>
+                    <Text style={styles.time}>{timeAgoTr(a.at)}</Text>
                   </View>
-                  <Text style={styles.time}>{timeAgoTr(a.at)}</Text>
                 </Pressable>
               </Link>
             ))}

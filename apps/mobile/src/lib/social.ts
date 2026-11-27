@@ -117,7 +117,7 @@ export const REPORT_REASONS = ["Spam", "Taciz veya hakaret", "Uygunsuz içerik",
 // Akış
 
 interface FeedRow {
-  kind: "library" | "review";
+  kind: "library" | "review" | "list";
   at: string;
   user_id: string;
   username: string;
@@ -131,6 +131,10 @@ interface FeedRow {
   rating: number | null;
   body: string | null;
   has_spoiler: boolean | null;
+  list_id: string | null;
+  list_title: string | null;
+  list_count: number | null;
+  list_covers: string[] | null;
 }
 
 export async function getFeed(before?: string, limit = 30): Promise<FeedItem[]> {
@@ -145,17 +149,27 @@ export async function getFeed(before?: string, limit = 30): Promise<FeedItem[]> 
     rating: r.rating,
     body: r.body,
     hasSpoiler: !!r.has_spoiler,
+    list: r.list_id
+      ? { id: r.list_id, title: r.list_title ?? "", count: r.list_count ?? 0, covers: r.list_covers ?? [] }
+      : null,
   }));
 }
 
 // ---------------------------------------------------------------------------
 // Öneriler
 
-export async function sendRecommendations(myId: string, mediaId: string, toUserIds: string[], note: string) {
+/** Öneri hedefi: bir içerik ya da (herkese açık) bir liste. */
+export type RecTarget = { mediaId: string } | { listId: string };
+const targetColumns = (t: RecTarget) =>
+  "mediaId" in t ? { media_id: t.mediaId, list_id: null } : { media_id: null, list_id: t.listId };
+
+export async function sendRecommendations(myId: string, target: RecTarget, toUserIds: string[], note: string) {
   if (toUserIds.length === 0) return;
   const { error } = await supabase
     .from("recommendations")
-    .insert(toUserIds.map((to) => ({ from_user: myId, to_user: to, media_id: mediaId, note: note.trim() || null })));
+    .insert(
+      toUserIds.map((to) => ({ from_user: myId, to_user: to, ...targetColumns(target), note: note.trim() || null })),
+    );
   if (error) throw error;
 }
 
@@ -165,12 +179,14 @@ export async function sendRecommendations(myId: string, mediaId: string, toUserI
  */
 export async function existingRecommendations(
   myId: string,
-  mediaId: string,
+  target: RecTarget,
 ): Promise<Map<string, { id: string; byMe: boolean }>> {
+  const col = "mediaId" in target ? "media_id" : "list_id";
+  const value = "mediaId" in target ? target.mediaId : target.listId;
   const { data, error } = await supabase
     .from("recommendations")
     .select("id, from_user, to_user, created_at")
-    .eq("media_id", mediaId)
+    .eq(col, value)
     .or(`from_user.eq.${myId},to_user.eq.${myId}`)
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -263,11 +279,15 @@ interface ThreadRow {
   other_username: string;
   other_display_name: string | null;
   other_avatar_url: string | null;
-  media_id: string;
-  media_type: MediaType;
-  media_title: string;
+  media_id: string | null;
+  media_type: MediaType | null;
+  media_title: string | null;
   poster_url: string | null;
   media_year: number | null;
+  list_id: string | null;
+  list_title: string | null;
+  list_count: number | null;
+  list_covers: string[] | null;
   last_message: string | null;
   last_message_at: string | null;
   last_sender_id: string | null;
@@ -289,7 +309,19 @@ export async function getThreads(myId: string): Promise<RecommendationThread[]> 
       displayName: r.other_display_name,
       avatarUrl: r.other_avatar_url,
     },
-    media: { id: r.media_id, type: r.media_type, title: r.media_title, posterUrl: r.poster_url, year: r.media_year },
+    media:
+      r.media_id && r.media_type
+        ? {
+            id: r.media_id,
+            type: r.media_type,
+            title: r.media_title ?? "",
+            posterUrl: r.poster_url,
+            year: r.media_year,
+          }
+        : null,
+    list: r.list_id
+      ? { id: r.list_id, title: r.list_title ?? "", count: r.list_count ?? 0, covers: r.list_covers ?? [] }
+      : null,
     lastMessage: r.last_message
       ? { body: r.last_message, at: r.last_message_at!, fromMe: r.last_sender_id === myId }
       : null,

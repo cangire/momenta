@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR, type Availability, type AvailabilityKind, type MediaDetail } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useLocalSearchParams } from "expo-router";
@@ -6,7 +7,9 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { MusicTracks } from "@/components/music-tracks";
+import { PodcastEpisodes } from "@/components/podcast-episodes";
 import { LibraryControls } from "@/components/library-controls";
+import { AddToListButton } from "@/components/add-to-list-button";
 import { RecommendButton } from "@/components/recommend-button";
 import { ReviewsSection } from "@/components/reviews-section";
 import { colors } from "@/constants/colors";
@@ -36,6 +39,7 @@ function attributionText(sources: string[]): string {
   if (sources.includes("steam")) parts.push("Steam fiyatları Steam'den");
   if (sources.includes("openlibrary")) parts.push("kitap bilgileri Open Library'den");
   if (sources.includes("openalex")) parts.push("makale bilgileri OpenAlex'ten (CC0)");
+  if (sources.includes("itunes")) parts.push("podcast bilgileri ve bölümler Apple Podcasts'ten");
   if (sources.includes("deezer")) parts.push("müzik bilgileri ve önizlemeler Deezer'dan");
   let text = parts.join(", ") + " alınmaktadır.";
   text = text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
@@ -50,6 +54,7 @@ function formatRuntime(detail: MediaDetail): string | null {
     return detail.citations ? `${detail.citations.toLocaleString("tr-TR")} atıf` : null;
   }
   if (detail.type === "book") return detail.pages ? `${detail.pages} sayfa` : null;
+  if (detail.type === "podcast") return detail.episodeCount ? `${detail.episodeCount} bölüm` : null;
   if (detail.type === "music") {
     const kind = detail.musicKind === "track" ? "Şarkı" : "Albüm";
     return detail.runtimeMinutes ? `${kind} · ${detail.runtimeMinutes} dk` : kind;
@@ -65,9 +70,7 @@ function formatRuntime(detail: MediaDetail): string | null {
 
 export default function MediaDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [state, setState] = useState<{ id: string; detail: MediaDetail | null; error: string | null } | null>(
-    null,
-  );
+  const [state, setState] = useState<{ id: string; detail: MediaDetail | null; error: string | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,7 +105,8 @@ export default function MediaDetailScreen() {
 
   const d = current.detail;
   const facts = [MEDIA_TYPE_LABELS_TR[d.type], d.year, formatRuntime(d)].filter(Boolean).join(" · ");
-  const music = d.type === "music";
+  // Müzik ve podcastte kapak kare, arka plan kapağın bulanık hâli.
+  const music = d.type === "music" || d.type === "podcast";
 
   return (
     <ScrollView
@@ -129,9 +133,7 @@ export default function MediaDetailScreen() {
         )}
         <View style={styles.headerInfo}>
           <Text style={styles.title}>{d.title}</Text>
-          {d.originalTitle && d.originalTitle !== d.title ? (
-            <Text style={styles.muted}>{d.originalTitle}</Text>
-          ) : null}
+          {d.originalTitle && d.originalTitle !== d.title ? <Text style={styles.muted}>{d.originalTitle}</Text> : null}
           <Text style={styles.facts}>{facts}</Text>
           {d.developer ? <Text style={styles.muted}>{d.developer}</Text> : null}
           {d.venue ? (
@@ -155,6 +157,15 @@ export default function MediaDetailScreen() {
       <LibraryControls mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} />
       <View style={styles.recommend}>
         <RecommendButton mediaId={d.id} title={d.title} />
+        <AddToListButton mediaId={d.id} title={d.title} />
+        <Link href={{ pathname: "/group-new", params: { mediaId: d.id, title: d.title } }} asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <View style={styles.groupLink}>
+              <Ionicons name="chatbubbles-outline" size={16} color={colors.accent} />
+              <Text style={styles.groupLinkText}>Grup sohbeti</Text>
+            </View>
+          </Pressable>
+        </Link>
       </View>
 
       {d.genres.length > 0 ? (
@@ -174,7 +185,8 @@ export default function MediaDetailScreen() {
       {d.tagline ? <Text style={styles.tagline}>“{d.tagline}”</Text> : null}
       {d.overview ? <Text style={styles.overview}>{d.overview}</Text> : null}
 
-      {music ? <MusicTracks detail={d} /> : null}
+      {d.type === "music" ? <MusicTracks detail={d} /> : null}
+      {d.type === "podcast" ? <PodcastEpisodes detail={d} /> : null}
 
       <WhereToWatch availability={d.availability} type={d.type} />
 
@@ -229,7 +241,7 @@ function WhereToWatch({ availability: all, type }: { availability: Availability[
   const availability = all.filter((a) => !a.global);
   const global = all.filter((a) => a.global);
 
-  if (type === "music") {
+  if (type === "music" || type === "podcast") {
     if (global.length === 0) return null;
     return (
       <>
@@ -335,12 +347,21 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20, marginTop: 16 },
   chip: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { color: colors.textSoft, fontSize: 13, fontWeight: "600" },
-  recommend: { paddingHorizontal: 20, marginTop: 10 },
+  recommend: { paddingHorizontal: 20, marginTop: 10, flexDirection: "row", flexWrap: "wrap", columnGap: 18, rowGap: 4 },
+  groupLink: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 },
+  groupLinkText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   personLink: { color: colors.accent, fontWeight: "700" },
   platforms: { color: colors.textMuted, fontSize: 13, paddingHorizontal: 20, marginTop: 12 },
   tagline: { color: colors.textMuted, fontStyle: "italic", fontSize: 15, paddingHorizontal: 20, marginTop: 16 },
   overview: { color: colors.textSoft, fontSize: 15, lineHeight: 23, paddingHorizontal: 20, marginTop: 12 },
-  sectionTitle: { color: colors.text, fontSize: 19, fontWeight: "800", paddingHorizontal: 20, marginTop: 28, marginBottom: 10 },
+  sectionTitle: {
+    color: colors.text,
+    fontSize: 19,
+    fontWeight: "800",
+    paddingHorizontal: 20,
+    marginTop: 28,
+    marginBottom: 10,
+  },
   kindBlock: { paddingHorizontal: 20, marginBottom: 14 },
   kindLabel: { color: colors.textMuted, fontSize: 13, fontWeight: "600", marginBottom: 8 },
   providers: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
@@ -363,5 +384,12 @@ const styles = StyleSheet.create({
   castPhoto: { width: 84, height: 110, borderRadius: 8, backgroundColor: colors.surface },
   castName: { color: colors.text, fontSize: 12, fontWeight: "600", marginTop: 6 },
   castChar: { color: colors.textMuted, fontSize: 11 },
-  attribution: { color: colors.textMuted, fontSize: 11, lineHeight: 16, textAlign: "center", paddingHorizontal: 20, marginTop: 32 },
+  attribution: {
+    color: colors.textMuted,
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: "center",
+    paddingHorizontal: 20,
+    marginTop: 32,
+  },
 });

@@ -85,6 +85,11 @@ export default function HomeScreen() {
           <Text style={[styles.greeting, styles.flex]} numberOfLines={1}>
             Merhaba{name ? `, ${name}` : ""}
           </Text>
+          <Link href="/guide" asChild>
+            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel="Kullanım rehberi">
+              <Ionicons name="help-circle-outline" size={26} color={colors.text} />
+            </Pressable>
+          </Link>
           <Link href="/notifications" asChild>
             <Pressable style={styles.bell} hitSlop={8} accessibilityLabel="Bildirimler">
               <Ionicons name="notifications-outline" size={26} color={colors.text} />
@@ -120,7 +125,7 @@ export default function HomeScreen() {
 
 function PosterShelf({ shelf }: { shelf: Shelf }) {
   // Müzikte kapaklar kare; alt satırda yıl yerine sanatçı.
-  const square = shelf.items[0]?.type === "music";
+  const square = shelf.items[0]?.type === "music" || shelf.items[0]?.type === "podcast";
   return (
     <View style={styles.shelf}>
       <Text style={styles.shelfTitle}>{shelf.title}</Text>
@@ -201,13 +206,15 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
       </ScrollView>
       {items.map((a) => (
         <Link key={a.id} href={{ pathname: "/media/[id]", params: { id: a.id } }} asChild>
-          <Pressable style={({ pressed }) => [styles.article, pressed && { opacity: 0.6 }]}>
-            <Text style={styles.articleTitle} numberOfLines={3}>
-              {a.title}
-            </Text>
-            <Text style={styles.cardMeta} numberOfLines={1}>
-              {[a.originalTitle, a.year].filter(Boolean).join(" · ")}
-            </Text>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <View style={styles.article}>
+              <Text style={styles.articleTitle} numberOfLines={3}>
+                {a.title}
+              </Text>
+              <Text style={styles.cardMeta} numberOfLines={1}>
+                {[a.originalTitle, a.year].filter(Boolean).join(" · ")}
+              </Text>
+            </View>
           </Pressable>
         </Link>
       ))}
@@ -218,7 +225,7 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { paddingVertical: 16, paddingBottom: 40 },
-  topRow: { flexDirection: "row", alignItems: "center", paddingRight: 16 },
+  topRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingRight: 16 },
   flex: { flex: 1 },
   bell: { padding: 4 },
   badge: {

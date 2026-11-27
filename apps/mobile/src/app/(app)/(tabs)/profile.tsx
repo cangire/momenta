@@ -6,8 +6,15 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PersonAvatar } from "@/components/people-row";
+import { ListsShelf } from "@/components/lists-shelf";
 import { colors } from "@/constants/colors";
-import { deleteAccount, getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
+import {
+  deleteAccount,
+  getLibraryStats,
+  getRecentActivity,
+  type ActivityItem,
+  type LibraryStatRow,
+} from "@/lib/profile";
 import { getFollowCounts } from "@/lib/social";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
@@ -21,6 +28,7 @@ const STAT_CARDS: { type: MediaType; done: string; doing: string }[] = [
   { type: "book", done: "kitap okudum", doing: "okunuyor" },
   { type: "article", done: "makale okudum", doing: "okunuyor" },
   { type: "music", done: "albüm/şarkı dinledim", doing: "dinleniyor" },
+  { type: "podcast", done: "podcast dinledim", doing: "dinleniyor" },
 ];
 
 export default function ProfileScreen() {
@@ -143,28 +151,36 @@ export default function ProfileScreen() {
           </>
         )}
 
+        {userId ? <ListsShelf userId={userId} own title="Listelerim" /> : null}
+
         {activity.length > 0 ? (
           <>
             <Text style={styles.sectionTitle}>Son hareketler</Text>
             {activity.map((a, i) => (
-              <Link key={`${a.kind}-${a.media.id}-${i}`} href={{ pathname: "/media/[id]", params: { id: a.media.id } }} asChild>
-                <Pressable style={({ pressed }) => [styles.activity, pressed && { opacity: 0.6 }]}>
-                  {a.media.posterUrl ? (
-                    <Image source={a.media.posterUrl} style={styles.thumb} contentFit="cover" />
-                  ) : (
-                    <View style={styles.thumb} />
-                  )}
-                  <View style={styles.flex}>
-                    <Text style={styles.activityTitle} numberOfLines={1}>
-                      {a.media.title}
-                    </Text>
-                    <Text style={styles.activityMeta} numberOfLines={2}>
-                      {a.kind === "review"
-                        ? `Yorum: “${a.body}”`
-                        : `${libraryStatusLabel(a.media.type, a.status!)}${a.rating ? ` · ★ ${a.rating}/10` : ""}`}
-                    </Text>
+              <Link
+                key={`${a.kind}-${a.media.id}-${i}`}
+                href={{ pathname: "/media/[id]", params: { id: a.media.id } }}
+                asChild
+              >
+                <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                  <View style={styles.activity}>
+                    {a.media.posterUrl ? (
+                      <Image source={a.media.posterUrl} style={styles.thumb} contentFit="cover" />
+                    ) : (
+                      <View style={styles.thumb} />
+                    )}
+                    <View style={styles.flex}>
+                      <Text style={styles.activityTitle} numberOfLines={1}>
+                        {a.media.title}
+                      </Text>
+                      <Text style={styles.activityMeta} numberOfLines={2}>
+                        {a.kind === "review"
+                          ? `Yorum: “${a.body}”`
+                          : `${libraryStatusLabel(a.media.type, a.status!)}${a.rating ? ` · ★ ${a.rating}/10` : ""}`}
+                      </Text>
+                    </View>
+                    <Text style={styles.time}>{timeAgoTr(a.at)}</Text>
                   </View>
-                  <Text style={styles.time}>{timeAgoTr(a.at)}</Text>
                 </Pressable>
               </Link>
             ))}
@@ -174,9 +190,14 @@ export default function ProfileScreen() {
         <Text style={styles.sectionTitle}>Hesap</Text>
         <View style={styles.settings}>
           <SettingsRow label="Öneriler ve sohbetler" onPress={() => router.push("/inbox")} />
+          <SettingsRow label="Nasıl kullanılır? (rehber)" onPress={() => router.push("/guide")} />
           <SettingsRow label="Steam bağlantısı" onPress={() => router.navigate("/library")} />
           <SettingsRow label="Çıkış yap" onPress={signOut} />
-          <SettingsRow label={deleting ? "Siliniyor…" : "Hesabımı sil"} danger onPress={deleting ? undefined : confirmDelete} />
+          <SettingsRow
+            label={deleting ? "Siliniyor…" : "Hesabımı sil"}
+            danger
+            onPress={deleting ? undefined : confirmDelete}
+          />
         </View>
       </ScrollView>
     </SafeAreaView>

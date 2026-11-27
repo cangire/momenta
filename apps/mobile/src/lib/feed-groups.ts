@@ -10,6 +10,7 @@ import type { FeedItem, LibraryStatus, MediaType } from "@momenta/shared";
 
 export type FeedGroup =
   | { kind: "review"; key: string; item: FeedItem }
+  | { kind: "list"; key: string; item: FeedItem }
   | {
       kind: "library";
       key: string;
@@ -26,6 +27,10 @@ export function groupFeed(items: FeedItem[]): FeedGroup[] {
   for (const item of items) {
     if (item.kind === "review") {
       groups.push({ kind: "review", key: `r-${item.user.id}-${item.media.id}-${item.at}`, item });
+      continue;
+    }
+    if (item.kind === "list") {
+      groups.push({ kind: "list", key: `list-${item.list?.id}`, item });
       continue;
     }
     const last = groups[groups.length - 1];
@@ -63,7 +68,7 @@ export function dayLabel(iso: string, now = new Date()): string {
 export function sectionByDay(groups: FeedGroup[]): { title: string; data: FeedGroup[] }[] {
   const sections: { title: string; data: FeedGroup[] }[] = [];
   for (const g of groups) {
-    const title = dayLabel(g.kind === "review" ? g.item.at : g.at);
+    const title = dayLabel(g.kind === "library" ? g.at : g.item.at);
     const last = sections[sections.length - 1];
     if (last?.title === title) last.data.push(g);
     else sections.push({ title, data: [g] });
@@ -79,6 +84,7 @@ const NOUN: Record<MediaType, string> = {
   book: "kitap",
   article: "makale",
   music: "albüm/şarkı",
+  podcast: "podcast",
 };
 
 // Türkçe ünlü uyumu el ile: izledi / oynadı / okudu, izlemeye / oynamaya / okumaya.
@@ -98,7 +104,7 @@ const STARTED: Record<"watch" | "play" | "read" | "listen" | "finish", string> =
 };
 
 const verbOf = (t: MediaType): "watch" | "play" | "read" | "listen" =>
-  t === "game" ? "play" : t === "book" || t === "article" ? "read" : t === "music" ? "listen" : "watch";
+  t === "game" ? "play" : t === "book" || t === "article" ? "read" : t === "music" || t === "podcast" ? "listen" : "watch";
 
 /** "3 film izledi", "okumaya başladı" gibi doğal cümle. */
 export function libraryActionText(items: FeedItem[], status: LibraryStatus): string {

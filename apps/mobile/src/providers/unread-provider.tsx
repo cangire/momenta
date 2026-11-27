@@ -2,6 +2,7 @@ import type { RecommendationThread } from "@momenta/shared";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 
+import { getMyGroups } from "@/lib/groups";
 import { getThreads } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -33,15 +34,16 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => {
     if (!myId) return;
-    getThreads(myId)
-      .then((threads) =>
+    Promise.all([getThreads(myId), getMyGroups().catch(() => [])])
+      .then(([threads, groups]) =>
         setState({
           latestUnread:
             threads
               .filter((t) => unreadOf(t) > 0)
               .sort((a, b) => (b.lastMessage?.at ?? b.createdAt).localeCompare(a.lastMessage?.at ?? a.createdAt))[0] ??
             null,
-          count: threads.reduce((n, t) => n + unreadOf(t), 0),
+          // Akış rozeti: öneri + mesaj + grup mesajları.
+          count: threads.reduce((n, t) => n + unreadOf(t), 0) + groups.reduce((n, g) => n + g.unread, 0),
           incoming: threads
             .filter(
               (t) =>
@@ -71,6 +73,7 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
             refresh,
           )
           .on("postgres_changes", { event: "INSERT", schema: "public", table: "recommendation_messages" }, refresh)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_group_messages" }, refresh)
           .subscribe()
       : null;
     return () => {

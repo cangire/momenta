@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { FeedItem, UserSummary } from "@momenta/shared";
+import { threadTitle, type FeedItem, type UserSummary } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -122,10 +122,10 @@ export default function FeedScreen() {
                 <Text style={styles.inboxRowSub} numberOfLines={1}>
                   {latest.other.displayName ?? latest.other.username}
                   {latest.direction === "received" && !latest.recReadAt
-                    ? ` sana “${latest.media.title}” önerdi`
+                    ? ` sana “${threadTitle(latest)}” önerdi`
                     : latest.direction === "sent"
-                      ? `, önerdiğin “${latest.media.title}” için yazdı`
-                      : ` yazdı: “${latest.media.title}”`}
+                      ? `, önerdiğin “${threadTitle(latest)}” için yazdı`
+                      : ` yazdı: “${threadTitle(latest)}”`}
                 </Text>
               ) : null}
             </View>
@@ -263,8 +263,9 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 30 },
   day: { color: colors.textMuted, fontSize: 13, fontWeight: "800", letterSpacing: 0.5, marginTop: 14, marginBottom: 8 },
-  chipScroll: { flexGrow: 0, flexShrink: 0, marginBottom: 4 },
-  chips: { gap: 8 },
+  // Arama kutusundan ayrık ve ortalı dursun.
+  chipScroll: { flexGrow: 0, flexShrink: 0, marginTop: 14, marginBottom: 6 },
+  chips: { gap: 8, flexGrow: 1, justifyContent: "center" },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 6 },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },

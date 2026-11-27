@@ -1,10 +1,9 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   LIBRARY_SECTION_LABELS_TR,
   LIBRARY_SECTION_ORDER,
   MEDIA_TYPES,
   MEDIA_TYPE_LABELS_TR,
-  OWNED_PLATFORM_LABELS_TR,
-  libraryStatusLabel,
   librarySectionOf,
   type LibraryItem,
   type LibrarySection,
@@ -12,11 +11,20 @@ import {
 } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TextField } from "@/components/form";
-import { MediaRow } from "@/components/media-row";
+import { LibraryPoster } from "@/components/library-poster";
 import { SteamCard } from "@/components/steam-card";
 import { XboxCard } from "@/components/xbox-card";
 import { colors } from "@/constants/colors";
@@ -26,16 +34,15 @@ import { useAuth } from "@/providers/auth-provider";
 type TypeFilter = "all" | MediaType;
 type SectionFilter = "all" | LibrarySection;
 
-/** "Tümü" görünümünde her bölümün ön izlemesi. */
-const PREVIEW = 5;
+/** "Hepsi" görünümünde her bölüm rafındaki kart sayısı. */
+const PREVIEW = 15;
+const COLUMNS = 3;
+const GAP = 10;
+const SHELF_CARD = 108;
 /** Tek bölüm seçiliyken kaydırdıkça eklenen kayıt sayısı. */
 const PAGE = 30;
 
 const normalize = (s: string) => s.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "");
-
-function formatPlaytime(minutes: number): string {
-  return minutes < 60 ? `${minutes} dk` : `${Math.round(minutes / 60)} saat`;
-}
 
 /** Bölüm çipleri için kısa adlar. */
 const SECTION_SHORT: Record<LibrarySection, string> = {
@@ -55,6 +62,8 @@ export default function LibraryScreen() {
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>("all");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(PAGE);
+  const [showLinks, setShowLinks] = useState<boolean | null>(null);
+  const { width } = useWindowDimensions();
 
   // Yükler; dönen fonksiyon bekleyen isteğin sonucunu yok sayar.
   const load = useCallback(() => {
@@ -140,6 +149,62 @@ export default function LibraryScreen() {
     </View>
   );
 
+  // Hesap bağlantıları (Steam, Xbox, müzik aktarma): kütüphane boşken açık, doluyken katlı.
+  const linksOpen = showLinks ?? all.length === 0;
+  const links = (
+    <View style={styles.linksBlock}>
+      <Pressable onPress={() => setShowLinks(!linksOpen)} style={styles.linksHeader} hitSlop={6}>
+        <Ionicons name="link" size={16} color={colors.accent} />
+        <Text style={styles.linksTitle}>Hesap bağlantıları</Text>
+        <View style={styles.linksIcons}>
+          <Ionicons name="logo-steam" size={15} color={colors.textMuted} />
+          <Ionicons name="logo-xbox" size={15} color={colors.textMuted} />
+          <Ionicons name="musical-notes" size={15} color={colors.textMuted} />
+        </View>
+        <Ionicons name={linksOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.textMuted} />
+      </Pressable>
+      {linksOpen ? (
+        <>
+          <SteamCard onSynced={load} />
+          <XboxCard onSynced={load} />
+          {/* Spotify / YouTube Music: API sınırları yüzünden hesap bağlama yerine dosyadan aktarma. */}
+          <Link href="/music-import" asChild>
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+              <View style={styles.importCard}>
+                <Ionicons name="musical-notes" size={22} color="#1DB954" />
+                <View style={styles.importInfo}>
+                  <Text style={styles.importTitle}>Spotify / YouTube Music&apos;ten aktar</Text>
+                  <Text style={styles.importSub}>Kayıtlı şarkıların, albümlerin, sanatçıların ve podcastlerin</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              </View>
+            </Pressable>
+          </Link>
+        </>
+      ) : null}
+    </View>
+  );
+
+  const status =
+    items === null && !error ? (
+      <ActivityIndicator color={colors.accent} style={styles.spinner} />
+    ) : error ? (
+      <Text style={styles.message}>{error}</Text>
+    ) : items !== null && items.length === 0 ? (
+      <Text style={styles.message}>
+        Kütüphanen boş. Ara sekmesinden bir şey bul ve &quot;İzledim&quot;, &quot;İzliyorum&quot; ya da
+        &quot;İzleyeceğim&quot; olarak işaretle; ya da yukarıdan hesaplarını bağla.
+      </Text>
+    ) : q && sections.length === 0 ? (
+      <Text style={styles.message}>Eşleşen kayıt yok.</Text>
+    ) : null;
+
+  // Izgara: tek bölüm seçiliyken ya da arama yapılırken.
+  const gridMode = activeSection !== "all" || !!q;
+  const gridItems = gridMode ? sections.flatMap((s) => s.data) : [];
+  const gridTotal = gridMode ? sections.reduce((n, s) => n + s.total, 0) : 0;
+  const cell = Math.floor((width - 40 - GAP * (COLUMNS - 1)) / COLUMNS);
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.headingRow}>
@@ -153,78 +218,72 @@ export default function LibraryScreen() {
       {/* Arama ve filtreler sabit: uzun listede yukarı kaydırmak gerekmez. */}
       {header}
 
-      <SectionList
-        ListHeaderComponent={
-          <>
-            {!q ? <SteamCard onSynced={load} /> : null}
-            {!q ? <XboxCard onSynced={load} /> : null}
-            {items === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
-            {error ? <Text style={styles.message}>{error}</Text> : null}
-            {items !== null && items.length === 0 ? (
-              <Text style={styles.message}>
-                Kütüphanen boş. Ara sekmesinden bir şey bul ve &quot;İzledim&quot;, &quot;İzliyorum&quot; ya da
-                &quot;İzleyeceğim&quot; olarak işaretle.
-              </Text>
-            ) : null}
-            {q && sections.length === 0 ? <Text style={styles.message}>Eşleşen kayıt yok.</Text> : null}
-          </>
-        }
-        sections={sections}
-        initialNumToRender={12}
-        maxToRenderPerBatch={12}
-        windowSize={7}
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-        keyExtractor={(item) => item.media.id}
-        stickySectionHeadersEnabled={false}
-        // Tek bölüm seçiliyken sona yaklaşınca devamını göster.
-        onEndReached={() => {
-          if (activeSection !== "all" && sections[0] && sections[0].data.length < sections[0].total) {
-            setLimit((l) => l + PAGE);
+      {gridMode ? (
+        <FlatList
+          key="grid"
+          data={gridItems}
+          numColumns={COLUMNS}
+          keyExtractor={(item) => item.media.id}
+          columnWrapperStyle={styles.gridRow}
+          contentContainerStyle={styles.list}
+          initialNumToRender={12}
+          maxToRenderPerBatch={12}
+          windowSize={7}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            <>
+              {status}
+              {!q && sections[0] ? (
+                <Text style={styles.sectionHeader}>
+                  {sections[0].title} <Text style={styles.sectionCount}>{sections[0].total}</Text>
+                </Text>
+              ) : null}
+            </>
           }
-        }}
-        onEndReachedThreshold={0.5}
-        renderSectionHeader={({ section }) => (
-          <Text style={styles.sectionHeader}>
-            {section.title} <Text style={styles.sectionCount}>{section.total}</Text>
-          </Text>
-        )}
-        renderItem={({ item }) => (
-          <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
-              <MediaRow
-                item={item.media}
-                footer={
-                  <Text style={styles.status}>
-                    {libraryStatusLabel(item.media.type, item.status)}
-                    {item.owned ? (
-                      <Text style={styles.owned}>
-                        {`  · ${item.ownedPlatform ? (OWNED_PLATFORM_LABELS_TR[item.ownedPlatform] ?? "Sahibim") : "Sahibim"}`}
-                      </Text>
-                    ) : item.source === "xbox" ? (
-                      // Xbox oynanan oyunları verir (Game Pass dahil); sahiplik değil, platform bilgisi.
-                      <Text style={styles.xbox}>{"  · Xbox"}</Text>
-                    ) : null}
-                    {item.rating ? <Text style={styles.rating}>{`  ★ ${item.rating}/10`}</Text> : null}
-                    {item.playtimeMinutes ? (
-                      <Text style={styles.playtime}>{`  · ${formatPlaytime(item.playtimeMinutes)}`}</Text>
-                    ) : null}
-                  </Text>
-                }
+          // Sona yaklaşınca devamını göster.
+          onEndReached={() => {
+            if (!q && gridItems.length < gridTotal) setLimit((l) => l + PAGE);
+          }}
+          onEndReachedThreshold={0.5}
+          renderItem={({ item }) => <LibraryPoster item={item} width={cell} showStatus={!!q} />}
+        />
+      ) : (
+        <FlatList
+          key="shelves"
+          data={sections}
+          keyExtractor={(s) => s.key}
+          contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            <>
+              {links}
+              {status}
+            </>
+          }
+          renderItem={({ item: section }) => (
+            <View style={styles.shelf}>
+              <View style={styles.shelfHeader}>
+                <Text style={styles.sectionHeaderInline}>
+                  {section.title} <Text style={styles.sectionCount}>{section.total}</Text>
+                </Text>
+                {section.total > section.data.length ? (
+                  <Pressable onPress={() => selectSection(section.key)} hitSlop={8}>
+                    <Text style={styles.moreText}>Tümü →</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              <FlatList
+                horizontal
+                data={section.data}
+                keyExtractor={(i) => i.media.id}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.shelfRow}
+                renderItem={({ item }) => <LibraryPoster item={item} width={SHELF_CARD} />}
               />
-            </Pressable>
-          </Link>
-        )}
-        renderSectionFooter={({ section }) =>
-          activeSection === "all" && section.data.length < section.total ? (
-            <Pressable onPress={() => selectSection(section.key)} style={styles.more} hitSlop={6}>
-              <Text style={styles.moreText}>Tümünü gör ({section.total}) →</Text>
-            </Pressable>
-          ) : null
-        }
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        contentContainerStyle={styles.list}
-      />
+            </View>
+          )}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -245,7 +304,12 @@ function ChipRow<T extends string>({
   small?: boolean;
 }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.chipScroll}
+      contentContainerStyle={styles.chips}
+    >
       {options.map((o) => {
         const isSelected = o === selected;
         return (
@@ -265,6 +329,20 @@ function ChipRow<T extends string>({
 }
 
 const styles = StyleSheet.create({
+  importCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    // Steam / Xbox kartlarıyla aynı aralık.
+    marginTop: 8,
+    marginBottom: 12,
+  },
+  importInfo: { flex: 1, gap: 2 },
+  importTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  importSub: { color: colors.textMuted, fontSize: 12 },
   container: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20 },
   headingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   bulkButton: {
@@ -291,14 +369,25 @@ const styles = StyleSheet.create({
   chipTextSmall: { fontSize: 13 },
   chipTextSelected: { color: colors.text },
   list: { paddingBottom: 24 },
-  sectionHeader: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 20, marginBottom: 4 },
+  sectionHeader: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 16, marginBottom: 12 },
   sectionCount: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
-  more: { paddingVertical: 12, alignItems: "center" },
   moreText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
-  separator: { height: 1, backgroundColor: colors.border },
-  status: { color: colors.textSoft, fontSize: 13, fontWeight: "700", marginTop: 2 },
-  rating: { color: "#FBBF24" },
-  playtime: { color: colors.textMuted, fontWeight: "600" },
-  owned: { color: "#34D399", fontWeight: "700" },
-  xbox: { color: "#5DC21E", fontWeight: "700" },
+  linksBlock: { marginTop: 6, marginBottom: 4 },
+  linksHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 10,
+  },
+  linksTitle: { flex: 1, color: colors.text, fontSize: 14, fontWeight: "700" },
+  linksIcons: { flexDirection: "row", gap: 6, marginRight: 4 },
+  shelf: { marginTop: 18 },
+  shelfHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  sectionHeaderInline: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  shelfRow: { gap: 12 },
+  gridRow: { gap: GAP, marginBottom: 16 },
 });

@@ -22,6 +22,7 @@ import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { PeopleRow } from "@/components/people-row";
 import { SearchSuggestions } from "@/components/search-suggestions";
+import { SuggestionsList } from "@/components/suggestions-list";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
@@ -134,7 +135,7 @@ export default function SearchScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <Text style={styles.heading}>Ara</Text>
       <TextField
-        placeholder="Film, dizi, oyun, kitap, müzik ara…"
+        placeholder="Film, dizi, oyun, kitap, müzik, podcast ara…"
         value={query}
         onChangeText={(t) => {
           setQuery(t);
@@ -212,7 +213,14 @@ export default function SearchScreen() {
         </View>
       ) : null}
       <SectionList
-        ListHeaderComponent={activeFilter === "all" ? <PeopleRow people={people} /> : undefined}
+        ListHeaderComponent={
+          // Arama yokken boş ekran yerine kişiye özel öneriler.
+          debounced.length < 2 ? (
+            <SuggestionsList />
+          ) : activeFilter === "all" ? (
+            <PeopleRow people={people} />
+          ) : undefined
+        }
         sections={sections}
         keyExtractor={(item) => item.id}
         stickySectionHeadersEnabled={false}
@@ -236,7 +244,7 @@ export default function SearchScreen() {
           results.length > 0 ? (
             <Text style={styles.attribution}>
               Film ve dizi verileri TMDB&apos;den, anime verileri AniList&apos;ten, oyun verileri IGDB&apos;den,
-              kitap verileri Open Library&apos;den, makale verileri OpenAlex&apos;ten, müzik verileri Deezer&apos;dan alınmaktadır. Bu ürün TMDB API&apos;sini kullanır ancak TMDB tarafından onaylanmamıştır.
+              kitap verileri Open Library&apos;den, makale verileri OpenAlex&apos;ten, müzik verileri Deezer&apos;dan, podcast verileri Apple Podcasts&apos;ten alınmaktadır. Bu ürün TMDB API&apos;sini kullanır ancak TMDB tarafından onaylanmamıştır.
             </Text>
           ) : undefined
         }

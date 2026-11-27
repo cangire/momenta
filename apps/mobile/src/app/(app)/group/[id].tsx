@@ -1,0 +1,428 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { MEDIA_TYPE_LABELS_TR } from "@momenta/shared";
+import { Image } from "expo-image";
+import { Link, router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { PersonAvatar } from "@/components/people-row";
+import { colors } from "@/constants/colors";
+import {
+  getGroupMessages,
+  getMembers,
+  getMyGroups,
+  markGroupRead,
+  removeMember,
+  sendGroupMessage,
+  subscribeGroup,
+  type GroupMember,
+  type GroupMessage,
+  type GroupSummary,
+} from "@/lib/groups";
+import { timeAgoTr } from "@/lib/reviews";
+import { useAuth } from "@/providers/auth-provider";
+import { useUnread } from "@/providers/unread-provider";
+
+/** Grup sohbeti: konu kartı, üyeler, canlı mesajlar; spoiler işaretli mesajlar dokununca açılır. */
+export default function GroupChatScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { session } = useAuth();
+  const myId = session?.user.id;
+  const { refresh: refreshUnread } = useUnread();
+  const navigation = useNavigation();
+  const [group, setGroup] = useState<GroupSummary | null | undefined>(undefined);
+  const [members, setMembers] = useState<Map<string, GroupMember>>(new Map());
+  const [messages, setMessages] = useState<GroupMessage[]>([]);
+  const [revealed, setRevealed] = useState<Set<string>>(new Set());
+  const [body, setBody] = useState("");
+  const [spoiler, setSpoiler] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const listRef = useRef<FlatList<GroupMessage>>(null);
+
+  // Bilgi ekranından dönünce (ad, üyeler değişmiş olabilir) tazele.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      Promise.all([getMyGroups(), getMembers(id)])
+        .then(([groups, m]) => {
+          if (cancelled) return;
+          setGroup(groups.find((g) => g.id === id) ?? null);
+          setMembers(new Map(m.map((x) => [x.id, x])));
+        })
+        .catch(() => !cancelled && setGroup(null));
+      return () => {
+        cancelled = true;
+      };
+    }, [id]),
+  );
+
+  useEffect(() => {
+    if (!myId) return;
+    let cancelled = false;
+    getGroupMessages(id)
+      .then((msgs) => {
+        if (cancelled) return;
+        setMessages(msgs);
+        markGroupRead(id, myId).then(refreshUnread);
+      })
+      .catch(() => {});
+    const unsubscribe = subscribeGroup(id, (m) => {
+      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+      if (m.senderId !== myId) markGroupRead(id, myId).then(refreshUnread);
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [id, myId, refreshUnread]);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerTitle: group?.name ?? "Grup",
+      headerRight: () =>
+        group ? (
+          <Link href={{ pathname: "/group-info", params: { id } }} asChild>
+            <Pressable hitSlop={8}>
+              <Ionicons name="people-outline" size={24} color={colors.text} />
+            </Pressable>
+          </Link>
+        ) : null,
+    });
+  }, [navigation, group, id]);
+
+  async function leave() {
+    if (!myId) return;
+    try {
+      await removeMember(id, myId);
+      refreshUnread();
+      router.dismissTo({ pathname: "/inbox", params: { tab: "groups" } });
+    } catch {
+      setError("Gruptan ayrılamadın, tekrar dene.");
+      setConfirmLeave(false);
+    }
+  }
+
+  async function send() {
+    if (!body.trim()) return;
+    setSending(true);
+    setError(null);
+    try {
+      const m = await sendGroupMessage(id, body, spoiler);
+      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+      setBody("");
+      setSpoiler(false);
+    } catch {
+      setError("Gönderilemedi.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (group === undefined) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    );
+  }
+  if (group === null) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.muted}>Bu gruba erişimin yok ya da grup silinmiş.</Text>
+      </View>
+    );
+  }
+
+  const memberList = [...members.values()];
+
+  return (
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
+      >
+        <FlatList
+          ref={listRef}
+          data={messages}
+          // Satırlar yalnızca veri değişince çizilir: açılan spoiler'lar ve üye adları için de yeniden çiz.
+          extraData={{ revealed, members, myId }}
+          keyExtractor={(m) => m.id}
+          contentContainerStyle={styles.list}
+          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
+          ListHeaderComponent={
+            <View style={styles.header}>
+              {group.media ? (
+                <Link href={{ pathname: "/media/[id]", params: { id: group.media.id } }} asChild>
+                  <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                    <View style={styles.topic}>
+                      {group.media.posterUrl ? (
+                        <Image source={group.media.posterUrl} style={styles.poster} contentFit="cover" />
+                      ) : (
+                        <View style={styles.poster} />
+                      )}
+                      <View style={styles.flex}>
+                        <Text style={styles.topicLabel}>Konu</Text>
+                        <Text style={styles.topicTitle} numberOfLines={2}>
+                          {group.media.title}
+                        </Text>
+                        <Text style={styles.muted}>{MEDIA_TYPE_LABELS_TR[group.media.type]}</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                    </View>
+                  </Pressable>
+                </Link>
+              ) : group.list ? (
+                <Link href={{ pathname: "/list/[id]", params: { id: group.list.id } }} asChild>
+                  <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                    <View style={styles.topic}>
+                      <Ionicons name="list" size={22} color={colors.accent} />
+                      <View style={styles.flex}>
+                        <Text style={styles.topicLabel}>Konu (liste)</Text>
+                        <Text style={styles.topicTitle}>{group.list.title}</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                    </View>
+                  </Pressable>
+                </Link>
+              ) : null}
+              <View style={styles.membersRow}>
+                {memberList.slice(0, 8).map((m, i) => (
+                  <View key={m.id} style={[styles.memberAvatar, i > 0 && styles.overlap]}>
+                    <PersonAvatar name={m.displayName ?? m.username} photoUrl={m.avatarUrl} size={26} />
+                  </View>
+                ))}
+                <Text style={styles.muted}> {memberList.length} kişi</Text>
+              </View>
+              <View style={styles.headerActions}>
+                <Link href={{ pathname: "/group-info", params: { id } }} asChild>
+                  <Pressable style={styles.headerAction} hitSlop={4}>
+                    <Ionicons name="people-outline" size={15} color={colors.text} />
+                    <Text style={styles.headerActionText}>Üyeler ve ayarlar</Text>
+                  </Pressable>
+                </Link>
+                {confirmLeave ? (
+                  <>
+                    <Pressable onPress={() => setConfirmLeave(false)} style={styles.headerAction} hitSlop={4}>
+                      <Text style={styles.headerActionText}>Vazgeç</Text>
+                    </Pressable>
+                    <Pressable onPress={leave} style={[styles.headerAction, styles.leaveConfirm]} hitSlop={4}>
+                      <Text style={styles.headerActionText}>Evet, ayrıl</Text>
+                    </Pressable>
+                  </>
+                ) : (
+                  <Pressable onPress={() => setConfirmLeave(true)} style={styles.headerAction} hitSlop={4}>
+                    <Ionicons name="exit-outline" size={15} color={colors.danger} />
+                    <Text style={[styles.headerActionText, styles.leaveText]}>Gruptan ayrıl</Text>
+                  </Pressable>
+                )}
+              </View>
+              {messages.length === 0 ? (
+                <Text style={styles.empty}>
+                  Sohbeti başlat! Sonunu söylemeden önce mesajını spoiler olarak işaretle (göz simgesi).
+                </Text>
+              ) : null}
+            </View>
+          }
+          renderItem={({ item, index }) => {
+            const mine = item.senderId === myId;
+            const sender = members.get(item.senderId);
+            const senderName = sender ? (sender.displayName ?? sender.username) : "Ayrılan üye";
+            // Aynı kişinin art arda mesajlarında ad ve fotoğraf bir kez.
+            const showSender = !mine && messages[index - 1]?.senderId !== item.senderId;
+            // Spoiler herkes için (gönderen dahil) kapalı başlar; dokununca açılır / kapanır.
+            const hidden = item.hasSpoiler && !revealed.has(item.id);
+            return (
+              <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
+                {!mine ? (
+                  <View style={styles.avatarSlot}>
+                    {showSender ? (
+                      <PersonAvatar name={senderName} photoUrl={sender?.avatarUrl ?? null} size={28} />
+                    ) : null}
+                  </View>
+                ) : null}
+                <View style={styles.bubbleCol}>
+                  {showSender ? <Text style={styles.sender}>{senderName}</Text> : null}
+                  <Pressable
+                    disabled={!item.hasSpoiler}
+                    onPress={() =>
+                      setRevealed((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(item.id)) next.delete(item.id);
+                        else next.add(item.id);
+                        return next;
+                      })
+                    }
+                    style={[
+                      styles.bubble,
+                      mine ? styles.bubbleMine : styles.bubbleOther,
+                      item.hasSpoiler && styles.bubbleSpoiler,
+                    ]}
+                  >
+                    {item.hasSpoiler ? (
+                      <View style={styles.spoilerRow}>
+                        <Ionicons name={hidden ? "eye-off" : "eye"} size={14} color={colors.text} />
+                        <Text style={styles.spoilerLabel}>
+                          {hidden ? "Spoiler — göstermek için dokun" : "Spoiler — gizlemek için dokun"}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {hidden ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
+                    <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            );
+          }}
+        />
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {spoiler ? (
+          <View style={styles.spoilerBanner}>
+            <Ionicons name="eye-off" size={14} color={colors.text} />
+            <Text style={styles.spoilerBannerText}>Spoiler olarak gönderilecek: diğerleri dokununca görür.</Text>
+          </View>
+        ) : null}
+        <View style={styles.composer}>
+          <Pressable
+            onPress={() => setSpoiler((v) => !v)}
+            style={[styles.spoilerToggle, spoiler && styles.spoilerOn]}
+            hitSlop={6}
+            accessibilityLabel="Spoiler olarak işaretle"
+          >
+            <Ionicons
+              name={spoiler ? "eye-off" : "eye-off-outline"}
+              size={18}
+              color={spoiler ? colors.text : colors.textMuted}
+            />
+          </Pressable>
+          <TextInput
+            style={styles.input}
+            placeholder={spoiler ? "Spoiler mesajı…" : "Mesaj yaz…"}
+            placeholderTextColor={colors.textMuted}
+            value={body}
+            onChangeText={setBody}
+            multiline
+            maxLength={2000}
+          />
+          <Pressable onPress={send} disabled={sending || !body.trim()} style={styles.send} hitSlop={6}>
+            {sending ? (
+              <ActivityIndicator color={colors.text} size="small" />
+            ) : (
+              <Ionicons name="send" size={18} color={colors.text} />
+            )}
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+  center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24 },
+  list: { padding: 16, paddingTop: 100, gap: 4 },
+  header: { gap: 12, marginBottom: 12 },
+  topic: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: 10,
+  },
+  poster: { width: 44, height: 66, borderRadius: 6, backgroundColor: colors.border },
+  topicLabel: { color: colors.accent, fontSize: 11, fontWeight: "800", textTransform: "uppercase" },
+  topicTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  membersRow: { flexDirection: "row", alignItems: "center" },
+  memberAvatar: { borderWidth: 2, borderColor: colors.bg, borderRadius: 15 },
+  overlap: { marginLeft: -8 },
+  muted: { color: colors.textMuted, fontSize: 12 },
+  empty: { color: colors.textMuted, fontSize: 13, textAlign: "center", marginTop: 8, lineHeight: 19 },
+  bubbleRow: { flexDirection: "row", alignItems: "flex-end", gap: 6, marginTop: 2 },
+  bubbleRowMine: { justifyContent: "flex-end" },
+  avatarSlot: { width: 28 },
+  bubbleCol: { maxWidth: "78%" },
+  sender: { color: colors.textMuted, fontSize: 11, fontWeight: "700", marginLeft: 4, marginBottom: 2, marginTop: 6 },
+  bubble: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  bubbleMine: { backgroundColor: colors.accent, borderBottomRightRadius: 4 },
+  bubbleOther: { backgroundColor: colors.surface, borderBottomLeftRadius: 4 },
+  bubbleText: { color: colors.text, fontSize: 15, lineHeight: 20 },
+  bubbleSpoiler: { borderWidth: 1, borderStyle: "dashed", borderColor: colors.danger, gap: 4 },
+  spoilerLabel: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  spoilerBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.danger,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  spoilerBannerText: { color: colors.text, fontSize: 12, fontWeight: "700" },
+  headerActions: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  headerAction: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.surface,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  headerActionText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  leaveText: { color: colors.danger },
+  leaveConfirm: { backgroundColor: colors.danger },
+  spoilerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  bubbleTime: { color: "rgba(255,255,255,0.55)", fontSize: 10, marginTop: 3, textAlign: "right" },
+  error: { color: colors.danger, fontSize: 12, paddingHorizontal: 16 },
+  composer: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
+    padding: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  spoilerToggle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+  },
+  spoilerOn: { backgroundColor: colors.danger },
+  input: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    color: colors.text,
+    fontSize: 15,
+    paddingHorizontal: 14,
+    paddingTop: 9,
+    paddingBottom: 9,
+    maxHeight: 120,
+  },
+  send: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

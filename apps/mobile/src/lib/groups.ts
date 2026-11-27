@@ -1,0 +1,184 @@
+import type { MediaType, UserSummary } from "@momenta/shared";
+
+import { supabase } from "@/lib/supabase";
+
+export interface GroupSummary {
+  id: string;
+  name: string;
+  role: "owner" | "member";
+  media: { id: string; type: MediaType; title: string; posterUrl: string | null } | null;
+  list: { id: string; title: string } | null;
+  memberCount: number;
+  memberAvatars: (string | null)[];
+  lastMessage: { body: string; at: string; sender: string; spoiler: boolean } | null;
+  unread: number;
+  updatedAt: string;
+}
+
+export interface GroupMessage {
+  id: string;
+  senderId: string;
+  body: string;
+  hasSpoiler: boolean;
+  createdAt: string;
+}
+
+export interface GroupMember extends UserSummary {
+  role: "owner" | "member";
+}
+
+interface GroupRow {
+  id: string;
+  name: string;
+  role: "owner" | "member";
+  media_id: string | null;
+  media_type: MediaType | null;
+  media_title: string | null;
+  poster_url: string | null;
+  list_id: string | null;
+  list_title: string | null;
+  member_count: number;
+  member_avatars: (string | null)[] | null;
+  last_message: string | null;
+  last_message_at: string | null;
+  last_sender: string | null;
+  last_spoiler: boolean | null;
+  unread: number;
+  updated_at: string;
+}
+
+export async function getMyGroups(): Promise<GroupSummary[]> {
+  const { data, error } = await supabase.rpc("my_groups");
+  if (error) throw error;
+  return ((data as GroupRow[]) ?? []).map((r) => ({
+    id: r.id,
+    name: r.name,
+    role: r.role,
+    media:
+      r.media_id && r.media_type
+        ? { id: r.media_id, type: r.media_type, title: r.media_title ?? "", posterUrl: r.poster_url }
+        : null,
+    list: r.list_id ? { id: r.list_id, title: r.list_title ?? "" } : null,
+    memberCount: r.member_count,
+    memberAvatars: r.member_avatars ?? [],
+    lastMessage: r.last_message
+      ? { body: r.last_message, at: r.last_message_at!, sender: r.last_sender ?? "", spoiler: !!r.last_spoiler }
+      : null,
+    unread: Number(r.unread),
+    updatedAt: r.updated_at,
+  }));
+}
+
+export async function createGroup(input: {
+  name: string;
+  mediaId?: string | null;
+  listId?: string | null;
+  memberIds: string[];
+}): Promise<string> {
+  const { data, error } = await supabase.rpc("create_chat_group", {
+    p_name: input.name,
+    p_media: input.mediaId ?? null,
+    p_list: input.listId ?? null,
+    p_members: input.memberIds,
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function addMembers(groupId: string, userIds: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc("add_group_members", { p_group: groupId, p_users: userIds });
+  if (error) throw error;
+  return data as number;
+}
+
+export async function getMembers(groupId: string): Promise<GroupMember[]> {
+  const { data, error } = await supabase
+    .from("chat_group_members")
+    .select("role, profile:profiles(id, username, display_name, avatar_url)")
+    .eq("group_id", groupId)
+    .order("joined_at");
+  if (error) throw error;
+  type P = { id: string; username: string; display_name: string | null; avatar_url: string | null };
+  return (data ?? []).flatMap((r) => {
+    const p = (Array.isArray(r.profile) ? r.profile[0] : r.profile) as P | null;
+    return p
+      ? [{ id: p.id, username: p.username, displayName: p.display_name, avatarUrl: p.avatar_url, role: r.role }]
+      : [];
+  });
+}
+
+export async function removeMember(groupId: string, userId: string) {
+  const { error } = await supabase.from("chat_group_members").delete().eq("group_id", groupId).eq("user_id", userId);
+  if (error) throw error;
+}
+
+export async function renameGroup(groupId: string, name: string) {
+  const { error } = await supabase
+    .from("chat_groups")
+    .update({ name: name.trim(), updated_at: new Date().toISOString() })
+    .eq("id", groupId);
+  if (error) throw error;
+}
+
+const toMessage = (m: {
+  id: string;
+  sender_id: string;
+  body: string;
+  has_spoiler: boolean;
+  created_at: string;
+}): GroupMessage => ({
+  id: m.id,
+  senderId: m.sender_id,
+  body: m.body,
+  hasSpoiler: m.has_spoiler,
+  createdAt: m.created_at,
+});
+
+export async function getGroupMessages(groupId: string): Promise<GroupMessage[]> {
+  const { data, error } = await supabase
+    .from("chat_group_messages")
+    .select("id, sender_id, body, has_spoiler, created_at")
+    .eq("group_id", groupId)
+    .order("created_at", { ascending: false })
+    .limit(300);
+  if (error) throw error;
+  return (data ?? []).reverse().map(toMessage);
+}
+
+export async function sendGroupMessage(groupId: string, body: string, hasSpoiler: boolean): Promise<GroupMessage> {
+  const { data, error } = await supabase
+    .from("chat_group_messages")
+    .insert({ group_id: groupId, body: body.trim(), has_spoiler: hasSpoiler })
+    .select("id, sender_id, body, has_spoiler, created_at")
+    .single();
+  if (error) throw error;
+  return toMessage(data);
+}
+
+/** Grubu okundu say: son okuma zamanı + bu grubun zil bildirimleri. */
+export async function markGroupRead(groupId: string, myId: string) {
+  const now = new Date().toISOString();
+  await Promise.all([
+    supabase.from("chat_group_members").update({ last_read_at: now }).eq("group_id", groupId).eq("user_id", myId),
+    supabase
+      .from("notifications")
+      .update({ read_at: now })
+      .eq("user_id", myId)
+      .eq("url", `/group/${groupId}`)
+      .is("read_at", null),
+  ]);
+}
+
+export function subscribeGroup(groupId: string, onMessage: (m: GroupMessage) => void): () => void {
+  const channel = supabase
+    .channel(`group:${groupId}`)
+    .on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "chat_group_messages", filter: `group_id=eq.${groupId}` },
+      (payload) => onMessage(toMessage(payload.new as Parameters<typeof toMessage>[0])),
+    )
+    .subscribe();
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}

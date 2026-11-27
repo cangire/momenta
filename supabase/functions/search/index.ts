@@ -4,6 +4,7 @@
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { searchPodcasts, type PodcastSearchItem } from "../_shared/itunes.ts";
 import { searchDeezer, searchDeezerArtists, type ArtistResult, type MusicSearchItem } from "../_shared/deezer.ts";
 import { isSameAnime, searchAnilist, type AnilistSearchItem } from "../_shared/anilist.ts";
 import { searchIgdb, searchIgdbCompanies, type IgdbSearchItem, type StudioResult } from "../_shared/igdb.ts";
@@ -114,7 +115,7 @@ Deno.serve(async (req) => {
     const authorsPromise = searchOpenLibraryAuthors(query).catch(() => []);
 
     // Yardımcı kaynaklardan biri düşerse (ör. AniList hız limiti) arama diğerleriyle devam eder.
-    const [tmdb, anilist, games, tmdbPeople, studios, articles, scholars, music, artists] = await Promise.all([
+    const [tmdb, anilist, games, tmdbPeople, studios, articles, scholars, music, artists, podcasts] = await Promise.all([
       searchTmdb(query),
       searchAnilist(query).catch((e) => {
         console.warn("AniList araması başarısız:", e);
@@ -138,6 +139,11 @@ Deno.serve(async (req) => {
         return [] as MusicSearchItem[];
       }),
       searchDeezerArtists(query).catch(() => [] as ArtistResult[]),
+      searchPodcasts(query).catch((e) => {
+        console.warn("iTunes podcast araması başarısız:", e);
+        failed.push(`itunes: ${String(e).slice(0, 160)}`);
+        return [] as PodcastSearchItem[];
+      }),
     ]);
 
     const LATE = Symbol("late");
@@ -199,13 +205,14 @@ Deno.serve(async (req) => {
     // böylece aynı oyun iki kez görünmez.
     await linkGamesToSteam(db, games);
 
-    const [tmdbIds, anilistIds, gameIds, bookIds, articleIds, musicIds] = await Promise.all([
+    const [tmdbIds, anilistIds, gameIds, bookIds, articleIds, musicIds, podcastIds] = await Promise.all([
       upsert(db, "tmdb", tmdb.map((t) => t.item)),
       upsert(db, "anilist", anilistOnly.map((a) => a.item)),
       upsert(db, "igdb", games.map((g) => g.item)),
       upsert(db, "openlibrary", freshBooks.map((b) => b.item)),
       upsert(db, "openalex", articles.map((a) => a.item)),
       upsert(db, "deezer", music.map((m) => m.item)),
+      upsert(db, "itunes", podcasts.map((p) => p.item)),
     ]);
 
     // Yeni oyunların Steam kimliğini de kaydet — sonradan Steam'den içe aktarılınca aynı kayda düşsün.
@@ -239,6 +246,7 @@ Deno.serve(async (req) => {
       ...cachedBooks,
       ...articles.map((a) => ({ item: a.item, score: a.score, id: articleIds.get(a.item.external_id) })),
       ...music.map((m) => ({ item: m.item, score: m.score, id: musicIds.get(m.item.external_id) })),
+      ...podcasts.map((p) => ({ item: p.item, score: p.score, id: podcastIds.get(p.item.external_id) })),
     ]
       .filter((x) => x.id)
       .sort((a, b) => b.score - a.score);
