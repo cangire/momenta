@@ -20,9 +20,10 @@ import { FeedCard } from "@/components/feed-card";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
 import { groupFeed, sectionByDay } from "@/lib/feed-groups";
-import { getFeed, searchUsers, unreadCount } from "@/lib/social";
+import { getFeed, searchUsers } from "@/lib/social";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
+import { useUnread } from "@/providers/unread-provider";
 
 export default function FeedScreen() {
   const { session } = useAuth();
@@ -30,7 +31,8 @@ export default function FeedScreen() {
   const [feed, setFeed] = useState<FeedItem[] | null>(null);
   const [more, setMore] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [unread, setUnread] = useState(0);
+  const { count: unread, incoming, refresh: refreshUnread } = useUnread();
+  const latest = incoming[0];
   const [query, setQuery] = useState("");
   const q = useDebounced(query.trim(), 300);
   const [users, setUsers] = useState<{ q: string; list: UserSummary[] } | null>(null);
@@ -38,30 +40,30 @@ export default function FeedScreen() {
 
   const load = useCallback(async () => {
     if (!myId) return;
-    const [items, n] = await Promise.all([getFeed(), unreadCount(myId)]);
+    const items = await getFeed();
     setFeed(items);
     setMore(items.length === 30);
-    setUnread(n);
-  }, [myId]);
+    refreshUnread();
+  }, [myId, refreshUnread]);
 
   // Sekmeye dönünce yenile (yeni takip, okunan öneriler).
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
       if (myId) {
-        Promise.all([getFeed(), unreadCount(myId)])
-          .then(([items, n]) => {
+        getFeed()
+          .then((items) => {
             if (cancelled) return;
             setFeed(items);
             setMore(items.length === 30);
-            setUnread(n);
           })
           .catch(() => !cancelled && setFeed([]));
+        refreshUnread();
       }
       return () => {
         cancelled = true;
       };
-    }, [myId]),
+    }, [myId, refreshUnread]),
   );
 
   useEffect(() => {
@@ -105,15 +107,32 @@ export default function FeedScreen() {
       </View>
       {/* Öneriler kutusuna belirgin giriş (yalnızca simge yeterince fark edilmiyordu). */}
       <Link href="/inbox" asChild>
-        <Pressable style={({ pressed }) => [styles.inboxRow, pressed && { opacity: 0.7 }]}>
-          <Ionicons name="paper-plane-outline" size={18} color={colors.accent} />
-          <Text style={styles.inboxRowText}>Öneriler ve sohbetler</Text>
-          {unread > 0 ? (
-            <View style={styles.inboxRowBadge}>
-              <Text style={styles.badgeText}>{unread} yeni</Text>
+        {/* Yeni öneri/mesaj varken vurgulu: kimden geldiği de yazar. */}
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+          <View style={[styles.inboxRow, unread > 0 && styles.inboxRowOn]}>
+            <Ionicons
+              name={unread > 0 ? "paper-plane" : "paper-plane-outline"}
+              size={18}
+              color={unread > 0 ? colors.text : colors.accent}
+            />
+            <View style={styles.flex}>
+              <Text style={styles.inboxRowText}>Öneriler ve sohbetler</Text>
+              {latest ? (
+                <Text style={styles.inboxRowSub} numberOfLines={1}>
+                  {latest.other.displayName ?? latest.other.username}
+                  {latest.lastMessage && !latest.lastMessage.fromMe
+                    ? " sana yazdı"
+                    : ` sana “${latest.media.title}” önerdi`}
+                </Text>
+              ) : null}
             </View>
-          ) : null}
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            {unread > 0 ? (
+              <View style={styles.inboxRowBadge}>
+                <Text style={styles.badgeText}>{unread} yeni</Text>
+              </View>
+            ) : null}
+            <Ionicons name="chevron-forward" size={18} color={unread > 0 ? colors.text : colors.textMuted} />
+          </View>
         </Pressable>
       </Link>
       <View style={styles.searchBox}>
@@ -232,7 +251,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: 12,
   },
-  inboxRowText: { flex: 1, color: colors.text, fontSize: 15, fontWeight: "700" },
+  inboxRowOn: { backgroundColor: colors.accent },
+  inboxRowText: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  inboxRowSub: { color: colors.text, fontSize: 13, opacity: 0.9, marginTop: 2 },
   inboxRowBadge: { backgroundColor: colors.danger, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   searchBox: { paddingHorizontal: 20, marginTop: 12 },
   list: { paddingHorizontal: 20, paddingBottom: 40 },

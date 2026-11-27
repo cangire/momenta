@@ -10,6 +10,7 @@ import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
 import { getThreads } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
+import { useUnread } from "@/providers/unread-provider";
 
 type Tab = "received" | "sent";
 
@@ -17,6 +18,7 @@ type Tab = "received" | "sent";
 export default function InboxScreen() {
   const { session } = useAuth();
   const myId = session?.user.id;
+  const { refresh: refreshUnread } = useUnread();
   const [threads, setThreads] = useState<RecommendationThread[] | null>(null);
   const [tab, setTab] = useState<Tab>("received");
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +33,7 @@ export default function InboxScreen() {
           if (cancelled) return;
           setThreads(t);
           setError(null);
+          refreshUnread();
         })
         .catch((e: { message?: string }) => {
           if (cancelled) return;
@@ -41,7 +44,7 @@ export default function InboxScreen() {
       return () => {
         cancelled = true;
       };
-    }, [myId]),
+    }, [myId, refreshUnread]),
   );
 
   const unreadOf = (t: RecommendationThread) => t.unread + (t.direction === "received" && !t.recReadAt ? 1 : 0);

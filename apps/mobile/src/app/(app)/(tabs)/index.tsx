@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { IncomingRecommendations } from "@/components/incoming-recommendations";
 import { colors } from "@/constants/colors";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase";
@@ -96,6 +97,7 @@ export default function HomeScreen() {
           </Link>
         </View>
         <Text style={styles.subtitle}>Bugün ne izlesek, oynasak, okusak, dinlesek?</Text>
+        <IncomingRecommendations />
 
         {shelves === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
         {error ? (
