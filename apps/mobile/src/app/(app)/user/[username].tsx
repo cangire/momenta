@@ -2,21 +2,20 @@ import { libraryStatusLabel, type MediaType, type UserSummary } from "@momenta/s
 import { Image } from "expo-image";
 import { Link, Redirect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, ActionSheetIOS, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PersonAvatar } from "@/components/people-row";
+import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
 import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
 import { timeAgoTr } from "@/lib/reviews";
 import {
-  REPORT_REASONS,
   blockUser,
   follow,
   getFollowCounts,
   getRelation,
   getUserByUsername,
-  report,
   unblockUser,
   unfollow,
 } from "@/lib/social";
@@ -46,6 +45,7 @@ export default function UserScreen() {
   const myId = session?.user.id;
   const [state, setState] = useState<{ username: string; data: State | null } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!myId) return null;
@@ -108,25 +108,6 @@ export default function UserScreen() {
     }
   }
 
-  function askReport() {
-    const send = async (reason: string) => {
-      if (!myId) return;
-      await report(myId, "user", user.id, reason).catch(() => null);
-      Alert.alert("Teşekkürler", "Şikayetin incelenecek.");
-    };
-    if (Platform.OS === "ios") {
-      ActionSheetIOS.showActionSheetWithOptions(
-        { title: "Neden şikayet ediyorsun?", options: [...REPORT_REASONS, "Vazgeç"], cancelButtonIndex: REPORT_REASONS.length },
-        (i) => i < REPORT_REASONS.length && send(REPORT_REASONS[i]),
-      );
-    } else {
-      Alert.alert("Neden şikayet ediyorsun?", undefined, [
-        ...REPORT_REASONS.slice(0, 2).map((r) => ({ text: r, onPress: () => send(r) })),
-        { text: "Vazgeç", style: "cancel" as const },
-      ]);
-    }
-  }
-
   function openMenu() {
     const toggleBlock = () => {
       if (!myId) return;
@@ -145,7 +126,8 @@ export default function UserScreen() {
     };
     Alert.alert(name, undefined, [
       { text: relation.blocked ? "Engeli kaldır" : "Engelle", style: "destructive", onPress: toggleBlock },
-      { text: "Şikayet et", onPress: askReport },
+      // Sistem uyarısı tamamen kapanmadan pencere açılırsa iOS'ta dokunulamaz kalıyor.
+      { text: "Şikayet et", onPress: () => setTimeout(() => setReportOpen(true), 350) },
       { text: "Vazgeç", style: "cancel" },
     ]);
   }
@@ -159,6 +141,13 @@ export default function UserScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <ReportSheet
+        visible={reportOpen}
+        onClose={() => setReportOpen(false)}
+        targetType="user"
+        targetId={user.id}
+        title={`${name} kullanıcısını şikayet et`}
+      />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.identity}>
           <PersonAvatar name={name} photoUrl={user.avatarUrl} size={84} />

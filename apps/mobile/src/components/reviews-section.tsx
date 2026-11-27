@@ -27,7 +27,8 @@ import {
   saveReview,
   timeAgoTr,
 } from "@/lib/reviews";
-import { REPORT_REASONS, getBlockedIds, report } from "@/lib/social";
+import { ReportSheet } from "@/components/report-sheet";
+import { getBlockedIds } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 
 interface Props {
@@ -97,6 +98,7 @@ export function ReviewsSection({
   const others = reviews.filter((r) => r !== mine);
   const [editing, setEditing] = useState(false);
   const reload = () => setVersion((v) => v + 1);
+  const [reporting, setReporting] = useState<Review | null>(null);
 
   function confirmDelete(review: Review) {
     Alert.alert("Yorumu sil", "Yorumun kalıcı olarak silinecek.", [
@@ -167,26 +169,20 @@ export function ReviewsSection({
         <Text style={styles.muted}>Henüz yorum yok. İlk yorumu sen yaz!</Text>
       ) : null}
 
+      <ReportSheet
+        visible={reporting !== null}
+        onClose={() => setReporting(null)}
+        targetType="review"
+        targetId={reporting?.id ?? ""}
+        title="Yorumu şikayet et"
+      />
+
       {others.map((r) => (
         <ReviewCard
           key={r.id}
           review={r}
           type={type}
-          onReport={() => {
-            if (!userId) return;
-            Alert.alert("Yorumu şikayet et", "Neden?", [
-              ...REPORT_REASONS.slice(0, 3).map((reason) => ({
-                text: reason,
-                onPress: async () => {
-                  await report(userId, "review", r.id, reason).catch(
-                    () => null,
-                  );
-                  Alert.alert("Teşekkürler", "Şikayetin incelenecek.");
-                },
-              })),
-              { text: "Vazgeç", style: "cancel" as const },
-            ]);
-          }}
+          onReport={() => setReporting(r)}
         />
       ))}
     </View>
