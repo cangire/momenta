@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { DealsShelf } from "@/components/deals-shelf";
 import { IncomingRecommendations } from "@/components/incoming-recommendations";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -109,6 +110,7 @@ export default function HomeScreen() {
         </View>
         <Text style={styles.subtitle}>Bugün ne izlesek, oynasak, okusak, dinlesek?</Text>
         <IncomingRecommendations />
+        <DealsShelf />
 
         {shelves === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
         {error ? (

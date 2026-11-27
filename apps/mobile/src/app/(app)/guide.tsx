@@ -185,6 +185,7 @@ const TOPICS: Topic[] = [
       "Film ve dizi sayfasında Türkiye'deki platformlar (abonelik, kiralama, satın alma) listelenir.",
       "İzleyeceğin bir film ya da dizi Türkiye'de yeni bir platforma (Netflix, Disney+, HBO Max…) gelince bildirim gönderiyoruz.",
       "Oyunlarda Steam fiyatı, kitaplarda kitapçı aramaları, makalelerde açık erişim linki çıkar.",
+      "İstek listendeki (ve sahip olmadığın) Steam oyunları indirime girince bildirim gönderiyoruz; ana sayfada “İstek listende indirimde” rafında görünür.",
       "Albümlerde şarkılara dokununca 30 saniyelik önizleme çalar; podcast bölümlerinin tamamını uygulamada dinleyebilirsin.",
     ],
   },
