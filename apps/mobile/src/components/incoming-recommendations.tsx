@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { RecommendationThread } from "@momenta/shared";
+import { threadPoster, threadTitle, type RecommendationThread } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -12,7 +12,9 @@ import { unreadOf, useUnread } from "@/providers/unread-provider";
 const MAX = 10;
 
 interface Group {
-  media: RecommendationThread["media"];
+  key: string;
+  title: string;
+  posterUrl: string | null;
   /** Bu içeriği öneren sohbetler: okunmamışlar önce, sonra en yeni. */
   threads: RecommendationThread[];
   unread: boolean;
@@ -22,10 +24,17 @@ interface Group {
 function groupByMedia(threads: RecommendationThread[]): Group[] {
   const byMedia = new Map<string, Group>();
   for (const t of threads) {
-    const g = byMedia.get(t.media.id) ?? { media: t.media, threads: [], unread: false };
+    const key = t.media ? `m:${t.media.id}` : `l:${t.list?.id}`;
+    const g = byMedia.get(key) ?? {
+      key,
+      title: threadTitle(t),
+      posterUrl: threadPoster(t),
+      threads: [],
+      unread: false,
+    };
     g.threads.push(t);
     g.unread ||= unreadOf(t) > 0;
-    byMedia.set(t.media.id, g);
+    byMedia.set(key, g);
   }
   // Gelen liste zaten sıralı (okunmamış önce, en yeni önce); ilk görülme sırası korunur.
   return [...byMedia.values()];
@@ -45,12 +54,12 @@ function Card({ g }: { g: Group }) {
       <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
         <View style={styles.card}>
           <View>
-            {g.media.posterUrl ? (
-              <Image source={g.media.posterUrl} style={styles.poster} contentFit="cover" transition={150} />
+            {g.posterUrl ? (
+              <Image source={g.posterUrl} style={styles.poster} contentFit="cover" transition={150} />
             ) : (
               <View style={[styles.poster, styles.posterEmpty]}>
                 <Text style={styles.posterFallback} numberOfLines={4}>
-                  {g.media.title}
+                  {g.title}
                 </Text>
               </View>
             )}
@@ -65,7 +74,7 @@ function Card({ g }: { g: Group }) {
             {g.unread ? <View style={styles.dot} /> : null}
           </View>
           <Text style={[styles.title, !g.unread && styles.titleRead]} numberOfLines={2}>
-            {g.media.title}
+            {g.title}
           </Text>
           <Text style={styles.meta} numberOfLines={1}>
             {senders(g)} önerdi
@@ -102,7 +111,7 @@ export function IncomingRecommendations() {
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {groups.slice(0, MAX).map((g) => (
-          <Card key={g.media.id} g={g} />
+          <Card key={g.key} g={g} />
         ))}
       </ScrollView>
     </View>

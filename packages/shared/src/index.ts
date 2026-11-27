@@ -303,10 +303,16 @@ export interface RecommendationThread {
   /** Gelen öneri ilk kez açıldı mı (gönderilende anlamsız). */
   recReadAt: string | null;
   other: UserSummary;
-  media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null };
+  /** Önerilen içerik; liste önerisinde null (o zaman `list` dolu). */
+  media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null } | null;
+  list: { id: string; title: string; count: number; covers: string[] } | null;
   lastMessage: { body: string; at: string; fromMe: boolean } | null;
   unread: number;
 }
+
+/** Öneri başlığı / posteri (içerik ya da liste). */
+export const threadTitle = (t: RecommendationThread) => t.media?.title ?? t.list?.title ?? "";
+export const threadPoster = (t: RecommendationThread) => t.media?.posterUrl ?? t.list?.covers[0] ?? null;
 
 export interface ChatMessage {
   id: string;

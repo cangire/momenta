@@ -107,6 +107,29 @@ const TOPICS: Topic[] = [
     go: { label: "Önerilerimi aç", href: "/inbox" },
   },
   {
+    key: "groups",
+    icon: "chatbubbles",
+    title: "Grup sohbeti (kitap kulübü, film gecesi)",
+    steps: [
+      "Bir kitabın, filmin ya da makalenin sayfasında “Grup sohbeti”ne dokun (ya da Öneriler → Gruplar → Yeni grup).",
+      "Gruba bir ad ver, karşılıklı takipleştiğin arkadaşlarını seç. Sonradan da kişi ekleyebilirsin (en fazla 50).",
+      "Sonu ya da sürprizi anlatacaksan mesajını göz simgesiyle spoiler işaretle; diğerleri dokununca görür.",
+      "Yeni mesajlar anında gelir; zilde grup başına tek satırda toplanır. İstediğin zaman gruptan ayrılabilirsin.",
+    ],
+    go: { label: "Gruplarımı aç", href: "/inbox?tab=groups" },
+  },
+  {
+    key: "lists",
+    icon: "list",
+    title: "Listeler",
+    steps: [
+      "Profil → Listelerim → “Yeni liste”; ya da bir içeriğin sayfasında “Listeye ekle”.",
+      "Listeye film, oyun, albüm, podcast… karışık ekleyebilir, sıralayıp notlar yazabilirsin.",
+      "Herkese açık listeyi “Arkadaşına gönder” ile uygulama içinde yollayabilirsin; altında sohbet açılır. “Paylaş” ile link olarak da gönderebilirsin.",
+      "Bir liste için de grup sohbeti başlatabilirsin.",
+    ],
+  },
+  {
     key: "social",
     icon: "people",
     title: "Arkadaşlar ve Akış",

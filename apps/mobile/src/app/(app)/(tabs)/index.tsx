@@ -206,13 +206,15 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
       </ScrollView>
       {items.map((a) => (
         <Link key={a.id} href={{ pathname: "/media/[id]", params: { id: a.id } }} asChild>
-          <Pressable style={({ pressed }) => [styles.article, pressed && { opacity: 0.6 }]}>
-            <Text style={styles.articleTitle} numberOfLines={3}>
-              {a.title}
-            </Text>
-            <Text style={styles.cardMeta} numberOfLines={1}>
-              {[a.originalTitle, a.year].filter(Boolean).join(" · ")}
-            </Text>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <View style={styles.article}>
+              <Text style={styles.articleTitle} numberOfLines={3}>
+                {a.title}
+              </Text>
+              <Text style={styles.cardMeta} numberOfLines={1}>
+                {[a.originalTitle, a.year].filter(Boolean).join(" · ")}
+              </Text>
+            </View>
           </Pressable>
         </Link>
       ))}

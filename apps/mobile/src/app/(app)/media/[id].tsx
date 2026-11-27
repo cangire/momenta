@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR, type Availability, type AvailabilityKind, type MediaDetail } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useLocalSearchParams } from "expo-router";
@@ -69,9 +70,7 @@ function formatRuntime(detail: MediaDetail): string | null {
 
 export default function MediaDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [state, setState] = useState<{ id: string; detail: MediaDetail | null; error: string | null } | null>(
-    null,
-  );
+  const [state, setState] = useState<{ id: string; detail: MediaDetail | null; error: string | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -134,9 +133,7 @@ export default function MediaDetailScreen() {
         )}
         <View style={styles.headerInfo}>
           <Text style={styles.title}>{d.title}</Text>
-          {d.originalTitle && d.originalTitle !== d.title ? (
-            <Text style={styles.muted}>{d.originalTitle}</Text>
-          ) : null}
+          {d.originalTitle && d.originalTitle !== d.title ? <Text style={styles.muted}>{d.originalTitle}</Text> : null}
           <Text style={styles.facts}>{facts}</Text>
           {d.developer ? <Text style={styles.muted}>{d.developer}</Text> : null}
           {d.venue ? (
@@ -161,6 +158,14 @@ export default function MediaDetailScreen() {
       <View style={styles.recommend}>
         <RecommendButton mediaId={d.id} title={d.title} />
         <AddToListButton mediaId={d.id} title={d.title} />
+        <Link href={{ pathname: "/group-new", params: { mediaId: d.id, title: d.title } }} asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <View style={styles.groupLink}>
+              <Ionicons name="chatbubbles-outline" size={16} color={colors.accent} />
+              <Text style={styles.groupLinkText}>Grup sohbeti</Text>
+            </View>
+          </Pressable>
+        </Link>
       </View>
 
       {d.genres.length > 0 ? (
@@ -342,12 +347,21 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20, marginTop: 16 },
   chip: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { color: colors.textSoft, fontSize: 13, fontWeight: "600" },
-  recommend: { paddingHorizontal: 20, marginTop: 10, flexDirection: "row", gap: 20 },
+  recommend: { paddingHorizontal: 20, marginTop: 10, flexDirection: "row", flexWrap: "wrap", columnGap: 18, rowGap: 4 },
+  groupLink: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 },
+  groupLinkText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   personLink: { color: colors.accent, fontWeight: "700" },
   platforms: { color: colors.textMuted, fontSize: 13, paddingHorizontal: 20, marginTop: 12 },
   tagline: { color: colors.textMuted, fontStyle: "italic", fontSize: 15, paddingHorizontal: 20, marginTop: 16 },
   overview: { color: colors.textSoft, fontSize: 15, lineHeight: 23, paddingHorizontal: 20, marginTop: 12 },
-  sectionTitle: { color: colors.text, fontSize: 19, fontWeight: "800", paddingHorizontal: 20, marginTop: 28, marginBottom: 10 },
+  sectionTitle: {
+    color: colors.text,
+    fontSize: 19,
+    fontWeight: "800",
+    paddingHorizontal: 20,
+    marginTop: 28,
+    marginBottom: 10,
+  },
   kindBlock: { paddingHorizontal: 20, marginBottom: 14 },
   kindLabel: { color: colors.textMuted, fontSize: 13, fontWeight: "600", marginBottom: 8 },
   providers: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
@@ -370,5 +384,12 @@ const styles = StyleSheet.create({
   castPhoto: { width: 84, height: 110, borderRadius: 8, backgroundColor: colors.surface },
   castName: { color: colors.text, fontSize: 12, fontWeight: "600", marginTop: 6 },
   castChar: { color: colors.textMuted, fontSize: 11 },
-  attribution: { color: colors.textMuted, fontSize: 11, lineHeight: 16, textAlign: "center", paddingHorizontal: 20, marginTop: 32 },
+  attribution: {
+    color: colors.textMuted,
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: "center",
+    paddingHorizontal: 20,
+    marginTop: 32,
+  },
 });
