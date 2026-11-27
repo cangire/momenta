@@ -97,6 +97,8 @@ export interface MediaDetail extends SearchResult {
     description: string | null;
   }[];
   episodeCount?: number | null;
+  /** Bölüm takibi: sezon başına bölüm sayısı. */
+  seasonEpisodes?: number[] | null;
   /** Deezer albüm/şarkı kimliği (müzik). */
   deezerId?: number | null;
   /** Makalelerde yayımlandığı dergi/konferans, atıf sayısı ve DOI. */
@@ -160,6 +162,8 @@ export interface LibraryEntry {
   owned: boolean;
   ownedPlatform: string | null;
   updatedAt: string;
+  /** Dizi / anime ilerlemesi (bölüm 0 = sezona başlanmadı). */
+  progress?: { season: number; episode: number } | null;
 }
 
 /** Sahiplik platformları (oyunlar için). */

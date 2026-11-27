@@ -10,6 +10,7 @@ import { MusicTracks } from "@/components/music-tracks";
 import { PodcastEpisodes } from "@/components/podcast-episodes";
 import { LibraryControls } from "@/components/library-controls";
 import { AddToListButton } from "@/components/add-to-list-button";
+import { EpisodeProgress } from "@/components/episode-progress";
 import { RecommendButton } from "@/components/recommend-button";
 import { ReviewsSection } from "@/components/reviews-section";
 import { FallbackCover } from "@/components/fallback-cover";
@@ -162,6 +163,13 @@ export default function MediaDetailScreen() {
       </View>
 
       <LibraryControls mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} />
+      <EpisodeProgress
+        mediaId={d.id}
+        type={d.type}
+        seasonEpisodes={d.seasonEpisodes}
+        syncKey={syncKey}
+        onChange={bumpSync}
+      />
       <View style={styles.recommend}>
         <RecommendButton mediaId={d.id} title={d.title} />
         <AddToListButton mediaId={d.id} title={d.title} />

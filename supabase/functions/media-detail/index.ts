@@ -18,7 +18,7 @@ const COUNTRY = "TR";
 const GLOBAL = "GLOBAL";
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
-const DETAIL_VERSION = 13;
+const DETAIL_VERSION = 14;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -187,6 +187,8 @@ Deno.serve(async (req) => {
         episode_count: podcast?.episodeCount ?? meta.episode_count ?? null,
         preview_url: music?.previewUrl ?? meta.preview_url ?? null,
         seasons: tmdb?.seasons ?? null,
+        // Bölüm takibi: sezon başına bölüm sayısı (animede AniList'in toplam bölümü tek sezon sayılır).
+        season_episodes: tmdb?.season_episodes ?? (anilist?.episodes ? [anilist.episodes] : null),
         episodes: tmdb?.episodes ?? anilist?.episodes ?? null,
         vote_average:
           tmdb?.vote_average ??
@@ -434,6 +436,7 @@ Deno.serve(async (req) => {
       deezerId: num(meta.deezer_id),
       podcastEpisodes: Array.isArray(meta.podcast_episodes) ? meta.podcast_episodes : [],
       episodeCount: num(meta.episode_count),
+      seasonEpisodes: Array.isArray(meta.season_episodes) ? meta.season_episodes : null,
       availability: (avail ?? []).map((a) => ({
         provider: a.provider,
         kind: a.kind,

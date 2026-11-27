@@ -68,7 +68,13 @@ export function LibraryPoster({ item, width, showStatus }: { item: LibraryItem; 
                 <Text style={styles.badgeText}>{item.rating}</Text>
               </View>
             ) : null}
-            {item.playtimeMinutes ? (
+            {item.progress && item.progress.episode > 0 && item.status === "in_progress" ? (
+              <View style={[styles.badge, styles.timeBadge]}>
+                <Text style={styles.badgeText}>
+                  S{item.progress.season} · B{item.progress.episode}
+                </Text>
+              </View>
+            ) : item.playtimeMinutes ? (
               <View style={[styles.badge, styles.timeBadge]}>
                 <Text style={styles.badgeText}>{playtime(item.playtimeMinutes)}</Text>
               </View>
