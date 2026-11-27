@@ -7,7 +7,7 @@ import {
 } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Alert,
   Pressable,
@@ -28,6 +28,7 @@ import {
   timeAgoTr,
 } from "@/lib/reviews";
 import { ReportSheet } from "@/components/report-sheet";
+import { ReviewThread } from "@/components/review-thread";
 import { getBlockedIds } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -54,8 +55,10 @@ export function ReviewsSection({
     key: string;
     reviews: Review[];
     myEntry: LibraryEntry | null;
+    blocked: Set<string>;
     error: string | null;
   } | null>(null);
+  const [sort, setSort] = useState<"popular" | "newest">("popular");
   const key = `${mediaId}:${version}:${syncKey}`;
 
   useEffect(() => {
@@ -73,6 +76,7 @@ export function ReviewsSection({
             key,
             reviews: reviews.filter((r) => !blocked.has(r.author.id)),
             myEntry,
+            blocked,
             error: null,
           }),
       )
@@ -83,6 +87,7 @@ export function ReviewsSection({
             key,
             reviews: [],
             myEntry: null,
+            blocked: new Set<string>(),
             error: "Yorumlar yüklenemedi.",
           }),
       );
@@ -95,10 +100,18 @@ export function ReviewsSection({
   const current = state && state.key.startsWith(`${mediaId}:`) ? state : null;
   const reviews = current?.reviews ?? [];
   const mine = reviews.find((r) => r.author.id === userId) ?? null;
-  const others = reviews.filter((r) => r !== mine);
+  // En beğenilen: beğeni + cevap; eşitlikte yeni olan önce.
+  const others = reviews
+    .filter((r) => r !== mine)
+    .sort((a, b) =>
+      sort === "popular"
+        ? b.likes * 2 + b.replies - (a.likes * 2 + a.replies) || Date.parse(b.createdAt) - Date.parse(a.createdAt)
+        : Date.parse(b.createdAt) - Date.parse(a.createdAt),
+    );
+  const blocked = current?.blocked ?? new Set<string>();
   const [editing, setEditing] = useState(false);
   const reload = () => setVersion((v) => v + 1);
-  const [reporting, setReporting] = useState<Review | null>(null);
+  const [reporting, setReporting] = useState<{ type: "review" | "reply"; id: string } | null>(null);
 
   function confirmDelete(review: Review) {
     Alert.alert("Yorumu sil", "Yorumun kalıcı olarak silinecek.", [
@@ -159,7 +172,13 @@ export function ReviewsSection({
           own
           onEdit={() => setEditing(true)}
           onDelete={() => confirmDelete(mine)}
-        />
+        >
+          <ReviewThread
+            review={mine}
+            blocked={blocked}
+            onReportReply={(reply) => setReporting({ type: "reply", id: reply.id })}
+          />
+        </ReviewCard>
       ) : null}
 
       {current?.error ? (
@@ -172,18 +191,36 @@ export function ReviewsSection({
       <ReportSheet
         visible={reporting !== null}
         onClose={() => setReporting(null)}
-        targetType="review"
+        targetType={reporting?.type ?? "review"}
         targetId={reporting?.id ?? ""}
-        title="Yorumu şikayet et"
+        title={reporting?.type === "reply" ? "Cevabı şikayet et" : "Yorumu şikayet et"}
       />
+
+      {others.length > 1 ? (
+        <View style={styles.sortRow}>
+          {(["popular", "newest"] as const).map((s) => (
+            <Pressable key={s} onPress={() => setSort(s)} hitSlop={6}>
+              <Text style={[styles.sortOption, sort === s && styles.sortOn]}>
+                {s === "popular" ? "En beğenilen" : "En yeni"}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
       {others.map((r) => (
         <ReviewCard
           key={r.id}
           review={r}
           type={type}
-          onReport={() => setReporting(r)}
-        />
+          onReport={() => setReporting({ type: "review", id: r.id })}
+        >
+          <ReviewThread
+            review={r}
+            blocked={blocked}
+            onReportReply={(reply) => setReporting({ type: "reply", id: reply.id })}
+          />
+        </ReviewCard>
       ))}
     </View>
   );
@@ -293,10 +330,13 @@ function ReviewCard({
   onEdit,
   onDelete,
   onReport,
+  children,
 }: {
   review: Review;
   type: MediaType;
   own?: boolean;
+  /** Kartın altına eklenecek beğeni / cevaplar. */
+  children?: ReactNode;
   onReport?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -363,6 +403,7 @@ function ReviewCard({
         </Pressable>
       )}
 
+      {children}
       {!own && onReport ? (
         <Pressable onPress={onReport} hitSlop={6} style={styles.reportWrap}>
           <Text style={styles.report}>Şikayet et</Text>
@@ -445,6 +486,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600",
   },
+  sortRow: { flexDirection: "row", gap: 16 },
+  sortOption: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
+  sortOn: { color: colors.accent, fontWeight: "800" },
   reportWrap: { alignSelf: "flex-end" },
   report: { color: colors.textMuted, fontSize: 12 },
   ownActions: { flexDirection: "row", gap: 18, justifyContent: "flex-end" },

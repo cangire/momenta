@@ -96,7 +96,7 @@ export async function getBlockedIds(myId: string): Promise<Set<string>> {
   return new Set((data ?? []).map((b) => b.blocked_id));
 }
 
-export async function report(myId: string, targetType: "user" | "review", targetId: string, reason: string) {
+export async function report(myId: string, targetType: "user" | "review" | "reply", targetId: string, reason: string) {
   const { error } = await supabase
     .from("reports")
     .insert({ reporter_id: myId, target_type: targetType, target_id: targetId, reason: reason.slice(0, 500) });
