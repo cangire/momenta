@@ -16,7 +16,11 @@ interface ReviewRow {
 export async function listReviews(mediaId: string, limit = 50): Promise<Review[]> {
   const { data, error } = await supabase
     .from("reviews")
-    .select("id, body, has_spoiler, created_at, updated_at, user_id, profiles(username, display_name, avatar_url)")
+    // Yazar ilişkisi açıkça belirtilmeli: review_likes sayesinde reviews↔profiles arasında
+    // ikinci (çoka-çok) bir ilişki de var ve PostgREST belirsiz gömmeyi reddediyor.
+    .select(
+      "id, body, has_spoiler, created_at, updated_at, user_id, profiles!reviews_user_id_fkey(username, display_name, avatar_url)",
+    )
     .eq("media_id", mediaId)
     .order("created_at", { ascending: false })
     .limit(limit)
@@ -123,7 +127,7 @@ interface ReplyRow {
 export async function listReplies(reviewId: string): Promise<ReviewReply[]> {
   const { data, error } = await supabase
     .from("review_replies")
-    .select("id, body, has_spoiler, created_at, user_id, profiles(username, display_name, avatar_url)")
+    .select("id, body, has_spoiler, created_at, user_id, profiles!review_replies_user_id_fkey(username, display_name, avatar_url)")
     .eq("review_id", reviewId)
     .order("created_at")
     .limit(200)
