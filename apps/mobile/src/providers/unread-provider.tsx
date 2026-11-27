@@ -11,10 +11,12 @@ interface UnreadState {
   count: number;
   /** Son 30 günde gelen öneriler: okunmamışlar önce, sonra en yeni. */
   incoming: RecommendationThread[];
+  /** Okunmamış bir şeyi olan en son sohbet (gelen ya da gönderilen öneri). */
+  latestUnread: RecommendationThread | null;
   refresh: () => void;
 }
 
-const UnreadContext = createContext<UnreadState>({ count: 0, incoming: [], refresh: () => {} });
+const UnreadContext = createContext<UnreadState>({ count: 0, incoming: [], latestUnread: null, refresh: () => {} });
 
 const POLL_MS = 60_000;
 const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
@@ -27,13 +29,18 @@ export const unreadOf = (t: RecommendationThread) => t.unread + (t.direction ===
 export function UnreadProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const myId = session?.user.id;
-  const [state, setState] = useState<{ count: number; incoming: RecommendationThread[] }>({ count: 0, incoming: [] });
+  const [state, setState] = useState<Omit<UnreadState, "refresh">>({ count: 0, incoming: [], latestUnread: null });
 
   const refresh = useCallback(() => {
     if (!myId) return;
     getThreads(myId)
       .then((threads) =>
         setState({
+          latestUnread:
+            threads
+              .filter((t) => unreadOf(t) > 0)
+              .sort((a, b) => (b.lastMessage?.at ?? b.createdAt).localeCompare(a.lastMessage?.at ?? a.createdAt))[0] ??
+            null,
           count: threads.reduce((n, t) => n + unreadOf(t), 0),
           incoming: threads
             .filter(

@@ -153,9 +153,9 @@ export async function getFeed(before?: string, limit = 30): Promise<FeedItem[]> 
 
 export async function sendRecommendations(myId: string, mediaId: string, toUserIds: string[], note: string) {
   if (toUserIds.length === 0) return;
-  const { error } = await supabase.from("recommendations").insert(
-    toUserIds.map((to) => ({ from_user: myId, to_user: to, media_id: mediaId, note: note.trim() || null })),
-  );
+  const { error } = await supabase
+    .from("recommendations")
+    .insert(toUserIds.map((to) => ({ from_user: myId, to_user: to, media_id: mediaId, note: note.trim() || null })));
   if (error) throw error;
 }
 
@@ -185,7 +185,13 @@ export async function getInbox(myId: string): Promise<Recommendation[]> {
     .map((r) => ({
       id: r.id,
       from: toUser(r.from!),
-      media: { id: r.media!.id, type: r.media!.type, title: r.media!.title, posterUrl: r.media!.poster_url, year: r.media!.year },
+      media: {
+        id: r.media!.id,
+        type: r.media!.type,
+        title: r.media!.title,
+        posterUrl: r.media!.poster_url,
+        year: r.media!.year,
+      },
       note: r.note,
       createdAt: r.created_at,
       readAt: r.read_at,
@@ -195,14 +201,15 @@ export async function getInbox(myId: string): Promise<Recommendation[]> {
 /** Okunmamış gelen öneriler + karşı taraftan okunmamış mesajlar. */
 export async function unreadCount(myId: string): Promise<number> {
   const threads = await getThreads(myId).catch(() => []);
-  return threads.reduce(
-    (n, t) => n + t.unread + (t.direction === "received" && !t.recReadAt ? 1 : 0),
-    0,
-  );
+  return threads.reduce((n, t) => n + t.unread + (t.direction === "received" && !t.recReadAt ? 1 : 0), 0);
 }
 
 export async function markAllRead(myId: string) {
-  await supabase.from("recommendations").update({ read_at: new Date().toISOString() }).eq("to_user", myId).is("read_at", null);
+  await supabase
+    .from("recommendations")
+    .update({ read_at: new Date().toISOString() })
+    .eq("to_user", myId)
+    .is("read_at", null);
 }
 
 export async function deleteRecommendation(id: string) {
@@ -252,7 +259,12 @@ export async function getThreads(myId: string): Promise<RecommendationThread[]> 
     createdAt: r.created_at,
     note: r.note,
     recReadAt: r.rec_read_at,
-    other: { id: r.other_id, username: r.other_username, displayName: r.other_display_name, avatarUrl: r.other_avatar_url },
+    other: {
+      id: r.other_id,
+      username: r.other_username,
+      displayName: r.other_display_name,
+      avatarUrl: r.other_avatar_url,
+    },
     media: { id: r.media_id, type: r.media_type, title: r.media_title, posterUrl: r.poster_url, year: r.media_year },
     lastMessage: r.last_message
       ? { body: r.last_message, at: r.last_message_at!, fromMe: r.last_sender_id === myId }
@@ -299,6 +311,13 @@ export async function markThreadRead(myId: string, recId: string) {
       .neq("sender_id", myId)
       .is("read_at", null),
     supabase.from("recommendations").update({ read_at: now }).eq("id", recId).eq("to_user", myId).is("read_at", null),
+    // Bu sohbetin zildeki bildirimleri de (öneri + mesajlar) okundu sayılsın.
+    supabase
+      .from("notifications")
+      .update({ read_at: now })
+      .eq("user_id", myId)
+      .eq("url", `/recommendation/${recId}`)
+      .is("read_at", null),
   ]);
 }
 
@@ -310,7 +329,13 @@ export function subscribeMessages(recId: string, onMessage: (m: ChatMessage) => 
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "recommendation_messages", filter: `recommendation_id=eq.${recId}` },
       (payload) => {
-        const m = payload.new as { id: string; sender_id: string; body: string; created_at: string; read_at: string | null };
+        const m = payload.new as {
+          id: string;
+          sender_id: string;
+          body: string;
+          created_at: string;
+          read_at: string | null;
+        };
         onMessage({ id: m.id, senderId: m.sender_id, body: m.body, createdAt: m.created_at, readAt: m.read_at });
       },
     )

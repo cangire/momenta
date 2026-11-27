@@ -23,7 +23,7 @@ import { groupFeed, sectionByDay } from "@/lib/feed-groups";
 import { getFeed, searchUsers } from "@/lib/social";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
-import { unreadOf, useUnread } from "@/providers/unread-provider";
+import { useUnread } from "@/providers/unread-provider";
 
 export default function FeedScreen() {
   const { session } = useAuth();
@@ -31,9 +31,9 @@ export default function FeedScreen() {
   const [feed, setFeed] = useState<FeedItem[] | null>(null);
   const [more, setMore] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const { count: unread, incoming, refresh: refreshUnread } = useUnread();
-  // Satırda yalnızca okunmamış en yeni öneri anılır.
-  const latest = incoming.find((t) => unreadOf(t) > 0);
+  const { count: unread, latestUnread, refresh: refreshUnread } = useUnread();
+  // Satırda okunmamış en son olay anılır: yeni öneri ya da (gelen/gönderilen öneride) yeni mesaj.
+  const latest = latestUnread;
   const [query, setQuery] = useState("");
   const q = useDebounced(query.trim(), 300);
   const [users, setUsers] = useState<{ q: string; list: UserSummary[] } | null>(null);
@@ -121,9 +121,11 @@ export default function FeedScreen() {
               {latest ? (
                 <Text style={styles.inboxRowSub} numberOfLines={1}>
                   {latest.other.displayName ?? latest.other.username}
-                  {latest.lastMessage && !latest.lastMessage.fromMe
-                    ? " sana yazdı"
-                    : ` sana “${latest.media.title}” önerdi`}
+                  {latest.direction === "received" && !latest.recReadAt
+                    ? ` sana “${latest.media.title}” önerdi`
+                    : latest.direction === "sent"
+                      ? `, önerdiğin “${latest.media.title}” için yazdı`
+                      : ` yazdı: “${latest.media.title}”`}
                 </Text>
               ) : null}
             </View>
