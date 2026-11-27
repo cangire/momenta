@@ -264,3 +264,16 @@ export async function getOpenLibraryAuthor(authorId: string): Promise<AuthorDeta
     books: dedupeBooks(works.docs).map(toBookItem),
   };
 }
+
+/** Open Library'de bu hafta en çok ilgi görenler. */
+export async function openLibraryTrending(): Promise<CatalogItem[]> {
+  const res = await fetch(`${BASE}/trending/weekly.json?limit=20`, {
+    headers: HEADERS,
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`Open Library hatası: ${res.status}`);
+  const { works } = (await res.json()) as {
+    works: { key: string; title: string; author_name?: string[]; author_key?: string[]; first_publish_year?: number; cover_i?: number; edition_count?: number }[];
+  };
+  return dedupeBooks(works.filter((w) => w.cover_i)).slice(0, 15).map(toBookItem);
+}

@@ -393,3 +393,20 @@ export async function getTmdbPerson(id: number): Promise<TmdbPersonDetail> {
     groups,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Vitrin listeleri
+
+/** Türkiye'de vizyondaki filmler (popülerliğe göre). */
+export async function tmdbNowPlaying(): Promise<CatalogItem[]> {
+  const d = await tmdbGet<{ results: TmdbResult[] }>("/movie/now_playing", { language: "tr-TR", region: "TR" });
+  return d.results
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
+    .map((r) => toCatalogItem({ ...r, media_type: "movie" }));
+}
+
+/** Bu haftanın popüler dizileri (animeler hariç; onlar AniList rafında). */
+export async function tmdbTrendingTv(): Promise<CatalogItem[]> {
+  const d = await tmdbGet<{ results: TmdbResult[] }>("/trending/tv/week", { language: "tr-TR" });
+  return d.results.map((r) => toCatalogItem({ ...r, media_type: "tv" })).filter((i) => i.type === "tv");
+}

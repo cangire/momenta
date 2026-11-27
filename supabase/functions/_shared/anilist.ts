@@ -70,29 +70,35 @@ export async function searchAnilist(query: string): Promise<AnilistSearchItem[]>
   return data.Page.media.map((m, index) => {
     const year = m.seasonYear ?? m.startDate?.year ?? null;
     const titles = [m.title.english, m.title.romaji, m.title.native].filter((t): t is string => !!t);
-    const item: CatalogItem = {
-      external_id: `anime:${m.id}`,
-      type: "anime",
-      // Türkçe başlık yok; İngilizce varsa onu, yoksa romaji kullan.
-      title: m.title.english ?? m.title.romaji ?? m.title.native ?? "",
-      original_title: m.title.native ?? m.title.romaji,
-      year,
-      poster_url: m.coverImage?.large ?? null,
-      genres: m.genres.map((g) => GENRES_TR[g]).filter(Boolean),
-      metadata: {
-        anilist_id: m.id,
-        anilist_format: m.format,
-        tmdb_type: FORMAT_TYPE[m.format ?? ""] ?? "tv",
-        vote_average: m.averageScore ? m.averageScore / 10 : null,
-        // AniList "popularity" listesine ekleyen kullanıcı sayısıdır; TMDB oy sayısından ~25 kat büyük.
-        vote_count: Math.round((m.popularity ?? 0) / 25),
-        episodes: m.episodes,
-      },
-    };
+    const item = toAnilistItem(m);
     const score =
       titleMatchScore(titles, query) + Math.log10((m.popularity ?? 0) / 25 + 1) - index * 0.05;
     return { anilistId: m.id, titles, year, item, score };
   });
+}
+
+function toAnilistItem(m: AnilistMedia): CatalogItem {
+  const year = m.seasonYear ?? m.startDate?.year ?? null;
+  const item: CatalogItem = {
+    external_id: `anime:${m.id}`,
+    type: "anime",
+    // Türkçe başlık yok; İngilizce varsa onu, yoksa romaji kullan.
+    title: m.title.english ?? m.title.romaji ?? m.title.native ?? "",
+    original_title: m.title.native ?? m.title.romaji,
+    year,
+    poster_url: m.coverImage?.large ?? null,
+    genres: m.genres.map((g) => GENRES_TR[g]).filter(Boolean),
+    metadata: {
+      anilist_id: m.id,
+      anilist_format: m.format,
+      tmdb_type: FORMAT_TYPE[m.format ?? ""] ?? "tv",
+      vote_average: m.averageScore ? m.averageScore / 10 : null,
+      // AniList "popularity" listesine ekleyen kullanıcı sayısıdır; TMDB oy sayısından ~25 kat büyük.
+      vote_count: Math.round((m.popularity ?? 0) / 25),
+      episodes: m.episodes,
+    },
+  };
+  return item;
 }
 
 /** TMDB'deki bir animeyle aynı yapım mı? Başlıklardan biri tutmalı ve yıl ±1 olmalı. */
@@ -211,4 +217,29 @@ export async function getAnilistDetail(id: number): Promise<AnilistDetail> {
     })),
     streaming,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Bu sezonun animeleri
+
+const SEASON_QUERY = `
+query ($season: MediaSeason, $year: Int) {
+  Page(perPage: 15) {
+    media(season: $season, seasonYear: $year, type: ANIME, isAdult: false, sort: [POPULARITY_DESC]) {
+      id title { romaji english native } format seasonYear startDate { year }
+      coverImage { large } genres averageScore popularity episodes
+    }
+  }
+}`;
+
+export async function anilistCurrentSeason(): Promise<CatalogItem[]> {
+  const now = new Date();
+  const m = now.getUTCMonth(); // 0-11
+  const season = m < 3 ? "WINTER" : m < 6 ? "SPRING" : m < 9 ? "SUMMER" : "FALL";
+  const data = await gql<{ Page: { media: AnilistMedia[] } }>(SEASON_QUERY, {
+    season,
+    year: now.getUTCFullYear(),
+  });
+  // Arama sonucuyla aynı biçime çevir (searchAnilist'in eşlemesi).
+  return data.Page.media.map((m) => toAnilistItem(m));
 }

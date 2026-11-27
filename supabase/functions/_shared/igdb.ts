@@ -230,3 +230,18 @@ export async function getIgdbCompany(id: number): Promise<StudioDetail | null> {
     published,
   };
 }
+
+/** Son 60 günde çıkmış, en çok beklenen (hype) oyunlar. */
+export async function igdbRecentReleases(): Promise<CatalogItem[]> {
+  const now = Math.floor(Date.now() / 1000);
+  const from = now - 60 * 86400;
+  const games = await igdb<IgdbGame[]>(
+    "games",
+    `fields ${GAME_FIELDS}, hypes;
+     where first_release_date > ${from} & first_release_date < ${now} & version_parent = null
+       & game_type = ${GAME_TYPES} & themes != (${EROTIC_THEME}) & hypes > 0;
+     sort hypes desc;
+     limit 15;`,
+  );
+  return games.map((g) => toGameItem(g).item);
+}
