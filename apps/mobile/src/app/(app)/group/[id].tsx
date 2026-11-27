@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { GroupEvents } from "@/components/group-events";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import {
@@ -230,6 +231,11 @@ export default function GroupChatScreen() {
                   </Pressable>
                 )}
               </View>
+              <GroupEvents
+                groupId={id}
+                myId={myId}
+                media={group.media ? { id: group.media.id, title: group.media.title } : null}
+              />
               {messages.length === 0 ? (
                 <Text style={styles.empty}>
                   Sohbeti başlat! Sonunu söylemeden önce mesajını spoiler olarak işaretle (göz simgesi).
