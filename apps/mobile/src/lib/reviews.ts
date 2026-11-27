@@ -1,4 +1,4 @@
-import type { LibraryStatus, Review } from "@momenta/shared";
+import type { LibraryStatus, Review, ReviewReply } from "@momenta/shared";
 
 import { supabase } from "@/lib/supabase";
 
@@ -23,6 +23,13 @@ export async function listReviews(mediaId: string, limit = 50): Promise<Review[]
     .returns<ReviewRow[]>();
   if (error) throw error;
   const rows = (data ?? []).filter((r) => r.profiles !== null);
+
+  // Beğeni / cevap sayıları ve benim beğenim.
+  const stats = new Map<string, { likes: number; replies: number; liked: boolean }>();
+  const { data: st } = await supabase.rpc("review_stats", { p_media_id: mediaId });
+  for (const r of (st as { review_id: string; likes: number; replies: number; liked_by_me: boolean }[]) ?? []) {
+    stats.set(r.review_id, { likes: Number(r.likes), replies: Number(r.replies), liked: r.liked_by_me });
+  }
 
   // Yazarların kütüphane durumunu ve puanını tek sorguda al.
   const library = new Map<string, { status: LibraryStatus; rating: number | null }>();
@@ -50,6 +57,9 @@ export async function listReviews(mediaId: string, limit = 50): Promise<Review[]
     },
     authorRating: library.get(r.user_id)?.rating ?? null,
     authorStatus: library.get(r.user_id)?.status ?? null,
+    likes: stats.get(r.id)?.likes ?? 0,
+    replies: stats.get(r.id)?.replies ?? 0,
+    likedByMe: stats.get(r.id)?.liked ?? false,
   }));
 }
 
@@ -88,4 +98,61 @@ export function timeAgoTr(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+}
+
+// ---------------------------------------------------------------------------
+// Beğeni ve cevaplar
+
+export async function setReviewLike(userId: string, reviewId: string, like: boolean): Promise<void> {
+  const { error } = like
+    ? await supabase.from("review_likes").insert({ review_id: reviewId, user_id: userId })
+    : await supabase.from("review_likes").delete().eq("review_id", reviewId).eq("user_id", userId);
+  // Aynı beğeni iki kez gelirse (çift dokunma) sorun değil.
+  if (error && error.code !== "23505") throw error;
+}
+
+interface ReplyRow {
+  id: string;
+  body: string;
+  has_spoiler: boolean;
+  created_at: string;
+  user_id: string;
+  profiles: { username: string; display_name: string | null; avatar_url: string | null } | null;
+}
+
+export async function listReplies(reviewId: string): Promise<ReviewReply[]> {
+  const { data, error } = await supabase
+    .from("review_replies")
+    .select("id, body, has_spoiler, created_at, user_id, profiles(username, display_name, avatar_url)")
+    .eq("review_id", reviewId)
+    .order("created_at")
+    .limit(200)
+    .returns<ReplyRow[]>();
+  if (error) throw error;
+  return (data ?? [])
+    .filter((r) => r.profiles)
+    .map((r) => ({
+      id: r.id,
+      body: r.body,
+      hasSpoiler: r.has_spoiler,
+      createdAt: r.created_at,
+      author: {
+        id: r.user_id,
+        username: r.profiles!.username,
+        displayName: r.profiles!.display_name,
+        avatarUrl: r.profiles!.avatar_url,
+      },
+    }));
+}
+
+export async function addReply(userId: string, reviewId: string, body: string, hasSpoiler: boolean): Promise<void> {
+  const { error } = await supabase
+    .from("review_replies")
+    .insert({ review_id: reviewId, user_id: userId, body: body.trim(), has_spoiler: hasSpoiler });
+  if (error) throw error;
+}
+
+export async function deleteReply(userId: string, replyId: string): Promise<void> {
+  const { error } = await supabase.from("review_replies").delete().eq("id", replyId).eq("user_id", userId);
+  if (error) throw error;
 }

@@ -181,6 +181,17 @@ export interface Review {
   /** Yazarın bu içeriğe verdiği puan ve kütüphane durumu. */
   authorRating: number | null;
   authorStatus: LibraryStatus | null;
+  likes: number;
+  replies: number;
+  likedByMe: boolean;
+}
+
+export interface ReviewReply {
+  id: string;
+  body: string;
+  hasSpoiler: boolean;
+  createdAt: string;
+  author: { id: string; username: string; displayName: string | null; avatarUrl: string | null };
 }
 
 // ---------------------------------------------------------------------------
