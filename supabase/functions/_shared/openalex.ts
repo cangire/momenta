@@ -253,3 +253,27 @@ export async function getOpenAlexAuthor(id: string): Promise<ScholarDetail> {
 
 /** YÖK Ulusal Tez Merkezi'nin herkese açık API'si yok; kullanıcıyı arama sayfasına yönlendiririz. */
 export const YOK_TEZ_URL = "https://tez.yok.gov.tr/UlusalTezMerkezi/";
+
+/**
+ * Makale köşesi: Türkiye'den yazarların son bir yılda yayımlanmış, özeti olan ve en çok atıf alan
+ * Türkçe makaleleri; her konudan en fazla iki tane (tek alan vitrini doldurmasın).
+ */
+export async function openAlexCorner(): Promise<CatalogItem[]> {
+  const from = new Date(Date.now() - 365 * 86400_000).toISOString().slice(0, 10);
+  const { results } = await get<{ results: OaWork[] }>("/works", {
+    filter: `language:tr,authorships.countries:TR,from_publication_date:${from},type:article,has_abstract:true`,
+    sort: "cited_by_count:desc",
+    per_page: "50",
+    select: WORK_FIELDS,
+  });
+  const perSubject = new Map<string, number>();
+  const picked: CatalogItem[] = [];
+  for (const w of results) {
+    const subject = subjectOf(w.primary_topic) ?? "Diğer";
+    if ((perSubject.get(subject) ?? 0) >= 2) continue;
+    perSubject.set(subject, (perSubject.get(subject) ?? 0) + 1);
+    picked.push(toArticleItem(w));
+    if (picked.length >= 10) break;
+  }
+  return picked;
+}
