@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 
 function playtime(minutes: number): string {
@@ -53,11 +54,13 @@ export function LibraryPoster({ item, width, showStatus }: { item: LibraryItem; 
                 recyclingKey={item.media.id}
               />
             ) : (
-              <View style={[styles.poster, styles.empty, { width, height }]}>
-                <Text style={styles.fallback} numberOfLines={4}>
-                  {item.media.title}
-                </Text>
-              </View>
+              <FallbackCover
+                title={item.media.title}
+                type={item.media.type}
+                subtitle={item.media.originalTitle}
+                width={width}
+                height={height}
+              />
             )}
             {item.rating ? (
               <View style={[styles.badge, styles.ratingBadge]}>

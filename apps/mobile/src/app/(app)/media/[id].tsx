@@ -12,6 +12,7 @@ import { LibraryControls } from "@/components/library-controls";
 import { AddToListButton } from "@/components/add-to-list-button";
 import { RecommendButton } from "@/components/recommend-button";
 import { ReviewsSection } from "@/components/reviews-section";
+import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 
@@ -129,7 +130,13 @@ export default function MediaDetailScreen() {
         {d.posterUrl ? (
           <Image source={d.posterUrl} style={[styles.poster, music && styles.posterSquare]} contentFit="cover" />
         ) : (
-          <View style={[styles.poster, music && styles.posterSquare, styles.posterEmpty]} />
+          <FallbackCover
+            title={d.title}
+            type={d.type}
+            subtitle={d.authors?.[0] ?? d.venue ?? null}
+            width={110}
+            height={music ? 110 : 165}
+          />
         )}
         <View style={styles.headerInfo}>
           <Text style={styles.title}>{d.title}</Text>

@@ -1,9 +1,9 @@
 import { MEDIA_TYPE_LABELS_TR, type SearchResult } from "@momenta/shared";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 
 /** `footer`: satırın altına eklenecek ek bilgi (ör. kütüphane durumu ve puan). */
@@ -20,11 +20,13 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
           transition={150}
         />
       ) : (
-        <View style={[styles.poster, styles.placeholder]}>
-          {item.type === "article" ? <Ionicons name="document-text-outline" size={26} color={colors.textMuted} /> : null}
-          {item.type === "music" ? <Ionicons name="musical-notes-outline" size={26} color={colors.textMuted} /> : null}
-          {item.type === "podcast" ? <Ionicons name="mic-outline" size={26} color={colors.textMuted} /> : null}
-        </View>
+        <FallbackCover
+          title={item.title}
+          type={item.type}
+          width={64}
+          height={item.type === "music" || item.type === "podcast" ? 64 : 96}
+          radius={8}
+        />
       )}
       <View style={styles.info}>
         <Text style={styles.title} numberOfLines={2}>
@@ -37,9 +39,7 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
         ) : null}
         <Text style={styles.meta}>
           {meta}
-          {showScore ? (
-            <Text style={styles.score}>{`  ★ ${item.voteAverage!.toFixed(1)}`}</Text>
-          ) : null}
+          {showScore ? <Text style={styles.score}>{`  ★ ${item.voteAverage!.toFixed(1)}`}</Text> : null}
         </Text>
         {item.genres.length > 0 ? (
           <Text style={styles.genres} numberOfLines={1}>
