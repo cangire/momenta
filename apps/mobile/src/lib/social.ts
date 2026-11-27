@@ -159,6 +159,30 @@ export async function sendRecommendations(myId: string, mediaId: string, toUserI
   if (error) throw error;
 }
 
+/**
+ * Bu içerik için arkadaşlarla zaten açılmış sohbetler (iki yönde de): arkadaş kimliği → en yeni öneri.
+ * Aynı şeyi ikinci kez önermek yerine var olan sohbete yönlendirmek için.
+ */
+export async function existingRecommendations(
+  myId: string,
+  mediaId: string,
+): Promise<Map<string, { id: string; byMe: boolean }>> {
+  const { data, error } = await supabase
+    .from("recommendations")
+    .select("id, from_user, to_user, created_at")
+    .eq("media_id", mediaId)
+    .or(`from_user.eq.${myId},to_user.eq.${myId}`)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  const out = new Map<string, { id: string; byMe: boolean }>();
+  for (const r of data ?? []) {
+    const byMe = r.from_user === myId;
+    const other = byMe ? r.to_user : r.from_user;
+    if (!out.has(other)) out.set(other, { id: r.id, byMe });
+  }
+  return out;
+}
+
 interface RecRow {
   id: string;
   note: string | null;
