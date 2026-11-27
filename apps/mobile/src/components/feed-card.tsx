@@ -1,0 +1,182 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { MEDIA_TYPE_LABELS_TR, type FeedItem } from "@momenta/shared";
+import { Image } from "expo-image";
+import { Link } from "expo-router";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { PersonAvatar } from "@/components/people-row";
+import { colors } from "@/constants/colors";
+import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
+import { timeAgoTr } from "@/lib/reviews";
+
+/** 10'luk puanı 5 yıldıza çevirip yarım yıldızla gösterir. */
+function Stars({ rating }: { rating: number }) {
+  const stars = rating / 2;
+  return (
+    <View style={styles.stars}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Ionicons
+          key={i}
+          name={stars >= i ? "star" : stars >= i - 0.5 ? "star-half" : "star-outline"}
+          size={13}
+          color="#FBBF24"
+        />
+      ))}
+      <Text style={styles.ratingNumber}>{rating}/10</Text>
+    </View>
+  );
+}
+
+function Header({ user, text, at }: { user: FeedItem["user"]; text: string; at: string }) {
+  const name = user.displayName ?? user.username;
+  return (
+    <Link href={{ pathname: "/user/[username]", params: { username: user.username } }} asChild>
+      <Pressable style={styles.header}>
+        <PersonAvatar name={name} photoUrl={user.avatarUrl} size={36} />
+        <View style={styles.flex}>
+          <Text style={styles.headerText} numberOfLines={2}>
+            <Text style={styles.name}>{name}</Text> {text}
+          </Text>
+          <Text style={styles.time}>{timeAgoTr(at)}</Text>
+        </View>
+      </Pressable>
+    </Link>
+  );
+}
+
+function Poster({ item, width }: { item: FeedItem; width: number }) {
+  const height = Math.round(width * 1.5);
+  return (
+    <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
+      <Pressable style={({ pressed }) => [{ width }, pressed && { opacity: 0.7 }]}>
+        {item.media.posterUrl ? (
+          <Image source={item.media.posterUrl} style={[styles.poster, { width, height }]} contentFit="cover" transition={150} />
+        ) : (
+          <View style={[styles.poster, styles.posterEmpty, { width, height }]}>
+            <Text style={styles.posterFallback} numberOfLines={4}>
+              {item.media.title}
+            </Text>
+          </View>
+        )}
+        {item.rating ? (
+          <View style={styles.posterRating}>
+            <Ionicons name="star" size={10} color="#FBBF24" />
+            <Text style={styles.posterRatingText}>{item.rating}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+    </Link>
+  );
+}
+
+export function FeedCard({ group }: { group: FeedGroup }) {
+  if (group.kind === "review") return <ReviewCard item={group.item} />;
+
+  const { items, status, user, at } = group;
+  const single = items.length === 1 ? items[0] : null;
+
+  return (
+    <View style={styles.card}>
+      <Header user={user} text={libraryActionText(items, status)} at={at} />
+      {single ? (
+        // Tek içerik: büyük poster + başlık + puan.
+        <View style={styles.single}>
+          <Poster item={single} width={92} />
+          <View style={styles.flex}>
+            <Link href={{ pathname: "/media/[id]", params: { id: single.media.id } }}>
+              <Text style={styles.mediaTitle} numberOfLines={3}>
+                {single.media.title}
+              </Text>
+            </Link>
+            <Text style={styles.meta}>{MEDIA_TYPE_LABELS_TR[single.media.type]}</Text>
+            {single.rating ? <Stars rating={single.rating} /> : null}
+          </View>
+        </View>
+      ) : (
+        // Birden çok içerik: yatay poster şeridi.
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+          {items.map((i) => (
+            <Poster key={i.media.id} item={i} width={78} />
+          ))}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+function ReviewCard({ item }: { item: FeedItem }) {
+  const [revealed, setRevealed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <View style={styles.card}>
+      <Header user={item.user} text="yorum yaptı" at={item.at} />
+      <View style={styles.single}>
+        <Poster item={item} width={64} />
+        <View style={styles.flex}>
+          <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }}>
+            <Text style={styles.mediaTitle} numberOfLines={2}>
+              {item.media.title}
+            </Text>
+          </Link>
+          {item.rating ? <Stars rating={item.rating} /> : null}
+          {item.body ? (
+            item.hasSpoiler && !revealed ? (
+              <Pressable onPress={() => setRevealed(true)} style={styles.spoiler}>
+                <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
+                <Text style={styles.spoilerText}>Spoiler içeriyor — göstermek için dokun</Text>
+              </Pressable>
+            ) : (
+              <Pressable onPress={() => setExpanded((v) => !v)} style={styles.quote}>
+                <Text style={styles.quoteText} numberOfLines={expanded ? undefined : 5}>
+                  {item.body}
+                </Text>
+              </Pressable>
+            )
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 14,
+    gap: 12,
+    marginBottom: 12,
+  },
+  flex: { flex: 1, gap: 4 },
+  header: { flexDirection: "row", alignItems: "center", gap: 10 },
+  headerText: { color: colors.textSoft, fontSize: 14, lineHeight: 19 },
+  name: { color: colors.text, fontWeight: "800" },
+  time: { color: colors.textMuted, fontSize: 12 },
+  single: { flexDirection: "row", gap: 12 },
+  strip: { gap: 8 },
+  poster: { borderRadius: 8, backgroundColor: colors.border },
+  posterEmpty: { padding: 6, justifyContent: "flex-end" },
+  posterFallback: { color: colors.textSoft, fontSize: 10, fontWeight: "700" },
+  posterRating: {
+    position: "absolute",
+    left: 4,
+    bottom: 4,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    backgroundColor: "rgba(0,0,0,0.7)",
+    borderRadius: 6,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+  },
+  posterRatingText: { color: colors.text, fontSize: 10, fontWeight: "800" },
+  mediaTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
+  meta: { color: colors.textMuted, fontSize: 12 },
+  stars: { flexDirection: "row", alignItems: "center", gap: 1 },
+  ratingNumber: { color: colors.textMuted, fontSize: 12, marginLeft: 4 },
+  quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 10, marginTop: 4 },
+  quoteText: { color: colors.textSoft, fontSize: 14, lineHeight: 21 },
+  spoiler: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
+  spoilerText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
+});

@@ -1,16 +1,25 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { libraryStatusLabel, type FeedItem, type UserSummary } from "@momenta/shared";
-import { Image } from "expo-image";
+import type { FeedItem, UserSummary } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  SectionList,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TextField } from "@/components/form";
-import { PersonAvatar } from "@/components/people-row";
+import { FeedCard } from "@/components/feed-card";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
-import { timeAgoTr } from "@/lib/reviews";
+import { groupFeed, sectionByDay } from "@/lib/feed-groups";
 import { getFeed, searchUsers, unreadCount } from "@/lib/social";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
@@ -25,6 +34,7 @@ export default function FeedScreen() {
   const [query, setQuery] = useState("");
   const q = useDebounced(query.trim(), 300);
   const [users, setUsers] = useState<{ q: string; list: UserSummary[] } | null>(null);
+  const [filter, setFilter] = useState<"all" | "reviews" | "ratings">("all");
 
   const load = useCallback(async () => {
     if (!myId) return;
@@ -69,6 +79,11 @@ export default function FeedScreen() {
     setFeed([...feed, ...older]);
     setMore(older.length === 30);
   }
+
+  const filtered = (feed ?? []).filter((f: FeedItem) =>
+    filter === "reviews" ? f.kind === "review" : filter === "ratings" ? f.rating !== null : true,
+  );
+  const sections = sectionByDay(groupFeed(filtered));
 
   const searching = q.length >= 2;
   const userResults = searching && users?.q === q ? users.list : null;
@@ -126,10 +141,11 @@ export default function FeedScreen() {
           renderItem={({ item }) => <UserRow user={item} />}
         />
       ) : (
-        <FlatList
-          data={feed ?? []}
-          keyExtractor={(f, i) => `${f.kind}-${f.user.id}-${f.media.id}-${i}`}
+        <SectionList
+          sections={sections}
+          keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}
+          stickySectionHeadersEnabled={false}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
           refreshControl={
@@ -143,69 +159,48 @@ export default function FeedScreen() {
               }}
             />
           }
+          ListHeaderComponent={
+            (feed ?? []).length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.chipScroll}
+                contentContainerStyle={styles.chips}
+              >
+                {(
+                  [
+                    ["all", "Tümü"],
+                    ["reviews", "Yorumlar"],
+                    ["ratings", "Puanlar"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <Pressable
+                    key={key}
+                    onPress={() => setFilter(key)}
+                    style={[styles.chip, filter === key && styles.chipOn]}
+                  >
+                    <Text style={[styles.chipText, filter === key && styles.chipTextOn]}>{label}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : undefined
+          }
+          renderSectionHeader={({ section }) => <Text style={styles.day}>{section.title}</Text>}
+          renderItem={({ item }) => <FeedCard group={item} />}
           ListEmptyComponent={
             feed === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
             ) : (
               <Text style={styles.empty}>
-                Akışın boş. Yukarıdan arkadaşlarını bulup takip et; izledikleri, oynadıkları, okudukları ve yorumları
-                burada görünür.
+                {filter === "all"
+                  ? "Akışın boş. Yukarıdan arkadaşlarını bulup takip et; izledikleri, oynadıkları, okudukları ve yorumları burada görünür."
+                  : "Bu filtrede henüz bir şey yok."}
               </Text>
             )
           }
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          renderItem={({ item }) => <FeedCard item={item} />}
         />
       )}
     </SafeAreaView>
-  );
-}
-
-function FeedCard({ item }: { item: FeedItem }) {
-  const [revealed, setRevealed] = useState(false);
-  const name = item.user.displayName ?? item.user.username;
-  const action =
-    item.kind === "review"
-      ? "yorum yaptı"
-      : `${libraryStatusLabel(item.media.type, item.status!).toLocaleLowerCase("tr")} olarak işaretledi`;
-  return (
-    <View style={styles.card}>
-      <Link href={{ pathname: "/user/[username]", params: { username: item.user.username } }} asChild>
-        <Pressable style={styles.cardHeader}>
-          <PersonAvatar name={name} photoUrl={item.user.avatarUrl} size={32} />
-          <Text style={styles.cardText} numberOfLines={2}>
-            <Text style={styles.bold}>{name}</Text> {action}
-          </Text>
-          <Text style={styles.time}>{timeAgoTr(item.at)}</Text>
-        </Pressable>
-      </Link>
-      <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
-        <Pressable style={({ pressed }) => [styles.media, pressed && { opacity: 0.7 }]}>
-          {item.media.posterUrl ? (
-            <Image source={item.media.posterUrl} style={styles.poster} contentFit="cover" />
-          ) : (
-            <View style={styles.poster} />
-          )}
-          <View style={styles.flex}>
-            <Text style={styles.mediaTitle} numberOfLines={2}>
-              {item.media.title}
-            </Text>
-            {item.rating ? <Text style={styles.rating}>★ {item.rating}/10</Text> : null}
-            {item.body ? (
-              item.hasSpoiler && !revealed ? (
-                <Pressable onPress={() => setRevealed(true)}>
-                  <Text style={styles.spoiler}>⚠︎ Spoiler — göstermek için dokun</Text>
-                </Pressable>
-              ) : (
-                <Text style={styles.body} numberOfLines={4}>
-                  {item.body}
-                </Text>
-              )
-            ) : null}
-          </View>
-        </Pressable>
-      </Link>
-    </View>
   );
 }
 
@@ -243,6 +238,13 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 20, paddingBottom: 40 },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 30 },
+  day: { color: colors.textMuted, fontSize: 13, fontWeight: "800", letterSpacing: 0.5, marginTop: 14, marginBottom: 8 },
+  chipScroll: { flexGrow: 0, flexShrink: 0, marginBottom: 4 },
+  chips: { gap: 8 },
+  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 6 },
+  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
+  chipTextOn: { color: colors.text },
   separator: { height: 1, backgroundColor: colors.border },
   card: { paddingVertical: 14, gap: 10 },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
