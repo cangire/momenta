@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { UserSummary } from "@momenta/shared";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -7,7 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
-import { listMutuals, sendRecommendations } from "@/lib/social";
+import { existingRecommendations, listMutuals, sendRecommendations } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 
 /** Detay sayfasında "Arkadaşına öner": takip ettiklerinden seç, not ekle, gönder. */
@@ -21,6 +22,15 @@ export function RecommendButton({ mediaId, title }: { mediaId: string; title: st
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Bu içerik için zaten sohbeti olan arkadaşlar: onlara yeniden göndermek yerine sohbete gidilir.
+  const [existing, setExisting] = useState<Map<string, { id: string; byMe: boolean }>>(new Map());
+  const router = useRouter();
+
+  function openThread(id: string) {
+    setOpen(false);
+    // Modal kapanma animasyonu bitince geç (iOS'ta aksi hâlde gezinme yutulabiliyor).
+    setTimeout(() => router.push({ pathname: "/recommendation/[id]", params: { id } }), 350);
+  }
 
   async function show() {
     if (!myId) return;
@@ -31,7 +41,12 @@ export function RecommendButton({ mediaId, title }: { mediaId: string; title: st
     setNote("");
     setFriends(null);
     // Öneri yalnızca karşılıklı takipleşilenlere gönderilebilir (yabancılardan spam olmasın).
-    setFriends(await listMutuals(myId).catch(() => []));
+    const [list, ex] = await Promise.all([
+      listMutuals(myId).catch(() => []),
+      existingRecommendations(myId, mediaId).catch(() => new Map<string, { id: string; byMe: boolean }>()),
+    ]);
+    setExisting(ex);
+    setFriends(list);
   }
 
   async function send() {
@@ -82,6 +97,22 @@ export function RecommendButton({ mediaId, title }: { mediaId: string; title: st
               renderItem={({ item }) => {
                 const on = picked.has(item.id);
                 const name = item.displayName ?? item.username;
+                const thread = existing.get(item.id);
+                if (thread) {
+                  return (
+                    <Pressable onPress={() => openThread(thread.id)} style={styles.friend}>
+                      <PersonAvatar name={name} photoUrl={item.avatarUrl} size={40} />
+                      <View style={styles.flex}>
+                        <Text style={styles.name}>{name}</Text>
+                        <Text style={styles.already}>{thread.byMe ? "Bunu zaten önerdin" : "Bunu sana önermişti"}</Text>
+                      </View>
+                      <View style={styles.goChat}>
+                        <Ionicons name="chatbubble-ellipses-outline" size={15} color={colors.accent} />
+                        <Text style={styles.goChatText}>Sohbete git</Text>
+                      </View>
+                    </Pressable>
+                  );
+                }
                 return (
                   <Pressable
                     onPress={() =>
@@ -159,4 +190,16 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   done: { color: "#34D399", fontSize: 14, fontWeight: "700" },
+  already: { color: colors.textMuted, fontSize: 13, fontStyle: "italic" },
+  goChat: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  goChatText: { color: colors.accent, fontSize: 13, fontWeight: "700" },
 });

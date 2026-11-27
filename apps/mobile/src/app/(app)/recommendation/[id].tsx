@@ -20,12 +20,14 @@ import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
 import { getMessages, getThreads, markThreadRead, sendMessage, subscribeMessages } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
+import { useUnread } from "@/providers/unread-provider";
 
 /** Bir önerinin altındaki sohbet: üstte önerilen içerik, altta canlı mesajlar. */
 export default function RecommendationChat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
   const myId = session?.user.id;
+  const { refresh: refreshUnread } = useUnread();
   const [thread, setThread] = useState<RecommendationThread | null | undefined>(undefined);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [body, setBody] = useState("");
@@ -41,20 +43,21 @@ export default function RecommendationChat() {
         if (cancelled) return;
         setThread(threads.find((t) => t.id === id) ?? null);
         setMessages(msgs);
-        markThreadRead(myId, id);
+        // Okundu yazıldıktan sonra rozetler güncellensin.
+        Promise.resolve(markThreadRead(myId, id)).then(refreshUnread);
       })
       .catch(() => !cancelled && setThread(null));
 
     // Karşı tarafın yeni mesajları anında gelsin; kendi gönderdiğimiz zaten listede.
     const unsubscribe = subscribeMessages(id, (m) => {
       setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-      if (m.senderId !== myId) markThreadRead(myId, id);
+      if (m.senderId !== myId) Promise.resolve(markThreadRead(myId, id)).then(refreshUnread);
     });
     return () => {
       cancelled = true;
       unsubscribe();
     };
-  }, [id, myId]);
+  }, [id, myId, refreshUnread]);
 
   async function send() {
     if (!myId || !body.trim()) return;

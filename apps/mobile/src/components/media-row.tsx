@@ -13,10 +13,16 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
   return (
     <View style={styles.row}>
       {item.posterUrl ? (
-        <Image source={item.posterUrl} style={styles.poster} contentFit="cover" transition={150} />
+        <Image
+          source={item.posterUrl}
+          style={[styles.poster, item.type === "music" && styles.square]}
+          contentFit="cover"
+          transition={150}
+        />
       ) : (
         <View style={[styles.poster, styles.placeholder]}>
           {item.type === "article" ? <Ionicons name="document-text-outline" size={26} color={colors.textMuted} /> : null}
+          {item.type === "music" ? <Ionicons name="musical-notes-outline" size={26} color={colors.textMuted} /> : null}
         </View>
       )}
       <View style={styles.info}>
@@ -46,11 +52,14 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: 14, paddingVertical: 10 },
+  // Uzun başlıklarda metin posterden uzun kalabiliyor: poster ortalanır, boşluk dengelenir.
+  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 10 },
   poster: { width: 64, height: 96, borderRadius: 8, backgroundColor: colors.surface },
+  // Albüm kapakları kare.
+  square: { height: 64 },
   placeholder: { borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   info: { flex: 1, justifyContent: "center", gap: 3 },
-  title: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  title: { color: colors.text, fontSize: 15, fontWeight: "700", lineHeight: 20 },
   original: { color: colors.textMuted, fontSize: 13 },
   meta: { color: colors.accent, fontSize: 13, fontWeight: "600" },
   genres: { color: colors.textMuted, fontSize: 13 },

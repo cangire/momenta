@@ -51,9 +51,17 @@ function sortResults(results: SearchResult[], sort: Sort): SearchResult[] {
   return sorted;
 }
 
-/** Sonuçları MEDIA_TYPES sırasıyla (Film, Dizi, Anime, ...) bölümlere ayırır. */
+/**
+ * Sonuçları türlere ayırır. Bölüm sırası, bölümün en alakalı sonucunun sırasıdır
+ * ("tarkan" → önce Müzik); eşitlikte MEDIA_TYPES sırası.
+ */
 function groupByType(results: SearchResult[], filter: Filter) {
+  const firstIndex = (type: string) => {
+    const i = results.findIndex((r) => r.type === type);
+    return i === -1 ? Infinity : i;
+  };
   return MEDIA_TYPES.filter((type) => filter === "all" || filter === type)
+    .sort((a, b) => firstIndex(a) - firstIndex(b))
     .map((type) => ({
       type,
       title: MEDIA_TYPE_LABELS_TR[type],
@@ -111,20 +119,22 @@ export default function SearchScreen() {
   const availableTypes = MEDIA_TYPES.filter((type) => results.some((r) => r.type === type));
   // Seçili tür yeni aramada yoksa "Tümü"ne dön.
   const activeFilter: Filter = filter !== "all" && !availableTypes.includes(filter) ? "all" : filter;
-  // Makalelerde ilk tür alanı konudur (sunucu öyle doldurur).
+  // Makalelerde ilk tür alanı konudur, müzikte Albüm / Single / EP / Şarkı (sunucu öyle doldurur).
   const subjects =
-    activeFilter === "article"
-      ? [...new Set(results.filter((r) => r.type === "article" && r.genres[0]).map((r) => r.genres[0]))]
+    activeFilter === "article" || activeFilter === "music"
+      ? [...new Set(results.filter((r) => r.type === activeFilter && r.genres[0]).map((r) => r.genres[0]))]
       : [];
   const activeSubject = subject && subjects.includes(subject) ? subject : null;
-  const filtered = activeSubject ? results.filter((r) => r.type !== "article" || r.genres[0] === activeSubject) : results;
+  const filtered = activeSubject
+    ? results.filter((r) => r.type !== activeFilter || r.genres[0] === activeSubject)
+    : results;
   const sections = groupByType(sortResults(filtered, sort), activeFilter);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <Text style={styles.heading}>Ara</Text>
       <TextField
-        placeholder="Film, dizi, anime, oyun, kitap, makale ara…"
+        placeholder="Film, dizi, oyun, kitap, müzik ara…"
         value={query}
         onChangeText={(t) => {
           setQuery(t);
@@ -184,7 +194,7 @@ export default function SearchScreen() {
                 style={[styles.subjectChip, selected && styles.filterChipSelected]}
               >
                 <Text style={[styles.subjectText, selected && styles.filterTextSelected]}>
-                  {sub ?? "Tüm konular"}
+                  {sub ?? (activeFilter === "music" ? "Hepsi" : "Tüm konular")}
                 </Text>
               </Pressable>
             );
@@ -226,7 +236,7 @@ export default function SearchScreen() {
           results.length > 0 ? (
             <Text style={styles.attribution}>
               Film ve dizi verileri TMDB&apos;den, anime verileri AniList&apos;ten, oyun verileri IGDB&apos;den,
-              kitap verileri Open Library&apos;den, makale verileri OpenAlex&apos;ten alınmaktadır. Bu ürün TMDB API&apos;sini kullanır ancak TMDB tarafından onaylanmamıştır.
+              kitap verileri Open Library&apos;den, makale verileri OpenAlex&apos;ten, müzik verileri Deezer&apos;dan alınmaktadır. Bu ürün TMDB API&apos;sini kullanır ancak TMDB tarafından onaylanmamıştır.
             </Text>
           ) : undefined
         }

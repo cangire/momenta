@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { FollowPersonButton } from "@/components/follow-person-button";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -74,6 +75,7 @@ export default function PersonScreen() {
                 {p.born ? <Text style={styles.muted}>{p.born}</Text> : null}
               </View>
             </View>
+            <FollowPersonButton person={p} />
             {p.bio ? (
               <Pressable onPress={() => setBioOpen((v) => !v)}>
                 <Text style={styles.bio} numberOfLines={bioOpen ? undefined : 4}>

@@ -1,0 +1,142 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import type { RecommendationThread } from "@momenta/shared";
+import { Image } from "expo-image";
+import { Link } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { PersonAvatar } from "@/components/people-row";
+import { colors } from "@/constants/colors";
+import { unreadOf, useUnread } from "@/providers/unread-provider";
+
+/** Raftaki en fazla içerik; hepsi "Tümü" ile öneri kutusunda. */
+const MAX = 10;
+
+interface Group {
+  media: RecommendationThread["media"];
+  /** Bu içeriği öneren sohbetler: okunmamışlar önce, sonra en yeni. */
+  threads: RecommendationThread[];
+  unread: boolean;
+}
+
+/** Aynı içerik birden çok kez önerildiyse tek kart: önerenler birlikte gösterilir. */
+function groupByMedia(threads: RecommendationThread[]): Group[] {
+  const byMedia = new Map<string, Group>();
+  for (const t of threads) {
+    const g = byMedia.get(t.media.id) ?? { media: t.media, threads: [], unread: false };
+    g.threads.push(t);
+    g.unread ||= unreadOf(t) > 0;
+    byMedia.set(t.media.id, g);
+  }
+  // Gelen liste zaten sıralı (okunmamış önce, en yeni önce); ilk görülme sırası korunur.
+  return [...byMedia.values()];
+}
+
+function senders(g: Group): string {
+  const names = [...new Set(g.threads.map((t) => t.other.displayName ?? t.other.username))];
+  return names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}`;
+}
+
+function Card({ g }: { g: Group }) {
+  // Dokununca en önemli sohbet açılır (okunmamış varsa o).
+  const target = g.threads[0];
+  const people = [...new Map(g.threads.map((t) => [t.other.id, t.other])).values()].slice(0, 3);
+  return (
+    <Link href={{ pathname: "/recommendation/[id]", params: { id: target.id } }} asChild>
+      <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+        <View style={styles.card}>
+          <View>
+            {g.media.posterUrl ? (
+              <Image source={g.media.posterUrl} style={styles.poster} contentFit="cover" transition={150} />
+            ) : (
+              <View style={[styles.poster, styles.posterEmpty]}>
+                <Text style={styles.posterFallback} numberOfLines={4}>
+                  {g.media.title}
+                </Text>
+              </View>
+            )}
+            {/* Önerenlerin fotoğrafları posterin köşesinde üst üste. */}
+            <View style={styles.avatars}>
+              {people.map((p, i) => (
+                <View key={p.id} style={[styles.avatarRing, i > 0 && styles.avatarOverlap]}>
+                  <PersonAvatar name={p.displayName ?? p.username} photoUrl={p.avatarUrl} size={24} />
+                </View>
+              ))}
+            </View>
+            {g.unread ? <View style={styles.dot} /> : null}
+          </View>
+          <Text style={[styles.title, !g.unread && styles.titleRead]} numberOfLines={2}>
+            {g.media.title}
+          </Text>
+          <Text style={styles.meta} numberOfLines={1}>
+            {senders(g)} önerdi
+          </Text>
+        </View>
+      </Pressable>
+    </Link>
+  );
+}
+
+/** Ana sayfa: son 30 günde sana önerilenler, diğer raflar gibi yan yana. */
+export function IncomingRecommendations() {
+  const { incoming } = useUnread();
+  const groups = groupByMedia(incoming);
+  if (groups.length === 0) return null;
+  const unreadCount = groups.filter((g) => g.unread).length;
+
+  return (
+    <View style={styles.shelf}>
+      <View style={styles.header}>
+        <Ionicons name="paper-plane" size={18} color={colors.accent} />
+        <Text style={styles.heading}>Sana önerilenler</Text>
+        {unreadCount > 0 ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{unreadCount} yeni</Text>
+          </View>
+        ) : null}
+        <View style={styles.flex} />
+        <Link href="/inbox" asChild>
+          <Pressable hitSlop={8}>
+            <Text style={styles.all}>{groups.length > MAX ? `Tümü (${groups.length})` : "Tümü"}</Text>
+          </Pressable>
+        </Link>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        {groups.slice(0, MAX).map((g) => (
+          <Card key={g.media.id} g={g} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  shelf: { marginTop: 26 },
+  header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, marginBottom: 10 },
+  heading: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  flex: { flex: 1 },
+  badge: { backgroundColor: colors.danger, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
+  all: { color: colors.accent, fontSize: 14, fontWeight: "700" },
+  row: { paddingHorizontal: 20, gap: 12 },
+  card: { width: 112 },
+  poster: { width: 112, height: 168, borderRadius: 10, backgroundColor: colors.surface },
+  posterEmpty: { borderWidth: 1, borderColor: colors.border, padding: 8, justifyContent: "flex-end" },
+  posterFallback: { color: colors.textSoft, fontSize: 12, fontWeight: "700" },
+  avatars: { position: "absolute", left: 6, bottom: 6, flexDirection: "row" },
+  avatarRing: { borderWidth: 2, borderColor: colors.bg, borderRadius: 14 },
+  avatarOverlap: { marginLeft: -10 },
+  dot: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: colors.accent,
+    borderWidth: 2,
+    borderColor: colors.bg,
+  },
+  title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6 },
+  titleRead: { fontWeight: "600", color: colors.textSoft },
+  meta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+});
