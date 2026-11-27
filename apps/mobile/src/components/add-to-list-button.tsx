@@ -1,0 +1,190 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import type { ListSummary } from "@momenta/shared";
+import { useState } from "react";
+import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { ErrorText } from "@/components/form";
+import { ListCover } from "@/components/list-card";
+import { colors } from "@/constants/colors";
+import { addToList, createList, getUserLists, myListsWith, removeFromList } from "@/lib/lists";
+import { useAuth } from "@/providers/auth-provider";
+
+/** Detay sayfasında "Listeye ekle": listelerinde işaretle/kaldır, yeni liste oluştur. */
+export function AddToListButton({ mediaId, title }: { mediaId: string; title: string }) {
+  const { session } = useAuth();
+  const myId = session?.user.id;
+  const [open, setOpen] = useState(false);
+  const [lists, setLists] = useState<ListSummary[] | null>(null);
+  const [inLists, setInLists] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState<string | null>(null);
+  const [newTitle, setNewTitle] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  async function show() {
+    if (!myId) return;
+    setOpen(true);
+    setError(null);
+    setLists(null);
+    const [mine, containing] = await Promise.all([
+      getUserLists(myId).catch(() => []),
+      myListsWith(mediaId, myId).catch(() => new Set<string>()),
+    ]);
+    setLists(mine);
+    setInLists(containing);
+  }
+
+  async function toggle(listId: string) {
+    setBusy(listId);
+    setError(null);
+    try {
+      const had = inLists.has(listId);
+      if (had) await removeFromList(listId, mediaId);
+      else await addToList(listId, mediaId);
+      // Satırdaki öğe sayısı da hemen değişsin.
+      setLists((prev) =>
+        prev ? prev.map((l) => (l.id === listId ? { ...l, itemCount: l.itemCount + (had ? -1 : 1) } : l)) : prev,
+      );
+      setInLists((prev) => {
+        const next = new Set(prev);
+        if (next.has(listId)) next.delete(listId);
+        else next.add(listId);
+        return next;
+      });
+    } catch {
+      setError("İşlem yapılamadı, tekrar dene.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function create() {
+    if (!myId || !newTitle.trim()) return;
+    setBusy("new");
+    setError(null);
+    try {
+      const id = await createList({ title: newTitle, description: "", isPublic: true });
+      await addToList(id, mediaId);
+      setNewTitle("");
+      setInLists((prev) => new Set(prev).add(id));
+      setLists(await getUserLists(myId));
+    } catch {
+      setError("Liste oluşturulamadı.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <>
+      <Pressable onPress={show} style={({ pressed }) => [styles.trigger, pressed && { opacity: 0.7 }]}>
+        <Ionicons name="list" size={16} color={colors.accent} />
+        <Text style={styles.triggerText}>Listeye ekle</Text>
+      </Pressable>
+
+      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
+        <SafeAreaView style={styles.sheet}>
+          <View style={styles.sheetHeader}>
+            <Text style={styles.sheetTitle} numberOfLines={1}>
+              Listeye ekle: {title}
+            </Text>
+            <Pressable onPress={() => setOpen(false)} hitSlop={8}>
+              <Ionicons name="close" size={26} color={colors.textMuted} />
+            </Pressable>
+          </View>
+
+          <View style={styles.newRow}>
+            <TextInput
+              style={styles.input}
+              placeholder="Yeni liste adı (ör. Yaz playlist'im)"
+              placeholderTextColor={colors.textMuted}
+              value={newTitle}
+              onChangeText={setNewTitle}
+              maxLength={100}
+              onSubmitEditing={create}
+              returnKeyType="done"
+            />
+            <Pressable onPress={create} disabled={!newTitle.trim() || busy === "new"} style={styles.newButton}>
+              {busy === "new" ? (
+                <ActivityIndicator color={colors.text} size="small" />
+              ) : (
+                <Ionicons name="add" size={22} color={colors.text} />
+              )}
+            </Pressable>
+          </View>
+          <ErrorText>{error}</ErrorText>
+
+          {lists === null ? (
+            <ActivityIndicator color={colors.accent} style={styles.spinner} />
+          ) : lists.length === 0 ? (
+            <Text style={styles.empty}>Henüz listen yok. Yukarıdan ilk listeni oluştur; bu içerik ona eklenir.</Text>
+          ) : (
+            <FlatList
+              data={lists}
+              keyExtractor={(l) => l.id}
+              style={styles.list}
+              renderItem={({ item }) => {
+                const on = inLists.has(item.id);
+                return (
+                  <Pressable onPress={() => toggle(item.id)} disabled={busy === item.id} style={styles.row}>
+                    <ListCover covers={item.covers} size={48} />
+                    <View style={styles.flex}>
+                      <Text style={styles.name} numberOfLines={1}>
+                        {item.title}
+                      </Text>
+                      <Text style={styles.meta}>
+                        {item.itemCount} içerik{item.isPublic ? "" : " · gizli"}
+                      </Text>
+                    </View>
+                    {busy === item.id ? (
+                      <ActivityIndicator color={colors.accent} size="small" />
+                    ) : (
+                      <Ionicons
+                        name={on ? "checkmark-circle" : "add-circle-outline"}
+                        size={26}
+                        color={on ? colors.accent : colors.textMuted}
+                      />
+                    )}
+                  </Pressable>
+                );
+              }}
+            />
+          )}
+        </SafeAreaView>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  trigger: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingVertical: 4 },
+  triggerText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
+  sheet: { flex: 1, backgroundColor: colors.bg },
+  sheetHeader: { flexDirection: "row", alignItems: "center", gap: 12, padding: 20 },
+  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
+  newRow: { flexDirection: "row", gap: 8, paddingHorizontal: 20 },
+  input: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 12,
+    color: colors.text,
+    fontSize: 15,
+    padding: 12,
+  },
+  newButton: {
+    width: 46,
+    borderRadius: 12,
+    backgroundColor: colors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  spinner: { marginTop: 30 },
+  empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", padding: 24 },
+  list: { flex: 1, paddingHorizontal: 20, marginTop: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  flex: { flex: 1 },
+  name: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  meta: { color: colors.textMuted, fontSize: 13 },
+});

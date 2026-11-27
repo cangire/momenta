@@ -1,0 +1,166 @@
+import type { ListEntry, ListSummary, MediaType, SearchResult } from "@momenta/shared";
+
+import { supabase } from "@/lib/supabase";
+
+interface SummaryRow {
+  id: string;
+  user_id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  title: string;
+  description: string | null;
+  is_public: boolean;
+  updated_at: string;
+  item_count: number;
+  like_count: number;
+  liked_by_me: boolean;
+  covers: string[] | null;
+  types: MediaType[] | null;
+}
+
+const toSummary = (r: SummaryRow): ListSummary => ({
+  id: r.id,
+  owner: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
+  title: r.title,
+  description: r.description,
+  isPublic: r.is_public,
+  updatedAt: r.updated_at,
+  itemCount: r.item_count,
+  likeCount: r.like_count,
+  likedByMe: r.liked_by_me,
+  covers: r.covers ?? [],
+  types: r.types ?? [],
+});
+
+/** Bir kullanıcının görebildiğim listeleri (kendiminkilerde gizliler de). */
+export async function getUserLists(userId: string): Promise<ListSummary[]> {
+  const { data, error } = await supabase.rpc("list_summaries", { p_user: userId, p_list: null });
+  if (error) throw error;
+  return ((data as SummaryRow[]) ?? []).map(toSummary);
+}
+
+export async function getList(listId: string): Promise<{ summary: ListSummary; entries: ListEntry[] } | null> {
+  const [{ data: sum, error }, { data: items, error: iErr }] = await Promise.all([
+    supabase.rpc("list_summaries", { p_user: null, p_list: listId }),
+    supabase
+      .from("list_items")
+      .select("position, note, media:media_items(id, type, title, original_title, year, poster_url, genres, metadata)")
+      .eq("list_id", listId)
+      .order("position"),
+  ]);
+  if (error) throw error;
+  if (iErr) throw iErr;
+  const row = (sum as SummaryRow[] | null)?.[0];
+  if (!row) return null;
+  type MediaRow = {
+    id: string;
+    type: MediaType;
+    title: string;
+    original_title: string | null;
+    year: number | null;
+    poster_url: string | null;
+    genres: string[] | null;
+    metadata: Record<string, unknown> | null;
+  };
+  const entries = (items ?? []).flatMap((i) => {
+    const m = (Array.isArray(i.media) ? i.media[0] : i.media) as MediaRow | null;
+    if (!m) return [];
+    const media: SearchResult = {
+      id: m.id,
+      type: m.type,
+      title: m.title,
+      originalTitle: m.original_title,
+      year: m.year,
+      posterUrl: m.poster_url,
+      genres: m.genres ?? [],
+      voteAverage: typeof m.metadata?.vote_average === "number" ? m.metadata.vote_average : null,
+      voteCount: typeof m.metadata?.vote_count === "number" ? m.metadata.vote_count : 0,
+    };
+    return [{ media, position: i.position, note: i.note }];
+  });
+  return { summary: toSummary(row), entries };
+}
+
+export async function createList(input: { title: string; description: string; isPublic: boolean }): Promise<string> {
+  const { data, error } = await supabase
+    .from("lists")
+    .insert({ title: input.title.trim(), description: input.description.trim() || null, is_public: input.isPublic })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+export async function updateList(id: string, input: { title: string; description: string; isPublic: boolean }) {
+  const { error } = await supabase
+    .from("lists")
+    .update({
+      title: input.title.trim(),
+      description: input.description.trim() || null,
+      is_public: input.isPublic,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteList(id: string) {
+  const { error } = await supabase.from("lists").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/** Listenin sonuna ekler. */
+export async function addToList(listId: string, mediaId: string) {
+  const { data } = await supabase
+    .from("list_items")
+    .select("position")
+    .eq("list_id", listId)
+    .order("position", { ascending: false })
+    .limit(1);
+  const next = ((data?.[0]?.position as number | undefined) ?? -1) + 1;
+  const { error } = await supabase.from("list_items").insert({ list_id: listId, media_id: mediaId, position: next });
+  if (error && error.code !== "23505") throw error;
+}
+
+export async function removeFromList(listId: string, mediaId: string) {
+  const { error } = await supabase.from("list_items").delete().eq("list_id", listId).eq("media_id", mediaId);
+  if (error) throw error;
+}
+
+export async function setItemNote(listId: string, mediaId: string, note: string) {
+  const { error } = await supabase
+    .from("list_items")
+    .update({ note: note.trim() || null })
+    .eq("list_id", listId)
+    .eq("media_id", mediaId);
+  if (error) throw error;
+}
+
+/** Sıralamayı baştan yazar (yukarı/aşağı taşıma sonrası). */
+export async function saveOrder(listId: string, mediaIds: string[]) {
+  const results = await Promise.all(
+    mediaIds.map((media_id, position) =>
+      supabase.from("list_items").update({ position }).eq("list_id", listId).eq("media_id", media_id),
+    ),
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw failed.error;
+}
+
+/** Bu içeriğin hangi listelerimde olduğu (listeye ekle penceresi için). */
+export async function myListsWith(mediaId: string, myId: string): Promise<Set<string>> {
+  const { data } = await supabase
+    .from("list_items")
+    .select("list_id, lists!inner(user_id)")
+    .eq("media_id", mediaId)
+    .eq("lists.user_id", myId);
+  return new Set((data ?? []).map((r) => r.list_id as string));
+}
+
+export async function setLiked(listId: string, myId: string, liked: boolean) {
+  const { error } = liked
+    ? await supabase.from("list_likes").insert({ list_id: listId })
+    : await supabase.from("list_likes").delete().eq("list_id", listId).eq("user_id", myId);
+  if (error && error.code !== "23505") throw error;
+}

@@ -249,7 +249,7 @@ export interface UserSummary {
 }
 
 export interface FeedItem {
-  kind: "library" | "review";
+  kind: "library" | "review" | "list";
   at: string;
   user: UserSummary;
   media: { id: string; type: MediaType; title: string; posterUrl: string | null };
@@ -257,6 +257,32 @@ export interface FeedItem {
   rating: number | null;
   body: string | null;
   hasSpoiler: boolean;
+  /** kind = "list" iken: listenin bilgisi (media, listenin ilk öğesidir). */
+  list: { id: string; title: string; count: number; covers: string[] } | null;
+}
+
+// ---------------------------------------------------------------------------
+// Listeler
+
+export interface ListSummary {
+  id: string;
+  owner: UserSummary;
+  title: string;
+  description: string | null;
+  isPublic: boolean;
+  updatedAt: string;
+  itemCount: number;
+  likeCount: number;
+  likedByMe: boolean;
+  /** Kapak kolajı için ilk 4 poster. */
+  covers: string[];
+  types: MediaType[];
+}
+
+export interface ListEntry {
+  media: SearchResult;
+  position: number;
+  note: string | null;
 }
 
 export interface Recommendation {
