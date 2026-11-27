@@ -85,6 +85,11 @@ export default function HomeScreen() {
           <Text style={[styles.greeting, styles.flex]} numberOfLines={1}>
             Merhaba{name ? `, ${name}` : ""}
           </Text>
+          <Link href="/guide" asChild>
+            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel="Kullanım rehberi">
+              <Ionicons name="help-circle-outline" size={26} color={colors.text} />
+            </Pressable>
+          </Link>
           <Link href="/notifications" asChild>
             <Pressable style={styles.bell} hitSlop={8} accessibilityLabel="Bildirimler">
               <Ionicons name="notifications-outline" size={26} color={colors.text} />
@@ -218,7 +223,7 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { paddingVertical: 16, paddingBottom: 40 },
-  topRow: { flexDirection: "row", alignItems: "center", paddingRight: 16 },
+  topRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingRight: 16 },
   flex: { flex: 1 },
   bell: { padding: 4 },
   badge: {
