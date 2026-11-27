@@ -11,6 +11,7 @@ const MESSAGES: Record<string, string> = {
   cancelled: "Xbox bağlama iptal edildi.",
   taken: "Bu Xbox hesabı başka bir Momenta hesabına bağlı.",
   error: "Xbox bağlanamadı, tekrar dene.",
+  not_configured: "Xbox bağlantısı henüz hazır değil, yakında açılacak.",
 };
 
 /** Kütüphane ekranındaki Xbox kartı (OpenXBL üzerinden). */

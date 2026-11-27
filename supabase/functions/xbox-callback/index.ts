@@ -24,6 +24,10 @@ Deno.serve(async (req) => {
   const db = adminClient();
   const cookiePath = "/functions/v1/xbox-callback";
 
+  if (!Deno.env.get("OPENXBL_PUBLIC_KEY")) {
+    return new Response("Xbox bağlantısı henüz yapılandırılmadı.", { status: 503 });
+  }
+
   const start = url.searchParams.get("start");
   if (start) {
     if (!UUID_RE.test(start)) return new Response("Geçersiz istek", { status: 400 });

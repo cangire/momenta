@@ -6,6 +6,9 @@ const ALLOWED_RETURN = /^(momenta|exp|exps):\/\//;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // OpenXBL uygulaması henüz kurulmadıysa tarayıcıyı açmadan anlaşılır bir hata dön.
+  if (!Deno.env.get("OPENXBL_PUBLIC_KEY")) return json({ error: "not_configured" }, 503);
+
   const db = adminClient();
   const userId = await getUserId(req, db);
   if (!userId) return json({ error: "Giriş yapmalısın" }, 401);

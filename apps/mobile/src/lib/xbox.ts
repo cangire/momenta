@@ -28,7 +28,7 @@ export async function getXboxLink(userId: string): Promise<XboxLink | null> {
     : null;
 }
 
-export type XboxLinkResult = "ok" | "cancelled" | "taken" | "error";
+export type XboxLinkResult = "ok" | "cancelled" | "taken" | "error" | "not_configured";
 
 /** Microsoft hesabıyla girişi (OpenXBL üzerinden) uygulama içi tarayıcıda açar. */
 export async function linkXbox(): Promise<XboxLinkResult> {
@@ -36,7 +36,12 @@ export async function linkXbox(): Promise<XboxLinkResult> {
   const { data, error } = await supabase.functions.invoke<{ url: string }>("xbox-link-start", {
     body: { returnUrl },
   });
-  if (error || !data) return "error";
+  if (error) {
+    // 503 → sunucuda OpenXBL anahtarı henüz tanımlı değil.
+    const status = (error as { context?: { status?: number } }).context?.status;
+    return status === 503 ? "not_configured" : "error";
+  }
+  if (!data) return "error";
   const result = await WebBrowser.openAuthSessionAsync(data.url, returnUrl);
   if (result.type !== "success") return "cancelled";
   const status = Linking.parse(result.url).queryParams?.status;
