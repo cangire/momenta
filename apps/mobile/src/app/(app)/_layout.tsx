@@ -36,6 +36,16 @@ export default function AppLayout() {
           headerTintColor: colors.text,
         }}
       />
+      <Stack.Screen
+        name="bulk-add"
+        options={{
+          headerShown: true,
+          headerTransparent: true,
+          headerTitle: "Toplu ekle",
+          headerBackTitle: "Geri",
+          headerTintColor: colors.text,
+        }}
+      />
     </Stack>
   );
 }
