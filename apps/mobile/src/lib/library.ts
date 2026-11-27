@@ -48,6 +48,7 @@ export async function removeLibraryEntry(userId: string, mediaId: string): Promi
 }
 
 interface LibraryRow {
+  source: string;
   playtime_minutes: number | null;
   owned: boolean;
   owned_platform: string | null;
@@ -70,7 +71,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
   const { data, error } = await supabase
     .from("user_library")
     .select(
-      "status, rating, owned, owned_platform, updated_at, playtime_minutes, media_items(id, type, title, original_title, year, poster_url, genres)",
+      "status, rating, owned, owned_platform, source, updated_at, playtime_minutes, media_items(id, type, title, original_title, year, poster_url, genres)",
     )
     .eq("user_id", userId)
     .order("updated_at", { ascending: false })
@@ -86,6 +87,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
       owned: r.owned,
       ownedPlatform: r.owned_platform,
       playtimeMinutes: r.playtime_minutes,
+      source: r.source,
       media: {
         id: r.media_items!.id,
         type: r.media_items!.type,

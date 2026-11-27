@@ -18,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { SteamCard } from "@/components/steam-card";
+import { XboxCard } from "@/components/xbox-card";
 import { colors } from "@/constants/colors";
 import { listLibrary } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
@@ -149,6 +150,7 @@ export default function LibraryScreen() {
         ListHeaderComponent={
           <>
             {!q ? <SteamCard onSynced={load} /> : null}
+            {!q ? <XboxCard onSynced={load} /> : null}
             {items === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
             {error ? <Text style={styles.message}>{error}</Text> : null}
             {items !== null && items.length === 0 ? (
@@ -192,6 +194,9 @@ export default function LibraryScreen() {
                       <Text style={styles.owned}>
                         {`  · ${item.ownedPlatform ? (OWNED_PLATFORM_LABELS_TR[item.ownedPlatform] ?? "Sahibim") : "Sahibim"}`}
                       </Text>
+                    ) : item.source === "xbox" ? (
+                      // Xbox oynanan oyunları verir (Game Pass dahil); sahiplik değil, platform bilgisi.
+                      <Text style={styles.xbox}>{"  · Xbox"}</Text>
                     ) : null}
                     {item.rating ? <Text style={styles.rating}>{`  ★ ${item.rating}/10`}</Text> : null}
                     {item.playtimeMinutes ? (
@@ -278,4 +283,5 @@ const styles = StyleSheet.create({
   rating: { color: "#FBBF24" },
   playtime: { color: colors.textMuted, fontWeight: "600" },
   owned: { color: "#34D399", fontWeight: "700" },
+  xbox: { color: "#5DC21E", fontWeight: "700" },
 });
