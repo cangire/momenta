@@ -69,6 +69,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="video-import"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Film, dizi, anime aktar",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="music-import"
           options={{
             headerShown: true,

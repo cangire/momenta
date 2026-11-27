@@ -62,6 +62,22 @@ const TOPICS: Topic[] = [
     links: [{ label: "xbl.io", url: "https://xbl.io/" }],
   },
   {
+    key: "video",
+    icon: "film",
+    iconColor: "#E50914",
+    title: "Netflix, Letterboxd, IMDb, AniList aktarma",
+    intro: "İzlediklerini tek tek eklemek yerine platformlardan toplu aktar. Durumlar ve puanlar da gelir.",
+    steps: [
+      "Netflix: Hesap → Profil → İzleme etkinliği → en alttaki “Tümünü indir” (CSV).",
+      "Letterboxd: Ayarlar → Data → “Export your data” (zip).",
+      "IMDb: Puanlarım ya da İzleme listesi → üç nokta → “Export” (CSV).",
+      "AniList: yalnızca kullanıcı adın yeter (profil herkese açık olmalı).",
+      "MyAnimeList: Profil → Export → Anime List (.xml.gz).",
+      "Kütüphanem → Hesap bağlantıları → “Film, dizi, anime aktar” → kaynağı seç, dosyayı ver, kontrol et, “Ekle”.",
+    ],
+    go: { label: "Aktarma ekranını aç", href: "/video-import" },
+  },
+  {
     key: "spotify",
     icon: "musical-notes",
     iconColor: "#1DB954",

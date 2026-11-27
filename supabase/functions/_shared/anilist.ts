@@ -7,11 +7,24 @@ const ENDPOINT = "https://graphql.anilist.co";
 
 // AniList türlerinin Türkçe karşılıkları.
 const GENRES_TR: Record<string, string> = {
-  Action: "Aksiyon", Adventure: "Macera", Comedy: "Komedi", Drama: "Dram", Ecchi: "Ecchi",
-  Fantasy: "Fantastik", Horror: "Korku", "Mahou Shoujo": "Büyülü Kız", Mecha: "Mecha",
-  Music: "Müzik", Mystery: "Gizem", Psychological: "Psikolojik", Romance: "Romantik",
-  "Sci-Fi": "Bilim Kurgu", "Slice of Life": "Gündelik Hayat", Sports: "Spor",
-  Supernatural: "Doğaüstü", Thriller: "Gerilim",
+  Action: "Aksiyon",
+  Adventure: "Macera",
+  Comedy: "Komedi",
+  Drama: "Dram",
+  Ecchi: "Ecchi",
+  Fantasy: "Fantastik",
+  Horror: "Korku",
+  "Mahou Shoujo": "Büyülü Kız",
+  Mecha: "Mecha",
+  Music: "Müzik",
+  Mystery: "Gizem",
+  Psychological: "Psikolojik",
+  Romance: "Romantik",
+  "Sci-Fi": "Bilim Kurgu",
+  "Slice of Life": "Gündelik Hayat",
+  Sports: "Spor",
+  Supernatural: "Doğaüstü",
+  Thriller: "Gerilim",
 };
 
 const FORMAT_TYPE: Record<string, "tv" | "movie"> = { MOVIE: "movie" };
@@ -71,8 +84,7 @@ export async function searchAnilist(query: string): Promise<AnilistSearchItem[]>
     const year = m.seasonYear ?? m.startDate?.year ?? null;
     const titles = [m.title.english, m.title.romaji, m.title.native].filter((t): t is string => !!t);
     const item = toAnilistItem(m);
-    const score =
-      titleMatchScore(titles, query) + Math.log10((m.popularity ?? 0) / 25 + 1) - index * 0.05;
+    const score = titleMatchScore(titles, query) + Math.log10((m.popularity ?? 0) / 25 + 1) - index * 0.05;
     return { anilistId: m.id, titles, year, item, score };
   });
 }
@@ -242,4 +254,60 @@ export async function anilistCurrentSeason(): Promise<CatalogItem[]> {
   });
   // Arama sonucuyla aynı biçime çevir (searchAnilist'in eşlemesi).
   return data.Page.media.map((m) => toAnilistItem(m));
+}
+
+// ---------------------------------------------------------------------------
+// İçe aktarma: AniList kullanıcı listesi ve MyAnimeList kimlikleri
+
+const MEDIA_FIELDS = `id idMal title { romaji english native } format seasonYear startDate { year }
+  coverImage { large } genres averageScore popularity episodes`;
+
+export type ImportStatus = "completed" | "in_progress" | "planned" | "dropped";
+
+const LIST_STATUS: Record<string, ImportStatus> = {
+  COMPLETED: "completed",
+  CURRENT: "in_progress",
+  REPEATING: "in_progress",
+  PAUSED: "in_progress",
+  PLANNING: "planned",
+  DROPPED: "dropped",
+};
+
+/** Herkese açık AniList anime listesi (kullanıcı adıyla; giriş gerekmez). */
+export async function anilistUserList(
+  userName: string,
+): Promise<{ item: CatalogItem; status: ImportStatus; rating: number | null }[]> {
+  const data = await gql<{
+    MediaListCollection: { lists: { entries: { status: string; score: number; media: AnilistMedia }[] }[] } | null;
+  }>(
+    `query ($u: String) {
+      MediaListCollection(userName: $u, type: ANIME) {
+        lists { entries { status score(format: POINT_10_DECIMAL) media { ${MEDIA_FIELDS} } } }
+      }
+    }`,
+    { u: userName },
+  );
+  const entries = (data.MediaListCollection?.lists ?? []).flatMap((l) => l.entries);
+  const seen = new Set<number>();
+  return entries
+    .filter((e) => !seen.has(e.media.id) && seen.add(e.media.id))
+    .map((e) => ({
+      item: toAnilistItem(e.media),
+      status: LIST_STATUS[e.status] ?? "completed",
+      rating: e.score > 0 ? Math.max(1, Math.min(10, Math.round(e.score))) : null,
+    }));
+}
+
+/** MyAnimeList kimliklerinden AniList kayıtları (partiler hâlinde). */
+export async function anilistByMalIds(malIds: number[]): Promise<Map<number, CatalogItem>> {
+  const out = new Map<number, CatalogItem>();
+  for (let i = 0; i < malIds.length; i += 50) {
+    const ids = malIds.slice(i, i + 50);
+    const data = await gql<{ Page: { media: (AnilistMedia & { idMal: number | null })[] } }>(
+      `query ($ids: [Int]) { Page(perPage: 50) { media(idMal_in: $ids, type: ANIME) { ${MEDIA_FIELDS} } } }`,
+      { ids },
+    );
+    for (const m of data.Page.media) if (m.idMal) out.set(m.idMal, toAnilistItem(m));
+  }
+  return out;
 }
