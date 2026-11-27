@@ -57,7 +57,7 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
         <Text style={styles.greeting}>Merhaba{name ? `, ${name}` : ""}</Text>
-        <Text style={styles.subtitle}>Bugün ne izlesek, oynasak, okusak?</Text>
+        <Text style={styles.subtitle}>Bugün ne izlesek, oynasak, okusak, dinlesek?</Text>
 
         {shelves === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
         {error ? (
@@ -79,6 +79,8 @@ export default function HomeScreen() {
 }
 
 function PosterShelf({ shelf }: { shelf: Shelf }) {
+  // Müzikte kapaklar kare; alt satırda yıl yerine sanatçı.
+  const square = shelf.items[0]?.type === "music";
   return (
     <View style={styles.shelf}>
       <Text style={styles.shelfTitle}>{shelf.title}</Text>
@@ -92,9 +94,14 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
           <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
             <Pressable style={({ pressed }) => [styles.card, pressed && { opacity: 0.6 }]}>
               {item.posterUrl ? (
-                <Image source={item.posterUrl} style={styles.poster} contentFit="cover" transition={150} />
+                <Image
+                  source={item.posterUrl}
+                  style={[styles.poster, square && styles.posterSquare]}
+                  contentFit="cover"
+                  transition={150}
+                />
               ) : (
-                <View style={[styles.poster, styles.posterEmpty]}>
+                <View style={[styles.poster, square && styles.posterSquare, styles.posterEmpty]}>
                   <Text style={styles.posterFallback} numberOfLines={4}>
                     {item.title}
                   </Text>
@@ -103,8 +110,10 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
               <Text style={styles.cardTitle} numberOfLines={2}>
                 {item.title}
               </Text>
-              <Text style={styles.cardMeta}>
-                {[item.year, item.voteAverage ? `★ ${item.voteAverage.toFixed(1)}` : null].filter(Boolean).join(" · ")}
+              <Text style={styles.cardMeta} numberOfLines={1}>
+                {square
+                  ? item.originalTitle
+                  : [item.year, item.voteAverage ? `★ ${item.voteAverage.toFixed(1)}` : null].filter(Boolean).join(" · ")}
               </Text>
             </Pressable>
           </Link>
@@ -164,6 +173,7 @@ const styles = StyleSheet.create({
   shelfRow: { paddingHorizontal: 20, gap: 12 },
   card: { width: 112 },
   poster: { width: 112, height: 168, borderRadius: 10, backgroundColor: colors.surface },
+  posterSquare: { height: 112 },
   posterEmpty: { borderWidth: 1, borderColor: colors.border, padding: 8, justifyContent: "flex-end" },
   posterFallback: { color: colors.textSoft, fontSize: 12, fontWeight: "700" },
   cardTitle: { color: colors.text, fontSize: 13, fontWeight: "600", marginTop: 6 },

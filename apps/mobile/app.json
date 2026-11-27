@@ -41,7 +41,8 @@
           "photosPermission": "Profil fotoğrafını seçebilmen için Momenta fotoğraflarına erişmek istiyor.",
           "cameraPermission": false
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,

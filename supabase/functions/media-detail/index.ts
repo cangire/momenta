@@ -3,6 +3,7 @@
 // uluslararası yayın linkleri). Veri 24 saat önbellekte tutulur.
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { getDeezerDetail, type MusicDetail } from "../_shared/deezer.ts";
 import { findAnilistMatch, getAnilistDetail, type AnilistDetail } from "../_shared/anilist.ts";
 import { getIgdbDetail, type IgdbDetail } from "../_shared/igdb.ts";
 import { getOpenAlexWork, YOK_TEZ_URL, type ArticleDetail } from "../_shared/openalex.ts";
@@ -15,7 +16,7 @@ const COUNTRY = "TR";
 const GLOBAL = "GLOBAL";
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
-const DETAIL_VERSION = 9;
+const DETAIL_VERSION = 10;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -137,7 +138,15 @@ Deno.serve(async (req) => {
       const article: ArticleDetail | null =
         typeof meta.openalex_id === "string" ? await getOpenAlexWork(meta.openalex_id).catch(() => null) : null;
 
-      if (!tmdb && !anilist && !steam && !igdbDetail && !book && !article) {
+      const music: MusicDetail | null =
+        typeof meta.deezer_id === "number" && (meta.music_kind === "album" || meta.music_kind === "track")
+          ? await getDeezerDetail(meta.music_kind, meta.deezer_id).catch((e) => {
+              console.warn("Deezer detayı alınamadı:", e);
+              return null;
+            })
+          : null;
+
+      if (!tmdb && !anilist && !steam && !igdbDetail && !book && !article && !music) {
         throw new Error("Hiçbir kaynaktan detay alınamadı");
       }
 
@@ -151,11 +160,16 @@ Deno.serve(async (req) => {
           igdbDetail?.overview ??
           book?.overview ??
           article?.overview ??
+          music?.overview ??
           null,
         tagline: tmdb?.tagline ?? null,
         backdrop_url:
           tmdb?.backdrop_url ?? anilist?.bannerUrl ?? igdbDetail?.backdropUrl ?? steam?.backdropUrl ?? null,
-        runtime_minutes: tmdb?.runtime_minutes ?? anilist?.durationMinutes ?? null,
+        runtime_minutes:
+          tmdb?.runtime_minutes ?? anilist?.durationMinutes ?? (music?.durationSec ? Math.round(music.durationSec / 60) : null),
+        duration_sec: music?.durationSec ?? null,
+        tracks: music?.tracks ?? null,
+        preview_url: music?.previewUrl ?? meta.preview_url ?? null,
         seasons: tmdb?.seasons ?? null,
         episodes: tmdb?.episodes ?? anilist?.episodes ?? null,
         vote_average:
@@ -171,10 +185,12 @@ Deno.serve(async (req) => {
         cast: anilist?.characters.length ? anilist.characters : (tmdb?.cast ?? []),
         cast_kind: anilist?.characters.length ? "characters" : "actors",
         // Yönetmen / yaratıcı (film, dizi) — kişi sayfasına bağlanır.
-        people: (tmdb?.directors ?? []).map((d) => ({
-          ...d,
-          role: meta.tmdb_type === "tv" ? "Yaratıcı" : "Yönetmen",
-        })),
+        people: music?.artist
+          ? [{ personId: `dz:${music.artist.id}`, name: music.artist.name, role: "Sanatçı" }]
+          : (tmdb?.directors ?? []).map((d) => ({
+              ...d,
+              role: meta.tmdb_type === "tv" ? "Yaratıcı" : "Yönetmen",
+            })),
         anilist_id: anilistId ?? meta.anilist_id ?? null,
         detail_fetched_at: new Date().toISOString(),
         detail_version: DETAIL_VERSION,
@@ -185,6 +201,7 @@ Deno.serve(async (req) => {
       else if (steam?.genres.length) genres = steam.genres;
       else if (book?.subjects.length) genres = book.subjects;
       else if (article?.topics.length) genres = article.topics;
+      else if (music?.genres.length) genres = music.genres;
 
       const { error: upErr } = await db
         .from("media_items")
@@ -198,7 +215,7 @@ Deno.serve(async (req) => {
             ? {}
             : {
                 poster_url: anilist?.posterUrl ?? media.poster_url,
-                year: anilist?.year ?? steam?.year ?? media.year,
+                year: anilist?.year ?? steam?.year ?? music?.year ?? media.year,
               }),
           updated_at: new Date().toISOString(),
         })
@@ -222,6 +239,23 @@ Deno.serve(async (req) => {
             country: COUNTRY,
             provider: l.provider,
             kind: l.kind,
+            provider_logo_url: null,
+            display_priority: i,
+            url: l.url,
+          })),
+        );
+      }
+      if (music) {
+        // Dinleme linkleri bölgeye bağlı değil.
+        await replaceAvailability(
+          db,
+          id,
+          GLOBAL,
+          music.links.map((l, i) => ({
+            media_id: id,
+            country: GLOBAL,
+            provider: l.provider,
+            kind: "stream",
             provider_logo_url: null,
             display_priority: i,
             url: l.url,
@@ -274,7 +308,7 @@ Deno.serve(async (req) => {
         ];
         await replaceAvailability(db, id, COUNTRY, rows);
       }
-      await replaceAvailability(
+      if (!music) await replaceAvailability(
         db,
         id,
         GLOBAL,
@@ -313,6 +347,7 @@ Deno.serve(async (req) => {
       ...(meta.igdb_id ? ["igdb"] : []),
       ...(meta.ol_work_id ? ["openlibrary"] : []),
       ...(meta.openalex_id ? ["openalex"] : []),
+      ...(meta.deezer_id ? ["deezer"] : []),
     ];
 
     return json({
@@ -358,6 +393,10 @@ Deno.serve(async (req) => {
       venue: str(meta.venue),
       citations: num(meta.citations),
       doi: str(meta.doi),
+      musicKind: meta.music_kind === "album" || meta.music_kind === "track" ? meta.music_kind : null,
+      tracks: Array.isArray(meta.tracks) ? meta.tracks : [],
+      previewUrl: str(meta.preview_url),
+      deezerId: num(meta.deezer_id),
       availability: (avail ?? []).map((a) => ({
         provider: a.provider,
         kind: a.kind,

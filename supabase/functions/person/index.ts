@@ -2,12 +2,13 @@
 // Eserler kataloğa yazılır, böylece her biri detay sayfasına açılabilir.
 
 import { adminClient, cors, json } from "../_shared/http.ts";
+import { getDeezerArtist } from "../_shared/deezer.ts";
 import { getIgdbCompany } from "../_shared/igdb.ts";
 import { getOpenAlexAuthor } from "../_shared/openalex.ts";
 import { getOpenLibraryAuthor } from "../_shared/openlibrary.ts";
 import { getTmdbPerson, type CatalogItem } from "../_shared/tmdb.ts";
 
-const ID_RE = /^(tmdb:\d{1,10}|igdb:\d{1,10}|ol:OL\d{1,12}A|oa:A\d{1,15})$/;
+const ID_RE = /^(tmdb:\d{1,10}|igdb:\d{1,10}|ol:OL\d{1,12}A|oa:A\d{1,15}|dz:\d{1,12})$/;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -78,6 +79,34 @@ Deno.serve(async (req) => {
         groups: [
           { title: "Geliştirdiği", items: c.developed.map((g) => toResult(g, ids.get(g.external_id), null)).filter(Boolean) },
           { title: "Yayımladığı", items: c.published.map((g) => toResult(g, ids.get(g.external_id), null)).filter(Boolean) },
+        ].filter((g) => g.items.length > 0),
+      });
+    }
+
+    if (id.startsWith("dz:")) {
+      const ar = await getDeezerArtist(Number(id.slice(3)));
+      const ids = await upsert("deezer", [...ar.topTracks, ...ar.albums]);
+      const albums = ar.albums.filter((a) => a.genres[0] === "Albüm");
+      const singles = ar.albums.filter((a) => a.genres[0] !== "Albüm");
+      return json({
+        id,
+        name: ar.name,
+        role: "Sanatçı",
+        photoUrl: ar.photoUrl,
+        bio: null,
+        born: ar.fans ? `${ar.fans.toLocaleString("tr-TR")} hayran (Deezer)` : null,
+        groups: [
+          {
+            title: "Popüler şarkılar",
+            items: ar.topTracks
+              .map((t) => toResult(t, ids.get(t.external_id), (t.metadata.album_title as string) ?? null))
+              .filter(Boolean),
+          },
+          { title: "Albümler", items: albums.map((a) => toResult(a, ids.get(a.external_id), null)).filter(Boolean) },
+          {
+            title: "Single ve EP'ler",
+            items: singles.map((a) => toResult(a, ids.get(a.external_id), a.genres[0])).filter(Boolean),
+          },
         ].filter((g) => g.items.length > 0),
       });
     }
