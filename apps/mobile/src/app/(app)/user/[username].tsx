@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { ListsShelf } from "@/components/lists-shelf";
+import { UserLibraryShelves } from "@/components/user-library-shelves";
 import { colors } from "@/constants/colors";
 import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
 import { timeAgoTr } from "@/lib/reviews";
@@ -193,6 +194,8 @@ export default function UserScreen() {
             ))}
           </View>
         ) : null}
+
+        {!relation.blocked ? <UserLibraryShelves userId={user.id} name={user.displayName ?? user.username} /> : null}
 
         {!relation.blocked ? <ListsShelf userId={user.id} title="Listeleri" /> : null}
 
