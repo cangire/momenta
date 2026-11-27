@@ -9,7 +9,12 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "app.momenta.mobile"
+      "bundleIdentifier": "app.momenta.mobile",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -40,6 +45,12 @@
         {
           "photosPermission": "Profil fotoğrafını seçebilmen için Momenta fotoğraflarına erişmek istiyor.",
           "cameraPermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#8B5CF6"
         }
       ]
     ],

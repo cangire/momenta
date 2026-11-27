@@ -1,8 +1,22 @@
 import { Stack } from "expo-router";
+import { useEffect } from "react";
+
+import { listenForNotificationTaps, registerForPush } from "@/lib/push";
+import { useAuth } from "@/providers/auth-provider";
 
 import { colors } from "@/constants/colors";
 
 export default function AppLayout() {
+  const { session } = useAuth();
+  const userId = session?.user.id;
+
+  // Giriş yapılmış uygulama açılınca cihazı bildirimler için kaydet ve dokunmaları dinle.
+  useEffect(() => {
+    if (!userId) return;
+    registerForPush(userId);
+    return listenForNotificationTaps();
+  }, [userId]);
+
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" />
