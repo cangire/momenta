@@ -35,6 +35,7 @@ export default function HomeScreen() {
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [libraryCount, setLibraryCount] = useState<number | null>(null);
 
   // Bildirimlerden dönünce rozet güncellensin.
   useFocusEffect(
@@ -43,6 +44,11 @@ export default function HomeScreen() {
       unreadNotificationCount()
         .then((n) => !cancelled && setUnread(n))
         .catch(() => {});
+      // Kütüphanesi neredeyse boş olana "Zevkini tanıyalım" kartı.
+      supabase
+        .from("user_library")
+        .select("media_id", { count: "exact", head: true })
+        .then(({ count }) => !cancelled && setLibraryCount(count ?? 0));
       return () => {
         cancelled = true;
       };
@@ -109,6 +115,20 @@ export default function HomeScreen() {
           </Link>
         </View>
         <Text style={styles.subtitle}>Bugün ne izlesek, oynasak, okusak, dinlesek?</Text>
+        {libraryCount !== null && libraryCount < 5 ? (
+          <Link href="/taste" asChild>
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
+              <View style={styles.tasteCard}>
+                <Ionicons name="heart" size={22} color={colors.text} />
+                <View style={styles.flex}>
+                  <Text style={styles.tasteTitle}>Zevkini tanıyalım</Text>
+                  <Text style={styles.tasteSub}>Sevdiğin birkaç film, dizi, oyun seç; öneriler sana göre olsun.</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.text} />
+              </View>
+            </Pressable>
+          </Link>
+        ) : null}
         <IncomingRecommendations />
         <DealsShelf />
 
@@ -235,6 +255,18 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { paddingVertical: 16, paddingBottom: 40 },
+  tasteCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginHorizontal: 20,
+    marginTop: 18,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.accent,
+  },
+  tasteTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
+  tasteSub: { color: "rgba(255,255,255,0.85)", fontSize: 12, marginTop: 2 },
   topRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingRight: 16 },
   flex: { flex: 1 },
   bell: { padding: 4 },

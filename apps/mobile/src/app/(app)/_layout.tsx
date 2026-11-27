@@ -182,6 +182,39 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="stats"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "İstatistiklerim",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="taste"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Zevkini tanıyalım",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="admin"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Moderasyon",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="notifications"
           options={{
             headerShown: true,
