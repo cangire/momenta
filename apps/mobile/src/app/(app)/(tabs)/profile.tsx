@@ -21,6 +21,7 @@ const STAT_CARDS: { type: MediaType; done: string; doing: string }[] = [
   { type: "book", done: "kitap okudum", doing: "okunuyor" },
   { type: "article", done: "makale okudum", doing: "okunuyor" },
   { type: "music", done: "albüm/şarkı dinledim", doing: "dinleniyor" },
+  { type: "podcast", done: "podcast dinledim", doing: "dinleniyor" },
 ];
 
 export default function ProfileScreen() {

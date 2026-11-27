@@ -120,7 +120,7 @@ export default function HomeScreen() {
 
 function PosterShelf({ shelf }: { shelf: Shelf }) {
   // Müzikte kapaklar kare; alt satırda yıl yerine sanatçı.
-  const square = shelf.items[0]?.type === "music";
+  const square = shelf.items[0]?.type === "music" || shelf.items[0]?.type === "podcast";
   return (
     <View style={styles.shelf}>
       <Text style={styles.shelfTitle}>{shelf.title}</Text>
