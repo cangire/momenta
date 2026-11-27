@@ -117,7 +117,7 @@ export const REPORT_REASONS = ["Spam", "Taciz veya hakaret", "Uygunsuz içerik",
 // Akış
 
 interface FeedRow {
-  kind: "library" | "review";
+  kind: "library" | "review" | "list";
   at: string;
   user_id: string;
   username: string;
@@ -131,6 +131,10 @@ interface FeedRow {
   rating: number | null;
   body: string | null;
   has_spoiler: boolean | null;
+  list_id: string | null;
+  list_title: string | null;
+  list_count: number | null;
+  list_covers: string[] | null;
 }
 
 export async function getFeed(before?: string, limit = 30): Promise<FeedItem[]> {
@@ -145,6 +149,9 @@ export async function getFeed(before?: string, limit = 30): Promise<FeedItem[]> 
     rating: r.rating,
     body: r.body,
     hasSpoiler: !!r.has_spoiler,
+    list: r.list_id
+      ? { id: r.list_id, title: r.list_title ?? "", count: r.list_count ?? 0, covers: r.list_covers ?? [] }
+      : null,
   }));
 }
 

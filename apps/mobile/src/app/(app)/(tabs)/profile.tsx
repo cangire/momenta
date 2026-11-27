@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PersonAvatar } from "@/components/people-row";
+import { ListsShelf } from "@/components/lists-shelf";
 import { colors } from "@/constants/colors";
 import { deleteAccount, getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
 import { getFollowCounts } from "@/lib/social";
@@ -143,6 +144,8 @@ export default function ProfileScreen() {
             </View>
           </>
         )}
+
+        {userId ? <ListsShelf userId={userId} own title="Listelerim" /> : null}
 
         {activity.length > 0 ? (
           <>

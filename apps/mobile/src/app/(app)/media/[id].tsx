@@ -8,6 +8,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { MusicTracks } from "@/components/music-tracks";
 import { PodcastEpisodes } from "@/components/podcast-episodes";
 import { LibraryControls } from "@/components/library-controls";
+import { AddToListButton } from "@/components/add-to-list-button";
 import { RecommendButton } from "@/components/recommend-button";
 import { ReviewsSection } from "@/components/reviews-section";
 import { colors } from "@/constants/colors";
@@ -159,6 +160,7 @@ export default function MediaDetailScreen() {
       <LibraryControls mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} />
       <View style={styles.recommend}>
         <RecommendButton mediaId={d.id} title={d.title} />
+        <AddToListButton mediaId={d.id} title={d.title} />
       </View>
 
       {d.genres.length > 0 ? (
@@ -340,7 +342,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20, marginTop: 16 },
   chip: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { color: colors.textSoft, fontSize: 13, fontWeight: "600" },
-  recommend: { paddingHorizontal: 20, marginTop: 10 },
+  recommend: { paddingHorizontal: 20, marginTop: 10, flexDirection: "row", gap: 20 },
   personLink: { color: colors.accent, fontWeight: "700" },
   platforms: { color: colors.textMuted, fontSize: 13, paddingHorizontal: 20, marginTop: 12 },
   tagline: { color: colors.textMuted, fontStyle: "italic", fontSize: 15, paddingHorizontal: 20, marginTop: 16 },

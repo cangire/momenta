@@ -5,6 +5,7 @@ import { Link } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { ListCover } from "@/components/list-card";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
@@ -79,6 +80,7 @@ function Poster({ item, width }: { item: FeedItem; width: number }) {
 
 export function FeedCard({ group }: { group: FeedGroup }) {
   if (group.kind === "review") return <ReviewCard item={group.item} />;
+  if (group.kind === "list") return <ListFeedCard item={group.item} />;
 
   const { items, status, user, at } = group;
   const single = items.length === 1 ? items[0] : null;
@@ -108,6 +110,35 @@ export function FeedCard({ group }: { group: FeedGroup }) {
           ))}
         </ScrollView>
       )}
+    </View>
+  );
+}
+
+/** Yeni liste: kolaj, başlık, açıklama; dokununca liste açılır. */
+function ListFeedCard({ item }: { item: FeedItem }) {
+  const list = item.list;
+  if (!list) return null;
+  return (
+    <View style={styles.card}>
+      <Header user={item.user} text="yeni bir liste oluşturdu" at={item.at} />
+      <Link href={{ pathname: "/list/[id]", params: { id: list.id } }} asChild>
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+          <View style={styles.single}>
+            <ListCover covers={list.covers} size={92} />
+            <View style={styles.flex}>
+              <Text style={styles.mediaTitle} numberOfLines={2}>
+                {list.title}
+              </Text>
+              <Text style={styles.meta}>{list.count} içerik</Text>
+              {item.body ? (
+                <Text style={styles.quoteText} numberOfLines={3}>
+                  {item.body}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        </Pressable>
+      </Link>
     </View>
   );
 }

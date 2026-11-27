@@ -91,6 +91,28 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="list/[id]"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Liste",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="list-edit"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Liste",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="notifications"
           options={{
             headerShown: true,
