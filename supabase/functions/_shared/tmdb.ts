@@ -226,20 +226,17 @@ async function tmdbGet<T>(path: string, params: Record<string, string>): Promise
   return (await res.json()) as T;
 }
 
-export async function getTmdbDetail(type: "movie" | "tv", id: number, country = "TR"): Promise<TmdbDetailResult> {
-  const d = await tmdbGet<TmdbDetail>(`/${type}/${id}`, {
-    language: "tr-TR",
-    append_to_response: "watch/providers,credits",
-  });
+type ProviderRegion = {
+  link?: string;
+  flatrate?: TmdbProvider[];
+  free?: TmdbProvider[];
+  ads?: TmdbProvider[];
+  rent?: TmdbProvider[];
+  buy?: TmdbProvider[];
+};
 
-  // Türkçe özet yoksa İngilizcesini kullan.
-  let overview = d.overview?.trim() || null;
-  if (!overview) {
-    const en = await tmdbGet<TmdbDetail>(`/${type}/${id}`, { language: "en-US" });
-    overview = en.overview?.trim() || null;
-  }
-
-  const region = d["watch/providers"]?.results?.[country];
+/** Bir ülkenin platform listesini tek biçime çevirir (abonelik, ücretsiz, kiralık, satın alma). */
+function parseProviders(region: ProviderRegion | undefined): TmdbDetailResult["providers"] {
   const providers: TmdbDetailResult["providers"] = [];
   const add = (list: TmdbProvider[] | undefined, kind: TmdbDetailResult["providers"][number]["kind"]) => {
     for (const p of list ?? []) {
@@ -258,6 +255,35 @@ export async function getTmdbDetail(type: "movie" | "tv", id: number, country = 
   add(region?.ads, "free");
   add(region?.rent, "rent");
   add(region?.buy, "buy");
+  return providers;
+}
+
+/** Yalnızca Türkiye platformları ("platforma geldi" uyarısı için; detaydan çok daha hafif). */
+export async function tmdbProviders(
+  type: "movie" | "tv",
+  id: number,
+  country = "TR",
+): Promise<{ providers: TmdbDetailResult["providers"]; link: string | null }> {
+  const d = await tmdbGet<{ results?: Record<string, ProviderRegion> }>(`/${type}/${id}/watch/providers`, {});
+  const region = d.results?.[country];
+  return { providers: parseProviders(region), link: region?.link ?? null };
+}
+
+export async function getTmdbDetail(type: "movie" | "tv", id: number, country = "TR"): Promise<TmdbDetailResult> {
+  const d = await tmdbGet<TmdbDetail>(`/${type}/${id}`, {
+    language: "tr-TR",
+    append_to_response: "watch/providers,credits",
+  });
+
+  // Türkçe özet yoksa İngilizcesini kullan.
+  let overview = d.overview?.trim() || null;
+  if (!overview) {
+    const en = await tmdbGet<TmdbDetail>(`/${type}/${id}`, { language: "en-US" });
+    overview = en.overview?.trim() || null;
+  }
+
+  const region = d["watch/providers"]?.results?.[country];
+  const providers = parseProviders(region);
 
   return {
     overview,

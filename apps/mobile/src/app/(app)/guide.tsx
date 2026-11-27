@@ -183,6 +183,7 @@ const TOPICS: Topic[] = [
     title: "Nerede izlenir, dinlenir?",
     steps: [
       "Film ve dizi sayfasında Türkiye'deki platformlar (abonelik, kiralama, satın alma) listelenir.",
+      "İzleyeceğin bir film ya da dizi Türkiye'de yeni bir platforma (Netflix, Disney+, HBO Max…) gelince bildirim gönderiyoruz.",
       "Oyunlarda Steam fiyatı, kitaplarda kitapçı aramaları, makalelerde açık erişim linki çıkar.",
       "Albümlerde şarkılara dokununca 30 saniyelik önizleme çalar; podcast bölümlerinin tamamını uygulamada dinleyebilirsin.",
     ],
