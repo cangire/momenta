@@ -89,8 +89,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
   let query = "";
+  let debug = false;
   try {
-    ({ query = "" } = await req.json());
+    ({ query = "", debug = false } = await req.json());
   } catch {
     return json({ error: "Geçersiz istek" }, 400);
   }
@@ -102,6 +103,8 @@ Deno.serve(async (req) => {
     // Open Library bazen çok yavaş (8 sn'ye kadar). Aramayı onu beklemeden başlat;
     // diğer kaynaklar bitince en fazla BOOK_GRACE_MS daha bekle, yetişmezse önbellekteki kitaplara düş
     // ve sonuçları arka planda kataloğa yaz (bir sonraki aramada hazır olur).
+    // Hangi kaynakların yanıt vermediği (hata ayıklama için yanıtta döner).
+    const failed: string[] = [];
     const booksPromise = searchOpenLibrary(query).catch((e) => {
       console.warn("Open Library araması başarısız:", e);
       return null;
@@ -123,6 +126,7 @@ Deno.serve(async (req) => {
       searchIgdbCompanies(query).catch(() => [] as StudioResult[]),
       searchOpenAlex(query).catch((e) => {
         console.warn("OpenAlex araması başarısız:", e);
+        failed.push(`openalex: ${String(e).slice(0, 160)}`);
         return [] as ArticleSearchItem[];
       }),
       searchOpenAlexAuthors(query).catch(() => [] as ScholarResult[]),
@@ -230,6 +234,8 @@ Deno.serve(async (req) => {
       .sort((a, b) => b.score - a.score);
 
     return json({
+      ...(failed.length ? { failedSources: failed } : {}),
+      ...(debug ? { debug: { articles: articles.map((a) => [a.item.title, a.score]) } } : {}),
       people,
       results: combined.map(({ item, id }) => ({
         id,

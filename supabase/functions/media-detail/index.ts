@@ -15,7 +15,7 @@ const COUNTRY = "TR";
 const GLOBAL = "GLOBAL";
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
-const DETAIL_VERSION = 8;
+const DETAIL_VERSION = 9;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -339,11 +339,11 @@ Deno.serve(async (req) => {
         ...(Array.isArray(meta.people) ? meta.people : []),
         // Makalelerde yazarlar (OpenAlex).
         ...(Array.isArray(meta.author_ids) && Array.isArray(meta.authors)
-          ? (meta.author_ids as string[]).slice(0, 5).map((k, i) => ({
-              personId: `oa:${k}`,
-              name: (meta.authors as string[])[i],
-              role: "Yazar",
-            }))
+          ? (meta.author_ids as string[])
+              .slice(0, 5)
+              .map((k, i) => ({ personId: `oa:${k}`, name: (meta.authors as string[])[i], role: "Yazar", k }))
+              .filter((p) => p.k)
+              .map(({ k: _k, ...p }) => p)
           : []),
         // Kitaplarda yazar (Open Library yazar kimliği aramada kaydedilir).
         ...(Array.isArray(meta.author_keys) && Array.isArray(meta.authors)

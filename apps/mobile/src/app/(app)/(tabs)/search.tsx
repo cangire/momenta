@@ -67,6 +67,8 @@ export default function SearchScreen() {
   // Öneri listesi yalnızca kutu odaktayken ve kullanıcı yazarken görünür.
   const [suggesting, setSuggesting] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
+  // Makale konusu (Felsefe, Tarih, Bilgisayar Bilimleri…) — yalnızca "Makale" seçiliyken.
+  const [subject, setSubject] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("relevance");
   const debounced = useDebounced(query.trim());
   // Sonuç, hangi aramaya ait olduğuyla birlikte tutulur; böylece "yükleniyor"
@@ -109,7 +111,14 @@ export default function SearchScreen() {
   const availableTypes = MEDIA_TYPES.filter((type) => results.some((r) => r.type === type));
   // Seçili tür yeni aramada yoksa "Tümü"ne dön.
   const activeFilter: Filter = filter !== "all" && !availableTypes.includes(filter) ? "all" : filter;
-  const sections = groupByType(sortResults(results, sort), activeFilter);
+  // Makalelerde ilk tür alanı konudur (sunucu öyle doldurur).
+  const subjects =
+    activeFilter === "article"
+      ? [...new Set(results.filter((r) => r.type === "article" && r.genres[0]).map((r) => r.genres[0]))]
+      : [];
+  const activeSubject = subject && subjects.includes(subject) ? subject : null;
+  const filtered = activeSubject ? results.filter((r) => r.type !== "article" || r.genres[0] === activeSubject) : results;
+  const sections = groupByType(sortResults(filtered, sort), activeFilter);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -153,6 +162,29 @@ export default function SearchScreen() {
               >
                 <Text style={[styles.filterText, selected && styles.filterTextSelected]}>
                   {f === "all" ? "Tümü" : MEDIA_TYPE_LABELS_TR[f]} {count}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+      {subjects.length > 1 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.filterScroll}
+          contentContainerStyle={styles.filters}
+        >
+          {[null, ...subjects].map((sub) => {
+            const selected = sub === activeSubject;
+            return (
+              <Pressable
+                key={sub ?? "all"}
+                onPress={() => setSubject(sub)}
+                style={[styles.subjectChip, selected && styles.filterChipSelected]}
+              >
+                <Text style={[styles.subjectText, selected && styles.filterTextSelected]}>
+                  {sub ?? "Tüm konular"}
                 </Text>
               </Pressable>
             );
@@ -224,6 +256,14 @@ const styles = StyleSheet.create({
   filterChipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
   filterText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
   filterTextSelected: { color: colors.text },
+  subjectChip: {
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+  },
+  subjectText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   sortRow: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 12 },
   sortLabel: { color: colors.textMuted, fontSize: 13 },
   sortOption: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
