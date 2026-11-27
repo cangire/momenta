@@ -1,4 +1,12 @@
-import type { FeedItem, LibraryStatus, MediaType, Recommendation, UserSummary } from "@momenta/shared";
+import type {
+  ChatMessage,
+  FeedItem,
+  LibraryStatus,
+  MediaType,
+  Recommendation,
+  RecommendationThread,
+  UserSummary,
+} from "@momenta/shared";
 
 import { supabase } from "@/lib/supabase";
 
@@ -184,13 +192,13 @@ export async function getInbox(myId: string): Promise<Recommendation[]> {
     }));
 }
 
+/** Okunmamış gelen öneriler + karşı taraftan okunmamış mesajlar. */
 export async function unreadCount(myId: string): Promise<number> {
-  const { count } = await supabase
-    .from("recommendations")
-    .select("id", { count: "exact", head: true })
-    .eq("to_user", myId)
-    .is("read_at", null);
-  return count ?? 0;
+  const threads = await getThreads(myId).catch(() => []);
+  return threads.reduce(
+    (n, t) => n + t.unread + (t.direction === "received" && !t.recReadAt ? 1 : 0),
+    0,
+  );
 }
 
 export async function markAllRead(myId: string) {
@@ -199,4 +207,115 @@ export async function markAllRead(myId: string) {
 
 export async function deleteRecommendation(id: string) {
   await supabase.from("recommendations").delete().eq("id", id);
+}
+
+// ---------------------------------------------------------------------------
+// Öneri sohbeti
+
+/** Karşılıklı takipleştiklerim — öneri ve sohbet yalnızca bunlarla mümkün. */
+export async function listMutuals(myId: string): Promise<UserSummary[]> {
+  const [following, followers] = await Promise.all([
+    listFollowing(myId),
+    supabase.from("follows").select("follower_id").eq("following_id", myId),
+  ]);
+  const followsMe = new Set((followers.data ?? []).map((f) => f.follower_id));
+  return following.filter((u) => followsMe.has(u.id));
+}
+
+interface ThreadRow {
+  id: string;
+  direction: "received" | "sent";
+  created_at: string;
+  note: string | null;
+  rec_read_at: string | null;
+  other_id: string;
+  other_username: string;
+  other_display_name: string | null;
+  other_avatar_url: string | null;
+  media_id: string;
+  media_type: MediaType;
+  media_title: string;
+  poster_url: string | null;
+  media_year: number | null;
+  last_message: string | null;
+  last_message_at: string | null;
+  last_sender_id: string | null;
+  unread: number;
+}
+
+export async function getThreads(myId: string): Promise<RecommendationThread[]> {
+  const { data, error } = await supabase.rpc("my_recommendation_threads");
+  if (error) throw error;
+  return ((data as ThreadRow[]) ?? []).map((r) => ({
+    id: r.id,
+    direction: r.direction,
+    createdAt: r.created_at,
+    note: r.note,
+    recReadAt: r.rec_read_at,
+    other: { id: r.other_id, username: r.other_username, displayName: r.other_display_name, avatarUrl: r.other_avatar_url },
+    media: { id: r.media_id, type: r.media_type, title: r.media_title, posterUrl: r.poster_url, year: r.media_year },
+    lastMessage: r.last_message
+      ? { body: r.last_message, at: r.last_message_at!, fromMe: r.last_sender_id === myId }
+      : null,
+    unread: Number(r.unread),
+  }));
+}
+
+export async function getMessages(recId: string): Promise<ChatMessage[]> {
+  const { data, error } = await supabase
+    .from("recommendation_messages")
+    .select("id, sender_id, body, created_at, read_at")
+    .eq("recommendation_id", recId)
+    .order("created_at")
+    .limit(500);
+  if (error) throw error;
+  return (data ?? []).map((m) => ({
+    id: m.id,
+    senderId: m.sender_id,
+    body: m.body,
+    createdAt: m.created_at,
+    readAt: m.read_at,
+  }));
+}
+
+export async function sendMessage(myId: string, recId: string, body: string): Promise<ChatMessage> {
+  const { data, error } = await supabase
+    .from("recommendation_messages")
+    .insert({ recommendation_id: recId, sender_id: myId, body: body.trim() })
+    .select("id, sender_id, body, created_at, read_at")
+    .single();
+  if (error) throw error;
+  return { id: data.id, senderId: data.sender_id, body: data.body, createdAt: data.created_at, readAt: data.read_at };
+}
+
+/** Konuşmadaki karşı tarafın mesajlarını ve (alıcıysan) önerinin kendisini okundu yap. */
+export async function markThreadRead(myId: string, recId: string) {
+  const now = new Date().toISOString();
+  await Promise.all([
+    supabase
+      .from("recommendation_messages")
+      .update({ read_at: now })
+      .eq("recommendation_id", recId)
+      .neq("sender_id", myId)
+      .is("read_at", null),
+    supabase.from("recommendations").update({ read_at: now }).eq("id", recId).eq("to_user", myId).is("read_at", null),
+  ]);
+}
+
+/** Yeni mesajları canlı dinle; dönen fonksiyon aboneliği kapatır. */
+export function subscribeMessages(recId: string, onMessage: (m: ChatMessage) => void): () => void {
+  const channel = supabase
+    .channel(`rec-chat:${recId}`)
+    .on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "recommendation_messages", filter: `recommendation_id=eq.${recId}` },
+      (payload) => {
+        const m = payload.new as { id: string; sender_id: string; body: string; created_at: string; read_at: string | null };
+        onMessage({ id: m.id, senderId: m.sender_id, body: m.body, createdAt: m.created_at, readAt: m.read_at });
+      },
+    )
+    .subscribe();
+  return () => {
+    supabase.removeChannel(channel);
+  };
 }

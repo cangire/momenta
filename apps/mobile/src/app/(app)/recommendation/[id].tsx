@@ -1,0 +1,232 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { MEDIA_TYPE_LABELS_TR, type ChatMessage, type RecommendationThread } from "@momenta/shared";
+import { Image } from "expo-image";
+import { Link, useLocalSearchParams } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { colors } from "@/constants/colors";
+import { timeAgoTr } from "@/lib/reviews";
+import { getMessages, getThreads, markThreadRead, sendMessage, subscribeMessages } from "@/lib/social";
+import { useAuth } from "@/providers/auth-provider";
+
+/** Bir önerinin altındaki sohbet: üstte önerilen içerik, altta canlı mesajlar. */
+export default function RecommendationChat() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { session } = useAuth();
+  const myId = session?.user.id;
+  const [thread, setThread] = useState<RecommendationThread | null | undefined>(undefined);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const listRef = useRef<FlatList<ChatMessage>>(null);
+
+  useEffect(() => {
+    if (!myId) return;
+    let cancelled = false;
+    Promise.all([getThreads(myId), getMessages(id)])
+      .then(([threads, msgs]) => {
+        if (cancelled) return;
+        setThread(threads.find((t) => t.id === id) ?? null);
+        setMessages(msgs);
+        markThreadRead(myId, id);
+      })
+      .catch(() => !cancelled && setThread(null));
+
+    // Karşı tarafın yeni mesajları anında gelsin; kendi gönderdiğimiz zaten listede.
+    const unsubscribe = subscribeMessages(id, (m) => {
+      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+      if (m.senderId !== myId) markThreadRead(myId, id);
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [id, myId]);
+
+  async function send() {
+    if (!myId || !body.trim()) return;
+    setSending(true);
+    setError(null);
+    try {
+      const m = await sendMessage(myId, id, body);
+      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+      setBody("");
+    } catch {
+      setError("Gönderilemedi. Karşılıklı takipleşmeniz gerekiyor ve aranızda engel olmamalı.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (thread === undefined) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    );
+  }
+  if (thread === null) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.muted}>Bu öneri bulunamadı.</Text>
+      </View>
+    );
+  }
+
+  const other = thread.other.displayName ?? thread.other.username;
+
+  return (
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
+      >
+        <FlatList
+          ref={listRef}
+          data={messages}
+          keyExtractor={(m) => m.id}
+          contentContainerStyle={styles.list}
+          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
+          ListHeaderComponent={
+            <View style={styles.header}>
+              <Text style={styles.headerText}>
+                {thread.direction === "received" ? (
+                  <>
+                    <Text style={styles.bold}>{other}</Text> sana önerdi
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.bold}>{other}</Text> kişisine önerdin
+                  </>
+                )}
+                {"  "}
+                <Text style={styles.muted}>{timeAgoTr(thread.createdAt)}</Text>
+              </Text>
+              <Link href={{ pathname: "/media/[id]", params: { id: thread.media.id } }} asChild>
+                <Pressable style={({ pressed }) => [styles.media, pressed && { opacity: 0.7 }]}>
+                  {thread.media.posterUrl ? (
+                    <Image source={thread.media.posterUrl} style={styles.poster} contentFit="cover" />
+                  ) : (
+                    <View style={styles.poster} />
+                  )}
+                  <View style={styles.flex}>
+                    <Text style={styles.mediaTitle} numberOfLines={2}>
+                      {thread.media.title}
+                    </Text>
+                    <Text style={styles.muted}>
+                      {[MEDIA_TYPE_LABELS_TR[thread.media.type], thread.media.year].filter(Boolean).join(" · ")}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </Pressable>
+              </Link>
+              {thread.note ? <Text style={styles.note}>“{thread.note}”</Text> : null}
+              {messages.length === 0 ? (
+                <Text style={styles.empty}>Henüz mesaj yok. Ne düşündüğünü yaz!</Text>
+              ) : null}
+            </View>
+          }
+          renderItem={({ item }) => {
+            const mine = item.senderId === myId;
+            return (
+              <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
+                <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
+                  <Text style={styles.bubbleText}>{item.body}</Text>
+                  <Text style={styles.bubbleTime}>
+                    {timeAgoTr(item.createdAt)}
+                    {mine && item.readAt ? " · görüldü" : ""}
+                  </Text>
+                </View>
+              </View>
+            );
+          }}
+        />
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <View style={styles.composer}>
+          <TextInput
+            style={styles.input}
+            placeholder="Mesaj yaz…"
+            placeholderTextColor={colors.textMuted}
+            value={body}
+            onChangeText={setBody}
+            multiline
+            maxLength={2000}
+          />
+          <Pressable onPress={send} disabled={sending || !body.trim()} style={styles.send} hitSlop={6}>
+            {sending ? (
+              <ActivityIndicator color={colors.text} size="small" />
+            ) : (
+              <Ionicons name="send" size={18} color={colors.text} />
+            )}
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+  center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
+  list: { padding: 16, paddingTop: 100, gap: 6 },
+  header: { gap: 10, marginBottom: 12 },
+  headerText: { color: colors.textSoft, fontSize: 14 },
+  bold: { color: colors.text, fontWeight: "800" },
+  muted: { color: colors.textMuted, fontSize: 12 },
+  media: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 12, padding: 10 },
+  poster: { width: 48, height: 72, borderRadius: 6, backgroundColor: colors.border },
+  mediaTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  note: { color: colors.textSoft, fontSize: 14, fontStyle: "italic" },
+  empty: { color: colors.textMuted, fontSize: 13, textAlign: "center", marginTop: 8 },
+  bubbleRow: { flexDirection: "row" },
+  bubbleRowMine: { justifyContent: "flex-end" },
+  bubble: { maxWidth: "80%", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  bubbleMine: { backgroundColor: colors.accent, borderBottomRightRadius: 4 },
+  bubbleOther: { backgroundColor: colors.surface, borderBottomLeftRadius: 4 },
+  bubbleText: { color: colors.text, fontSize: 15, lineHeight: 20 },
+  bubbleTime: { color: "rgba(255,255,255,0.6)", fontSize: 10, marginTop: 3, textAlign: "right" },
+  error: { color: colors.danger, fontSize: 12, paddingHorizontal: 16 },
+  composer: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
+    padding: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  input: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    color: colors.text,
+    fontSize: 15,
+    paddingHorizontal: 14,
+    paddingTop: 9,
+    paddingBottom: 9,
+    maxHeight: 120,
+  },
+  send: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

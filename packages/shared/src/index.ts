@@ -246,3 +246,25 @@ export interface Recommendation {
   createdAt: string;
   readAt: string | null;
 }
+
+/** Kutudaki bir öneri konuşması (gelen ya da gönderilen). */
+export interface RecommendationThread {
+  id: string;
+  direction: "received" | "sent";
+  createdAt: string;
+  note: string | null;
+  /** Gelen öneri ilk kez açıldı mı (gönderilende anlamsız). */
+  recReadAt: string | null;
+  other: UserSummary;
+  media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null };
+  lastMessage: { body: string; at: string; fromMe: boolean } | null;
+  unread: number;
+}
+
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  body: string;
+  createdAt: string;
+  readAt: string | null;
+}
