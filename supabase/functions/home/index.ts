@@ -1,6 +1,7 @@
 // Ana sayfa vitrini: tür başına yeni ve popüler içerikler + makale köşesi.
 // Dış API'ler her açılışta çağrılmasın diye sonuçlar home_cache'te 6 saat tutulur.
 
+import { deezerTopTurkey } from "../_shared/deezer.ts";
 import { anilistCurrentSeason } from "../_shared/anilist.ts";
 import { adminClient, cors, json } from "../_shared/http.ts";
 import { igdbRecentReleases } from "../_shared/igdb.ts";
@@ -22,8 +23,10 @@ const SHELVES: ShelfDef[] = [
   { key: "tv", title: "Bu hafta popüler diziler", source: "tmdb", load: tmdbTrendingTv },
   { key: "anime", title: "Bu sezonun animeleri", source: "anilist", load: anilistCurrentSeason },
   { key: "games", title: "Yeni çıkan oyunlar", source: "igdb", load: igdbRecentReleases },
+  { key: "music", title: "Türkiye'de bu hafta en çok dinlenenler", source: "deezer", load: deezerTopTurkey },
   { key: "books", title: "Gündemdeki kitaplar", source: "openlibrary", load: openLibraryTrending },
-  { key: "articles", title: "Makale köşesi", source: "openalex", load: openAlexCorner },
+  // Anahtar değişince eski önbellek kullanılmaz (biçim değişti: konu başına 3 makale).
+  { key: "articles_v3", title: "Makale köşesi", source: "openalex", load: openAlexCorner },
 ];
 
 type Shelf = { key: string; title: string; items: unknown[] };

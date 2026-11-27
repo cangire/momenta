@@ -92,13 +92,21 @@ async function get<T>(path: string, params: Record<string, string>): Promise<T> 
 
 const shortId = (url: string) => url.split("/").pop()!;
 
+/** TAMAMI BÜYÜK HARF başlıkları cümle düzenine çevir (DergiPark'ta sık görülüyor). */
+function tidyTitle(t: string): string {
+  const letters = t.replace(/[^\p{L}]/gu, "");
+  if (letters.length < 12 || letters !== letters.toLocaleUpperCase("tr")) return t;
+  const lower = t.toLocaleLowerCase("tr");
+  return lower.charAt(0).toLocaleUpperCase("tr") + lower.slice(1);
+}
+
 function toArticleItem(w: OaWork): CatalogItem {
   const authors = (w.authorships ?? []).map((a) => a.author.display_name);
   const firstAuthors = authors.length > 2 ? `${authors[0]} vd.` : authors.join(", ");
   return {
     external_id: `article:${shortId(w.id)}`,
     type: "article",
-    title: w.display_name,
+    title: tidyTitle(w.display_name),
     original_title: firstAuthors || null, // ikinci satırda yazarlar
     year: w.publication_year ?? null,
     poster_url: null,
@@ -255,25 +263,32 @@ export async function getOpenAlexAuthor(id: string): Promise<ScholarDetail> {
 export const YOK_TEZ_URL = "https://tez.yok.gov.tr/UlusalTezMerkezi/";
 
 /**
- * Makale köşesi: Türkiye'den yazarların son bir yılda yayımlanmış, özeti olan ve en çok atıf alan
- * Türkçe makaleleri; her konudan en fazla iki tane (tek alan vitrini doldurmasın).
+ * Makale köşesi: Türkiye'den yazarların son 6 ayda yayımlanmış, özeti olan Türkçe makaleleri,
+ * **konu başına 3 tane**. Atıf sayısına göre değil: yeni makalelerin atıfı henüz yok ve okurlar için
+ * konu çeşitliliği daha önemli. Her konuda açık erişimli (hemen okunabilen) olanlar öne alınır.
  */
 export async function openAlexCorner(): Promise<CatalogItem[]> {
-  const from = new Date(Date.now() - 365 * 86400_000).toISOString().slice(0, 10);
+  const from = new Date(Date.now() - 180 * 86400_000).toISOString().slice(0, 10);
   const { results } = await get<{ results: OaWork[] }>("/works", {
     filter: `language:tr,authorships.countries:TR,from_publication_date:${from},type:article,has_abstract:true`,
-    sort: "cited_by_count:desc",
-    per_page: "50",
+    sort: "publication_date:desc",
+    per_page: "200",
     select: WORK_FIELDS,
   });
-  const perSubject = new Map<string, number>();
-  const picked: CatalogItem[] = [];
+
+  const bySubject = new Map<string, OaWork[]>();
   for (const w of results) {
-    const subject = subjectOf(w.primary_topic) ?? "Diğer";
-    if ((perSubject.get(subject) ?? 0) >= 2) continue;
-    perSubject.set(subject, (perSubject.get(subject) ?? 0) + 1);
-    picked.push(toArticleItem(w));
-    if (picked.length >= 10) break;
+    const subject = subjectOf(w.primary_topic);
+    if (!subject) continue;
+    bySubject.set(subject, [...(bySubject.get(subject) ?? []), w]);
+  }
+
+  // En çok makalesi olan 8 konu; her birinden açık erişim öncelikli 3 makale.
+  const subjects = [...bySubject.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 8);
+  const picked: CatalogItem[] = [];
+  for (const [, works] of subjects) {
+    const ordered = [...works].sort((a, b) => Number(!!b.open_access?.oa_url) - Number(!!a.open_access?.oa_url));
+    for (const w of ordered.slice(0, 3)) picked.push(toArticleItem(w));
   }
   return picked;
 }

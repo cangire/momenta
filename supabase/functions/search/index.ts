@@ -1,8 +1,10 @@
-// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime) + IGDB (oyun) + Open Library (kitap).
+// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime) + IGDB (oyun) + Open Library (kitap)
+// + OpenAlex (makale) + Deezer (müzik).
 // Aynı anime iki kaynakta da varsa tek kayıt olarak birleştirilir (TMDB kaydına AniList kimliği bağlanır).
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { searchDeezer, searchDeezerArtists, type ArtistResult, type MusicSearchItem } from "../_shared/deezer.ts";
 import { isSameAnime, searchAnilist, type AnilistSearchItem } from "../_shared/anilist.ts";
 import { searchIgdb, searchIgdbCompanies, type IgdbSearchItem, type StudioResult } from "../_shared/igdb.ts";
 import { searchOpenAlex, searchOpenAlexAuthors, type ArticleSearchItem, type ScholarResult } from "../_shared/openalex.ts";
@@ -112,7 +114,7 @@ Deno.serve(async (req) => {
     const authorsPromise = searchOpenLibraryAuthors(query).catch(() => []);
 
     // Yardımcı kaynaklardan biri düşerse (ör. AniList hız limiti) arama diğerleriyle devam eder.
-    const [tmdb, anilist, games, tmdbPeople, studios, articles, scholars] = await Promise.all([
+    const [tmdb, anilist, games, tmdbPeople, studios, articles, scholars, music, artists] = await Promise.all([
       searchTmdb(query),
       searchAnilist(query).catch((e) => {
         console.warn("AniList araması başarısız:", e);
@@ -130,6 +132,12 @@ Deno.serve(async (req) => {
         return [] as ArticleSearchItem[];
       }),
       searchOpenAlexAuthors(query).catch(() => [] as ScholarResult[]),
+      searchDeezer(query).catch((e) => {
+        console.warn("Deezer araması başarısız:", e);
+        failed.push(`deezer: ${String(e).slice(0, 160)}`);
+        return [] as MusicSearchItem[];
+      }),
+      searchDeezerArtists(query).catch(() => [] as ArtistResult[]),
     ]);
 
     const LATE = Symbol("late");
@@ -147,7 +155,7 @@ Deno.serve(async (req) => {
     const multiWord = query.trim().split(/\s+/).length >= 2;
     const strict = <T extends { name: string }>(list: T[]) =>
       multiWord ? list : list.filter((p) => p.name.toLocaleLowerCase("tr") === query.trim().toLocaleLowerCase("tr"));
-    const people = [...tmdbPeople, ...studios, ...strict(authors === LATE ? [] : authors), ...strict(scholars)]
+    const people = [...tmdbPeople, ...studios, ...strict(authors === LATE ? [] : authors), ...strict(scholars), ...artists]
       .sort((a, b) => b.score - a.score)
       .filter((p) => {
         const key = `${p.name.toLocaleLowerCase("tr")}|${p.role}`;
@@ -191,12 +199,13 @@ Deno.serve(async (req) => {
     // böylece aynı oyun iki kez görünmez.
     await linkGamesToSteam(db, games);
 
-    const [tmdbIds, anilistIds, gameIds, bookIds, articleIds] = await Promise.all([
+    const [tmdbIds, anilistIds, gameIds, bookIds, articleIds, musicIds] = await Promise.all([
       upsert(db, "tmdb", tmdb.map((t) => t.item)),
       upsert(db, "anilist", anilistOnly.map((a) => a.item)),
       upsert(db, "igdb", games.map((g) => g.item)),
       upsert(db, "openlibrary", freshBooks.map((b) => b.item)),
       upsert(db, "openalex", articles.map((a) => a.item)),
+      upsert(db, "deezer", music.map((m) => m.item)),
     ]);
 
     // Yeni oyunların Steam kimliğini de kaydet — sonradan Steam'den içe aktarılınca aynı kayda düşsün.
@@ -229,13 +238,18 @@ Deno.serve(async (req) => {
       ...freshBooks.map((b) => ({ item: b.item, score: b.score, id: bookIds.get(b.item.external_id) })),
       ...cachedBooks,
       ...articles.map((a) => ({ item: a.item, score: a.score, id: articleIds.get(a.item.external_id) })),
+      ...music.map((m) => ({ item: m.item, score: m.score, id: musicIds.get(m.item.external_id) })),
     ]
       .filter((x) => x.id)
       .sort((a, b) => b.score - a.score);
 
     return json({
       ...(failed.length ? { failedSources: failed } : {}),
-      ...(debug ? { debug: { articles: articles.map((a) => [a.item.title, a.score]) } } : {}),
+      ...(debug ? { debug: {
+            articles: articles.map((a) => [a.item.title, a.score]),
+            music: music.map((m) => [m.item.title, m.score]),
+            top: combined.slice(0, 15).map((c) => [c.item.type, c.item.title, Number(c.score.toFixed(2))]),
+          } } : {}),
       people,
       results: combined.map(({ item, id }) => ({
         id,

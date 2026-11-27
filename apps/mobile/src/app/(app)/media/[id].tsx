@@ -5,6 +5,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { MusicTracks } from "@/components/music-tracks";
 import { LibraryControls } from "@/components/library-controls";
 import { RecommendButton } from "@/components/recommend-button";
 import { ReviewsSection } from "@/components/reviews-section";
@@ -35,6 +36,7 @@ function attributionText(sources: string[]): string {
   if (sources.includes("steam")) parts.push("Steam fiyatları Steam'den");
   if (sources.includes("openlibrary")) parts.push("kitap bilgileri Open Library'den");
   if (sources.includes("openalex")) parts.push("makale bilgileri OpenAlex'ten (CC0)");
+  if (sources.includes("deezer")) parts.push("müzik bilgileri ve önizlemeler Deezer'dan");
   let text = parts.join(", ") + " alınmaktadır.";
   text = text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
   if (sources.includes("tmdb")) {
@@ -48,6 +50,10 @@ function formatRuntime(detail: MediaDetail): string | null {
     return detail.citations ? `${detail.citations.toLocaleString("tr-TR")} atıf` : null;
   }
   if (detail.type === "book") return detail.pages ? `${detail.pages} sayfa` : null;
+  if (detail.type === "music") {
+    const kind = detail.musicKind === "track" ? "Şarkı" : "Albüm";
+    return detail.runtimeMinutes ? `${kind} · ${detail.runtimeMinutes} dk` : kind;
+  }
   if (detail.seasons) {
     return `${detail.seasons} sezon${detail.episodes ? ` · ${detail.episodes} bölüm` : ""}`;
   }
@@ -96,6 +102,7 @@ export default function MediaDetailScreen() {
 
   const d = current.detail;
   const facts = [MEDIA_TYPE_LABELS_TR[d.type], d.year, formatRuntime(d)].filter(Boolean).join(" · ");
+  const music = d.type === "music";
 
   return (
     <ScrollView
@@ -107,15 +114,18 @@ export default function MediaDetailScreen() {
       <View style={styles.hero}>
         {d.backdropUrl ? (
           <Image source={d.backdropUrl} style={StyleSheet.absoluteFill} contentFit="cover" />
+        ) : music && d.posterUrl ? (
+          // Müzikte arka plan görseli yok: kapağın bulanık hâli.
+          <Image source={d.posterUrl} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={30} />
         ) : null}
         <View style={styles.heroShade} />
       </View>
 
       <View style={styles.header}>
         {d.posterUrl ? (
-          <Image source={d.posterUrl} style={styles.poster} contentFit="cover" />
+          <Image source={d.posterUrl} style={[styles.poster, music && styles.posterSquare]} contentFit="cover" />
         ) : (
-          <View style={[styles.poster, styles.posterEmpty]} />
+          <View style={[styles.poster, music && styles.posterSquare, styles.posterEmpty]} />
         )}
         <View style={styles.headerInfo}>
           <Text style={styles.title}>{d.title}</Text>
@@ -163,6 +173,8 @@ export default function MediaDetailScreen() {
 
       {d.tagline ? <Text style={styles.tagline}>“{d.tagline}”</Text> : null}
       {d.overview ? <Text style={styles.overview}>{d.overview}</Text> : null}
+
+      {music ? <MusicTracks detail={d} /> : null}
 
       <WhereToWatch availability={d.availability} type={d.type} />
 
@@ -216,6 +228,22 @@ function WhereToWatch({ availability: all, type }: { availability: Availability[
   const heading = type === "article" ? "Nereden okunur?" : purchasable ? "Nereden alınır?" : "Nerede izlenir?";
   const availability = all.filter((a) => !a.global);
   const global = all.filter((a) => a.global);
+
+  if (type === "music") {
+    if (global.length === 0) return null;
+    return (
+      <>
+        <Text style={styles.sectionTitle}>Nerede dinlenir?</Text>
+        <View style={styles.kindBlock}>
+          <View style={styles.providers}>
+            {global.map((a) => (
+              <ProviderChip key={a.provider} availability={a} />
+            ))}
+          </View>
+        </View>
+      </>
+    );
+  }
 
   if (availability.length === 0 && global.length === 0) {
     return (
@@ -297,6 +325,7 @@ const styles = StyleSheet.create({
   heroShade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(14,14,18,0.45)" },
   header: { flexDirection: "row", gap: 16, paddingHorizontal: 20, marginTop: -60 },
   poster: { width: 110, height: 165, borderRadius: 10, backgroundColor: colors.surface },
+  posterSquare: { height: 110 },
   posterEmpty: { borderWidth: 1, borderColor: colors.border },
   headerInfo: { flex: 1, justifyContent: "flex-end", gap: 4 },
   title: { color: colors.text, fontSize: 24, fontWeight: "800" },

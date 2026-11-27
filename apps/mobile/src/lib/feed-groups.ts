@@ -78,24 +78,27 @@ const NOUN: Record<MediaType, string> = {
   game: "oyun",
   book: "kitap",
   article: "makale",
+  music: "albüm/şarkı",
 };
 
 // Türkçe ünlü uyumu el ile: izledi / oynadı / okudu, izlemeye / oynamaya / okumaya.
-const PAST: Record<"watch" | "play" | "read" | "finish", string> = {
+const PAST: Record<"watch" | "play" | "read" | "listen" | "finish", string> = {
+  listen: "dinledi",
   watch: "izledi",
   play: "oynadı",
   read: "okudu",
   finish: "bitirdi",
 };
-const STARTED: Record<"watch" | "play" | "read" | "finish", string> = {
+const STARTED: Record<"watch" | "play" | "read" | "listen" | "finish", string> = {
+  listen: "dinlemeye başladı",
   watch: "izlemeye başladı",
   play: "oynamaya başladı",
   read: "okumaya başladı",
   finish: "başladı",
 };
 
-const verbOf = (t: MediaType): "watch" | "play" | "read" =>
-  t === "game" ? "play" : t === "book" || t === "article" ? "read" : "watch";
+const verbOf = (t: MediaType): "watch" | "play" | "read" | "listen" =>
+  t === "game" ? "play" : t === "book" || t === "article" ? "read" : t === "music" ? "listen" : "watch";
 
 /** "3 film izledi", "okumaya başladı" gibi doğal cümle. */
 export function libraryActionText(items: FeedItem[], status: LibraryStatus): string {

@@ -1,12 +1,23 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { SearchResult } from "@momenta/shared";
 import { Image } from "expo-image";
-import { Link } from "expo-router";
+import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { IncomingRecommendations } from "@/components/incoming-recommendations";
 import { colors } from "@/constants/colors";
+import { unreadNotificationCount } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -21,6 +32,20 @@ export default function HomeScreen() {
   const [shelves, setShelves] = useState<Shelf[] | null>(null);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [unread, setUnread] = useState(0);
+
+  // Bildirimlerden dönünce rozet güncellensin.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      unreadNotificationCount()
+        .then((n) => !cancelled && setUnread(n))
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }, []),
+  );
 
   const apply = useCallback((data: { shelves: Shelf[] } | null) => {
     setError(!data);
@@ -56,8 +81,23 @@ export default function HomeScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
-        <Text style={styles.greeting}>Merhaba{name ? `, ${name}` : ""}</Text>
-        <Text style={styles.subtitle}>Bugün ne izlesek, oynasak, okusak?</Text>
+        <View style={styles.topRow}>
+          <Text style={[styles.greeting, styles.flex]} numberOfLines={1}>
+            Merhaba{name ? `, ${name}` : ""}
+          </Text>
+          <Link href="/notifications" asChild>
+            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel="Bildirimler">
+              <Ionicons name="notifications-outline" size={26} color={colors.text} />
+              {unread > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{unread > 9 ? "9+" : unread}</Text>
+                </View>
+              ) : null}
+            </Pressable>
+          </Link>
+        </View>
+        <Text style={styles.subtitle}>Bugün ne izlesek, oynasak, okusak, dinlesek?</Text>
+        <IncomingRecommendations />
 
         {shelves === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
         {error ? (
@@ -67,7 +107,7 @@ export default function HomeScreen() {
         ) : null}
 
         {(shelves ?? []).map((shelf) =>
-          shelf.key === "articles" ? (
+          shelf.key.startsWith("articles") ? (
             <ArticleCorner key={shelf.key} shelf={shelf} />
           ) : (
             <PosterShelf key={shelf.key} shelf={shelf} />
@@ -79,6 +119,8 @@ export default function HomeScreen() {
 }
 
 function PosterShelf({ shelf }: { shelf: Shelf }) {
+  // Müzikte kapaklar kare; alt satırda yıl yerine sanatçı.
+  const square = shelf.items[0]?.type === "music";
   return (
     <View style={styles.shelf}>
       <Text style={styles.shelfTitle}>{shelf.title}</Text>
@@ -90,22 +132,35 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
         contentContainerStyle={styles.shelfRow}
         renderItem={({ item }) => (
           <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
-            <Pressable style={({ pressed }) => [styles.card, pressed && { opacity: 0.6 }]}>
-              {item.posterUrl ? (
-                <Image source={item.posterUrl} style={styles.poster} contentFit="cover" transition={150} />
-              ) : (
-                <View style={[styles.poster, styles.posterEmpty]}>
-                  <Text style={styles.posterFallback} numberOfLines={4}>
-                    {item.title}
-                  </Text>
-                </View>
-              )}
-              <Text style={styles.cardTitle} numberOfLines={2}>
-                {item.title}
-              </Text>
-              <Text style={styles.cardMeta}>
-                {[item.year, item.voteAverage ? `★ ${item.voteAverage.toFixed(1)}` : null].filter(Boolean).join(" · ")}
-              </Text>
+            {/* Genişlik iç View'da: Link asChild ile Pressable'ın fonksiyon stili uygulanmıyor,
+                uzun başlık kartı genişletip yanına boşluk açıyordu. */}
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+              <View style={styles.card}>
+                {item.posterUrl ? (
+                  <Image
+                    source={item.posterUrl}
+                    style={[styles.poster, square && styles.posterSquare]}
+                    contentFit="cover"
+                    transition={150}
+                  />
+                ) : (
+                  <View style={[styles.poster, square && styles.posterSquare, styles.posterEmpty]}>
+                    <Text style={styles.posterFallback} numberOfLines={4}>
+                      {item.title}
+                    </Text>
+                  </View>
+                )}
+                <Text style={styles.cardTitle} numberOfLines={2}>
+                  {item.title}
+                </Text>
+                <Text style={styles.cardMeta} numberOfLines={1}>
+                  {square
+                    ? item.originalTitle
+                    : [item.year, item.voteAverage ? `★ ${item.voteAverage.toFixed(1)}` : null]
+                        .filter(Boolean)
+                        .join(" · ")}
+                </Text>
+              </View>
             </Pressable>
           </Link>
         )}
@@ -114,24 +169,44 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
   );
 }
 
-/** Makale köşesi: posteri olmayan içerikler için kart listesi. */
+/** Makale köşesi: konu çipleri + seçili konudan 3 güncel makale (atıf sırasına göre değil). */
 function ArticleCorner({ shelf }: { shelf: Shelf }) {
+  const subjects = [...new Set(shelf.items.map((a) => a.genres[0]).filter(Boolean))];
+  const [subject, setSubject] = useState<string | null>(null);
+  const active = subject && subjects.includes(subject) ? subject : (subjects[0] ?? null);
+  const items = shelf.items.filter((a) => a.genres[0] === active).slice(0, 3);
+
   return (
     <View style={styles.shelf}>
       <View style={styles.cornerHeader}>
         <Ionicons name="school-outline" size={18} color={colors.accent} />
         <Text style={styles.shelfTitle}>{shelf.title}</Text>
       </View>
-      <Text style={styles.cornerNote}>Türkiye&apos;den son bir yılın en çok atıf alan makaleleri</Text>
-      {shelf.items.slice(0, 6).map((a) => (
+      <Text style={styles.cornerNote}>Türkiye&apos;den yeni makaleler, konu konu</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.subjectScroll}
+        contentContainerStyle={styles.subjects}
+      >
+        {subjects.map((s) => (
+          <Pressable
+            key={s}
+            onPress={() => setSubject(s)}
+            style={[styles.subjectChip, s === active && styles.subjectChipOn]}
+          >
+            <Text style={[styles.subjectText, s === active && styles.subjectTextOn]}>{s}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+      {items.map((a) => (
         <Link key={a.id} href={{ pathname: "/media/[id]", params: { id: a.id } }} asChild>
           <Pressable style={({ pressed }) => [styles.article, pressed && { opacity: 0.6 }]}>
-            {a.genres[0] ? <Text style={styles.subject}>{a.genres[0]}</Text> : null}
             <Text style={styles.articleTitle} numberOfLines={3}>
               {a.title}
             </Text>
             <Text style={styles.cardMeta} numberOfLines={1}>
-              {[a.originalTitle, a.year, a.voteCount ? `${a.voteCount} atıf` : null].filter(Boolean).join(" · ")}
+              {[a.originalTitle, a.year].filter(Boolean).join(" · ")}
             </Text>
           </Pressable>
         </Link>
@@ -143,6 +218,22 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { paddingVertical: 16, paddingBottom: 40 },
+  topRow: { flexDirection: "row", alignItems: "center", paddingRight: 16 },
+  flex: { flex: 1 },
+  bell: { padding: 4 },
+  badge: {
+    position: "absolute",
+    top: -2,
+    right: -4,
+    backgroundColor: colors.danger,
+    borderRadius: 9,
+    minWidth: 18,
+    height: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
   greeting: { color: colors.text, fontSize: 28, fontWeight: "800", paddingHorizontal: 20 },
   subtitle: { color: colors.textMuted, fontSize: 15, marginTop: 4, paddingHorizontal: 20 },
   spinner: { marginTop: 40 },
@@ -153,6 +244,7 @@ const styles = StyleSheet.create({
   shelfRow: { paddingHorizontal: 20, gap: 12 },
   card: { width: 112 },
   poster: { width: 112, height: 168, borderRadius: 10, backgroundColor: colors.surface },
+  posterSquare: { height: 112 },
   posterEmpty: { borderWidth: 1, borderColor: colors.border, padding: 8, justifyContent: "flex-end" },
   posterFallback: { color: colors.textSoft, fontSize: 12, fontWeight: "700" },
   cardTitle: { color: colors.text, fontSize: 13, fontWeight: "600", marginTop: 6 },
@@ -167,6 +259,17 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     gap: 4,
   },
-  subject: { color: colors.accent, fontSize: 12, fontWeight: "700" },
+  subjectScroll: { flexGrow: 0, flexShrink: 0, marginBottom: 10 },
+  subjects: { gap: 8, paddingHorizontal: 20 },
+  subjectChip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  subjectChipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  subjectText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
+  subjectTextOn: { color: colors.text },
   articleTitle: { color: colors.text, fontSize: 15, fontWeight: "700", lineHeight: 21 },
 });

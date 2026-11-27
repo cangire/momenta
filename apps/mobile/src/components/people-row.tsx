@@ -14,18 +14,20 @@ export function PeopleRow({ people }: { people: PersonSummary[] }) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {people.map((p) => (
           <Link key={p.id} href={{ pathname: "/person/[id]", params: { id: p.id } }} asChild>
-            <Pressable style={({ pressed }) => [styles.card, pressed && { opacity: 0.6 }]}>
-              <PersonAvatar name={p.name} photoUrl={p.photoUrl} size={56} />
-              <View style={styles.info}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {p.name}
-                </Text>
-                <Text style={styles.role}>{p.role}</Text>
-                {p.knownFor ? (
-                  <Text style={styles.known} numberOfLines={1}>
-                    {p.knownFor}
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+              <View style={styles.card}>
+                <PersonAvatar name={p.name} photoUrl={p.photoUrl} size={56} />
+                <View style={styles.info}>
+                  <Text style={styles.name} numberOfLines={1}>
+                    {p.name}
                   </Text>
-                ) : null}
+                  <Text style={styles.role}>{p.role}</Text>
+                  {p.knownFor ? (
+                    <Text style={styles.known} numberOfLines={1}>
+                      {p.knownFor}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
             </Pressable>
           </Link>

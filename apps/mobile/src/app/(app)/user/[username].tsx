@@ -28,6 +28,7 @@ const DONE_LABEL: Record<MediaType, string> = {
   game: "oyun",
   book: "kitap",
   article: "makale",
+  music: "albüm/şarkı",
 };
 
 interface State {

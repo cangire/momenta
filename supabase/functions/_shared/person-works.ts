@@ -1,0 +1,171 @@
+// Kişi sayfası verisi: oyuncu / yönetmen (TMDB), stüdyo (IGDB), yazar (Open Library),
+// akademisyen (OpenAlex) ya da sanatçı (Deezer) ve tüm eserleri. Eserler kataloğa yazılır.
+// Hem `person` fonksiyonu hem de takip edilen kişilerin yeni eserlerini tarayan iş kullanır.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { getDeezerArtist } from "./deezer.ts";
+import { getIgdbCompany } from "./igdb.ts";
+import { getOpenAlexAuthor } from "./openalex.ts";
+import { getOpenLibraryAuthor } from "./openlibrary.ts";
+import { getTmdbPerson, type CatalogItem } from "./tmdb.ts";
+
+export const PERSON_ID_RE = /^(tmdb:\d{1,10}|igdb:\d{1,10}|ol:OL\d{1,12}A|oa:A\d{1,15}|dz:\d{1,12})$/;
+
+export interface PersonWork {
+  id: string;
+  type: string;
+  title: string;
+  originalTitle: string | null;
+  year: number | null;
+  posterUrl: string | null;
+  genres: string[];
+  voteAverage: number | null;
+  voteCount: number;
+  credit: string | null;
+}
+
+export interface PersonPayload {
+  id: string;
+  name: string;
+  role: string;
+  photoUrl: string | null;
+  bio: string | null;
+  born: string | null;
+  groups: { title: string; items: PersonWork[] }[];
+}
+
+const isWork = (w: PersonWork | null): w is PersonWork => w !== null;
+
+export async function loadPerson(db: SupabaseClient, id: string): Promise<PersonPayload | null> {
+  const upsert = async (source: string, items: CatalogItem[]) => {
+    if (items.length === 0) return new Map<string, string>();
+    const { data, error } = await db.rpc("upsert_media_batch", { p_source: source, p_items: items });
+    if (error) throw error;
+    return new Map((data as { external_id: string; media_id: string }[]).map((r) => [r.external_id, r.media_id]));
+  };
+  const toResult = (item: CatalogItem, mediaId: string | undefined, credit: string | null): PersonWork | null =>
+    mediaId
+      ? {
+          id: mediaId,
+          type: item.type,
+          title: item.title,
+          originalTitle: item.original_title,
+          year: item.year,
+          posterUrl: item.poster_url,
+          genres: item.genres,
+          voteAverage: item.metadata.vote_average ?? null,
+          voteCount: item.metadata.vote_count ?? 0,
+          credit,
+        }
+      : null;
+
+  if (id.startsWith("tmdb:")) {
+    const p = await getTmdbPerson(Number(id.slice(5)));
+    // Aynı yapım birden çok grupta olabilir; kataloğa bir kez yaz.
+    const unique = new Map<string, CatalogItem>();
+    for (const g of p.groups) for (const { item } of g.items) unique.set(item.external_id, item);
+    const ids = await upsert("tmdb", [...unique.values()]);
+    return {
+      id,
+      name: p.name,
+      role: p.role,
+      photoUrl: p.photoUrl,
+      bio: p.bio,
+      born: p.born,
+      groups: p.groups.map((g) => ({
+        title: g.title,
+        items: g.items.map(({ item, credit }) => toResult(item, ids.get(item.external_id), credit)).filter(isWork),
+      })),
+    };
+  }
+
+  if (id.startsWith("igdb:")) {
+    const c = await getIgdbCompany(Number(id.slice(5)));
+    if (!c) return null;
+    const ids = await upsert("igdb", [...c.developed, ...c.published]);
+    return {
+      id,
+      name: c.name,
+      role: "Stüdyo",
+      photoUrl: c.logoUrl,
+      bio: c.description,
+      born: c.founded ? `Kuruluş: ${c.founded}` : null,
+      groups: [
+        {
+          title: "Geliştirdiği",
+          items: c.developed.map((g) => toResult(g, ids.get(g.external_id), null)).filter(isWork),
+        },
+        {
+          title: "Yayımladığı",
+          items: c.published.map((g) => toResult(g, ids.get(g.external_id), null)).filter(isWork),
+        },
+      ].filter((g) => g.items.length > 0),
+    };
+  }
+
+  if (id.startsWith("dz:")) {
+    const ar = await getDeezerArtist(Number(id.slice(3)));
+    const ids = await upsert("deezer", [...ar.topTracks, ...ar.albums]);
+    const albums = ar.albums.filter((a) => a.genres[0] === "Albüm");
+    const singles = ar.albums.filter((a) => a.genres[0] !== "Albüm");
+    return {
+      id,
+      name: ar.name,
+      role: "Sanatçı",
+      photoUrl: ar.photoUrl,
+      bio: null,
+      born: ar.fans ? `${ar.fans.toLocaleString("tr-TR")} hayran (Deezer)` : null,
+      groups: [
+        {
+          title: "Popüler şarkılar",
+          items: ar.topTracks
+            .map((t) => toResult(t, ids.get(t.external_id), (t.metadata.album_title as string) ?? null))
+            .filter(isWork),
+        },
+        { title: "Albümler", items: albums.map((a) => toResult(a, ids.get(a.external_id), null)).filter(isWork) },
+        {
+          title: "Single ve EP'ler",
+          items: singles.map((a) => toResult(a, ids.get(a.external_id), a.genres[0])).filter(isWork),
+        },
+      ].filter((g) => g.items.length > 0),
+    };
+  }
+
+  if (id.startsWith("oa:")) {
+    const sch = await getOpenAlexAuthor(id.slice(3));
+    const ids = await upsert("openalex", sch.works);
+    return {
+      id,
+      name: sch.name,
+      role: "Akademisyen",
+      photoUrl: null,
+      bio: null,
+      born: [sch.institution, `${sch.worksCount} yayın · ${sch.citations.toLocaleString("tr-TR")} atıf`]
+        .filter(isWork)
+        .join(" · "),
+      groups: [
+        {
+          title: "En çok atıf alan yayınlar",
+          items: sch.works.map((w) => toResult(w, ids.get(w.external_id), null)).filter(isWork),
+        },
+      ],
+    };
+  }
+
+  const a = await getOpenLibraryAuthor(id.slice(3));
+  const ids = await upsert("openlibrary", a.books);
+  return {
+    id,
+    name: a.name,
+    role: "Yazar",
+    photoUrl: a.photoUrl,
+    bio: a.bio,
+    born: a.born,
+    groups: [
+      {
+        title: "Kitaplar",
+        items: a.books.map((b) => toResult(b, ids.get(b.external_id), null)).filter(isWork),
+      },
+    ],
+  };
+}

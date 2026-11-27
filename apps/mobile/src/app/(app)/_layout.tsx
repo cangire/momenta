@@ -5,6 +5,7 @@ import { listenForNotificationTaps, registerForPush } from "@/lib/push";
 import { useAuth } from "@/providers/auth-provider";
 
 import { colors } from "@/constants/colors";
+import { UnreadProvider } from "@/providers/unread-provider";
 
 export default function AppLayout() {
   const { session } = useAuth();
@@ -18,79 +19,92 @@ export default function AppLayout() {
   }, [userId]);
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen
-        name="media/[id]"
-        options={{
-          headerShown: true,
-          headerTransparent: true,
-          headerTitle: "",
-          headerBackTitle: "Geri",
-          headerTintColor: colors.text,
-        }}
-      />
-      <Stack.Screen
-        name="person/[id]"
-        options={{
-          headerShown: true,
-          headerTransparent: true,
-          headerTitle: "",
-          headerBackTitle: "Geri",
-          headerTintColor: colors.text,
-        }}
-      />
-      <Stack.Screen
-        name="profile-edit"
-        options={{
-          headerShown: true,
-          headerTransparent: true,
-          headerTitle: "Profili düzenle",
-          headerBackTitle: "Geri",
-          headerTintColor: colors.text,
-        }}
-      />
-      <Stack.Screen
-        name="bulk-add"
-        options={{
-          headerShown: true,
-          headerTransparent: true,
-          headerTitle: "Toplu ekle",
-          headerBackTitle: "Geri",
-          headerTintColor: colors.text,
-        }}
-      />
-      <Stack.Screen
-        name="user/[username]"
-        options={{
-          headerShown: true,
-          headerTransparent: true,
-          headerTitle: "",
-          headerBackTitle: "Geri",
-          headerTintColor: colors.text,
-        }}
-      />
-      <Stack.Screen
-        name="inbox"
-        options={{
-          headerShown: true,
-          headerTransparent: true,
-          headerTitle: "Öneriler",
-          headerBackTitle: "Geri",
-          headerTintColor: colors.text,
-        }}
-      />
-      <Stack.Screen
-        name="recommendation/[id]"
-        options={{
-          headerShown: true,
-          headerTransparent: true,
-          headerTitle: "Sohbet",
-          headerBackTitle: "Geri",
-          headerTintColor: colors.text,
-          headerStyle: { backgroundColor: colors.bg },
-        }}
-      />
-    </Stack>
+    <UnreadProvider>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="media/[id]"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+          }}
+        />
+        <Stack.Screen
+          name="person/[id]"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+          }}
+        />
+        <Stack.Screen
+          name="profile-edit"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Profili düzenle",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+          }}
+        />
+        <Stack.Screen
+          name="bulk-add"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Toplu ekle",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+          }}
+        />
+        <Stack.Screen
+          name="user/[username]"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+          }}
+        />
+        <Stack.Screen
+          name="inbox"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Öneriler",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+          }}
+        />
+        <Stack.Screen
+          name="notifications"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Bildirimler",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="recommendation/[id]"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Sohbet",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+      </Stack>
+    </UnreadProvider>
   );
 }

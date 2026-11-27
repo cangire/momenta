@@ -2,8 +2,10 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
 
 import { colors } from "@/constants/colors";
+import { useUnread } from "@/providers/unread-provider";
 
 export default function AppLayout() {
+  const { count } = useUnread();
   return (
     <Tabs
       screenOptions={{
@@ -32,6 +34,9 @@ export default function AppLayout() {
         name="feed"
         options={{
           title: "Akış",
+          // Gelen öneri ya da mesaj varsa sekmede rozet.
+          tabBarBadge: count > 0 ? (count > 9 ? "9+" : count) : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.danger, fontSize: 11, fontWeight: "800" },
           tabBarIcon: ({ color, size }) => <Ionicons name="people" color={color as string} size={size} />,
         }}
       />
