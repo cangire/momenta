@@ -8,11 +8,22 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
-import { existingRecommendations, listMutuals, sendRecommendations } from "@/lib/social";
+import { existingRecommendations, listMutuals, sendRecommendations, type RecTarget } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 
 /** Detay sayfasında "Arkadaşına öner": takip ettiklerinden seç, not ekle, gönder. */
-export function RecommendButton({ mediaId, title }: { mediaId: string; title: string }) {
+export function RecommendButton({
+  mediaId,
+  listId,
+  title,
+  label = "Arkadaşına öner",
+}: {
+  mediaId?: string;
+  listId?: string;
+  title: string;
+  label?: string;
+}) {
+  const target: RecTarget = listId ? { listId } : { mediaId: mediaId! };
   const { session } = useAuth();
   const myId = session?.user.id;
   const [open, setOpen] = useState(false);
@@ -43,7 +54,7 @@ export function RecommendButton({ mediaId, title }: { mediaId: string; title: st
     // Öneri yalnızca karşılıklı takipleşilenlere gönderilebilir (yabancılardan spam olmasın).
     const [list, ex] = await Promise.all([
       listMutuals(myId).catch(() => []),
-      existingRecommendations(myId, mediaId).catch(() => new Map<string, { id: string; byMe: boolean }>()),
+      existingRecommendations(myId, target).catch(() => new Map<string, { id: string; byMe: boolean }>()),
     ]);
     setExisting(ex);
     setFriends(list);
@@ -54,7 +65,7 @@ export function RecommendButton({ mediaId, title }: { mediaId: string; title: st
     setSending(true);
     setError(null);
     try {
-      await sendRecommendations(myId, mediaId, [...picked], note);
+      await sendRecommendations(myId, target, [...picked], note);
       setDone(`${picked.size} kişiye önerildi.`);
       setTimeout(() => setOpen(false), 900);
     } catch {
@@ -68,7 +79,7 @@ export function RecommendButton({ mediaId, title }: { mediaId: string; title: st
     <>
       <Pressable onPress={show} style={({ pressed }) => [styles.trigger, pressed && { opacity: 0.7 }]}>
         <Ionicons name="paper-plane-outline" size={16} color={colors.accent} />
-        <Text style={styles.triggerText}>Arkadaşına öner</Text>
+        <Text style={styles.triggerText}>{label}</Text>
       </Pressable>
 
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>

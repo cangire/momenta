@@ -7,6 +7,7 @@ import { ActivityIndicator, FlatList, Pressable, Share, StyleSheet, Text, TextIn
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ListCover } from "@/components/list-card";
+import { RecommendButton } from "@/components/recommend-button";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -163,6 +164,13 @@ export default function ListScreen() {
                   <Text style={styles.actionText}>{l.likedByMe ? "Beğendin" : "Beğen"}</Text>
                 </Pressable>
               )}
+              <Pressable
+                onPress={() => router.push({ pathname: "/group-new", params: { listId: l.id, title: l.title } })}
+                style={styles.action}
+              >
+                <Ionicons name="chatbubbles-outline" size={16} color={colors.text} />
+                <Text style={styles.actionText}>Grup sohbeti</Text>
+              </Pressable>
               {l.isPublic ? (
                 <Pressable onPress={share} style={styles.action}>
                   <Ionicons name="share-outline" size={16} color={colors.text} />
@@ -170,6 +178,9 @@ export default function ListScreen() {
                 </Pressable>
               ) : null}
             </View>
+            {l.isPublic ? (
+              <RecommendButton listId={l.id} title={l.title} label="Arkadaşına gönder (uygulama içi)" />
+            ) : null}
             {error ? <Text style={styles.error}>{error}</Text> : null}
             {entries.length === 0 ? (
               <Text style={styles.empty}>

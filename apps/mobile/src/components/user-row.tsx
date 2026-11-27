@@ -11,15 +11,17 @@ export function UserRow({ user, right }: { user: UserSummary; right?: ReactNode 
   const name = user.displayName ?? user.username;
   return (
     <Link href={{ pathname: "/user/[username]", params: { username: user.username } }} asChild>
-      <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-        <PersonAvatar name={name} photoUrl={user.avatarUrl} size={44} />
-        <View style={styles.flex}>
-          <Text style={styles.name} numberOfLines={1}>
-            {name}
-          </Text>
-          <Text style={styles.username}>@{user.username}</Text>
+      <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+        <View style={styles.row}>
+          <PersonAvatar name={name} photoUrl={user.avatarUrl} size={44} />
+          <View style={styles.flex}>
+            <Text style={styles.name} numberOfLines={1}>
+              {name}
+            </Text>
+            <Text style={styles.username}>@{user.username}</Text>
+          </View>
+          {right}
         </View>
-        {right}
       </Pressable>
     </Link>
   );

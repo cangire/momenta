@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { FeedItem, UserSummary } from "@momenta/shared";
+import { threadTitle, type FeedItem, type UserSummary } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -122,10 +122,10 @@ export default function FeedScreen() {
                 <Text style={styles.inboxRowSub} numberOfLines={1}>
                   {latest.other.displayName ?? latest.other.username}
                   {latest.direction === "received" && !latest.recReadAt
-                    ? ` sana “${latest.media.title}” önerdi`
+                    ? ` sana “${threadTitle(latest)}” önerdi`
                     : latest.direction === "sent"
-                      ? `, önerdiğin “${latest.media.title}” için yazdı`
-                      : ` yazdı: “${latest.media.title}”`}
+                      ? `, önerdiğin “${threadTitle(latest)}” için yazdı`
+                      : ` yazdı: “${threadTitle(latest)}”`}
                 </Text>
               ) : null}
             </View>

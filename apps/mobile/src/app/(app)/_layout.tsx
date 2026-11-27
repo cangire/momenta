@@ -113,6 +113,39 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="group/[id]"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Grup",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="group-new"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Yeni grup",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="group-info"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Grup bilgisi",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="notifications"
           options={{
             headerShown: true,

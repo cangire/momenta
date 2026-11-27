@@ -18,6 +18,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   message: "chatbubble",
   reply: "chatbubbles",
   like: "heart",
+  group: "chatbubbles",
 };
 
 /** Bildirimler: yeni eserler (takip edilen kişiler) ve sosyal olaylar. Açılınca hepsi okundu sayılır. */
@@ -65,23 +66,25 @@ export default function NotificationsScreen() {
             <Text style={styles.blockTitle}>Takip ettiğin kişiler</Text>
             {people.length === 0 ? (
               <Text style={styles.muted}>
-                Bir sanatçının, yönetmenin, stüdyonun ya da yazarın sayfasında &quot;Takip et&quot;e dokun; yeni
-                albümü, filmi, oyunu ya da kitabı çıkınca burada haber verelim.
+                Bir sanatçının, yönetmenin, stüdyonun ya da yazarın sayfasında &quot;Takip et&quot;e dokun; yeni albümü,
+                filmi, oyunu ya da kitabı çıkınca burada haber verelim.
               </Text>
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
                 {people.map((p) => (
                   <Link key={p.personId} href={{ pathname: "/person/[id]", params: { id: p.personId } }} asChild>
-                    <Pressable style={({ pressed }) => [styles.person, pressed && { opacity: 0.6 }]}>
-                      <PersonAvatar name={p.name} photoUrl={p.photoUrl} size={56} />
-                      <Text style={styles.personName} numberOfLines={1}>
-                        {p.name}
-                      </Text>
-                      {p.role ? (
-                        <Text style={styles.personRole} numberOfLines={1}>
-                          {p.role}
+                    <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                      <View style={styles.person}>
+                        <PersonAvatar name={p.name} photoUrl={p.photoUrl} size={56} />
+                        <Text style={styles.personName} numberOfLines={1}>
+                          {p.name}
                         </Text>
-                      ) : null}
+                        {p.role ? (
+                          <Text style={styles.personRole} numberOfLines={1}>
+                            {p.role}
+                          </Text>
+                        ) : null}
+                      </View>
                     </Pressable>
                   </Link>
                 ))}

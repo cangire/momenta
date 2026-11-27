@@ -1,0 +1,124 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Image } from "expo-image";
+import { Link } from "expo-router";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+
+import { PersonAvatar } from "@/components/people-row";
+import { colors } from "@/constants/colors";
+import type { GroupSummary } from "@/lib/groups";
+import { timeAgoTr } from "@/lib/reviews";
+
+/** Öneri kutusundaki "Gruplar" sekmesi. */
+export function GroupsList({ groups }: { groups: GroupSummary[] }) {
+  return (
+    <FlatList
+      data={groups}
+      keyExtractor={(g) => g.id}
+      contentContainerStyle={styles.list}
+      ListHeaderComponent={
+        <Link href="/group-new" asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <View style={styles.newRow}>
+              <Ionicons name="add-circle" size={22} color={colors.accent} />
+              <Text style={styles.newText}>Yeni grup kur</Text>
+            </View>
+          </Pressable>
+        </Link>
+      }
+      ListEmptyComponent={
+        <Text style={styles.empty}>
+          Bir kitabı, filmi ya da makaleyi arkadaşlarınla toplu tartışmak için grup kur. İçerik sayfasındaki “Grup
+          sohbeti”ne dokunarak o içerik için de başlatabilirsin.
+        </Text>
+      }
+      ItemSeparatorComponent={() => <View style={styles.separator} />}
+      renderItem={({ item: g }) => {
+        const preview = g.lastMessage
+          ? `${g.lastMessage.sender}: ${g.lastMessage.spoiler ? "(spoiler)" : g.lastMessage.body}`
+          : "Henüz mesaj yok";
+        return (
+          <Link href={{ pathname: "/group/[id]", params: { id: g.id } }} asChild>
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+              <View style={styles.row}>
+                <View>
+                  {g.media?.posterUrl ? (
+                    <Image source={g.media.posterUrl} style={styles.poster} contentFit="cover" />
+                  ) : (
+                    <View style={[styles.poster, styles.posterEmpty]}>
+                      <Ionicons name="chatbubbles" size={22} color={colors.accent} />
+                    </View>
+                  )}
+                  <View style={styles.avatars}>
+                    {g.memberAvatars.slice(0, 2).map((a, i) => (
+                      <View key={i} style={[styles.avatarRing, i > 0 && styles.overlap]}>
+                        <PersonAvatar name={g.name} photoUrl={a} size={20} />
+                      </View>
+                    ))}
+                  </View>
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.title} numberOfLines={1}>
+                    {g.name}
+                  </Text>
+                  <Text style={styles.meta} numberOfLines={1}>
+                    {g.memberCount} kişi{g.media ? ` · ${g.media.title}` : g.list ? ` · ${g.list.title}` : ""}
+                  </Text>
+                  <Text style={[styles.preview, g.unread > 0 && styles.previewUnread]} numberOfLines={2}>
+                    {preview}
+                  </Text>
+                </View>
+                <View style={styles.side}>
+                  <Text style={styles.time}>{timeAgoTr(g.lastMessage?.at ?? g.updatedAt)}</Text>
+                  {g.unread > 0 ? (
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>{g.unread}</Text>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+            </Pressable>
+          </Link>
+        );
+      }}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { paddingHorizontal: 20, paddingBottom: 40 },
+  newRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 8,
+  },
+  newText: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 24 },
+  separator: { height: 1, backgroundColor: colors.border },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  poster: { width: 48, height: 72, borderRadius: 6, backgroundColor: colors.surface },
+  posterEmpty: { alignItems: "center", justifyContent: "center" },
+  avatars: { position: "absolute", right: -8, bottom: -6, flexDirection: "row" },
+  avatarRing: { borderWidth: 2, borderColor: colors.bg, borderRadius: 12 },
+  overlap: { marginLeft: -8 },
+  flex: { flex: 1, gap: 2 },
+  title: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  meta: { color: colors.textMuted, fontSize: 12 },
+  preview: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
+  previewUnread: { color: colors.text, fontWeight: "700" },
+  side: { alignItems: "flex-end", gap: 6 },
+  time: { color: colors.textMuted, fontSize: 11 },
+  badge: {
+    backgroundColor: colors.accent,
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 5,
+  },
+  badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
+});

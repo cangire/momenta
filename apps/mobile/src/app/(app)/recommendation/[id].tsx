@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ListCover } from "@/components/list-card";
 import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
 import { getMessages, getThreads, markThreadRead, sendMessage, subscribeMessages } from "@/lib/social";
@@ -119,28 +120,45 @@ export default function RecommendationChat() {
                 {"  "}
                 <Text style={styles.muted}>{timeAgoTr(thread.createdAt)}</Text>
               </Text>
-              <Link href={{ pathname: "/media/[id]", params: { id: thread.media.id } }} asChild>
-                <Pressable style={({ pressed }) => [styles.media, pressed && { opacity: 0.7 }]}>
-                  {thread.media.posterUrl ? (
-                    <Image source={thread.media.posterUrl} style={styles.poster} contentFit="cover" />
-                  ) : (
-                    <View style={styles.poster} />
-                  )}
-                  <View style={styles.flex}>
-                    <Text style={styles.mediaTitle} numberOfLines={2}>
-                      {thread.media.title}
-                    </Text>
-                    <Text style={styles.muted}>
-                      {[MEDIA_TYPE_LABELS_TR[thread.media.type], thread.media.year].filter(Boolean).join(" · ")}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-                </Pressable>
-              </Link>
-              {thread.note ? <Text style={styles.note}>“{thread.note}”</Text> : null}
-              {messages.length === 0 ? (
-                <Text style={styles.empty}>Henüz mesaj yok. Ne düşündüğünü yaz!</Text>
+              {thread.media ? (
+                <Link href={{ pathname: "/media/[id]", params: { id: thread.media.id } }} asChild>
+                  <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                    <View style={styles.media}>
+                      {thread.media.posterUrl ? (
+                        <Image source={thread.media.posterUrl} style={styles.poster} contentFit="cover" />
+                      ) : (
+                        <View style={styles.poster} />
+                      )}
+                      <View style={styles.flex}>
+                        <Text style={styles.mediaTitle} numberOfLines={2}>
+                          {thread.media.title}
+                        </Text>
+                        <Text style={styles.muted}>
+                          {[MEDIA_TYPE_LABELS_TR[thread.media.type], thread.media.year].filter(Boolean).join(" · ")}
+                        </Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                    </View>
+                  </Pressable>
+                </Link>
+              ) : thread.list ? (
+                <Link href={{ pathname: "/list/[id]", params: { id: thread.list.id } }} asChild>
+                  <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                    <View style={styles.media}>
+                      <ListCover covers={thread.list.covers} size={60} />
+                      <View style={styles.flex}>
+                        <Text style={styles.mediaTitle} numberOfLines={2}>
+                          {thread.list.title}
+                        </Text>
+                        <Text style={styles.muted}>Liste · {thread.list.count} içerik</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                    </View>
+                  </Pressable>
+                </Link>
               ) : null}
+              {thread.note ? <Text style={styles.note}>“{thread.note}”</Text> : null}
+              {messages.length === 0 ? <Text style={styles.empty}>Henüz mesaj yok. Ne düşündüğünü yaz!</Text> : null}
             </View>
           }
           renderItem={({ item }) => {
@@ -192,7 +210,14 @@ const styles = StyleSheet.create({
   headerText: { color: colors.textSoft, fontSize: 14 },
   bold: { color: colors.text, fontWeight: "800" },
   muted: { color: colors.textMuted, fontSize: 12 },
-  media: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 12, padding: 10 },
+  media: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: 10,
+  },
   poster: { width: 48, height: 72, borderRadius: 6, backgroundColor: colors.border },
   mediaTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
   note: { color: colors.textSoft, fontSize: 14, fontStyle: "italic" },

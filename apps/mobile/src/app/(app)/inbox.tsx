@@ -1,18 +1,20 @@
-import { MEDIA_TYPE_LABELS_TR, type RecommendationThread } from "@momenta/shared";
+import { MEDIA_TYPE_LABELS_TR, threadPoster, threadTitle, type RecommendationThread } from "@momenta/shared";
 import { Image } from "expo-image";
-import { Link, useFocusEffect } from "expo-router";
+import { Link, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { GroupsList } from "@/components/groups-list";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
+import { getMyGroups, type GroupSummary } from "@/lib/groups";
 import { getThreads } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
 
-type Tab = "received" | "sent";
+type Tab = "received" | "sent" | "groups";
 
 /** Öneri kutusu: gelen ve gönderilen öneriler, son mesaj ve okunmamışlar. Dokununca sohbet açılır. */
 export default function InboxScreen() {
@@ -20,7 +22,9 @@ export default function InboxScreen() {
   const myId = session?.user.id;
   const { refresh: refreshUnread } = useUnread();
   const [threads, setThreads] = useState<RecommendationThread[] | null>(null);
-  const [tab, setTab] = useState<Tab>("received");
+  const { tab: initialTab } = useLocalSearchParams<{ tab?: Tab }>();
+  const [tab, setTab] = useState<Tab>(initialTab === "groups" || initialTab === "sent" ? initialTab : "received");
+  const [groups, setGroups] = useState<GroupSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Sohbetten dönünce okunmamışlar güncellensin.
@@ -28,6 +32,9 @@ export default function InboxScreen() {
     useCallback(() => {
       if (!myId) return;
       let cancelled = false;
+      getMyGroups()
+        .then((g) => !cancelled && setGroups(g))
+        .catch(() => !cancelled && setGroups([]));
       getThreads(myId)
         .then((t) => {
           if (cancelled) return;
@@ -49,86 +56,100 @@ export default function InboxScreen() {
 
   const unreadOf = (t: RecommendationThread) => t.unread + (t.direction === "received" && !t.recReadAt ? 1 : 0);
   const list = (threads ?? []).filter((t) => t.direction === tab);
-  const badge = (d: Tab) => (threads ?? []).filter((t) => t.direction === d).reduce((n, t) => n + unreadOf(t), 0);
+  const badge = (d: Tab) =>
+    d === "groups"
+      ? (groups ?? []).reduce((n, g) => n + g.unread, 0)
+      : (threads ?? []).filter((t) => t.direction === d).reduce((n, t) => n + unreadOf(t), 0);
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <View style={styles.tabs}>
-        {(["received", "sent"] as Tab[]).map((t) => (
+        {(["received", "sent", "groups"] as Tab[]).map((t) => (
           <Pressable key={t} onPress={() => setTab(t)} style={[styles.tab, tab === t && styles.tabOn]}>
             <Text style={[styles.tabText, tab === t && styles.tabTextOn]}>
-              {t === "received" ? "Gelen" : "Gönderilen"}
+              {t === "received" ? "Gelen" : t === "sent" ? "Gönderilen" : "Gruplar"}
               {badge(t) > 0 ? ` · ${badge(t)}` : ""}
             </Text>
           </Pressable>
         ))}
       </View>
 
-      <FlatList
-        data={list}
-        keyExtractor={(t) => t.id}
-        contentContainerStyle={styles.list}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListEmptyComponent={
-          threads === null ? (
-            <ActivityIndicator color={colors.accent} style={styles.spinner} />
-          ) : error ? (
-            <Text style={styles.error}>Öneriler yüklenemedi: {error}</Text>
-          ) : (
-            <Text style={styles.empty}>
-              {tab === "received"
-                ? "Henüz öneri gelmedi. Karşılıklı takipleştiğin arkadaşların sana bir şey önerdiğinde burada görünecek."
-                : "Henüz kimseye öneri göndermedin. Bir içeriğin sayfasında 'Arkadaşına öner'e dokun."}
-            </Text>
-          )
-        }
-        renderItem={({ item }) => {
-          const name = item.other.displayName ?? item.other.username;
-          const unread = unreadOf(item);
-          const preview = item.lastMessage
-            ? `${item.lastMessage.fromMe ? "Sen: " : ""}${item.lastMessage.body}`
-            : item.note
-              ? `“${item.note}”`
-              : item.direction === "received"
-                ? "Sana önerdi"
-                : "Önerdin";
-          return (
-            <Link href={{ pathname: "/recommendation/[id]", params: { id: item.id } }} asChild>
-              <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-                <View>
-                  {item.media.posterUrl ? (
-                    <Image source={item.media.posterUrl} style={styles.poster} contentFit="cover" />
-                  ) : (
-                    <View style={styles.poster} />
-                  )}
-                  <View style={styles.avatarBadge}>
-                    <PersonAvatar name={name} photoUrl={item.other.avatarUrl} size={24} />
-                  </View>
-                </View>
-                <View style={styles.flex}>
-                  <Text style={styles.title} numberOfLines={1}>
-                    {item.media.title}
-                  </Text>
-                  <Text style={styles.meta} numberOfLines={1}>
-                    {name} · {MEDIA_TYPE_LABELS_TR[item.media.type]}
-                  </Text>
-                  <Text style={[styles.preview, unread > 0 && styles.previewUnread]} numberOfLines={2}>
-                    {preview}
-                  </Text>
-                </View>
-                <View style={styles.side}>
-                  <Text style={styles.time}>{timeAgoTr(item.lastMessage?.at ?? item.createdAt)}</Text>
-                  {unread > 0 ? (
-                    <View style={styles.badge}>
-                      <Text style={styles.badgeText}>{unread}</Text>
+      {tab === "groups" ? (
+        groups === null ? (
+          <ActivityIndicator color={colors.accent} style={styles.spinner} />
+        ) : (
+          <GroupsList groups={groups} />
+        )
+      ) : (
+        <FlatList
+          data={list}
+          keyExtractor={(t) => t.id}
+          contentContainerStyle={styles.list}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          ListEmptyComponent={
+            threads === null ? (
+              <ActivityIndicator color={colors.accent} style={styles.spinner} />
+            ) : error ? (
+              <Text style={styles.error}>Öneriler yüklenemedi: {error}</Text>
+            ) : (
+              <Text style={styles.empty}>
+                {tab === "received"
+                  ? "Henüz öneri gelmedi. Karşılıklı takipleştiğin arkadaşların sana bir şey önerdiğinde burada görünecek."
+                  : "Henüz kimseye öneri göndermedin. Bir içeriğin sayfasında 'Arkadaşına öner'e dokun."}
+              </Text>
+            )
+          }
+          renderItem={({ item }) => {
+            const name = item.other.displayName ?? item.other.username;
+            const unread = unreadOf(item);
+            const preview = item.lastMessage
+              ? `${item.lastMessage.fromMe ? "Sen: " : ""}${item.lastMessage.body}`
+              : item.note
+                ? `“${item.note}”`
+                : item.direction === "received"
+                  ? "Sana önerdi"
+                  : "Önerdin";
+            return (
+              <Link href={{ pathname: "/recommendation/[id]", params: { id: item.id } }} asChild>
+                <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                  <View style={styles.row}>
+                    <View>
+                      {threadPoster(item) ? (
+                        <Image source={threadPoster(item)} style={styles.poster} contentFit="cover" />
+                      ) : (
+                        <View style={styles.poster} />
+                      )}
+                      <View style={styles.avatarBadge}>
+                        <PersonAvatar name={name} photoUrl={item.other.avatarUrl} size={24} />
+                      </View>
                     </View>
-                  ) : null}
-                </View>
-              </Pressable>
-            </Link>
-          );
-        }}
-      />
+                    <View style={styles.flex}>
+                      <Text style={styles.title} numberOfLines={1}>
+                        {threadTitle(item)}
+                      </Text>
+                      <Text style={styles.meta} numberOfLines={1}>
+                        {name} ·{" "}
+                        {item.media ? MEDIA_TYPE_LABELS_TR[item.media.type] : `Liste · ${item.list?.count ?? 0} içerik`}
+                      </Text>
+                      <Text style={[styles.preview, unread > 0 && styles.previewUnread]} numberOfLines={2}>
+                        {preview}
+                      </Text>
+                    </View>
+                    <View style={styles.side}>
+                      <Text style={styles.time}>{timeAgoTr(item.lastMessage?.at ?? item.createdAt)}</Text>
+                      {unread > 0 ? (
+                        <View style={styles.badge}>
+                          <Text style={styles.badgeText}>{unread}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </View>
+                </Pressable>
+              </Link>
+            );
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -148,7 +169,14 @@ const styles = StyleSheet.create({
   separator: { height: 1, backgroundColor: colors.border },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   poster: { width: 48, height: 72, borderRadius: 6, backgroundColor: colors.surface },
-  avatarBadge: { position: "absolute", right: -8, bottom: -6, borderWidth: 2, borderColor: colors.bg, borderRadius: 14 },
+  avatarBadge: {
+    position: "absolute",
+    right: -8,
+    bottom: -6,
+    borderWidth: 2,
+    borderColor: colors.bg,
+    borderRadius: 14,
+  },
   title: { color: colors.text, fontSize: 15, fontWeight: "700" },
   meta: { color: colors.textMuted, fontSize: 12 },
   preview: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
