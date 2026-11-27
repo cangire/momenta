@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR } from "@momenta/shared";
 import { Image } from "expo-image";
-import { Link, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
+import { Link, router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -23,6 +23,7 @@ import {
   getMembers,
   getMyGroups,
   markGroupRead,
+  removeMember,
   sendGroupMessage,
   subscribeGroup,
   type GroupMember,
@@ -47,6 +48,7 @@ export default function GroupChatScreen() {
   const [body, setBody] = useState("");
   const [spoiler, setSpoiler] = useState(false);
   const [sending, setSending] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<FlatList<GroupMessage>>(null);
 
@@ -101,6 +103,18 @@ export default function GroupChatScreen() {
     });
   }, [navigation, group, id]);
 
+  async function leave() {
+    if (!myId) return;
+    try {
+      await removeMember(id, myId);
+      refreshUnread();
+      router.dismissTo({ pathname: "/inbox", params: { tab: "groups" } });
+    } catch {
+      setError("Gruptan ayrılamadın, tekrar dene.");
+      setConfirmLeave(false);
+    }
+  }
+
   async function send() {
     if (!body.trim()) return;
     setSending(true);
@@ -144,6 +158,8 @@ export default function GroupChatScreen() {
         <FlatList
           ref={listRef}
           data={messages}
+          // Satırlar yalnızca veri değişince çizilir: açılan spoiler'lar ve üye adları için de yeniden çiz.
+          extraData={{ revealed, members, myId }}
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.list}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
@@ -191,6 +207,29 @@ export default function GroupChatScreen() {
                 ))}
                 <Text style={styles.muted}> {memberList.length} kişi</Text>
               </View>
+              <View style={styles.headerActions}>
+                <Link href={{ pathname: "/group-info", params: { id } }} asChild>
+                  <Pressable style={styles.headerAction} hitSlop={4}>
+                    <Ionicons name="people-outline" size={15} color={colors.text} />
+                    <Text style={styles.headerActionText}>Üyeler ve ayarlar</Text>
+                  </Pressable>
+                </Link>
+                {confirmLeave ? (
+                  <>
+                    <Pressable onPress={() => setConfirmLeave(false)} style={styles.headerAction} hitSlop={4}>
+                      <Text style={styles.headerActionText}>Vazgeç</Text>
+                    </Pressable>
+                    <Pressable onPress={leave} style={[styles.headerAction, styles.leaveConfirm]} hitSlop={4}>
+                      <Text style={styles.headerActionText}>Evet, ayrıl</Text>
+                    </Pressable>
+                  </>
+                ) : (
+                  <Pressable onPress={() => setConfirmLeave(true)} style={styles.headerAction} hitSlop={4}>
+                    <Ionicons name="exit-outline" size={15} color={colors.danger} />
+                    <Text style={[styles.headerActionText, styles.leaveText]}>Gruptan ayrıl</Text>
+                  </Pressable>
+                )}
+              </View>
               {messages.length === 0 ? (
                 <Text style={styles.empty}>
                   Sohbeti başlat! Sonunu söylemeden önce mesajını spoiler olarak işaretle (göz simgesi).
@@ -204,7 +243,8 @@ export default function GroupChatScreen() {
             const senderName = sender ? (sender.displayName ?? sender.username) : "Ayrılan üye";
             // Aynı kişinin art arda mesajlarında ad ve fotoğraf bir kez.
             const showSender = !mine && messages[index - 1]?.senderId !== item.senderId;
-            const hidden = item.hasSpoiler && !revealed.has(item.id) && !mine;
+            // Spoiler herkes için (gönderen dahil) kapalı başlar; dokununca açılır / kapanır.
+            const hidden = item.hasSpoiler && !revealed.has(item.id);
             return (
               <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
                 {!mine ? (
@@ -217,21 +257,30 @@ export default function GroupChatScreen() {
                 <View style={styles.bubbleCol}>
                   {showSender ? <Text style={styles.sender}>{senderName}</Text> : null}
                   <Pressable
-                    disabled={!hidden}
-                    onPress={() => setRevealed((prev) => new Set(prev).add(item.id))}
-                    style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}
+                    disabled={!item.hasSpoiler}
+                    onPress={() =>
+                      setRevealed((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(item.id)) next.delete(item.id);
+                        else next.add(item.id);
+                        return next;
+                      })
+                    }
+                    style={[
+                      styles.bubble,
+                      mine ? styles.bubbleMine : styles.bubbleOther,
+                      item.hasSpoiler && styles.bubbleSpoiler,
+                    ]}
                   >
-                    {hidden ? (
+                    {item.hasSpoiler ? (
                       <View style={styles.spoilerRow}>
-                        <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
-                        <Text style={styles.spoilerText}>Spoiler — göstermek için dokun</Text>
+                        <Ionicons name={hidden ? "eye-off" : "eye"} size={14} color={colors.text} />
+                        <Text style={styles.spoilerLabel}>
+                          {hidden ? "Spoiler — göstermek için dokun" : "Spoiler — gizlemek için dokun"}
+                        </Text>
                       </View>
-                    ) : (
-                      <Text style={styles.bubbleText}>
-                        {item.hasSpoiler ? <Text style={styles.spoilerTag}>[spoiler] </Text> : null}
-                        {item.body}
-                      </Text>
-                    )}
+                    ) : null}
+                    {hidden ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
                     <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
                   </Pressable>
                 </View>
@@ -241,6 +290,12 @@ export default function GroupChatScreen() {
         />
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
+        {spoiler ? (
+          <View style={styles.spoilerBanner}>
+            <Ionicons name="eye-off" size={14} color={colors.text} />
+            <Text style={styles.spoilerBannerText}>Spoiler olarak gönderilecek: diğerleri dokununca görür.</Text>
+          </View>
+        ) : null}
         <View style={styles.composer}>
           <Pressable
             onPress={() => setSpoiler((v) => !v)}
@@ -307,9 +362,31 @@ const styles = StyleSheet.create({
   bubbleMine: { backgroundColor: colors.accent, borderBottomRightRadius: 4 },
   bubbleOther: { backgroundColor: colors.surface, borderBottomLeftRadius: 4 },
   bubbleText: { color: colors.text, fontSize: 15, lineHeight: 20 },
-  spoilerTag: { fontWeight: "800", opacity: 0.8 },
+  bubbleSpoiler: { borderWidth: 1, borderStyle: "dashed", borderColor: colors.danger, gap: 4 },
+  spoilerLabel: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  spoilerBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.danger,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  spoilerBannerText: { color: colors.text, fontSize: 12, fontWeight: "700" },
+  headerActions: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  headerAction: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.surface,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  headerActionText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  leaveText: { color: colors.danger },
+  leaveConfirm: { backgroundColor: colors.danger },
   spoilerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  spoilerText: { color: colors.textMuted, fontSize: 14, fontStyle: "italic" },
   bubbleTime: { color: "rgba(255,255,255,0.55)", fontSize: 10, marginTop: 3, textAlign: "right" },
   error: { color: colors.danger, fontSize: 12, paddingHorizontal: 16 },
   composer: {

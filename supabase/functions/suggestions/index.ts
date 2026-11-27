@@ -10,19 +10,22 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { deezerRelated } from "../_shared/deezer.ts";
 import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
-import { igdbSimilar } from "../_shared/igdb.ts";
+import { igdbIdForSteam, igdbSimilar } from "../_shared/igdb.ts";
 import { tmdbRecommendations, type CatalogItem } from "../_shared/tmdb.ts";
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_SEEDS = 10;
 const MAX_PER_TYPE_SEEDS = 4;
 const LIMIT = 30;
+/** İsteğe bağlı hata ayıklama çıktısı (debug: true). */
+const debugLog: string[] = [];
 
 interface Seed {
   media_id: string;
   rating: number | null;
   status: string;
   updated_at: string;
+  playtime_minutes: number | null;
   media: { id: string; type: string; title: string; metadata: Record<string, unknown> | null } | null;
 }
 
@@ -57,6 +60,11 @@ async function similarTo(seed: Seed): Promise<{ source: string; items: CatalogIt
     return { source: "tmdb", items: await tmdbRecommendations(m.tmdb_type, m.tmdb_id) };
   }
   if (typeof m.igdb_id === "number") return { source: "igdb", items: await igdbSimilar(m.igdb_id) };
+  // Steam'den gelen oyunlarda IGDB kimliği yok: Steam kimliğinden bul.
+  if (typeof m.steam_appid === "number") {
+    const igdbId = await igdbIdForSteam(m.steam_appid);
+    if (igdbId) return { source: "igdb", items: await igdbSimilar(igdbId) };
+  }
   if (typeof m.artist_id === "number") return { source: "deezer", items: await deezerRelated(m.artist_id) };
   return { source: "", items: [] };
 }
@@ -104,10 +112,13 @@ async function compute(db: SupabaseClient, userId: string, seeds: Seed[], owned:
         .then((r) => ({ seed, ...r }))
         .catch((e) => {
           console.warn("Benzer içerik alınamadı:", seed.media?.title, e);
+          debugLog.push(`${seed.media?.title}: HATA ${String(e).slice(0, 200)}`);
           return { seed, source: "", items: [] as CatalogItem[] };
         }),
     ),
   );
+  for (const r of results)
+    debugLog.push(`${r.seed.media?.title} [${r.seed.media?.type}] → ${r.source || "-"}: ${r.items.length}`);
   const bySource = new Map<string, CatalogItem[]>();
   for (const r of results) if (r.source) bySource.set(r.source, [...(bySource.get(r.source) ?? []), ...r.items]);
   const ids = new Map<string, string>();
@@ -217,8 +228,10 @@ Deno.serve(async (req) => {
   if (!userId) return json({ error: "Giriş gerekli" }, 401);
 
   let refresh = false;
+  let debug = false;
+  debugLog.length = 0;
   try {
-    ({ refresh = false } = await req.json());
+    ({ refresh = false, debug = false } = await req.json());
   } catch {
     // gövdesiz çağrı da olur
   }
@@ -226,7 +239,7 @@ Deno.serve(async (req) => {
   try {
     const { data: lib, error } = await db
       .from("user_library")
-      .select("media_id, rating, status, updated_at, media:media_items(id, type, title, metadata)")
+      .select("media_id, rating, status, updated_at, playtime_minutes, media:media_items(id, type, title, metadata)")
       .eq("user_id", userId)
       .order("updated_at", { ascending: false })
       .limit(2000);
@@ -240,7 +253,13 @@ Deno.serve(async (req) => {
         (r) =>
           r.media && ((r.rating ?? 0) >= 7 || (!r.rating && (r.status === "completed" || r.status === "in_progress"))),
       )
-      .sort((a, b) => (b.rating ?? 6.5) - (a.rating ?? 6.5) || b.updated_at.localeCompare(a.updated_at));
+      .sort(
+        (a, b) =>
+          (b.rating ?? 6.5) - (a.rating ?? 6.5) ||
+          // Steam oyunlarında en iyi işaret oynama süresi.
+          (b.playtime_minutes ?? 0) - (a.playtime_minutes ?? 0) ||
+          b.updated_at.localeCompare(a.updated_at),
+      );
     const perType = new Map<string, number>();
     const seeds: Seed[] = [];
     for (const r of ranked) {
@@ -267,7 +286,7 @@ Deno.serve(async (req) => {
     await db
       .from("suggestion_cache")
       .upsert({ user_id: userId, seed_key: seedKey, payload: results, updated_at: new Date().toISOString() });
-    return json({ results });
+    return json({ results, ...(debug ? { debug: debugLog } : {}) });
   } catch (e) {
     console.error(e);
     return json({ error: "Öneriler şu an hazırlanamıyor" }, 500);
