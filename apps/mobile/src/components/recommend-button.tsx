@@ -1,0 +1,158 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import type { UserSummary } from "@momenta/shared";
+import { useState } from "react";
+import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { Button, ErrorText } from "@/components/form";
+import { PersonAvatar } from "@/components/people-row";
+import { colors } from "@/constants/colors";
+import { listFollowing, sendRecommendations } from "@/lib/social";
+import { useAuth } from "@/providers/auth-provider";
+
+/** Detay sayfasında "Arkadaşına öner": takip ettiklerinden seç, not ekle, gönder. */
+export function RecommendButton({ mediaId, title }: { mediaId: string; title: string }) {
+  const { session } = useAuth();
+  const myId = session?.user.id;
+  const [open, setOpen] = useState(false);
+  const [friends, setFriends] = useState<UserSummary[] | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [note, setNote] = useState("");
+  const [sending, setSending] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function show() {
+    if (!myId) return;
+    setOpen(true);
+    setDone(null);
+    setError(null);
+    setPicked(new Set());
+    setNote("");
+    setFriends(null);
+    setFriends(await listFollowing(myId).catch(() => []));
+  }
+
+  async function send() {
+    if (!myId || picked.size === 0) return;
+    setSending(true);
+    setError(null);
+    try {
+      await sendRecommendations(myId, mediaId, [...picked], note);
+      setDone(`${picked.size} kişiye önerildi.`);
+      setTimeout(() => setOpen(false), 900);
+    } catch {
+      setError("Gönderilemedi, tekrar dene.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <>
+      <Pressable onPress={show} style={({ pressed }) => [styles.trigger, pressed && { opacity: 0.7 }]}>
+        <Ionicons name="paper-plane-outline" size={16} color={colors.accent} />
+        <Text style={styles.triggerText}>Arkadaşına öner</Text>
+      </Pressable>
+
+      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
+        <SafeAreaView style={styles.sheet}>
+          <View style={styles.sheetHeader}>
+            <Text style={styles.sheetTitle} numberOfLines={1}>
+              Öner: {title}
+            </Text>
+            <Pressable onPress={() => setOpen(false)} hitSlop={8}>
+              <Ionicons name="close" size={26} color={colors.textMuted} />
+            </Pressable>
+          </View>
+
+          {friends === null ? (
+            <ActivityIndicator color={colors.accent} style={styles.spinner} />
+          ) : friends.length === 0 ? (
+            <Text style={styles.empty}>Öneri göndermek için önce Akış sekmesinden arkadaşlarını bulup takip et.</Text>
+          ) : (
+            <FlatList
+              data={friends}
+              keyExtractor={(f) => f.id}
+              style={styles.list}
+              renderItem={({ item }) => {
+                const on = picked.has(item.id);
+                const name = item.displayName ?? item.username;
+                return (
+                  <Pressable
+                    onPress={() =>
+                      setPicked((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(item.id)) next.delete(item.id);
+                        else next.add(item.id);
+                        return next;
+                      })
+                    }
+                    style={styles.friend}
+                  >
+                    <PersonAvatar name={name} photoUrl={item.avatarUrl} size={40} />
+                    <View style={styles.flex}>
+                      <Text style={styles.name}>{name}</Text>
+                      <Text style={styles.username}>@{item.username}</Text>
+                    </View>
+                    <Ionicons
+                      name={on ? "checkmark-circle" : "ellipse-outline"}
+                      size={26}
+                      color={on ? colors.accent : colors.textMuted}
+                    />
+                  </Pressable>
+                );
+              }}
+            />
+          )}
+
+          {friends && friends.length > 0 ? (
+            <View style={styles.footer}>
+              <TextInput
+                style={styles.note}
+                placeholder="Bir not ekle (isteğe bağlı)"
+                placeholderTextColor={colors.textMuted}
+                value={note}
+                onChangeText={setNote}
+                maxLength={280}
+              />
+              <ErrorText>{error}</ErrorText>
+              {done ? <Text style={styles.done}>{done}</Text> : null}
+              <Button
+                title={picked.size > 0 ? `${picked.size} kişiye gönder` : "Kişi seç"}
+                onPress={send}
+                loading={sending}
+              />
+            </View>
+          ) : null}
+        </SafeAreaView>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  trigger: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingVertical: 4 },
+  triggerText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
+  sheet: { flex: 1, backgroundColor: colors.bg },
+  sheetHeader: { flexDirection: "row", alignItems: "center", gap: 12, padding: 20 },
+  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
+  spinner: { marginTop: 30 },
+  empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", padding: 24 },
+  list: { flex: 1, paddingHorizontal: 20 },
+  friend: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  flex: { flex: 1 },
+  name: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  username: { color: colors.textMuted, fontSize: 13 },
+  footer: { padding: 20, gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  note: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 12,
+    color: colors.text,
+    fontSize: 15,
+    padding: 12,
+  },
+  done: { color: "#34D399", fontSize: 14, fontWeight: "700" },
+});

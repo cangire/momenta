@@ -6,14 +6,29 @@ import {
   type Review,
 } from "@momenta/shared";
 import { Image } from "expo-image";
+import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 import { Button, ErrorText } from "@/components/form";
 import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, saveLibraryEntry } from "@/lib/library";
-import { deleteReview, listReviews, saveReview, timeAgoTr } from "@/lib/reviews";
+import {
+  deleteReview,
+  listReviews,
+  saveReview,
+  timeAgoTr,
+} from "@/lib/reviews";
+import { ReportSheet } from "@/components/report-sheet";
+import { getBlockedIds } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 
 interface Props {
@@ -25,7 +40,12 @@ interface Props {
   onChange?: () => void;
 }
 
-export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) {
+export function ReviewsSection({
+  mediaId,
+  type,
+  syncKey = 0,
+  onChange,
+}: Props) {
   const { session } = useAuth();
   const userId = session?.user.id;
   // `version` artınca liste yeniden yüklenir (yazma/silme sonrası).
@@ -40,10 +60,31 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([listReviews(mediaId), userId ? getLibraryEntry(userId, mediaId) : Promise.resolve(null)])
-      .then(([reviews, myEntry]) => !cancelled && setState({ key, reviews, myEntry, error: null }))
+    Promise.all([
+      listReviews(mediaId),
+      userId ? getLibraryEntry(userId, mediaId) : Promise.resolve(null),
+      userId ? getBlockedIds(userId) : Promise.resolve(new Set<string>()),
+    ])
+      // Engellediğin kişilerin yorumları gösterilmez.
+      .then(
+        ([reviews, myEntry, blocked]) =>
+          !cancelled &&
+          setState({
+            key,
+            reviews: reviews.filter((r) => !blocked.has(r.author.id)),
+            myEntry,
+            error: null,
+          }),
+      )
       .catch(
-        () => !cancelled && setState({ key, reviews: [], myEntry: null, error: "Yorumlar yüklenemedi." }),
+        () =>
+          !cancelled &&
+          setState({
+            key,
+            reviews: [],
+            myEntry: null,
+            error: "Yorumlar yüklenemedi.",
+          }),
       );
     return () => {
       cancelled = true;
@@ -57,6 +98,7 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
   const others = reviews.filter((r) => r !== mine);
   const [editing, setEditing] = useState(false);
   const reload = () => setVersion((v) => v + 1);
+  const [reporting, setReporting] = useState<Review | null>(null);
 
   function confirmDelete(review: Review) {
     Alert.alert("Yorumu sil", "Yorumun kalıcı olarak silinecek.", [
@@ -80,7 +122,10 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>
-        Yorumlar {reviews.length > 0 ? <Text style={styles.count}>{reviews.length}</Text> : null}
+        Yorumlar{" "}
+        {reviews.length > 0 ? (
+          <Text style={styles.count}>{reviews.length}</Text>
+        ) : null}
       </Text>
 
       {userId && (!mine || editing) ? (
@@ -94,7 +139,10 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
             const entry = current?.myEntry ?? null;
             if (rating !== (entry?.rating ?? null)) {
               // Yorum yazıp puan veren içeriği bitirmiş sayılır; devam ediyorsa durumu korunur.
-              const status = entry && entry.status !== "planned" ? entry.status : "completed";
+              const status =
+                entry && entry.status !== "planned"
+                  ? entry.status
+                  : "completed";
               await saveLibraryEntry(userId, mediaId, { status, rating });
               onChange?.();
             }
@@ -114,13 +162,28 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
         />
       ) : null}
 
-      {current?.error ? <Text style={styles.muted}>{current.error}</Text> : null}
+      {current?.error ? (
+        <Text style={styles.muted}>{current.error}</Text>
+      ) : null}
       {current && !current.error && reviews.length === 0 ? (
         <Text style={styles.muted}>Henüz yorum yok. İlk yorumu sen yaz!</Text>
       ) : null}
 
+      <ReportSheet
+        visible={reporting !== null}
+        onClose={() => setReporting(null)}
+        targetType="review"
+        targetId={reporting?.id ?? ""}
+        title="Yorumu şikayet et"
+      />
+
       {others.map((r) => (
-        <ReviewCard key={r.id} review={r} type={type} />
+        <ReviewCard
+          key={r.id}
+          review={r}
+          type={type}
+          onReport={() => setReporting(r)}
+        />
       ))}
     </View>
   );
@@ -134,7 +197,11 @@ function ReviewComposer({
 }: {
   initial: Review | null;
   initialRating: number | null;
-  onSubmit: (input: { body: string; hasSpoiler: boolean; rating: number | null }) => Promise<void>;
+  onSubmit: (input: {
+    body: string;
+    hasSpoiler: boolean;
+    rating: number | null;
+  }) => Promise<void>;
   onCancel?: () => void;
 }) {
   const [body, setBody] = useState(initial?.body ?? "");
@@ -164,7 +231,11 @@ function ReviewComposer({
       }
     } catch (e) {
       const code = (e as { code?: string }).code;
-      setError(code === "23505" ? "Bu içeriğe zaten yorum yazmışsın." : "Gönderilemedi, tekrar dene.");
+      setError(
+        code === "23505"
+          ? "Bu içeriğe zaten yorum yazmışsın."
+          : "Gönderilemedi, tekrar dene.",
+      );
     } finally {
       setSaving(false);
     }
@@ -172,7 +243,9 @@ function ReviewComposer({
 
   return (
     <View style={styles.composer}>
-      <Text style={styles.ratingLabel}>Puanın{rating ? `: ${rating}/10` : " (isteğe bağlı)"}</Text>
+      <Text style={styles.ratingLabel}>
+        Puanın{rating ? `: ${rating}/10` : " (isteğe bağlı)"}
+      </Text>
       <RatingPicker value={rating} onChange={setRating} />
       <TextInput
         style={styles.input}
@@ -184,7 +257,11 @@ function ReviewComposer({
         maxLength={REVIEW_MAX_LENGTH}
         textAlignVertical="top"
       />
-      <Pressable style={styles.spoilerToggle} onPress={() => setHasSpoiler((v) => !v)} hitSlop={6}>
+      <Pressable
+        style={styles.spoilerToggle}
+        onPress={() => setHasSpoiler((v) => !v)}
+        hitSlop={6}
+      >
         <View style={[styles.checkbox, hasSpoiler && styles.checkboxOn]}>
           {hasSpoiler ? <Text style={styles.checkmark}>✓</Text> : null}
         </View>
@@ -198,7 +275,11 @@ function ReviewComposer({
           </View>
         ) : null}
         <View style={styles.flex}>
-          <Button title={initial ? "Kaydet" : "Gönder"} onPress={submit} loading={saving} />
+          <Button
+            title={initial ? "Kaydet" : "Gönder"}
+            onPress={submit}
+            loading={saving}
+          />
         </View>
       </View>
     </View>
@@ -211,10 +292,12 @@ function ReviewCard({
   own,
   onEdit,
   onDelete,
+  onReport,
 }: {
   review: Review;
   type: MediaType;
   own?: boolean;
+  onReport?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
 }) {
@@ -230,29 +313,47 @@ function ReviewCard({
           <Image source={review.author.avatarUrl} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarEmpty]}>
-            <Text style={styles.avatarLetter}>{name.charAt(0).toLocaleUpperCase("tr")}</Text>
+            <Text style={styles.avatarLetter}>
+              {name.charAt(0).toLocaleUpperCase("tr")}
+            </Text>
           </View>
         )}
-        <View style={styles.flex}>
-          <Text style={styles.name} numberOfLines={1}>
-            {name}
-            {own ? <Text style={styles.muted}> (sen)</Text> : null}
-          </Text>
-          <Text style={styles.meta}>
-            @{review.author.username} · {timeAgoTr(review.createdAt)}
-            {review.updatedAt ? " · düzenlendi" : ""}
-          </Text>
-        </View>
+        <Link
+          href={{
+            pathname: "/user/[username]",
+            params: { username: review.author.username },
+          }}
+          asChild
+          disabled={own}
+        >
+          <Pressable style={styles.flex}>
+            <Text style={styles.name} numberOfLines={1}>
+              {name}
+              {own ? <Text style={styles.muted}> (sen)</Text> : null}
+            </Text>
+            <Text style={styles.meta}>
+              @{review.author.username} · {timeAgoTr(review.createdAt)}
+              {review.updatedAt ? " · düzenlendi" : ""}
+            </Text>
+          </Pressable>
+        </Link>
         {review.authorRating ? (
           <Text style={styles.rating}>★ {review.authorRating}/10</Text>
         ) : review.authorStatus ? (
-          <Text style={styles.statusTag}>{libraryStatusLabel(type, review.authorStatus)}</Text>
+          <Text style={styles.statusTag}>
+            {libraryStatusLabel(type, review.authorStatus)}
+          </Text>
         ) : null}
       </View>
 
       {review.hasSpoiler && !revealed ? (
-        <Pressable style={styles.spoilerCover} onPress={() => setRevealed(true)}>
-          <Text style={styles.spoilerCoverText}>⚠︎ Spoiler içeriyor — göstermek için dokun</Text>
+        <Pressable
+          style={styles.spoilerCover}
+          onPress={() => setRevealed(true)}
+        >
+          <Text style={styles.spoilerCoverText}>
+            ⚠︎ Spoiler içeriyor — göstermek için dokun
+          </Text>
         </Pressable>
       ) : (
         <Pressable onPress={() => setExpanded((v) => !v)}>
@@ -262,6 +363,11 @@ function ReviewCard({
         </Pressable>
       )}
 
+      {!own && onReport ? (
+        <Pressable onPress={onReport} hitSlop={6} style={styles.reportWrap}>
+          <Text style={styles.report}>Şikayet et</Text>
+        </Pressable>
+      ) : null}
       {own ? (
         <View style={styles.ownActions}>
           <Pressable onPress={onEdit} hitSlop={6}>
@@ -307,11 +413,20 @@ const styles = StyleSheet.create({
   checkmark: { color: colors.text, fontSize: 13, fontWeight: "800" },
   spoilerLabel: { color: colors.textSoft, fontSize: 14 },
   composerActions: { flexDirection: "row", gap: 10 },
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: 14, gap: 10 },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: 14,
+    gap: 10,
+  },
   cardOwn: { borderWidth: 1, borderColor: colors.accent },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
   avatar: { width: 34, height: 34, borderRadius: 17 },
-  avatarEmpty: { backgroundColor: colors.border, alignItems: "center", justifyContent: "center" },
+  avatarEmpty: {
+    backgroundColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   avatarLetter: { color: colors.text, fontWeight: "800" },
   name: { color: colors.text, fontSize: 14, fontWeight: "700" },
   meta: { color: colors.textMuted, fontSize: 12 },
@@ -319,8 +434,19 @@ const styles = StyleSheet.create({
   statusTag: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   ratingLabel: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   body: { color: colors.textSoft, fontSize: 15, lineHeight: 22 },
-  spoilerCover: { backgroundColor: colors.bg, borderRadius: 8, paddingVertical: 16, alignItems: "center" },
-  spoilerCoverText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
+  spoilerCover: {
+    backgroundColor: colors.bg,
+    borderRadius: 8,
+    paddingVertical: 16,
+    alignItems: "center",
+  },
+  spoilerCoverText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  reportWrap: { alignSelf: "flex-end" },
+  report: { color: colors.textMuted, fontSize: 12 },
   ownActions: { flexDirection: "row", gap: 18, justifyContent: "flex-end" },
   action: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   actionDanger: { color: colors.danger },

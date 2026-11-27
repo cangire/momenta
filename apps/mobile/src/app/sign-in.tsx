@@ -8,7 +8,7 @@ import { colors } from "@/constants/colors";
 import { authErrorTr } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
 
-type Mode = "signIn" | "signUp";
+type Mode = "signIn" | "signUp" | "verify";
 
 export default function SignInScreen() {
   const [mode, setMode] = useState<Mode>("signIn");
@@ -17,6 +17,35 @@ export default function SignInScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+
+  // Kayıttan sonra e-postadaki kodla doğrulama (Supabase ayarına göre 6–10 hane; şu an 8). Link başka cihazda/tarayıcıda açılınca
+  // (ör. bilgisayardaki e-posta) uygulamaya dönemediği için kod her yerde çalışan yol.
+  async function verify() {
+    setError(null);
+    if (!/^\d{6,10}$/.test(code.trim())) {
+      setError("E-postadaki doğrulama kodunu eksiksiz gir.");
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "signup" });
+    setLoading(false);
+    if (error) setError("Kod geçersiz ya da süresi dolmuş. Yeni kod iste.");
+    // Başarılıysa oturum açılır; AuthProvider kullanıcı adı ekranına yönlendirir.
+  }
+
+  async function resend() {
+    setError(null);
+    const { error } = await supabase.auth.resend({ type: "signup", email: email.trim() });
+    // Supabase, hesap zaten doğrulanmışsa güvenlik gereği hata vermez ve mail göndermez.
+    setInfo(
+      error
+        ? null
+        : "Yeni kod istendi. Birkaç dakika içinde gelmezse hesabın zaten doğrulanmış olabilir: " +
+            "'Giriş ekranına dön' deyip şifrenle giriş yap.",
+    );
+    if (error) setError(authErrorTr(error.message));
+  }
 
   async function submit() {
     setError(null);
@@ -38,6 +67,12 @@ export default function SignInScreen() {
     setLoading(false);
 
     if (error) {
+      // Onaylanmamış hesapla giriş denenirse doğrudan kod ekranına geç.
+      if (mode === "signIn" && /email not confirmed/i.test(error.message)) {
+        setInfo("E-postanı henüz doğrulamadın. Gelen kodu gir ya da yeni kod iste.");
+        setMode("verify");
+        return;
+      }
       setError(authErrorTr(error.message));
       return;
     }
@@ -48,13 +83,13 @@ export default function SignInScreen() {
       setMode("signIn");
       return;
     }
-    // E-posta onayı açıksa kayıttan sonra oturum gelmez.
+    // E-posta onayı açıksa kayıttan sonra oturum gelmez: kod ekranına geç.
     if (mode === "signUp" && !data.session) {
       setInfo(
-        `Hesabın oluşturuldu! ${credentials.email} adresine gelen bağlantıyla onayladıktan sonra giriş yapabilirsin. ` +
-          "Mail birkaç dakika içinde gelmezse spam klasörüne bak.",
+        `${credentials.email} adresine bir doğrulama e-postası gönderdik. E-postadaki bağlantıya bu telefonda ` +
+          "dokun ya da e-postadaki doğrulama kodunu aşağıya gir. Gelmezse spam klasörüne bak.",
       );
-      setMode("signIn");
+      setMode("verify");
     }
     // Oturum açıldıysa AuthProvider bunu yakalar ve yönlendirme otomatik olur.
   }
@@ -69,6 +104,34 @@ export default function SignInScreen() {
           {isSignIn ? "Tekrar hoş geldin." : "İzlediğin, oynadığın, okuduğun her şey tek yerde."}
         </Text>
 
+        {mode === "verify" ? (
+          <View style={styles.form}>
+            {info ? <Text style={styles.info}>{info}</Text> : null}
+            <TextField
+              placeholder="Doğrulama kodu"
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="one-time-code"
+              maxLength={10}
+              value={code}
+              onChangeText={setCode}
+              onSubmitEditing={verify}
+              style={styles.code}
+            />
+            <ErrorText>{error}</ErrorText>
+            <Button title="Doğrula" onPress={verify} loading={loading} />
+            <Button variant="ghost" title="Kodu tekrar gönder" onPress={resend} />
+            <Button
+              variant="ghost"
+              title="Giriş ekranına dön"
+              onPress={() => {
+                setMode("signIn");
+                setError(null);
+                setInfo(null);
+              }}
+            />
+          </View>
+        ) : (
         <View style={styles.form}>
           <TextField
             placeholder="E-posta"
@@ -99,6 +162,7 @@ export default function SignInScreen() {
             }}
           />
         </View>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -111,4 +175,5 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.textMuted, fontSize: 16, marginTop: 8 },
   form: { gap: 12, marginTop: 32 },
   info: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
+  code: { fontSize: 24, letterSpacing: 8, textAlign: "center" },
 });

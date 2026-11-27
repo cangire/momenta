@@ -46,6 +46,26 @@ export default function AppLayout() {
           headerTintColor: colors.text,
         }}
       />
+      <Stack.Screen
+        name="user/[username]"
+        options={{
+          headerShown: true,
+          headerTransparent: true,
+          headerTitle: "",
+          headerBackTitle: "Geri",
+          headerTintColor: colors.text,
+        }}
+      />
+      <Stack.Screen
+        name="inbox"
+        options={{
+          headerShown: true,
+          headerTransparent: true,
+          headerTitle: "Gelen öneriler",
+          headerBackTitle: "Geri",
+          headerTintColor: colors.text,
+        }}
+      />
     </Stack>
   );
 }

@@ -205,3 +205,33 @@ export interface PersonDetail {
   born: string | null;
   groups: { title: string; items: (SearchResult & { credit: string | null })[] }[];
 }
+
+// ---------------------------------------------------------------------------
+// Sosyal
+
+export interface UserSummary {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+}
+
+export interface FeedItem {
+  kind: "library" | "review";
+  at: string;
+  user: UserSummary;
+  media: { id: string; type: MediaType; title: string; posterUrl: string | null };
+  status: LibraryStatus | null;
+  rating: number | null;
+  body: string | null;
+  hasSpoiler: boolean;
+}
+
+export interface Recommendation {
+  id: string;
+  from: UserSummary;
+  media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null };
+  note: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
