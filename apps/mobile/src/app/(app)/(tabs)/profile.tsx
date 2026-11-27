@@ -172,6 +172,7 @@ export default function ProfileScreen() {
 
         <Text style={styles.sectionTitle}>Hesap</Text>
         <View style={styles.settings}>
+          <SettingsRow label="Öneriler ve sohbetler" onPress={() => router.push("/inbox")} />
           <SettingsRow label="Steam bağlantısı" onPress={() => router.navigate("/library")} />
           <SettingsRow label="Çıkış yap" onPress={signOut} />
           <SettingsRow label={deleting ? "Siliniyor…" : "Hesabımı sil"} danger onPress={deleting ? undefined : confirmDelete} />

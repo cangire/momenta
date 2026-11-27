@@ -19,6 +19,7 @@ export default function InboxScreen() {
   const myId = session?.user.id;
   const [threads, setThreads] = useState<RecommendationThread[] | null>(null);
   const [tab, setTab] = useState<Tab>("received");
+  const [error, setError] = useState<string | null>(null);
 
   // Sohbetten dönünce okunmamışlar güncellensin.
   useFocusEffect(
@@ -26,8 +27,17 @@ export default function InboxScreen() {
       if (!myId) return;
       let cancelled = false;
       getThreads(myId)
-        .then((t) => !cancelled && setThreads(t))
-        .catch(() => !cancelled && setThreads([]));
+        .then((t) => {
+          if (cancelled) return;
+          setThreads(t);
+          setError(null);
+        })
+        .catch((e: { message?: string }) => {
+          if (cancelled) return;
+          setThreads([]);
+          // Sessizce boş göstermek yerine hatayı yaz (sorun ayıklamak için).
+          setError(e?.message ?? "Öneriler yüklenemedi.");
+        });
       return () => {
         cancelled = true;
       };
@@ -59,6 +69,8 @@ export default function InboxScreen() {
         ListEmptyComponent={
           threads === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
+          ) : error ? (
+            <Text style={styles.error}>Öneriler yüklenemedi: {error}</Text>
           ) : (
             <Text style={styles.empty}>
               {tab === "received"
@@ -129,6 +141,7 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 20, paddingBottom: 40 },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 30 },
+  error: { color: colors.danger, fontSize: 14, textAlign: "center", marginTop: 30 },
   separator: { height: 1, backgroundColor: colors.border },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   poster: { width: 48, height: 72, borderRadius: 6, backgroundColor: colors.surface },

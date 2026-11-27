@@ -88,6 +88,19 @@ export default function FeedScreen() {
           </Pressable>
         </Link>
       </View>
+      {/* Öneriler kutusuna belirgin giriş (yalnızca simge yeterince fark edilmiyordu). */}
+      <Link href="/inbox" asChild>
+        <Pressable style={({ pressed }) => [styles.inboxRow, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="paper-plane-outline" size={18} color={colors.accent} />
+          <Text style={styles.inboxRowText}>Öneriler ve sohbetler</Text>
+          {unread > 0 ? (
+            <View style={styles.inboxRowBadge}>
+              <Text style={styles.badgeText}>{unread} yeni</Text>
+            </View>
+          ) : null}
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </Pressable>
+      </Link>
       <View style={styles.searchBox}>
         <TextField
           placeholder="Arkadaşlarını bul (kullanıcı adı)…"
@@ -214,6 +227,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
+  inboxRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginHorizontal: 20,
+    marginTop: 12,
+    padding: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+  },
+  inboxRowText: { flex: 1, color: colors.text, fontSize: 15, fontWeight: "700" },
+  inboxRowBadge: { backgroundColor: colors.danger, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   searchBox: { paddingHorizontal: 20, marginTop: 12 },
   list: { paddingHorizontal: 20, paddingBottom: 40 },
   spinner: { marginTop: 30 },
