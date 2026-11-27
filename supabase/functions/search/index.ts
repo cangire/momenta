@@ -3,6 +3,7 @@
 // Aynı anime iki kaynakta da varsa tek kayıt olarak birleştirilir (TMDB kaydına AniList kimliği bağlanır).
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
 
+import { adminClient, getUserId } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { searchPodcasts, type PodcastSearchItem } from "../_shared/itunes.ts";
 import { searchDeezer, searchDeezerArtists, type ArtistResult, type MusicSearchItem } from "../_shared/deezer.ts";
@@ -90,6 +91,8 @@ async function searchCachedBooks(db: SupabaseClient, query: string) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // Dış API kotalarını korumak için yalnızca oturum açmış kullanıcılar (uygulama her zaman oturumla çağırır).
+  if (!(await getUserId(req, adminClient()))) return json({ error: "Giriş gerekli" }, 401);
 
   let query = "";
   let debug = false;

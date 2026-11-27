@@ -2,6 +2,7 @@ import type { LibraryStatus, SearchResult } from "@momenta/shared";
 import { gunzipSync, strFromU8, unzipSync } from "fflate";
 import { Platform } from "react-native";
 
+import { importLibraryEntries } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
 
 // Film / dizi / anime içe aktarma: Netflix izleme geçmişi (CSV), Letterboxd dışa aktarması (zip),
@@ -384,21 +385,6 @@ export async function fetchAnilist(userName: string): Promise<MatchedEntry[]> {
  * Kütüphaneye yazar. Puanı olanlar puanıyla; olmayanlarda mevcut puan korunur.
  * source = "import": Akış'a yüzlerce satır düşmesin (Akış yalnızca elle eklenenleri gösterir).
  */
-export async function saveImported(userId: string, entries: MatchedEntry[]) {
-  const now = new Date().toISOString();
-  const base = (e: MatchedEntry) => ({
-    user_id: userId,
-    media_id: e.media.id,
-    status: e.status,
-    source: "import",
-    updated_at: now,
-  });
-  const rated = entries.filter((e) => e.rating).map((e) => ({ ...base(e), rating: e.rating }));
-  const unrated = entries.filter((e) => !e.rating).map(base);
-  for (const rows of [rated, unrated]) {
-    for (let i = 0; i < rows.length; i += 200) {
-      const { error } = await supabase.from("user_library").upsert(rows.slice(i, i + 200));
-      if (error) throw error;
-    }
-  }
+export async function saveImported(_userId: string, entries: MatchedEntry[]) {
+  await importLibraryEntries(entries.map((e) => ({ mediaId: e.media.id, status: e.status, rating: e.rating })));
 }
