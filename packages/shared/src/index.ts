@@ -157,6 +157,8 @@ export interface LibraryItem extends LibraryEntry {
   media: SearchResult;
   /** Steam'den gelen toplam oynama süresi (dakika). */
   playtimeMinutes: number | null;
+  /** Kaydın nereden geldiği: manual, steam, steam_wishlist, xbox… */
+  source: string;
 }
 
 // ---------------------------------------------------------------------------
