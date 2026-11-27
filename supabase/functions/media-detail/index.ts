@@ -2,6 +2,7 @@
 // Kaynaklar: TMDB (film/dizi/anime, TR platformları) ve AniList (anime: açıklama, karakterler,
 // uluslararası yayın linkleri). Veri 24 saat önbellekte tutulur.
 
+import { adminClient, getUserId } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { getPodcastDetail, podcastLinks, type PodcastDetail } from "../_shared/itunes.ts";
 import { getDeezerDetail, type MusicDetail } from "../_shared/deezer.ts";
@@ -83,6 +84,8 @@ async function resolveAnilistId(
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // Dış API kotalarını korumak için yalnızca oturum açmış kullanıcılar (uygulama her zaman oturumla çağırır).
+  if (!(await getUserId(req, adminClient()))) return json({ error: "Giriş gerekli" }, 401);
 
   let id = "";
   try {

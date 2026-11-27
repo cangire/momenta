@@ -124,3 +124,20 @@ export async function saveLibraryEntries(
   );
   if (error) throw error;
 }
+
+/**
+ * Toplu içe aktarma (Spotify, YouTube Music, Netflix, Letterboxd…). Yeni kayıtlar "import" kaynağıyla eklenir;
+ * kütüphanede olanların yalnızca durumu ve (verildiyse) puanı güncellenir — kaynak ve zaman korunur, Akış dolmaz.
+ */
+export async function importLibraryEntries(
+  entries: { mediaId: string; status: LibraryStatus; rating?: number | null }[],
+): Promise<void> {
+  for (let i = 0; i < entries.length; i += 200) {
+    const { error } = await supabase.rpc("import_library", {
+      p_items: entries
+        .slice(i, i + 200)
+        .map((e) => ({ media_id: e.mediaId, status: e.status, rating: e.rating ?? null })),
+    });
+    if (error) throw error;
+  }
+}

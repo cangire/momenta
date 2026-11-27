@@ -4,7 +4,7 @@
 import { topPodcastsTR } from "../_shared/itunes.ts";
 import { deezerTopTurkey } from "../_shared/deezer.ts";
 import { anilistCurrentSeason } from "../_shared/anilist.ts";
-import { adminClient, cors, json } from "../_shared/http.ts";
+import { adminClient, cors, json, getUserId } from "../_shared/http.ts";
 import { igdbRecentReleases } from "../_shared/igdb.ts";
 import { openAlexCorner } from "../_shared/openalex.ts";
 import { openLibraryTrending } from "../_shared/openlibrary.ts";
@@ -35,6 +35,8 @@ type Shelf = { key: string; title: string; items: unknown[] };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // Dış API kotalarını korumak için yalnızca oturum açmış kullanıcılar (uygulama her zaman oturumla çağırır).
+  if (!(await getUserId(req, adminClient()))) return json({ error: "Giriş gerekli" }, 401);
   const db = adminClient();
 
   const { data: cached } = await db.from("home_cache").select("key, payload, updated_at");

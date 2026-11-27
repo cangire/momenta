@@ -11,7 +11,7 @@ import { Button, ErrorText } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
-import { saveLibraryEntries } from "@/lib/library";
+import { importLibraryEntries } from "@/lib/library";
 import { LIMITS, matchLibrary, parseLibraryFile, type MatchResult, type ParsedLibrary } from "@/lib/music-import";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -117,11 +117,7 @@ export default function MusicImportScreen() {
     setError(null);
     try {
       const media = [...match.albums, ...match.tracks, ...match.shows].filter((m) => !excluded.has(m.id));
-      await saveLibraryEntries(
-        userId,
-        media.map((m) => m.id),
-        { status, owned: false, ownedPlatform: null },
-      );
+      await importLibraryEntries(media.map((m) => ({ mediaId: m.id, status })));
       let followed = 0;
       if (followArtists && match.artists.length) {
         const rows = match.artists
