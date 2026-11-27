@@ -172,6 +172,7 @@ interface TmdbDetail {
   runtime?: number | null;
   episode_run_time?: number[];
   number_of_seasons?: number;
+  seasons?: { season_number: number; episode_count: number }[];
   number_of_episodes?: number;
   vote_average?: number;
   genres?: { id: number; name: string }[];
@@ -201,6 +202,8 @@ export interface TmdbDetailResult {
   backdrop_url: string | null;
   runtime_minutes: number | null;
   seasons: number | null;
+  /** Sezon başına bölüm sayısı (özel bölümler / 0. sezon hariç). */
+  season_episodes: number[] | null;
   episodes: number | null;
   vote_average: number | null;
   genres: string[];
@@ -291,6 +294,12 @@ export async function getTmdbDetail(type: "movie" | "tv", id: number, country = 
     backdrop_url: d.backdrop_path ? `${BACKDROP_BASE}${d.backdrop_path}` : null,
     runtime_minutes: d.runtime ?? d.episode_run_time?.[0] ?? null,
     seasons: d.number_of_seasons ?? null,
+    season_episodes: d.seasons
+      ? d.seasons
+          .filter((x) => x.season_number > 0 && x.episode_count > 0)
+          .sort((a, b) => a.season_number - b.season_number)
+          .map((x) => x.episode_count)
+      : null,
     episodes: d.number_of_episodes ?? null,
     vote_average: d.vote_average ? Math.round(d.vote_average * 10) / 10 : null,
     genres: (d.genres ?? []).map((g) => g.name),

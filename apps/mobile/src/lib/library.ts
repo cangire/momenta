@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 export async function getLibraryEntry(userId: string, mediaId: string): Promise<LibraryEntry | null> {
   const { data, error } = await supabase
     .from("user_library")
-    .select("status, rating, owned, owned_platform, updated_at")
+    .select("status, rating, owned, owned_platform, updated_at, progress_season, progress_episode")
     .eq("user_id", userId)
     .eq("media_id", mediaId)
     .maybeSingle();
@@ -18,6 +18,7 @@ export async function getLibraryEntry(userId: string, mediaId: string): Promise<
         owned: data.owned,
         ownedPlatform: data.owned_platform,
         updatedAt: data.updated_at,
+        progress: data.progress_season ? { season: data.progress_season, episode: data.progress_episode ?? 0 } : null,
       }
     : null;
 }
@@ -42,6 +43,46 @@ export async function saveLibraryEntry(
   if (error) throw error;
 }
 
+/**
+ * Dizi / anime ilerlemesini yazar. Kayıt yoksa "izliyorum" olarak oluşturur; varsa durum yalnızca
+ * verildiğinde değişir. updated_at'e dokunulmaz: her bölüm Akış'a yeni hareket olarak düşmesin.
+ */
+export async function saveProgress(
+  userId: string,
+  mediaId: string,
+  progress: { season: number; episode: number },
+  status?: LibraryStatus,
+): Promise<void> {
+  const { data: existing } = await supabase
+    .from("user_library")
+    .select("status")
+    .eq("user_id", userId)
+    .eq("media_id", mediaId)
+    .maybeSingle();
+  if (!existing) {
+    const { error } = await supabase.from("user_library").insert({
+      user_id: userId,
+      media_id: mediaId,
+      status: status ?? "in_progress",
+      progress_season: progress.season,
+      progress_episode: progress.episode,
+      source: "manual",
+    });
+    if (error) throw error;
+    return;
+  }
+  const { error } = await supabase
+    .from("user_library")
+    .update({
+      progress_season: progress.season,
+      progress_episode: progress.episode,
+      ...(status && status !== existing.status ? { status, updated_at: new Date().toISOString() } : {}),
+    })
+    .eq("user_id", userId)
+    .eq("media_id", mediaId);
+  if (error) throw error;
+}
+
 export async function removeLibraryEntry(userId: string, mediaId: string): Promise<void> {
   const { error } = await supabase.from("user_library").delete().eq("user_id", userId).eq("media_id", mediaId);
   if (error) throw error;
@@ -50,6 +91,8 @@ export async function removeLibraryEntry(userId: string, mediaId: string): Promi
 interface LibraryRow {
   source: string;
   playtime_minutes: number | null;
+  progress_season: number | null;
+  progress_episode: number | null;
   owned: boolean;
   owned_platform: string | null;
   status: LibraryStatus;
@@ -71,7 +114,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
   const { data, error } = await supabase
     .from("user_library")
     .select(
-      "status, rating, owned, owned_platform, source, updated_at, playtime_minutes, media_items(id, type, title, original_title, year, poster_url, genres)",
+      "status, rating, owned, owned_platform, source, updated_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title, original_title, year, poster_url, genres)",
     )
     .eq("user_id", userId)
     .order("updated_at", { ascending: false })
@@ -88,6 +131,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
       ownedPlatform: r.owned_platform,
       playtimeMinutes: r.playtime_minutes,
       source: r.source,
+      progress: r.progress_season ? { season: r.progress_season, episode: r.progress_episode ?? 0 } : null,
       media: {
         id: r.media_items!.id,
         type: r.media_items!.type,

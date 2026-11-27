@@ -28,6 +28,7 @@ const TOPICS: Topic[] = [
     steps: [
       "Ara sekmesinden bir şey bul, sayfasında İzledim / İzliyorum / İzleyeceğim (oyunda Oynadım…, kitapta Okudum…) seç.",
       "Aynı yerden 10 üzerinden puan verebilir, yorum yazabilirsin. Spoiler içeriyorsa işaretle, gizli gösterilir.",
+      "Dizi ve animelerde “İlerleme” kartıyla kaldığın bölümü işaretle: “Sonraki bölümü izledim”; son bölümde otomatik “izledim” olur.",
       "Kütüphanem'de içerikler bölüm bölüm durur: Devam edenler, Sırada, İstek listesi, Bitti. Bir bölümün tamamı için “Tümü”ne dokun.",
       "Çok şey eklemek için Kütüphanem → “+ Toplu ekle”: ara, birden çok seç, hepsine tek seferde durum ver.",
     ],

@@ -1,0 +1,225 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import type { MediaType } from "@momenta/shared";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { colors } from "@/constants/colors";
+import { getLibraryEntry, saveProgress } from "@/lib/library";
+import { useAuth } from "@/providers/auth-provider";
+
+/**
+ * Dizi / anime bölüm takibi: "2. sezon · 5. bölüm". "Sonraki bölüm" ile ilerler; sezon sonunda bir sonraki
+ * sezona geçer, son bölümde içeriği "izledim" yapar. Sezon başına bölüm sayısı bilinmiyorsa sınırsız ilerler.
+ */
+export function EpisodeProgress({
+  mediaId,
+  type,
+  seasonEpisodes,
+  syncKey = 0,
+  onChange,
+}: {
+  mediaId: string;
+  type: MediaType;
+  seasonEpisodes: number[] | null | undefined;
+  syncKey?: number;
+  onChange?: () => void;
+}) {
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  const [state, setState] = useState<{ key: string; season: number; episode: number; status: string | null } | null>(
+    null,
+  );
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const key = `${mediaId}:${syncKey}`;
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    getLibraryEntry(userId, mediaId)
+      .then((e) => {
+        if (cancelled) return;
+        setState({
+          key,
+          season: e?.progress?.season ?? 1,
+          episode: e?.progress?.episode ?? 0,
+          status: e?.status ?? null,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, mediaId, key]);
+
+  if (type !== "tv" && type !== "anime") return null;
+  const current = state?.key === key ? state : null;
+  if (!current) return null;
+
+  const seasons = seasonEpisodes?.length ? seasonEpisodes : null;
+  const seasonCount = seasons?.length ?? null;
+  const inSeason = seasons ? (seasons[current.season - 1] ?? null) : null;
+  const finished = current.status === "completed";
+
+  async function save(season: number, episode: number) {
+    if (!userId) return;
+    // Son sezonun son bölümü: bitti.
+    const done = !!seasons && season === seasons.length && episode >= (seasons[season - 1] ?? Infinity);
+    const status = done
+      ? "completed"
+      : current!.status === "completed" || !current!.status || current!.status === "planned"
+        ? "in_progress"
+        : undefined;
+    setSaving(true);
+    setError(null);
+    try {
+      await saveProgress(userId, mediaId, { season, episode }, status);
+      setState({ key, season, episode, status: status ?? current!.status ?? "in_progress" });
+      onChange?.();
+    } catch {
+      setError("Kaydedilemedi.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function next() {
+    if (inSeason !== null && current!.episode >= inSeason && seasonCount && current!.season < seasonCount) {
+      return save(current!.season + 1, 1);
+    }
+    return save(current!.season, current!.episode + 1);
+  }
+
+  const atEnd = !!seasons && current.season === seasons.length && current.episode >= (inSeason ?? Infinity);
+  const percent =
+    seasons && seasons.length
+      ? Math.round(
+          ((seasons.slice(0, current.season - 1).reduce((a, b) => a + b, 0) + current.episode) /
+            seasons.reduce((a, b) => a + b, 0)) *
+            100,
+        )
+      : null;
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.head}>
+        <Ionicons name="tv-outline" size={18} color={colors.accent} />
+        <Text style={styles.title}>İlerleme</Text>
+        {percent !== null ? <Text style={styles.percent}>%{Math.min(100, percent)}</Text> : null}
+      </View>
+
+      {seasonCount && seasonCount > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.seasons}>
+          {seasons!.map((count, i) => {
+            const n = i + 1;
+            const on = n === current.season;
+            return (
+              <Pressable
+                key={n}
+                onPress={() => n !== current.season && save(n, 0)}
+                style={[styles.season, on && styles.seasonOn]}
+              >
+                <Text style={[styles.seasonText, on && styles.seasonTextOn]}>{n}. sezon</Text>
+                <Text style={[styles.seasonCount, on && styles.seasonTextOn]}>{count} bölüm</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+
+      <View style={styles.stepRow}>
+        <Pressable
+          onPress={() => current.episode > 0 && save(current.season, current.episode - 1)}
+          disabled={saving || current.episode === 0}
+          hitSlop={8}
+          style={styles.stepper}
+        >
+          <Ionicons name="remove" size={20} color={current.episode === 0 ? colors.border : colors.text} />
+        </Pressable>
+        <View style={styles.position}>
+          <Text style={styles.positionText}>
+            {seasonCount && seasonCount > 1 ? `${current.season}. sezon · ` : ""}
+            {current.episode === 0 ? "başlamadın" : `${current.episode}. bölüm`}
+          </Text>
+          {inSeason ? <Text style={styles.of}>/ {inSeason} bölüm</Text> : null}
+        </View>
+        <Pressable
+          onPress={() => save(current.season, current.episode + 1)}
+          disabled={saving || (inSeason !== null && current.episode >= inSeason)}
+          hitSlop={8}
+          style={styles.stepper}
+        >
+          <Ionicons
+            name="add"
+            size={20}
+            color={inSeason !== null && current.episode >= inSeason ? colors.border : colors.text}
+          />
+        </Pressable>
+      </View>
+
+      {finished && atEnd ? (
+        <Text style={styles.done}>Bitirdin. Yeni sezon gelince takvimde ve bildirimde haber veririz.</Text>
+      ) : (
+        <Pressable onPress={next} disabled={saving || atEnd} style={[styles.next, atEnd && styles.nextOff]}>
+          {saving ? (
+            <ActivityIndicator color={colors.text} size="small" />
+          ) : (
+            <>
+              <Ionicons name="checkmark" size={18} color={colors.text} />
+              <Text style={styles.nextText}>
+                {current.episode === 0 ? "İlk bölümü izledim" : "Sonraki bölümü izledim"}
+              </Text>
+            </>
+          )}
+        </Pressable>
+      )}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    marginHorizontal: 20,
+    marginTop: 14,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    gap: 12,
+  },
+  head: { flexDirection: "row", alignItems: "center", gap: 8 },
+  title: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "800" },
+  percent: { color: colors.accent, fontSize: 14, fontWeight: "800" },
+  seasons: { gap: 8 },
+  season: { borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
+  seasonOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  seasonText: { color: colors.textSoft, fontSize: 13, fontWeight: "700" },
+  seasonCount: { color: colors.textMuted, fontSize: 11 },
+  seasonTextOn: { color: colors.text },
+  stepRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  stepper: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  position: { flex: 1, alignItems: "center" },
+  positionText: { color: colors.text, fontSize: 17, fontWeight: "800" },
+  of: { color: colors.textMuted, fontSize: 12 },
+  next: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: colors.accent,
+    borderRadius: 12,
+    paddingVertical: 11,
+  },
+  nextOff: { opacity: 0.4 },
+  nextText: { color: colors.text, fontSize: 15, fontWeight: "800" },
+  done: { color: "#34D399", fontSize: 13, fontWeight: "700", textAlign: "center" },
+  error: { color: colors.danger, fontSize: 12 },
+});
