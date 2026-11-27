@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   LIBRARY_SECTION_LABELS_TR,
   LIBRARY_SECTION_ORDER,
@@ -158,6 +159,21 @@ export default function LibraryScreen() {
           <>
             {!q ? <SteamCard onSynced={load} /> : null}
             {!q ? <XboxCard onSynced={load} /> : null}
+            {!q ? (
+              // Spotify / YouTube Music: API sınırları yüzünden hesap bağlama yerine dosyadan aktarma.
+              <Link href="/music-import" asChild>
+                <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                  <View style={styles.importCard}>
+                    <Ionicons name="musical-notes" size={22} color="#1DB954" />
+                    <View style={styles.importInfo}>
+                      <Text style={styles.importTitle}>Spotify / YouTube Music&apos;ten aktar</Text>
+                      <Text style={styles.importSub}>Kayıtlı şarkıların, albümlerin, sanatçıların ve podcastlerin</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                  </View>
+                </Pressable>
+              </Link>
+            ) : null}
             {items === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
             {error ? <Text style={styles.message}>{error}</Text> : null}
             {items !== null && items.length === 0 ? (
@@ -265,6 +281,18 @@ function ChipRow<T extends string>({
 }
 
 const styles = StyleSheet.create({
+  importCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 12,
+  },
+  importInfo: { flex: 1, gap: 2 },
+  importTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  importSub: { color: colors.textMuted, fontSize: 12 },
   container: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20 },
   headingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   bulkButton: {
