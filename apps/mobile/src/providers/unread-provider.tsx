@@ -3,12 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { AppState } from "react-native";
 
 import { getThreads } from "@/lib/social";
+import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 
 interface UnreadState {
   /** Okunmamış öneri + mesaj sayısı (Akış rozeti). */
   count: number;
-  /** Açılmamış ya da okunmamış mesajı olan gelen öneriler, en yeni önce. */
+  /** Son 30 günde gelen öneriler: okunmamışlar önce, sonra en yeni. */
   incoming: RecommendationThread[];
   refresh: () => void;
 }
@@ -16,7 +17,8 @@ interface UnreadState {
 const UnreadContext = createContext<UnreadState>({ count: 0, incoming: [], refresh: () => {} });
 
 const POLL_MS = 60_000;
-const unreadOf = (t: RecommendationThread) => t.unread + (t.direction === "received" && !t.recReadAt ? 1 : 0);
+const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
+export const unreadOf = (t: RecommendationThread) => t.unread + (t.direction === "received" && !t.recReadAt ? 1 : 0);
 
 /**
  * Önerilerin okunmamış durumunu tek yerde tutar: sekme rozeti, ana sayfa kartı ve Akış'taki giriş
@@ -34,8 +36,15 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
         setState({
           count: threads.reduce((n, t) => n + unreadOf(t), 0),
           incoming: threads
-            .filter((t) => t.direction === "received" && unreadOf(t) > 0)
-            .sort((a, b) => (b.lastMessage?.at ?? b.createdAt).localeCompare(a.lastMessage?.at ?? a.createdAt)),
+            .filter(
+              (t) =>
+                t.direction === "received" && (unreadOf(t) > 0 || Date.now() - Date.parse(t.createdAt) < RECENT_MS),
+            )
+            .sort(
+              (a, b) =>
+                Number(unreadOf(b) > 0) - Number(unreadOf(a) > 0) ||
+                (b.lastMessage?.at ?? b.createdAt).localeCompare(a.lastMessage?.at ?? a.createdAt),
+            ),
         }),
       )
       .catch(() => {});
@@ -45,11 +54,24 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
     refresh();
     const timer = setInterval(refresh, POLL_MS);
     const sub = AppState.addEventListener("change", (s) => s === "active" && refresh());
+    // Yeni öneri ya da mesaj anında gelsin (RLS: yalnızca bana ait olanların olayları).
+    const channel = myId
+      ? supabase
+          .channel(`unread:${myId}`)
+          .on(
+            "postgres_changes",
+            { event: "INSERT", schema: "public", table: "recommendations", filter: `to_user=eq.${myId}` },
+            refresh,
+          )
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "recommendation_messages" }, refresh)
+          .subscribe()
+      : null;
     return () => {
       clearInterval(timer);
       sub.remove();
+      if (channel) supabase.removeChannel(channel);
     };
-  }, [refresh]);
+  }, [refresh, myId]);
 
   return <UnreadContext.Provider value={{ ...state, refresh }}>{children}</UnreadContext.Provider>;
 }

@@ -23,7 +23,7 @@ import { groupFeed, sectionByDay } from "@/lib/feed-groups";
 import { getFeed, searchUsers } from "@/lib/social";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
-import { useUnread } from "@/providers/unread-provider";
+import { unreadOf, useUnread } from "@/providers/unread-provider";
 
 export default function FeedScreen() {
   const { session } = useAuth();
@@ -32,7 +32,8 @@ export default function FeedScreen() {
   const [more, setMore] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const { count: unread, incoming, refresh: refreshUnread } = useUnread();
-  const latest = incoming[0];
+  // Satırda yalnızca okunmamış en yeni öneri anılır.
+  const latest = incoming.find((t) => unreadOf(t) > 0);
   const [query, setQuery] = useState("");
   const q = useDebounced(query.trim(), 300);
   const [users, setUsers] = useState<{ q: string; list: UserSummary[] } | null>(null);
