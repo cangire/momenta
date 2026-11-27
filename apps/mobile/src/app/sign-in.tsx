@@ -19,12 +19,12 @@ export default function SignInScreen() {
   const [info, setInfo] = useState<string | null>(null);
   const [code, setCode] = useState("");
 
-  // Kayıttan sonra e-postadaki 6 haneli kodla doğrulama. Link başka cihazda/tarayıcıda açılınca
+  // Kayıttan sonra e-postadaki kodla doğrulama (Supabase ayarına göre 6–10 hane; şu an 8). Link başka cihazda/tarayıcıda açılınca
   // (ör. bilgisayardaki e-posta) uygulamaya dönemediği için kod her yerde çalışan yol.
   async function verify() {
     setError(null);
-    if (!/^\d{6}$/.test(code.trim())) {
-      setError("E-postadaki 6 haneli kodu gir.");
+    if (!/^\d{6,10}$/.test(code.trim())) {
+      setError("E-postadaki doğrulama kodunu eksiksiz gir.");
       return;
     }
     setLoading(true);
@@ -81,7 +81,7 @@ export default function SignInScreen() {
     if (mode === "signUp" && !data.session) {
       setInfo(
         `${credentials.email} adresine bir doğrulama e-postası gönderdik. E-postadaki bağlantıya bu telefonda ` +
-          "dokun ya da e-postada 6 haneli kod varsa aşağıya gir. Gelmezse spam klasörüne bak.",
+          "dokun ya da e-postadaki doğrulama kodunu aşağıya gir. Gelmezse spam klasörüne bak.",
       );
       setMode("verify");
     }
@@ -102,11 +102,11 @@ export default function SignInScreen() {
           <View style={styles.form}>
             {info ? <Text style={styles.info}>{info}</Text> : null}
             <TextField
-              placeholder="6 haneli kod"
+              placeholder="Doğrulama kodu"
               keyboardType="number-pad"
               textContentType="oneTimeCode"
               autoComplete="one-time-code"
-              maxLength={6}
+              maxLength={10}
               value={code}
               onChangeText={setCode}
               onSubmitEditing={verify}

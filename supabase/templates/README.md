@@ -7,7 +7,7 @@ Supabase barındırılan projelerde şablonlar panelden düzenleniyor (özel SMT
 |---|---|---|
 | Confirm sign up | `confirm-signup.html` | `Momenta doğrulama kodun: {{ .Token }}` |
 
-`{{ .Token }}` 6 haneli kodu, `{{ .ConfirmationURL }}` uygulamayı açan bağlantıyı üretir.
+`{{ .Token }}` doğrulama kodunu, `{{ .ConfirmationURL }}` uygulamayı açan bağlantıyı üretir.
 Uygulamadaki kayıt ekranı ikisini de destekliyor (`supabase.auth.verifyOtp({ type: "signup" })`).
 
 ## SMTP (Brevo)
