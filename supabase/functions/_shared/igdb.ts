@@ -281,3 +281,10 @@ export async function igdbIdForSteam(appId: number): Promise<number | null> {
   );
   return rows[0]?.game ?? null;
 }
+
+/** Takvim: oyunun çıkış tarihi (yalnızca gelecekteyse). */
+export async function igdbReleaseDate(id: number): Promise<string | null> {
+  const [g] = await igdb<{ first_release_date?: number }[]>("games", `fields first_release_date; where id = ${id};`);
+  if (!g?.first_release_date) return null;
+  return new Date(g.first_release_date * 1000).toISOString().slice(0, 10);
+}

@@ -311,3 +311,20 @@ export async function anilistByMalIds(malIds: number[]): Promise<Map<number, Cat
   }
   return out;
 }
+
+/** Takvim: animenin sıradaki bölümü (yayın günü, Türkiye saatine göre). */
+export async function anilistNextEpisode(
+  id: number,
+): Promise<{ kind: "episode" | "season"; date: string; label: string } | null> {
+  const data = await gql<{ Media: { nextAiringEpisode: { airingAt: number; episode: number } | null } | null }>(
+    `query ($id: Int) { Media(id: $id) { nextAiringEpisode { airingAt episode } } }`,
+    { id },
+  );
+  const n = data.Media?.nextAiringEpisode;
+  if (!n) return null;
+  // Türkiye saati (UTC+3) ile gün.
+  const date = new Date((n.airingAt + 3 * 3600) * 1000).toISOString().slice(0, 10);
+  return n.episode === 1
+    ? { kind: "season", date, label: "Yayına başlıyor" }
+    : { kind: "episode", date, label: `${n.episode}. bölüm` };
+}

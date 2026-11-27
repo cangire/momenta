@@ -167,6 +167,17 @@ const TOPICS: Topic[] = [
     go: { label: "Bildirimleri aç", href: "/notifications" },
   },
   {
+    key: "calendar",
+    icon: "calendar",
+    title: "Takvim ve “yakında” bildirimleri",
+    steps: [
+      "Ana sayfadaki takvim simgesine dokun.",
+      "İzleyeceğin filmlerin Türkiye vizyon / dijital çıkış tarihleri, izlediğin dizilerin sıradaki bölümü ve yeni sezonu, animelerin yayın günü ve beklediğin oyunların çıkışı burada.",
+      "Günü gelince bildirim gönderiyoruz. Tarihi kesin olmayan oyunlar (yalnızca yıl) en altta ayrı durur.",
+    ],
+    go: { label: "Takvimi aç", href: "/calendar" },
+  },
+  {
     key: "listen",
     icon: "headset",
     title: "Nerede izlenir, dinlenir?",

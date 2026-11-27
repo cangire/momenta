@@ -86,6 +86,11 @@ export default function HomeScreen() {
           <Text style={[styles.greeting, styles.flex]} numberOfLines={1}>
             Merhaba{name ? `, ${name}` : ""}
           </Text>
+          <Link href="/calendar" asChild>
+            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel="Takvim">
+              <Ionicons name="calendar-outline" size={25} color={colors.text} />
+            </Pressable>
+          </Link>
           <Link href="/guide" asChild>
             <Pressable style={styles.bell} hitSlop={8} accessibilityLabel="Kullanım rehberi">
               <Ionicons name="help-circle-outline" size={26} color={colors.text} />

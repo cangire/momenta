@@ -507,3 +507,41 @@ export async function tmdbMatch(
   }
   return best ? toCatalogItem(best.r) : null;
 }
+
+// ---------------------------------------------------------------------------
+// Takvim: yaklaşan çıkışlar
+
+export interface UpcomingEvent {
+  kind: "release" | "episode" | "season";
+  date: string; // YYYY-MM-DD
+  label: string;
+}
+
+/** Film: Türkiye vizyon / dijital çıkışı (yoksa genel çıkış). Dizi: sıradaki bölüm ya da yeni sezon. */
+export async function tmdbUpcoming(type: "movie" | "tv", id: number): Promise<UpcomingEvent[]> {
+  if (type === "movie") {
+    const d = await tmdbGet<{
+      release_date?: string;
+      release_dates?: { results: { iso_3166_1: string; release_dates: { release_date: string; type: number }[] }[] };
+    }>(`/movie/${id}`, { append_to_response: "release_dates" });
+    const tr = d.release_dates?.results.find((r) => r.iso_3166_1 === "TR")?.release_dates ?? [];
+    const out: UpcomingEvent[] = [];
+    const theatrical = tr.find((r) => r.type === 3 || r.type === 2);
+    const digital = tr.find((r) => r.type === 4);
+    if (theatrical)
+      out.push({ kind: "release", date: theatrical.release_date.slice(0, 10), label: "Türkiye'de vizyonda" });
+    if (digital) out.push({ kind: "release", date: digital.release_date.slice(0, 10), label: "Dijitalde" });
+    if (out.length === 0 && d.release_date) out.push({ kind: "release", date: d.release_date, label: "Çıkış" });
+    return out;
+  }
+  const d = await tmdbGet<{
+    next_episode_to_air?: { air_date?: string; season_number: number; episode_number: number; name?: string } | null;
+  }>(`/tv/${id}`, { language: "tr-TR" });
+  const n = d.next_episode_to_air;
+  if (!n?.air_date) return [];
+  return [
+    n.episode_number === 1
+      ? { kind: "season", date: n.air_date, label: `${n.season_number}. sezon başlıyor` }
+      : { kind: "episode", date: n.air_date, label: `${n.season_number}. sezon ${n.episode_number}. bölüm` },
+  ];
+}
