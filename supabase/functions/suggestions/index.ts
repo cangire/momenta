@@ -96,10 +96,20 @@ function interleave(list: (Suggestion & { score: number })[]): Suggestion[] {
   return out;
 }
 
-async function compute(db: SupabaseClient, userId: string, seeds: Seed[], owned: Set<string>) {
+/** Aynı içerik farklı kaynaklardan ayrı kayıt olabilir (Xbox / Steam / IGDB): tür + başlıkla da ele. */
+const titleKey = (type: string, title: string) =>
+  `${type}|${title.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, "")}`;
+
+async function compute(
+  db: SupabaseClient,
+  userId: string,
+  seeds: Seed[],
+  owned: Set<string>,
+  ownedTitles: Set<string>,
+) {
   const candidates = new Map<string, Suggestion & { score: number }>();
   const add = (s: Suggestion, score: number) => {
-    if (owned.has(s.id)) return;
+    if (owned.has(s.id) || ownedTitles.has(titleKey(s.type, s.title))) return;
     const prev = candidates.get(s.id);
     if (prev) prev.score += score;
     else candidates.set(s.id, { ...s, score });
@@ -206,7 +216,13 @@ async function compute(db: SupabaseClient, userId: string, seeds: Seed[], owned:
     }
   }
 
-  return interleave([...candidates.values()]);
+  // Popülerler öne: alaka puanına oy sayısı (logaritmik) ve ortalama puan eklenir.
+  // Kaynakların oy ölçekleri farklı (TMDB binler, IGDB yüzler) — logaritma bunu dengeler.
+  const ranked = [...candidates.values()].map((c) => ({
+    ...c,
+    score: c.score + 0.4 * Math.log10((c.voteCount ?? 0) + 1) + 0.08 * (c.voteAverage ?? 6),
+  }));
+  return interleave(ranked);
 }
 
 /** Hiç veri yoksa: vitrindeki popülerler. */
@@ -246,6 +262,7 @@ Deno.serve(async (req) => {
     if (error) throw error;
     const rows = (lib ?? []) as unknown as Seed[];
     const owned = new Set(rows.map((r) => r.media_id));
+    const ownedTitles = new Set(rows.filter((r) => r.media).map((r) => titleKey(r.media!.type, r.media!.title)));
 
     // Tohumlar: önce yüksek puanlılar, sonra bitirilen / devam edilenler; tür başına sınırlı.
     const ranked = rows
@@ -278,7 +295,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    let results = await compute(db, userId, seeds, owned);
+    let results = await compute(db, userId, seeds, owned, ownedTitles);
     if (results.length < 6) {
       const extra = (await popular(db)).filter((p) => !owned.has(p.id) && !results.some((r) => r.id === p.id));
       results = [...results, ...extra].slice(0, LIMIT);
