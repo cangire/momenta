@@ -80,8 +80,8 @@ export default function SignInScreen() {
     // E-posta onayı açıksa kayıttan sonra oturum gelmez: kod ekranına geç.
     if (mode === "signUp" && !data.session) {
       setInfo(
-        `${credentials.email} adresine bir doğrulama kodu gönderdik. Kodu aşağıya gir ` +
-          "(ya da e-postadaki bağlantıya bu telefonda dokun). Gelmezse spam klasörüne bak.",
+        `${credentials.email} adresine bir doğrulama e-postası gönderdik. E-postadaki bağlantıya bu telefonda ` +
+          "dokun ya da e-postada 6 haneli kod varsa aşağıya gir. Gelmezse spam klasörüne bak.",
       );
       setMode("verify");
     }
