@@ -1,5 +1,5 @@
 /** Momenta'daki beş içerik türü. */
-export const MEDIA_TYPES = ["movie", "tv", "anime", "game", "book"] as const;
+export const MEDIA_TYPES = ["movie", "tv", "anime", "game", "book", "article"] as const;
 export type MediaType = (typeof MEDIA_TYPES)[number];
 
 /** Kullanıcının bir içerikle ilişkisi (izledim / oynuyorum / istek listesi ...). */
@@ -7,7 +7,7 @@ export const LIBRARY_STATUSES = ["planned", "in_progress", "completed", "dropped
 export type LibraryStatus = (typeof LIBRARY_STATUSES)[number];
 
 /** Dış veri kaynakları. */
-export type ExternalSource = "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary";
+export type ExternalSource = "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex";
 
 export interface MediaItem {
   id: string;
@@ -26,6 +26,7 @@ export const MEDIA_TYPE_LABELS_TR: Record<MediaType, string> = {
   anime: "Anime",
   game: "Oyun",
   book: "Kitap",
+  article: "Makale",
 };
 
 /** Arama sonucu — `search` Edge Function'ının döndürdüğü biçim. */
@@ -77,8 +78,12 @@ export interface MediaDetail extends SearchResult {
   /** Oyunlarda platformlar (PC, PS5, Switch…) ve geliştirici. */
   platforms?: string[];
   developer?: string | null;
-  /** Kitaplarda yazarlar ve sayfa sayısı. */
+  /** Kitap ve makalelerde yazarlar; kitapta sayfa sayısı. */
   authors?: string[];
+  /** Makalelerde yayımlandığı dergi/konferans, atıf sayısı ve DOI. */
+  venue?: string | null;
+  citations?: number | null;
+  doi?: string | null;
   /** Yönetmen / yaratıcı / yazar — kişi sayfasına bağlanır. */
   people?: { personId: string; name: string; role: string }[];
   pages?: number | null;
@@ -98,6 +103,7 @@ const STATUS_VERBS: Record<MediaType, { completed: string; in_progress: string; 
   anime: { completed: "İzledim", in_progress: "İzliyorum", planned: "İzleyeceğim" },
   game: { completed: "Oynadım", in_progress: "Oynuyorum", planned: "Oynayacağım" },
   book: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
+  article: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
 };
 
 export function libraryStatusLabel(type: MediaType, status: LibraryStatus): string {

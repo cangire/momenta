@@ -39,7 +39,7 @@ export interface TmdbResult {
 
 export interface CatalogItem {
   external_id: string;
-  type: "movie" | "tv" | "anime" | "game" | "book";
+  type: "movie" | "tv" | "anime" | "game" | "book" | "article";
   title: string;
   original_title: string | null;
   year: number | null;

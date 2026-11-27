@@ -5,6 +5,7 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isSameAnime, searchAnilist, type AnilistSearchItem } from "../_shared/anilist.ts";
 import { searchIgdb, searchIgdbCompanies, type IgdbSearchItem, type StudioResult } from "../_shared/igdb.ts";
+import { searchOpenAlex, searchOpenAlexAuthors, type ArticleSearchItem, type ScholarResult } from "../_shared/openalex.ts";
 import { searchOpenLibrary, searchOpenLibraryAuthors } from "../_shared/openlibrary.ts";
 import { titleMatchScore } from "../_shared/text.ts";
 import { searchTmdb, searchTmdbPeople, type CatalogItem, type PersonResult } from "../_shared/tmdb.ts";
@@ -88,8 +89,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
   let query = "";
+  let debug = false;
   try {
-    ({ query = "" } = await req.json());
+    ({ query = "", debug = false } = await req.json());
   } catch {
     return json({ error: "Geçersiz istek" }, 400);
   }
@@ -101,6 +103,8 @@ Deno.serve(async (req) => {
     // Open Library bazen çok yavaş (8 sn'ye kadar). Aramayı onu beklemeden başlat;
     // diğer kaynaklar bitince en fazla BOOK_GRACE_MS daha bekle, yetişmezse önbellekteki kitaplara düş
     // ve sonuçları arka planda kataloğa yaz (bir sonraki aramada hazır olur).
+    // Hangi kaynakların yanıt vermediği (hata ayıklama için yanıtta döner).
+    const failed: string[] = [];
     const booksPromise = searchOpenLibrary(query).catch((e) => {
       console.warn("Open Library araması başarısız:", e);
       return null;
@@ -108,7 +112,7 @@ Deno.serve(async (req) => {
     const authorsPromise = searchOpenLibraryAuthors(query).catch(() => []);
 
     // Yardımcı kaynaklardan biri düşerse (ör. AniList hız limiti) arama diğerleriyle devam eder.
-    const [tmdb, anilist, games, tmdbPeople, studios] = await Promise.all([
+    const [tmdb, anilist, games, tmdbPeople, studios, articles, scholars] = await Promise.all([
       searchTmdb(query),
       searchAnilist(query).catch((e) => {
         console.warn("AniList araması başarısız:", e);
@@ -120,6 +124,12 @@ Deno.serve(async (req) => {
       }),
       searchTmdbPeople(query).catch(() => [] as PersonResult[]),
       searchIgdbCompanies(query).catch(() => [] as StudioResult[]),
+      searchOpenAlex(query).catch((e) => {
+        console.warn("OpenAlex araması başarısız:", e);
+        failed.push(`openalex: ${String(e).slice(0, 160)}`);
+        return [] as ArticleSearchItem[];
+      }),
+      searchOpenAlexAuthors(query).catch(() => [] as ScholarResult[]),
     ]);
 
     const LATE = Symbol("late");
@@ -132,7 +142,12 @@ Deno.serve(async (req) => {
     // Yazarlar da kitaplarla aynı ek süreyi alır; yetişmezse bu aramada yazar gösterilmez.
     // Open Library'de aynı yazarın birden çok kaydı olabiliyor: ad + rol aynıysa birini tut.
     const seenPeople = new Set<string>();
-    const people = [...tmdbPeople, ...studios, ...(authors === LATE ? [] : authors)]
+    // Yazar ve akademisyen kayıtları çok gürültülü ("batman" → Batman soyadlı akademisyenler):
+    // tek kelimelik aramalarda yalnızca adı tam eşleşenleri göster.
+    const multiWord = query.trim().split(/\s+/).length >= 2;
+    const strict = <T extends { name: string }>(list: T[]) =>
+      multiWord ? list : list.filter((p) => p.name.toLocaleLowerCase("tr") === query.trim().toLocaleLowerCase("tr"));
+    const people = [...tmdbPeople, ...studios, ...strict(authors === LATE ? [] : authors), ...strict(scholars)]
       .sort((a, b) => b.score - a.score)
       .filter((p) => {
         const key = `${p.name.toLocaleLowerCase("tr")}|${p.role}`;
@@ -176,11 +191,12 @@ Deno.serve(async (req) => {
     // böylece aynı oyun iki kez görünmez.
     await linkGamesToSteam(db, games);
 
-    const [tmdbIds, anilistIds, gameIds, bookIds] = await Promise.all([
+    const [tmdbIds, anilistIds, gameIds, bookIds, articleIds] = await Promise.all([
       upsert(db, "tmdb", tmdb.map((t) => t.item)),
       upsert(db, "anilist", anilistOnly.map((a) => a.item)),
       upsert(db, "igdb", games.map((g) => g.item)),
       upsert(db, "openlibrary", freshBooks.map((b) => b.item)),
+      upsert(db, "openalex", articles.map((a) => a.item)),
     ]);
 
     // Yeni oyunların Steam kimliğini de kaydet — sonradan Steam'den içe aktarılınca aynı kayda düşsün.
@@ -212,11 +228,14 @@ Deno.serve(async (req) => {
       ...games.map((g) => ({ item: g.item, score: g.score, id: gameIds.get(g.item.external_id) })),
       ...freshBooks.map((b) => ({ item: b.item, score: b.score, id: bookIds.get(b.item.external_id) })),
       ...cachedBooks,
+      ...articles.map((a) => ({ item: a.item, score: a.score, id: articleIds.get(a.item.external_id) })),
     ]
       .filter((x) => x.id)
       .sort((a, b) => b.score - a.score);
 
     return json({
+      ...(failed.length ? { failedSources: failed } : {}),
+      ...(debug ? { debug: { articles: articles.map((a) => [a.item.title, a.score]) } } : {}),
       people,
       results: combined.map(({ item, id }) => ({
         id,

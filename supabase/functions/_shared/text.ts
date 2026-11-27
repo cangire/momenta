@@ -31,3 +31,11 @@ export function nameMatchScore(name: string, query: string): number {
   const words = n.split(" ");
   return q.split(" ").every((w) => words.some((x) => x.startsWith(w))) ? 1 : 0;
 }
+
+/** Sorgu kelimelerinin ne kadarı başlıkta geçiyor (0–1). Uzun, akademik aramalarda tam eşleşme yerine. */
+export function wordOverlap(title: string, query: string): number {
+  const t = new Set(normalize(title).split(" "));
+  const q = normalize(query).split(" ").filter((w) => w.length > 1);
+  if (q.length === 0) return 0;
+  return q.filter((w) => t.has(w)).length / q.length;
+}

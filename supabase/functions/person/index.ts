@@ -3,10 +3,11 @@
 
 import { adminClient, cors, json } from "../_shared/http.ts";
 import { getIgdbCompany } from "../_shared/igdb.ts";
+import { getOpenAlexAuthor } from "../_shared/openalex.ts";
 import { getOpenLibraryAuthor } from "../_shared/openlibrary.ts";
 import { getTmdbPerson, type CatalogItem } from "../_shared/tmdb.ts";
 
-const ID_RE = /^(tmdb:\d{1,10}|igdb:\d{1,10}|ol:OL\d{1,12}A)$/;
+const ID_RE = /^(tmdb:\d{1,10}|igdb:\d{1,10}|ol:OL\d{1,12}A|oa:A\d{1,15})$/;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -78,6 +79,27 @@ Deno.serve(async (req) => {
           { title: "Geliştirdiği", items: c.developed.map((g) => toResult(g, ids.get(g.external_id), null)).filter(Boolean) },
           { title: "Yayımladığı", items: c.published.map((g) => toResult(g, ids.get(g.external_id), null)).filter(Boolean) },
         ].filter((g) => g.items.length > 0),
+      });
+    }
+
+    if (id.startsWith("oa:")) {
+      const sch = await getOpenAlexAuthor(id.slice(3));
+      const ids = await upsert("openalex", sch.works);
+      return json({
+        id,
+        name: sch.name,
+        role: "Akademisyen",
+        photoUrl: null,
+        bio: null,
+        born: [sch.institution, `${sch.worksCount} yayın · ${sch.citations.toLocaleString("tr-TR")} atıf`]
+          .filter(Boolean)
+          .join(" · "),
+        groups: [
+          {
+            title: "En çok atıf alan yayınlar",
+            items: sch.works.map((w) => toResult(w, ids.get(w.external_id), null)).filter(Boolean),
+          },
+        ],
       });
     }
 

@@ -18,6 +18,7 @@ const STAT_CARDS: { type: MediaType; done: string; doing: string }[] = [
   { type: "anime", done: "anime izledim", doing: "izleniyor" },
   { type: "game", done: "oyun oynadım", doing: "oynanıyor" },
   { type: "book", done: "kitap okudum", doing: "okunuyor" },
+  { type: "article", done: "makale okudum", doing: "okunuyor" },
 ];
 
 export default function ProfileScreen() {

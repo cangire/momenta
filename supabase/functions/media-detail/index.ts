@@ -5,6 +5,7 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { findAnilistMatch, getAnilistDetail, type AnilistDetail } from "../_shared/anilist.ts";
 import { getIgdbDetail, type IgdbDetail } from "../_shared/igdb.ts";
+import { getOpenAlexWork, YOK_TEZ_URL, type ArticleDetail } from "../_shared/openalex.ts";
 import { bookStoreLinks, getOpenLibraryDetail, type BookDetail } from "../_shared/openlibrary.ts";
 import { getSteamStoreDetail, type SteamStoreDetail } from "../_shared/steam.ts";
 import { getTmdbDetail, type TmdbDetailResult } from "../_shared/tmdb.ts";
@@ -14,7 +15,7 @@ const COUNTRY = "TR";
 const GLOBAL = "GLOBAL";
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
-const DETAIL_VERSION = 8;
+const DETAIL_VERSION = 9;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -133,13 +134,24 @@ Deno.serve(async (req) => {
       const book: BookDetail | null =
         typeof meta.ol_work_id === "string" ? await getOpenLibraryDetail(meta.ol_work_id).catch(() => null) : null;
 
-      if (!tmdb && !anilist && !steam && !igdbDetail && !book) throw new Error("Hiçbir kaynaktan detay alınamadı");
+      const article: ArticleDetail | null =
+        typeof meta.openalex_id === "string" ? await getOpenAlexWork(meta.openalex_id).catch(() => null) : null;
+
+      if (!tmdb && !anilist && !steam && !igdbDetail && !book && !article) {
+        throw new Error("Hiçbir kaynaktan detay alınamadı");
+      }
 
       meta = {
         ...meta,
         // Oyunlarda Steam'in Türkçe açıklaması IGDB'nin İngilizce özetinden önce gelir.
         overview:
-          tmdb?.overview ?? anilist?.overview ?? steam?.overview ?? igdbDetail?.overview ?? book?.overview ?? null,
+          tmdb?.overview ??
+          anilist?.overview ??
+          steam?.overview ??
+          igdbDetail?.overview ??
+          book?.overview ??
+          article?.overview ??
+          null,
         tagline: tmdb?.tagline ?? null,
         backdrop_url:
           tmdb?.backdrop_url ?? anilist?.bannerUrl ?? igdbDetail?.backdropUrl ?? steam?.backdropUrl ?? null,
@@ -172,6 +184,7 @@ Deno.serve(async (req) => {
       else if (igdbDetail?.genres.length) genres = igdbDetail.genres;
       else if (steam?.genres.length) genres = steam.genres;
       else if (book?.subjects.length) genres = book.subjects;
+      else if (article?.topics.length) genres = article.topics;
 
       const { error: upErr } = await db
         .from("media_items")
@@ -192,6 +205,29 @@ Deno.serve(async (req) => {
         .eq("id", id);
       if (upErr) throw upErr;
 
+      if (article) {
+        const links = [
+          ...(article.oaUrl ? [{ provider: "Açık erişim", kind: "free", url: article.oaUrl }] : []),
+          ...(article.landingUrl && article.landingUrl !== article.oaUrl
+            ? [{ provider: "Yayıncı sayfası", kind: "store", url: article.landingUrl }]
+            : []),
+          ...(article.isThesis ? [{ provider: "YÖK Tez Merkezi", kind: "store", url: YOK_TEZ_URL }] : []),
+        ];
+        await replaceAvailability(
+          db,
+          id,
+          COUNTRY,
+          links.map((l, i) => ({
+            media_id: id,
+            country: COUNTRY,
+            provider: l.provider,
+            kind: l.kind,
+            provider_logo_url: null,
+            display_priority: i,
+            url: l.url,
+          })),
+        );
+      }
       if (book) {
         const author = Array.isArray(meta.authors) ? (meta.authors[0] as string) : null;
         await replaceAvailability(
@@ -276,6 +312,7 @@ Deno.serve(async (req) => {
       ...(meta.steam_appid ? ["steam"] : []),
       ...(meta.igdb_id ? ["igdb"] : []),
       ...(meta.ol_work_id ? ["openlibrary"] : []),
+      ...(meta.openalex_id ? ["openalex"] : []),
     ];
 
     return json({
@@ -300,6 +337,14 @@ Deno.serve(async (req) => {
       authors: Array.isArray(meta.authors) ? meta.authors : [],
       people: [
         ...(Array.isArray(meta.people) ? meta.people : []),
+        // Makalelerde yazarlar (OpenAlex).
+        ...(Array.isArray(meta.author_ids) && Array.isArray(meta.authors)
+          ? (meta.author_ids as string[])
+              .slice(0, 5)
+              .map((k, i) => ({ personId: `oa:${k}`, name: (meta.authors as string[])[i], role: "Yazar", k }))
+              .filter((p) => p.k)
+              .map(({ k: _k, ...p }) => p)
+          : []),
         // Kitaplarda yazar (Open Library yazar kimliği aramada kaydedilir).
         ...(Array.isArray(meta.author_keys) && Array.isArray(meta.authors)
           ? (meta.author_keys as string[]).map((k, i) => ({
@@ -310,6 +355,9 @@ Deno.serve(async (req) => {
           : []),
       ],
       pages: num(meta.pages),
+      venue: str(meta.venue),
+      citations: num(meta.citations),
+      doi: str(meta.doi),
       availability: (avail ?? []).map((a) => ({
         provider: a.provider,
         kind: a.kind,
