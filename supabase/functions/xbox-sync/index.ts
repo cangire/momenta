@@ -43,11 +43,15 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
-  const { data: token } = await db.from("xbox_tokens").select("app_key").eq("user_id", userId).maybeSingle();
+  const { data: token } = await db
+    .from("xbox_tokens")
+    .select("app_key, key_type")
+    .eq("user_id", userId)
+    .maybeSingle();
   if (!token) return json({ error: "Xbox hesabı bağlı değil" }, 400);
 
   try {
-    const titles = await titleHistory(token.app_key);
+    const titles = await titleHistory(token.app_key, token.key_type);
     const { data: ids, error } = await db.rpc("upsert_media_batch", { p_source: "xbox", p_items: titles.map(toItem) });
     if (error) throw error;
     const mediaByTitle = new Map((ids as { external_id: string; media_id: string }[]).map((r) => [r.external_id, r.media_id]));

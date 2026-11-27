@@ -1,17 +1,20 @@
 import { Image } from "expo-image";
 import { useCallback, useEffect, useState } from "react";
+import * as WebBrowser from "expo-web-browser";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+
+import { TextField } from "@/components/form";
 
 import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
-import { getXboxLink, linkXbox, syncXbox, unlinkXbox, type XboxLink } from "@/lib/xbox";
+import { connectXboxWithKey, getXboxLink, OPENXBL_SITE, syncXbox, unlinkXbox, type XboxLink } from "@/lib/xbox";
 import { useAuth } from "@/providers/auth-provider";
 
 const MESSAGES: Record<string, string> = {
-  cancelled: "Xbox bağlama iptal edildi.",
+  invalid_format: "Bu bir OpenXBL anahtarına benzemiyor (xxxxxxxx-xxxx-… biçiminde olmalı).",
+  invalid_key: "Anahtar doğrulanamadı. xbl.io'daki anahtarı tekrar kopyala.",
   taken: "Bu Xbox hesabı başka bir Momenta hesabına bağlı.",
   error: "Xbox bağlanamadı, tekrar dene.",
-  not_configured: "Xbox bağlantısı henüz hazır değil, yakında açılacak.",
 };
 
 /** Kütüphane ekranındaki Xbox kartı (OpenXBL üzerinden). */
@@ -21,6 +24,8 @@ export function XboxCard({ onSynced }: { onSynced: () => void }) {
   const [link, setLink] = useState<XboxLink | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [keyOpen, setKeyOpen] = useState(false);
+  const [key, setKey] = useState("");
 
   const refresh = useCallback(async () => {
     if (userId) setLink(await getXboxLink(userId).catch(() => null));
@@ -44,16 +49,19 @@ export function XboxCard({ onSynced }: { onSynced: () => void }) {
     await refresh();
   }
 
-  async function connect() {
+  // Microsoft girişi (OpenXBL uygulaması) Türkiye'den engellendiği için şimdilik kişisel anahtarla bağlanıyor.
+  async function connectWithKey() {
     setBusy(true);
     setMessage(null);
-    const result = await linkXbox();
+    const result = await connectXboxWithKey(key);
     setBusy(false);
-    if (result === "ok") {
+    if (result.ok) {
+      setKey("");
+      setKeyOpen(false);
       await refresh();
       await sync();
     } else {
-      setMessage(MESSAGES[result] ?? MESSAGES.error);
+      setMessage(MESSAGES[result.reason] ?? MESSAGES.error);
     }
   }
 
@@ -84,10 +92,15 @@ export function XboxCard({ onSynced }: { onSynced: () => void }) {
               ? `${link.itemCount !== null ? `${link.itemCount} oyun` : "Henüz senkronize edilmedi"}${
                   link.lastSyncedAt ? ` · ${timeAgoTr(link.lastSyncedAt)}` : ""
                 }`
-              : "Microsoft hesabınla giriş yap; oynadığın oyunlar gelsin."}
+              : "OpenXBL anahtarınla bağla; oynadığın oyunlar gelsin."}
           </Text>
         </View>
-        <Pressable onPress={link ? sync : connect} disabled={busy} style={styles.button} hitSlop={6}>
+        <Pressable
+          onPress={link ? sync : () => setKeyOpen((v) => !v)}
+          disabled={busy}
+          style={styles.button}
+          hitSlop={6}
+        >
           {busy ? (
             <ActivityIndicator color={colors.text} size="small" />
           ) : (
@@ -95,6 +108,26 @@ export function XboxCard({ onSynced }: { onSynced: () => void }) {
           )}
         </Pressable>
       </View>
+      {!link && keyOpen ? (
+        <View style={styles.keyBlock}>
+          <Text style={styles.message}>
+            1) <Text style={styles.link} onPress={() => WebBrowser.openBrowserAsync(OPENXBL_SITE)}>xbl.io</Text>
+            {"'ya Microsoft hesabınla gir (Türkiye'den açılmazsa VPN gerekebilir). 2) Profilindeki API Key'i kopyala. 3) Buraya yapıştır."}
+          </Text>
+          <TextField
+            placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+            value={key}
+            onChangeText={setKey}
+            style={styles.keyInput}
+          />
+          <Pressable onPress={connectWithKey} disabled={busy || !key.trim()} style={[styles.button, styles.keyButton]}>
+            {busy ? <ActivityIndicator color={colors.text} size="small" /> : <Text style={styles.buttonText}>Bağla</Text>}
+          </Pressable>
+          <Text style={styles.note}>
+            Anahtarın yalnızca Xbox oyun geçmişini okumak için kullanılır ve uygulamada kimseye gösterilmez.
+          </Text>
+        </View>
+      ) : null}
       {message ? <Text style={styles.message}>{message}</Text> : null}
       {link ? (
         <Pressable onPress={confirmUnlink} hitSlop={6}>
@@ -122,5 +155,10 @@ const styles = StyleSheet.create({
   },
   buttonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
   message: { color: colors.textSoft, fontSize: 13, lineHeight: 18 },
+  keyBlock: { gap: 8 },
+  keyInput: { paddingVertical: 10, fontSize: 14 },
+  keyButton: { alignSelf: "flex-end" },
+  link: { color: colors.accent, fontWeight: "700" },
+  note: { color: colors.textMuted, fontSize: 11 },
   unlink: { color: colors.textMuted, fontSize: 12, textAlign: "right" },
 });

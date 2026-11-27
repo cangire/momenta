@@ -42,10 +42,35 @@ export interface XboxTitle {
 }
 
 /** Kullanıcının oynadığı oyunlar (title history). Yanıt alanları belgelenmediği için savunmacı okunur. */
-export async function titleHistory(appKey: string): Promise<XboxTitle[]> {
-  const res = await fetch(`${BASE}/api/v2/player/titleHistory`, {
-    headers: { Accept: "application/json", "X-Authorization": appKey, "X-Contract": "100", "Accept-Language": "tr-TR,en" },
-  });
+function apiHeaders(key: string, keyType: "app" | "personal"): Record<string, string> {
+  return {
+    Accept: "application/json",
+    // Xbox, yerel ayarı geçersiz görürse ("*" vb.) boş liste döndürüyor; açıkça belirt.
+    "Accept-Language": "en-US",
+    "X-Authorization": key,
+    // Uygulama girişinden gelen anahtarlar "uygulama sözleşmesi" ile çağrılır.
+    ...(keyType === "app" ? { "X-Contract": "100" } : {}),
+  };
+}
+
+/** Anahtarın sahibini (xuid, gamertag, avatar) döner; anahtar geçersizse hata. */
+export async function account(key: string, keyType: "app" | "personal") {
+  const res = await fetch(`${BASE}/api/v2/account`, { headers: apiHeaders(key, keyType) });
+  if (!res.ok) throw new Error(`OpenXBL hesap hatası: ${res.status}`);
+  // deno-lint-ignore no-explicit-any
+  const d = (await res.json()) as any;
+  const user = d?.content?.profileUsers?.[0] ?? d?.profileUsers?.[0];
+  if (!user) throw new Error("OpenXBL hesap bilgisi yok");
+  const setting = (id: string) => user.settings?.find((s: { id: string }) => s.id === id)?.value ?? null;
+  return {
+    xuid: String(user.id),
+    gamertag: (setting("Gamertag") as string | null) ?? String(user.id),
+    avatar: setting("GameDisplayPicRaw") as string | null,
+  };
+}
+
+export async function titleHistory(appKey: string, keyType: "app" | "personal" = "app"): Promise<XboxTitle[]> {
+  const res = await fetch(`${BASE}/api/v2/player/titleHistory`, { headers: apiHeaders(appKey, keyType) });
   if (!res.ok) throw new Error(`OpenXBL titleHistory hatası: ${res.status} ${(await res.text()).slice(0, 200)}`);
   // deno-lint-ignore no-explicit-any
   const d = (await res.json()) as any;
@@ -57,7 +82,7 @@ export async function titleHistory(appKey: string): Promise<XboxTitle[]> {
     .map((t) => ({
       titleId: String(t.titleId),
       name: String(t.name ?? ""),
-      imageUrl: t.displayImage ?? null,
+      imageUrl: t.displayImage || null,
       lastPlayed: t.titleHistory?.lastTimePlayed ?? null,
       progress: typeof t.achievement?.progressPercentage === "number" ? t.achievement.progressPercentage : null,
     }))

@@ -56,3 +56,24 @@ export async function syncXbox(): Promise<{ total: number; imported: number } | 
 export async function unlinkXbox(): Promise<void> {
   await supabase.functions.invoke("xbox-sync", { body: { unlink: true } });
 }
+
+export type KeyResult = { ok: true; gamertag: string } | { ok: false; reason: "invalid_format" | "invalid_key" | "taken" | "error" };
+
+/** Kullanıcının kendi OpenXBL API anahtarıyla bağlar (xbl.io → Profil → API Key). */
+export async function connectXboxWithKey(key: string): Promise<KeyResult> {
+  const { data, error } = await supabase.functions.invoke<{ ok: true; gamertag: string }>("xbox-connect-key", {
+    body: { key },
+  });
+  if (data?.ok) return data;
+  let reason: string = "error";
+  try {
+    // deno-style hata gövdesi: { error: "invalid_key" }
+    const body = await (error as { context?: Response }).context?.json();
+    reason = body?.error ?? "error";
+  } catch {
+    // yoksay
+  }
+  return { ok: false, reason: (["invalid_format", "invalid_key", "taken"].includes(reason) ? reason : "error") as never };
+}
+
+export const OPENXBL_SITE = "https://xbl.io";
