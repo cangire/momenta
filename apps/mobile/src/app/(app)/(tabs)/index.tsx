@@ -67,7 +67,7 @@ export default function HomeScreen() {
         ) : null}
 
         {(shelves ?? []).map((shelf) =>
-          shelf.key === "articles" ? (
+          shelf.key.startsWith("articles") ? (
             <ArticleCorner key={shelf.key} shelf={shelf} />
           ) : (
             <PosterShelf key={shelf.key} shelf={shelf} />
@@ -114,24 +114,35 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
   );
 }
 
-/** Makale köşesi: posteri olmayan içerikler için kart listesi. */
+/** Makale köşesi: konu çipleri + seçili konudan 3 güncel makale (atıf sırasına göre değil). */
 function ArticleCorner({ shelf }: { shelf: Shelf }) {
+  const subjects = [...new Set(shelf.items.map((a) => a.genres[0]).filter(Boolean))];
+  const [subject, setSubject] = useState<string | null>(null);
+  const active = subject && subjects.includes(subject) ? subject : (subjects[0] ?? null);
+  const items = shelf.items.filter((a) => a.genres[0] === active).slice(0, 3);
+
   return (
     <View style={styles.shelf}>
       <View style={styles.cornerHeader}>
         <Ionicons name="school-outline" size={18} color={colors.accent} />
         <Text style={styles.shelfTitle}>{shelf.title}</Text>
       </View>
-      <Text style={styles.cornerNote}>Türkiye&apos;den son bir yılın en çok atıf alan makaleleri</Text>
-      {shelf.items.slice(0, 6).map((a) => (
+      <Text style={styles.cornerNote}>Türkiye&apos;den yeni makaleler, konu konu</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.subjectScroll} contentContainerStyle={styles.subjects}>
+        {subjects.map((s) => (
+          <Pressable key={s} onPress={() => setSubject(s)} style={[styles.subjectChip, s === active && styles.subjectChipOn]}>
+            <Text style={[styles.subjectText, s === active && styles.subjectTextOn]}>{s}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+      {items.map((a) => (
         <Link key={a.id} href={{ pathname: "/media/[id]", params: { id: a.id } }} asChild>
           <Pressable style={({ pressed }) => [styles.article, pressed && { opacity: 0.6 }]}>
-            {a.genres[0] ? <Text style={styles.subject}>{a.genres[0]}</Text> : null}
             <Text style={styles.articleTitle} numberOfLines={3}>
               {a.title}
             </Text>
             <Text style={styles.cardMeta} numberOfLines={1}>
-              {[a.originalTitle, a.year, a.voteCount ? `${a.voteCount} atıf` : null].filter(Boolean).join(" · ")}
+              {[a.originalTitle, a.year].filter(Boolean).join(" · ")}
             </Text>
           </Pressable>
         </Link>
@@ -167,6 +178,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     gap: 4,
   },
-  subject: { color: colors.accent, fontSize: 12, fontWeight: "700" },
+  subjectScroll: { flexGrow: 0, flexShrink: 0, marginBottom: 10 },
+  subjects: { gap: 8, paddingHorizontal: 20 },
+  subjectChip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
+  subjectChipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  subjectText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
+  subjectTextOn: { color: colors.text },
   articleTitle: { color: colors.text, fontSize: 15, fontWeight: "700", lineHeight: 21 },
 });

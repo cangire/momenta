@@ -23,7 +23,8 @@ const SHELVES: ShelfDef[] = [
   { key: "anime", title: "Bu sezonun animeleri", source: "anilist", load: anilistCurrentSeason },
   { key: "games", title: "Yeni çıkan oyunlar", source: "igdb", load: igdbRecentReleases },
   { key: "books", title: "Gündemdeki kitaplar", source: "openlibrary", load: openLibraryTrending },
-  { key: "articles", title: "Makale köşesi", source: "openalex", load: openAlexCorner },
+  // Anahtar değişince eski önbellek kullanılmaz (biçim değişti: konu başına 3 makale).
+  { key: "articles_v3", title: "Makale köşesi", source: "openalex", load: openAlexCorner },
 ];
 
 type Shelf = { key: string; title: string; items: unknown[] };
