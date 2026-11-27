@@ -1,0 +1,33 @@
+import type { UserSummary } from "@momenta/shared";
+import { Link } from "expo-router";
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import { PersonAvatar } from "@/components/people-row";
+import { colors } from "@/constants/colors";
+
+/** Kullanıcı satırı; dokununca profil sayfası. */
+export function UserRow({ user, right }: { user: UserSummary; right?: ReactNode }) {
+  const name = user.displayName ?? user.username;
+  return (
+    <Link href={{ pathname: "/user/[username]", params: { username: user.username } }} asChild>
+      <Pressable style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+        <PersonAvatar name={name} photoUrl={user.avatarUrl} size={44} />
+        <View style={styles.flex}>
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
+          </Text>
+          <Text style={styles.username}>@{user.username}</Text>
+        </View>
+        {right}
+      </Pressable>
+    </Link>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  flex: { flex: 1 },
+  name: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  username: { color: colors.textMuted, fontSize: 13 },
+});

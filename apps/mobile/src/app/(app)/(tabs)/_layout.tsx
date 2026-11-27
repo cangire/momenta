@@ -29,6 +29,13 @@ export default function AppLayout() {
         }}
       />
       <Tabs.Screen
+        name="feed"
+        options={{
+          title: "Akış",
+          tabBarIcon: ({ color, size }) => <Ionicons name="people" color={color as string} size={size} />,
+        }}
+      />
+      <Tabs.Screen
         name="library"
         options={{
           title: "Kütüphanem",

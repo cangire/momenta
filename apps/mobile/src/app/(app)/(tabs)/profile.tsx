@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { deleteAccount, getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
+import { getFollowCounts } from "@/lib/social";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -26,17 +27,19 @@ export default function ProfileScreen() {
   const userId = session?.user.id;
   const [stats, setStats] = useState<LibraryStatRow[] | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
+  const [counts, setCounts] = useState<{ followers: number; following: number } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       if (!userId) return;
       let cancelled = false;
-      Promise.all([getLibraryStats(userId), getRecentActivity(userId)])
-        .then(([s, a]) => {
+      Promise.all([getLibraryStats(userId), getRecentActivity(userId), getFollowCounts(userId)])
+        .then(([s, a, c]) => {
           if (cancelled) return;
           setStats(s);
           setActivity(a);
+          setCounts(c);
         })
         .catch(() => !cancelled && setStats([]));
       return () => {
@@ -94,6 +97,12 @@ export default function ProfileScreen() {
           <View style={styles.flex}>
             <Text style={styles.name}>{name}</Text>
             <Text style={styles.username}>@{profile.username}</Text>
+            {counts ? (
+              <Text style={styles.username}>
+                <Text style={styles.countValue}>{counts.followers}</Text> takipçi ·{" "}
+                <Text style={styles.countValue}>{counts.following}</Text> takip
+              </Text>
+            ) : null}
             <Link href="/profile-edit" asChild>
               <Pressable style={styles.editButton} hitSlop={6}>
                 <Text style={styles.editText}>Profili düzenle</Text>
@@ -198,6 +207,7 @@ const styles = StyleSheet.create({
   identity: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 8 },
   name: { color: colors.text, fontSize: 24, fontWeight: "800" },
   username: { color: colors.textMuted, fontSize: 14, marginTop: 2 },
+  countValue: { color: colors.text, fontWeight: "800" },
   editButton: {
     alignSelf: "flex-start",
     marginTop: 8,
