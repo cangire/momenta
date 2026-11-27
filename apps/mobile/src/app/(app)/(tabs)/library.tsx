@@ -18,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { SteamCard } from "@/components/steam-card";
+import { XboxCard } from "@/components/xbox-card";
 import { colors } from "@/constants/colors";
 import { listLibrary } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
@@ -149,6 +150,7 @@ export default function LibraryScreen() {
         ListHeaderComponent={
           <>
             {!q ? <SteamCard onSynced={load} /> : null}
+            {!q ? <XboxCard onSynced={load} /> : null}
             {items === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
             {error ? <Text style={styles.message}>{error}</Text> : null}
             {items !== null && items.length === 0 ? (
