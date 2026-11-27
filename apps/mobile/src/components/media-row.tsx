@@ -52,13 +52,14 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: 14, paddingVertical: 10 },
+  // Uzun başlıklarda metin posterden uzun kalabiliyor: poster ortalanır, boşluk dengelenir.
+  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 10 },
   poster: { width: 64, height: 96, borderRadius: 8, backgroundColor: colors.surface },
   // Albüm kapakları kare.
-  square: { height: 64, alignSelf: "center" },
+  square: { height: 64 },
   placeholder: { borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   info: { flex: 1, justifyContent: "center", gap: 3 },
-  title: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  title: { color: colors.text, fontSize: 15, fontWeight: "700", lineHeight: 20 },
   original: { color: colors.textMuted, fontSize: 13 },
   meta: { color: colors.accent, fontSize: 13, fontWeight: "600" },
   genres: { color: colors.textMuted, fontSize: 13 },

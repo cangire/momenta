@@ -1,12 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { SearchResult } from "@momenta/shared";
 import { Image } from "expo-image";
-import { Link } from "expo-router";
+import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
+import { unreadNotificationCount } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -21,6 +22,20 @@ export default function HomeScreen() {
   const [shelves, setShelves] = useState<Shelf[] | null>(null);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [unread, setUnread] = useState(0);
+
+  // Bildirimlerden dönünce rozet güncellensin.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      unreadNotificationCount()
+        .then((n) => !cancelled && setUnread(n))
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }, []),
+  );
 
   const apply = useCallback((data: { shelves: Shelf[] } | null) => {
     setError(!data);
@@ -56,7 +71,21 @@ export default function HomeScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
-        <Text style={styles.greeting}>Merhaba{name ? `, ${name}` : ""}</Text>
+        <View style={styles.topRow}>
+          <Text style={[styles.greeting, styles.flex]} numberOfLines={1}>
+            Merhaba{name ? `, ${name}` : ""}
+          </Text>
+          <Link href="/notifications" asChild>
+            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel="Bildirimler">
+              <Ionicons name="notifications-outline" size={26} color={colors.text} />
+              {unread > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{unread > 9 ? "9+" : unread}</Text>
+                </View>
+              ) : null}
+            </Pressable>
+          </Link>
+        </View>
         <Text style={styles.subtitle}>Bugün ne izlesek, oynasak, okusak, dinlesek?</Text>
 
         {shelves === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
@@ -163,6 +192,22 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { paddingVertical: 16, paddingBottom: 40 },
+  topRow: { flexDirection: "row", alignItems: "center", paddingRight: 16 },
+  flex: { flex: 1 },
+  bell: { padding: 4 },
+  badge: {
+    position: "absolute",
+    top: -2,
+    right: -4,
+    backgroundColor: colors.danger,
+    borderRadius: 9,
+    minWidth: 18,
+    height: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
   greeting: { color: colors.text, fontSize: 28, fontWeight: "800", paddingHorizontal: 20 },
   subtitle: { color: colors.textMuted, fontSize: 15, marginTop: 4, paddingHorizontal: 20 },
   spinner: { marginTop: 40 },

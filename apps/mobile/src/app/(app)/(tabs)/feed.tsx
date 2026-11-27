@@ -193,7 +193,7 @@ export default function FeedScreen() {
             ) : (
               <Text style={styles.empty}>
                 {filter === "all"
-                  ? "Akışın boş. Yukarıdan arkadaşlarını bulup takip et; izledikleri, oynadıkları, okudukları ve yorumları burada görünür."
+                  ? "Akışın boş. Yukarıdan arkadaşlarını bulup takip et; izledikleri, oynadıkları, okudukları, dinledikleri ve yorumları burada görünür."
                   : "Bu filtrede henüz bir şey yok."}
               </Text>
             )
