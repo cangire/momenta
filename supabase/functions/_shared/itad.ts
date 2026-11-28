@@ -32,6 +32,9 @@ export interface GamePrices {
   lowCurrency: string | null;
 }
 
+/** "GamesPlanet UK" → "GamesPlanet" (sonda bölge kodu). */
+export const baseShop = (name: string) => name.replace(/\s+(UK|US|DE|FR|EU|PL|CA|AU|TR)$/i, "").trim();
+
 /** ITAD oyun kimliği: önce Steam appid ile, yoksa ada göre. Bulunamazsa null. */
 export async function itadLookup(opts: { appid?: number | null; title?: string | null }): Promise<string | null> {
   if (!itadEnabled()) return null;
@@ -87,8 +90,13 @@ export async function itadPrices(ids: string[], country = ITAD_COUNTRY): Promise
           storeLow: !!d.storeLow && d.price.amountInt <= d.storeLow.amountInt,
         }))
         .sort((a, b) => a.priceCents - b.priceCents);
+      // Aynı mağazanın bölge sürümleri (GamesPlanet UK / DE / FR / US): yalnızca en ucuzu, bölgesiz adla.
+      const seen = new Set<string>();
+      const unique = deals
+        .map((d) => ({ ...d, shop: baseShop(d.shop) }))
+        .filter((d) => (seen.has(d.shop) ? false : (seen.add(d.shop), true)));
       out.set(r.id, {
-        deals,
+        deals: unique,
         // Son bir yılın en düşüğü: eski kur dönemlerinin (ör. eski TL fiyatları) yanıltıcı düşükleri karışmasın.
         lowCents: (r.historyLow?.y1 ?? r.historyLow?.all)?.amountInt ?? null,
         lowCurrency: (r.historyLow?.y1 ?? r.historyLow?.all)?.currency ?? null,
