@@ -59,7 +59,8 @@ type Picked = MemeImageChoice & { local?: { uri: string; mimeType: string } };
  * görsele basılır. GIF'lerde (hareket bozulmasın) klasik üst / alt yazı.
  */
 export default function MemeNewScreen() {
-  const { mediaId, title } = useLocalSearchParams<{ mediaId?: string; title?: string }>();
+  // `image`: editör bu kareyle açılsın (ör. "aynı sahne" sayfasından).
+  const { mediaId, title, image } = useLocalSearchParams<{ mediaId?: string; title?: string; image?: string }>();
   const { session } = useAuth();
   const [images, setImages] = useState<MemeImageChoice[] | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -96,13 +97,13 @@ export default function MemeNewScreen() {
         if (cancelled) return;
         setImages(list);
         setVideos(vids);
-        setPicked((p) => p ?? list[0] ?? null);
+        setPicked((p) => p ?? list.find((i) => i.url === image) ?? list[0] ?? null);
       })
       .catch(() => !cancelled && setImages([]));
     return () => {
       cancelled = true;
     };
-  }, [mediaId]);
+  }, [mediaId, image]);
 
   async function pickFromGallery() {
     const result = await ImagePicker.launchImageLibraryAsync({
