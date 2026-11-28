@@ -16,6 +16,7 @@ interface ProfileRow {
   username: string;
   display_name: string | null;
   avatar_url: string | null;
+  is_supporter?: boolean;
 }
 
 const toUser = (p: ProfileRow): UserSummary => ({
@@ -23,6 +24,7 @@ const toUser = (p: ProfileRow): UserSummary => ({
   username: p.username,
   displayName: p.display_name,
   avatarUrl: p.avatar_url,
+  ...(p.is_supporter !== undefined ? { isSupporter: p.is_supporter } : {}),
 });
 
 // ---------------------------------------------------------------------------
@@ -44,7 +46,7 @@ export async function searchUsers(query: string, myId: string): Promise<UserSumm
 export async function getUserByUsername(username: string): Promise<UserSummary | null> {
   const { data } = await supabase
     .from("profiles")
-    .select("id, username, display_name, avatar_url")
+    .select("id, username, display_name, avatar_url, is_supporter")
     .eq("username", username)
     .maybeSingle();
   return data ? toUser(data) : null;

@@ -149,6 +149,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="membership"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Üyelik",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="community"
           options={{
             headerShown: true,

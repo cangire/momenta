@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
@@ -71,8 +71,16 @@ export default function CreationNewScreen() {
       });
       router.replace({ pathname: "/creation/[id]", params: { id } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Paylaşılamadı.");
+      const msg = e instanceof Error ? e.message : "Paylaşılamadı.";
       setSaving(false);
+      if (msg.includes("üretici üyeliği")) {
+        Alert.alert("Üretici üyeliği", msg, [
+          { text: "Vazgeç", style: "cancel" },
+          { text: "Üyeliğe bak", onPress: () => router.push("/membership") },
+        ]);
+        return;
+      }
+      setError(msg);
     }
   }
 

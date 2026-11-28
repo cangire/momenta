@@ -22,6 +22,11 @@ Deno.serve(async (req) => {
   }
 
   if (input.action === "publish") {
+    // Üretici üyeliği: app_config.creator_paywall açıksa yalnızca aboneler paylaşabilir (kapalıyken herkes).
+    const { data: canPublish } = await db.rpc("is_creator", { p_user: userId });
+    if (canPublish === false) {
+      return json({ error: "Eser paylaşmak için üretici üyeliği gerekiyor.", needsMembership: true }, 402);
+    }
     const limited = await rateLimited(db, userId, "creation", 10, 86400);
     if (limited) return limited;
     const kind = String(input.kind);

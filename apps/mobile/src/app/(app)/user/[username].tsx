@@ -9,6 +9,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { ListsShelf } from "@/components/lists-shelf";
 import { UserLibraryShelves } from "@/components/user-library-shelves";
+import { SupporterBadge } from "@/components/supporter-badge";
 import { colors } from "@/constants/colors";
 import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
 import { timeAgoTr } from "@/lib/reviews";
@@ -157,6 +158,7 @@ export default function UserScreen() {
           <PersonAvatar name={name} photoUrl={user.avatarUrl} size={84} />
           <View style={styles.flex}>
             <Text style={styles.name}>{name}</Text>
+            {user.isSupporter ? <SupporterBadge /> : null}
             <Text style={styles.muted}>@{user.username}</Text>
             <Text style={styles.counts}>
               <Text style={styles.countValue}>{counts.followers}</Text> takipçi ·{" "}

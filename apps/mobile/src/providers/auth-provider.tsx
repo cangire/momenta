@@ -9,6 +9,7 @@ export interface Profile {
   display_name: string | null;
   avatar_url: string | null;
   country: string;
+  is_supporter: boolean;
 }
 
 interface AuthState {
@@ -26,7 +27,7 @@ const AuthContext = createContext<AuthState | null>(null);
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, username, display_name, avatar_url, country")
+    .select("id, username, display_name, avatar_url, country, is_supporter")
     .eq("id", userId)
     .maybeSingle();
   if (error) console.warn("Profil alınamadı:", error.message);

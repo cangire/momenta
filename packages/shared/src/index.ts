@@ -250,6 +250,8 @@ export interface UserSummary {
   username: string;
   displayName: string | null;
   avatarUrl: string | null;
+  /** Destekçi rozeti (yalnızca profil sorgularında dolu). */
+  isSupporter?: boolean;
 }
 
 export interface FeedItem {
