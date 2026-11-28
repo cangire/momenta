@@ -104,7 +104,7 @@ export async function getBlockedIds(myId: string): Promise<Set<string>> {
   return new Set((data ?? []).map((b) => b.blocked_id));
 }
 
-export async function report(myId: string, targetType: "user" | "review" | "reply", targetId: string, reason: string) {
+export async function report(myId: string, targetType: "user" | "review" | "reply" | "meme", targetId: string, reason: string) {
   const { error } = await supabase
     .from("reports")
     .insert({ reporter_id: myId, target_type: targetType, target_id: targetId, reason: reason.slice(0, 500) });
@@ -117,7 +117,7 @@ export const REPORT_REASONS = ["Spam", "Taciz veya hakaret", "Uygunsuz içerik",
 // Akış
 
 interface FeedRow {
-  kind: "library" | "review" | "list";
+  kind: "library" | "review" | "list" | "meme";
   at: string;
   user_id: string;
   username: string;
@@ -136,6 +136,11 @@ interface FeedRow {
   list_count: number | null;
   list_covers: string[] | null;
   reason?: string | null;
+  meme_id: string | null;
+  meme_image: string | null;
+  meme_aspect: number | null;
+  meme_top: string | null;
+  meme_bottom: string | null;
 }
 
 export async function getFeed(before?: string, limit = 30): Promise<FeedItem[]> {
@@ -165,6 +170,16 @@ function mapFeedRow(r: FeedRow): FeedItem {
       ? { id: r.list_id, title: r.list_title ?? "", count: r.list_count ?? 0, covers: r.list_covers ?? [] }
       : null,
     reason: r.reason ?? null,
+    meme:
+      r.meme_id && r.meme_image
+        ? {
+            id: r.meme_id,
+            imageUrl: r.meme_image,
+            aspect: r.meme_aspect ?? 16 / 9,
+            topText: r.meme_top,
+            bottomText: r.meme_bottom,
+          }
+        : null,
   };
 }
 

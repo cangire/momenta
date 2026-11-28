@@ -253,7 +253,7 @@ export interface UserSummary {
 }
 
 export interface FeedItem {
-  kind: "library" | "review" | "list";
+  kind: "library" | "review" | "list" | "meme";
   at: string;
   user: UserSummary;
   media: { id: string; type: MediaType; title: string; posterUrl: string | null };
@@ -263,6 +263,8 @@ export interface FeedItem {
   hasSpoiler: boolean;
   /** kind = "list" iken: listenin bilgisi (media, listenin ilk öğesidir). */
   list: { id: string; title: string; count: number; covers: string[] } | null;
+  /** kind = "meme" iken: görsel ve yazılar. */
+  meme?: MemeImage | null;
   /** Akış > Sana özel: neden gösterildiği ("Kütüphanende de var" vb.). */
   reason?: string | null;
 }
@@ -326,4 +328,25 @@ export interface ChatMessage {
   body: string;
   createdAt: string;
   readAt: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Memeler
+
+export interface MemeImage {
+  id: string;
+  imageUrl: string;
+  /** genişlik / yükseklik */
+  aspect: number;
+  topText: string | null;
+  bottomText: string | null;
+}
+
+export interface Meme extends MemeImage {
+  createdAt: string;
+  hasSpoiler: boolean;
+  user: UserSummary;
+  media: { id: string; type: MediaType; title: string };
+  likeCount: number;
+  likedByMe: boolean;
 }

@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Image } from "expo-image";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -12,7 +13,7 @@ interface Report {
   id: string;
   created_at: string;
   reason: string;
-  target_type: "user" | "review";
+  target_type: "user" | "review" | "reply" | "meme";
   target_id: string;
   reporter: string;
   target_user: string | null;
@@ -20,6 +21,8 @@ interface Report {
   review_body: string | null;
   review_media: string | null;
   report_count: number;
+  meme_image: string | null;
+  meme_text: string | null;
 }
 
 /** Moderasyon (yalnızca yöneticiler): açık şikâyetler; yorumu sil, şikâyeti kapat, profile git. */
@@ -49,9 +52,10 @@ export default function AdminScreen() {
     load();
   }
 
-  async function deleteReview(r: Report) {
+  async function deleteTarget(r: Report) {
     setBusy(r.id);
-    const { error: e } = await supabase.from("reviews").delete().eq("id", r.target_id);
+    const table = r.target_type === "meme" ? "memes" : "reviews";
+    const { error: e } = await supabase.from(table).delete().eq("id", r.target_id);
     if (e) setError(e.message);
     else await resolve(r);
     setBusy(null);
@@ -76,12 +80,12 @@ export default function AdminScreen() {
           <View style={styles.row}>
             <View style={styles.head}>
               <Ionicons
-                name={r.target_type === "review" ? "chatbox-ellipses" : "person"}
+                name={r.target_type === "review" ? "chatbox-ellipses" : r.target_type === "meme" ? "image" : "person"}
                 size={16}
                 color={colors.danger}
               />
               <Text style={styles.kind}>
-                {r.target_type === "review" ? "Yorum" : "Kullanıcı"}
+                {r.target_type === "review" ? "Yorum" : r.target_type === "meme" ? "Meme" : "Kullanıcı"}
                 {r.report_count > 1 ? ` · ${r.report_count} şikâyet` : ""}
               </Text>
               <Text style={styles.time}>{timeAgoTr(r.created_at)}</Text>
@@ -90,6 +94,12 @@ export default function AdminScreen() {
             <Text style={styles.meta}>
               Şikâyet eden: {r.reporter} · Hedef: {r.target_user ?? "silinmiş"}
             </Text>
+            {r.meme_image ? (
+              <View>
+                <Image source={r.meme_image} style={styles.memeImage} contentFit="cover" />
+                {r.meme_text ? <Text style={styles.body}>{r.meme_text}</Text> : null}
+              </View>
+            ) : null}
             {r.review_body ? (
               <Text style={styles.body} numberOfLines={6}>
                 {r.review_body}
@@ -103,13 +113,13 @@ export default function AdminScreen() {
                   </Pressable>
                 </Link>
               ) : null}
-              {r.target_type === "review" && r.review_body ? (
+              {(r.target_type === "review" && r.review_body) || (r.target_type === "meme" && r.meme_image) ? (
                 <Pressable
-                  onPress={() => deleteReview(r)}
+                  onPress={() => deleteTarget(r)}
                   disabled={busy === r.id}
                   style={[styles.action, styles.danger]}
                 >
-                  <Text style={styles.actionText}>Yorumu sil</Text>
+                  <Text style={styles.actionText}>{r.target_type === "meme" ? "Meme'i sil" : "Yorumu sil"}</Text>
                 </Pressable>
               ) : null}
               <Pressable onPress={() => resolve(r)} disabled={busy === r.id} style={styles.action}>
@@ -145,6 +155,7 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   actions: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  memeImage: { width: "100%", aspectRatio: 16 / 9, borderRadius: 8, backgroundColor: colors.surface, marginBottom: 6 },
   action: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
   danger: { backgroundColor: colors.danger },
   actionText: { color: colors.text, fontSize: 13, fontWeight: "700" },

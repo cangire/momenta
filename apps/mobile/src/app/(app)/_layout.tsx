@@ -149,6 +149,28 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="meme-new"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Meme yap",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="meme/[id]"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Meme",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="group-new"
           options={{
             headerShown: true,
