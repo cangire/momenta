@@ -7,12 +7,11 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import {
   getCreation,
-  isoToTr,
-  parseTrDate,
   publishCreation,
   updateCreation,
   uploadCreationImage,
@@ -46,6 +45,7 @@ export default function CreationNewScreen() {
   const [description, setDescription] = useState("");
   const [body, setBody] = useState("");
   const [link, setLink] = useState("");
+  /** YYYY-AA-GG ya da boş. */
   const [release, setRelease] = useState("");
   const [cover, setCover] = useState<{ uri: string; mimeType: string } | null>(null);
   const [spoiler, setSpoiler] = useState(false);
@@ -63,7 +63,7 @@ export default function CreationNewScreen() {
         setDescription(c.description);
         setBody(c.body ?? "");
         setLink(c.linkUrl ?? "");
-        setRelease(isoToTr(c.releaseDate));
+        setRelease(c.releaseDate ?? "");
         setSpoiler(c.hasSpoiler);
         setExistingCover(c.coverUrl);
       })
@@ -91,11 +91,7 @@ export default function CreationNewScreen() {
 
   async function publish() {
     if (!session) return;
-    const releaseDate = parseTrDate(release);
-    if (releaseDate === null) {
-      setError("Çıkış tarihini GG.AA.YYYY biçiminde yaz (ör. 14.02.2027).");
-      return;
-    }
+    const releaseDate = release;
     setSaving(true);
     setError(null);
     try {
@@ -192,12 +188,10 @@ export default function CreationNewScreen() {
         />
 
         <Text style={styles.label}>Çıkış tarihi</Text>
-        <TextField
-          placeholder="GG.AA.YYYY (isteğe bağlı; ileri bir tarihse takvime eklenebilir)"
+        <DateField
           value={release}
-          onChangeText={setRelease}
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
+          onChange={setRelease}
+          placeholder="Seç (isteğe bağlı; ileri bir tarihse takvime eklenebilir)"
         />
 
         <Text style={styles.label}>Kapak görseli</Text>
