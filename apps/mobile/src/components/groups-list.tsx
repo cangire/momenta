@@ -34,7 +34,7 @@ export function GroupsList({ groups }: { groups: GroupSummary[] }) {
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       renderItem={({ item: g }) => {
         const preview = g.lastMessage
-          ? `${g.lastMessage.sender}: ${g.lastMessage.spoiler ? "(spoiler)" : g.lastMessage.body}`
+          ? `${g.lastMessage.sender}: ${g.lastMessage.spoiler ? "(spoiler)" : g.lastMessage.body || "🎞️ GIF"}`
           : "Henüz mesaj yok";
         return (
           <Link href={{ pathname: "/group/[id]", params: { id: g.id } }} asChild>

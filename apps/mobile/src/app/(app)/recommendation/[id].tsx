@@ -17,6 +17,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ListCover } from "@/components/list-card";
+import { MemePicker } from "@/components/meme-picker";
+import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
 import { getMessages, getThreads, markThreadRead, sendMessage, subscribeMessages } from "@/lib/social";
@@ -33,6 +35,7 @@ export default function RecommendationChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<FlatList<ChatMessage>>(null);
 
@@ -60,12 +63,12 @@ export default function RecommendationChat() {
     };
   }, [id, myId, refreshUnread]);
 
-  async function send() {
-    if (!myId || !body.trim()) return;
+  async function send(memeId?: string) {
+    if (!myId || (!body.trim() && !memeId)) return;
     setSending(true);
     setError(null);
     try {
-      const m = await sendMessage(myId, id, body);
+      const m = await sendMessage(myId, id, body, memeId);
       setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
       setBody("");
     } catch {
@@ -166,7 +169,12 @@ export default function RecommendationChat() {
             return (
               <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
                 <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
-                  <Text style={styles.bubbleText}>{item.body}</Text>
+                  {item.meme ? (
+                    <View style={styles.memeBubble}>
+                      <MemeView meme={item.meme} radius={10} />
+                    </View>
+                  ) : null}
+                  {item.body ? <Text style={styles.bubbleText}>{item.body}</Text> : null}
                   <Text style={styles.bubbleTime}>
                     {timeAgoTr(item.createdAt)}
                     {mine && item.readAt ? " · görüldü" : ""}
@@ -179,6 +187,9 @@ export default function RecommendationChat() {
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <View style={styles.composer}>
+          <Pressable onPress={() => setPicking(true)} style={styles.gifBtn} hitSlop={6} accessibilityLabel="GIF gönder">
+            <Text style={styles.gifText}>GIF</Text>
+          </Pressable>
           <TextInput
             style={styles.input}
             placeholder="Mesaj yaz…"
@@ -188,7 +199,7 @@ export default function RecommendationChat() {
             multiline
             maxLength={2000}
           />
-          <Pressable onPress={send} disabled={sending || !body.trim()} style={styles.send} hitSlop={6}>
+          <Pressable onPress={() => send()} disabled={sending || !body.trim()} style={styles.send} hitSlop={6}>
             {sending ? (
               <ActivityIndicator color={colors.text} size="small" />
             ) : (
@@ -197,6 +208,13 @@ export default function RecommendationChat() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+      <MemePicker
+        visible={picking}
+        onClose={() => setPicking(false)}
+        onPick={(memeId) => send(memeId)}
+        mediaId={thread.media?.id}
+        mediaTitle={thread.media?.title}
+      />
     </SafeAreaView>
   );
 }
@@ -230,6 +248,18 @@ const styles = StyleSheet.create({
   bubbleText: { color: colors.text, fontSize: 15, lineHeight: 20 },
   bubbleTime: { color: "rgba(255,255,255,0.6)", fontSize: 10, marginTop: 3, textAlign: "right" },
   error: { color: colors.danger, fontSize: 12, paddingHorizontal: 16 },
+  gifBtn: {
+    height: 36,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: colors.textMuted,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 2,
+  },
+  gifText: { color: colors.textMuted, fontSize: 12, fontWeight: "900" },
+  memeBubble: { width: 220, marginBottom: 4 },
   composer: {
     flexDirection: "row",
     alignItems: "flex-end",

@@ -103,7 +103,7 @@ export default function InboxScreen() {
             const name = item.other.displayName ?? item.other.username;
             const unread = unreadOf(item);
             const preview = item.lastMessage
-              ? `${item.lastMessage.fromMe ? "Sen: " : ""}${item.lastMessage.body}`
+              ? `${item.lastMessage.fromMe ? "Sen: " : ""}${item.lastMessage.body || "🎞️ GIF"}`
               : item.note
                 ? `“${item.note}”`
                 : item.direction === "received"

@@ -115,3 +115,46 @@ export async function deleteMeme(memeId: string) {
   const { error } = await supabase.from("memes").delete().eq("id", memeId);
   if (error) throw error;
 }
+
+export interface StarredMeme {
+  id: string;
+  imageUrl: string;
+  aspect: number;
+  topText: string | null;
+  bottomText: string | null;
+  mediaTitle: string;
+}
+
+/** Yıldızladığın memeler (sohbette GIF seçicide). */
+export async function getStarredMemes(): Promise<StarredMeme[]> {
+  const { data, error } = await supabase.rpc("my_starred_memes", { p_limit: 60 });
+  if (error) throw error;
+  type Row = {
+    id: string;
+    image_url: string;
+    aspect: number;
+    top_text: string | null;
+    bottom_text: string | null;
+    media_title: string;
+  };
+  return ((data as Row[]) ?? []).map((r) => ({
+    id: r.id,
+    imageUrl: r.image_url,
+    aspect: r.aspect,
+    topText: r.top_text,
+    bottomText: r.bottom_text,
+    mediaTitle: r.media_title,
+  }));
+}
+
+export async function isMemeStarred(memeId: string): Promise<boolean> {
+  const { data } = await supabase.from("meme_stars").select("meme_id").eq("meme_id", memeId).maybeSingle();
+  return !!data;
+}
+
+export async function setMemeStar(memeId: string, starred: boolean) {
+  const { error } = starred
+    ? await supabase.from("meme_stars").insert({ meme_id: memeId })
+    : await supabase.from("meme_stars").delete().eq("meme_id", memeId);
+  if (error && error.code !== "23505") throw error;
+}
