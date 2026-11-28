@@ -226,6 +226,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="assistant"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Asistan",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="notifications"
           options={{
             headerShown: true,

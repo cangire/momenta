@@ -111,6 +111,17 @@ const TOPICS: Topic[] = [
     go: { label: "Aktarma ekranını aç", href: "/music-import" },
   },
   {
+    key: "assistant",
+    icon: "sparkles",
+    title: "Asistan: “Bu akşam ne izlesem?”",
+    steps: [
+      "Ana sayfadaki “Asistana sor” çubuğuna dokun, ne istediğini yaz: süre, ruh hali, kiminle, platform…",
+      "Asistan izleyeceğim listenden ve sana özel önerilerden 3-5 seçenek, gerekçesi ve Türkiye'de izlenebildiği platformlarla birlikte verir.",
+      "Kütüphanen ve puanların arttıkça seçimler sana daha uygun olur. Günde 20 soru hakkın var.",
+    ],
+    go: { label: "Asistanı aç", href: "/assistant" },
+  },
+  {
     key: "recommend",
     icon: "paper-plane",
     title: "Öneri sistemi nasıl çalışır?",

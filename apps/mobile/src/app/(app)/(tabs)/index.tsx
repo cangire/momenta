@@ -115,6 +115,14 @@ export default function HomeScreen() {
           </Link>
         </View>
         <Text style={styles.subtitle}>Bugün ne izlesek, oynasak, okusak, dinlesek?</Text>
+        <Link href="/assistant" asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
+            <View style={styles.askBar}>
+              <Ionicons name="sparkles" size={18} color={colors.accent} />
+              <Text style={styles.askText}>Bu akşam ne izlesem? Asistana sor…</Text>
+            </View>
+          </Pressable>
+        </Link>
         {libraryCount !== null && libraryCount < 5 ? (
           <Link href="/taste" asChild>
             <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
@@ -255,6 +263,20 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { paddingVertical: 16, paddingBottom: 40 },
+  askBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginHorizontal: 20,
+    marginTop: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
+  askText: { color: colors.textSoft, fontSize: 15, fontWeight: "600" },
   tasteCard: {
     flexDirection: "row",
     alignItems: "center",
