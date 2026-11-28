@@ -141,16 +141,16 @@ Deno.serve(async (req) => {
     picks.push({ id, source, reason });
   };
 
-  for (const s of ((sugg?.payload ?? []) as { id: string; reason: string }[]).slice(0, 16)) {
+  for (const s of ((sugg?.payload ?? []) as { id: string; reason: string }[]).slice(0, 40)) {
     add(s.id, "for_you", s.reason || "Sana özel");
   }
   const shelf = (key: string) =>
     ((shelves ?? []).find((s) => s.key === key)?.payload as { items: { id: string }[] } | undefined)?.items ?? [];
   for (const key of ["upcoming_movies", "upcoming_games", "upcoming_tv", "upcoming_anime"]) {
-    for (const i of shelf(key).slice(0, 5)) add(i.id, "upcoming", "Yakında");
+    for (const i of shelf(key).slice(0, 6)) add(i.id, "upcoming", "Yakında");
   }
   for (const key of ["movies", "tv", "games", "anime"]) {
-    for (const i of shelf(key).slice(0, 4)) add(i.id, "popular", "Popüler");
+    for (const i of shelf(key).slice(0, 5)) add(i.id, "popular", "Popüler");
   }
   for (const i of shelf("books").slice(0, 4)) add(i.id, "book", "Gündemdeki kitap");
 
@@ -185,6 +185,22 @@ Deno.serve(async (req) => {
     ? await db.from("media_items").select("id, type, title, poster_url, year, metadata").in("id", ids)
     : { data: [] };
   const byId = new Map(((media ?? []) as MediaRow[]).map((m) => [m.id, m]));
+
+  // Yalnızca güncel olanlar: son 2 yılda çıkmış ya da yakında çıkacak (kitaplar hariç; gündemdekiler zaten güncel).
+  const thisYear = new Date().getUTCFullYear();
+  const isRecent = (m: MediaRow) =>
+    (m.year !== null && m.year >= thisYear - 2) ||
+    (typeof m.metadata?.release_date === "string" && m.metadata.release_date >= new Date().toISOString().slice(0, 10));
+  const kept = picks.filter((p) => {
+    const m = byId.get(p.id);
+    return !!m && (p.source === "book" || isRecent(m));
+  });
+  // Kaynakları sırayla karıştır: sana özel, yakında, popüler, sana özel… (biri bitince diğerleri sürer).
+  const bySource = (src: Source) => kept.filter((p) => p.source === src);
+  const lanes = [bySource("for_you"), bySource("upcoming"), bySource("popular")];
+  picks.length = 0;
+  while (lanes.some((l) => l.length)) for (const l of lanes) if (l.length) picks.push(l.shift()!);
+  picks.push(...bySource("book"));
   const vidsById = new Map<string, TmdbVideo[]>();
   const toFetch: MediaRow[] = [];
   for (const p of picks) {
