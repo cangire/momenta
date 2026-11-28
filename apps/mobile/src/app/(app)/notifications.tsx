@@ -22,6 +22,8 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   comment: "chatbox-ellipses",
   price: "pricetag",
   moderation: "shield-checkmark",
+  feedback: "mail-open",
+  promo: "megaphone",
 };
 
 /** Bildirimler: yeni eserler (takip edilen kişiler) ve sosyal olaylar. Açılınca hepsi okundu sayılır. */
