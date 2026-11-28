@@ -6,36 +6,54 @@ import { WebView, type WebViewProps } from "react-native-webview";
 const RNWebView = WebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebView> }>;
 
 /**
- * YouTube oynatıcı (gömülü, otomatik oynar, döngüde, kontrol çubuğu gizli). Sessiz başlar; `muted` değişince
- * video yeniden yüklenmeden ses açılır / kapanır (YouTube iframe API komutu).
+ * YouTube oynatıcı (iframe API): otomatik oynar, döngüde, kontrol çubuğu gizli, sessiz başlar.
+ * Video oynatılamazsa (ülkede yasaklı, gömmeye kapalı, silinmiş: hata 100 / 101 / 150 / 152 / 153) `onError` çağrılır.
  */
-export function YouTubePlayer({ videoId, muted }: { videoId: string; muted: boolean }) {
+export function YouTubePlayer({
+  videoId,
+  muted,
+  onError,
+}: {
+  videoId: string;
+  muted: boolean;
+  onError?: (code: string) => void;
+}) {
   const ref = useRef<WebView>(null);
 
   useEffect(() => {
-    const cmd = JSON.stringify({ event: "command", func: muted ? "mute" : "unMute", args: [] });
-    ref.current?.injectJavaScript(
-      `(function(){var f=document.querySelector('iframe');if(f&&f.contentWindow){f.contentWindow.postMessage(${JSON.stringify(cmd)},'*');}})();true;`,
-    );
+    ref.current?.injectJavaScript(`try{window.player&&window.player.${muted ? "mute" : "unMute"}();}catch(e){}true;`);
   }, [muted]);
 
-  const src =
-    `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=1&playsinline=1&controls=0&loop=1` +
-    `&playlist=${videoId}&modestbranding=1&rel=0&enablejsapi=1&origin=https://momenta.app`;
-
   if (Platform.OS === "web") {
+    const src =
+      `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=${muted ? 1 : 0}&playsinline=1&controls=0` +
+      `&loop=1&playlist=${videoId}&modestbranding=1&rel=0`;
     return createElement("iframe", {
-      src: src.replace("mute=1", muted ? "mute=1" : "mute=0"),
+      src,
       style: { border: 0, width: "100%", height: "100%" },
       allow: "autoplay; encrypted-media; picture-in-picture",
     });
   }
 
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
-iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}</style></head>
-<body><iframe src="${src}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen
-referrerpolicy="strict-origin-when-cross-origin"></iframe></body></html>`;
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p,iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}</style>
+</head><body><div id="p"></div>
+<script>
+function send(m){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(m);}}
+function onYouTubeIframeAPIReady(){
+  window.player=new YT.Player('p',{
+    videoId:'${videoId}',
+    host:'https://www.youtube-nocookie.com',
+    playerVars:{autoplay:1,mute:1,playsinline:1,controls:0,loop:1,playlist:'${videoId}',modestbranding:1,rel:0,origin:'https://momenta.app'},
+    events:{
+      onReady:function(e){e.target.mute();e.target.playVideo();send('ready');},
+      onError:function(e){send('error:'+e.data);}
+    }
+  });
+}
+</script>
+<script src="https://www.youtube.com/iframe_api" onerror="send('error:api')"></script>
+</body></html>`;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -49,6 +67,13 @@ referrerpolicy="strict-origin-when-cross-origin"></iframe></body></html>`;
         bounces={false}
         javaScriptEnabled
         originWhitelist={["*"]}
+        onMessage={(e) => {
+          const msg = e.nativeEvent.data;
+          if (msg.startsWith("error:")) onError?.(msg.slice(6));
+          else if (msg === "ready" && !muted) {
+            ref.current?.injectJavaScript("try{window.player&&window.player.unMute();}catch(e){}true;");
+          }
+        }}
       />
     </View>
   );

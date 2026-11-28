@@ -22,7 +22,7 @@ import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
 import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
 import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
-import { getReels, togetherQuestion, type Reel } from "@/lib/reels";
+import { getReels, reportBlockedVideo, togetherQuestion, VIDEO_KIND_LABEL, type Reel } from "@/lib/reels";
 import { useAuth } from "@/providers/auth-provider";
 
 const SOURCE_ICON: Record<Reel["source"], keyof typeof Ionicons.glyphMap> = {
@@ -115,7 +115,7 @@ export default function ReelsScreen() {
       ) : (
         <FlatList
           data={reels}
-          keyExtractor={(r) => `${r.source}-${r.mediaId}`}
+          keyExtractor={(r) => `${r.source}-${r.mediaId}-${r.youtubeId ?? ""}`}
           pagingEnabled
           showsVerticalScrollIndicator={false}
           decelerationRate="fast"
@@ -138,7 +138,16 @@ export default function ReelsScreen() {
               <View style={styles.dim} />
               {item.youtubeId && index === active && focused ? (
                 <View style={[styles.video, { top: height * 0.22, height: (width * 9) / 16 }]}>
-                  <YouTubePlayer videoId={item.youtubeId} muted={muted} />
+                  <YouTubePlayer
+                    videoId={item.youtubeId}
+                    muted={muted}
+                    onError={() => {
+                      // Bu ülkede oynatılamıyor ya da kaldırılmış: listeden çıkar, sunucuya bildir.
+                      const vid = item.youtubeId!;
+                      setReels((prev) => (prev ?? []).filter((x) => x.youtubeId !== vid));
+                      reportBlockedVideo(item.mediaId, vid);
+                    }}
+                  />
                 </View>
               ) : item.youtubeId ? (
                 <View style={[styles.video, { top: height * 0.22, height: (width * 9) / 16 }]}>
@@ -163,6 +172,7 @@ export default function ReelsScreen() {
                 <Text style={styles.meta}>
                   {item.type === "creation" ? "Sizden gelenler" : MEDIA_TYPE_LABELS_TR[item.type]}
                   {item.year ? ` · ${item.year}` : ""}
+                  {item.videoKind ? ` · ${VIDEO_KIND_LABEL[item.videoKind]}` : ""}
                 </Text>
                 {item.overview ? (
                   <Text style={styles.overview} numberOfLines={item.youtubeId ? 2 : 6}>

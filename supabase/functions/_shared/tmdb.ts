@@ -677,3 +677,30 @@ export async function tmdbTrailerKey(type: "movie" | "tv", id: number): Promise<
     (v.type === "Trailer" ? 0 : v.type === "Teaser" ? 2 : 4) + (v.official ? 0 : 1) + (v.iso_639_1 === "tr" ? -0.5 : 0);
   return yt.sort((a, b) => rank(a) - rank(b))[0]?.key ?? null;
 }
+
+export interface TmdbVideo {
+  key: string;
+  /** trailer | clip | featurette */
+  kind: "trailer" | "clip" | "featurette";
+  name: string;
+}
+
+/**
+ * Reels için videolar: en iyi fragman + en fazla 2 kesit (Clip) + 1 kamera arkası / tanıtım (Featurette, BTS).
+ * Türkçe olanlar önce.
+ */
+export async function tmdbReelVideos(type: "movie" | "tv", id: number): Promise<TmdbVideo[]> {
+  const d = await tmdbGet<{
+    results?: { key: string; site: string; type: string; name?: string; official?: boolean; iso_639_1?: string }[];
+  }>(`/${type}/${id}/videos`, { include_video_language: "tr,en,null" });
+  const yt = (d.results ?? []).filter((v) => v.site === "YouTube" && v.key);
+  const score = (v: (typeof yt)[number]) => (v.official ? 0 : 1) + (v.iso_639_1 === "tr" ? -0.5 : 0);
+  const byType = (types: string[]) => yt.filter((v) => types.includes(v.type)).sort((a, b) => score(a) - score(b));
+  const out: TmdbVideo[] = [];
+  const trailer = byType(["Trailer"])[0] ?? byType(["Teaser"])[0];
+  if (trailer) out.push({ key: trailer.key, kind: "trailer", name: trailer.name ?? "" });
+  for (const c of byType(["Clip"]).slice(0, 2)) out.push({ key: c.key, kind: "clip", name: c.name ?? "" });
+  const feat = byType(["Featurette", "Behind the Scenes"])[0];
+  if (feat) out.push({ key: feat.key, kind: "featurette", name: feat.name ?? "" });
+  return out;
+}
