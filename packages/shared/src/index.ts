@@ -43,6 +43,8 @@ export interface SearchResult {
   /** TMDB puanı (0-10) ve oy sayısı — sıralama ve gösterim için. */
   voteAverage?: number | null;
   voteCount?: number;
+  /** Kitap ve makalede yazarlar (aramada yazar filtresi için). */
+  authors?: string[];
 }
 
 export type AvailabilityKind = "stream" | "free" | "rent" | "buy" | "store";

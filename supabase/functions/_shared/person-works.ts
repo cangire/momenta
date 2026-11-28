@@ -7,9 +7,9 @@ import { getDeezerArtist } from "./deezer.ts";
 import { getIgdbCompany } from "./igdb.ts";
 import { getOpenAlexAuthor } from "./openalex.ts";
 import { getOpenLibraryAuthor } from "./openlibrary.ts";
-import { getTmdbPerson, type CatalogItem } from "./tmdb.ts";
+import { getTmdbCompany, getTmdbPerson, type CatalogItem } from "./tmdb.ts";
 
-export const PERSON_ID_RE = /^(tmdb:\d{1,10}|igdb:\d{1,10}|ol:OL\d{1,12}A|oa:A\d{1,15}|dz:\d{1,12})$/;
+export const PERSON_ID_RE = /^(tmdb:\d{1,10}|tmdbco:\d{1,10}|igdb:\d{1,10}|ol:OL\d{1,12}A|oa:A\d{1,15}|dz:\d{1,12})$/;
 
 export interface PersonWork {
   id: string;
@@ -76,6 +76,23 @@ export async function loadPerson(db: SupabaseClient, id: string): Promise<Person
         title: g.title,
         items: g.items.map(({ item, credit }) => toResult(item, ids.get(item.external_id), credit)).filter(isWork),
       })),
+    };
+  }
+
+  if (id.startsWith("tmdbco:")) {
+    const c = await getTmdbCompany(Number(id.slice(7)));
+    const ids = await upsert("tmdb", [...c.movies, ...c.shows]);
+    return {
+      id,
+      name: c.name,
+      role: "Yapım şirketi",
+      photoUrl: c.logoUrl,
+      bio: c.description,
+      born: c.headquarters ? `Merkez: ${c.headquarters}` : null,
+      groups: [
+        { title: "Filmleri", items: c.movies.map((m) => toResult(m, ids.get(m.external_id), null)).filter(isWork) },
+        { title: "Dizileri", items: c.shows.map((m) => toResult(m, ids.get(m.external_id), null)).filter(isWork) },
+      ].filter((g) => g.items.length > 0),
     };
   }
 

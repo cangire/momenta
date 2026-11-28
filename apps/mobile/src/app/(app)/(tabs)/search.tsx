@@ -19,6 +19,7 @@ import {
   applyFilters,
   NO_FILTERS,
   SearchFilterSheet,
+  topAuthors,
   topGenres,
   type SearchFilters,
 } from "@/components/search-filters";
@@ -309,6 +310,11 @@ export default function SearchScreen() {
       <SearchFilterSheet
         visible={filtersOpen}
         genres={genreOptions}
+        authors={topAuthors(
+          activeFilter === "all" || activeFilter === "people"
+            ? filtered.filter((r) => r.type === "book" || r.type === "article")
+            : inType,
+        )}
         value={filters}
         onChange={setFilters}
         onClose={() => setFiltersOpen(false)}

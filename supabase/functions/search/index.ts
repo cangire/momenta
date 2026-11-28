@@ -9,10 +9,22 @@ import { searchPodcasts, type PodcastSearchItem } from "../_shared/itunes.ts";
 import { searchDeezer, searchDeezerArtists, type ArtistResult, type MusicSearchItem } from "../_shared/deezer.ts";
 import { isSameAnime, searchAnilist, type AnilistSearchItem } from "../_shared/anilist.ts";
 import { searchIgdb, searchIgdbCompanies, type IgdbSearchItem, type StudioResult } from "../_shared/igdb.ts";
-import { searchOpenAlex, searchOpenAlexAuthors, type ArticleSearchItem, type ScholarResult } from "../_shared/openalex.ts";
+import {
+  searchOpenAlex,
+  searchOpenAlexAuthors,
+  type ArticleSearchItem,
+  type ScholarResult,
+} from "../_shared/openalex.ts";
 import { searchOpenLibrary, searchOpenLibraryAuthors } from "../_shared/openlibrary.ts";
 import { titleMatchScore } from "../_shared/text.ts";
-import { searchTmdb, searchTmdbPeople, type CatalogItem, type PersonResult } from "../_shared/tmdb.ts";
+import {
+  searchTmdb,
+  searchTmdbCompanies,
+  searchTmdbPeople,
+  type CatalogItem,
+  type CompanyResult,
+  type PersonResult,
+} from "../_shared/tmdb.ts";
 
 /** Diğer kaynaklar bittikten sonra Open Library için ek bekleme süresi. */
 const BOOK_GRACE_MS = 700;
@@ -85,7 +97,11 @@ async function searchCachedBooks(db: SupabaseClient, query: string) {
       genres: m.genres,
       metadata: meta,
     };
-    return { item, score: titleMatchScore([m.title, m.original_title], query) + Math.log10(votes + 1), id: m.id as string };
+    return {
+      item,
+      score: titleMatchScore([m.title, m.original_title], query) + Math.log10(votes + 1),
+      id: m.id as string,
+    };
   });
 }
 
@@ -122,36 +138,38 @@ Deno.serve(async (req) => {
     const authorsPromise = searchOpenLibraryAuthors(query).catch(() => []);
 
     // Yardımcı kaynaklardan biri düşerse (ör. AniList hız limiti) arama diğerleriyle devam eder.
-    const [tmdb, anilist, games, tmdbPeople, studios, articles, scholars, music, artists, podcasts] = await Promise.all([
-      searchTmdb(query),
-      searchAnilist(query).catch((e) => {
-        console.warn("AniList araması başarısız:", e);
-        return [] as AnilistSearchItem[];
-      }),
-      searchIgdb(query).catch((e) => {
-        console.warn("IGDB araması başarısız:", e);
-        return [] as IgdbSearchItem[];
-      }),
-      searchTmdbPeople(query).catch(() => [] as PersonResult[]),
-      searchIgdbCompanies(query).catch(() => [] as StudioResult[]),
-      searchOpenAlex(query).catch((e) => {
-        console.warn("OpenAlex araması başarısız:", e);
-        failed.push(`openalex: ${String(e).slice(0, 160)}`);
-        return [] as ArticleSearchItem[];
-      }),
-      searchOpenAlexAuthors(query).catch(() => [] as ScholarResult[]),
-      searchDeezer(query).catch((e) => {
-        console.warn("Deezer araması başarısız:", e);
-        failed.push(`deezer: ${String(e).slice(0, 160)}`);
-        return [] as MusicSearchItem[];
-      }),
-      searchDeezerArtists(query).catch(() => [] as ArtistResult[]),
-      searchPodcasts(query).catch((e) => {
-        console.warn("iTunes podcast araması başarısız:", e);
-        failed.push(`itunes: ${String(e).slice(0, 160)}`);
-        return [] as PodcastSearchItem[];
-      }),
-    ]);
+    const [tmdb, anilist, games, tmdbPeople, studios, articles, scholars, music, artists, podcasts, companies] =
+      await Promise.all([
+        searchTmdb(query),
+        searchAnilist(query).catch((e) => {
+          console.warn("AniList araması başarısız:", e);
+          return [] as AnilistSearchItem[];
+        }),
+        searchIgdb(query).catch((e) => {
+          console.warn("IGDB araması başarısız:", e);
+          return [] as IgdbSearchItem[];
+        }),
+        searchTmdbPeople(query).catch(() => [] as PersonResult[]),
+        searchIgdbCompanies(query).catch(() => [] as StudioResult[]),
+        searchOpenAlex(query).catch((e) => {
+          console.warn("OpenAlex araması başarısız:", e);
+          failed.push(`openalex: ${String(e).slice(0, 160)}`);
+          return [] as ArticleSearchItem[];
+        }),
+        searchOpenAlexAuthors(query).catch(() => [] as ScholarResult[]),
+        searchDeezer(query).catch((e) => {
+          console.warn("Deezer araması başarısız:", e);
+          failed.push(`deezer: ${String(e).slice(0, 160)}`);
+          return [] as MusicSearchItem[];
+        }),
+        searchDeezerArtists(query).catch(() => [] as ArtistResult[]),
+        searchPodcasts(query).catch((e) => {
+          console.warn("iTunes podcast araması başarısız:", e);
+          failed.push(`itunes: ${String(e).slice(0, 160)}`);
+          return [] as PodcastSearchItem[];
+        }),
+        searchTmdbCompanies(query).catch(() => [] as CompanyResult[]),
+      ]);
 
     const LATE = Symbol("late");
     const grace = () => new Promise<typeof LATE>((r) => setTimeout(() => r(LATE), BOOK_GRACE_MS));
@@ -168,7 +186,14 @@ Deno.serve(async (req) => {
     const multiWord = query.trim().split(/\s+/).length >= 2;
     const strict = <T extends { name: string }>(list: T[]) =>
       multiWord ? list : list.filter((p) => p.name.toLocaleLowerCase("tr") === query.trim().toLocaleLowerCase("tr"));
-    const people = [...tmdbPeople, ...studios, ...strict(authors === LATE ? [] : authors), ...strict(scholars), ...artists]
+    const people = [
+      ...tmdbPeople,
+      ...studios,
+      ...companies,
+      ...strict(authors === LATE ? [] : authors),
+      ...strict(scholars),
+      ...artists,
+    ]
       .sort((a, b) => b.score - a.score)
       .filter((p) => {
         const key = `${p.name.toLocaleLowerCase("tr")}|${p.role}`;
@@ -176,7 +201,7 @@ Deno.serve(async (req) => {
         seenPeople.add(key);
         return true;
       })
-      .slice(0, 5)
+      .slice(0, 8)
       .map(({ score: _score, ...p }) => p);
 
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -186,7 +211,15 @@ Deno.serve(async (req) => {
       if (books === LATE) {
         // Yanıt döndükten sonra da çalışmaya devam et: geç gelen kitapları kataloğa ekle.
         EdgeRuntime.waitUntil(
-          booksPromise.then((late) => (late?.length ? upsert(db, "openlibrary", late.map((b) => b.item)) : null)),
+          booksPromise.then((late) =>
+            late?.length
+              ? upsert(
+                  db,
+                  "openlibrary",
+                  late.map((b) => b.item),
+                )
+              : null,
+          ),
         );
       }
     }
@@ -213,19 +246,51 @@ Deno.serve(async (req) => {
     await linkGamesToSteam(db, games);
 
     const [tmdbIds, anilistIds, gameIds, bookIds, articleIds, musicIds, podcastIds] = await Promise.all([
-      upsert(db, "tmdb", tmdb.map((t) => t.item)),
-      upsert(db, "anilist", anilistOnly.map((a) => a.item)),
-      upsert(db, "igdb", games.map((g) => g.item)),
-      upsert(db, "openlibrary", freshBooks.map((b) => b.item)),
-      upsert(db, "openalex", articles.map((a) => a.item)),
-      upsert(db, "deezer", music.map((m) => m.item)),
-      upsert(db, "itunes", podcasts.map((p) => p.item)),
+      upsert(
+        db,
+        "tmdb",
+        tmdb.map((t) => t.item),
+      ),
+      upsert(
+        db,
+        "anilist",
+        anilistOnly.map((a) => a.item),
+      ),
+      upsert(
+        db,
+        "igdb",
+        games.map((g) => g.item),
+      ),
+      upsert(
+        db,
+        "openlibrary",
+        freshBooks.map((b) => b.item),
+      ),
+      upsert(
+        db,
+        "openalex",
+        articles.map((a) => a.item),
+      ),
+      upsert(
+        db,
+        "deezer",
+        music.map((m) => m.item),
+      ),
+      upsert(
+        db,
+        "itunes",
+        podcasts.map((p) => p.item),
+      ),
     ]);
 
     // Yeni oyunların Steam kimliğini de kaydet — sonradan Steam'den içe aktarılınca aynı kayda düşsün.
     const steamRows = games
       .filter((g) => g.steamAppId && gameIds.get(g.item.external_id))
-      .map((g) => ({ media_id: gameIds.get(g.item.external_id)!, source: "steam", external_id: `game:${g.steamAppId}` }));
+      .map((g) => ({
+        media_id: gameIds.get(g.item.external_id)!,
+        source: "steam",
+        external_id: `game:${g.steamAppId}`,
+      }));
     if (steamRows.length) {
       await db.from("external_ids").upsert(steamRows, { onConflict: "source,external_id", ignoreDuplicates: true });
     }
@@ -260,11 +325,15 @@ Deno.serve(async (req) => {
 
     return json({
       ...(failed.length ? { failedSources: failed } : {}),
-      ...(debug ? { debug: {
-            articles: articles.map((a) => [a.item.title, a.score]),
-            music: music.map((m) => [m.item.title, m.score]),
-            top: combined.slice(0, 15).map((c) => [c.item.type, c.item.title, Number(c.score.toFixed(2))]),
-          } } : {}),
+      ...(debug
+        ? {
+            debug: {
+              articles: articles.map((a) => [a.item.title, a.score]),
+              music: music.map((m) => [m.item.title, m.score]),
+              top: combined.slice(0, 15).map((c) => [c.item.type, c.item.title, Number(c.score.toFixed(2))]),
+            },
+          }
+        : {}),
       people,
       results: combined.map(({ item, id }) => ({
         id,
@@ -276,6 +345,10 @@ Deno.serve(async (req) => {
         genres: item.genres,
         voteAverage: item.metadata.vote_average ?? null,
         voteCount: item.metadata.vote_count ?? 0,
+        // Kitap ve makalede yazarlar (yazar filtresi için).
+        ...(item.type === "book" || item.type === "article"
+          ? { authors: ((item.metadata.authors as string[] | undefined) ?? []).slice(0, 6) }
+          : {}),
       })),
     });
   } catch (e) {
