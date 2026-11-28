@@ -190,6 +190,7 @@ export function DubEditor({
           paused={paused}
           segment={!browsing && hasSegment ? { start: start!, end: end! } : null}
           seekSignal={seek}
+          cropChrome
           onTime={setNow}
           onSegment={onSegment}
           onPlayingChange={(p) => {

@@ -21,6 +21,7 @@ export function YouTubePlayer({
   onSegment,
   onTime,
   seekSignal,
+  cropChrome = false,
 }: {
   videoId: string;
   muted: boolean;
@@ -40,6 +41,11 @@ export function YouTubePlayer({
   onTime?: (seconds: number) => void;
   /** Her değiştiğinde verilen saniyeye atlar (n: aynı konuma yeniden atlamak için sayaç). */
   seekSignal?: { t: number; n: number } | null;
+  /**
+   * YouTube'un üst şeridini (başlık, kanal simgesi) ve alttaki logoyu kutunun dışında bırak: oynatıcı üstten ve
+   * alttan taşacak kadar büyük çizilir, video ortada kalır (16:9 kutularda görüntü kırpılmaz).
+   */
+  cropChrome?: boolean;
 }) {
   // Sayfa yalnızca ilk değerle kurulur (ses değişince yeniden yüklenmesin; sonrası komutla).
   const [initialMuted] = useState(muted);
@@ -48,6 +54,7 @@ export function YouTubePlayer({
   const [initialVideo] = useState(videoId);
   const [initialSegment] = useState(segment ?? null);
   const [reportTime] = useState(!!onTime);
+  const [crop] = useState(cropChrome);
   const segKey = segment ? `${segment.start.toFixed(2)}-${segment.end.toFixed(2)}` : "";
   const loadedSegRef = useRef(segKey);
   const ref = useRef<WebView>(null);
@@ -146,7 +153,7 @@ export function YouTubePlayer({
   }
 
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p,iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}</style>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p,iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}${crop ? "#p,iframe{top:-72px;height:calc(100% + 144px)}" : ""}</style>
 </head><body><div id="p"></div>
 <script>
 function send(m){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(m);}}
