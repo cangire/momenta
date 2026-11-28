@@ -16,6 +16,7 @@ import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
 import type { MemeVideoChoice } from "@/lib/memes";
 import { safePause } from "@/lib/audio-safe";
+import { cleanRecording } from "@/lib/voice-clean";
 import { VOICE_RECORDING } from "@/lib/voice-preset";
 
 export interface Dub {
@@ -150,7 +151,7 @@ export function DubEditor({
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
     setRecording(false);
     if (!recorder.uri || ms < 300) return;
-    update({ take: { uri: recorder.uri, ms, rate: take?.rate ?? 1 } });
+    update({ take: { uri: await cleanRecording(recorder.uri), ms, rate: take?.rate ?? 1 } });
   }
 
   function onSegment() {

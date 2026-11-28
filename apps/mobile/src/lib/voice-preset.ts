@@ -1,4 +1,4 @@
-import { RecordingPresets, type RecordingOptions } from "expo-audio";
+import { IOSOutputFormat, RecordingPresets, type RecordingOptions } from "expo-audio";
 
 /**
  * Seslendirme kaydı ayarı. Hazır HIGH_QUALITY 44,1 kHz ve çift kanal kaydediyor; iPhone mikrofonu 48 kHz tek kanal
@@ -10,4 +10,13 @@ export const VOICE_RECORDING: RecordingOptions = {
   sampleRate: 48000,
   numberOfChannels: 1,
   bitRate: 96000,
+  // iPhone: sıkıştırılmamış WAV; paylaşmadan önce cihazda temizlenir (voice-clean.ts).
+  ios: {
+    ...RecordingPresets.HIGH_QUALITY.ios,
+    extension: ".wav",
+    outputFormat: IOSOutputFormat.LINEARPCM,
+    linearPCMBitDepth: 16,
+    linearPCMIsBigEndian: false,
+    linearPCMIsFloat: false,
+  },
 };

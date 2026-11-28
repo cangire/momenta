@@ -16,6 +16,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } 
 import { VOICE_EFFECTS, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
 import { safePause } from "@/lib/audio-safe";
+import { cleanRecording } from "@/lib/voice-clean";
 import { VOICE_RECORDING } from "@/lib/voice-preset";
 
 export interface OwnDub {
@@ -215,7 +216,7 @@ function EditorWithVideo({
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
     setRecording(false);
     if (!recorder.uri || ms < 300) return;
-    onChange({ ...value, take: { uri: recorder.uri, ms, rate: take?.rate ?? 1 } });
+    onChange({ ...value, take: { uri: await cleanRecording(recorder.uri), ms, rate: take?.rate ?? 1 } });
     restartVideo(player);
   }
 

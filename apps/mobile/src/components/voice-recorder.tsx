@@ -13,6 +13,7 @@ import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native"
 
 import { colors } from "@/constants/colors";
 import { safePause } from "@/lib/audio-safe";
+import { cleanRecording } from "@/lib/voice-clean";
 import { VOICE_RECORDING } from "@/lib/voice-preset";
 
 export interface VoiceTake {
@@ -97,7 +98,7 @@ export function VoiceRecorder({
       Alert.alert("Çok kısa", "Biraz daha uzun konuş.");
       return;
     }
-    onChange({ uri: recorder.uri, ms: Math.min(ms, MAX_MS), rate: value?.rate ?? 1 });
+    onChange({ uri: await cleanRecording(recorder.uri), ms: Math.min(ms, MAX_MS), rate: value?.rate ?? 1 });
   }
 
   // Süre dolunca kendiliğinden dur.
