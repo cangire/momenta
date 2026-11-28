@@ -600,6 +600,7 @@ export async function tmdbBackdrops(type: "movie" | "tv", id: number): Promise<T
     .sort((a, b) => Number(a.iso_639_1 !== null) - Number(b.iso_639_1 !== null))
     .slice(0, 30)
     .map((b) => ({ url: `https://image.tmdb.org/t/p/w780${b.file_path}`, aspect: b.aspect_ratio }));
+}
 
 // ---------------------------------------------------------------------------
 // Yakında gelecekler
