@@ -198,3 +198,29 @@ export async function getListCoverUrl(listId: string): Promise<string | null> {
   const { data } = await supabase.from("lists").select("cover_url").eq("id", listId).maybeSingle();
   return (data?.cover_url as string | null) ?? null;
 }
+
+/** Listeyi kişilerle paylaş (gizli listeler de görünür olur), isteğe bağlı mesajla; kişilere bildirim gider. */
+export async function shareList(listId: string, userIds: string[], message: string): Promise<number> {
+  const { data, error } = await supabase.rpc("share_list", {
+    p_list: listId,
+    p_users: userIds,
+    p_message: message.trim() || null,
+  });
+  if (error) throw new Error(error.message);
+  return (data as number) ?? 0;
+}
+
+export async function getListSharedWith(
+  listId: string,
+): Promise<{ id: string; username: string; displayName: string | null; avatarUrl: string | null }[]> {
+  const { data, error } = await supabase.rpc("list_shared_with", { p_list: listId });
+  if (error) throw error;
+  return (
+    (data as { user_id: string; username: string; display_name: string | null; avatar_url: string | null }[]) ?? []
+  ).map((r) => ({ id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url }));
+}
+
+export async function unshareList(listId: string, userId: string) {
+  const { error } = await supabase.from("list_shares").delete().eq("list_id", listId).eq("user_id", userId);
+  if (error) throw error;
+}

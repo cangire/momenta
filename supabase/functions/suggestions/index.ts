@@ -26,7 +26,14 @@ interface Seed {
   status: string;
   updated_at: string;
   playtime_minutes: number | null;
-  media: { id: string; type: string; title: string; metadata: Record<string, unknown> | null } | null;
+  media: {
+    id: string;
+    type: string;
+    title: string;
+    genres: string[] | null;
+    year: number | null;
+    metadata: Record<string, unknown> | null;
+  } | null;
 }
 
 interface Suggestion {
@@ -97,6 +104,34 @@ function interleave(list: (Suggestion & { score: number })[]): Suggestion[] {
 }
 
 /** Aynı içerik farklı kaynaklardan ayrı kayıt olabilir (Xbox / Steam / IGDB): tür + başlıkla da ele. */
+// Öneri kuralları: benzerlik servisleri bazen alakasız şeyler döndürüyor (ör. "Naruto" → "Mortal Kombat").
+// - Anime / animasyon ile canlı çekim karışmaz: animasyon sevenlere canlı çekim önerilmez, tersi zayıf tutulur.
+// - Türlerden en az biri ortak olmalı (ikisinde de tür bilgisi varsa); ortak tür arttıkça puan artar.
+// - Çocuk / aile içeriği, tohum öyle değilse geri planda; puanı 6'nın altındaki yapımlar önerilmez.
+const ANIMATED = /animasyon|animation|anime/i;
+const FAMILY = /aile|çocuk|family|kids/i;
+const normGenre = (g: string) => g.toLocaleLowerCase("tr").replace(/[^\p{L}]+/gu, "");
+function relevance(
+  seed: { type: string; genres: string[] },
+  cand: { type: string; genres: string[]; vote: number | null },
+): number {
+  if (cand.vote != null && cand.vote > 0 && cand.vote < 6) return 0;
+  const animated = (x: { type: string; genres: string[] }) => x.type === "anime" || x.genres.some((g) => ANIMATED.test(g));
+  const sa = animated(seed);
+  const ca = animated(cand);
+  if (sa && !ca) return 0;
+  let w = !sa && ca ? 0.3 : 1;
+  if (cand.genres.some((g) => FAMILY.test(g)) && !seed.genres.some((g) => FAMILY.test(g))) w *= 0.3;
+  const sg = new Set(seed.genres.map(normGenre).filter((g) => !ANIMATED.test(g)));
+  const cg = cand.genres.map(normGenre).filter((g) => !ANIMATED.test(g));
+  if (sg.size && cg.length) {
+    const overlap = cg.filter((g) => sg.has(g)).length;
+    if (overlap === 0) return 0;
+    w *= 0.6 + (0.4 * overlap) / cg.length;
+  }
+  return w;
+}
+
 const titleKey = (type: string, title: string) =>
   `${type}|${title.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, "")}`;
 
@@ -139,9 +174,19 @@ async function compute(
     const weight = r.seed.rating ? r.seed.rating / 10 : 0.6;
     const seedTitle = r.seed.media!.title;
     const verb = VERB[r.seed.media!.type] ?? "beğendiğin";
+    const seedShape = { type: r.seed.media!.type, genres: r.seed.media!.genres ?? [] };
     r.items.forEach((item, rank) => {
       const id = ids.get(`${r.source}|${item.external_id}`);
       if (!id) return;
+      const fit = relevance(seedShape, {
+        type: item.type,
+        genres: item.genres ?? [],
+        vote: (item.metadata.vote_average as number | null) ?? null,
+      });
+      if (fit === 0) {
+        debugLog.push(`elendi: ${seedShape.type} ${r.seed.media!.title} → ${item.type} ${item.title}`);
+        return;
+      }
       add(
         {
           id,
@@ -155,7 +200,7 @@ async function compute(
           voteCount: (item.metadata.vote_count as number) ?? 0,
           reason: `“${seedTitle}” ${r.seed.rating && r.seed.rating >= 8 ? "sevdiğin" : verb} için`,
         },
-        weight / Math.sqrt(rank + 1),
+        (weight * fit) / Math.sqrt(rank + 1),
       );
     });
   }
@@ -260,7 +305,7 @@ Deno.serve(async (req) => {
     const [{ data: lib, error }, { data: cached }] = await Promise.all([
       db
         .from("user_library")
-        .select("media_id, rating, status, updated_at, playtime_minutes, media:media_items(id, type, title, metadata)")
+        .select("media_id, rating, status, updated_at, playtime_minutes, media:media_items(id, type, title, genres, year, metadata)")
         .eq("user_id", userId)
         .order("updated_at", { ascending: false })
         .limit(2000),
@@ -274,10 +319,16 @@ Deno.serve(async (req) => {
     const ownedTitles = new Set(rows.filter((r) => r.media).map((r) => titleKey(r.media!.type, r.media!.title)));
 
     // Tohumlar: önce yüksek puanlılar, sonra bitirilen / devam edilenler; tür başına sınırlı.
+    // Henüz çıkmamış (yılı belli değil ya da gelecekte) içerikler tohum olmaz: izlenmemiş bir şeyden "izlediğin için"
+    // önerilmez (ör. yapım aşamasındaki canlı çekim "Naruto" filmi → "Mortal Kombat").
+    const thisYear = new Date().getFullYear();
+    const released = (r: Seed) => r.media!.type === "music" || (r.media!.year != null && r.media!.year <= thisYear);
     const ranked = rows
       .filter(
         (r) =>
-          r.media && ((r.rating ?? 0) >= 7 || (!r.rating && (r.status === "completed" || r.status === "in_progress"))),
+          r.media &&
+          released(r) &&
+          ((r.rating ?? 0) >= 7 || (!r.rating && (r.status === "completed" || r.status === "in_progress"))),
       )
       .sort(
         (a, b) =>
@@ -295,7 +346,8 @@ Deno.serve(async (req) => {
       seeds.push(r);
       if (seeds.length >= MAX_SEEDS) break;
     }
-    const seedKey = seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
+    // "v2": öneri kuralları değişince eski önbellek kullanılmasın.
+    const seedKey = "v3|" + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
 
     if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
       return json({ results: cached.payload, cached: true });

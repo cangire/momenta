@@ -59,7 +59,8 @@ type Picked = MemeImageChoice & { local?: { uri: string; mimeType: string } };
  * görsele basılır. GIF'lerde (hareket bozulmasın) klasik üst / alt yazı.
  */
 export default function MemeNewScreen() {
-  const { mediaId, title } = useLocalSearchParams<{ mediaId?: string; title?: string }>();
+  // `image`: editör bu kareyle açılsın (ör. "aynı sahne" sayfasından).
+  const { mediaId, title, image } = useLocalSearchParams<{ mediaId?: string; title?: string; image?: string }>();
   const { session } = useAuth();
   const [images, setImages] = useState<MemeImageChoice[] | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -96,13 +97,13 @@ export default function MemeNewScreen() {
         if (cancelled) return;
         setImages(list);
         setVideos(vids);
-        setPicked((p) => p ?? list[0] ?? null);
+        setPicked((p) => p ?? list.find((i) => i.url === image) ?? list[0] ?? null);
       })
       .catch(() => !cancelled && setImages([]));
     return () => {
       cancelled = true;
     };
-  }, [mediaId]);
+  }, [mediaId, image]);
 
   async function pickFromGallery() {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -194,6 +195,8 @@ export default function MemeNewScreen() {
       const imageUrl = await uploadMemeImage(session.user.id, uri, "image/jpeg");
       const audio = await uploadVoice(session.user.id);
       const id = await createMeme({
+        // Kaynak sahne: içeriğin karesi (galeriden seçildiyse yerel dosya; o zaman gruplanmaz).
+        scene: picked.local ? null : picked.url,
         mediaId: linkedMediaId,
         imageUrl,
         aspect: picked.aspect,
@@ -227,6 +230,7 @@ export default function MemeNewScreen() {
       const audio = { url, rate: dub.take.rate, ms: dub.take.ms };
       const clip = { youtubeId: dub.youtubeId, start: dub.start, end: dub.end };
       const id = await createMeme({
+        scene: `yt:${dub.youtubeId}:${Math.round(dub.start)}`,
         mediaId: linkedMediaId,
         // Kapak: videonun küçük resmi (16:9 kutuda kırpılınca siyah şeritler kalkar).
         imageUrl: `https://i.ytimg.com/vi/${dub.youtubeId}/hqdefault.jpg`,
@@ -308,6 +312,7 @@ export default function MemeNewScreen() {
         : picked.url;
       const audio = await uploadVoice(session.user.id);
       const id = await createMeme({
+        scene: picked.local ? imageUrl : picked.url,
         mediaId: linkedMediaId,
         imageUrl,
         aspect: picked.aspect,

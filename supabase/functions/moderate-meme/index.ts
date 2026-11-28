@@ -1,5 +1,6 @@
-// Yeni meme denetimi (yapay zekâ, Claude Haiku 5.5): her meme paylaşılınca veritabanı tetikler (gizli başlıkla),
-// şikâyet beklemeden. Açık ihlal ya da bağlı olduğu içerikle açıkça ilgisizse meme kaldırılır, kopyası
+// Yeni meme denetimi (yapay zekâ, Claude Haiku 5.5): her meme paylaşılınca (ve içeriğe sonradan bağlanınca)
+// veritabanı tetikler, şikâyet beklemeden. Açık ihlal (argo saldırı, müstehcenlik vb.): meme kaldırılır. Bağlı olduğu
+// içerikle açıkça ilgisiz: yalnızca içerik bağlantısı kaldırılır, meme sahibinde kalır. Her iki durumda kayıt
 // moderation_log'a yazılır ve sahibine nedeniyle bildirim gider. Emin olunamayan memelere dokunulmaz.
 
 import Anthropic from "npm:@anthropic-ai/sdk";
@@ -101,7 +102,26 @@ Deno.serve(async (req) => {
     return json({ ok: true, verdict: verdict.verdict });
   }
 
-  const reason = (offTopic ? `İçerikle ilgisiz bulundu. ${verdict.reason}` : verdict.reason).slice(0, 500);
+  // İlgisizse silinmez: içerik bağlantısı kaldırılır; meme sahibinde kalır (başka içeriğe bağlayabilir ya da
+  // arkadaşına gönderebilir). Sahne dublajı içeriğin kendi videosuna bağlı olduğundan ilgisiz sayılmaz.
+  if (offTopic && !meme.clip_youtube_id) {
+    const reason = verdict.reason.slice(0, 500);
+    await db.from("moderation_log").insert({
+      target_type: "meme",
+      target_id: meme.id,
+      target_user: meme.user_id,
+      action: "unlinked",
+      reason,
+      snapshot: meme,
+    });
+    await db.from("memes").update({ media_id: null }).eq("id", meme.id);
+    await db.rpc("notify_moderation", { p_user: meme.user_id, p_type: "meme", p_action: "unlinked", p_reason: reason });
+    console.log(`Meme ${memeId} içerikten ayrıldı — ${reason}`);
+    return json({ ok: true, action: "unlinked" });
+  }
+  if (verdict.verdict !== "violation") return json({ ok: true, verdict: verdict.verdict });
+
+  const reason = verdict.reason.slice(0, 500);
   await db.from("moderation_log").insert({
     target_type: "meme",
     target_id: meme.id,

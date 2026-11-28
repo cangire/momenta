@@ -54,7 +54,7 @@ export function MediaLinkPicker({
         </Pressable>
       )}
       {open ? (
-        <SearchSheet
+        <MediaSearchSheet
           onClose={() => setOpen(false)}
           onPick={(m) => {
             onChange(m);
@@ -66,7 +66,21 @@ export function MediaLinkPicker({
   );
 }
 
-function SearchSheet({ onClose, onPick }: { onClose: () => void; onPick: (m: SearchResult) => void }) {
+/**
+ * İçerik arama penceresi. `picked` verilirse çoklu seçim kipindedir: seçilenler işaretlenir, pencere açık kalır
+ * (listeye birden çok içerik eklemek için).
+ */
+export function MediaSearchSheet({
+  onClose,
+  onPick,
+  picked,
+  title = "İçeriğe bağla",
+}: {
+  onClose: () => void;
+  onPick: (m: SearchResult) => void;
+  picked?: Set<string>;
+  title?: string;
+}) {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<{ q: string; items: SearchResult[] } | null>(null);
   const q = query.trim();
@@ -91,9 +105,9 @@ function SearchSheet({ onClose, onPick }: { onClose: () => void; onPick: (m: Sea
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={styles.sheet} edges={["top", "bottom"]}>
         <View style={styles.sheetHead}>
-          <Text style={styles.sheetTitle}>İçeriğe bağla</Text>
+          <Text style={styles.sheetTitle}>{title}</Text>
           <Pressable onPress={onClose} hitSlop={10}>
-            <Ionicons name="close" size={26} color={colors.text} />
+            {picked ? <Text style={styles.done}>Bitti</Text> : <Ionicons name="close" size={26} color={colors.text} />}
           </Pressable>
         </View>
         <TextInput
@@ -133,6 +147,13 @@ function SearchSheet({ onClose, onPick }: { onClose: () => void; onPick: (m: Sea
                   {item.year ? ` · ${item.year}` : ""}
                 </Text>
               </View>
+              {picked ? (
+                <Ionicons
+                  name={picked.has(item.id) ? "checkmark-circle" : "add-circle-outline"}
+                  size={24}
+                  color={picked.has(item.id) ? colors.accent : colors.textMuted}
+                />
+              ) : null}
             </Pressable>
           )}
         />
@@ -166,6 +187,7 @@ const styles = StyleSheet.create({
   label: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
   title: { color: colors.text, fontSize: 15, fontWeight: "700" },
   link: { color: colors.accent, fontSize: 13, fontWeight: "700" },
+  done: { color: colors.accent, fontSize: 16, fontWeight: "800" },
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
   sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },

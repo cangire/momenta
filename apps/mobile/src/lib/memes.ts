@@ -112,11 +112,14 @@ export async function createMeme(input: {
   clip?: { youtubeId: string; start: number; end: number } | null;
   /** Kendi videonu dublajla: yüklenmiş video ve denetim kareleri. */
   video?: { url: string; frames: string[] } | null;
+  /** Kaynak sahne (gruplamak için): TMDB karesinin adresi, "yt:<id>:<sn>" ya da yüklenen görselin adresi. */
+  scene?: string | null;
 }): Promise<string> {
   const { data, error } = await supabase
     .from("memes")
     .insert({
       audio_url: input.audio?.url ?? null,
+      scene: input.scene ?? null,
       clip_youtube_id: input.clip?.youtubeId ?? null,
       video_url: input.video?.url ?? null,
       video_frames: input.video?.frames ?? null,
@@ -190,4 +193,13 @@ export async function setMemeStar(memeId: string, starred: boolean) {
     ? await supabase.from("meme_stars").insert({ meme_id: memeId })
     : await supabase.from("meme_stars").delete().eq("meme_id", memeId);
   if (error && error.code !== "23505") throw error;
+}
+
+/** Memelerin kaynak sahneleri (katmanlı memeler ayrı dosya olduğu için gruplama buna göre). */
+export async function getMemeScenes(ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const { data } = await supabase.from("memes").select("id, scene").in("id", ids);
+  return new Map(
+    ((data as { id: string; scene: string | null }[]) ?? []).filter((r) => r.scene).map((r) => [r.id, r.scene!]),
+  );
 }
