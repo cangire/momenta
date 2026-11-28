@@ -46,7 +46,12 @@ export function MemesSection({ mediaId, title }: { mediaId: string; title: strin
               <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
                 <View style={styles.card}>
                   {/* Önizlemede yükseklik sabit: dikey görseller rafı uzatmasın. */}
-                  <MemeView meme={{ ...m, aspect: Math.max(m.aspect, 1.2) }} spoiler={m.hasSpoiler} radius={10} />
+                  <MemeView
+                    meme={{ ...m, aspect: Math.max(m.aspect, 1.2) }}
+                    spoiler={m.hasSpoiler}
+                    radius={10}
+                    voice="badge"
+                  />
                   <View style={styles.meta}>
                     <Ionicons name="heart" size={12} color={colors.textMuted} />
                     <Text style={styles.metaText}>{m.likeCount}</Text>

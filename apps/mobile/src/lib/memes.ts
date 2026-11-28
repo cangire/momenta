@@ -96,10 +96,15 @@ export async function createMeme(input: {
   topText: string;
   bottomText: string;
   hasSpoiler: boolean;
+  /** Seslendirme (yüklenmiş adres, efekt hızı, süre). */
+  audio?: { url: string; rate: number; ms: number } | null;
 }): Promise<string> {
   const { data, error } = await supabase
     .from("memes")
     .insert({
+      audio_url: input.audio?.url ?? null,
+      audio_rate: input.audio?.rate ?? 1,
+      audio_ms: input.audio ? Math.round(Math.min(20000, Math.max(300, input.audio.ms))) : null,
       media_id: input.mediaId,
       image_url: input.imageUrl,
       aspect: Math.min(3, Math.max(0.3, input.aspect)),

@@ -9,8 +9,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MemeCanvas, TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
 import { MemeView } from "@/components/meme-view";
+import { VoiceRecorder, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
 import { createMeme, getMediaImages, uploadMemeImage, type MemeImageChoice } from "@/lib/memes";
+import { primeMemeAudio, uploadMemeAudio } from "@/lib/meme-audio";
 import { captureView, type ViewHandle } from "@/lib/snapshot";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -57,6 +59,7 @@ export default function MemeNewScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const canvasRef = useRef<ViewHandle>(null);
   const [spoiler, setSpoiler] = useState(false);
+  const [voice, setVoice] = useState<VoiceTake | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -136,10 +139,17 @@ export default function MemeNewScreen() {
     addLayer({ kind: "image", uri: a.uri, aspect: a.width && a.height ? a.width / a.height : 1, size: 0.35 });
   }
 
+  /** Seslendirme varsa yükle; paylaşılan memeye bağlanacak bilgiyi döner. */
+  async function uploadVoice(userId: string) {
+    if (!voice) return null;
+    const url = await uploadMemeAudio(userId, voice.uri);
+    return { url, rate: voice.rate, ms: voice.ms };
+  }
+
   async function shareComposed() {
     if (!picked || !session || !canvasRef.current) return;
-    if (layers.length === 0) {
-      setError("Bir yazı, çıkartma ya da fotoğraf ekle.");
+    if (layers.length === 0 && !voice) {
+      setError("Bir yazı, çıkartma, fotoğraf ya da seslendirme ekle.");
       return;
     }
     setSaving(true);
@@ -157,6 +167,7 @@ export default function MemeNewScreen() {
         return;
       }
       const imageUrl = await uploadMemeImage(session.user.id, uri, "image/jpeg");
+      const audio = await uploadVoice(session.user.id);
       const id = await createMeme({
         mediaId: mediaId ?? null,
         imageUrl,
@@ -164,7 +175,9 @@ export default function MemeNewScreen() {
         topText: "",
         bottomText: "",
         hasSpoiler: spoiler,
+        audio,
       });
+      primeMemeAudio(id, audio ? { url: audio.url, rate: audio.rate } : null);
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
@@ -186,6 +199,7 @@ export default function MemeNewScreen() {
       const imageUrl = picked.local
         ? await uploadMemeImage(session.user.id, picked.local.uri, picked.local.mimeType)
         : picked.url;
+      const audio = await uploadVoice(session.user.id);
       const id = await createMeme({
         mediaId: mediaId ?? null,
         imageUrl,
@@ -193,7 +207,9 @@ export default function MemeNewScreen() {
         topText: top,
         bottomText: bottom,
         hasSpoiler: spoiler,
+        audio,
       });
+      primeMemeAudio(id, audio ? { url: audio.url, rate: audio.rate } : null);
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
@@ -301,6 +317,8 @@ export default function MemeNewScreen() {
             )}
           </>
         )}
+
+        {picked ? <VoiceRecorder value={voice} onChange={setVoice} /> : null}
 
         <Text style={styles.section}>Görsel</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
