@@ -2,24 +2,33 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { CREATION_KIND_LABELS_TR, type CreationKind } from "@momenta/shared";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
-import { publishCreation, uploadCreationImage } from "@/lib/community";
+import {
+  getCreation,
+  isoToTr,
+  parseTrDate,
+  publishCreation,
+  updateCreation,
+  uploadCreationImage,
+} from "@/lib/community";
 import { useAuth } from "@/providers/auth-provider";
 
 const KINDS = Object.keys(CREATION_KIND_LABELS_TR) as CreationKind[];
 
 const LINK_HINT: Record<CreationKind, string> = {
   article: "İsteğe bağlı: makalenin yayımlandığı yer",
+  book: "Kitabın okunabileceği / satıldığı yer (Wattpad, e-kitap, yayınevi…)",
   film: "YouTube ya da Vimeo bağlantısı",
   series: "Bölümlerin olduğu YouTube oynatma listesi vb.",
   animation: "YouTube, Vimeo ya da ArtStation bağlantısı",
   game: "itch.io, Steam ya da oyunun sayfası",
+  music: "SoundCloud, Spotify, Bandcamp ya da YouTube bağlantısı",
 };
 
 /**
@@ -27,16 +36,42 @@ const LINK_HINT: Record<CreationKind, string> = {
  * Metinler gönderilmeden önce sunucuda dil denetiminden geçer.
  */
 export default function CreationNewScreen() {
+  // `id` verilirse düzenleme: alanlar mevcut eserle dolar, kaydedince güncellenir.
+  const { id: editId } = useLocalSearchParams<{ id?: string }>();
   const { session } = useAuth();
+  const [existingCover, setExistingCover] = useState<string | null>(null);
+  const [loadingEdit, setLoadingEdit] = useState(!!editId);
   const [kind, setKind] = useState<CreationKind>("film");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [body, setBody] = useState("");
   const [link, setLink] = useState("");
+  const [release, setRelease] = useState("");
   const [cover, setCover] = useState<{ uri: string; mimeType: string } | null>(null);
   const [spoiler, setSpoiler] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!editId) return;
+    let cancelled = false;
+    getCreation(editId)
+      .then((c) => {
+        if (cancelled || !c) return;
+        setKind(c.kind);
+        setTitle(c.title);
+        setDescription(c.description);
+        setBody(c.body ?? "");
+        setLink(c.linkUrl ?? "");
+        setRelease(isoToTr(c.releaseDate));
+        setSpoiler(c.hasSpoiler);
+        setExistingCover(c.coverUrl);
+      })
+      .finally(() => !cancelled && setLoadingEdit(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [editId]);
 
   async function pickCover() {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -56,10 +91,29 @@ export default function CreationNewScreen() {
 
   async function publish() {
     if (!session) return;
+    const releaseDate = parseTrDate(release);
+    if (releaseDate === null) {
+      setError("Çıkış tarihini GG.AA.YYYY biçiminde yaz (ör. 14.02.2027).");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
-      const coverUrl = cover ? await uploadCreationImage(session.user.id, cover.uri, cover.mimeType) : null;
+      const coverUrl = cover ? await uploadCreationImage(session.user.id, cover.uri, cover.mimeType) : existingCover;
+      if (editId) {
+        await updateCreation(editId, {
+          kind,
+          title,
+          description,
+          body: kind === "article" ? body : "",
+          coverUrl,
+          linkUrl: link.trim(),
+          hasSpoiler: spoiler,
+          releaseDate,
+        });
+        router.back();
+        return;
+      }
       const id = await publishCreation({
         kind,
         title,
@@ -68,16 +122,26 @@ export default function CreationNewScreen() {
         coverUrl,
         linkUrl: link.trim(),
         hasSpoiler: spoiler,
+        releaseDate,
       });
       router.replace({ pathname: "/creation/[id]", params: { id } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Paylaşılamadı.");
+      const msg = e instanceof Error ? e.message : "Paylaşılamadı.";
       setSaving(false);
+      if (msg.includes("üretici üyeliği")) {
+        Alert.alert("Üretici üyeliği", msg, [
+          { text: "Vazgeç", style: "cancel" },
+          { text: "Üyeliğe bak", onPress: () => router.push("/membership") },
+        ]);
+        return;
+      }
+      setError(msg);
     }
   }
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
+      {editId ? <Stack.Screen options={{ headerTitle: "Eseri düzenle" }} /> : null}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>Tür</Text>
         <View style={styles.kinds}>
@@ -127,10 +191,19 @@ export default function CreationNewScreen() {
           maxLength={500}
         />
 
+        <Text style={styles.label}>Çıkış tarihi</Text>
+        <TextField
+          placeholder="GG.AA.YYYY (isteğe bağlı; ileri bir tarihse takvime eklenebilir)"
+          value={release}
+          onChangeText={setRelease}
+          keyboardType="numbers-and-punctuation"
+          maxLength={10}
+        />
+
         <Text style={styles.label}>Kapak görseli</Text>
         <Pressable onPress={pickCover} style={styles.coverBox}>
-          {cover ? (
-            <Image source={cover.uri} style={styles.cover} contentFit="cover" />
+          {cover || existingCover ? (
+            <Image source={cover?.uri ?? existingCover} style={styles.cover} contentFit="cover" />
           ) : (
             <View style={styles.coverEmpty}>
               <Ionicons name="image-outline" size={26} color={colors.accent} />
@@ -153,7 +226,7 @@ export default function CreationNewScreen() {
       </ScrollView>
       <View style={styles.footer}>
         <ErrorText>{error}</ErrorText>
-        <Button title="Paylaş" onPress={publish} loading={saving} />
+        <Button title={editId ? "Kaydet" : "Paylaş"} onPress={publish} loading={saving || loadingEdit} />
       </View>
     </SafeAreaView>
   );

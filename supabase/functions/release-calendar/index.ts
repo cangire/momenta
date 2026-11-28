@@ -28,6 +28,9 @@ const WATCH_STATUSES: Record<string, string[]> = {
   tv: ["planned", "in_progress", "completed"],
   anime: ["planned", "in_progress", "completed"],
   game: ["planned", "in_progress"],
+  // Sizden gelenler'deki makale ve müzikler (çıkış tarihi varsa).
+  article: ["planned", "in_progress"],
+  music: ["planned", "in_progress"],
 };
 
 /** IGDB saniyede ~4 istek kabul ediyor: oyun isteklerini 300 ms aralıkla sıraya koy. */
@@ -42,6 +45,10 @@ async function igdbSlot<T>(fn: () => Promise<T>): Promise<T> {
 
 async function eventsFor(m: Media): Promise<UpcomingEvent[]> {
   const meta = m.metadata ?? {};
+  // Sizden gelenler: üreticinin girdiği çıkış tarihi.
+  if (typeof meta.creation_id === "string") {
+    return typeof meta.release_date === "string" ? [{ kind: "release", date: meta.release_date, label: "Çıkış" }] : [];
+  }
   if (m.type === "anime" && typeof meta.anilist_id === "number") {
     const eps = await anilistUpcomingEpisodes(meta.anilist_id);
     if (eps.length) return eps;
@@ -89,6 +96,8 @@ async function candidates(db: SupabaseClient): Promise<Media[]> {
       .in("id", ids.slice(i, i + 300))
       .in("type", Object.keys(WATCH_STATUSES));
     for (const m of (data ?? []) as Media[]) {
+      // Makale / müzik yalnızca Sizden gelenler eserleriyse (içe aktarılan binlerce şarkı taranmasın).
+      if ((m.type === "article" || m.type === "music") && typeof m.metadata?.creation_id !== "string") continue;
       const wanted = WATCH_STATUSES[m.type] ?? [];
       if ([...(statusesByMedia.get(m.id) ?? [])].some((s) => wanted.includes(s))) media.push(m);
     }
@@ -148,6 +157,8 @@ async function refreshForUser(req: Request, db: SupabaseClient): Promise<Respons
   let checked = 0;
   for (const r of (rows ?? []) as unknown as { media: Media | null }[]) {
     if (!r.media || !WATCH_STATUSES[r.media.type] || fresh.has(r.media.id)) continue;
+    if ((r.media.type === "article" || r.media.type === "music") && typeof r.media.metadata?.creation_id !== "string")
+      continue;
     try {
       await refreshMedia(db, r.media, today);
       checked++;

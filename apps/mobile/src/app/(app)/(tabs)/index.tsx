@@ -156,7 +156,7 @@ export default function HomeScreen() {
               <Ionicons name="color-palette-outline" size={22} color={colors.accent} />
               <View style={styles.flex}>
                 <Text style={styles.upcomingTitle}>Sizden gelenler</Text>
-                <Text style={styles.upcomingSub}>Kullanıcıların kısa filmleri, oyunları, makaleleri, GIF ve memeleri.</Text>
+                <Text style={styles.upcomingSub}>Kullanıcıların kısa filmleri, oyunları, müzikleri, makaleleri, GIF ve memeleri.</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </View>

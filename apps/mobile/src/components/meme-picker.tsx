@@ -39,7 +39,7 @@ export function MemePicker({
     if (!visible) return;
     let cancelled = false;
     const load =
-      tab === "starred" ? getStarredMemes() : getMemes(tab === "media" && mediaId ? { mediaId } : {});
+      tab === "starred" ? getStarredMemes() : getMemes(tab === "media" && mediaId ? { mediaId, popular: true } : {});
     load
       .then((list) => !cancelled && setLoaded({ key, list }))
       .catch(() => !cancelled && setLoaded({ key, list: [] }));

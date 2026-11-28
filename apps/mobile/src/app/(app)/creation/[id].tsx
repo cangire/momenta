@@ -1,8 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CREATION_KIND_LABELS_TR, type Creation } from "@momenta/shared";
+import { CREATION_KIND_LABELS_TR, CREATION_MEDIA_TYPE, libraryStatusLabel, type Creation } from "@momenta/shared";
 import { Image } from "expo-image";
-import { Link, router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -10,14 +10,19 @@ import { CommunityComments } from "@/components/community-comments";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
-import { deleteCreation, getCreation, setCreationLike } from "@/lib/community";
+import { deleteCreation, formatTrDate, getCreation, isUpcoming, setCreationLike } from "@/lib/community";
+import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 
 /** Bağlantının sitesi: "YouTube'da izle", "itch.io'da oyna" gibi düğme metni için. */
 function linkLabel(url: string, kind: Creation["kind"]): string {
-  const host = url.replace(/^https:\/\//, "").split("/")[0].replace(/^www\./, "");
-  const verb = kind === "game" ? "oyna" : kind === "article" ? "oku" : "izle";
+  const host = url
+    .replace(/^https:\/\//, "")
+    .split("/")[0]
+    .replace(/^www\./, "");
+  const verb =
+    kind === "game" ? "oyna" : kind === "article" || kind === "book" ? "oku" : kind === "music" ? "dinle" : "izle";
   const site = /youtu/.test(host)
     ? "YouTube'da"
     : /vimeo/.test(host)
@@ -26,7 +31,13 @@ function linkLabel(url: string, kind: Creation["kind"]): string {
         ? "itch.io'da"
         : /steam/.test(host)
           ? "Steam'de"
-          : host;
+          : /soundcloud/.test(host)
+            ? "SoundCloud'da"
+            : /spotify/.test(host)
+              ? "Spotify'da"
+              : /bandcamp/.test(host)
+                ? "Bandcamp'te"
+                : host;
   return `${site} ${verb}`;
 }
 
@@ -38,15 +49,18 @@ export default function CreationScreen() {
   const [revealed, setRevealed] = useState(false);
   const [reporting, setReporting] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    getCreation(id)
-      .then((x) => !cancelled && setC(x))
-      .catch(() => !cancelled && setC(null));
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+  // Düzenlemeden dönünce de yenilensin.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      getCreation(id)
+        .then((x) => !cancelled && setC(x))
+        .catch(() => !cancelled && setC(null));
+      return () => {
+        cancelled = true;
+      };
+    }, [id]),
+  );
 
   if (c === undefined) return <ActivityIndicator color={colors.accent} style={styles.spinner} />;
   if (c === null) return <Text style={styles.empty}>Bu paylaşım kaldırılmış.</Text>;
@@ -63,6 +77,21 @@ export default function CreationScreen() {
       await setCreationLike(c.id, liked);
     } catch {
       setC(c);
+    }
+  }
+
+  /** İzleyeceğim / Okuyacağım / Oynayacağım / Dinleyeceğim: ekle ya da çıkar (çıkış günü takvimde). */
+  async function toggleList() {
+    if (!c?.mediaId || !session) return;
+    const prev = c;
+    const adding = !c.myStatus;
+    setC({ ...c, myStatus: adding ? "planned" : null });
+    try {
+      if (adding) await saveLibraryEntry(session.user.id, c.mediaId, { status: "planned", rating: null });
+      else await removeLibraryEntry(session.user.id, c.mediaId);
+    } catch {
+      setC(prev);
+      Alert.alert("Kaydedilemedi", "Tekrar dene.");
     }
   }
 
@@ -103,6 +132,30 @@ export default function CreationScreen() {
           </Pressable>
         </Link>
 
+        {c.releaseDate ? (
+          <View style={styles.release}>
+            <Ionicons
+              name={isUpcoming(c.releaseDate) ? "rocket-outline" : "calendar-outline"}
+              size={16}
+              color={colors.accent}
+            />
+            <Text style={styles.releaseText}>
+              {isUpcoming(c.releaseDate) ? "Çıkış: " : "Çıktı: "}
+              {formatTrDate(c.releaseDate)}
+            </Text>
+          </View>
+        ) : null}
+
+        {c.mediaId && !mine ? (
+          <Pressable onPress={toggleList} style={[styles.listBtn, c.myStatus && styles.listBtnOn]}>
+            <Ionicons name={c.myStatus ? "checkmark" : "add"} size={18} color={colors.text} />
+            <Text style={styles.listText}>
+              {libraryStatusLabel(CREATION_MEDIA_TYPE[c.kind], c.myStatus ?? "planned")}
+              {!c.myStatus && isUpcoming(c.releaseDate) ? " · çıkınca haber ver" : ""}
+            </Text>
+          </Pressable>
+        ) : null}
+
         <View style={styles.about}>
           <Text style={styles.aboutLabel}>Üretici anlatıyor</Text>
           <Text style={styles.desc}>{c.description}</Text>
@@ -136,9 +189,16 @@ export default function CreationScreen() {
           </Pressable>
           <View style={styles.flex} />
           {mine ? (
-            <Pressable onPress={remove} hitSlop={8}>
-              <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
-            </Pressable>
+            <View style={styles.ownActions}>
+              <Link href={{ pathname: "/creation-new", params: { id: c.id } }} asChild>
+                <Pressable hitSlop={8} accessibilityLabel="Düzenle">
+                  <Ionicons name="create-outline" size={21} color={colors.text} />
+                </Pressable>
+              </Link>
+              <Pressable onPress={remove} hitSlop={8}>
+                <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
+              </Pressable>
+            </View>
           ) : (
             <Pressable onPress={() => setReporting(true)} hitSlop={8}>
               <Ionicons name="flag-outline" size={20} color={colors.textMuted} />
@@ -171,6 +231,20 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },
   time: { color: colors.textMuted, fontSize: 12 },
+  release: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: -4 },
+  releaseText: { color: colors.text, fontSize: 14, fontWeight: "700" },
+  listBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 12,
+    paddingVertical: 11,
+    borderWidth: 1.5,
+    borderColor: colors.accent,
+  },
+  listBtnOn: { backgroundColor: colors.accent },
+  listText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   about: { backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 4 },
   aboutLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "800" },
   desc: { color: colors.textSoft, fontSize: 15, lineHeight: 22 },
@@ -196,6 +270,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   linkText: { color: colors.text, fontSize: 15, fontWeight: "800" },
+  ownActions: { flexDirection: "row", alignItems: "center", gap: 18 },
   actions: { flexDirection: "row", alignItems: "center", gap: 18 },
   action: { flexDirection: "row", alignItems: "center", gap: 6 },
   actionText: { color: colors.text, fontSize: 14, fontWeight: "700" },

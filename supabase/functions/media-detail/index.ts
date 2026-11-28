@@ -398,6 +398,8 @@ Deno.serve(async (req) => {
       posterUrl: fresh?.poster_url ?? media.poster_url,
       genres,
       overview: str(meta.overview),
+      // Sizden gelenler eseri: uygulamada eser sayfasına bağlantı.
+      creationId: str(meta.creation_id),
       tagline: str(meta.tagline),
       backdropUrl: str(meta.backdrop_url),
       runtimeMinutes: num(meta.runtime_minutes),

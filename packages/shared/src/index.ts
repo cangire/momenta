@@ -69,6 +69,8 @@ export interface CastMember {
 /** İçerik detayı — `media-detail` Edge Function'ının döndürdüğü biçim. */
 export interface MediaDetail extends SearchResult {
   overview: string | null;
+  /** Sizden gelenler eseri ise eserin kimliği. */
+  creationId?: string | null;
   tagline: string | null;
   backdropUrl: string | null;
   runtimeMinutes: number | null;
@@ -250,10 +252,12 @@ export interface UserSummary {
   username: string;
   displayName: string | null;
   avatarUrl: string | null;
+  /** Destekçi rozeti (yalnızca profil sorgularında dolu). */
+  isSupporter?: boolean;
 }
 
 export interface FeedItem {
-  kind: "library" | "review" | "list" | "meme";
+  kind: "library" | "review" | "list" | "meme" | "creation";
   at: string;
   user: UserSummary;
   media: { id: string; type: MediaType; title: string; posterUrl: string | null };
@@ -263,6 +267,8 @@ export interface FeedItem {
   hasSpoiler: boolean;
   /** kind = "list" iken: listenin bilgisi (media, listenin ilk öğesidir). */
   list: { id: string; title: string; count: number; covers: string[] } | null;
+  /** kind = "creation" iken: Sizden gelenler eseri (body = üreticinin açıklaması, media.posterUrl = kapak). */
+  creation?: { id: string; kind: CreationKind } | null;
   /** kind = "meme" iken: görsel ve yazılar. */
   meme?: MemeImage | null;
   /** Akış > Sana özel: neden gösterildiği ("Kütüphanende de var" vb.). */
@@ -358,14 +364,27 @@ export interface Meme extends MemeImage {
 // ---------------------------------------------------------------------------
 // Sizden gelenler
 
-export type CreationKind = "article" | "film" | "series" | "animation" | "game";
+export type CreationKind = "article" | "book" | "film" | "series" | "animation" | "game" | "music";
 
 export const CREATION_KIND_LABELS_TR: Record<CreationKind, string> = {
   article: "Makale",
+  book: "Kitap",
   film: "Kısa film",
   series: "Dizi",
   animation: "Animasyon",
   game: "Bağımsız oyun",
+  music: "Müzik",
+};
+
+/** Eserin kütüphanedeki içerik türü (durum adları için: İzleyeceğim, Okuyacağım…). */
+export const CREATION_MEDIA_TYPE: Record<CreationKind, MediaType> = {
+  article: "article",
+  book: "book",
+  film: "movie",
+  animation: "movie",
+  series: "tv",
+  game: "game",
+  music: "music",
 };
 
 export interface Creation {
@@ -384,6 +403,12 @@ export interface Creation {
   likedByMe: boolean;
   commentCount: number;
   critiqueCount: number;
+  /** Çıkış tarihi (YYYY-AA-GG); gelecekteyse takvime eklenebilir. */
+  releaseDate: string | null;
+  /** Kütüphane / takvim için içerik kaydı. */
+  mediaId: string | null;
+  /** Benim kütüphanemdeki durumu. */
+  myStatus: LibraryStatus | null;
 }
 
 export interface CommunityComment {

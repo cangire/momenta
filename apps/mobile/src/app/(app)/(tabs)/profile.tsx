@@ -7,6 +7,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PersonAvatar } from "@/components/people-row";
 import { ListsShelf } from "@/components/lists-shelf";
+import { SupporterBadge } from "@/components/supporter-badge";
+import { UserCreations } from "@/components/user-creations";
 import { colors } from "@/constants/colors";
 import {
   deleteAccount,
@@ -113,6 +115,7 @@ export default function ProfileScreen() {
           <PersonAvatar name={name} photoUrl={profile.avatar_url} size={84} />
           <View style={styles.flex}>
             <Text style={styles.name}>{name}</Text>
+            {profile.is_supporter ? <SupporterBadge /> : null}
             <Text style={styles.username}>@{profile.username}</Text>
             {counts ? (
               <Text style={styles.username}>
@@ -195,10 +198,13 @@ export default function ProfileScreen() {
           </>
         ) : null}
 
+        {session ? <UserCreations userId={session.user.id} title="Yaptıklarım" /> : null}
+
         <Text style={styles.sectionTitle}>Hesap</Text>
         <View style={styles.settings}>
           <SettingsRow label="Öneriler ve sohbetler" onPress={() => router.push("/inbox")} />
           <SettingsRow label="İstatistiklerim ve yıl özeti" onPress={() => router.push("/stats")} />
+          <SettingsRow label="Üyelik (üretici · destekçi)" onPress={() => router.push("/membership")} />
           <SettingsRow label="Zevkimi güncelle (öneriler için)" onPress={() => router.push("/taste")} />
           <SettingsRow label="Nasıl kullanılır? (rehber)" onPress={() => router.push("/guide")} />
           {isAdmin ? <SettingsRow label="Moderasyon (şikâyetler)" onPress={() => router.push("/admin")} /> : null}

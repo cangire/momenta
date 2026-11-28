@@ -1,5 +1,6 @@
 import type {
   ChatMessage,
+  CreationKind,
   FeedItem,
   LibraryStatus,
   MediaType,
@@ -16,6 +17,7 @@ interface ProfileRow {
   username: string;
   display_name: string | null;
   avatar_url: string | null;
+  is_supporter?: boolean;
 }
 
 const toUser = (p: ProfileRow): UserSummary => ({
@@ -23,6 +25,7 @@ const toUser = (p: ProfileRow): UserSummary => ({
   username: p.username,
   displayName: p.display_name,
   avatarUrl: p.avatar_url,
+  ...(p.is_supporter !== undefined ? { isSupporter: p.is_supporter } : {}),
 });
 
 // ---------------------------------------------------------------------------
@@ -44,7 +47,7 @@ export async function searchUsers(query: string, myId: string): Promise<UserSumm
 export async function getUserByUsername(username: string): Promise<UserSummary | null> {
   const { data } = await supabase
     .from("profiles")
-    .select("id, username, display_name, avatar_url")
+    .select("id, username, display_name, avatar_url, is_supporter")
     .eq("username", username)
     .maybeSingle();
   return data ? toUser(data) : null;
@@ -120,7 +123,7 @@ export const REPORT_REASONS = ["Spam", "Taciz veya hakaret", "Uygunsuz içerik",
 // Akış
 
 interface FeedRow {
-  kind: "library" | "review" | "list" | "meme";
+  kind: "library" | "review" | "list" | "meme" | "creation";
   at: string;
   user_id: string;
   username: string;
@@ -144,6 +147,8 @@ interface FeedRow {
   meme_aspect: number | null;
   meme_top: string | null;
   meme_bottom: string | null;
+  creation_id: string | null;
+  creation_kind: CreationKind | null;
 }
 
 export async function getFeed(before?: string, limit = 30): Promise<FeedItem[]> {
@@ -164,7 +169,8 @@ function mapFeedRow(r: FeedRow): FeedItem {
     kind: r.kind,
     at: r.at,
     user: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
-    media: { id: r.media_id, type: r.media_type, title: r.media_title, posterUrl: r.poster_url },
+    // Bağımsız GIF / memelerde içerik yok: boş kimlik (kart içerik satırını göstermez).
+    media: { id: r.media_id ?? "", type: r.media_type, title: r.media_title ?? "", posterUrl: r.poster_url },
     status: r.status,
     rating: r.rating,
     body: r.body,
@@ -173,6 +179,7 @@ function mapFeedRow(r: FeedRow): FeedItem {
       ? { id: r.list_id, title: r.list_title ?? "", count: r.list_count ?? 0, covers: r.list_covers ?? [] }
       : null,
     reason: r.reason ?? null,
+    creation: r.creation_id && r.creation_kind ? { id: r.creation_id, kind: r.creation_kind } : null,
     meme:
       r.meme_id && r.meme_image
         ? {

@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type FeedItem } from "@momenta/shared";
+import { CREATION_KIND_LABELS_TR, MEDIA_TYPE_LABELS_TR, type FeedItem } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useState } from "react";
@@ -80,6 +80,7 @@ export function FeedCard({ group }: { group: FeedGroup }) {
   if (group.kind === "review") return <ReviewCard item={group.item} />;
   if (group.kind === "list") return <ListFeedCard item={group.item} />;
   if (group.kind === "meme") return <MemeFeedCard item={group.item} />;
+  if (group.kind === "creation") return <CreationFeedCard item={group.item} />;
 
   const { items, status, user, at } = group;
   const single = items.length === 1 ? items[0] : null;
@@ -154,10 +155,48 @@ function MemeFeedCard({ item }: { item: FeedItem }) {
           <MemeView meme={{ ...meme, aspect: Math.max(meme.aspect, 0.8) }} spoiler={item.hasSpoiler} />
         </Pressable>
       </Link>
-      <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }}>
-        <Text style={styles.meta} numberOfLines={1}>
-          {item.media.title} · {MEDIA_TYPE_LABELS_TR[item.media.type]}
-        </Text>
+      {item.media.id ? (
+        <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }}>
+          <Text style={styles.meta} numberOfLines={1}>
+            {item.media.title} · {MEDIA_TYPE_LABELS_TR[item.media.type]}
+          </Text>
+        </Link>
+      ) : null}
+    </View>
+  );
+}
+
+/** Sizden gelenler: kapak, tür, başlık ve üreticinin kısa anlatımı; dokununca eser sayfası. */
+function CreationFeedCard({ item }: { item: FeedItem }) {
+  const c = item.creation;
+  if (!c) return null;
+  const label = CREATION_KIND_LABELS_TR[c.kind].toLocaleLowerCase("tr");
+  return (
+    <View style={styles.card}>
+      <Header user={item.user} text={`yeni bir ${label} paylaştı`} at={item.at} />
+      <Link href={{ pathname: "/creation/[id]", params: { id: c.id } }} asChild>
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
+          <View style={styles.single}>
+            {item.media.posterUrl ? (
+              <Image source={item.media.posterUrl} style={styles.creationCover} contentFit="cover" />
+            ) : (
+              <View style={[styles.creationCover, styles.creationEmpty]}>
+                <Ionicons name="sparkles-outline" size={26} color={colors.accent} />
+              </View>
+            )}
+            <View style={styles.flex}>
+              <Text style={styles.creationKind}>{CREATION_KIND_LABELS_TR[c.kind]}</Text>
+              <Text style={styles.mediaTitle} numberOfLines={2}>
+                {item.media.title}
+              </Text>
+              {item.body && !item.hasSpoiler ? (
+                <Text style={styles.quoteText} numberOfLines={3}>
+                  {item.body}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        </Pressable>
       </Link>
     </View>
   );
@@ -207,6 +246,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   flex: { flex: 1, gap: 4 },
+  creationCover: { width: 92, height: 92, borderRadius: 10, backgroundColor: colors.border },
+  creationEmpty: { alignItems: "center", justifyContent: "center" },
+  creationKind: { color: colors.accent, fontSize: 12, fontWeight: "800" },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
   headerText: { color: colors.textSoft, fontSize: 14, lineHeight: 19 },
   name: { color: colors.text, fontWeight: "800" },
