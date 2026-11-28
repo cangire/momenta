@@ -1,0 +1,197 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import Constants from "expo-constants";
+import { router, useFocusEffect, type Href } from "expo-router";
+import { useCallback, useState } from "react";
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { AccountSwitcher } from "@/components/account-switcher";
+import { colors } from "@/constants/colors";
+import { deleteAccount } from "@/lib/profile";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/providers/auth-provider";
+
+type Row = {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  hint?: string;
+  href?: Href;
+  onPress?: () => void;
+  danger?: boolean;
+};
+
+/**
+ * Ayarlar: hesap, bağlantılar, destek ve (yöneticiyse) yönetim. Profil sayfası içeriğe ayrıldı; buraya profilin
+ * sağ üstündeki dişliden gelinir.
+ */
+export default function SettingsScreen() {
+  const { session, signOut } = useAuth();
+  const [switching, setSwitching] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      supabase.rpc("is_admin").then((r) => !cancelled && setIsAdmin(r.data === true));
+      return () => {
+        cancelled = true;
+      };
+    }, []),
+  );
+
+  function confirmSignOut() {
+    Alert.alert("Çıkış yap", "Bu cihazda oturumun kapanacak.", [
+      { text: "Vazgeç", style: "cancel" },
+      { text: "Çıkış yap", style: "destructive", onPress: signOut },
+    ]);
+  }
+
+  function confirmDelete() {
+    Alert.alert(
+      "Hesabını sil",
+      "Kütüphanen, puanların, yorumların ve bağlı hesapların kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: "Devam",
+          style: "destructive",
+          onPress: () =>
+            Alert.alert("Emin misin?", "Hesabın ve tüm verilerin şimdi silinecek.", [
+              { text: "Vazgeç", style: "cancel" },
+              {
+                text: "Hesabımı sil",
+                style: "destructive",
+                onPress: async () => {
+                  setDeleting(true);
+                  try {
+                    await deleteAccount();
+                    await signOut();
+                  } catch {
+                    setDeleting(false);
+                    Alert.alert("Silinemedi", "Bir sorun oluştu, tekrar dene.");
+                  }
+                },
+              },
+            ]),
+        },
+      ],
+    );
+  }
+
+  const groups: { title: string; rows: Row[] }[] = [
+    {
+      title: "Hesap",
+      rows: [
+        { icon: "person-outline", label: "Profili düzenle", href: "/profile-edit" },
+        { icon: "star-outline", label: "Üyelik", hint: "Üretici · destekçi", href: "/membership" },
+        { icon: "sparkles-outline", label: "Zevkimi güncelle", hint: "Öneriler için", href: "/taste" },
+        { icon: "people-outline", label: "Hesap değiştir / ekle", onPress: () => setSwitching(true) },
+      ],
+    },
+    {
+      title: "Bağlantılar",
+      rows: [
+        {
+          icon: "link-outline",
+          label: "Steam, Xbox ve müzik",
+          hint: "Kütüphanendeki “Hesap bağlantıları”",
+          onPress: () => router.navigate("/library"),
+        },
+      ],
+    },
+    {
+      title: "Destek",
+      rows: [
+        { icon: "chatbubble-ellipses-outline", label: "Geri bildirim gönder", hint: "Hata, öneri", href: "/feedback" },
+        { icon: "help-circle-outline", label: "Nasıl kullanılır?", href: "/guide" },
+      ],
+    },
+    ...(isAdmin
+      ? [
+          {
+            title: "Yönetim",
+            rows: [
+              { icon: "shield-checkmark-outline", label: "Moderasyon", hint: "Şikâyetler", href: "/admin" },
+              { icon: "mail-unread-outline", label: "Geri bildirimler", href: "/admin-feedback" },
+              { icon: "megaphone-outline", label: "Reklamlar", href: "/admin-ads" },
+            ] as Row[],
+          },
+        ]
+      : []),
+    {
+      title: "",
+      rows: [
+        { icon: "log-out-outline", label: "Çıkış yap", onPress: confirmSignOut },
+        {
+          icon: "trash-outline",
+          label: deleting ? "Siliniyor…" : "Hesabımı sil",
+          danger: true,
+          onPress: deleting ? undefined : confirmDelete,
+        },
+      ],
+    },
+  ];
+
+  return (
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <ScrollView contentContainerStyle={styles.content}>
+        {groups.map((g, gi) => (
+          <View key={gi} style={styles.group}>
+            {g.title ? <Text style={styles.groupTitle}>{g.title}</Text> : null}
+            <View style={styles.card}>
+              {g.rows.map((r, i) => (
+                <Pressable
+                  key={r.label}
+                  onPress={r.onPress ?? (r.href ? () => router.push(r.href!) : undefined)}
+                  style={({ pressed }) => [styles.row, i > 0 && styles.rowBorder, pressed && { opacity: 0.6 }]}
+                >
+                  <Ionicons name={r.icon} size={20} color={r.danger ? colors.danger : colors.textSoft} />
+                  <View style={styles.flex}>
+                    <Text style={[styles.label, r.danger && styles.danger]}>{r.label}</Text>
+                    {r.hint ? <Text style={styles.hint}>{r.hint}</Text> : null}
+                  </View>
+                  {r.danger ? null : <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />}
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ))}
+        <Text style={styles.version}>Momenta {Constants.expoConfig?.version ?? ""}</Text>
+      </ScrollView>
+      <Modal visible={switching} transparent animationType="slide" onRequestClose={() => setSwitching(false)}>
+        <Pressable style={styles.switchBackdrop} onPress={() => setSwitching(false)}>
+          <Pressable style={styles.switchSheet} onPress={() => {}}>
+            <Text style={styles.switchTitle}>Hesaplar</Text>
+            <AccountSwitcher currentUserId={session?.user.id} onDone={() => setSwitching(false)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: 20, paddingTop: 100, gap: 22, paddingBottom: 40 },
+  group: { gap: 8 },
+  groupTitle: { color: colors.textMuted, fontSize: 13, fontWeight: "700", marginLeft: 4, textTransform: "uppercase" },
+  card: { backgroundColor: colors.surface, borderRadius: 14, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
+  rowBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  flex: { flex: 1 },
+  label: { color: colors.text, fontSize: 15, fontWeight: "600" },
+  hint: { color: colors.textMuted, fontSize: 12, marginTop: 1 },
+  danger: { color: colors.danger },
+  version: { color: colors.textMuted, fontSize: 12, textAlign: "center" },
+  switchBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  switchSheet: {
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 40,
+    gap: 12,
+  },
+  switchTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+});

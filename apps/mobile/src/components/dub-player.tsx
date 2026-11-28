@@ -11,7 +11,8 @@ import { safePause } from "@/lib/audio-safe";
 function restart(p: AudioPlayer, rate: number) {
   try {
     p.loop = false;
-    p.shouldCorrectPitch = false;
+    // Efekt yoksa normal çalma (hız işlemi ses kalitesini bozmasın); efektte perde değişsin diye düzeltme kapalı.
+    p.shouldCorrectPitch = rate === 1;
     p.setPlaybackRate(rate);
     p.seekTo(0);
     p.play();

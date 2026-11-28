@@ -1,26 +1,19 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { libraryStatusLabel, type MediaType } from "@momenta/shared";
 import { Image } from "expo-image";
-import { Link, router, useFocusEffect } from "expo-router";
+import { Link, router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { AccountSwitcher } from "@/components/account-switcher";
 import { PersonAvatar } from "@/components/people-row";
 import { ListsShelf } from "@/components/lists-shelf";
 import { SupporterBadge } from "@/components/supporter-badge";
 import { UserCreations } from "@/components/user-creations";
 import { colors } from "@/constants/colors";
-import {
-  deleteAccount,
-  getLibraryStats,
-  getRecentActivity,
-  type ActivityItem,
-  type LibraryStatRow,
-} from "@/lib/profile";
+import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
 import { getFollowCounts } from "@/lib/social";
 import { timeAgoTr } from "@/lib/reviews";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 
 /** Her tür için "bitirdim" ve "devam ediyorum" sayaçlarının etiketi. */
@@ -35,32 +28,27 @@ const STAT_CARDS: { type: MediaType; done: string; doing: string }[] = [
   { type: "podcast", done: "podcast dinledim", doing: "dinleniyor" },
 ];
 
+const RECENT = 2;
+
 export default function ProfileScreen() {
-  const { session, profile, signOut } = useAuth();
+  const { session, profile } = useAuth();
   const userId = session?.user.id;
   const [stats, setStats] = useState<LibraryStatRow[] | null>(null);
-  const [switching, setSwitching] = useState(false);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
+  // Son hareketler kısa başlar (son 2); kullanıcı isterse açar.
+  const [showAll, setShowAll] = useState(false);
   const [counts, setCounts] = useState<{ followers: number; following: number } | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       if (!userId) return;
       let cancelled = false;
-      Promise.all([
-        getLibraryStats(userId),
-        getRecentActivity(userId),
-        getFollowCounts(userId),
-        supabase.rpc("is_admin").then((r) => r.data === true),
-      ])
-        .then(([s, a, c, admin]) => {
+      Promise.all([getLibraryStats(userId), getRecentActivity(userId), getFollowCounts(userId)])
+        .then(([s, a, c]) => {
           if (cancelled) return;
           setStats(s);
           setActivity(a);
           setCounts(c);
-          setIsAdmin(admin);
         })
         .catch(() => !cancelled && setStats([]));
       return () => {
@@ -75,44 +63,17 @@ export default function ProfileScreen() {
   const playHours = Math.round((stats ?? []).reduce((n, r) => n + r.playtime_minutes, 0) / 60);
   const owned = (stats ?? []).filter((r) => r.owned).reduce((n, r) => n + r.items, 0);
 
-  function confirmDelete() {
-    Alert.alert(
-      "Hesabını sil",
-      "Kütüphanen, puanların, yorumların ve bağlı hesapların kalıcı olarak silinecek. Bu işlem geri alınamaz.",
-      [
-        { text: "Vazgeç", style: "cancel" },
-        {
-          text: "Devam",
-          style: "destructive",
-          onPress: () =>
-            Alert.alert("Emin misin?", "Hesabın ve tüm verilerin şimdi silinecek.", [
-              { text: "Vazgeç", style: "cancel" },
-              {
-                text: "Hesabımı sil",
-                style: "destructive",
-                onPress: async () => {
-                  setDeleting(true);
-                  try {
-                    await deleteAccount();
-                    await signOut();
-                  } catch {
-                    setDeleting(false);
-                    Alert.alert("Silinemedi", "Bir sorun oluştu, tekrar dene.");
-                  }
-                },
-              },
-            ]),
-        },
-      ],
-    );
-  }
-
   if (!profile) return null;
   const name = profile.display_name ?? profile.username;
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.topBar}>
+          <TopIcon icon="chatbubbles-outline" label="Öneriler ve sohbetler" href="/inbox" />
+          <TopIcon icon="stats-chart-outline" label="İstatistiklerim ve yıl özeti" href="/stats" />
+          <TopIcon icon="settings-outline" label="Ayarlar" href="/settings" />
+        </View>
         <View style={styles.identity}>
           <PersonAvatar name={name} photoUrl={profile.avatar_url} size={84} />
           <View style={styles.flex}>
@@ -164,12 +125,18 @@ export default function ProfileScreen() {
           </>
         )}
 
+        {session ? <UserCreations userId={session.user.id} title="Yaptıklarım" /> : null}
         {userId ? <ListsShelf userId={userId} own title="Listelerim" /> : null}
 
         {activity.length > 0 ? (
           <>
-            <Text style={styles.sectionTitle}>Son hareketler</Text>
-            {activity.map((a, i) => (
+            <Pressable onPress={() => setShowAll((v) => !v)} style={styles.sectionRow} hitSlop={6}>
+              <Text style={styles.sectionTitle}>Son hareketler</Text>
+              {activity.length > RECENT ? (
+                <Text style={styles.more}>{showAll ? "Daha az" : `Tümü (${activity.length})`}</Text>
+              ) : null}
+            </Pressable>
+            {(showAll ? activity : activity.slice(0, RECENT)).map((a, i) => (
               <Link
                 key={`${a.kind}-${a.media.id}-${i}`}
                 href={{ pathname: "/media/[id]", params: { id: a.media.id } }}
@@ -199,39 +166,21 @@ export default function ProfileScreen() {
             ))}
           </>
         ) : null}
-
-        {session ? <UserCreations userId={session.user.id} title="Yaptıklarım" /> : null}
-
-        <Text style={styles.sectionTitle}>Hesap</Text>
-        <View style={styles.settings}>
-          <SettingsRow label="Öneriler ve sohbetler" onPress={() => router.push("/inbox")} />
-          <SettingsRow label="İstatistiklerim ve yıl özeti" onPress={() => router.push("/stats")} />
-          <SettingsRow label="Üyelik (üretici · destekçi)" onPress={() => router.push("/membership")} />
-          <SettingsRow label="Zevkimi güncelle (öneriler için)" onPress={() => router.push("/taste")} />
-          <SettingsRow label="Nasıl kullanılır? (rehber)" onPress={() => router.push("/guide")} />
-          {isAdmin ? <SettingsRow label="Moderasyon (şikâyetler)" onPress={() => router.push("/admin")} /> : null}
-          {isAdmin ? (
-            <SettingsRow label="Reklamlar (sponsorlu kartlar)" onPress={() => router.push("/admin-ads")} />
-          ) : null}
-          <SettingsRow label="Steam bağlantısı" onPress={() => router.navigate("/library")} />
-          <SettingsRow label="Hesap değiştir / ekle" onPress={() => setSwitching(true)} />
-          <SettingsRow label="Çıkış yap" onPress={signOut} />
-          <SettingsRow
-            label={deleting ? "Siliniyor…" : "Hesabımı sil"}
-            danger
-            onPress={deleting ? undefined : confirmDelete}
-          />
-        </View>
       </ScrollView>
-      <Modal visible={switching} transparent animationType="slide" onRequestClose={() => setSwitching(false)}>
-        <Pressable style={styles.switchBackdrop} onPress={() => setSwitching(false)}>
-          <Pressable style={styles.switchSheet} onPress={() => {}}>
-            <Text style={styles.switchTitle}>Hesaplar</Text>
-            <AccountSwitcher currentUserId={session?.user.id} onDone={() => setSwitching(false)} />
-          </Pressable>
-        </Pressable>
-      </Modal>
     </SafeAreaView>
+  );
+}
+
+function TopIcon({ icon, label, href }: { icon: keyof typeof Ionicons.glyphMap; label: string; href: Href }) {
+  return (
+    <Pressable
+      onPress={() => router.push(href)}
+      style={({ pressed }) => [styles.topIcon, pressed && { opacity: 0.6 }]}
+      hitSlop={6}
+      accessibilityLabel={label}
+    >
+      <Ionicons name={icon} size={22} color={colors.text} />
+    </Pressable>
   );
 }
 
@@ -244,30 +193,22 @@ function Summary({ value, label }: { value: number; label: string }) {
   );
 }
 
-function SettingsRow({ label, onPress, danger }: { label: string; onPress?: () => void; danger?: boolean }) {
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.settingsRow, pressed && { opacity: 0.6 }]}>
-      <Text style={[styles.settingsText, danger && styles.danger]}>{label}</Text>
-      <Text style={styles.chevron}>›</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  switchBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
-  switchSheet: {
-    backgroundColor: colors.bg,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    paddingBottom: 40,
-    gap: 12,
-  },
-  switchTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, paddingBottom: 48 },
   flex: { flex: 1 },
   spinner: { marginTop: 24 },
+  sectionRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
+  more: { color: colors.accent, fontSize: 14, fontWeight: "700" },
+  topBar: { flexDirection: "row", justifyContent: "flex-end", gap: 6 },
+  topIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+  },
   identity: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 8 },
   name: { color: colors.text, fontSize: 24, fontWeight: "800" },
   username: { color: colors.textMuted, fontSize: 14, marginTop: 2 },
@@ -303,17 +244,5 @@ const styles = StyleSheet.create({
   activityTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
   activityMeta: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   time: { color: colors.textMuted, fontSize: 12 },
-  settings: { backgroundColor: colors.surface, borderRadius: 12 },
-  settingsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  settingsText: { color: colors.text, fontSize: 15, fontWeight: "600" },
-  danger: { color: colors.danger },
   chevron: { color: colors.textMuted, fontSize: 20 },
 });

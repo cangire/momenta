@@ -7,6 +7,8 @@ export interface MemeAudio {
   rate: number;
   /** Sahne dublajı: YouTube kesiti sessiz ve döngüde oynar, ses üstünde çalar. */
   clip?: MemeClip | null;
+  /** Kendi videonu dublajla: üreticinin yüklediği video (sessiz döngüde). */
+  video?: string | null;
 }
 
 export interface MemeClip {
@@ -33,11 +35,12 @@ async function flush() {
     clip_youtube_id: string | null;
     clip_start: number | null;
     clip_end: number | null;
+    video_url: string | null;
   }[] = [];
   try {
     const { data } = await supabase
       .from("memes")
-      .select("id, audio_url, audio_rate, clip_youtube_id, clip_start, clip_end")
+      .select("id, audio_url, audio_rate, clip_youtube_id, clip_start, clip_end, video_url")
       .in("id", ids);
     rows = data ?? [];
   } catch {
@@ -56,6 +59,7 @@ async function flush() {
             r.clip_youtube_id && r.clip_start != null && r.clip_end != null
               ? { youtubeId: r.clip_youtube_id, start: r.clip_start, end: r.clip_end }
               : null,
+          video: r.video_url,
         }
       : null;
     cache.set(id, audio);
@@ -80,8 +84,9 @@ export function primeMemeAudio(id: string, audio: MemeAudio | null) {
 export async function uploadMemeAudio(userId: string, uri: string): Promise<string> {
   const { File } = await import("expo-file-system");
   const ext = (uri.split("?")[0].split(".").pop() ?? "m4a").toLowerCase();
-  const contentType = ext === "webm" ? "audio/webm" : ext === "mp3" ? "audio/mpeg" : "audio/mp4";
-  const path = `${userId}/${Date.now()}-voice.${ext === "webm" || ext === "mp3" ? ext : "m4a"}`;
+  const contentType =
+    ext === "webm" ? "audio/webm" : ext === "mp3" ? "audio/mpeg" : ext === "wav" ? "audio/wav" : "audio/mp4";
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-voice.${ext === "webm" || ext === "mp3" || ext === "wav" ? ext : "m4a"}`;
   const bytes = await new File(uri).bytes();
   const bucket = supabase.storage.from("memes");
   const { error } = await bucket.upload(path, bytes, { contentType });

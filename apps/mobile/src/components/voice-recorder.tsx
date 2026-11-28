@@ -1,6 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
-  RecordingPresets,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioPlayer,
@@ -14,6 +13,8 @@ import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native"
 
 import { colors } from "@/constants/colors";
 import { safePause } from "@/lib/audio-safe";
+import { cleanRecording } from "@/lib/voice-clean";
+import { VOICE_RECORDING } from "@/lib/voice-preset";
 
 export interface VoiceTake {
   uri: string;
@@ -34,7 +35,8 @@ export const VOICE_EFFECTS: { label: string; rate: number; icon: keyof typeof Io
 function configure(p: AudioPlayer, rate: number) {
   try {
     p.loop = false;
-    p.shouldCorrectPitch = false;
+    // Efekt yoksa normal çalma (hız işlemi ses kalitesini bozmasın); efektte perde değişsin diye düzeltme kapalı.
+    p.shouldCorrectPitch = rate === 1;
     p.setPlaybackRate(rate);
   } catch {
     // Kaynak henüz yüklenmedi ya da oynatıcı kaldırıldı.
@@ -62,7 +64,7 @@ export function VoiceRecorder({
   value: VoiceTake | null;
   onChange: (v: VoiceTake | null) => void;
 }) {
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(VOICE_RECORDING);
   const rec = useAudioRecorderState(recorder, 200);
   const [busy, setBusy] = useState(false);
 
@@ -96,7 +98,7 @@ export function VoiceRecorder({
       Alert.alert("Çok kısa", "Biraz daha uzun konuş.");
       return;
     }
-    onChange({ uri: recorder.uri, ms: Math.min(ms, MAX_MS), rate: value?.rate ?? 1 });
+    onChange({ uri: await cleanRecording(recorder.uri), ms: Math.min(ms, MAX_MS), rate: value?.rate ?? 1 });
   }
 
   // Süre dolunca kendiliğinden dur.

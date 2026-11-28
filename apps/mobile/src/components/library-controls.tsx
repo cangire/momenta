@@ -12,6 +12,7 @@ import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
+import { tap } from "@/lib/haptics";
 
 const MAIN_STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned"];
 
@@ -54,6 +55,7 @@ export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props)
   // İyimser güncelleme: ekranı hemen değiştir, hata olursa geri al.
   async function apply(next: Entry) {
     if (!userId) return;
+    tap();
     const previous = entry;
     setState({ loadedFor: mediaId, entry: next });
     setError(null);
@@ -114,11 +116,7 @@ export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props)
       </View>
       {OWNABLE.includes(type) ? (
         <View style={styles.ownedBlock}>
-          <Pressable
-            onPress={toggleOwned}
-            style={[styles.ownedToggle, owned && styles.ownedToggleOn]}
-            hitSlop={6}
-          >
+          <Pressable onPress={toggleOwned} style={[styles.ownedToggle, owned && styles.ownedToggleOn]} hitSlop={6}>
             <Text style={[styles.ownedText, owned && styles.ownedTextOn]}>
               {owned ? "✓ Sahibim" : type === "book" ? "Kitabı aldım" : "Oyunu aldım / sahibim"}
             </Text>
@@ -150,9 +148,7 @@ export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props)
 
       {entry && entry.status !== "planned" ? (
         <View style={styles.ratingBlock}>
-          <Text style={styles.ratingLabel}>
-            Puanın{entry.rating ? `: ${entry.rating}/10` : ""}
-          </Text>
+          <Text style={styles.ratingLabel}>Puanın{entry.rating ? `: ${entry.rating}/10` : ""}</Text>
           <RatingPicker value={entry.rating} onChange={setRating} />
         </View>
       ) : null}

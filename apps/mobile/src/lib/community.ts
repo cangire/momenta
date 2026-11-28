@@ -103,7 +103,7 @@ export async function uploadCreationImage(userId: string, uri: string, mimeType:
   const { File } = await import("expo-file-system");
   const ext =
     mimeType === "image/gif" ? "gif" : mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
-  const path = `${userId}/${Date.now()}.${ext}`;
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const bytes = await new File(uri).bytes();
   const bucket = supabase.storage.from("creations");
   const { error } = await bucket.upload(path, bytes, { contentType: mimeType });
@@ -196,8 +196,15 @@ export async function updateCreation(
 }
 
 /** Kendi memenin yazısını düzenle (dil denetiminden geçer). */
-export async function updateMeme(id: string, topText: string, bottomText: string, hasSpoiler: boolean) {
-  await invokeCommunity({ action: "updateMeme", id, topText, bottomText, hasSpoiler });
+/** `mediaId`: verilirse memenin bağlı olduğu içerik değişir (null: bağlantıyı kaldır). */
+export async function updateMeme(
+  id: string,
+  topText: string,
+  bottomText: string,
+  hasSpoiler: boolean,
+  mediaId?: string | null,
+) {
+  await invokeCommunity({ action: "updateMeme", id, topText, bottomText, hasSpoiler, mediaId });
 }
 
 /** "2027-03-12" → "12.03.2027" (düzenleme formu için). */

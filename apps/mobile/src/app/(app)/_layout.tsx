@@ -216,6 +216,39 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="settings"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Ayarlar",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="feedback"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Geri bildirim",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="admin-feedback"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Geri bildirimler",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="meme-list"
           options={{
             headerShown: true,

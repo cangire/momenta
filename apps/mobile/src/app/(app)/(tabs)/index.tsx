@@ -95,7 +95,8 @@ export default function HomeScreen() {
     setRefreshing(false);
   }
 
-  const name = profile?.display_name ?? profile?.username;
+  // Selamlamada yalnızca ilk ad (uzun adlar kesilmesin).
+  const name = (profile?.display_name ?? profile?.username ?? "").trim().split(/\s+/)[0];
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -104,17 +105,12 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
         <View style={styles.topRow}>
-          <Text style={[styles.greeting, styles.flex]} numberOfLines={1}>
+          <Text style={[styles.greeting, styles.flex]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             Merhaba{name ? `, ${name}` : ""}
           </Text>
           <Link href="/calendar" asChild>
             <Pressable style={styles.bell} hitSlop={8} accessibilityLabel="Takvim">
               <Ionicons name="calendar-outline" size={25} color={colors.text} />
-            </Pressable>
-          </Link>
-          <Link href="/guide" asChild>
-            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel="Kullanım rehberi">
-              <Ionicons name="help-circle-outline" size={26} color={colors.text} />
             </Pressable>
           </Link>
           <Link href="/notifications" asChild>
@@ -152,48 +148,12 @@ export default function HomeScreen() {
           </Link>
         ) : null}
         <IncomingRecommendations />
-        <Link href="/reels" asChild>
-          <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
-            <View style={[styles.upcomingCard, styles.reelsCard]}>
-              <Ionicons name="play-circle" size={24} color={colors.text} />
-              <View style={styles.flex}>
-                <Text style={styles.upcomingTitle}>Reels</Text>
-                <Text style={styles.reelsSub}>
-                  Fragmanlar ve tanıtımlar; beğendiğini arkadaşına ya da grubuna gönder.
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.text} />
-            </View>
-          </Pressable>
-        </Link>
-        <Link href="/upcoming" asChild>
-          <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
-            <View style={styles.upcomingCard}>
-              <Ionicons name="rocket-outline" size={22} color={colors.accent} />
-              <View style={styles.flex}>
-                <Text style={styles.upcomingTitle}>Yakında gelecekler</Text>
-                <Text style={styles.upcomingSub}>
-                  Beklenen filmler, diziler, animeler, oyunlar; ekle, çıkınca haber verelim.
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-            </View>
-          </Pressable>
-        </Link>
-        <Link href="/community" asChild>
-          <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
-            <View style={[styles.upcomingCard, styles.communityCard]}>
-              <Ionicons name="color-palette-outline" size={22} color={colors.accent} />
-              <View style={styles.flex}>
-                <Text style={styles.upcomingTitle}>Sizden gelenler</Text>
-                <Text style={styles.upcomingSub}>
-                  Kullanıcıların kısa filmleri, oyunları, müzikleri, makaleleri, GIF ve memeleri.
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-            </View>
-          </Pressable>
-        </Link>
+        {/* Keşfet: üç kısa yol tek satırda (eskiden üç büyük kart ekranın yarısını kaplıyordu). */}
+        <View style={styles.tiles}>
+          <Tile href="/reels" icon="play-circle" title="Reels" sub="Fragmanlar" primary />
+          <Tile href="/upcoming" icon="rocket-outline" title="Yakında" sub="Çıkacaklar" />
+          <Tile href="/community" icon="color-palette-outline" title="Sizden" sub="Kullanıcı eserleri" />
+        </View>
         <DealsShelf />
 
         {shelves === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
@@ -212,6 +172,39 @@ export default function HomeScreen() {
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function Tile({
+  href,
+  icon,
+  title,
+  sub,
+  primary = false,
+}: {
+  href: "/reels" | "/upcoming" | "/community";
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  sub: string;
+  primary?: boolean;
+}) {
+  return (
+    // Link asChild + Pressable stil işlevi dış stili uygulamıyor: genişlik dıştaki View'da.
+    <View style={styles.tileWrap}>
+      <Link href={href} asChild>
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
+          <View style={[styles.tile, primary && styles.tilePrimary]}>
+            <Ionicons name={icon} size={24} color={primary ? colors.text : colors.accent} />
+            <Text style={styles.tileTitle} numberOfLines={1}>
+              {title}
+            </Text>
+            <Text style={[styles.tileSub, primary && styles.tileSubPrimary]} numberOfLines={1}>
+              {sub}
+            </Text>
+          </View>
+        </Pressable>
+      </Link>
+    </View>
   );
 }
 
@@ -317,6 +310,13 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
 }
 
 const styles = StyleSheet.create({
+  tiles: { flexDirection: "row", gap: 10, paddingHorizontal: 20, marginTop: 16 },
+  tileWrap: { flex: 1 },
+  tile: { gap: 4, padding: 12, borderRadius: 14, backgroundColor: colors.surface, minHeight: 92 },
+  tilePrimary: { backgroundColor: colors.accent },
+  tileTitle: { color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 4 },
+  tileSub: { color: colors.textMuted, fontSize: 12 },
+  tileSubPrimary: { color: colors.text, opacity: 0.85 },
   upcomingCard: {
     flexDirection: "row",
     alignItems: "center",

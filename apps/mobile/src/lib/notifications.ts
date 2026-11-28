@@ -14,15 +14,15 @@ export interface AppNotification {
 export async function getNotifications(): Promise<AppNotification[]> {
   const { data, error } = await supabase
     .from("notifications")
-    .select("id, kind, title, body, url, created_at, read_at, actor:profiles!notifications_actor_id_fkey(username, display_name, avatar_url)")
+    .select(
+      "id, kind, title, body, url, created_at, read_at, actor:profiles!notifications_actor_id_fkey(username, display_name, avatar_url)",
+    )
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) throw error;
   return (data ?? []).map((n) => {
     const a = (Array.isArray(n.actor) ? n.actor[0] : n.actor) as
-      | { username: string; display_name: string | null; avatar_url: string | null }
-      | null
-      | undefined;
+      { username: string; display_name: string | null; avatar_url: string | null } | null | undefined;
     return {
       id: n.id,
       kind: n.kind,
@@ -45,5 +45,9 @@ export async function unreadNotificationCount(): Promise<number> {
 }
 
 export async function markAllNotificationsRead(myId: string) {
-  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", myId).is("read_at", null);
+  await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("user_id", myId)
+    .is("read_at", null);
 }

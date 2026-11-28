@@ -8,6 +8,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { addReply, deleteReply, listReplies, setReviewLike, timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
+import { tap } from "@/lib/haptics";
 
 /**
  * Yorumun altındaki beğeni ve cevaplar (tek seviye: cevaba cevap yok).
@@ -34,6 +35,7 @@ export function ReviewThread({
   const [sending, setSending] = useState(false);
 
   async function toggleLike() {
+    tap();
     if (!userId) return;
     const next = !liked;
     setLiked(next);

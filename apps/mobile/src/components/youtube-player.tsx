@@ -130,7 +130,7 @@ export function YouTubePlayer({
   useEffect(() => {
     if (!seekSignal) return;
     ref.current?.injectJavaScript(
-      `try{var p=window.player;if(p){p.seekTo(${seekSignal.t},true);window.wantPlay=true;p.playVideo();if(window.__seg){window.__segStarted=true;send('seg');}}}catch(e){}true;`,
+      `try{var p=window.player;if(p){p.seekTo(${seekSignal.t},true);window.wantPlay=true;p.playVideo();if(window.__seg){window.__segStarted=true;window.__segAt=Date.now();send('seg');}}}catch(e){}true;`,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca komut değişince
   }, [seekSignal?.n]);
@@ -162,7 +162,8 @@ window.__seg=${initialSegment ? `{s:${initialSegment.start},e:${initialSegment.e
 // Bölüm döngüsü ve konum bildirimi.
 setInterval(function(){ var p=window.player; if(!p||!p.getCurrentTime) return; try{ var t=p.getCurrentTime();
   ${reportTime ? "send('time:'+t.toFixed(2));" : ""}
-  if(window.__seg && p.getPlayerState()===1 && (t>=window.__seg.e || t<window.__seg.s-1)){ p.seekTo(window.__seg.s,true); send('seg'); }
+  // Başa sardıktan sonra konum birkaç tur eski kalabiliyor: 800 ms bekle (yoksa ses art arda baştan başlıyor, cızırtı).
+  if(window.__seg && p.getPlayerState()===1 && Date.now()-(window.__segAt||0)>800 && (t>=window.__seg.e || t<window.__seg.s-1)){ window.__segAt=Date.now(); p.seekTo(window.__seg.s,true); send('seg'); }
 }catch(e){} },250);
 var tries=0;
 // iOS bazen ilk otomatik oynatmayı yutuyor: başlamadıysa birkaç kez daha dene.
@@ -177,7 +178,7 @@ function onYouTubeIframeAPIReady(){
     events:{
       onReady:function(e){if(window.__muted===false){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}if(window.__seg){e.target.seekTo(window.__seg.s,true);}e.target.playVideo();send('ready');setTimeout(kick,500);},
       onStateChange:function(e){send('state:'+e.data);
-        if(e.data===1&&window.__seg&&!window.__segStarted){window.__segStarted=true;send('seg');}
+        if(e.data===1&&window.__seg&&!window.__segStarted){window.__segStarted=true;window.__segAt=Date.now();send('seg');}
         if(e.data===0){try{e.target.seekTo(window.__seg?window.__seg.s:0,true);e.target.playVideo();if(window.__seg)send('seg');}catch(x){}}},
       onError:function(e){send('error:'+e.data);}
     }

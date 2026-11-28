@@ -27,6 +27,7 @@ import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { lockPortrait, unlockOrientation } from "@/lib/orientation";
 import { getReels, reelKey, reportBlockedVideo, togetherQuestion, VIDEO_KIND_LABEL, type Reel } from "@/lib/reels";
 import { useAuth } from "@/providers/auth-provider";
+import { tap } from "@/lib/haptics";
 
 const SOURCE_ICON: Record<Reel["source"], keyof typeof Ionicons.glyphMap> = {
   for_you: "sparkles",
@@ -160,6 +161,7 @@ export default function ReelsScreen() {
   });
 
   async function toggleList(r: Reel) {
+    tap();
     if (!session) return;
     const adding = !r.myStatus;
     const update = (status: Reel["myStatus"]) =>

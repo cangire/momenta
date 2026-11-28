@@ -13,7 +13,9 @@ async function readSecure(key: string): Promise<string | null> {
   const k = keyOf(key);
   const count = await SecureStore.getItemAsync(`${k}.n`);
   if (!count) return null;
-  const parts = await Promise.all(Array.from({ length: Number(count) }, (_, i) => SecureStore.getItemAsync(`${k}.${i}`)));
+  const parts = await Promise.all(
+    Array.from({ length: Number(count) }, (_, i) => SecureStore.getItemAsync(`${k}.${i}`)),
+  );
   return parts.some((p) => p === null) ? null : parts.join("");
 }
 

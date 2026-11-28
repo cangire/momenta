@@ -1,6 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
-  RecordingPresets,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioPlayer,
@@ -17,6 +16,8 @@ import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
 import type { MemeVideoChoice } from "@/lib/memes";
 import { safePause } from "@/lib/audio-safe";
+import { cleanRecording } from "@/lib/voice-clean";
+import { VOICE_RECORDING } from "@/lib/voice-preset";
 
 export interface Dub {
   youtubeId: string;
@@ -41,7 +42,8 @@ const fmt = (t: number) => {
 function playFrom(p: AudioPlayer, rate: number) {
   try {
     p.loop = false;
-    p.shouldCorrectPitch = false;
+    // Efekt yoksa normal çalma (hız işlemi ses kalitesini bozmasın); efektte perde değişsin diye düzeltme kapalı.
+    p.shouldCorrectPitch = rate === 1;
     p.setPlaybackRate(rate);
     p.seekTo(0);
     p.play();
@@ -70,7 +72,7 @@ export function DubEditor({
   const [paused, setPaused] = useState(false);
   const [seek, setSeek] = useState<{ t: number; n: number } | null>(null);
   const [recording, setRecording] = useState(false);
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(VOICE_RECORDING);
   const armed = useRef(false);
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const take = value?.take ?? null;
@@ -149,7 +151,7 @@ export function DubEditor({
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
     setRecording(false);
     if (!recorder.uri || ms < 300) return;
-    update({ take: { uri: recorder.uri, ms, rate: take?.rate ?? 1 } });
+    update({ take: { uri: await cleanRecording(recorder.uri), ms, rate: take?.rate ?? 1 } });
   }
 
   function onSegment() {

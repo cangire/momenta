@@ -129,15 +129,38 @@ Deno.serve(async (req) => {
     if (limited) return limited;
     const id = String(input.id);
     if (!UUID_RE.test(id)) return json({ error: "Geçersiz meme" }, 400);
-    const { data: existing } = await db.from("memes").select("user_id").eq("id", id).maybeSingle();
+    const { data: existing } = await db
+      .from("memes")
+      .select("user_id, media_id, clip_youtube_id")
+      .eq("id", id)
+      .maybeSingle();
     if (!existing || existing.user_id !== userId) return json({ error: "Bu memeyi düzenleyemezsin." }, 403);
+    // İçeriğe bağla / bağlantıyı kaldır (verilmezse değişmez). Sahne dublajı kendi içeriğine bağlı kalır.
+    const link: { media_id?: string | null } = {};
+    if (input.mediaId !== undefined) {
+      const mediaId = input.mediaId === null ? null : String(input.mediaId);
+      if (mediaId !== existing.media_id) {
+        if (existing.clip_youtube_id) return json({ error: "Sahne dublajının bağlı içeriği değiştirilemez." }, 400);
+        if (mediaId !== null) {
+          if (!UUID_RE.test(mediaId)) return json({ error: "Geçersiz içerik" }, 400);
+          const { data: m } = await db.from("media_items").select("id").eq("id", mediaId).maybeSingle();
+          if (!m) return json({ error: "İçerik bulunamadı" }, 404);
+        }
+        link.media_id = mediaId;
+      }
+    }
     const topText = str(input.topText, 120);
     const bottomText = str(input.bottomText, 120);
     const verdict = await moderate(`${topText}\n${bottomText}`);
     if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
     const { error } = await db
       .from("memes")
-      .update({ top_text: topText || null, bottom_text: bottomText || null, has_spoiler: input.hasSpoiler === true })
+      .update({
+        top_text: topText || null,
+        bottom_text: bottomText || null,
+        has_spoiler: input.hasSpoiler === true,
+        ...link,
+      })
       .eq("id", id);
     if (error) {
       console.error(error);

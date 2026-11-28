@@ -114,7 +114,13 @@ const STARTED: Record<"watch" | "play" | "read" | "listen" | "finish", string> =
 };
 
 const verbOf = (t: MediaType): "watch" | "play" | "read" | "listen" =>
-  t === "game" ? "play" : t === "book" || t === "article" ? "read" : t === "music" || t === "podcast" ? "listen" : "watch";
+  t === "game"
+    ? "play"
+    : t === "book" || t === "article"
+      ? "read"
+      : t === "music" || t === "podcast"
+        ? "listen"
+        : "watch";
 
 /** "3 film izledi", "okumaya başladı" gibi doğal cümle. */
 export function libraryActionText(items: FeedItem[], status: LibraryStatus): string {

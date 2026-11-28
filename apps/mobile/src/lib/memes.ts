@@ -90,7 +90,7 @@ export async function uploadMemeImage(userId: string, uri: string, mimeType: str
   const { File } = await import("expo-file-system");
   const ext =
     mimeType === "image/gif" ? "gif" : mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
-  const path = `${userId}/${Date.now()}.${ext}`;
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const bytes = await new File(uri).bytes();
   const bucket = supabase.storage.from("memes");
   const { error } = await bucket.upload(path, bytes, { contentType: mimeType });
@@ -110,12 +110,16 @@ export async function createMeme(input: {
   audio?: { url: string; rate: number; ms: number } | null;
   /** Sahne dublajı: YouTube kesiti. */
   clip?: { youtubeId: string; start: number; end: number } | null;
+  /** Kendi videonu dublajla: yüklenmiş video ve denetim kareleri. */
+  video?: { url: string; frames: string[] } | null;
 }): Promise<string> {
   const { data, error } = await supabase
     .from("memes")
     .insert({
       audio_url: input.audio?.url ?? null,
       clip_youtube_id: input.clip?.youtubeId ?? null,
+      video_url: input.video?.url ?? null,
+      video_frames: input.video?.frames ?? null,
       clip_start: input.clip ? Math.round(input.clip.start * 100) / 100 : null,
       clip_end: input.clip ? Math.round(input.clip.end * 100) / 100 : null,
       audio_rate: input.audio?.rate ?? 1,
