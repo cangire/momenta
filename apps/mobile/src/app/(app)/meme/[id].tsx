@@ -15,6 +15,7 @@ import { deleteMeme, getMeme, isMemeStarred, setMemeLike, setMemeStar } from "@/
 import { updateMeme } from "@/lib/community";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
+import { tap } from "@/lib/haptics";
 
 /** Tek meme: büyük görünüm, beğeni, "Sen de yap", şikâyet / silme. */
 export default function MemeScreen() {
@@ -45,6 +46,7 @@ export default function MemeScreen() {
   const name = meme.user.displayName ?? meme.user.username;
 
   async function toggleLike() {
+    tap();
     if (!meme) return;
     const liked = !meme.likedByMe;
     setMeme({ ...meme, likedByMe: liked, likeCount: meme.likeCount + (liked ? 1 : -1) });

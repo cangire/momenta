@@ -188,21 +188,25 @@ export default function FeedScreen() {
             setQuery("");
           }}
         >
-          <Ionicons name={searchOpen ? "close" : "search"} size={24} color={colors.text} />
+          <Ionicons name={searchOpen ? "close" : "search"} size={22} color={colors.text} />
+          <Text style={styles.iconLabel}>{searchOpen ? "Kapat" : "Kişi ara"}</Text>
         </Pressable>
         <Link href="/reels" asChild>
           <Pressable style={styles.icon} hitSlop={8} accessibilityLabel="Reels">
-            <Ionicons name="play-circle-outline" size={25} color={colors.text} />
+            <Ionicons name="play-circle-outline" size={23} color={colors.text} />
+            <Text style={styles.iconLabel}>Reels</Text>
           </Pressable>
         </Link>
         <Link href="/community" asChild>
           <Pressable style={styles.icon} hitSlop={8} accessibilityLabel="Sizden gelenler">
-            <Ionicons name="color-palette-outline" size={24} color={colors.text} />
+            <Ionicons name="color-palette-outline" size={22} color={colors.text} />
+            <Text style={styles.iconLabel}>Sizden</Text>
           </Pressable>
         </Link>
         <Link href="/inbox" asChild>
           <Pressable style={styles.icon} hitSlop={8} accessibilityLabel="Öneriler ve sohbetler">
-            <Ionicons name="paper-plane-outline" size={24} color={colors.text} />
+            <Ionicons name="paper-plane-outline" size={22} color={colors.text} />
+            <Text style={styles.iconLabel}>Mesajlar</Text>
             {unread > 0 ? (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{unread > 9 ? "9+" : unread}</Text>
@@ -399,7 +403,9 @@ const styles = StyleSheet.create({
   tabTextOn: { color: colors.text, fontWeight: "800" },
   tabBar: { height: 3, width: 56, borderRadius: 2, backgroundColor: "transparent" },
   tabBarOn: { backgroundColor: colors.accent },
-  icon: { padding: 4, marginLeft: 10 },
+  // Simgelerin altında kısa adları: ne işe yaradıkları ilk bakışta anlaşılsın.
+  icon: { alignItems: "center", gap: 2, paddingHorizontal: 2, marginLeft: 10, minWidth: 40 },
+  iconLabel: { color: colors.textMuted, fontSize: 10, fontWeight: "600" },
   inboxStrip: {
     flexDirection: "row",
     alignItems: "center",

@@ -19,6 +19,7 @@ import { primeMemeAudio, uploadMemeAudio } from "@/lib/meme-audio";
 import { captureView, type ViewHandle } from "@/lib/snapshot";
 import { uploadMemeVideo, videoAvailable, videoStills } from "@/lib/video";
 import { useAuth } from "@/providers/auth-provider";
+import { success } from "@/lib/haptics";
 
 const STICKERS = [
   "😂",
@@ -197,6 +198,7 @@ export default function MemeNewScreen() {
         audio,
       });
       primeMemeAudio(id, audio ? { url: audio.url, rate: audio.rate } : null);
+      success();
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
@@ -229,6 +231,7 @@ export default function MemeNewScreen() {
         clip,
       });
       primeMemeAudio(id, { url, rate: audio.rate, clip });
+      success();
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
@@ -266,6 +269,7 @@ export default function MemeNewScreen() {
         video: { url: videoUrl, frames },
       });
       primeMemeAudio(id, { url: audioUrl, rate: audio.rate, video: videoUrl });
+      success();
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
@@ -300,6 +304,7 @@ export default function MemeNewScreen() {
         audio,
       });
       primeMemeAudio(id, audio ? { url: audio.url, rate: audio.rate } : null);
+      success();
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";

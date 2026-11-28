@@ -10,10 +10,11 @@ import {
   type MediaType,
 } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -59,6 +60,7 @@ export default function LibraryScreen() {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [statusOpen, setStatusOpen] = useState(false);
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>("all");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(PAGE);
@@ -126,26 +128,54 @@ export default function LibraryScreen() {
         />
       ) : null}
 
-      {availableTypes.length > 1 ? (
+      {/* Tek satır: durum seçici (açılır menü) + tür çipleri. Eskiden iki sıra çip ekranın üstünü dolduruyordu. */}
+      {availableTypes.length > 1 || availableSections.length > 1 ? (
         <ChipRow
-          options={["all", ...availableTypes] as TypeFilter[]}
+          options={availableTypes.length > 1 ? (["all", ...availableTypes] as TypeFilter[]) : []}
           selected={activeType}
           label={(f) => (f === "all" ? "Tümü" : MEDIA_TYPE_LABELS_TR[f])}
           count={(f) => (f === "all" ? all.length : all.filter((i) => i.media.type === f).length)}
           onSelect={setTypeFilter}
+          leading={
+            availableSections.length > 1 ? (
+              <Pressable
+                onPress={() => setStatusOpen(true)}
+                style={[styles.chip, styles.statusChip, activeSection !== "all" && styles.chipSelected]}
+              >
+                <Ionicons name="options-outline" size={15} color={colors.text} />
+                <Text style={[styles.chipText, activeSection !== "all" && styles.chipTextSelected]}>
+                  {activeSection === "all" ? "Durum" : SECTION_SHORT[activeSection]}
+                </Text>
+                <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
+              </Pressable>
+            ) : null
+          }
         />
       ) : null}
 
-      {availableSections.length > 1 ? (
-        <ChipRow
-          options={["all", ...availableSections] as SectionFilter[]}
-          selected={activeSection}
-          label={(s) => (s === "all" ? "Hepsi" : SECTION_SHORT[s])}
-          count={(s) => (s === "all" ? visible.length : countBySection(s))}
-          onSelect={selectSection}
-          small
-        />
-      ) : null}
+      <Modal visible={statusOpen} transparent animationType="fade" onRequestClose={() => setStatusOpen(false)}>
+        <Pressable style={styles.sheetBackdrop} onPress={() => setStatusOpen(false)}>
+          <View style={styles.sheet}>
+            <Text style={styles.sheetTitle}>Durum</Text>
+            {(["all", ...availableSections] as SectionFilter[]).map((sec) => (
+              <Pressable
+                key={sec}
+                onPress={() => {
+                  selectSection(sec);
+                  setStatusOpen(false);
+                }}
+                style={styles.sheetRow}
+              >
+                <Text style={[styles.sheetText, sec === activeSection && styles.sheetTextOn]}>
+                  {sec === "all" ? "Hepsi" : SECTION_SHORT[sec]}
+                </Text>
+                <Text style={styles.sheetCount}>{sec === "all" ? visible.length : countBySection(sec)}</Text>
+                {sec === activeSection ? <Ionicons name="checkmark" size={18} color={colors.accent} /> : null}
+              </Pressable>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 
@@ -309,6 +339,7 @@ function ChipRow<T extends string>({
   count,
   onSelect,
   small,
+  leading,
 }: {
   options: T[];
   selected: T;
@@ -316,6 +347,8 @@ function ChipRow<T extends string>({
   count: (o: T) => number;
   onSelect: (o: T) => void;
   small?: boolean;
+  /** Çiplerin başında gösterilecek öğe (ör. durum menüsü). */
+  leading?: ReactNode;
 }) {
   return (
     <ScrollView
@@ -324,6 +357,7 @@ function ChipRow<T extends string>({
       style={styles.chipScroll}
       contentContainerStyle={styles.chips}
     >
+      {leading}
       {options.map((o) => {
         const isSelected = o === selected;
         return (
@@ -377,6 +411,21 @@ const styles = StyleSheet.create({
   chipScroll: { flexGrow: 0, flexShrink: 0 },
   chips: { gap: 8 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 7 },
+  statusChip: { flexDirection: "row", alignItems: "center", gap: 5 },
+  sheetBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" },
+  sheet: {
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 40,
+    gap: 4,
+  },
+  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 6 },
+  sheetRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12 },
+  sheetText: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "600" },
+  sheetTextOn: { color: colors.accent },
+  sheetCount: { color: colors.textMuted, fontSize: 14 },
   chipSmall: { paddingHorizontal: 11, paddingVertical: 5 },
   chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },

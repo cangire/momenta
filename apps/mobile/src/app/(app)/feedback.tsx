@@ -9,6 +9,7 @@ import { colors } from "@/constants/colors";
 import { FEEDBACK_KIND_LABEL, getMyFeedback, sendFeedback, type Feedback, type FeedbackKind } from "@/lib/feedback";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
+import { success } from "@/lib/haptics";
 
 const KIND_ICON: Record<FeedbackKind, keyof typeof Ionicons.glyphMap> = {
   bug: "bug-outline",
@@ -49,6 +50,7 @@ export default function FeedbackScreen() {
     try {
       await sendFeedback(kind, body);
       setBody("");
+      success();
       load();
       Alert.alert("Teşekkürler!", "Geri bildirimin bize ulaştı. Cevap yazarsak bildirim gelecek.");
     } catch (e) {

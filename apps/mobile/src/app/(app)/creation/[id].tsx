@@ -15,6 +15,7 @@ import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { CreationPromoPanel } from "@/components/creation-promo";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
+import { tap } from "@/lib/haptics";
 
 /** Bağlantının sitesi: "YouTube'da izle", "itch.io'da oyna" gibi düğme metni için. */
 function linkLabel(url: string, kind: Creation["kind"]): string {
@@ -71,6 +72,7 @@ export default function CreationScreen() {
   const hidden = c.hasSpoiler && !revealed;
 
   async function toggleLike() {
+    tap();
     if (!c) return;
     const liked = !c.likedByMe;
     setC({ ...c, likedByMe: liked, likeCount: c.likeCount + (liked ? 1 : -1) });

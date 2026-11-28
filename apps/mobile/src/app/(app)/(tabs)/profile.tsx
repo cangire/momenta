@@ -28,11 +28,15 @@ const STAT_CARDS: { type: MediaType; done: string; doing: string }[] = [
   { type: "podcast", done: "podcast dinledim", doing: "dinleniyor" },
 ];
 
+const RECENT = 2;
+
 export default function ProfileScreen() {
   const { session, profile } = useAuth();
   const userId = session?.user.id;
   const [stats, setStats] = useState<LibraryStatRow[] | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
+  // Son hareketler kısa başlar (son 2); kullanıcı isterse açar.
+  const [showAll, setShowAll] = useState(false);
   const [counts, setCounts] = useState<{ followers: number; following: number } | null>(null);
 
   useFocusEffect(
@@ -121,12 +125,18 @@ export default function ProfileScreen() {
           </>
         )}
 
+        {session ? <UserCreations userId={session.user.id} title="Yaptıklarım" /> : null}
         {userId ? <ListsShelf userId={userId} own title="Listelerim" /> : null}
 
         {activity.length > 0 ? (
           <>
-            <Text style={styles.sectionTitle}>Son hareketler</Text>
-            {activity.map((a, i) => (
+            <Pressable onPress={() => setShowAll((v) => !v)} style={styles.sectionRow} hitSlop={6}>
+              <Text style={styles.sectionTitle}>Son hareketler</Text>
+              {activity.length > RECENT ? (
+                <Text style={styles.more}>{showAll ? "Daha az" : `Tümü (${activity.length})`}</Text>
+              ) : null}
+            </Pressable>
+            {(showAll ? activity : activity.slice(0, RECENT)).map((a, i) => (
               <Link
                 key={`${a.kind}-${a.media.id}-${i}`}
                 href={{ pathname: "/media/[id]", params: { id: a.media.id } }}
@@ -156,8 +166,6 @@ export default function ProfileScreen() {
             ))}
           </>
         ) : null}
-
-        {session ? <UserCreations userId={session.user.id} title="Yaptıklarım" /> : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -190,6 +198,8 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 48 },
   flex: { flex: 1 },
   spinner: { marginTop: 24 },
+  sectionRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
+  more: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   topBar: { flexDirection: "row", justifyContent: "flex-end", gap: 6 },
   topIcon: {
     width: 40,
