@@ -3,12 +3,22 @@ import { MEDIA_TYPE_LABELS_TR, libraryStatusLabel } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { dayTitle, getMyCalendar, refreshRecentAdds, type CalendarEvent } from "@/lib/calendar";
+import { removeLibraryEntry } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
 
 const KIND_ICON: Record<CalendarEvent["kind"], keyof typeof Ionicons.glyphMap> = {
@@ -91,7 +101,11 @@ export default function CalendarScreen() {
   const firstUpcoming = exact.find((e) => e.date >= today)?.date ?? null;
   const day = selected ?? (byDay.has(today) ? today : (firstUpcoming ?? today));
   const dayEvents = byDay.get(day) ?? [];
-  const next = exact.filter((e) => e.date > day).slice(0, 8);
+  // Sırada: her içerikten yalnızca ilk yaklaşan olay (aynı dizinin bölümleri listeyi uzatmasın; hepsi ızgarada).
+  const seen = new Set<string>();
+  const next = exact
+    .filter((e) => e.date > day && !seen.has(e.mediaId) && seen.add(e.mediaId))
+    .slice(0, 8);
 
   const cell = Math.floor((width - 40 - 6 * 4) / 7);
   const grid = monthGrid(cursor.y, cursor.m);
@@ -101,6 +115,29 @@ export default function CalendarScreen() {
       const d = new Date(y, m + delta, 1);
       return { y: d.getFullYear(), m: d.getMonth() };
     });
+  }
+
+  /** Film sayfasına gitmeden: listeden çıkar (takvimden de kalkar). */
+  function removeFromList(e: CalendarEvent) {
+    if (!userId) return;
+    const listName = libraryStatusLabel(e.type, e.status);
+    Alert.alert(e.title, `"${listName}" listesinden çıkarılsın mı? Takvimden de kalkar.`, [
+      { text: "Vazgeç", style: "cancel" },
+      {
+        text: "Çıkar",
+        style: "destructive",
+        onPress: async () => {
+          const before = events;
+          setEvents((prev) => (prev ?? []).filter((x) => x.mediaId !== e.mediaId));
+          try {
+            await removeLibraryEntry(userId, e.mediaId);
+          } catch {
+            setEvents(before);
+            Alert.alert("Çıkarılamadı", "Tekrar dene.");
+          }
+        },
+      },
+    ]);
   }
 
   function goToday() {
@@ -199,7 +236,7 @@ export default function CalendarScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{dayTitle(day)}</Text>
             {dayEvents.length ? (
-              dayEvents.map((e) => <EventRow key={`${e.mediaId}-${e.kind}`} e={e} />)
+              dayEvents.map((e) => <EventRow key={`${e.mediaId}-${e.kind}`} e={e} onRemove={removeFromList} />)
             ) : (
               <Text style={styles.muted}>Bu gün için bir şey yok.</Text>
             )}
@@ -210,7 +247,7 @@ export default function CalendarScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Sırada</Text>
             {next.map((e) => (
-              <EventRow key={`${e.mediaId}-${e.kind}-${e.date}`} e={e} showDate />
+              <EventRow key={`${e.mediaId}-${e.kind}-${e.date}`} e={e} showDate onRemove={removeFromList} />
             ))}
           </View>
         ) : null}
@@ -219,7 +256,7 @@ export default function CalendarScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Tarihi kesinleşmemiş</Text>
             {approx.map((e) => (
-              <EventRow key={`${e.mediaId}-${e.kind}-${e.date}`} e={e} />
+              <EventRow key={`${e.mediaId}-${e.kind}-${e.date}`} e={e} onRemove={removeFromList} />
             ))}
           </View>
         ) : null}
@@ -243,7 +280,15 @@ export default function CalendarScreen() {
   );
 }
 
-function EventRow({ e, showDate = false }: { e: CalendarEvent; showDate?: boolean }) {
+function EventRow({
+  e,
+  showDate = false,
+  onRemove,
+}: {
+  e: CalendarEvent;
+  showDate?: boolean;
+  onRemove: (e: CalendarEvent) => void;
+}) {
   return (
     <Link href={{ pathname: "/media/[id]", params: { id: e.mediaId } }} asChild>
       <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
@@ -268,6 +313,14 @@ function EventRow({ e, showDate = false }: { e: CalendarEvent; showDate?: boolea
               {MEDIA_TYPE_LABELS_TR[e.type]} · {libraryStatusLabel(e.type, e.status)}
             </Text>
           </View>
+          <Pressable
+            onPress={() => onRemove(e)}
+            hitSlop={10}
+            style={styles.remove}
+            accessibilityLabel="Listeden çıkar"
+          >
+            <Ionicons name="close-circle-outline" size={22} color={colors.textMuted} />
+          </Pressable>
         </View>
       </Pressable>
     </Link>
@@ -335,6 +388,7 @@ const styles = StyleSheet.create({
   labelRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 3 },
   label: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   meta: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
+  remove: { padding: 4 },
   discover: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 26 },
   discoverText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   lead: { color: colors.textMuted, fontSize: 12, marginTop: 6 },

@@ -578,6 +578,31 @@ export async function tmdbUpcoming(type: "movie" | "tv", id: number): Promise<Up
     // Bölüm takvimi henüz yok ama ilk yayın günü belli olan yeni diziler.
     return d.first_air_date ? [{ kind: "season", date: d.first_air_date, label: "Yayına başlıyor" }] : [];
   }
+  // Sezonun önümüzdeki 90 gündeki bütün bölümleri (yalnızca sıradaki değil).
+  try {
+    const season = await tmdbGet<{ episodes?: { air_date?: string | null; episode_number: number }[] }>(
+      `/tv/${id}/season/${n.season_number}`,
+      { language: "tr-TR" },
+    );
+    const from = n.air_date;
+    const to = new Date(Date.now() + 90 * 86400_000).toISOString().slice(0, 10);
+    const eps = (season.episodes ?? [])
+      .filter((e) => e.air_date && e.air_date >= from && e.air_date <= to)
+      .slice(0, 14);
+    if (eps.length) {
+      return eps.map((e) =>
+        e.episode_number === 1
+          ? { kind: "season" as const, date: e.air_date!, label: `${n.season_number}. sezon başlıyor` }
+          : {
+              kind: "episode" as const,
+              date: e.air_date!,
+              label: `${n.season_number}. sezon ${e.episode_number}. bölüm`,
+            },
+      );
+    }
+  } catch {
+    // sezon ayrıntısı alınamadı: yalnızca sıradaki bölüm
+  }
   return [
     n.episode_number === 1
       ? { kind: "season", date: n.air_date, label: `${n.season_number}. sezon başlıyor` }
