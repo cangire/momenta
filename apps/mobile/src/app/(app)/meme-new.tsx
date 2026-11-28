@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import type { SearchResult } from "@momenta/shared";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -9,6 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MemeCanvas, TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
 import { DubEditor, type Dub } from "@/components/dub-editor";
+import { MediaLinkPicker } from "@/components/media-link-picker";
 import { LazyOwnVideoEditor } from "@/components/own-video-lazy";
 import type { OwnDub } from "@/components/own-video-dub";
 import { MemeView } from "@/components/meme-view";
@@ -74,6 +76,9 @@ export default function MemeNewScreen() {
   const [dub, setDub] = useState<Dub | null>(null);
   // Kendi videon: galeriden video + seslendirme.
   const [own, setOwn] = useState<OwnDub | null>(null);
+  // İçerik sayfasından gelinmediyse (Sizden gelenler) kullanıcı memeyi bir içeriğe bağlayabilir.
+  const [linked, setLinked] = useState<SearchResult | null>(null);
+  const linkedMediaId = mediaId ?? linked?.id ?? null;
   const modes: Mode[] = [
     "image",
     ...(videos.length > 0 ? (["dub"] as const) : []),
@@ -189,7 +194,7 @@ export default function MemeNewScreen() {
       const imageUrl = await uploadMemeImage(session.user.id, uri, "image/jpeg");
       const audio = await uploadVoice(session.user.id);
       const id = await createMeme({
-        mediaId: mediaId ?? null,
+        mediaId: linkedMediaId,
         imageUrl,
         aspect: picked.aspect,
         topText: "",
@@ -202,7 +207,9 @@ export default function MemeNewScreen() {
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
-      setError(/sınır|kullanılamaz/.test(msg) ? msg : "Paylaşılamadı, tekrar dene.");
+      setError(
+        /sınır|kullanılamaz/.test(msg) ? msg : `Paylaşılamadı, tekrar dene.${__DEV__ && msg ? ` (${msg})` : ""}`,
+      );
       setSaving(false);
     }
   }
@@ -220,7 +227,7 @@ export default function MemeNewScreen() {
       const audio = { url, rate: dub.take.rate, ms: dub.take.ms };
       const clip = { youtubeId: dub.youtubeId, start: dub.start, end: dub.end };
       const id = await createMeme({
-        mediaId: mediaId ?? null,
+        mediaId: linkedMediaId,
         // Kapak: videonun küçük resmi (16:9 kutuda kırpılınca siyah şeritler kalkar).
         imageUrl: `https://i.ytimg.com/vi/${dub.youtubeId}/hqdefault.jpg`,
         aspect: 16 / 9,
@@ -235,7 +242,9 @@ export default function MemeNewScreen() {
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
-      setError(/sınır|kullanılamaz/.test(msg) ? msg : "Paylaşılamadı, tekrar dene.");
+      setError(
+        /sınır|kullanılamaz/.test(msg) ? msg : `Paylaşılamadı, tekrar dene.${__DEV__ && msg ? ` (${msg})` : ""}`,
+      );
       setSaving(false);
     }
   }
@@ -259,7 +268,7 @@ export default function MemeNewScreen() {
       ]);
       const audio = { url: audioUrl, rate: own.take.rate, ms: own.take.ms };
       const id = await createMeme({
-        mediaId: mediaId ?? null,
+        mediaId: linkedMediaId,
         imageUrl: frames[0],
         aspect: own.width / own.height,
         topText: "",
@@ -273,7 +282,11 @@ export default function MemeNewScreen() {
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
-      setError(/sınır|kullanılamaz|seslendirme/.test(msg) ? msg : "Paylaşılamadı, tekrar dene.");
+      setError(
+        /sınır|kullanılamaz|seslendirme/.test(msg)
+          ? msg
+          : `Paylaşılamadı, tekrar dene.${__DEV__ && msg ? ` (${msg})` : ""}`,
+      );
       setSaving(false);
     }
   }
@@ -295,7 +308,7 @@ export default function MemeNewScreen() {
         : picked.url;
       const audio = await uploadVoice(session.user.id);
       const id = await createMeme({
-        mediaId: mediaId ?? null,
+        mediaId: linkedMediaId,
         imageUrl,
         aspect: picked.aspect,
         topText: top,
@@ -308,7 +321,9 @@ export default function MemeNewScreen() {
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
-      setError(/sınır|kullanılamaz/.test(msg) ? msg : "Paylaşılamadı, tekrar dene.");
+      setError(
+        /sınır|kullanılamaz/.test(msg) ? msg : `Paylaşılamadı, tekrar dene.${__DEV__ && msg ? ` (${msg})` : ""}`,
+      );
       setSaving(false);
     }
   }
@@ -449,6 +464,8 @@ export default function MemeNewScreen() {
             ))}
           </ScrollView>
         ) : null}
+
+        {!mediaId ? <MediaLinkPicker value={linked} onChange={setLinked} /> : null}
 
         <View style={styles.row}>
           <View style={styles.flex}>

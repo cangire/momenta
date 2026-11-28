@@ -90,7 +90,7 @@ export async function uploadMemeImage(userId: string, uri: string, mimeType: str
   const { File } = await import("expo-file-system");
   const ext =
     mimeType === "image/gif" ? "gif" : mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
-  const path = `${userId}/${Date.now()}.${ext}`;
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const bytes = await new File(uri).bytes();
   const bucket = supabase.storage.from("memes");
   const { error } = await bucket.upload(path, bytes, { contentType: mimeType });

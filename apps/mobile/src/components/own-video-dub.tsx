@@ -122,6 +122,8 @@ export function OwnVideoDubEditor({ value, onChange }: { value: OwnDub | null; o
       allowsEditing: true,
       videoMaxDuration: 20,
       videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium,
+      // Yüklemeden önce sıkıştır (20 sn 4K video 100 MB'ı geçebiliyor; 960×540 birkaç MB).
+      videoExportPreset: ImagePicker.VideoExportPreset.H264_960x540,
     });
     if (result.canceled || !result.assets[0]) return;
     const a = result.assets[0];

@@ -25,7 +25,7 @@ export async function uploadMemeVideo(userId: string, uri: string): Promise<stri
   const { supabase } = await import("@/lib/supabase");
   const ext = (uri.split("?")[0].split(".").pop() ?? "mp4").toLowerCase();
   const mov = ext === "mov" || ext === "qt";
-  const path = `${userId}/${Date.now()}-video.${mov ? "mov" : "mp4"}`;
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-video.${mov ? "mov" : "mp4"}`;
   const bytes = await new File(uri).bytes();
   const bucket = supabase.storage.from("memes");
   const { error } = await bucket.upload(path, bytes, { contentType: mov ? "video/quicktime" : "video/mp4" });

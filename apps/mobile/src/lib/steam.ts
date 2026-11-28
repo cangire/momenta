@@ -58,9 +58,7 @@ export async function syncSteam(): Promise<SyncResult> {
     imported: number;
     updated: number;
     wishlisted: number;
-  }>(
-    "steam-sync",
-  );
+  }>("steam-sync");
   if (error) {
     if (error instanceof FunctionsHttpError && error.context.status === 409) return { ok: false, reason: "private" };
     return { ok: false, reason: "error" };

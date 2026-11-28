@@ -85,7 +85,7 @@ export async function uploadMemeAudio(userId: string, uri: string): Promise<stri
   const { File } = await import("expo-file-system");
   const ext = (uri.split("?")[0].split(".").pop() ?? "m4a").toLowerCase();
   const contentType = ext === "webm" ? "audio/webm" : ext === "mp3" ? "audio/mpeg" : "audio/mp4";
-  const path = `${userId}/${Date.now()}-voice.${ext === "webm" || ext === "mp3" ? ext : "m4a"}`;
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-voice.${ext === "webm" || ext === "mp3" ? ext : "m4a"}`;
   const bytes = await new File(uri).bytes();
   const bucket = supabase.storage.from("memes");
   const { error } = await bucket.upload(path, bytes, { contentType });

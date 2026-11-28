@@ -291,7 +291,7 @@ export async function uploadAdImage(uri: string, mimeType: string): Promise<stri
   const { File } = await import("expo-file-system");
   const ext =
     mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : mimeType === "image/gif" ? "gif" : "jpg";
-  const path = `${Date.now()}.${ext}`;
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const bytes = await new File(uri).bytes();
   const bucket = supabase.storage.from("ads");
   const { error } = await bucket.upload(path, bytes, { contentType: mimeType });

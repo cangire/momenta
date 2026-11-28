@@ -66,7 +66,10 @@ export async function getRecentActivity(userId: string, limit = 8): Promise<Acti
   return items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, limit);
 }
 
-export async function updateProfile(userId: string, fields: { display_name?: string | null; avatar_url?: string | null }) {
+export async function updateProfile(
+  userId: string,
+  fields: { display_name?: string | null; avatar_url?: string | null },
+) {
   const { error } = await supabase.from("profiles").update(fields).eq("id", userId);
   if (error) throw error;
 }

@@ -1,0 +1,184 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { MEDIA_TYPE_LABELS_TR, type SearchResult } from "@momenta/shared";
+import { Image } from "expo-image";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { colors } from "@/constants/colors";
+import { supabase } from "@/lib/supabase";
+
+/**
+ * Memeyi bir içeriğe bağla (isteğe bağlı): ör. filmden kesitse o film. Bağlanan meme içeriğin sayfasında da görünür;
+ * yapay zekâ denetimi içerikle ilgisini kontrol eder.
+ */
+export function MediaLinkPicker({
+  value,
+  onChange,
+}: {
+  value: SearchResult | null;
+  onChange: (m: SearchResult | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      {value ? (
+        <View style={styles.linked}>
+          {value.posterUrl ? (
+            <Image source={value.posterUrl} style={styles.poster} contentFit="cover" />
+          ) : (
+            <View style={styles.poster} />
+          )}
+          <View style={styles.flex}>
+            <Text style={styles.label}>Bağlı içerik</Text>
+            <Text style={styles.title} numberOfLines={1}>
+              {value.title}
+            </Text>
+          </View>
+          <Pressable onPress={() => setOpen(true)} hitSlop={8}>
+            <Text style={styles.link}>Değiştir</Text>
+          </Pressable>
+          <Pressable onPress={() => onChange(null)} hitSlop={8} accessibilityLabel="Bağlantıyı kaldır">
+            <Ionicons name="close-circle" size={20} color={colors.textMuted} />
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable onPress={() => setOpen(true)} style={styles.button}>
+          <Ionicons name="link-outline" size={18} color={colors.accent} />
+          <View style={styles.flex}>
+            <Text style={styles.buttonText}>İçeriğe bağla</Text>
+            <Text style={styles.hint}>İsteğe bağlı: film, dizi, oyun… Memen o içeriğin sayfasında da görünür.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </Pressable>
+      )}
+      {open ? (
+        <SearchSheet
+          onClose={() => setOpen(false)}
+          onPick={(m) => {
+            onChange(m);
+            setOpen(false);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function SearchSheet({ onClose, onPick }: { onClose: () => void; onPick: (m: SearchResult) => void }) {
+  const [query, setQuery] = useState("");
+  const [result, setResult] = useState<{ q: string; items: SearchResult[] } | null>(null);
+  const q = query.trim();
+  const items = result?.q === q ? result.items : null;
+
+  useEffect(() => {
+    if (q.length < 2) return;
+    let cancelled = false;
+    const t = setTimeout(() => {
+      supabase.functions
+        .invoke<{ results: SearchResult[] }>("search", { body: { query: q } })
+        .then(({ data }) => !cancelled && setResult({ q, items: data?.results ?? [] }))
+        .catch(() => !cancelled && setResult({ q, items: [] }));
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [q]);
+
+  return (
+    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <SafeAreaView style={styles.sheet} edges={["top", "bottom"]}>
+        <View style={styles.sheetHead}>
+          <Text style={styles.sheetTitle}>İçeriğe bağla</Text>
+          <Pressable onPress={onClose} hitSlop={10}>
+            <Ionicons name="close" size={26} color={colors.text} />
+          </Pressable>
+        </View>
+        <TextInput
+          style={styles.input}
+          placeholder="Film, dizi, oyun, kitap ara…"
+          placeholderTextColor={colors.textMuted}
+          value={query}
+          onChangeText={setQuery}
+          autoFocus
+          returnKeyType="search"
+        />
+        <FlatList
+          data={items ?? []}
+          keyExtractor={(m) => m.id}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.list}
+          ListEmptyComponent={
+            q.length >= 2 && items === null ? (
+              <ActivityIndicator color={colors.accent} style={styles.spinner} />
+            ) : q.length >= 2 ? (
+              <Text style={styles.empty}>Sonuç yok.</Text>
+            ) : undefined
+          }
+          renderItem={({ item }) => (
+            <Pressable onPress={() => onPick(item)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+              {item.posterUrl ? (
+                <Image source={item.posterUrl} style={styles.poster} contentFit="cover" />
+              ) : (
+                <View style={styles.poster} />
+              )}
+              <View style={styles.flex}>
+                <Text style={styles.title} numberOfLines={1}>
+                  {item.title}
+                </Text>
+                <Text style={styles.hint}>
+                  {MEDIA_TYPE_LABELS_TR[item.type]}
+                  {item.year ? ` · ${item.year}` : ""}
+                </Text>
+              </View>
+            </Pressable>
+          )}
+        />
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  button: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  buttonText: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  hint: { color: colors.textMuted, fontSize: 12, marginTop: 1 },
+  linked: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+  },
+  poster: { width: 34, height: 50, borderRadius: 4, backgroundColor: colors.border },
+  label: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
+  title: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  link: { color: colors.accent, fontSize: 13, fontWeight: "700" },
+  sheet: { flex: 1, backgroundColor: colors.bg },
+  sheetHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
+  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  input: {
+    marginHorizontal: 16,
+    color: colors.text,
+    fontSize: 16,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+  },
+  list: { padding: 16, gap: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  spinner: { marginTop: 30 },
+  empty: { color: colors.textMuted, textAlign: "center", marginTop: 30 },
+});

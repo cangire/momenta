@@ -127,7 +127,9 @@ interface ReplyRow {
 export async function listReplies(reviewId: string): Promise<ReviewReply[]> {
   const { data, error } = await supabase
     .from("review_replies")
-    .select("id, body, has_spoiler, created_at, user_id, profiles!review_replies_user_id_fkey(username, display_name, avatar_url)")
+    .select(
+      "id, body, has_spoiler, created_at, user_id, profiles!review_replies_user_id_fkey(username, display_name, avatar_url)",
+    )
     .eq("review_id", reviewId)
     .order("created_at")
     .limit(200)
