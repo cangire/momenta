@@ -1,0 +1,211 @@
+import { Image } from "expo-image";
+import { useRef, useState, type Ref } from "react";
+import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
+
+import { colors } from "@/constants/colors";
+import type { ViewHandle } from "@/lib/snapshot";
+
+/** Meme editöründe serbestçe yerleştirilen katman: yazı, çıkartma (emoji) ya da fotoğraf. */
+export interface MemeLayer {
+  id: string;
+  kind: "text" | "sticker" | "image";
+  /** Yazı ya da emoji. */
+  text?: string;
+  uri?: string;
+  /** Fotoğraf: genişlik / yükseklik. */
+  aspect?: number;
+  round?: boolean;
+  color?: string;
+  /** Yazı: klasik meme (beyaz, kalın gölge) yerine renkli kutu içinde. */
+  boxed?: boolean;
+  /** Merkez noktası, tuvalin genişliğine / yüksekliğine oranla (0–1). */
+  x: number;
+  y: number;
+  /** Tuval genişliğine oranla: yazı ve emojide yazı boyutu, fotoğrafta genişlik. */
+  size: number;
+  /** Derece. */
+  rotation: number;
+}
+
+export const TEXT_COLORS = ["#ffffff", "#000000", "#facc15", "#ef4444", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"];
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+/**
+ * Tuval: arka plan görseli + katmanlar. Tek parmakla sürükle, iki parmakla büyüt / döndür; dokununca seçilir.
+ * Paylaşırken bu görünümün resmi çekilir (seçim çerçevesi görünmesin diye önce seçim kaldırılır).
+ */
+export function MemeCanvas({
+  imageUrl,
+  aspect,
+  layers,
+  selected,
+  onSelect,
+  onChange,
+  canvasRef,
+}: {
+  imageUrl: string;
+  aspect: number;
+  layers: MemeLayer[];
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  onChange: (layer: MemeLayer) => void;
+  canvasRef?: Ref<ViewHandle>;
+}) {
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  return (
+    <View
+      ref={canvasRef}
+      collapsable={false}
+      style={[styles.canvas, { aspectRatio: aspect }]}
+      onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+    >
+      <Image source={imageUrl} style={StyleSheet.absoluteFill} contentFit="cover" />
+      <Pressable style={StyleSheet.absoluteFill} onPress={() => onSelect(null)} />
+      {size.w > 0
+        ? layers.map((l) => (
+            <LayerView
+              key={l.id}
+              layer={l}
+              w={size.w}
+              h={size.h}
+              selected={selected === l.id}
+              onSelect={() => onSelect(l.id)}
+              onChange={onChange}
+            />
+          ))
+        : null}
+    </View>
+  );
+}
+
+function LayerView({
+  layer,
+  w,
+  h,
+  selected,
+  onSelect,
+  onChange,
+}: {
+  layer: MemeLayer;
+  w: number;
+  h: number;
+  selected: boolean;
+  onSelect: () => void;
+  onChange: (layer: MemeLayer) => void;
+}) {
+  // Hareketin başladığı an: katmanın o anki hâli ve parmak konumları (yalnızca olay işleyicilerinde kullanılır).
+  const start = useRef<{ layer: MemeLayer; x: number; y: number; dist: number; angle: number; two: boolean } | null>(
+    null,
+  );
+
+  function begin(e: GestureResponderEvent) {
+    const t = e.nativeEvent.touches;
+    const two = t.length >= 2;
+    start.current = {
+      layer,
+      x: e.nativeEvent.pageX,
+      y: e.nativeEvent.pageY,
+      two,
+      dist: two ? Math.hypot(t[1].pageX - t[0].pageX, t[1].pageY - t[0].pageY) : 0,
+      angle: two ? Math.atan2(t[1].pageY - t[0].pageY, t[1].pageX - t[0].pageX) : 0,
+    };
+  }
+
+  function move(e: GestureResponderEvent) {
+    const t = e.nativeEvent.touches;
+    let s = start.current;
+    // Parmak sayısı değişti: yeni başlangıç noktası al (zıplamasın).
+    if (!s || t.length >= 2 !== s.two) {
+      begin(e);
+      s = start.current!;
+      s.layer = layer;
+      return;
+    }
+    if (s.two && t.length >= 2) {
+      const dist = Math.hypot(t[1].pageX - t[0].pageX, t[1].pageY - t[0].pageY);
+      const angle = Math.atan2(t[1].pageY - t[0].pageY, t[1].pageX - t[0].pageX);
+      onChange({
+        ...s.layer,
+        size: clamp(s.layer.size * (dist / Math.max(1, s.dist)), 0.03, 1.5),
+        rotation: s.layer.rotation + ((angle - s.angle) * 180) / Math.PI,
+      });
+    } else {
+      onChange({
+        ...s.layer,
+        x: clamp(s.layer.x + (e.nativeEvent.pageX - s.x) / w, 0, 1),
+        y: clamp(s.layer.y + (e.nativeEvent.pageY - s.y) / h, 0, 1),
+      });
+    }
+  }
+
+  const px = layer.size * w;
+  let body;
+  if (layer.kind === "image" && layer.uri) {
+    const ar = layer.round ? 1 : (layer.aspect ?? 1);
+    body = (
+      <Image
+        source={layer.uri}
+        style={{ width: px, height: px / ar, borderRadius: layer.round ? px / 2 : 6 }}
+        contentFit="cover"
+      />
+    );
+  } else if (layer.kind === "sticker") {
+    body = <Text style={{ fontSize: px, lineHeight: px * 1.15 }}>{layer.text}</Text>;
+  } else {
+    const color = layer.color ?? "#ffffff";
+    body = (
+      <Text
+        style={[
+          styles.text,
+          { fontSize: px, lineHeight: px * 1.15, maxWidth: w * 0.94 },
+          layer.boxed
+            ? { color: color === "#ffffff" ? "#000" : "#fff", backgroundColor: color, paddingHorizontal: px * 0.3 }
+            : { color, textShadowColor: color === "#000000" ? "#fff" : "#000" },
+          layer.boxed && styles.boxed,
+        ]}
+      >
+        {layer.boxed ? layer.text : (layer.text ?? "").toLocaleUpperCase("tr")}
+      </Text>
+    );
+  }
+
+  return (
+    // Merkezi (x, y) olan geniş, görünmez bir alan: içerik tam ortasına yerleşir.
+    <View
+      pointerEvents="box-none"
+      style={[styles.anchor, { left: layer.x * w - w, top: layer.y * h - h, width: w * 2, height: h * 2 }]}
+    >
+      <View
+        style={[{ transform: [{ rotate: `${layer.rotation}deg` }] }, selected && styles.selected]}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderTerminationRequest={() => false}
+        onResponderGrant={(e) => {
+          onSelect();
+          begin(e);
+        }}
+        onResponderMove={move}
+        onResponderRelease={() => {
+          start.current = null;
+        }}
+      >
+        {body}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  canvas: { width: "100%", overflow: "hidden", borderRadius: 12, backgroundColor: colors.surface },
+  anchor: { position: "absolute", alignItems: "center", justifyContent: "center", userSelect: "none" },
+  selected: { borderWidth: 1.5, borderColor: colors.accent, borderStyle: "dashed", borderRadius: 4 },
+  text: {
+    userSelect: "none",
+    fontWeight: "900",
+    textAlign: "center",
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 6,
+  },
+  boxed: { borderRadius: 8, overflow: "hidden", fontWeight: "800" },
+});

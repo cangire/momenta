@@ -2,21 +2,49 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
+import { MemeCanvas, TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
 import { createMeme, getMediaImages, uploadMemeImage, type MemeImageChoice } from "@/lib/memes";
+import { captureView, type ViewHandle } from "@/lib/snapshot";
 import { useAuth } from "@/providers/auth-provider";
+
+const STICKERS = [
+  "😂",
+  "🔥",
+  "💀",
+  "😭",
+  "👀",
+  "❤️",
+  "💯",
+  "🤡",
+  "😎",
+  "🙏",
+  "🍿",
+  "🎮",
+  "📚",
+  "🎬",
+  "⭐",
+  "👑",
+  "🤯",
+  "😡",
+  "🥲",
+  "👍",
+];
+let layerSeq = 0;
+const newId = () => `l${++layerSeq}`;
 
 type Picked = MemeImageChoice & { local?: { uri: string; mimeType: string } };
 
 /**
- * Meme yapıcı: içeriğin sahne karelerinden birini (ya da galeriden kendi resmini / GIF'ini) seç,
- * üst ve alt yazıyı yaz, canlı önizlemeyle paylaş. Ör. "Say my name" repliği, başka bir karakterin karesiyle.
+ * Meme yapıcı: içeriğin sahne karelerinden birini (ya da galeriden kendi resmini / GIF'ini) seç; üstüne istediğin
+ * yere yazı, çıkartma ve fotoğraf (ör. kendini) ekle, sürükle / iki parmakla büyüt-döndür. Paylaşırken katmanlar
+ * görsele basılır. GIF'lerde (hareket bozulmasın) klasik üst / alt yazı.
  */
 export default function MemeNewScreen() {
   const { mediaId, title } = useLocalSearchParams<{ mediaId?: string; title?: string }>();
@@ -25,6 +53,9 @@ export default function MemeNewScreen() {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [top, setTop] = useState("");
   const [bottom, setBottom] = useState("");
+  const [layers, setLayers] = useState<MemeLayer[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const canvasRef = useRef<ViewHandle>(null);
   const [spoiler, setSpoiler] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +98,83 @@ export default function MemeNewScreen() {
     });
   }
 
+  const isGif = picked?.local?.mimeType === "image/gif";
+  const current = layers.find((l) => l.id === selected) ?? null;
+
+  function addLayer(l: Omit<MemeLayer, "id" | "x" | "y" | "rotation"> & Partial<MemeLayer>) {
+    const layer: MemeLayer = { x: 0.5, y: 0.5, rotation: 0, ...l, id: newId() };
+    setLayers((prev) => [...prev, layer]);
+    setSelected(layer.id);
+  }
+  function update(patch: Partial<MemeLayer>) {
+    if (!current) return;
+    setLayers((prev) => prev.map((l) => (l.id === current.id ? { ...l, ...patch } : l)));
+  }
+  function removeCurrent() {
+    setLayers((prev) => prev.filter((l) => l.id !== selected));
+    setSelected(null);
+  }
+  function bringFront() {
+    if (!current) return;
+    setLayers((prev) => [...prev.filter((l) => l.id !== current.id), current]);
+  }
+  function addClassic() {
+    const a: MemeLayer = { id: newId(), kind: "text", text: "Üst yazı", x: 0.5, y: 0.1, size: 0.09, rotation: 0 };
+    const b: MemeLayer = { id: newId(), kind: "text", text: "Alt yazı", x: 0.5, y: 0.9, size: 0.09, rotation: 0 };
+    setLayers((prev) => [...prev, a, b]);
+    setSelected(a.id);
+  }
+
+  async function addPhoto() {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 0.8,
+      allowsEditing: true,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const a = result.assets[0];
+    addLayer({ kind: "image", uri: a.uri, aspect: a.width && a.height ? a.width / a.height : 1, size: 0.35 });
+  }
+
+  async function shareComposed() {
+    if (!picked || !session || !canvasRef.current) return;
+    if (layers.length === 0) {
+      setError("Bir yazı, çıkartma ya da fotoğraf ekle.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    setSelected(null);
+    try {
+      // Seçim çerçevesi kalksın diye bir kare bekle, sonra tuvalin resmini çek.
+      await new Promise((r) => setTimeout(r, 80));
+      let uri: string;
+      try {
+        uri = await captureView(canvasRef.current);
+      } catch {
+        setError("Bu özellik için uygulamanın yeni sürümü gerekiyor.");
+        setSaving(false);
+        return;
+      }
+      const imageUrl = await uploadMemeImage(session.user.id, uri, "image/jpeg");
+      const id = await createMeme({
+        mediaId: mediaId ?? null,
+        imageUrl,
+        aspect: picked.aspect,
+        topText: "",
+        bottomText: "",
+        hasSpoiler: spoiler,
+      });
+      router.replace({ pathname: "/meme/[id]", params: { id } });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      setError(msg.includes("sınır") ? msg : "Paylaşılamadı, tekrar dene.");
+      setSaving(false);
+    }
+  }
+
   async function share() {
+    if (!isGif) return shareComposed();
     if (!picked || !session) return;
     if (!top.trim() && !bottom.trim() && picked.local?.mimeType !== "image/gif") {
       setError("Üste ya da alta bir şey yaz.");
@@ -99,7 +206,17 @@ export default function MemeNewScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {title ? <Text style={styles.lead}>{title}</Text> : null}
-        {picked ? (
+        {picked && !isGif ? (
+          <MemeCanvas
+            imageUrl={picked.url}
+            aspect={picked.aspect}
+            layers={layers}
+            selected={selected}
+            onSelect={setSelected}
+            onChange={(l) => setLayers((prev) => prev.map((x) => (x.id === l.id ? l : x)))}
+            canvasRef={canvasRef}
+          />
+        ) : picked ? (
           <MemeView meme={{ imageUrl: picked.url, aspect: picked.aspect, topText: top, bottomText: bottom }} />
         ) : (
           <View style={styles.placeholder}>
@@ -111,10 +228,79 @@ export default function MemeNewScreen() {
           </View>
         )}
 
-        <View style={styles.fields}>
-          <TextField placeholder="Üst yazı" value={top} onChangeText={setTop} maxLength={120} />
-          <TextField placeholder="Alt yazı" value={bottom} onChangeText={setBottom} maxLength={120} />
-        </View>
+        {isGif || !picked ? (
+          <View style={styles.fields}>
+            <TextField placeholder="Üst yazı" value={top} onChangeText={setTop} maxLength={120} />
+            <TextField placeholder="Alt yazı" value={bottom} onChangeText={setBottom} maxLength={120} />
+          </View>
+        ) : (
+          <>
+            <View style={styles.tools}>
+              <Tool icon="text" label="Yazı" onPress={() => addLayer({ kind: "text", text: "Yazı", size: 0.09 })} />
+              <Tool icon="reorder-two-outline" label="Üst + alt" onPress={addClassic} />
+              <Tool icon="person-circle-outline" label="Fotoğraf" onPress={addPhoto} />
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+              {STICKERS.map((e) => (
+                <Pressable key={e} onPress={() => addLayer({ kind: "sticker", text: e, size: 0.16 })} hitSlop={4}>
+                  <Text style={styles.sticker}>{e}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+
+            {current ? (
+              <View style={styles.panel}>
+                {current.kind === "text" ? (
+                  <>
+                    <TextField
+                      value={current.text ?? ""}
+                      onChangeText={(t) => update({ text: t })}
+                      placeholder="Yazı"
+                      maxLength={140}
+                      multiline
+                    />
+                    <View style={styles.colors}>
+                      {TEXT_COLORS.map((c) => (
+                        <Pressable
+                          key={c}
+                          onPress={() => update({ color: c })}
+                          style={[
+                            styles.swatch,
+                            { backgroundColor: c },
+                            (current.color ?? "#ffffff") === c && styles.swatchOn,
+                          ]}
+                        />
+                      ))}
+                      <Pressable onPress={() => update({ boxed: !current.boxed })} style={styles.chip}>
+                        <Text style={[styles.chipText, current.boxed && { color: colors.accent }]}>Kutu</Text>
+                      </Pressable>
+                    </View>
+                  </>
+                ) : null}
+                {current.kind === "image" ? (
+                  <Pressable onPress={() => update({ round: !current.round })} style={styles.chip}>
+                    <Text style={[styles.chipText, current.round && { color: colors.accent }]}>Yuvarlak kırp</Text>
+                  </Pressable>
+                ) : null}
+                <View style={styles.tools}>
+                  <Tool
+                    icon="remove"
+                    label="Küçült"
+                    onPress={() => update({ size: Math.max(0.03, current.size * 0.85) })}
+                  />
+                  <Tool icon="add" label="Büyüt" onPress={() => update({ size: Math.min(1.5, current.size * 1.15) })} />
+                  <Tool icon="refresh" label="Döndür" onPress={() => update({ rotation: current.rotation + 15 })} />
+                  <Tool icon="layers-outline" label="Öne al" onPress={bringFront} />
+                  <Tool icon="trash-outline" label="Sil" onPress={removeCurrent} danger />
+                </View>
+              </View>
+            ) : (
+              <Text style={styles.muted}>
+                Ekle, sonra sürükle. İki parmakla büyütüp döndürebilirsin; düzenlemek için üstüne dokun.
+              </Text>
+            )}
+          </>
+        )}
 
         <Text style={styles.section}>Görsel</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
@@ -152,6 +338,25 @@ export default function MemeNewScreen() {
   );
 }
 
+function Tool({
+  icon,
+  label,
+  onPress,
+  danger = false,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+}) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.tool, pressed && { opacity: 0.6 }]}>
+      <Ionicons name={icon} size={20} color={danger ? colors.danger : colors.text} />
+      <Text style={[styles.toolText, danger && { color: colors.danger }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const THUMB = 96;
 
 const styles = StyleSheet.create({
@@ -167,6 +372,31 @@ const styles = StyleSheet.create({
   },
   muted: { color: colors.textMuted, fontSize: 13 },
   fields: { gap: 10 },
+  tools: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tool: {
+    flexGrow: 1,
+    alignItems: "center",
+    gap: 3,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+  },
+  toolText: { color: colors.text, fontSize: 11, fontWeight: "700" },
+  stickers: { gap: 10, paddingVertical: 2 },
+  sticker: { fontSize: 30 },
+  panel: { gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
+  colors: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  swatch: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: colors.border },
+  swatchOn: { borderWidth: 3, borderColor: colors.accent },
+  chip: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+  },
+  chipText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   section: { color: colors.text, fontSize: 16, fontWeight: "800" },
   thumbs: { gap: 8 },
   thumb: { width: THUMB, height: THUMB * 0.62, borderRadius: 8, backgroundColor: colors.surface },
