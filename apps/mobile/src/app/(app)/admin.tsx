@@ -23,6 +23,33 @@ interface Report {
   report_count: number;
   meme_image: string | null;
   meme_text: string | null;
+  ai_status: "pending" | "violation" | "ok" | "unsure" | "error" | null;
+  ai_reason: string | null;
+}
+
+interface LogEntry {
+  id: string;
+  created_at: string;
+  target_type: string;
+  action: "removed" | "spoiler";
+  reason: string | null;
+  snapshot: Record<string, unknown>;
+  username: string | null;
+}
+
+const AI_LABEL: Record<string, { text: string; color: string; icon: keyof typeof Ionicons.glyphMap }> = {
+  pending: { text: "Yapay zekâ inceliyor…", color: colors.textMuted, icon: "hourglass-outline" },
+  ok: { text: "Yapay zekâ: uygun görünüyor", color: "#22C55E", icon: "checkmark-circle" },
+  unsure: { text: "Yapay zekâ: emin değil", color: "#FBBF24", icon: "help-circle" },
+  violation: { text: "Yapay zekâ: ihlal", color: colors.danger, icon: "alert-circle" },
+  error: { text: "Otomatik inceleme yapılamadı", color: colors.textMuted, icon: "warning-outline" },
+};
+
+/** Kaldırılan içeriğin özeti (kayıttaki kopyadan). */
+function snapshotText(e: LogEntry): string {
+  const s = e.snapshot;
+  const parts = [s.title, s.body, s.description, s.top_text, s.bottom_text].filter((x) => typeof x === "string");
+  return (parts as string[]).join(" · ").slice(0, 300) || "(görsel)";
 }
 
 const TYPE_LABEL: Record<string, string> = {
@@ -44,12 +71,15 @@ export default function AdminScreen() {
   const [reports, setReports] = useState<Report[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [view, setView] = useState<"queue" | "log">("queue");
+  const [log, setLog] = useState<LogEntry[] | null>(null);
 
   const load = useCallback(() => {
     supabase.rpc("admin_reports").then(({ data, error: e }) => {
       if (e) setError(e.message);
       setReports((data as Report[]) ?? []);
     });
+    supabase.rpc("admin_moderation_log").then(({ data }) => setLog((data as LogEntry[]) ?? []));
   }, []);
 
   useFocusEffect(load);
@@ -82,13 +112,75 @@ export default function AdminScreen() {
     setBusy(null);
   }
 
+  const tabs = (
+    <View style={styles.tabs}>
+      {(
+        [
+          ["queue", `Kuyruk${reports?.length ? ` (${reports.length})` : ""}`],
+          ["log", "Otomatik kaldırılanlar"],
+        ] as const
+      ).map(([key, label]) => (
+        <Pressable key={key} onPress={() => setView(key)} style={[styles.tab, view === key && styles.tabOn]}>
+          <Text style={styles.tabText}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
+  if (view === "log") {
+    return (
+      <SafeAreaView style={styles.container} edges={["bottom"]}>
+        <FlatList
+          data={log ?? []}
+          keyExtractor={(e) => e.id}
+          contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            <View>
+              {tabs}
+              <Text style={styles.meta}>
+                Yapay zekânın açık ihlal bulup kaldırdığı (ya da spoiler olarak işaretlediği) içerikler. Kopyası burada
+                saklanır.
+              </Text>
+            </View>
+          }
+          ListEmptyComponent={<Text style={styles.empty}>Henüz otomatik işlem yok.</Text>}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          renderItem={({ item: e }) => (
+            <View style={styles.row}>
+              <View style={styles.head}>
+                <Ionicons
+                  name={e.action === "removed" ? "trash" : "eye-off"}
+                  size={16}
+                  color={e.action === "removed" ? colors.danger : "#FBBF24"}
+                />
+                <Text style={styles.kind}>
+                  {TYPE_LABEL[e.target_type] ?? e.target_type} ·{" "}
+                  {e.action === "removed" ? "kaldırıldı" : "spoiler işaretlendi"}
+                </Text>
+                <Text style={styles.time}>{timeAgoTr(e.created_at)}</Text>
+              </View>
+              {e.username ? <Text style={styles.meta}>@{e.username}</Text> : null}
+              <Text style={styles.body}>{snapshotText(e)}</Text>
+              {e.reason ? <Text style={styles.aiReason}>Gerekçe: {e.reason}</Text> : null}
+            </View>
+          )}
+        />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
         data={reports ?? []}
         keyExtractor={(r) => r.id}
         contentContainerStyle={styles.list}
-        ListHeaderComponent={error ? <Text style={styles.error}>{error}</Text> : undefined}
+        ListHeaderComponent={
+          <View>
+            {tabs}
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+          </View>
+        }
         ListEmptyComponent={
           reports === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
@@ -112,6 +204,15 @@ export default function AdminScreen() {
               <Text style={styles.time}>{timeAgoTr(r.created_at)}</Text>
             </View>
             <Text style={styles.reason}>“{r.reason}”</Text>
+            {r.ai_status && AI_LABEL[r.ai_status] ? (
+              <View style={styles.ai}>
+                <Ionicons name={AI_LABEL[r.ai_status].icon} size={14} color={AI_LABEL[r.ai_status].color} />
+                <Text style={[styles.aiText, { color: AI_LABEL[r.ai_status].color }]}>
+                  {AI_LABEL[r.ai_status].text}
+                </Text>
+              </View>
+            ) : null}
+            {r.ai_reason ? <Text style={styles.aiReason}>{r.ai_reason}</Text> : null}
             <Text style={styles.meta}>
               Şikâyet eden: {r.reporter} · Hedef: {r.target_user ?? "silinmiş"}
             </Text>
@@ -176,6 +277,19 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   actions: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  tabs: {
+    flexDirection: "row",
+    padding: 3,
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+    marginBottom: 12,
+  },
+  tab: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 8 },
+  tabOn: { backgroundColor: colors.accent },
+  tabText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  ai: { flexDirection: "row", alignItems: "center", gap: 5 },
+  aiText: { fontSize: 12, fontWeight: "800" },
+  aiReason: { color: colors.textSoft, fontSize: 12, lineHeight: 17 },
   memeImage: { width: "100%", aspectRatio: 16 / 9, borderRadius: 8, backgroundColor: colors.surface, marginBottom: 6 },
   action: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
   danger: { backgroundColor: colors.danger },
