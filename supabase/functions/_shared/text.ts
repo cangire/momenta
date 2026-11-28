@@ -35,7 +35,19 @@ export function nameMatchScore(name: string, query: string): number {
 /** Sorgu kelimelerinin ne kadarı başlıkta geçiyor (0–1). Uzun, akademik aramalarda tam eşleşme yerine. */
 export function wordOverlap(title: string, query: string): number {
   const t = new Set(normalize(title).split(" "));
-  const q = normalize(query).split(" ").filter((w) => w.length > 1);
+  const q = normalize(query)
+    .split(" ")
+    .filter((w) => w.length > 1);
   if (q.length === 0) return 0;
   return q.filter((w) => t.has(w)).length / q.length;
+}
+
+/** Kuruş / sent → "1.141,22 ₺" ya da "$29.99" (packages/shared formatMoney ile aynı). */
+export function formatMoney(cents: number, currency: string | null): string {
+  const v = cents / 100;
+  if (currency === "TRY")
+    return `${v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`;
+  if (currency === "USD") return `$${v.toFixed(2)}`;
+  if (currency === "EUR") return `€${v.toFixed(2)}`;
+  return `${v.toFixed(2)} ${currency ?? ""}`.trim();
 }

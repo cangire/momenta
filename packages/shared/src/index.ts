@@ -114,6 +114,32 @@ export interface MediaDetail extends SearchResult {
   availability: Availability[];
   /** Kaynak atfı gösterilecek veri sağlayıcıları. */
   sources: string[];
+  /** Oyun: mağazalar arası fiyatlar (IsThereAnyDeal), ucuzdan pahalıya. */
+  storePrices?: StorePrice[];
+  /** Oyun: son bir yılın en düşük fiyatı. */
+  priceLow?: { cents: number; currency: string | null } | null;
+}
+
+export interface StorePrice {
+  shop: string;
+  priceCents: number;
+  regularCents: number;
+  /** İndirim yüzdesi. */
+  cut: number;
+  currency: string;
+  url: string;
+  /** Bu mağazanın şimdiye kadarki en düşük fiyatı. */
+  storeLow: boolean;
+}
+
+/** Kuruş / sent → "1.141,22 ₺" ya da "$29.99". */
+export function formatMoney(cents: number, currency: string | null): string {
+  const v = cents / 100;
+  if (currency === "TRY")
+    return `${v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`;
+  if (currency === "USD") return `$${v.toFixed(2)}`;
+  if (currency === "EUR") return `€${v.toFixed(2)}`;
+  return `${v.toFixed(2)} ${currency ?? ""}`.trim();
 }
 
 // ---------------------------------------------------------------------------

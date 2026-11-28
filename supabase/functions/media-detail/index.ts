@@ -2,6 +2,7 @@
 // Kaynaklar: TMDB (film/dizi/anime, TR platformları) ve AniList (anime: açıklama, karakterler,
 // uluslararası yayın linkleri). Veri 24 saat önbellekte tutulur.
 
+import { itadEnabled, itadLookup, itadPricesForPage, type GamePrices } from "../_shared/itad.ts";
 import { adminClient, getUserId, rateLimited } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { getPodcastDetail, podcastLinks, type PodcastDetail } from "../_shared/itunes.ts";
@@ -16,6 +17,7 @@ import { getTmdbDetail, type TmdbDetailResult } from "../_shared/tmdb.ts";
 const COUNTRY = "TR";
 /** Bölgeye bağlı olmayan linkler (AniList) bu "ülke" koduyla saklanır. */
 const GLOBAL = "GLOBAL";
+const PRICE_CACHE_MS = 6 * 60 * 60 * 1000;
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
 const DETAIL_VERSION = 14;
@@ -364,6 +366,33 @@ Deno.serve(async (req) => {
         );
     }
 
+    // Oyun: mağazalar arası fiyatlar (IsThereAnyDeal, 6 saat önbellek). ITAD kimliği Steam appid'den ya da addan.
+    let storePrices: GamePrices | null = null;
+    if (media.type === "game" && itadEnabled()) {
+      const checked = typeof meta.itad_checked_at === "string" ? Date.parse(meta.itad_checked_at) : 0;
+      if (Date.now() - checked < PRICE_CACHE_MS) storePrices = (meta.itad_prices as GamePrices | null) ?? null;
+      else {
+        try {
+          let itadId = typeof meta.itad_id === "string" && meta.itad_id ? meta.itad_id : null;
+          if (!itadId)
+            itadId = await itadLookup({
+              appid: typeof meta.steam_appid === "number" ? meta.steam_appid : null,
+              title: media.title,
+            });
+          if (itadId) storePrices = await itadPricesForPage(itadId);
+          meta = {
+            ...meta,
+            itad_id: itadId ?? "",
+            itad_prices: storePrices,
+            itad_checked_at: new Date().toISOString(),
+          };
+          await db.from("media_items").update({ metadata: meta }).eq("id", id);
+        } catch (e) {
+          console.warn("ITAD fiyatları alınamadı", e);
+        }
+      }
+    }
+
     // Birbirinden bağımsız iki okuma: paralel.
     const [{ data: avail, error: avErr }, { data: fresh }] = await Promise.all([
       db
@@ -451,6 +480,9 @@ Deno.serve(async (req) => {
         global: a.country === GLOBAL,
       })),
       sources,
+      storePrices: (storePrices?.deals ?? []).slice(0, 10),
+      priceLow:
+        storePrices?.lowCents != null ? { cents: storePrices.lowCents, currency: storePrices.lowCurrency } : null,
     });
   } catch (e) {
     console.error(e);

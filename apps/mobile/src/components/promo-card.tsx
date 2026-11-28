@@ -1,3 +1,4 @@
+import { formatMoney } from "@momenta/shared";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -7,8 +8,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/constants/colors";
 import { logAdEvent, type Promo } from "@/lib/ads";
 
-const money = (cents: number, currency: string) =>
-  (cents / 100).toLocaleString("tr-TR", { style: "currency", currency, maximumFractionDigits: 2 });
+const money = formatMoney;
 
 /**
  * Akıştaki kart: "Sponsorlu" (açıkça etiketli reklam) ya da "Fırsat" (izleyeceğin oyun indirimde).
@@ -36,7 +36,7 @@ export function PromoCard({ promo }: { promo: Promo }) {
               <Text style={styles.title} numberOfLines={2}>
                 {promo.title}
               </Text>
-              <Text style={styles.body}>Steam&apos;de %{promo.discountPercent} indirimde</Text>
+              <Text style={styles.body}>%{promo.discountPercent} indirimde</Text>
               <View style={styles.prices}>
                 <Text style={styles.old}>{money(promo.initialCents, promo.currency)}</Text>
                 <Text style={styles.price}>{money(promo.finalCents, promo.currency)}</Text>
