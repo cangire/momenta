@@ -16,7 +16,8 @@ let current: AudioPlayer | null = null;
 function configure(p: AudioPlayer, rate: number) {
   try {
     p.loop = true;
-    p.shouldCorrectPitch = false;
+    // Efekt yoksa normal çalma (hız işlemi ses kalitesini bozmasın); efektte perde değişsin diye düzeltme kapalı.
+    p.shouldCorrectPitch = rate === 1;
     p.setPlaybackRate(rate);
   } catch {
     // Kaynak henüz yüklenmedi ya da oynatıcı kaldırıldı.

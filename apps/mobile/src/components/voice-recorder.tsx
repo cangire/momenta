@@ -34,7 +34,8 @@ export const VOICE_EFFECTS: { label: string; rate: number; icon: keyof typeof Io
 function configure(p: AudioPlayer, rate: number) {
   try {
     p.loop = false;
-    p.shouldCorrectPitch = false;
+    // Efekt yoksa normal çalma (hız işlemi ses kalitesini bozmasın); efektte perde değişsin diye düzeltme kapalı.
+    p.shouldCorrectPitch = rate === 1;
     p.setPlaybackRate(rate);
   } catch {
     // Kaynak henüz yüklenmedi ya da oynatıcı kaldırıldı.
