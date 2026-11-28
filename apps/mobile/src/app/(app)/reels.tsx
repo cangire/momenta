@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { libraryStatusLabel, MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { setAudioModeAsync } from "expo-audio";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -55,12 +56,18 @@ export default function ReelsScreen() {
   const [paused, setPaused] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [playSignal, setPlaySignal] = useState(0);
+  // Video alanı: başlığın altından alt bilgilere kadar; 16:9 video bu yüksekliğe büyütülür (yanlar kırpılır).
+  const videoTop = insets.top + 52;
+  const videoH = Math.max((width * 9) / 16, height - videoTop - 230);
+  const videoW = Math.max(width, (videoH * 16) / 9);
   const [focused, setFocused] = useState(true);
   const [sharing, setSharing] = useState<Reel | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
+      // iPhone sessize alınmışken de sesi açılabilsin (videolar uygulama içi web oynatıcıyla çalıyor).
+      if (Platform.OS !== "web") setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
       return () => setFocused(false);
     }, []),
   );
@@ -147,20 +154,24 @@ export default function ReelsScreen() {
               ) : null}
               <View style={styles.dim} />
               {item.youtubeId && index === active && focused ? (
-                <View style={[styles.video, { top: height * 0.22, height: (width * 9) / 16 }]}>
-                  <YouTubePlayer
-                    videoId={item.youtubeId}
-                    muted={muted}
-                    paused={paused}
-                    playSignal={playSignal}
-                    onPlayingChange={setPlaying}
-                    onError={() => {
-                      // Bu ülkede oynatılamıyor ya da kaldırılmış: listeden çıkar, sunucuya bildir.
-                      const vid = item.youtubeId!;
-                      setReels((prev) => (prev ?? []).filter((x) => x.youtubeId !== vid));
-                      reportBlockedVideo(item.mediaId, vid);
-                    }}
-                  />
+                <View style={[styles.video, { top: videoTop, height: videoH }]}>
+                  {/* Dikey ekranı doldursun: video yüksekliğe göre büyür, yanları kırpılır. */}
+                  <View style={[styles.videoInner, { width: videoW, left: (width - videoW) / 2 }]}>
+                    <YouTubePlayer
+                      videoId={item.youtubeId}
+                      muted={muted}
+                      paused={paused}
+                      playSignal={playSignal}
+                      onPlayingChange={setPlaying}
+                      onError={(code) => {
+                        // Oynatılamıyor: listeden çıkar. YouTube'un kendi hatasıysa (ülkede yasak, gömmeye kapalı)
+                        // sunucuya da bildir; yalnızca yavaş yüklendiyse bildirme.
+                        const vid = item.youtubeId!;
+                        setReels((prev) => (prev ?? []).filter((x) => x.youtubeId !== vid));
+                        if (code === "embed") reportBlockedVideo(item.mediaId, vid);
+                      }}
+                    />
+                  </View>
                   {Platform.OS !== "web" ? (
                     <>
                       {/* Dokun: oynat / duraklat (video alanı kaydırmayı engellemesin diye kendi katmanımız). */}
@@ -185,7 +196,7 @@ export default function ReelsScreen() {
                   ) : null}
                 </View>
               ) : item.youtubeId ? (
-                <View style={[styles.video, { top: height * 0.22, height: (width * 9) / 16 }]}>
+                <View style={[styles.video, { top: videoTop, height: videoH }]}>
                   {item.posterUrl ? (
                     <Image source={item.posterUrl} style={StyleSheet.absoluteFill} contentFit="cover" />
                   ) : null}
@@ -363,9 +374,17 @@ const styles = StyleSheet.create({
   center: { flex: 1, textAlignVertical: "center", alignSelf: "center", marginTop: "60%" },
   empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", paddingHorizontal: 30 },
   dim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.55)" },
-  video: { position: "absolute", left: 0, right: 0, backgroundColor: "#000", justifyContent: "center" },
+  video: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    backgroundColor: "#000",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
   playIcon: { alignSelf: "center" },
   playOverlay: { flex: 1, alignItems: "center", justifyContent: "center" },
+  videoInner: { position: "absolute", top: 0, bottom: 0 },
   info: { position: "absolute", left: 16, right: 96, gap: 6 },
   reason: {
     flexDirection: "row",
