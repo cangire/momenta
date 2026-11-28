@@ -31,9 +31,35 @@ export function YouTubePlayer({
 }) {
   // Sayfa yalnızca ilk değerle kurulur (ses değişince yeniden yüklenmesin; sonrası komutla).
   const [initialMuted] = useState(muted);
+  // Sayfa ilk videoyla bir kez kurulur; sonraki videolar aynı oynatıcıda açılır (iframe API yeniden yüklenmez,
+  // geçişler çok daha hızlı başlar).
+  const [initialVideo] = useState(videoId);
   const ref = useRef<WebView>(null);
   const startedRef = useRef(false);
+  const readyRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loadedRef = useRef(videoId);
+
+  // iOS sayfanın kendi "oynat" çağrısını yutabiliyor; uygulamadan gönderilen komut ise kabul ediliyor.
+  // Oynayana kadar kısa aralıklarla uygulamadan oynat komutu gönder.
+  function startKicking() {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    startedRef.current = false;
+    let n = 0;
+    const tick = () => {
+      if (startedRef.current || n++ > 14) return;
+      // Sesli başlamıyorsa (iOS sesli otomatik oynatmayı engelleyebilir) birkaç denemeden sonra sessize geç.
+      if (n === 6) {
+        ref.current?.injectJavaScript("window.__muted=true;true;");
+        onAutoMuted?.();
+      }
+      ref.current?.injectJavaScript(
+        "try{if(window.wantPlay&&window.player){if(window.__muted!==false){window.player.mute();}window.player.playVideo();}}catch(e){}true;",
+      );
+      timerRef.current = setTimeout(tick, 400);
+    };
+    tick();
+  }
 
   useEffect(
     () => () => {
@@ -41,6 +67,16 @@ export function YouTubePlayer({
     },
     [],
   );
+
+  useEffect(() => {
+    if (Platform.OS === "web" || loadedRef.current === videoId) return;
+    loadedRef.current = videoId;
+    ref.current?.injectJavaScript(
+      `try{window.__vid='${videoId}';window.wantPlay=true;tries=0;if(window.player&&window.player.loadVideoById){window.player.loadVideoById('${videoId}');}}catch(e){}true;`,
+    );
+    if (readyRef.current) startKicking();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca video değişince
+  }, [videoId]);
 
   useEffect(() => {
     ref.current?.injectJavaScript(
@@ -75,7 +111,7 @@ export function YouTubePlayer({
 </head><body><div id="p"></div>
 <script>
 function send(m){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(m);}}
-window.wantPlay=true;window.__muted=${initialMuted};
+window.wantPlay=true;window.__muted=${initialMuted};window.__vid='${initialVideo}';
 var tries=0;
 // iOS bazen ilk otomatik oynatmayı yutuyor: başlamadıysa birkaç kez daha dene.
 function kick(){ if(!window.player||!window.wantPlay||tries>15) return; tries++;
@@ -83,12 +119,12 @@ function kick(){ if(!window.player||!window.wantPlay||tries>15) return; tries++;
     if(s!==1&&s!==3){ if(window.__muted!==false) window.player.mute(); window.player.playVideo(); setTimeout(kick,800);} }catch(e){} }
 function onYouTubeIframeAPIReady(){
   window.player=new YT.Player('p',{
-    videoId:'${videoId}',
+    videoId:window.__vid,
     host:'https://www.youtube-nocookie.com',
-    playerVars:{autoplay:1,mute:${initialMuted ? 1 : 0},playsinline:1,controls:0,loop:1,playlist:'${videoId}',modestbranding:1,rel:0,origin:'https://momenta.app'},
+    playerVars:{autoplay:1,mute:${initialMuted ? 1 : 0},playsinline:1,controls:0,modestbranding:1,rel:0,origin:'https://momenta.app'},
     events:{
       onReady:function(e){if(window.__muted===false){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}e.target.playVideo();send('ready');setTimeout(kick,500);},
-      onStateChange:function(e){send('state:'+e.data);},
+      onStateChange:function(e){send('state:'+e.data);if(e.data===0){try{e.target.seekTo(0);e.target.playVideo();}catch(x){}}},
       onError:function(e){send('error:'+e.data);}
     }
   });
@@ -113,30 +149,15 @@ function onYouTubeIframeAPIReady(){
         onMessage={(e) => {
           const msg = e.nativeEvent.data;
           // Geliştirmede oynatıcı durumu Metro günlüğüne düşsün (telefondaki sorunları görmek için).
-          if (__DEV__) console.log(`[reels ${videoId}] ${msg}`);
+          if (__DEV__) console.log(`[reels ${loadedRef.current}] ${msg}`);
           if (msg.startsWith("log:")) return;
           if (msg.startsWith("error:")) {
             onError?.(msg.slice(6) === "api" ? "api" : "embed");
             return;
           }
           if (msg === "ready") {
-            // iOS sayfanın kendi "oynat" çağrısını yutabiliyor; uygulamadan gönderilen komut ise kabul ediliyor
-            // (videoya dokununca başlamasının nedeni). Oynayana kadar her saniye uygulamadan oynat komutu gönder.
-            startedRef.current = false;
-            let n = 0;
-            const tick = () => {
-              if (startedRef.current || n++ > 14) return;
-              // Sesli başlamıyorsa (iOS sesli otomatik oynatmayı engelleyebilir) 3. denemeden sonra sessize geç.
-              if (n === 6) {
-                ref.current?.injectJavaScript("window.__muted=true;true;");
-                onAutoMuted?.();
-              }
-              ref.current?.injectJavaScript(
-                "try{if(window.wantPlay&&window.player){if(window.__muted!==false){window.player.mute();}window.player.playVideo();}}catch(e){}true;",
-              );
-              timerRef.current = setTimeout(tick, 400);
-            };
-            tick();
+            readyRef.current = true;
+            startKicking();
             return;
           }
           if (msg.startsWith("state:")) {
