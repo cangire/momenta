@@ -12,7 +12,8 @@ import { tmdbProviders } from "../_shared/tmdb.ts";
 
 const MODEL = "claude-haiku-5-5";
 const DAILY_LIMIT = 20;
-const MAX_CANDIDATES = 60;
+// Daha kısa aday listesi = daha az girdi token'ı; seçim kalitesi 40 adayda yeterli.
+const MAX_CANDIDATES = 40;
 
 const TYPE_TR: Record<string, string> = {
   movie: "film",
@@ -71,6 +72,18 @@ Deno.serve(async (req) => {
   question = String(question).trim().slice(0, 300);
   if (question.length < 3) return json({ error: "Ne aradığını biraz anlat." }, 400);
 
+  // Aynı gün aynı soru: kayıtlı cevabı dön (model çağrılmaz, hak düşmez).
+  const questionKey = question.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+  const { data: cached } = await db
+    .from("assistant_cache")
+    .select("answer")
+    .eq("user_id", userId)
+    .eq("day", today)
+    .eq("question_key", questionKey)
+    .maybeSingle();
+  if (cached) return json({ ...(cached.answer as object), cached: true });
+
   const { data: allowed } = await db.rpc("bump_ai_usage", { p_user: userId, p_limit: DAILY_LIMIT });
   if (!allowed) return json({ error: `Bugünlük ${DAILY_LIMIT} soru hakkın doldu; yarın tekrar sor.` }, 429);
 
@@ -99,7 +112,7 @@ Deno.serve(async (req) => {
     const done = new Set(rows.filter((r) => r.status === "completed").map((r) => r.media!.id));
 
     const candidates = new Map<string, Candidate>();
-    for (const r of rows.filter((r) => r.status === "planned" || r.status === "in_progress").slice(0, 40)) {
+    for (const r of rows.filter((r) => r.status === "planned" || r.status === "in_progress").slice(0, 25)) {
       const m = r.media!;
       candidates.set(m.id, {
         id: m.id,
@@ -253,7 +266,12 @@ ${list.join("\n")}`;
     console.log(
       `assistant: ${candidates.size} aday, ${picks.length} seçim, in=${response.usage.input_tokens} cache=${response.usage.cache_read_input_tokens ?? 0} out=${response.usage.output_tokens}`,
     );
-    return json({ intro: answer.intro, picks });
+    const result = { intro: answer.intro, picks };
+    await db
+      .from("assistant_cache")
+      .upsert({ user_id: userId, day: today, question_key: questionKey, answer: result })
+      .then(() => {}, () => {});
+    return json(result);
   } catch (e) {
     console.error(e);
     if (e instanceof Anthropic.RateLimitError)

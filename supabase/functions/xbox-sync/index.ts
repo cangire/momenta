@@ -2,7 +2,7 @@
 // Son 60 günde oynanan → Oynuyorum, diğerleri → Oynadım. Elle değiştirilen kayıtlara dokunulmaz.
 // Gövdede {"unlink": true} gelirse bağlantıyı ve saklanan anahtarı siler.
 
-import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { titleHistory, type XboxTitle } from "../_shared/openxbl.ts";
 import type { CatalogItem } from "../_shared/tmdb.ts";
 
@@ -30,6 +30,8 @@ Deno.serve(async (req) => {
   const db = adminClient();
   const userId = await getUserId(req, db);
   if (!userId) return json({ error: "Giriş yapmalısın" }, 401);
+  const limited = await rateLimited(db, userId, "sync", 10, 600);
+  if (limited) return limited;
 
   let unlink = false;
   try {

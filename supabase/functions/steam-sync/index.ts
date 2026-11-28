@@ -5,7 +5,7 @@
 // Steam istek listesi de "İstek listesi"ne (sahip değil + planned, source = 'steam_wishlist') aktarılır.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import {
   getOwnedGames,
   getStoreItems,
@@ -103,6 +103,8 @@ Deno.serve(async (req) => {
   const db = adminClient();
   const userId = await getUserId(req, db);
   if (!userId) return json({ error: "Giriş yapmalısın" }, 401);
+  const limited = await rateLimited(db, userId, "sync", 10, 600);
+  if (limited) return limited;
 
   const { data: link } = await db
     .from("linked_accounts")

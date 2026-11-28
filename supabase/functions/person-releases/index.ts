@@ -5,7 +5,7 @@
 // "Yeni" = daha önce görülmemiş ve bu yıl ya da sonrasında çıkan eser. Bir kişi ilk kez
 // tarandığında eserleri yalnızca kaydedilir (eski eserler için bildirim gitmez).
 
-import { adminClient, json } from "../_shared/http.ts";
+import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
 import { loadPerson, type PersonWork } from "../_shared/person-works.ts";
 
 const RECHECK_MS = 20 * 60 * 60 * 1000;
@@ -38,9 +38,11 @@ function noun(w: PersonWork): string {
   }
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
   const started = Date.now();
   const db = adminClient();
+  const denied = await internalOnly(req, db);
+  if (denied) return denied;
   const thisYear = new Date().getUTCFullYear();
 
   const { data: follows, error } = await db.from("person_follows").select("person_id, user_id, name");
@@ -128,11 +130,7 @@ Deno.serve(async () => {
 
   // Push gönderimini dürt (send-push yayında değilse sessizce geç; bildirimler uygulama içinde de görünür).
   if (notified > 0) {
-    await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-push`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    }).catch(() => {});
+    await pokeSendPush(db);
   }
 
   return json({ due: due.length, checked, notified, failed, remaining: queue.length });

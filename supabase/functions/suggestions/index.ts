@@ -9,7 +9,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { deezerRelated } from "../_shared/deezer.ts";
-import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { igdbIdForSteam, igdbSimilar } from "../_shared/igdb.ts";
 import { tmdbRecommendations, type CatalogItem } from "../_shared/tmdb.ts";
 
@@ -242,6 +242,8 @@ Deno.serve(async (req) => {
   const db = adminClient();
   const userId = await getUserId(req, db);
   if (!userId) return json({ error: "Giriş gerekli" }, 401);
+  const limited = await rateLimited(db, userId, "suggestions", 30, 3600);
+  if (limited) return limited;
 
   let refresh = false;
   let debug = false;
@@ -253,12 +255,18 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { data: lib, error } = await db
-      .from("user_library")
-      .select("media_id, rating, status, updated_at, playtime_minutes, media:media_items(id, type, title, metadata)")
-      .eq("user_id", userId)
-      .order("updated_at", { ascending: false })
-      .limit(2000);
+    // Kütüphane ve önbellek aynı anda okunur (önbellek anahtarı kütüphaneden hesaplanıyor).
+    const [{ data: lib, error }, { data: cached }] = await Promise.all([
+      db
+        .from("user_library")
+        .select("media_id, rating, status, updated_at, playtime_minutes, media:media_items(id, type, title, metadata)")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .limit(2000),
+      refresh
+        ? Promise.resolve({ data: null })
+        : db.from("suggestion_cache").select("seed_key, payload, updated_at").eq("user_id", userId).maybeSingle(),
+    ]);
     if (error) throw error;
     const rows = (lib ?? []) as unknown as Seed[];
     const owned = new Set(rows.map((r) => r.media_id));
@@ -288,11 +296,8 @@ Deno.serve(async (req) => {
     }
     const seedKey = seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
 
-    if (!refresh) {
-      const { data: cached } = await db.from("suggestion_cache").select("*").eq("user_id", userId).maybeSingle();
-      if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
-        return json({ results: cached.payload, cached: true });
-      }
+    if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
+      return json({ results: cached.payload, cached: true });
     }
 
     let results = await compute(db, userId, seeds, owned, ownedTitles);

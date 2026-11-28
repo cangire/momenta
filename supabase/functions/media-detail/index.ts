@@ -2,7 +2,7 @@
 // Kaynaklar: TMDB (film/dizi/anime, TR platformları) ve AniList (anime: açıklama, karakterler,
 // uluslararası yayın linkleri). Veri 24 saat önbellekte tutulur.
 
-import { adminClient, getUserId } from "../_shared/http.ts";
+import { adminClient, getUserId, rateLimited } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { getPodcastDetail, podcastLinks, type PodcastDetail } from "../_shared/itunes.ts";
 import { getDeezerDetail, type MusicDetail } from "../_shared/deezer.ts";
@@ -85,7 +85,11 @@ async function resolveAnilistId(
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   // Dış API kotalarını korumak için yalnızca oturum açmış kullanıcılar (uygulama her zaman oturumla çağırır).
-  if (!(await getUserId(req, adminClient()))) return json({ error: "Giriş gerekli" }, 401);
+  const limitDb = adminClient();
+  const limitUser = await getUserId(req, limitDb);
+  if (!limitUser) return json({ error: "Giriş gerekli" }, 401);
+  const limited = await rateLimited(limitDb, limitUser, "detail", 120, 60);
+  if (limited) return limited;
 
   let id = "";
   try {
@@ -360,19 +364,17 @@ Deno.serve(async (req) => {
         );
     }
 
-    const { data: avail, error: avErr } = await db
-      .from("availability")
-      .select("provider, kind, provider_logo_url, url, price, currency, country")
-      .eq("media_id", id)
-      .in("country", [COUNTRY, GLOBAL])
-      .order("display_priority");
+    // Birbirinden bağımsız iki okuma: paralel.
+    const [{ data: avail, error: avErr }, { data: fresh }] = await Promise.all([
+      db
+        .from("availability")
+        .select("provider, kind, provider_logo_url, url, price, currency, country")
+        .eq("media_id", id)
+        .in("country", [COUNTRY, GLOBAL])
+        .order("display_priority"),
+      db.from("media_items").select("title, original_title, poster_url, year").eq("id", id).single(),
+    ]);
     if (avErr) throw avErr;
-
-    const { data: fresh } = await db
-      .from("media_items")
-      .select("title, original_title, poster_url, year")
-      .eq("id", id)
-      .single();
 
     const num = (v: unknown) => (typeof v === "number" ? v : null);
     const str = (v: unknown) => (typeof v === "string" ? v : null);

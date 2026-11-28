@@ -1,12 +1,16 @@
 // Kişi sayfası (bkz. _shared/person-works.ts).
 
-import { adminClient, cors, json, getUserId } from "../_shared/http.ts";
+import { adminClient, cors, json, getUserId, rateLimited } from "../_shared/http.ts";
 import { loadPerson, PERSON_ID_RE } from "../_shared/person-works.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   // Dış API kotalarını korumak için yalnızca oturum açmış kullanıcılar (uygulama her zaman oturumla çağırır).
-  if (!(await getUserId(req, adminClient()))) return json({ error: "Giriş gerekli" }, 401);
+  const limitDb = adminClient();
+  const limitUser = await getUserId(req, limitDb);
+  if (!limitUser) return json({ error: "Giriş gerekli" }, 401);
+  const limited = await rateLimited(limitDb, limitUser, "person", 60, 60);
+  if (limited) return limited;
 
   let id = "";
   try {

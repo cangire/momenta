@@ -1,6 +1,6 @@
 // Steam bağlamayı başlatır: tek kullanımlık bir istek kaydı açar ve Steam giriş URL'ini döner.
 
-import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { buildOpenIdUrl } from "../_shared/steam.ts";
 
 // Uygulamaya dönüş adresi yalnızca uygulamanın kendi şemaları olabilir (açık yönlendirmeyi önler).
@@ -12,6 +12,8 @@ Deno.serve(async (req) => {
   const db = adminClient();
   const userId = await getUserId(req, db);
   if (!userId) return json({ error: "Giriş yapmalısın" }, 401);
+  const limited = await rateLimited(db, userId, "link", 10, 600);
+  if (limited) return limited;
 
   let returnUrl = "";
   try {

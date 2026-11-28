@@ -1,6 +1,6 @@
 // Xbox bağlamayı başlatır: tek kullanımlık istek kaydı açar ve tarayıcıda açılacak başlangıç adresini döner.
 
-import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 
 const ALLOWED_RETURN = /^(momenta|exp|exps):\/\//;
 
@@ -12,6 +12,8 @@ Deno.serve(async (req) => {
   const db = adminClient();
   const userId = await getUserId(req, db);
   if (!userId) return json({ error: "Giriş yapmalısın" }, 401);
+  const limited = await rateLimited(db, userId, "link", 10, 600);
+  if (limited) return limited;
 
   let returnUrl = "";
   try {

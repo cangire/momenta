@@ -2,7 +2,7 @@
 // AniList kullanıcı listesi ve MyAnimeList dışa aktarması (AniList). Uygulama partiler hâlinde çağırır.
 
 import { anilistByMalIds, anilistUserList } from "../_shared/anilist.ts";
-import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { tmdbFindImdb, tmdbMatch, type CatalogItem } from "../_shared/tmdb.ts";
 
 const MAX_ITEMS = 40;
@@ -52,7 +52,11 @@ const toResult = (item: CatalogItem | null, id: string | undefined) =>
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
-  if (!(await getUserId(req, db))) return json({ error: "Giriş gerekli" }, 401);
+  const limitDb = db;
+  const limitUser = await getUserId(req, limitDb);
+  if (!limitUser) return json({ error: "Giriş gerekli" }, 401);
+  const limited = await rateLimited(limitDb, limitUser, "video-match", 60, 600);
+  if (limited) return limited;
 
   let body: { items?: ItemIn[]; anilistUser?: string; malIds?: number[] };
   try {
