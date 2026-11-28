@@ -360,7 +360,7 @@ export interface Meme extends MemeImage {
 // ---------------------------------------------------------------------------
 // Sizden gelenler
 
-export type CreationKind = "article" | "film" | "series" | "animation" | "game";
+export type CreationKind = "article" | "film" | "series" | "animation" | "game" | "music";
 
 export const CREATION_KIND_LABELS_TR: Record<CreationKind, string> = {
   article: "Makale",
@@ -368,6 +368,7 @@ export const CREATION_KIND_LABELS_TR: Record<CreationKind, string> = {
   series: "Dizi",
   animation: "Animasyon",
   game: "Bağımsız oyun",
+  music: "Müzik",
 };
 
 export interface Creation {

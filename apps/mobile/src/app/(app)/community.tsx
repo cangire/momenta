@@ -24,6 +24,7 @@ const FILTERS: [Filter, string][] = [
   ["series", "Dizi"],
   ["animation", "Animasyon"],
   ["game", "Oyun"],
+  ["music", "Müzik"],
 ];
 
 const KIND_ICON: Record<CreationKind, keyof typeof Ionicons.glyphMap> = {
@@ -32,6 +33,7 @@ const KIND_ICON: Record<CreationKind, keyof typeof Ionicons.glyphMap> = {
   series: "tv-outline",
   animation: "color-palette-outline",
   game: "game-controller-outline",
+  music: "musical-notes-outline",
 };
 
 /**
@@ -77,7 +79,7 @@ export default function CommunityScreen() {
         ListHeaderComponent={
           <View>
             <Text style={styles.lead}>
-              Kendi yaptığın makale, kısa film, dizi, animasyon, bağımsız oyun ya da GIF / memeyi paylaş; yorum ve
+              Kendi yaptığın makale, kısa film, dizi, animasyon, bağımsız oyun, müzik ya da GIF / memeyi paylaş; yorum ve
               eleştirilerle geliştir.
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -135,7 +137,7 @@ export default function CommunityScreen() {
               <Ionicons name="sparkles-outline" size={22} color={colors.accent} />
               <View style={styles.flex}>
                 <Text style={styles.optionTitle}>Kendi eserim</Text>
-                <Text style={styles.optionSub}>Makale, kısa film, dizi, animasyon, bağımsız oyun</Text>
+                <Text style={styles.optionSub}>Makale, kısa film, dizi, animasyon, bağımsız oyun, müzik</Text>
               </View>
             </Pressable>
           </View>

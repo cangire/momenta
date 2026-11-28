@@ -17,7 +17,7 @@ import { useAuth } from "@/providers/auth-provider";
 /** Bağlantının sitesi: "YouTube'da izle", "itch.io'da oyna" gibi düğme metni için. */
 function linkLabel(url: string, kind: Creation["kind"]): string {
   const host = url.replace(/^https:\/\//, "").split("/")[0].replace(/^www\./, "");
-  const verb = kind === "game" ? "oyna" : kind === "article" ? "oku" : "izle";
+  const verb = kind === "game" ? "oyna" : kind === "article" ? "oku" : kind === "music" ? "dinle" : "izle";
   const site = /youtu/.test(host)
     ? "YouTube'da"
     : /vimeo/.test(host)
@@ -26,7 +26,13 @@ function linkLabel(url: string, kind: Creation["kind"]): string {
         ? "itch.io'da"
         : /steam/.test(host)
           ? "Steam'de"
-          : host;
+          : /soundcloud/.test(host)
+            ? "SoundCloud'da"
+            : /spotify/.test(host)
+              ? "Spotify'da"
+              : /bandcamp/.test(host)
+                ? "Bandcamp'te"
+                : host;
   return `${site} ${verb}`;
 }
 

@@ -20,6 +20,7 @@ const LINK_HINT: Record<CreationKind, string> = {
   series: "Bölümlerin olduğu YouTube oynatma listesi vb.",
   animation: "YouTube, Vimeo ya da ArtStation bağlantısı",
   game: "itch.io, Steam ya da oyunun sayfası",
+  music: "SoundCloud, Spotify, Bandcamp ya da YouTube bağlantısı",
 };
 
 /**

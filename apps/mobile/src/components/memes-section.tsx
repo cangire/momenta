@@ -17,7 +17,7 @@ export function MemesSection({ mediaId, title }: { mediaId: string; title: strin
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
-      getMemes({ mediaId })
+      getMemes({ mediaId, popular: true })
         .then((list) => !cancelled && setMemes(list))
         .catch(() => !cancelled && setMemes([]));
       return () => {

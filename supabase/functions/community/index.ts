@@ -4,7 +4,7 @@
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { moderate } from "../_shared/moderation.ts";
 
-const KINDS = ["article", "film", "series", "animation", "game"];
+const KINDS = ["article", "film", "series", "animation", "game", "music"];
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     if (description.length < 10) return json({ error: "Ne yaptığını biraz anlat (en az 10 karakter)." }, 400);
     if (kind === "article" && body.length < 100) return json({ error: "Makale en az 100 karakter olmalı." }, 400);
     if (kind !== "article" && !linkUrl && !coverUrl)
-      return json({ error: "Bir bağlantı (YouTube, Vimeo, itch.io…) ya da görsel ekle." }, 400);
+      return json({ error: "Bir bağlantı (YouTube, Vimeo, SoundCloud, Spotify, itch.io…) ya da görsel ekle." }, 400);
     if (linkUrl && !/^https:\/\/[^\s]+$/.test(linkUrl)) return json({ error: "Bağlantı https:// ile başlamalı." }, 400);
     const ownPrefix = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/creations/${userId}/`;
     if (coverUrl && !coverUrl.startsWith(ownPrefix)) return json({ error: "Görsel kullanılamaz." }, 400);
