@@ -1,0 +1,173 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Link, useFocusEffect, useRouter, type Href } from "expo-router";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { PersonAvatar } from "@/components/people-row";
+import { colors } from "@/constants/colors";
+import { getNotifications, markAllNotificationsRead, type AppNotification } from "@/lib/notifications";
+import { getFollowedPeople, type FollowedPerson } from "@/lib/person-follows";
+import { timeAgoTr } from "@/lib/reviews";
+import { useAuth } from "@/providers/auth-provider";
+
+const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
+  release: "sparkles",
+  follow: "person-add",
+  recommendation: "paper-plane",
+  message: "chatbubble",
+  reply: "chatbubbles",
+  like: "heart",
+  group: "chatbubbles",
+  comment: "chatbox-ellipses",
+  price: "pricetag",
+};
+
+/** Bildirimler: yeni eserler (takip edilen kişiler) ve sosyal olaylar. Açılınca hepsi okundu sayılır. */
+export default function NotificationsScreen() {
+  const { session } = useAuth();
+  const myId = session?.user.id;
+  const router = useRouter();
+  const [items, setItems] = useState<AppNotification[] | null>(null);
+  const [people, setPeople] = useState<FollowedPerson[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!myId) return;
+      let cancelled = false;
+      Promise.all([getNotifications(), getFollowedPeople()])
+        .then(([n, p]) => {
+          if (cancelled) return;
+          setItems(n);
+          setPeople(p);
+          setError(null);
+          // Okunmamış vurgusu bu ziyarette kalsın; sunucuda okundu işaretle.
+          if (n.some((x) => !x.readAt)) markAllNotificationsRead(myId);
+        })
+        .catch((e: { message?: string }) => {
+          if (cancelled) return;
+          setItems([]);
+          setError(e?.message ?? "Bildirimler yüklenemedi.");
+        });
+      return () => {
+        cancelled = true;
+      };
+    }, [myId]),
+  );
+
+  return (
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <FlatList
+        data={items ?? []}
+        keyExtractor={(n) => n.id}
+        contentContainerStyle={styles.list}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListHeaderComponent={
+          <View style={styles.peopleBlock}>
+            <Text style={styles.blockTitle}>Takip ettiğin kişiler</Text>
+            {people.length === 0 ? (
+              <Text style={styles.muted}>
+                Bir sanatçının, yönetmenin, stüdyonun ya da yazarın sayfasında &quot;Takip et&quot;e dokun; yeni albümü,
+                filmi, oyunu ya da kitabı çıkınca burada haber verelim.
+              </Text>
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
+                {people.map((p) => (
+                  <Link key={p.personId} href={{ pathname: "/person/[id]", params: { id: p.personId } }} asChild>
+                    <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                      <View style={styles.person}>
+                        <PersonAvatar name={p.name} photoUrl={p.photoUrl} size={56} />
+                        <Text style={styles.personName} numberOfLines={1}>
+                          {p.name}
+                        </Text>
+                        {p.role ? (
+                          <Text style={styles.personRole} numberOfLines={1}>
+                            {p.role}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  </Link>
+                ))}
+              </ScrollView>
+            )}
+            <Text style={[styles.blockTitle, styles.spaced]}>Bildirimler</Text>
+          </View>
+        }
+        ListEmptyComponent={
+          items === null ? (
+            <ActivityIndicator color={colors.accent} style={styles.spinner} />
+          ) : error ? (
+            <Text style={styles.error}>{error}</Text>
+          ) : (
+            <Text style={styles.muted}>Henüz bildirim yok.</Text>
+          )
+        }
+        renderItem={({ item }) => {
+          const unread = !item.readAt;
+          return (
+            <Pressable
+              disabled={!item.url}
+              onPress={() => item.url && router.push(item.url as Href)}
+              style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+            >
+              {item.actor ? (
+                <PersonAvatar
+                  name={item.actor.displayName ?? item.actor.username}
+                  photoUrl={item.actor.avatarUrl}
+                  size={40}
+                />
+              ) : (
+                <View style={styles.icon}>
+                  <Ionicons name={ICONS[item.kind] ?? "notifications"} size={20} color={colors.accent} />
+                </View>
+              )}
+              <View style={styles.flex}>
+                <Text style={[styles.title, unread && styles.titleUnread]} numberOfLines={2}>
+                  {item.title}
+                </Text>
+                <Text style={styles.body} numberOfLines={2}>
+                  {item.body}
+                </Text>
+                <Text style={styles.time}>{timeAgoTr(item.createdAt)}</Text>
+              </View>
+              {unread ? <View style={styles.dot} /> : null}
+            </Pressable>
+          );
+        }}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.bg },
+  list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
+  flex: { flex: 1, gap: 2 },
+  spinner: { marginTop: 30 },
+  muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
+  error: { color: colors.danger, fontSize: 14 },
+  peopleBlock: { gap: 10, marginBottom: 6 },
+  blockTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  spaced: { marginTop: 14 },
+  people: { gap: 14 },
+  person: { width: 72, alignItems: "center", gap: 4 },
+  personName: { color: colors.text, fontSize: 12, fontWeight: "700", textAlign: "center" },
+  personRole: { color: colors.textMuted, fontSize: 11 },
+  separator: { height: 1, backgroundColor: colors.border },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: { color: colors.textSoft, fontSize: 15, fontWeight: "600" },
+  titleUnread: { color: colors.text, fontWeight: "800" },
+  body: { color: colors.textMuted, fontSize: 13 },
+  time: { color: colors.textMuted, fontSize: 11, marginTop: 2 },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent },
+});
