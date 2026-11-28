@@ -69,6 +69,8 @@ export default function ReelsScreen() {
   const videoTop = freeTop + Math.max(0, (freeH - videoH) / 2);
   const [focused, setFocused] = useState(true);
   const [sharing, setSharing] = useState<Reel | null>(null);
+  // Tam ekran: video yan çevrilmiş olarak tüm ekranı kaplar (telefonu yatırarak izlenir).
+  const [fullscreen, setFullscreen] = useState<Reel | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -161,7 +163,7 @@ export default function ReelsScreen() {
                 />
               ) : null}
               <View style={styles.dim} />
-              {item.youtubeId && index === active && focused ? (
+              {item.youtubeId && index === active && focused && !fullscreen ? (
                 <View style={[styles.video, { top: videoTop, height: videoH }]}>
                   {/* Video kırpılmadan tam genişlikte. */}
                   <View style={[styles.videoInner, { width: videoW, left: (width - videoW) / 2 }]}>
@@ -246,6 +248,9 @@ export default function ReelsScreen() {
                 />
                 <Action icon="paper-plane-outline" label="Gönder" onPress={() => setSharing(item)} />
                 <Action icon="information-circle-outline" label="Ayrıntı" onPress={() => openDetail(item)} />
+                {item.youtubeId && Platform.OS !== "web" ? (
+                  <Action icon="expand-outline" label="Tam ekran" onPress={() => setFullscreen(item)} />
+                ) : null}
                 {item.youtubeId ? (
                   <Action
                     icon={muted ? "volume-mute-outline" : "volume-high-outline"}
@@ -265,6 +270,46 @@ export default function ReelsScreen() {
       <Text style={[styles.heading, { top: insets.top + 12 }]}>Reels</Text>
 
       {sharing ? <ShareSheet reel={sharing} onClose={() => setSharing(null)} /> : null}
+
+      <Modal
+        visible={fullscreen !== null}
+        animationType="fade"
+        supportedOrientations={["portrait"]}
+        onRequestClose={() => setFullscreen(null)}
+      >
+        <View style={styles.full}>
+          {fullscreen?.youtubeId ? (
+            <View
+              style={[
+                styles.fullRotated,
+                {
+                  width: windowHeight,
+                  height: width,
+                  left: (width - windowHeight) / 2,
+                  top: (windowHeight - width) / 2,
+                },
+              ]}
+            >
+              <YouTubePlayer videoId={fullscreen.youtubeId} muted={muted} onAutoMuted={() => setMuted(true)} />
+            </View>
+          ) : null}
+          <Pressable
+            onPress={() => setFullscreen(null)}
+            style={[styles.fullClose, { top: insets.top + 10 }]}
+            hitSlop={12}
+            accessibilityLabel="Tam ekrandan çık"
+          >
+            <Ionicons name="close" size={30} color={colors.text} />
+          </Pressable>
+          <Pressable
+            onPress={() => setMuted((m) => !m)}
+            style={[styles.fullMute, { bottom: insets.bottom + 16 }]}
+            hitSlop={12}
+          >
+            <Ionicons name={muted ? "volume-mute" : "volume-high"} size={26} color={colors.text} />
+          </Pressable>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -410,6 +455,10 @@ const styles = StyleSheet.create({
   meta: { color: "rgba(255,255,255,0.75)", fontSize: 13, fontWeight: "600" },
   overview: { color: "rgba(255,255,255,0.85)", fontSize: 14, lineHeight: 20 },
   actions: { position: "absolute", right: 10, alignItems: "center", gap: 18, width: 78 },
+  full: { flex: 1, backgroundColor: "#000" },
+  fullRotated: { position: "absolute", transform: [{ rotate: "90deg" }] },
+  fullClose: { position: "absolute", right: 16, padding: 6, backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 20 },
+  fullMute: { position: "absolute", right: 16, padding: 8, backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 22 },
   action: { alignItems: "center", gap: 3 },
   actionText: { color: colors.text, fontSize: 11, fontWeight: "700" },
   back: { position: "absolute", left: 12, padding: 4 },

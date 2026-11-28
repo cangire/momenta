@@ -125,18 +125,18 @@ function onYouTubeIframeAPIReady(){
             startedRef.current = false;
             let n = 0;
             const tick = () => {
-              if (startedRef.current || n++ > 8) return;
+              if (startedRef.current || n++ > 14) return;
               // Sesli başlamıyorsa (iOS sesli otomatik oynatmayı engelleyebilir) 3. denemeden sonra sessize geç.
-              if (n === 4) {
+              if (n === 6) {
                 ref.current?.injectJavaScript("window.__muted=true;true;");
                 onAutoMuted?.();
               }
               ref.current?.injectJavaScript(
                 "try{if(window.wantPlay&&window.player){if(window.__muted!==false){window.player.mute();}window.player.playVideo();}}catch(e){}true;",
               );
-              timerRef.current = setTimeout(tick, 1000);
+              timerRef.current = setTimeout(tick, 400);
             };
-            timerRef.current = setTimeout(tick, 300);
+            tick();
             return;
           }
           if (msg.startsWith("state:")) {
