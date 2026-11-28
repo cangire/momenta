@@ -194,6 +194,8 @@ export default function MemeNewScreen() {
       const imageUrl = await uploadMemeImage(session.user.id, uri, "image/jpeg");
       const audio = await uploadVoice(session.user.id);
       const id = await createMeme({
+        // Kaynak sahne: içeriğin karesi (galeriden seçildiyse yerel dosya; o zaman gruplanmaz).
+        scene: picked.local ? null : picked.url,
         mediaId: linkedMediaId,
         imageUrl,
         aspect: picked.aspect,
@@ -227,6 +229,7 @@ export default function MemeNewScreen() {
       const audio = { url, rate: dub.take.rate, ms: dub.take.ms };
       const clip = { youtubeId: dub.youtubeId, start: dub.start, end: dub.end };
       const id = await createMeme({
+        scene: `yt:${dub.youtubeId}:${Math.round(dub.start)}`,
         mediaId: linkedMediaId,
         // Kapak: videonun küçük resmi (16:9 kutuda kırpılınca siyah şeritler kalkar).
         imageUrl: `https://i.ytimg.com/vi/${dub.youtubeId}/hqdefault.jpg`,
@@ -308,6 +311,7 @@ export default function MemeNewScreen() {
         : picked.url;
       const audio = await uploadVoice(session.user.id);
       const id = await createMeme({
+        scene: picked.local ? imageUrl : picked.url,
         mediaId: linkedMediaId,
         imageUrl,
         aspect: picked.aspect,

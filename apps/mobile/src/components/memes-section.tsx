@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
-import { getMemes } from "@/lib/memes";
+import { getMemes, getMemeScenes } from "@/lib/memes";
 
 const W = 150;
 /** Rafta en fazla bu kadar; gerisi "Tümü" sayfasında (ızgara, sıralama). */
@@ -20,24 +20,35 @@ const SHELF = 8;
  * Aynı sahneye (aynı görsele) yapılmış memeler tek kartta: en beğenileni öne çıkar, üstünde "N meme" yazar ve
  * dokununca o sahnenin bütün memeleri açılır. Raf sürekli aynı kare tekrarlanıyormuş gibi görünmesin.
  */
-export function groupByScene(memes: Meme[]): { meme: Meme; count: number }[] {
-  const groups = new Map<string, { meme: Meme; count: number }>();
+export function groupByScene(
+  memes: Meme[],
+  scenes: Map<string, string> = new Map(),
+): { meme: Meme; count: number; scene: string }[] {
+  const groups = new Map<string, { meme: Meme; count: number; scene: string }>();
   for (const m of memes) {
-    const g = groups.get(m.imageUrl);
+    const key = scenes.get(m.id) ?? m.imageUrl;
+    const g = groups.get(key);
     if (g) g.count++;
-    else groups.set(m.imageUrl, { meme: m, count: 1 });
+    else groups.set(key, { meme: m, count: 1, scene: key });
   }
   return [...groups.values()];
 }
 
 export function MemesSection({ mediaId, title }: { mediaId: string; title: string }) {
   const [memes, setMemes] = useState<Meme[] | null>(null);
+  // Kaynak sahneler (katmanlı memeler ayrı dosya; aynı kareden yapılanlar bununla gruplanır).
+  const [scenes, setScenes] = useState<Map<string, string>>(new Map());
 
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
       getMemes({ mediaId, popular: true })
-        .then((list) => !cancelled && setMemes(list))
+        .then(async (list) => {
+          const sc = await getMemeScenes(list.map((m) => m.id)).catch(() => new Map<string, string>());
+          if (cancelled) return;
+          setScenes(sc);
+          setMemes(list);
+        })
         .catch(() => !cancelled && setMemes([]));
       return () => {
         cancelled = true;
@@ -60,14 +71,14 @@ export function MemesSection({ mediaId, title }: { mediaId: string; title: strin
       </View>
       {memes && memes.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-          {groupByScene(memes)
+          {groupByScene(memes, scenes)
             .slice(0, SHELF)
-            .map(({ meme: m, count }) => (
+            .map(({ meme: m, count, scene }) => (
               <Link
                 key={m.id}
                 href={
                   count > 1
-                    ? { pathname: "/meme-list", params: { mediaId, title, image: m.imageUrl } }
+                    ? { pathname: "/meme-list", params: { mediaId, title, scene } }
                     : { pathname: "/meme/[id]", params: { id: m.id } }
                 }
                 asChild
@@ -93,7 +104,7 @@ export function MemesSection({ mediaId, title }: { mediaId: string; title: strin
                 </Pressable>
               </Link>
             ))}
-          {groupByScene(memes).length > SHELF || memes.length > SHELF ? (
+          {groupByScene(memes, scenes).length > SHELF || memes.length > SHELF ? (
             <Link href={{ pathname: "/meme-list", params: { mediaId, title } }} asChild>
               <Pressable style={({ pressed }) => [styles.card, styles.all, pressed && { opacity: 0.7 }]}>
                 <Ionicons name="grid-outline" size={26} color={colors.text} />

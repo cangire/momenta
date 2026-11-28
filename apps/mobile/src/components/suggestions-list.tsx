@@ -7,6 +7,14 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { MediaRow } from "@/components/media-row";
 import { colors } from "@/constants/colors";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
+import {
+  activeFilterCount,
+  applyFilters,
+  NO_FILTERS,
+  SearchFilterSheet,
+  topGenres,
+  type SearchFilters,
+} from "@/components/search-filters";
 
 /**
  * "Bunlar ilgini çekebilir": sevdiklerine benzeyenler ve arkadaşlarının sevdikleri.
@@ -27,6 +35,8 @@ export function SuggestionsList({
   const [type, setType] = useState<MediaType | "all">("all");
   // Sıralama: önerilen (uygunluk), en yeni (yıl), puan.
   const [sort, setSort] = useState<"fit" | "newest" | "rating">("fit");
+  const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +63,9 @@ export function SuggestionsList({
   const visible = (items ?? []).filter((i) => !exclude?.has(i.id));
   const types = [...new Set(visible.map((i) => i.type))];
   const activeType = type !== "all" && !types.includes(type) ? "all" : type;
-  const filteredByType = visible.filter((i) => activeType === "all" || i.type === activeType);
+  const byType = visible.filter((i) => activeType === "all" || i.type === activeType);
+  const filteredByType = applyFilters(byType, filters) as typeof byType;
+  const filterCount = activeFilterCount(filters);
   const shown =
     sort === "fit"
       ? filteredByType
@@ -78,14 +90,23 @@ export function SuggestionsList({
       </View>
       <Text style={styles.sub}>Sevdiklerine benzeyenler ve arkadaşlarının sevdikleri.</Text>
 
-      {types.length > 1 ? (
+      {visible.length > 1 ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.chipScroll}
           contentContainerStyle={styles.chips}
         >
-          {(["all", ...types] as (MediaType | "all")[]).map((t) => (
+          <Pressable
+            onPress={() => setFiltersOpen(true)}
+            style={[styles.chip, styles.filterChip, filterCount > 0 && styles.chipOn]}
+          >
+            <Ionicons name="options-outline" size={14} color={colors.text} />
+            <Text style={[styles.chipText, filterCount > 0 && styles.chipTextOn]}>
+              Filtrele{filterCount ? ` · ${filterCount}` : ""}
+            </Text>
+          </Pressable>
+          {(types.length > 1 ? (["all", ...types] as (MediaType | "all")[]) : []).map((t) => (
             <Pressable key={t} onPress={() => setType(t)} style={[styles.chip, activeType === t && styles.chipOn]}>
               <Text style={[styles.chipText, activeType === t && styles.chipTextOn]}>
                 {t === "all" ? "Tümü" : MEDIA_TYPE_LABELS_TR[t]}
@@ -156,6 +177,14 @@ export function SuggestionsList({
           </Link>
         );
       })}
+      <SearchFilterSheet
+        visible={filtersOpen}
+        genres={topGenres(byType)}
+        value={filters}
+        onChange={setFilters}
+        onClose={() => setFiltersOpen(false)}
+        resultCount={filteredByType.length}
+      />
     </View>
   );
 }
@@ -170,6 +199,7 @@ const styles = StyleSheet.create({
   sortLabel: { color: colors.textMuted, fontSize: 13 },
   sortOption: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   sortOn: { color: colors.accent, fontWeight: "800" },
+  filterChip: { flexDirection: "row", alignItems: "center", gap: 4 },
   chipScroll: { flexGrow: 0, flexShrink: 0, marginVertical: 8 },
   chips: { gap: 8 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },

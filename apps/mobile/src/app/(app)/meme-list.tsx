@@ -7,32 +7,38 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
-import { getMemes } from "@/lib/memes";
+import { getMemes, getMemeScenes } from "@/lib/memes";
 
 type Sort = "popular" | "new";
 
 /** Bir içeriğin bütün memeleri: iki sütunlu ızgara, "Popüler" / "Yeni" sıralama; yenilerde aşağı indikçe yüklenir. */
 export default function MemeListScreen() {
-  // `image`: yalnızca o sahnenin (aynı görselin) memeleri.
-  const { mediaId, title, image } = useLocalSearchParams<{ mediaId: string; title?: string; image?: string }>();
+  // `scene`: yalnızca o sahneden (aynı kaynak kareden) yapılan memeler.
+  const { mediaId, title, scene } = useLocalSearchParams<{ mediaId: string; title?: string; scene?: string }>();
+  const [scenes, setScenes] = useState<Map<string, string>>(new Map());
   const { width } = useWindowDimensions();
   const [sort, setSort] = useState<Sort>("popular");
   const [result, setResult] = useState<{ key: string; memes: Meme[]; done: boolean } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const key = `${mediaId}:${sort}`;
   const all = result?.key === key ? result.memes : null;
-  const memes = all && image ? all.filter((m) => m.imageUrl === image) : all;
+  const memes = all && scene ? all.filter((m) => (scenes.get(m.id) ?? m.imageUrl) === scene) : all;
   const colW = (width - 20 * 2 - 10) / 2;
 
   useEffect(() => {
     let cancelled = false;
     getMemes({ mediaId, popular: sort === "popular" })
-      .then((list) => !cancelled && setResult({ key, memes: list, done: list.length < 30 || sort === "popular" }))
+      .then(async (list) => {
+        const sc = scene ? await getMemeScenes(list.map((m) => m.id)).catch(() => new Map<string, string>()) : null;
+        if (cancelled) return;
+        if (sc) setScenes(sc);
+        setResult({ key, memes: list, done: list.length < 30 || sort === "popular" });
+      })
       .catch(() => !cancelled && setResult({ key, memes: [], done: true }));
     return () => {
       cancelled = true;
     };
-  }, [key, mediaId, sort]);
+  }, [key, mediaId, sort, scene]);
 
   async function more() {
     if (!memes || result?.done || loadingMore || sort !== "new") return;
@@ -47,7 +53,7 @@ export default function MemeListScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <Stack.Screen options={{ headerTitle: image ? "Aynı sahne" : title ? `${title} · Memeler` : "Memeler" }} />
+      <Stack.Screen options={{ headerTitle: scene ? "Aynı sahne" : title ? `${title} · Memeler` : "Memeler" }} />
       <FlatList
         data={memes ?? []}
         keyExtractor={(m) => m.id}
