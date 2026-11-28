@@ -257,7 +257,12 @@ Deno.serve(async (req) => {
     for (const v of vids.filter((x) => x.kind !== "trailer").slice(0, 2)) {
       clipReels.push({ ...base, youtubeId: v.key, videoKind: v.kind, reason: v.kind === "clip" ? "Kesit" : "Kamera arkası" });
     }
-    if (!trailer && vids[0]) mediaReels.push({ ...base, youtubeId: vids[0].key, videoKind: vids[0].kind });
+    // Fragmanı yoksa ilk kesit fragman yerine (kesitler listesinde tekrar etmez).
+    if (!trailer && vids[0]) {
+      mediaReels.push({ ...base, youtubeId: vids[0].key, videoKind: vids[0].kind });
+      const i = clipReels.findIndex((c) => c.youtubeId === vids[0].key);
+      if (i >= 0) clipReels.splice(i, 1);
+    }
   }
 
   // 3) Karıştır: her 4 videodan sonra bir eser ya da kitap; kaynak sırası korunur.
@@ -274,5 +279,13 @@ Deno.serve(async (req) => {
     out.push(...videos.splice(0, 4));
     if (extras.length) out.push(extras.shift()!);
   }
-  return json({ reels: out.slice(0, MAX) });
+  // Aynı video iki kez olmasın (TMDB'de tekrarlanan kayıtlar, fragmanı olmayanın kesiti vb.).
+  const seenVideo = new Set<string>();
+  const unique = out.filter((r) => {
+    const k = r.youtubeId ? `v:${r.youtubeId}` : `m:${r.mediaId}`;
+    if (seenVideo.has(k)) return false;
+    seenVideo.add(k);
+    return true;
+  });
+  return json({ reels: unique.slice(0, MAX) });
 });

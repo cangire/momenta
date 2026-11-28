@@ -22,7 +22,7 @@ import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
 import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
 import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
-import { getReels, reportBlockedVideo, togetherQuestion, VIDEO_KIND_LABEL, type Reel } from "@/lib/reels";
+import { getReels, reelKey, reportBlockedVideo, togetherQuestion, VIDEO_KIND_LABEL, type Reel } from "@/lib/reels";
 import { useAuth } from "@/providers/auth-provider";
 
 const SOURCE_ICON: Record<Reel["source"], keyof typeof Ionicons.glyphMap> = {
@@ -115,7 +115,7 @@ export default function ReelsScreen() {
       ) : (
         <FlatList
           data={reels}
-          keyExtractor={(r) => `${r.source}-${r.mediaId}-${r.youtubeId ?? ""}`}
+          keyExtractor={reelKey}
           pagingEnabled
           showsVerticalScrollIndicator={false}
           decelerationRate="fast"

@@ -23,7 +23,18 @@ export interface Reel {
 export async function getReels(): Promise<Reel[]> {
   const { data, error } = await supabase.functions.invoke<{ reels: Reel[] }>("reels", { body: {} });
   if (error || !data) throw new Error("Yüklenemedi");
-  return data.reels;
+  // Liste anahtarları benzersiz olsun: aynı video ikinci kez gelirse at.
+  const seen = new Set<string>();
+  return data.reels.filter((r) => {
+    const k = reelKey(r);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+export function reelKey(r: Reel): string {
+  return r.youtubeId ? `v-${r.youtubeId}` : `m-${r.source}-${r.mediaId}`;
 }
 
 /** Oynatılamayan video (ülkede yasaklı, gömmeye kapalı): sunucu bir daha göstermesin. */
