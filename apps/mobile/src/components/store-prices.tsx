@@ -8,13 +8,18 @@ import { colors } from "@/constants/colors";
 
 /** Oyun sayfası: mağazalar arası fiyat karşılaştırması (IsThereAnyDeal). İlk 4 mağaza, gerisi "Tümü"nde. */
 export function StorePrices({
-  prices,
+  prices: raw,
   low,
 }: {
   prices: StorePrice[];
   low: { cents: number; currency: string | null } | null | undefined;
 }) {
   const [all, setAll] = useState(false);
+  // Aynı mağazanın bölge sürümlerinden (GamesPlanet UK / DE / FR) yalnızca en ucuzu (liste ucuzdan pahalıya).
+  const seen = new Set<string>();
+  const prices = raw
+    .map((p) => ({ ...p, shop: p.shop.replace(/\s+(UK|US|DE|FR|EU|PL|CA|AU|TR)$/i, "").trim() }))
+    .filter((p) => (seen.has(p.shop) ? false : (seen.add(p.shop), true)));
   if (prices.length === 0) return null;
   const best = prices[0];
   const shown = all ? prices : prices.slice(0, 4);
