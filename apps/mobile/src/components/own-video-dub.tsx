@@ -28,13 +28,22 @@ export interface OwnDub {
 
 const MAX_MS = 20_000;
 
+/**
+ * Videonun kendi sesi hiç çalmasın: kullanıcı videolarının ortam sesi hışırtılı olabiliyor ve "sessiz" tek başına
+ * her durumda yetmedi (seslendirmenin arkasında cızırtı olarak duyuluyordu). Sessiz + ses 0 + diğer seslerle karışık
+ * (videonun ses oturumunu ele geçirip seslendirmeyi bozmasın).
+ */
 function setup(p: VideoPlayer) {
   p.muted = true;
+  p.volume = 0;
+  p.audioMixingMode = "mixWithOthers";
   p.loop = false;
 }
 
 function restartVideo(p: VideoPlayer) {
   try {
+    p.muted = true;
+    p.volume = 0;
     p.currentTime = 0;
     p.play();
   } catch {
