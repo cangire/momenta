@@ -138,6 +138,18 @@ export default function HomeScreen() {
           </Link>
         ) : null}
         <IncomingRecommendations />
+        <Link href="/upcoming" asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
+            <View style={styles.upcomingCard}>
+              <Ionicons name="rocket-outline" size={22} color={colors.accent} />
+              <View style={styles.flex}>
+                <Text style={styles.upcomingTitle}>Yakında gelecekler</Text>
+                <Text style={styles.upcomingSub}>Beklenen filmler, diziler, animeler, oyunlar; ekle, çıkınca haber verelim.</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </View>
+          </Pressable>
+        </Link>
         <DealsShelf />
 
         {shelves === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
@@ -261,6 +273,18 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
 }
 
 const styles = StyleSheet.create({
+  upcomingCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginHorizontal: 20,
+    marginTop: 18,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+  },
+  upcomingTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
+  upcomingSub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   container: { flex: 1, backgroundColor: colors.bg },
   content: { paddingVertical: 16, paddingBottom: 40 },
   askBar: {

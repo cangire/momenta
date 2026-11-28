@@ -1,5 +1,6 @@
 import type { LibraryEntry, LibraryItem, LibraryStatus, MediaType } from "@momenta/shared";
 
+import { refreshCalendarFor } from "@/lib/calendar";
 import { supabase } from "@/lib/supabase";
 
 /** Kullanıcının bu içerik için kütüphane kaydı (yoksa null). */
@@ -41,6 +42,8 @@ export async function saveLibraryEntry(
     updated_at: new Date().toISOString(),
   });
   if (error) throw error;
+  // Takvim tarihleri hemen hesaplansın (arka planda; hata olursa gece işi zaten tarar).
+  if (entry.status !== "dropped") refreshCalendarFor([mediaId]).catch(() => {});
 }
 
 /**

@@ -570,10 +570,14 @@ export async function tmdbUpcoming(type: "movie" | "tv", id: number): Promise<Up
     return out;
   }
   const d = await tmdbGet<{
+    first_air_date?: string;
     next_episode_to_air?: { air_date?: string; season_number: number; episode_number: number; name?: string } | null;
   }>(`/tv/${id}`, { language: "tr-TR" });
   const n = d.next_episode_to_air;
-  if (!n?.air_date) return [];
+  if (!n?.air_date) {
+    // Bölüm takvimi henüz yok ama ilk yayın günü belli olan yeni diziler.
+    return d.first_air_date ? [{ kind: "season", date: d.first_air_date, label: "Yayına başlıyor" }] : [];
+  }
   return [
     n.episode_number === 1
       ? { kind: "season", date: n.air_date, label: `${n.season_number}. sezon başlıyor` }
@@ -596,4 +600,42 @@ export async function tmdbBackdrops(type: "movie" | "tv", id: number): Promise<T
     .sort((a, b) => Number(a.iso_639_1 !== null) - Number(b.iso_639_1 !== null))
     .slice(0, 30)
     .map((b) => ({ url: `https://image.tmdb.org/t/p/w780${b.file_path}`, aspect: b.aspect_ratio }));
+
+// ---------------------------------------------------------------------------
+// Yakında gelecekler
+
+const isoDay = (offsetDays = 0) => new Date(Date.now() + offsetDays * 86400_000).toISOString().slice(0, 10);
+
+/** Önümüzdeki 6 ayda vizyona girecek en popüler filmler. */
+export async function tmdbUpcomingMovies(): Promise<CatalogItem[]> {
+  const d = await tmdbGet<{ results: TmdbResult[] }>("/discover/movie", {
+    language: "tr-TR",
+    sort_by: "popularity.desc",
+    "primary_release_date.gte": isoDay(1),
+    "primary_release_date.lte": isoDay(180),
+    include_adult: "false",
+  });
+  return d.results.map((r) => {
+    const item = toCatalogItem({ ...r, media_type: "movie" });
+    if (r.release_date) item.metadata.release_date = r.release_date;
+    return item;
+  });
+}
+
+/** Önümüzdeki 6 ayda başlayacak en popüler yeni diziler (animeler AniList rafında). */
+export async function tmdbUpcomingTv(): Promise<CatalogItem[]> {
+  const d = await tmdbGet<{ results: TmdbResult[] }>("/discover/tv", {
+    language: "tr-TR",
+    sort_by: "popularity.desc",
+    "first_air_date.gte": isoDay(1),
+    "first_air_date.lte": isoDay(180),
+    include_adult: "false",
+  });
+  return d.results
+    .map((r) => {
+      const item = toCatalogItem({ ...r, media_type: "tv" });
+      if (r.first_air_date) item.metadata.release_date = r.first_air_date;
+      return item;
+    })
+    .filter((i) => i.type === "tv");
 }

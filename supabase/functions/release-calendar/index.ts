@@ -4,7 +4,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { anilistNextEpisode } from "../_shared/anilist.ts";
-import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, internalOnly, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
 import { igdbIdForSteam, igdbReleaseDate } from "../_shared/igdb.ts";
 import { tmdbUpcoming, type UpcomingEvent } from "../_shared/tmdb.ts";
 
@@ -96,9 +96,74 @@ async function candidates(db: SupabaseClient): Promise<Media[]> {
   return media;
 }
 
+/** Bir içeriğin yaklaşan tarihlerini tazeler (bildirilmemiş eski tahminler silinir, bildirilenler kalır). */
+async function refreshMedia(db: SupabaseClient, m: Media, today: string): Promise<void> {
+  const events = (await eventsFor(m)).filter((e) => e.date >= today);
+  // Bildirilmemiş eski tahminleri sil (tarih kaymış olabilir), yenilerini ekle; bildirilenler kalır.
+  await db.from("media_events").delete().eq("media_id", m.id).eq("notified", false).gte("event_date", today);
+  if (events.length) {
+    await db.from("media_events").upsert(
+      events.map((e) => ({
+        media_id: m.id,
+        kind: e.kind,
+        event_date: e.date,
+        label: e.label,
+        // Tahmini tarihlerde o gün bildirim gönderme.
+        notified: e.label.startsWith("Tahmini"),
+      })),
+      { onConflict: "media_id,kind,event_date", ignoreDuplicates: true },
+    );
+  }
+  await db.from("media_event_checks").upsert({ media_id: m.id, checked_at: new Date().toISOString() });
+}
+
+/**
+ * Uygulama çağrısı: kullanıcı kütüphanesine yeni eklediği içeriklerin tarihlerini hemen ister (gece işini
+ * beklemeden takvimde görünsün). Yalnızca kendi kütüphanesindekiler, en fazla 20 içerik; bildirim gönderilmez.
+ */
+async function refreshForUser(req: Request, db: SupabaseClient): Promise<Response> {
+  const userId = await getUserId(req, db);
+  if (!userId) return json({ error: "Yetkisiz" }, 403);
+  const limited = await rateLimited(db, userId, "calendar-refresh", 30, 600);
+  if (limited) return limited;
+  let mediaIds: string[] = [];
+  try {
+    ({ mediaIds = [] } = await req.json());
+  } catch {
+    return json({ error: "Geçersiz istek" }, 400);
+  }
+  const ids = (Array.isArray(mediaIds) ? mediaIds : []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x))).slice(0, 20);
+  if (ids.length === 0) return json({ checked: 0 });
+  const { data: rows } = await db
+    .from("user_library")
+    .select("media:media_items(id, type, title, metadata)")
+    .eq("user_id", userId)
+    .in("media_id", ids);
+  // Son 6 saatte taranmış olanları atla (takvim ekranı her açılışta sorabilir).
+  const { data: checks } = await db.from("media_event_checks").select("media_id, checked_at").in("media_id", ids);
+  const fresh = new Set(
+    (checks ?? []).filter((c) => Date.now() - Date.parse(c.checked_at) < 6 * 3600_000).map((c) => c.media_id),
+  );
+  const today = todayTr();
+  let checked = 0;
+  for (const r of (rows ?? []) as unknown as { media: Media | null }[]) {
+    if (!r.media || !WATCH_STATUSES[r.media.type] || fresh.has(r.media.id)) continue;
+    try {
+      await refreshMedia(db, r.media, today);
+      checked++;
+    } catch (e) {
+      console.warn("Takvim taranamadı:", r.media.title, e);
+    }
+  }
+  return json({ checked });
+}
+
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const started = Date.now();
   const db = adminClient();
+  // Gizli başlık yoksa: oturumlu kullanıcının tek tek içerik isteği.
+  if (!req.headers.get("x-internal-secret")) return refreshForUser(req, db);
   const denied = await internalOnly(req, db);
   if (denied) return denied;
   const today = todayTr();
@@ -120,23 +185,7 @@ Deno.serve(async (req) => {
         while (queue.length && Date.now() - started < BUDGET_MS) {
           const m = queue.shift()!;
           try {
-            const events = (await eventsFor(m)).filter((e) => e.date >= today);
-            // Bildirilmemiş eski tahminleri sil (tarih kaymış olabilir), yenilerini ekle; bildirilenler kalır.
-            await db.from("media_events").delete().eq("media_id", m.id).eq("notified", false).gte("event_date", today);
-            if (events.length) {
-              await db.from("media_events").upsert(
-                events.map((e) => ({
-                  media_id: m.id,
-                  kind: e.kind,
-                  event_date: e.date,
-                  label: e.label,
-                  // Tahmini tarihlerde o gün bildirim gönderme.
-                  notified: e.label.startsWith("Tahmini"),
-                })),
-                { onConflict: "media_id,kind,event_date", ignoreDuplicates: true },
-              );
-            }
-            await db.from("media_event_checks").upsert({ media_id: m.id, checked_at: new Date().toISOString() });
+            await refreshMedia(db, m, today);
             checked++;
           } catch (e) {
             console.warn("Takvim taranamadı:", m.title, e);
