@@ -40,9 +40,7 @@ export function MemePicker({
     let cancelled = false;
     const load =
       tab === "starred" ? getStarredMemes() : getMemes(tab === "media" && mediaId ? { mediaId, popular: true } : {});
-    load
-      .then((list) => !cancelled && setLoaded({ key, list }))
-      .catch(() => !cancelled && setLoaded({ key, list: [] }));
+    load.then((list) => !cancelled && setLoaded({ key, list })).catch(() => !cancelled && setLoaded({ key, list: [] }));
     return () => {
       cancelled = true;
     };
@@ -105,7 +103,7 @@ export function MemePicker({
                 onClose();
               }}
             >
-              <MemeView meme={{ ...item, aspect: Math.max(item.aspect, 1) }} radius={10} />
+              <MemeView meme={{ ...item, aspect: Math.max(item.aspect, 1) }} radius={10} voice="badge" />
             </Pressable>
           )}
         />

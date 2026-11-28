@@ -1,0 +1,146 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioPlayer } from "expo-audio";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import { DubPlayer } from "@/components/dub-player";
+import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
+import { safePause } from "@/lib/audio-safe";
+
+// Aynı anda tek seslendirme çalsın: yeni başlayan öncekini durdurur.
+let current: AudioPlayer | null = null;
+
+/** Döngü + efekt (perde düzeltmesiz hız). Oynatıcı nesnesi bileşen dışında ayarlanır. */
+function configure(p: AudioPlayer, rate: number) {
+  try {
+    p.loop = true;
+    p.shouldCorrectPitch = false;
+    p.setPlaybackRate(rate);
+  } catch {
+    // Kaynak henüz yüklenmedi ya da oynatıcı kaldırıldı.
+  }
+}
+
+async function startOnly(p: AudioPlayer, rate: number) {
+  if (current && current !== p) safePause(current);
+  current = p;
+  await setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+  configure(p, rate);
+  try {
+    p.seekTo(0);
+    p.play();
+  } catch {
+    // Kaynak henüz yüklenmedi ya da oynatıcı kaldırıldı.
+  }
+}
+
+/**
+ * Memenin seslendirmesi: köşede hoparlör düğmesi; dokununca döngüde çalar (efekt: çalma hızı, perde düzeltmesiz).
+ * `badge`: yalnızca "sesli" işareti (küçük kutucuklarda; dokunma üst bileşene geçer).
+ */
+export function MemeVoice({
+  memeId,
+  audio: given,
+  mode = "play",
+}: {
+  memeId?: string;
+  /** Doğrudan ses (editör önizlemesi); yoksa memeId ile alınır. */
+  audio?: MemeAudio | null;
+  mode?: "play" | "badge";
+}) {
+  const [fetched, setFetched] = useState<{ id: string; audio: MemeAudio | null } | null>(null);
+  useEffect(() => {
+    if (given !== undefined || !memeId) return;
+    let cancelled = false;
+    getMemeAudio(memeId).then((a) => !cancelled && setFetched({ id: memeId, audio: a }));
+    return () => {
+      cancelled = true;
+    };
+  }, [memeId, given]);
+
+  const audio = given !== undefined ? given : fetched && fetched.id === memeId ? fetched.audio : null;
+  if (!audio) return null;
+  if (mode === "badge") {
+    return (
+      <View style={[styles.button, styles.badge]} pointerEvents="none">
+        <Ionicons name={audio.clip ? "film" : "mic"} size={13} color="#fff" />
+      </View>
+    );
+  }
+  if (audio.clip) return <DubOverlay key={audio.url} audio={audio} />;
+  return <VoiceButton key={audio.url} audio={audio} />;
+}
+
+function VoiceButton({ audio }: { audio: MemeAudio }) {
+  const player = useAudioPlayer(audio.url);
+  const status = useAudioPlayerStatus(player);
+  const playing = status.playing;
+
+  useEffect(() => {
+    configure(player, audio.rate);
+  }, [player, audio.rate]);
+
+  useEffect(
+    () => () => {
+      if (current === player) current = null;
+    },
+    [player],
+  );
+
+  function toggle() {
+    if (playing) safePause(player);
+    else startOnly(player, audio.rate);
+  }
+
+  return (
+    <Pressable
+      onPress={toggle}
+      style={[styles.button, playing && styles.on]}
+      hitSlop={10}
+      accessibilityLabel={playing ? "Seslendirmeyi durdur" : "Seslendirmeyi dinle"}
+    >
+      <Ionicons name={playing ? "volume-high" : "mic"} size={18} color="#fff" />
+    </Pressable>
+  );
+}
+
+/** Dublajlı sahne: kapakta "Dublajı izle"; dokununca kesit sessiz ve döngüde oynar, seslendirme üstünde çalar. */
+function DubOverlay({ audio }: { audio: MemeAudio }) {
+  const [open, setOpen] = useState(false);
+  if (open && audio.clip) return <DubPlayer clip={audio.clip} audioUrl={audio.url} rate={audio.rate} />;
+  return (
+    <Pressable style={styles.dubCover} onPress={() => setOpen(true)} accessibilityLabel="Dublajı izle">
+      <View style={styles.dubPill}>
+        <Ionicons name="play" size={16} color="#fff" />
+        <Text style={styles.dubText}>Dublajı izle</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  dubCover: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+  dubPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(124,58,237,0.92)",
+  },
+  dubText: { color: "#fff", fontSize: 14, fontWeight: "800" },
+  button: {
+    position: "absolute",
+    right: 8,
+    bottom: 8,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.6)",
+  },
+  on: { backgroundColor: "#7C3AED" },
+  badge: { width: 24, height: 24, borderRadius: 12, right: 6, bottom: 6 },
+});

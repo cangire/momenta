@@ -216,6 +216,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="meme-list"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Memeler",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="meme/[id]"
           options={{
             headerShown: true,

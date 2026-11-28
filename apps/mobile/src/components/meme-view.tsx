@@ -4,7 +4,9 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { MemeVoice } from "@/components/meme-voice";
 import { colors } from "@/constants/colors";
+import type { MemeAudio } from "@/lib/meme-audio";
 
 /**
  * Meme: görsel + klasik üst / alt yazı (büyük harf, beyaz, koyu gölgeli). Yazı boyutu genişliğe göre ölçeklenir.
@@ -14,10 +16,16 @@ export function MemeView({
   meme,
   spoiler = false,
   radius = 12,
+  voice = "play",
+  audio,
 }: {
-  meme: Pick<MemeImage, "imageUrl" | "aspect" | "topText" | "bottomText">;
+  meme: Pick<MemeImage, "imageUrl" | "aspect" | "topText" | "bottomText"> & { id?: string };
   spoiler?: boolean;
   radius?: number;
+  /** Seslendirme: köşede çalma düğmesi, küçük kutucuklarda yalnızca işaret, ya da hiç. */
+  voice?: "play" | "badge" | "none";
+  /** Editör önizlemesi: henüz paylaşılmamış ses. */
+  audio?: MemeAudio | null;
 }) {
   const [width, setWidth] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -55,6 +63,7 @@ export function MemeView({
               {meme.bottomText.toLocaleUpperCase("tr")}
             </Text>
           ) : null}
+          {voice !== "none" && (meme.id || audio) ? <MemeVoice memeId={meme.id} audio={audio} mode={voice} /> : null}
         </>
       )}
     </View>
