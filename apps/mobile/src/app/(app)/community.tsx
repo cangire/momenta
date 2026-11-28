@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { CreationKind } from "@momenta/shared";
-import { router, useFocusEffect } from "expo-router";
+import type { CreationKind, UserSummary } from "@momenta/shared";
+import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -17,9 +17,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CommunityTile, entryKey, mergeEntries, type CommunityEntry } from "@/components/community-tile";
 import { TextField } from "@/components/form";
+import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { getCreations } from "@/lib/community";
 import { getMemes } from "@/lib/memes";
+import { searchUsers } from "@/lib/social";
+import { useAuth } from "@/providers/auth-provider";
 import { useDebounced } from "@/lib/use-debounced";
 
 type Filter = "all" | "memes" | CreationKind;
@@ -48,10 +51,13 @@ export default function CommunityScreen() {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const q = useDebounced(query.trim(), 300);
-  const [loaded, setLoaded] = useState<{ key: string; entries: CommunityEntry[] } | null>(null);
+  const { session } = useAuth();
+  const myId = session?.user.id;
+  const [loaded, setLoaded] = useState<{ key: string; entries: CommunityEntry[]; people: UserSummary[] } | null>(null);
   const [choosing, setChoosing] = useState(false);
   const key = `${filter}|${q}`;
   const entries = loaded?.key === key ? loaded.entries : null;
+  const people = loaded?.key === key ? loaded.people : [];
   const tile = Math.floor((width - 40 - GAP * (COLUMNS - 1)) / COLUMNS);
 
   useFocusEffect(
@@ -65,13 +71,15 @@ export default function CommunityScreen() {
           ? getCreations({ kind: filter === "all" ? undefined : (filter as CreationKind), query: search })
           : Promise.resolve([]),
         wantMemes ? getMemes({ query: search }) : Promise.resolve([]),
+        // Aramada kişiler de: profiline gidip yaptıklarını görmek için.
+        search && myId ? searchUsers(search, myId).catch(() => []) : Promise.resolve([]),
       ])
-        .then(([cs, ms]) => !cancelled && setLoaded({ key, entries: mergeEntries(cs, ms) }))
-        .catch(() => !cancelled && setLoaded({ key, entries: [] }));
+        .then(([cs, ms, us]) => !cancelled && setLoaded({ key, entries: mergeEntries(cs, ms), people: us }))
+        .catch(() => !cancelled && setLoaded({ key, entries: [], people: [] }));
       return () => {
         cancelled = true;
       };
-    }, [filter, q, key]),
+    }, [filter, q, key, myId]),
   );
 
   return (
@@ -99,6 +107,35 @@ export default function CommunityScreen() {
                 </Pressable>
               ))}
             </ScrollView>
+            {people.length ? (
+              <View style={styles.people}>
+                <Text style={styles.peopleTitle}>Kişiler</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.peopleRow}>
+                  {people.map((u) => {
+                    const name = u.displayName ?? u.username;
+                    return (
+                      <Link
+                        key={u.id}
+                        href={{ pathname: "/user/[username]", params: { username: u.username } }}
+                        asChild
+                      >
+                        <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                          <View style={styles.person}>
+                            <PersonAvatar name={name} photoUrl={u.avatarUrl} size={52} />
+                            <Text style={styles.personName} numberOfLines={1}>
+                              {name}
+                            </Text>
+                            <Text style={styles.personUser} numberOfLines={1}>
+                              @{u.username}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      </Link>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ) : null}
           </View>
         }
         ListEmptyComponent={
@@ -106,7 +143,11 @@ export default function CommunityScreen() {
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : (
             <Text style={styles.empty}>
-              {q.length >= 2 ? "Bu aramayla bir şey bulunamadı." : "Burada henüz bir şey yok. İlk paylaşan sen ol!"}
+              {q.length >= 2
+                ? people.length
+                  ? "Bu aramayla eser yok; kişilerin profilinde yaptıklarını görebilirsin."
+                  : "Bu aramayla bir şey bulunamadı."
+                : "Burada henüz bir şey yok. İlk paylaşan sen ol!"}
             </Text>
           )
         }
@@ -164,6 +205,12 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
   chipTextOn: { color: colors.text },
+  people: { marginBottom: 14, gap: 8 },
+  peopleTitle: { color: colors.text, fontSize: 15, fontWeight: "800" },
+  peopleRow: { gap: 14 },
+  person: { width: 72, alignItems: "center", gap: 2 },
+  personName: { color: colors.text, fontSize: 12, fontWeight: "700", marginTop: 4 },
+  personUser: { color: colors.textMuted, fontSize: 10 },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", marginTop: 30 },
   fab: {
