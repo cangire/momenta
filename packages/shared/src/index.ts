@@ -263,6 +263,8 @@ export interface FeedItem {
   hasSpoiler: boolean;
   /** kind = "list" iken: listenin bilgisi (media, listenin ilk öğesidir). */
   list: { id: string; title: string; count: number; covers: string[] } | null;
+  /** Akış > Sana özel: neden gösterildiği ("Kütüphanende de var" vb.). */
+  reason?: string | null;
 }
 
 // ---------------------------------------------------------------------------

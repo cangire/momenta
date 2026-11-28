@@ -135,12 +135,24 @@ interface FeedRow {
   list_title: string | null;
   list_count: number | null;
   list_covers: string[] | null;
+  reason?: string | null;
 }
 
 export async function getFeed(before?: string, limit = 30): Promise<FeedItem[]> {
   const { data, error } = await supabase.rpc("activity_feed", { p_limit: limit, p_before: before ?? null });
   if (error) throw error;
-  return ((data as FeedRow[]) ?? []).map((r) => ({
+  return ((data as FeedRow[]) ?? []).map(mapFeedRow);
+}
+
+/** Akış > Sana özel: takip etmediklerinden sana uygun gönderiler (sıralı; sayfalama ofsetle). */
+export async function getForYouFeed(offset = 0, limit = 30): Promise<FeedItem[]> {
+  const { data, error } = await supabase.rpc("for_you_feed", { p_limit: limit, p_offset: offset });
+  if (error) throw error;
+  return ((data as FeedRow[]) ?? []).map(mapFeedRow);
+}
+
+function mapFeedRow(r: FeedRow): FeedItem {
+  return {
     kind: r.kind,
     at: r.at,
     user: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
@@ -152,7 +164,8 @@ export async function getFeed(before?: string, limit = 30): Promise<FeedItem[]> 
     list: r.list_id
       ? { id: r.list_id, title: r.list_title ?? "", count: r.list_count ?? 0, covers: r.list_covers ?? [] }
       : null,
-  }));
+    reason: r.reason ?? null,
+  };
 }
 
 // ---------------------------------------------------------------------------
