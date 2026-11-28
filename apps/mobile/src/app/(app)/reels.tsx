@@ -44,7 +44,11 @@ const mediaTypeOf = (r: Reel): MediaType => (r.type === "creation" ? "movie" : r
  * Her birinde: listeye ekle, arkadaşa / gruba "bunu izleyelim mi?" diye gönder, ayrıntı.
  */
 export default function ReelsScreen() {
-  const { height, width } = useWindowDimensions();
+  const { height: windowHeight, width } = useWindowDimensions();
+  // Sayfa yüksekliği = listenin gerçekten kapladığı alan (ekran yüksekliğinden farklı olabilir; farklıysa her
+  // sayfa biraz kayıp alttaki yazılar ekrandan taşıyordu).
+  const [listHeight, setListHeight] = useState(0);
+  const height = listHeight || windowHeight;
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const [reels, setReels] = useState<Reel[] | null>(null);
@@ -136,6 +140,7 @@ export default function ReelsScreen() {
           pagingEnabled
           showsVerticalScrollIndicator={false}
           decelerationRate="fast"
+          onLayout={(e) => setListHeight(Math.round(e.nativeEvent.layout.height))}
           snapToInterval={height}
           getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
           onViewableItemsChanged={onViewable}

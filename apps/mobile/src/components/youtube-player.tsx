@@ -39,7 +39,7 @@ export function YouTubePlayer({
 
   useEffect(() => {
     ref.current?.injectJavaScript(
-      `window.__muted=${muted};try{var p=window.player;if(p){${muted ? "p.mute();" : "p.unMute();p.setVolume(100);"}}}catch(e){}true;`,
+      `window.__muted=${muted};try{var p=window.player;if(p){${muted ? "p.mute();" : "p.unMute();p.setVolume(100);"}setTimeout(function(){try{send('log:sound muted='+p.isMuted()+' vol='+p.getVolume()+' state='+p.getPlayerState());}catch(e){}},600);}}catch(e){}true;`,
     );
   }, [muted]);
 
