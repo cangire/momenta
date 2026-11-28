@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { UserSummary } from "@momenta/shared";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -17,11 +17,14 @@ export function RecommendButton({
   listId,
   title,
   label = "Arkadaşına öner",
+  renderTrigger,
 }: {
   mediaId?: string;
   listId?: string;
   title: string;
   label?: string;
+  /** Varsayılan düğme yerine kendi tetikleyicin (ör. Reels'te simge). */
+  renderTrigger?: (open: () => void) => ReactNode;
 }) {
   const target: RecTarget = listId ? { listId } : { mediaId: mediaId! };
   const { session } = useAuth();
@@ -77,10 +80,14 @@ export function RecommendButton({
 
   return (
     <>
-      <Pressable onPress={show} style={({ pressed }) => [styles.trigger, pressed && { opacity: 0.7 }]}>
-        <Ionicons name="paper-plane-outline" size={16} color={colors.accent} />
-        <Text style={styles.triggerText}>{label}</Text>
-      </Pressable>
+      {renderTrigger ? (
+        renderTrigger(show)
+      ) : (
+        <Pressable onPress={show} style={({ pressed }) => [styles.trigger, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="paper-plane-outline" size={16} color={colors.accent} />
+          <Text style={styles.triggerText}>{label}</Text>
+        </Pressable>
+      )}
 
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={styles.sheet}>

@@ -152,13 +152,29 @@ export default function HomeScreen() {
           </Link>
         ) : null}
         <IncomingRecommendations />
+        <Link href="/reels" asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
+            <View style={[styles.upcomingCard, styles.reelsCard]}>
+              <Ionicons name="play-circle" size={24} color={colors.text} />
+              <View style={styles.flex}>
+                <Text style={styles.upcomingTitle}>Reels</Text>
+                <Text style={styles.reelsSub}>
+                  Fragmanlar ve tanıtımlar; beğendiğini arkadaşına ya da grubuna gönder.
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.text} />
+            </View>
+          </Pressable>
+        </Link>
         <Link href="/upcoming" asChild>
           <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
             <View style={styles.upcomingCard}>
               <Ionicons name="rocket-outline" size={22} color={colors.accent} />
               <View style={styles.flex}>
                 <Text style={styles.upcomingTitle}>Yakında gelecekler</Text>
-                <Text style={styles.upcomingSub}>Beklenen filmler, diziler, animeler, oyunlar; ekle, çıkınca haber verelim.</Text>
+                <Text style={styles.upcomingSub}>
+                  Beklenen filmler, diziler, animeler, oyunlar; ekle, çıkınca haber verelim.
+                </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </View>
@@ -170,7 +186,9 @@ export default function HomeScreen() {
               <Ionicons name="color-palette-outline" size={22} color={colors.accent} />
               <View style={styles.flex}>
                 <Text style={styles.upcomingTitle}>Sizden gelenler</Text>
-                <Text style={styles.upcomingSub}>Kullanıcıların kısa filmleri, oyunları, müzikleri, makaleleri, GIF ve memeleri.</Text>
+                <Text style={styles.upcomingSub}>
+                  Kullanıcıların kısa filmleri, oyunları, müzikleri, makaleleri, GIF ve memeleri.
+                </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </View>
@@ -310,6 +328,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   communityCard: { marginTop: 10 },
+  reelsCard: { backgroundColor: colors.accent },
+  reelsSub: { color: colors.text, fontSize: 13, marginTop: 2, opacity: 0.9 },
   upcomingTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
   upcomingSub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   container: { flex: 1, backgroundColor: colors.bg },

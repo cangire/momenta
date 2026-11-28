@@ -289,6 +289,26 @@ export default function GroupChatScreen() {
                         </Text>
                       </View>
                     ) : null}
+                    {!hidden && item.media ? (
+                      <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
+                        <Pressable>
+                          <View style={styles.mediaCard}>
+                            {item.media.posterUrl ? (
+                              <Image source={item.media.posterUrl} style={styles.mediaPoster} contentFit="cover" />
+                            ) : null}
+                            <View style={styles.mediaCardText}>
+                              <Text style={styles.mediaCardTitle} numberOfLines={2}>
+                                {item.media.title}
+                              </Text>
+                              <Text style={styles.mediaCardMeta}>
+                                {MEDIA_TYPE_LABELS_TR[item.media.type]}
+                                {item.media.year ? ` · ${item.media.year}` : ""}
+                              </Text>
+                            </View>
+                          </View>
+                        </Pressable>
+                      </Link>
+                    ) : null}
                     {!hidden && item.meme ? (
                       <View style={styles.memeBubble}>
                         <MemeView meme={item.meme} radius={10} />
@@ -424,6 +444,19 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   gifText: { color: colors.textMuted, fontSize: 12, fontWeight: "900" },
+  mediaCard: {
+    flexDirection: "row",
+    gap: 10,
+    width: 220,
+    backgroundColor: "rgba(0,0,0,0.25)",
+    borderRadius: 10,
+    padding: 8,
+    marginBottom: 6,
+  },
+  mediaPoster: { width: 48, height: 72, borderRadius: 6 },
+  mediaCardText: { flex: 1, justifyContent: "center", gap: 3 },
+  mediaCardTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
+  mediaCardMeta: { color: "rgba(255,255,255,0.7)", fontSize: 12 },
   memeBubble: { width: 220, marginBottom: 4 },
   composer: {
     flexDirection: "row",

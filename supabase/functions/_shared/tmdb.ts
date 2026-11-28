@@ -665,3 +665,15 @@ export async function tmdbUpcomingTv(): Promise<CatalogItem[]> {
     })
     .filter((i) => i.type === "tv");
 }
+
+/** Fragman (YouTube anahtarı): önce Türkçe, sonra İngilizce / dilsiz; resmî fragman > fragman > teaser. */
+export async function tmdbTrailerKey(type: "movie" | "tv", id: number): Promise<string | null> {
+  const d = await tmdbGet<{ results?: { key: string; site: string; type: string; official?: boolean; iso_639_1?: string }[] }>(
+    `/${type}/${id}/videos`,
+    { include_video_language: "tr,en,null" },
+  );
+  const yt = (d.results ?? []).filter((v) => v.site === "YouTube" && v.key);
+  const rank = (v: (typeof yt)[number]) =>
+    (v.type === "Trailer" ? 0 : v.type === "Teaser" ? 2 : 4) + (v.official ? 0 : 1) + (v.iso_639_1 === "tr" ? -0.5 : 0);
+  return yt.sort((a, b) => rank(a) - rank(b))[0]?.key ?? null;
+}

@@ -22,6 +22,7 @@ export default function AppLayout() {
     <UnreadProvider>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="reels" options={{ headerShown: false, animation: "fade_from_bottom" }} />
         <Stack.Screen
           name="media/[id]"
           options={{

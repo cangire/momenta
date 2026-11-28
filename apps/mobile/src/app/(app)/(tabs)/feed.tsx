@@ -164,6 +164,11 @@ export default function FeedScreen() {
         >
           <Ionicons name={searchOpen ? "close" : "search"} size={24} color={colors.text} />
         </Pressable>
+        <Link href="/reels" asChild>
+          <Pressable style={styles.icon} hitSlop={8} accessibilityLabel="Reels">
+            <Ionicons name="play-circle-outline" size={25} color={colors.text} />
+          </Pressable>
+        </Link>
         <Link href="/community" asChild>
           <Pressable style={styles.icon} hitSlop={8} accessibilityLabel="Sizden gelenler">
             <Ionicons name="color-palette-outline" size={24} color={colors.text} />

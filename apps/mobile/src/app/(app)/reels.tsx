@@ -1,0 +1,358 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { libraryStatusLabel, MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { Image } from "expo-image";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type FlatListProps,
+} from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { RecommendButton } from "@/components/recommend-button";
+import { YouTubePlayer } from "@/components/youtube-player";
+import { colors } from "@/constants/colors";
+import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
+import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
+import { getReels, togetherQuestion, type Reel } from "@/lib/reels";
+import { useAuth } from "@/providers/auth-provider";
+
+const SOURCE_ICON: Record<Reel["source"], keyof typeof Ionicons.glyphMap> = {
+  for_you: "sparkles",
+  upcoming: "rocket",
+  popular: "flame",
+  creation: "color-palette",
+  book: "book",
+};
+
+type OnViewable = NonNullable<FlatListProps<Reel>["onViewableItemsChanged"]>;
+
+const mediaTypeOf = (r: Reel): MediaType => (r.type === "creation" ? "movie" : r.type);
+
+/**
+ * Reels: dikey kaydırılan fragmanlar ve tanıtımlar. Yalnızca ekrandaki video oynar (sessiz başlar).
+ * Her birinde: listeye ekle, arkadaşa / gruba "bunu izleyelim mi?" diye gönder, ayrıntı.
+ */
+export default function ReelsScreen() {
+  const { height, width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { session } = useAuth();
+  const [reels, setReels] = useState<Reel[] | null>(null);
+  const [error, setError] = useState(false);
+  const [active, setActive] = useState(0);
+  const [muted, setMuted] = useState(true);
+  const [focused, setFocused] = useState(true);
+  const [sharing, setSharing] = useState<Reel | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (reels !== null) return;
+      let cancelled = false;
+      getReels()
+        .then((r) => !cancelled && setReels(r))
+        .catch(() => {
+          if (cancelled) return;
+          setError(true);
+          setReels([]);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }, [reels]),
+  );
+
+  // FlatList bu işleyicinin değişmemesini ister: bir kez oluşturulur (setActive kararlı).
+  const [onViewable] = useState(() => {
+    const handler: OnViewable = ({ viewableItems }) => {
+      const first = viewableItems.find((v) => v.isViewable);
+      if (first?.index != null) setActive(first.index);
+    };
+    return handler;
+  });
+
+  async function toggleList(r: Reel) {
+    if (!session) return;
+    const adding = !r.myStatus;
+    const update = (status: Reel["myStatus"]) =>
+      setReels((prev) => (prev ?? []).map((x) => (x.mediaId === r.mediaId ? { ...x, myStatus: status } : x)));
+    update(adding ? "planned" : null);
+    try {
+      if (adding) await saveLibraryEntry(session.user.id, r.mediaId, { status: "planned", rating: null });
+      else await removeLibraryEntry(session.user.id, r.mediaId);
+    } catch {
+      update(r.myStatus);
+    }
+  }
+
+  function openDetail(r: Reel) {
+    if (r.creationId) router.push({ pathname: "/creation/[id]", params: { id: r.creationId } });
+    else router.push({ pathname: "/media/[id]", params: { id: r.mediaId } });
+  }
+
+  return (
+    <View style={styles.container}>
+      {reels === null ? (
+        <ActivityIndicator color={colors.accent} style={styles.center} />
+      ) : reels.length === 0 ? (
+        <Text style={[styles.empty, styles.center]}>
+          {error ? "Şu an yüklenemedi, birazdan tekrar dene." : "Gösterecek fragman bulunamadı."}
+        </Text>
+      ) : (
+        <FlatList
+          data={reels}
+          keyExtractor={(r) => `${r.source}-${r.mediaId}`}
+          pagingEnabled
+          showsVerticalScrollIndicator={false}
+          decelerationRate="fast"
+          snapToInterval={height}
+          getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
+          onViewableItemsChanged={onViewable}
+          viewabilityConfig={{ itemVisiblePercentThreshold: 70 }}
+          windowSize={3}
+          renderItem={({ item, index }) => (
+            <View style={{ width, height }}>
+              {/* Arka planda poster (video yüklenene kadar ve kitaplarda) */}
+              {item.posterUrl ? (
+                <Image
+                  source={item.posterUrl}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                  blurRadius={item.youtubeId ? 30 : 0}
+                />
+              ) : null}
+              <View style={styles.dim} />
+              {item.youtubeId && index === active && focused ? (
+                <View style={[styles.video, { top: height * 0.22, height: (width * 9) / 16 }]}>
+                  <YouTubePlayer videoId={item.youtubeId} muted={muted} />
+                </View>
+              ) : item.youtubeId ? (
+                <View style={[styles.video, { top: height * 0.22, height: (width * 9) / 16 }]}>
+                  {item.posterUrl ? (
+                    <Image source={item.posterUrl} style={StyleSheet.absoluteFill} contentFit="cover" />
+                  ) : null}
+                  <Ionicons name="play-circle" size={56} color="rgba(255,255,255,0.85)" style={styles.playIcon} />
+                </View>
+              ) : null}
+
+              {/* Alt bilgi */}
+              <View style={[styles.info, { bottom: insets.bottom + 24 }]}>
+                <View style={styles.reason}>
+                  <Ionicons name={SOURCE_ICON[item.source]} size={12} color={colors.text} />
+                  <Text style={styles.reasonText} numberOfLines={1}>
+                    {item.reason}
+                  </Text>
+                </View>
+                <Text style={styles.title} numberOfLines={2}>
+                  {item.title}
+                </Text>
+                <Text style={styles.meta}>
+                  {item.type === "creation" ? "Sizden gelenler" : MEDIA_TYPE_LABELS_TR[item.type]}
+                  {item.year ? ` · ${item.year}` : ""}
+                </Text>
+                {item.overview ? (
+                  <Text style={styles.overview} numberOfLines={item.youtubeId ? 2 : 6}>
+                    {item.overview}
+                  </Text>
+                ) : null}
+              </View>
+
+              {/* Sağdaki düğmeler */}
+              <View style={[styles.actions, { bottom: insets.bottom + 28 }]}>
+                <Action
+                  icon={item.myStatus ? "checkmark-circle" : "add-circle-outline"}
+                  label={item.myStatus ? "Listende" : libraryStatusLabel(mediaTypeOf(item), "planned")}
+                  onPress={() => toggleList(item)}
+                  on={!!item.myStatus}
+                />
+                <Action icon="paper-plane-outline" label="Gönder" onPress={() => setSharing(item)} />
+                <Action icon="information-circle-outline" label="Ayrıntı" onPress={() => openDetail(item)} />
+                {item.youtubeId ? (
+                  <Action
+                    icon={muted ? "volume-mute-outline" : "volume-high-outline"}
+                    label={muted ? "Sessiz" : "Sesli"}
+                    onPress={() => setMuted((m) => !m)}
+                  />
+                ) : null}
+              </View>
+            </View>
+          )}
+        />
+      )}
+
+      <Pressable onPress={() => router.back()} style={[styles.back, { top: insets.top + 8 }]} hitSlop={10}>
+        <Ionicons name="chevron-back" size={26} color={colors.text} />
+      </Pressable>
+      <Text style={[styles.heading, { top: insets.top + 12 }]}>Reels</Text>
+
+      {sharing ? <ShareSheet reel={sharing} onClose={() => setSharing(null)} /> : null}
+    </View>
+  );
+}
+
+function Action({
+  icon,
+  label,
+  onPress,
+  on = false,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  on?: boolean;
+}) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]} hitSlop={6}>
+      <Ionicons name={icon} size={32} color={on ? colors.accent : colors.text} />
+      <Text style={styles.actionText} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Gönder: arkadaşa öner (mevcut öneri sohbeti) ya da bir gruba "bunu izleyelim mi?" kartı. */
+function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void }) {
+  const [groups, setGroups] = useState<GroupSummary[] | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
+  const question = togetherQuestion(reel.type);
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      getMyGroups()
+        .then((g) => !cancelled && setGroups(g))
+        .catch(() => !cancelled && setGroups([]));
+      return () => {
+        cancelled = true;
+      };
+    }, []),
+  );
+
+  async function sendToGroup(g: GroupSummary) {
+    setSending(g.id);
+    try {
+      await sendGroupMessage(g.id, question, false, undefined, reel.mediaId);
+      onClose();
+      Alert.alert("Gönderildi", `"${g.name}" grubuna gönderildi.`, [
+        { text: "Tamam" },
+        { text: "Gruba git", onPress: () => router.push({ pathname: "/group/[id]", params: { id: g.id } }) },
+      ]);
+    } catch {
+      Alert.alert("Gönderilemedi", "Tekrar dene.");
+    } finally {
+      setSending(null);
+    }
+  }
+
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose}>
+        <Pressable style={styles.sheet} onPress={() => {}}>
+          <SafeAreaView edges={["bottom"]}>
+            <Text style={styles.sheetTitle} numberOfLines={1}>
+              {reel.title}
+            </Text>
+            <Text style={styles.sheetSub}>{question}</Text>
+
+            <RecommendButton
+              mediaId={reel.mediaId}
+              title={reel.title}
+              renderTrigger={(open) => (
+                <Pressable onPress={open} style={({ pressed }) => [styles.option, pressed && { opacity: 0.7 }]}>
+                  <Ionicons name="person-outline" size={22} color={colors.accent} />
+                  <Text style={styles.optionText}>Arkadaşına öner</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </Pressable>
+              )}
+            />
+
+            <Text style={styles.groupsTitle}>Gruplarına gönder</Text>
+            {groups === null ? (
+              <ActivityIndicator color={colors.accent} />
+            ) : groups.length === 0 ? (
+              <Text style={styles.sheetSub}>Henüz bir grubun yok. Bir içeriğin sayfasından grup açabilirsin.</Text>
+            ) : (
+              groups.slice(0, 8).map((g) => (
+                <Pressable
+                  key={g.id}
+                  onPress={() => sendToGroup(g)}
+                  disabled={sending !== null}
+                  style={({ pressed }) => [styles.option, pressed && { opacity: 0.7 }]}
+                >
+                  <Ionicons name="people-outline" size={22} color={colors.accent} />
+                  <Text style={styles.optionText} numberOfLines={1}>
+                    {g.name}
+                  </Text>
+                  {sending === g.id ? (
+                    <ActivityIndicator color={colors.accent} />
+                  ) : (
+                    <Ionicons name="send" size={16} color={colors.textMuted} />
+                  )}
+                </Pressable>
+              ))
+            )}
+          </SafeAreaView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#000" },
+  center: { flex: 1, textAlignVertical: "center", alignSelf: "center", marginTop: "60%" },
+  empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", paddingHorizontal: 30 },
+  dim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.55)" },
+  video: { position: "absolute", left: 0, right: 0, backgroundColor: "#000", justifyContent: "center" },
+  playIcon: { alignSelf: "center" },
+  info: { position: "absolute", left: 16, right: 96, gap: 6 },
+  reason: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    alignSelf: "flex-start",
+    backgroundColor: "rgba(124,58,237,0.85)",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  reasonText: { color: colors.text, fontSize: 12, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 24, fontWeight: "900" },
+  meta: { color: "rgba(255,255,255,0.75)", fontSize: 13, fontWeight: "600" },
+  overview: { color: "rgba(255,255,255,0.85)", fontSize: 14, lineHeight: 20 },
+  actions: { position: "absolute", right: 10, alignItems: "center", gap: 18, width: 78 },
+  action: { alignItems: "center", gap: 3 },
+  actionText: { color: colors.text, fontSize: 11, fontWeight: "700" },
+  back: { position: "absolute", left: 12, padding: 4 },
+  heading: { position: "absolute", alignSelf: "center", color: colors.text, fontSize: 17, fontWeight: "800" },
+  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 },
+  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  sheetSub: { color: colors.textMuted, fontSize: 14, marginTop: 4, marginBottom: 12 },
+  option: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 8,
+  },
+  optionText: { flex: 1, color: colors.text, fontSize: 15, fontWeight: "700" },
+  groupsTitle: { color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 10, marginBottom: 8 },
+});
