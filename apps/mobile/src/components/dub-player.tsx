@@ -5,13 +5,18 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { YouTubePlayer } from "@/components/youtube-player";
 import type { MemeClip } from "@/lib/meme-audio";
+import { safePause } from "@/lib/audio-safe";
 
 function restart(p: AudioPlayer, rate: number) {
-  p.loop = false;
-  p.shouldCorrectPitch = false;
-  p.setPlaybackRate(rate);
-  p.seekTo(0);
-  p.play();
+  try {
+    p.loop = false;
+    p.shouldCorrectPitch = false;
+    p.setPlaybackRate(rate);
+    p.seekTo(0);
+    p.play();
+  } catch {
+    // Kaynak henüz yüklenmedi ya da oynatıcı kaldırıldı.
+  }
 }
 
 /**
@@ -34,7 +39,7 @@ export function DubPlayer({ clip, audioUrl, rate }: { clip: MemeClip; audioUrl: 
       setSeek((s) => ({ t: clip.start, n: (s?.n ?? 0) + 1 }));
     } else {
       setPaused(true);
-      audio.pause();
+      safePause(audio);
     }
   }
 
@@ -50,7 +55,7 @@ export function DubPlayer({ clip, audioUrl, rate }: { clip: MemeClip; audioUrl: 
           if (!paused) restart(audio, rate);
         }}
         onPlayingChange={(p) => {
-          if (!p) audio.pause();
+          if (!p) safePause(audio);
         }}
       />
       <Pressable style={StyleSheet.absoluteFill} onPress={toggle} accessibilityLabel={paused ? "Oynat" : "Duraklat"}>

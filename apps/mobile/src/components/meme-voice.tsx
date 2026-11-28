@@ -5,24 +5,33 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { DubPlayer } from "@/components/dub-player";
 import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
+import { safePause } from "@/lib/audio-safe";
 
 // Aynı anda tek seslendirme çalsın: yeni başlayan öncekini durdurur.
 let current: AudioPlayer | null = null;
 
 /** Döngü + efekt (perde düzeltmesiz hız). Oynatıcı nesnesi bileşen dışında ayarlanır. */
 function configure(p: AudioPlayer, rate: number) {
-  p.loop = true;
-  p.shouldCorrectPitch = false;
-  p.setPlaybackRate(rate);
+  try {
+    p.loop = true;
+    p.shouldCorrectPitch = false;
+    p.setPlaybackRate(rate);
+  } catch {
+    // Kaynak henüz yüklenmedi ya da oynatıcı kaldırıldı.
+  }
 }
 
 async function startOnly(p: AudioPlayer, rate: number) {
-  if (current && current !== p) current.pause();
+  if (current && current !== p) safePause(current);
   current = p;
   await setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
   configure(p, rate);
-  p.seekTo(0);
-  p.play();
+  try {
+    p.seekTo(0);
+    p.play();
+  } catch {
+    // Kaynak henüz yüklenmedi ya da oynatıcı kaldırıldı.
+  }
 }
 
 /**
@@ -79,7 +88,7 @@ function VoiceButton({ audio }: { audio: MemeAudio }) {
   );
 
   function toggle() {
-    if (playing) player.pause();
+    if (playing) safePause(player);
     else startOnly(player, audio.rate);
   }
 

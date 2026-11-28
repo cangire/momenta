@@ -16,6 +16,7 @@ import { VOICE_EFFECTS } from "@/components/voice-recorder";
 import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
 import type { MemeVideoChoice } from "@/lib/memes";
+import { safePause } from "@/lib/audio-safe";
 
 export interface Dub {
   youtubeId: string;
@@ -38,11 +39,15 @@ const fmt = (t: number) => {
 };
 
 function playFrom(p: AudioPlayer, rate: number) {
-  p.loop = false;
-  p.shouldCorrectPitch = false;
-  p.setPlaybackRate(rate);
-  p.seekTo(0);
-  p.play();
+  try {
+    p.loop = false;
+    p.shouldCorrectPitch = false;
+    p.setPlaybackRate(rate);
+    p.seekTo(0);
+    p.play();
+  } catch {
+    // Kaynak henüz yüklenmedi ya da oynatıcı kaldırıldı.
+  }
 }
 
 /**
@@ -124,7 +129,7 @@ export function DubEditor({
       ]);
       return;
     }
-    preview.pause();
+    safePause(preview);
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
     await recorder.prepareToRecordAsync();
     // Kesit baştan başlayınca (onSegment) kayıt başlar; kesit süresi dolunca durur.
@@ -188,7 +193,7 @@ export function DubEditor({
           onTime={setNow}
           onSegment={onSegment}
           onPlayingChange={(p) => {
-            if (!p && !recording) preview.pause();
+            if (!p && !recording) safePause(preview);
           }}
         />
         <Pressable

@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { safePause } from "@/lib/audio-safe";
 
 export interface VoiceTake {
   uri: string;
@@ -31,15 +32,23 @@ export const VOICE_EFFECTS: { label: string; rate: number; icon: keyof typeof Io
 ];
 
 function configure(p: AudioPlayer, rate: number) {
-  p.loop = false;
-  p.shouldCorrectPitch = false;
-  p.setPlaybackRate(rate);
+  try {
+    p.loop = false;
+    p.shouldCorrectPitch = false;
+    p.setPlaybackRate(rate);
+  } catch {
+    // Kaynak henüz yüklenmedi ya da oynatıcı kaldırıldı.
+  }
 }
 
 function playFromStart(p: AudioPlayer, rate: number) {
   configure(p, rate);
-  p.seekTo(0);
-  p.play();
+  try {
+    p.seekTo(0);
+    p.play();
+  } catch {
+    // Kaynak henüz yüklenmedi.
+  }
 }
 
 /**
@@ -143,7 +152,7 @@ function TakeControls({
     <View style={styles.take}>
       <View style={styles.row}>
         <Pressable
-          onPress={() => (status.playing ? player.pause() : playFromStart(player, take.rate))}
+          onPress={() => (status.playing ? safePause(player) : playFromStart(player, take.rate))}
           style={styles.play}
           accessibilityLabel={status.playing ? "Durdur" : "Dinle"}
         >
