@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { DubPlayer } from "@/components/dub-player";
+import { LazyOwnVideoPlayer } from "@/components/own-video-lazy";
 import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
+import { videoAvailable } from "@/lib/video";
 import { safePause } from "@/lib/audio-safe";
 
 // Aynı anda tek seslendirme çalsın: yeni başlayan öncekini durdurur.
@@ -63,11 +65,11 @@ export function MemeVoice({
   if (mode === "badge") {
     return (
       <View style={[styles.button, styles.badge]} pointerEvents="none">
-        <Ionicons name={audio.clip ? "film" : "mic"} size={13} color="#fff" />
+        <Ionicons name={audio.clip ? "film" : audio.video ? "videocam" : "mic"} size={13} color="#fff" />
       </View>
     );
   }
-  if (audio.clip) return <DubOverlay key={audio.url} audio={audio} />;
+  if (audio.clip || (audio.video && videoAvailable)) return <DubOverlay key={audio.url} audio={audio} />;
   return <VoiceButton key={audio.url} audio={audio} />;
 }
 
@@ -108,6 +110,7 @@ function VoiceButton({ audio }: { audio: MemeAudio }) {
 function DubOverlay({ audio }: { audio: MemeAudio }) {
   const [open, setOpen] = useState(false);
   if (open && audio.clip) return <DubPlayer clip={audio.clip} audioUrl={audio.url} rate={audio.rate} />;
+  if (open && audio.video) return <LazyOwnVideoPlayer videoUrl={audio.video} audioUrl={audio.url} rate={audio.rate} />;
   return (
     <Pressable style={styles.dubCover} onPress={() => setOpen(true)} accessibilityLabel="Dublajı izle">
       <View style={styles.dubPill}>

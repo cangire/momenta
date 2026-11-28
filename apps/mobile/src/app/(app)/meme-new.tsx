@@ -9,12 +9,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MemeCanvas, TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
 import { DubEditor, type Dub } from "@/components/dub-editor";
+import { LazyOwnVideoEditor } from "@/components/own-video-lazy";
+import type { OwnDub } from "@/components/own-video-dub";
 import { MemeView } from "@/components/meme-view";
 import { VoiceRecorder, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
 import { createMeme, getMediaImages, uploadMemeImage, type MemeImageChoice, type MemeVideoChoice } from "@/lib/memes";
 import { primeMemeAudio, uploadMemeAudio } from "@/lib/meme-audio";
 import { captureView, type ViewHandle } from "@/lib/snapshot";
+import { uploadMemeVideo, videoAvailable, videoStills } from "@/lib/video";
 import { useAuth } from "@/providers/auth-provider";
 
 const STICKERS = [
@@ -39,6 +42,9 @@ const STICKERS = [
   "🥲",
   "👍",
 ];
+type Mode = "image" | "dub" | "own";
+const MODE_LABEL: Record<Mode, string> = { image: "Görsel", dub: "Sahne dublajı", own: "Kendi videon" };
+const MODE_ICON = { image: "image-outline", dub: "film-outline", own: "videocam-outline" } as const;
 let layerSeq = 0;
 const newId = () => `l${++layerSeq}`;
 
@@ -63,8 +69,15 @@ export default function MemeNewScreen() {
   const [voice, setVoice] = useState<VoiceTake | null>(null);
   // Sahne dublajı: içeriğin videosundan bir kesit + seslendirme.
   const [videos, setVideos] = useState<MemeVideoChoice[]>([]);
-  const [mode, setMode] = useState<"image" | "dub">("image");
+  const [mode, setMode] = useState<Mode>("image");
   const [dub, setDub] = useState<Dub | null>(null);
+  // Kendi videon: galeriden video + seslendirme.
+  const [own, setOwn] = useState<OwnDub | null>(null);
+  const modes: Mode[] = [
+    "image",
+    ...(videos.length > 0 ? (["dub"] as const) : []),
+    ...(videoAvailable ? (["own"] as const) : []),
+  ];
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -224,7 +237,45 @@ export default function MemeNewScreen() {
     }
   }
 
+  async function shareOwn() {
+    if (!session || !own) return;
+    if (!own.take) {
+      setError("Önce videoyu seslendir.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      const uid = session.user.id;
+      // Kapak ve yapay zekâ denetimi için videodan kareler; video, kareler ve ses yüklenir.
+      const stills = await videoStills(own.uri, own.durationMs);
+      const [videoUrl, audioUrl, ...frames] = await Promise.all([
+        uploadMemeVideo(uid, own.uri),
+        uploadMemeAudio(uid, own.take.uri),
+        ...stills.frames.map((f) => uploadMemeImage(uid, f, "image/jpeg")),
+      ]);
+      const audio = { url: audioUrl, rate: own.take.rate, ms: own.take.ms };
+      const id = await createMeme({
+        mediaId: mediaId ?? null,
+        imageUrl: frames[0],
+        aspect: own.width / own.height,
+        topText: "",
+        bottomText: "",
+        hasSpoiler: spoiler,
+        audio,
+        video: { url: videoUrl, frames },
+      });
+      primeMemeAudio(id, { url: audioUrl, rate: audio.rate, video: videoUrl });
+      router.replace({ pathname: "/meme/[id]", params: { id } });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      setError(/sınır|kullanılamaz|seslendirme/.test(msg) ? msg : "Paylaşılamadı, tekrar dene.");
+      setSaving(false);
+    }
+  }
+
   async function share() {
+    if (mode === "own") return shareOwn();
     if (mode === "dub") return shareDub();
     if (!isGif) return shareComposed();
     if (!picked || !session) return;
@@ -261,23 +312,21 @@ export default function MemeNewScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {title ? <Text style={styles.lead}>{title}</Text> : null}
-        {videos.length > 0 ? (
+        {modes.length > 1 ? (
           <View style={styles.modes}>
-            {(["image", "dub"] as const).map((m) => (
+            {modes.map((m) => (
               <Pressable key={m} onPress={() => setMode(m)} style={[styles.modeTab, mode === m && styles.modeOn]}>
-                <Ionicons
-                  name={m === "image" ? "image-outline" : "film-outline"}
-                  size={16}
-                  color={mode === m ? colors.bg : colors.text}
-                />
-                <Text style={[styles.modeText, mode === m && styles.modeTextOn]}>
-                  {m === "image" ? "Görsel meme" : "Sahne dublajı"}
+                <Ionicons name={MODE_ICON[m]} size={15} color={mode === m ? colors.bg : colors.text} />
+                <Text style={[styles.modeText, mode === m && styles.modeTextOn]} numberOfLines={1}>
+                  {MODE_LABEL[m]}
                 </Text>
               </Pressable>
             ))}
           </View>
         ) : null}
-        {mode === "dub" ? (
+        {mode === "own" ? (
+          <LazyOwnVideoEditor value={own} onChange={setOwn} />
+        ) : mode === "dub" ? (
           <DubEditor videos={videos} value={dub} onChange={setDub} />
         ) : picked && !isGif ? (
           <MemeCanvas
@@ -301,7 +350,7 @@ export default function MemeNewScreen() {
           </View>
         )}
 
-        {mode === "dub" ? null : isGif || !picked ? (
+        {mode !== "image" ? null : isGif || !picked ? (
           <View style={styles.fields}>
             <TextField placeholder="Üst yazı" value={top} onChangeText={setTop} maxLength={120} />
             <TextField placeholder="Alt yazı" value={bottom} onChangeText={setBottom} maxLength={120} />
