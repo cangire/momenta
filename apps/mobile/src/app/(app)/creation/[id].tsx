@@ -12,6 +12,7 @@ import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
 import { deleteCreation, formatTrDate, getCreation, isUpcoming, setCreationLike } from "@/lib/community";
 import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
+import { CreationPromoPanel } from "@/components/creation-promo";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -205,6 +206,8 @@ export default function CreationScreen() {
             </Pressable>
           )}
         </View>
+
+        {mine ? <CreationPromoPanel creationId={c.id} title={c.title} /> : null}
 
         <CommunityComments targetType="creation" targetId={c.id} ownerId={c.user.id} />
       </ScrollView>

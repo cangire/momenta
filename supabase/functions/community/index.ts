@@ -2,6 +2,7 @@
 // (_shared/moderation.ts); tablolara yalnızca bu fonksiyon yazar.
 
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
+import { creationLinkError } from "../_shared/creation-link.ts";
 import { moderate } from "../_shared/moderation.ts";
 
 const KINDS = ["article", "book", "film", "series", "animation", "game", "music"];
@@ -42,10 +43,10 @@ Deno.serve(async (req) => {
     if (!KINDS.includes(kind)) return json({ error: "Tür seç." }, 400);
     if (title.length < 2) return json({ error: "Bir başlık yaz." }, 400);
     if (description.length < 10) return json({ error: "Ne yaptığını biraz anlat (en az 10 karakter)." }, 400);
-    if (kind === "article" && body.length < 100) return json({ error: "Makale en az 100 karakter olmalı." }, 400);
-    if (kind !== "article" && !linkUrl && !coverUrl)
-      return json({ error: "Bir bağlantı (YouTube, Vimeo, SoundCloud, Spotify, itch.io…) ya da görsel ekle." }, 400);
-    if (linkUrl && !/^https:\/\/[^\s]+$/.test(linkUrl)) return json({ error: "Bağlantı https:// ile başlamalı." }, 400);
+    if (kind === "article" && body && body.length < 100)
+      return json({ error: "Makale en az 100 karakter olmalı." }, 400);
+    const linkError = creationLinkError(kind, linkUrl);
+    if (linkError) return json({ error: linkError }, 400);
     const ownPrefix = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/creations/${userId}/`;
     if (coverUrl && !coverUrl.startsWith(ownPrefix)) return json({ error: "Görsel kullanılamaz." }, 400);
 
@@ -92,8 +93,10 @@ Deno.serve(async (req) => {
     if (!KINDS.includes(kind)) return json({ error: "Tür seç." }, 400);
     if (title.length < 2) return json({ error: "Bir başlık yaz." }, 400);
     if (description.length < 10) return json({ error: "Ne yaptığını biraz anlat (en az 10 karakter)." }, 400);
-    if (kind === "article" && body.length < 100) return json({ error: "Makale en az 100 karakter olmalı." }, 400);
-    if (linkUrl && !/^https:\/\/[^\s]+$/.test(linkUrl)) return json({ error: "Bağlantı https:// ile başlamalı." }, 400);
+    if (kind === "article" && body && body.length < 100)
+      return json({ error: "Makale en az 100 karakter olmalı." }, 400);
+    const linkError = creationLinkError(kind, linkUrl);
+    if (linkError) return json({ error: linkError }, 400);
     if (releaseDate && (!/^\d{4}-\d{2}-\d{2}$/.test(releaseDate) || Number.isNaN(Date.parse(releaseDate))))
       return json({ error: "Çıkış tarihi geçersiz." }, 400);
     const ownPrefix = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/creations/${userId}/`;
@@ -174,7 +177,13 @@ Deno.serve(async (req) => {
 
     const { data, error } = await db
       .from("comments")
-      .insert({ target_type: targetType, target_id: targetId, user_id: userId, body, is_critique: input.isCritique === true })
+      .insert({
+        target_type: targetType,
+        target_id: targetId,
+        user_id: userId,
+        body,
+        is_critique: input.isCritique === true,
+      })
       .select("id, created_at")
       .single();
     if (error) {

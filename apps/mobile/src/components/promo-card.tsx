@@ -51,7 +51,8 @@ export function PromoCard({ promo }: { promo: Promo }) {
   function open() {
     if (promo.kind !== "sponsored") return;
     logAdEvent(promo.id, "click");
-    if (promo.linkUrl) Linking.openURL(promo.linkUrl);
+    if (promo.creationId) router.push({ pathname: "/creation/[id]", params: { id: promo.creationId } });
+    else if (promo.linkUrl) Linking.openURL(promo.linkUrl);
     else if (promo.mediaId) router.push({ pathname: "/media/[id]", params: { id: promo.mediaId } });
   }
 

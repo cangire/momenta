@@ -16,6 +16,8 @@ export type Promo =
       mediaId: string | null;
       mediaTitle: string | null;
       mediaPoster: string | null;
+      /** Üreticinin öne çıkardığı eser (kart eserin sayfasına götürür). */
+      creationId: string | null;
     }
   | {
       kind: "deal";
@@ -45,6 +47,7 @@ export async function getFeedPromos(): Promise<Promo[]> {
     media_id: string | null;
     media_title: string | null;
     media_poster: string | null;
+    creation_id: string | null;
   };
   type DealRow = {
     media_id: string;
@@ -67,6 +70,7 @@ export async function getFeedPromos(): Promise<Promo[]> {
     mediaId: r.media_id,
     mediaTitle: r.media_title,
     mediaPoster: r.media_poster,
+    creationId: r.creation_id,
   }));
   const dealCards: Promo[] = ((deals as DealRow[]) ?? []).slice(0, 2).map((r) => ({
     kind: "deal",
@@ -137,6 +141,10 @@ export interface AdStat {
   weight: number;
   views: number;
   clicks: number;
+  /** Üretici başvurularında: bekliyor / onaylı / reddedildi (yönetici reklamları hep onaylı). */
+  status: "pending" | "approved" | "rejected";
+  creationId: string | null;
+  requestedBy: string | null;
 }
 
 export async function getAdStats(): Promise<AdStat[]> {
@@ -159,6 +167,9 @@ export async function getAdStats(): Promise<AdStat[]> {
     weight: number;
     views: number;
     clicks: number;
+    status: AdStat["status"];
+    creation_id: string | null;
+    requested_by_username: string | null;
   };
   return ((data as Row[]) ?? []).map((r) => ({
     id: r.id,
@@ -177,7 +188,58 @@ export async function getAdStats(): Promise<AdStat[]> {
     weight: r.weight,
     views: r.views,
     clicks: r.clicks,
+    status: r.status,
+    creationId: r.creation_id,
+    requestedBy: r.requested_by_username,
   }));
+}
+
+export async function reviewPromo(id: string, approve: boolean, note?: string) {
+  const { error } = await supabase.rpc("admin_review_promo", { p_id: id, p_approve: approve, p_note: note ?? null });
+  if (error) throw error;
+}
+
+// ---------------------------------------------------------------------------
+// Üretici: eserini öne çıkar
+
+export interface CreationPromo {
+  id: string;
+  status: "pending" | "approved" | "rejected";
+  title: string;
+  body: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  reviewNote: string | null;
+  views: number;
+  clicks: number;
+}
+
+export async function getMyCreationPromo(creationId: string): Promise<CreationPromo | null> {
+  const { data, error } = await supabase.rpc("my_creation_promo", { p_creation: creationId });
+  if (error) throw error;
+  const r = (data as Record<string, unknown>[] | null)?.[0];
+  if (!r) return null;
+  return {
+    id: r.id as string,
+    status: r.status as CreationPromo["status"],
+    title: r.title as string,
+    body: (r.body as string | null) ?? null,
+    startsAt: r.starts_at as string,
+    endsAt: (r.ends_at as string | null) ?? null,
+    reviewNote: (r.review_note as string | null) ?? null,
+    views: r.views as number,
+    clicks: r.clicks as number,
+  };
+}
+
+export async function requestCreationPromo(creationId: string, title: string, body: string, days: 7 | 14 | 30) {
+  const { error } = await supabase.rpc("request_creation_promo", {
+    p_creation: creationId,
+    p_title: title,
+    p_body: body,
+    p_days: days,
+  });
+  if (error) throw new Error(error.message);
 }
 
 export async function saveAd(
