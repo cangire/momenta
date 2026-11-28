@@ -1,0 +1,201 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { CREATION_KIND_LABELS_TR, type CreationKind } from "@momenta/shared";
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { Button, ErrorText, TextField } from "@/components/form";
+import { colors } from "@/constants/colors";
+import { publishCreation, uploadCreationImage } from "@/lib/community";
+import { useAuth } from "@/providers/auth-provider";
+
+const KINDS = Object.keys(CREATION_KIND_LABELS_TR) as CreationKind[];
+
+const LINK_HINT: Record<CreationKind, string> = {
+  article: "İsteğe bağlı: makalenin yayımlandığı yer",
+  film: "YouTube ya da Vimeo bağlantısı",
+  series: "Bölümlerin olduğu YouTube oynatma listesi vb.",
+  animation: "YouTube, Vimeo ya da ArtStation bağlantısı",
+  game: "itch.io, Steam ya da oyunun sayfası",
+};
+
+/**
+ * Eser paylaş: tür, başlık, ne yaptığını anlatan açıklama, kapak görseli, bağlantı (makalede metnin kendisi).
+ * Metinler gönderilmeden önce sunucuda dil denetiminden geçer.
+ */
+export default function CreationNewScreen() {
+  const { session } = useAuth();
+  const [kind, setKind] = useState<CreationKind>("film");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [body, setBody] = useState("");
+  const [link, setLink] = useState("");
+  const [cover, setCover] = useState<{ uri: string; mimeType: string } | null>(null);
+  const [spoiler, setSpoiler] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function pickCover() {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 0.8,
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const a = result.assets[0];
+    if ((a.fileSize ?? 0) > 8 * 1024 * 1024) {
+      setError("Görsel en fazla 8 MB olabilir.");
+      return;
+    }
+    setError(null);
+    setCover({ uri: a.uri, mimeType: a.mimeType ?? "image/jpeg" });
+  }
+
+  async function publish() {
+    if (!session) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const coverUrl = cover ? await uploadCreationImage(session.user.id, cover.uri, cover.mimeType) : null;
+      const id = await publishCreation({
+        kind,
+        title,
+        description,
+        body: kind === "article" ? body : "",
+        coverUrl,
+        linkUrl: link.trim(),
+        hasSpoiler: spoiler,
+      });
+      router.replace({ pathname: "/creation/[id]", params: { id } });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Paylaşılamadı.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text style={styles.label}>Tür</Text>
+        <View style={styles.kinds}>
+          {KINDS.map((k) => (
+            <Pressable key={k} onPress={() => setKind(k)} style={[styles.kind, kind === k && styles.kindOn]}>
+              <Text style={[styles.kindText, kind === k && styles.kindTextOn]}>{CREATION_KIND_LABELS_TR[k]}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Başlık</Text>
+        <TextField placeholder="Eserinin adı" value={title} onChangeText={setTitle} maxLength={120} />
+
+        <Text style={styles.label}>Ne yaptın? Konusu ne?</Text>
+        <TextInput
+          style={[styles.area, styles.areaMedium]}
+          placeholder="Eserini anlat: konusu, neden yaptın, nasıl yaptın, nelerde geri bildirim istiyorsun…"
+          placeholderTextColor={colors.textMuted}
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          maxLength={2000}
+        />
+
+        {kind === "article" ? (
+          <>
+            <Text style={styles.label}>Makale</Text>
+            <TextInput
+              style={[styles.area, styles.areaLarge]}
+              placeholder="Makalenin metni (en az 100 karakter)"
+              placeholderTextColor={colors.textMuted}
+              value={body}
+              onChangeText={setBody}
+              multiline
+              maxLength={20000}
+            />
+          </>
+        ) : null}
+
+        <Text style={styles.label}>Bağlantı</Text>
+        <TextField
+          placeholder={LINK_HINT[kind]}
+          value={link}
+          onChangeText={setLink}
+          autoCapitalize="none"
+          keyboardType="url"
+          maxLength={500}
+        />
+
+        <Text style={styles.label}>Kapak görseli</Text>
+        <Pressable onPress={pickCover} style={styles.coverBox}>
+          {cover ? (
+            <Image source={cover.uri} style={styles.cover} contentFit="cover" />
+          ) : (
+            <View style={styles.coverEmpty}>
+              <Ionicons name="image-outline" size={26} color={colors.accent} />
+              <Text style={styles.coverText}>Görsel ya da GIF seç (isteğe bağlı)</Text>
+            </View>
+          )}
+        </Pressable>
+
+        <View style={styles.row}>
+          <View style={styles.flex}>
+            <Text style={styles.rowTitle}>Spoiler içeriyor</Text>
+            <Text style={styles.muted}>İşaretlersen içerik önce gizli görünür.</Text>
+          </View>
+          <Switch value={spoiler} onValueChange={setSpoiler} trackColor={{ true: colors.accent }} />
+        </View>
+        <Text style={styles.rules}>
+          Yalnızca kendi yaptığın ya da paylaşma hakkın olan içerikleri paylaş. Hakaret, nefret söylemi ve müstehcenlik
+          otomatik olarak engellenir; şikâyet edilen paylaşımlar kaldırılır.
+        </Text>
+      </ScrollView>
+      <View style={styles.footer}>
+        <ErrorText>{error}</ErrorText>
+        <Button title="Paylaş" onPress={publish} loading={saving} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: 20, paddingTop: 100, paddingBottom: 30, gap: 8 },
+  label: { color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 10 },
+  kinds: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  kind: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 7 },
+  kindOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  kindText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
+  kindTextOn: { color: colors.text },
+  area: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    color: colors.text,
+    fontSize: 15,
+    padding: 12,
+    textAlignVertical: "top",
+  },
+  areaMedium: { minHeight: 110 },
+  areaLarge: { minHeight: 240 },
+  coverBox: { borderRadius: 12, overflow: "hidden" },
+  cover: { width: "100%", aspectRatio: 16 / 9 },
+  coverEmpty: {
+    aspectRatio: 16 / 9,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: colors.border,
+    borderRadius: 12,
+  },
+  coverText: { color: colors.textMuted, fontSize: 13 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12 },
+  flex: { flex: 1, gap: 2 },
+  rowTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  muted: { color: colors.textMuted, fontSize: 13 },
+  rules: { color: colors.textMuted, fontSize: 12, lineHeight: 17, marginTop: 8 },
+  footer: { padding: 20, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+});

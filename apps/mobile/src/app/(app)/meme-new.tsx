@@ -19,7 +19,7 @@ type Picked = MemeImageChoice & { local?: { uri: string; mimeType: string } };
  * üst ve alt yazıyı yaz, canlı önizlemeyle paylaş. Ör. "Say my name" repliği, başka bir karakterin karesiyle.
  */
 export default function MemeNewScreen() {
-  const { mediaId, title } = useLocalSearchParams<{ mediaId: string; title?: string }>();
+  const { mediaId, title } = useLocalSearchParams<{ mediaId?: string; title?: string }>();
   const { session } = useAuth();
   const [images, setImages] = useState<MemeImageChoice[] | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -30,6 +30,8 @@ export default function MemeNewScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // İçeriğe bağlı olmayan (Sizden gelenler) meme: yalnızca galeriden.
+    if (!mediaId) return;
     let cancelled = false;
     getMediaImages(mediaId)
       .then((list) => {
@@ -78,7 +80,7 @@ export default function MemeNewScreen() {
         ? await uploadMemeImage(session.user.id, picked.local.uri, picked.local.mimeType)
         : picked.url;
       const id = await createMeme({
-        mediaId,
+        mediaId: mediaId ?? null,
         imageUrl,
         aspect: picked.aspect,
         topText: top,
@@ -101,7 +103,7 @@ export default function MemeNewScreen() {
           <MemeView meme={{ imageUrl: picked.url, aspect: picked.aspect, topText: top, bottomText: bottom }} />
         ) : (
           <View style={styles.placeholder}>
-            {images === null ? (
+            {images === null && mediaId ? (
               <ActivityIndicator color={colors.accent} />
             ) : (
               <Text style={styles.muted}>Galeriden bir görsel seç.</Text>

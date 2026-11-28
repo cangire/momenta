@@ -13,7 +13,7 @@ interface Report {
   id: string;
   created_at: string;
   reason: string;
-  target_type: "user" | "review" | "reply" | "meme";
+  target_type: "user" | "review" | "reply" | "meme" | "creation" | "comment";
   target_id: string;
   reporter: string;
   target_user: string | null;
@@ -24,6 +24,20 @@ interface Report {
   meme_image: string | null;
   meme_text: string | null;
 }
+
+const TYPE_LABEL: Record<string, string> = {
+  review: "Yorum (içerik)",
+  meme: "Meme",
+  creation: "Sizden gelenler",
+  comment: "Yorum (Sizden gelenler)",
+  user: "Kullanıcı",
+};
+const DELETE_LABEL: Record<string, string> = {
+  review: "Yorumu sil",
+  meme: "Meme'i sil",
+  creation: "Paylaşımı sil",
+  comment: "Yorumu sil",
+};
 
 /** Moderasyon (yalnızca yöneticiler): açık şikâyetler; yorumu sil, şikâyeti kapat, profile git. */
 export default function AdminScreen() {
@@ -54,7 +68,14 @@ export default function AdminScreen() {
 
   async function deleteTarget(r: Report) {
     setBusy(r.id);
-    const table = r.target_type === "meme" ? "memes" : "reviews";
+    const table =
+      r.target_type === "meme"
+        ? "memes"
+        : r.target_type === "creation"
+          ? "creations"
+          : r.target_type === "comment"
+            ? "comments"
+            : "reviews";
     const { error: e } = await supabase.from(table).delete().eq("id", r.target_id);
     if (e) setError(e.message);
     else await resolve(r);
@@ -85,7 +106,7 @@ export default function AdminScreen() {
                 color={colors.danger}
               />
               <Text style={styles.kind}>
-                {r.target_type === "review" ? "Yorum" : r.target_type === "meme" ? "Meme" : "Kullanıcı"}
+                {TYPE_LABEL[r.target_type] ?? "Kullanıcı"}
                 {r.report_count > 1 ? ` · ${r.report_count} şikâyet` : ""}
               </Text>
               <Text style={styles.time}>{timeAgoTr(r.created_at)}</Text>
@@ -113,13 +134,13 @@ export default function AdminScreen() {
                   </Pressable>
                 </Link>
               ) : null}
-              {(r.target_type === "review" && r.review_body) || (r.target_type === "meme" && r.meme_image) ? (
+              {r.target_type !== "user" && r.target_type !== "reply" && (r.review_body || r.meme_image) ? (
                 <Pressable
                   onPress={() => deleteTarget(r)}
                   disabled={busy === r.id}
                   style={[styles.action, styles.danger]}
                 >
-                  <Text style={styles.actionText}>{r.target_type === "meme" ? "Meme'i sil" : "Yorumu sil"}</Text>
+                  <Text style={styles.actionText}>{DELETE_LABEL[r.target_type] ?? "Sil"}</Text>
                 </Pressable>
               ) : null}
               <Pressable onPress={() => resolve(r)} disabled={busy === r.id} style={styles.action}>
