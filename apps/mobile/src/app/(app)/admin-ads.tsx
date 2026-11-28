@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -21,7 +21,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
-import { deleteAd, getAdStats, saveAd, setAdActive, uploadAdImage, type AdStat } from "@/lib/ads";
+import { deleteAd, getAdStats, reviewPromo, saveAd, setAdActive, uploadAdImage, type AdStat } from "@/lib/ads";
 
 const TYPES = Object.keys(MEDIA_TYPE_LABELS_TR) as MediaType[];
 
@@ -142,6 +142,15 @@ export default function AdminAdsScreen() {
     }
   }
 
+  async function review(a: AdStat, approve: boolean) {
+    try {
+      await reviewPromo(a.id, approve);
+    } catch {
+      Alert.alert("Olmadı", "Tekrar dene.");
+    }
+    load();
+  }
+
   function remove(a: AdStat) {
     Alert.alert("Reklamı sil", `"${a.title}" ve istatistikleri silinecek.`, [
       { text: "Vazgeç", style: "cancel" },
@@ -192,7 +201,20 @@ export default function AdminAdsScreen() {
                 <Text style={styles.title} numberOfLines={2}>
                   {a.title}
                 </Text>
-                <Text style={styles.meta}>{a.advertiser}</Text>
+                <Text style={styles.meta}>
+                  {a.advertiser}
+                  {a.requestedBy ? ` · @${a.requestedBy} başvurusu` : ""}
+                </Text>
+                {a.status !== "approved" ? (
+                  <Text style={[styles.meta, styles.status]}>
+                    {a.status === "pending" ? "Onay bekliyor" : "Reddedildi"}
+                  </Text>
+                ) : null}
+                {a.body ? (
+                  <Text style={styles.meta} numberOfLines={3}>
+                    {a.body}
+                  </Text>
+                ) : null}
                 <Text style={styles.meta}>
                   {a.views} gösterim · {a.clicks} tıklama · {ctr(a)}
                 </Text>
@@ -214,6 +236,24 @@ export default function AdminAdsScreen() {
               />
             </View>
             <View style={styles.actions}>
+              {a.status === "pending" ? (
+                <>
+                  <Pressable onPress={() => review(a, true)} style={[styles.action, styles.approve]}>
+                    <Text style={styles.actionText}>Onayla</Text>
+                  </Pressable>
+                  <Pressable onPress={() => review(a, false)} style={[styles.action, styles.danger]}>
+                    <Text style={styles.actionText}>Reddet</Text>
+                  </Pressable>
+                </>
+              ) : null}
+              {a.creationId ? (
+                <Pressable
+                  onPress={() => router.push({ pathname: "/creation/[id]", params: { id: a.creationId! } })}
+                  style={styles.action}
+                >
+                  <Text style={styles.actionText}>Eser</Text>
+                </Pressable>
+              ) : null}
               <Pressable onPress={() => edit(a)} style={styles.action}>
                 <Text style={styles.actionText}>Düzenle</Text>
               </Pressable>
@@ -346,6 +386,8 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 8 },
   action: { backgroundColor: colors.bg, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
   danger: { backgroundColor: colors.danger },
+  approve: { backgroundColor: colors.accent },
+  status: { color: colors.accent, fontWeight: "800" },
   actionText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   formHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
   formTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },

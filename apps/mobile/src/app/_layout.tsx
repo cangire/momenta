@@ -1,12 +1,21 @@
 import { Stack } from "expo-router";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { useEffect } from "react";
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { lockPortrait } from "@/lib/orientation";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 
 function RootNavigator() {
   const { loading, session, profile, addingAccount } = useAuth();
+
+  // Uygulama dik çalışır; yalnızca Reels ekranı yan çevrilebilir (orada kilit açılır).
+  useEffect(() => {
+    if (Platform.OS !== "web") {
+      lockPortrait();
+    }
+  }, []);
 
   if (loading) {
     return (

@@ -13,8 +13,10 @@ function playtime(minutes: number): string {
 
 /** Kaynak rozeti: Steam / Xbox'tan gelenler ya da sahip olunanlar. */
 function SourceBadge({ item }: { item: LibraryItem }) {
-  const steam = item.source.startsWith("steam") || item.ownedPlatform === "steam";
-  const xbox = item.source === "xbox" || item.ownedPlatform === "xbox";
+  // Birleşmiş kayıtlarda (aynı oyun hem Steam hem Xbox) iki rozet de görünür.
+  const sources = item.mergedSources ?? [item.ownedPlatform ?? item.source];
+  const steam = item.source.startsWith("steam") || sources.some((s) => s.startsWith("steam"));
+  const xbox = item.source === "xbox" || sources.includes("xbox");
   if (!steam && !xbox && !item.owned) return null;
   return (
     <View style={[styles.badge, styles.sourceBadge]}>

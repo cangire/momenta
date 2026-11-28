@@ -25,6 +25,10 @@ Proje: pnpm monorepo — `apps/mobile` (Expo SDK 58, Expo Router, React Compiler
 | Geliştirme sunucusu yeniden başlatıldı | "Expo Go'yu kapatıp aç" |
 | `app.json` / config plugin | Expo Go'da etkisiz olabilir; geliştirici derlemesi gerekebilir |
 
+**Yeni native modül eklerken** (iPhone'da geliştirici derlemesi var): modülü doğrudan `import` etme; eski derlemede
+`Cannot find native module …` ile bütün uygulama çöker. `requireOptionalNativeModule("…")` (from `expo`) ile varlığını
+kontrol edip dinamik `import()` kullan (örnek: `src/lib/orientation.ts`), sonra kullanıcıya yeni `eas build` komutunu ver.
+
 Bilinen belirtiler (kod hatası **değil**, canlı yenileme kalıntısı): `Cannot find native module 'ExpoAsset'`,
 `Tried to register two views with the same name RNCWebView`, `Cannot convert undefined value to object` (paylaşılan
 paketteki yeni bir dışa aktarım). Önce pakette tek kopya olduğunu doğrula, sonra kapat-aç öner; olmazsa "Clear cache".

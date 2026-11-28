@@ -124,7 +124,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
     .returns<LibraryRow[]>();
   if (error) throw error;
 
-  return (data ?? [])
+  const items: LibraryItem[] = (data ?? [])
     .filter((r) => r.media_items !== null)
     .map((r) => ({
       status: r.status,
@@ -145,6 +145,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
         genres: r.media_items!.genres,
       },
     }));
+  return mergeDuplicates(items);
 }
 
 /**
@@ -187,4 +188,46 @@ export async function importLibraryEntries(
     });
     if (error) throw error;
   }
+}
+
+const STATUS_RANK: Record<string, number> = { completed: 4, in_progress: 3, planned: 2, dropped: 1 };
+
+/** Başlık anahtarı: büyük/küçük harf, noktalama, ™ ® ve boşluklar fark etmez ("DOOM™ Eternal" = "Doom Eternal"). */
+const titleKey = (type: string, title: string) =>
+  `${type}:${title
+    .toLocaleLowerCase("tr")
+    .normalize("NFKD")
+    .replace(/[^\p{L}\p{N}]+/gu, "")}`;
+
+/**
+ * Aynı içeriğin birden çok kaydı (ör. oyun hem Steam hem Xbox'tan, film iki kaynaktan) tek kartta birleşir:
+ * en ileri durum, en yüksek puan, toplam oynama süresi, sahiplik ve bütün platformlar korunur.
+ * Liste en yeni önce geldiği için kartın içerik sayfası en son güncellenen kayıttır.
+ */
+export function mergeDuplicates(items: LibraryItem[]): LibraryItem[] {
+  const byKey = new Map<string, LibraryItem>();
+  const out: LibraryItem[] = [];
+  for (const item of items) {
+    const key = titleKey(item.media.type, item.media.title);
+    const first = byKey.get(key);
+    if (!first) {
+      const copy: LibraryItem = {
+        ...item,
+        mergedSources: [item.ownedPlatform ?? item.source],
+        mergedMediaIds: [item.media.id],
+      };
+      byKey.set(key, copy);
+      out.push(copy);
+      continue;
+    }
+    if ((STATUS_RANK[item.status] ?? 0) > (STATUS_RANK[first.status] ?? 0)) first.status = item.status;
+    if ((item.rating ?? 0) > (first.rating ?? 0)) first.rating = item.rating;
+    if (item.playtimeMinutes) first.playtimeMinutes = (first.playtimeMinutes ?? 0) + item.playtimeMinutes;
+    first.owned = first.owned || item.owned;
+    first.mergedSources = [...new Set([...(first.mergedSources ?? []), item.ownedPlatform ?? item.source])];
+    first.mergedMediaIds = [...(first.mergedMediaIds ?? []), item.media.id];
+    if (!first.media.posterUrl && item.media.posterUrl)
+      first.media = { ...first.media, posterUrl: item.media.posterUrl };
+  }
+  return out;
 }

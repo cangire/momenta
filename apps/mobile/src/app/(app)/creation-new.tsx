@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CREATION_KIND_LABELS_TR, type CreationKind } from "@momenta/shared";
+import { CREATION_KIND_LABELS_TR, creationLinkError, type CreationKind } from "@momenta/shared";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -10,24 +10,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
-import {
-  getCreation,
-  publishCreation,
-  updateCreation,
-  uploadCreationImage,
-} from "@/lib/community";
+import { getCreation, publishCreation, updateCreation, uploadCreationImage } from "@/lib/community";
 import { useAuth } from "@/providers/auth-provider";
 
 const KINDS = Object.keys(CREATION_KIND_LABELS_TR) as CreationKind[];
 
 const LINK_HINT: Record<CreationKind, string> = {
-  article: "İsteğe bağlı: makalenin yayımlandığı yer",
-  book: "Kitabın okunabileceği / satıldığı yer (Wattpad, e-kitap, yayınevi…)",
-  film: "YouTube ya da Vimeo bağlantısı",
-  series: "Bölümlerin olduğu YouTube oynatma listesi vb.",
-  animation: "YouTube, Vimeo ya da ArtStation bağlantısı",
-  game: "itch.io, Steam ya da oyunun sayfası",
-  music: "SoundCloud, Spotify, Bandcamp ya da YouTube bağlantısı",
+  article: "Yayımlandığı dergi / blog ya da doğrudan okuma bağlantısı",
+  book: "Kitabın satıldığı ya da okunabildiği yer",
+  film: "Fragman ya da film: YouTube veya Vimeo",
+  series: "Fragman ya da bölümler: YouTube veya Vimeo",
+  animation: "YouTube ya da Vimeo bağlantısı",
+  game: "Steam / itch.io sayfası ya da YouTube fragmanı",
+  music: "YouTube ya da Spotify bağlantısı",
 };
 
 /**
@@ -91,6 +86,12 @@ export default function CreationNewScreen() {
 
   async function publish() {
     if (!session) return;
+    // Bağlantı zorunlu (türe göre): boş / sahte paylaşımlar dolmasın. Sunucu da aynı kuralla denetler.
+    const linkError = creationLinkError(kind, link);
+    if (linkError) {
+      setError(linkError);
+      return;
+    }
     const releaseDate = release;
     setSaving(true);
     setError(null);
@@ -167,7 +168,7 @@ export default function CreationNewScreen() {
             <Text style={styles.label}>Makale</Text>
             <TextInput
               style={[styles.area, styles.areaLarge]}
-              placeholder="Makalenin metni (en az 100 karakter)"
+              placeholder="İsteğe bağlı: makalenin metni (en az 100 karakter)"
               placeholderTextColor={colors.textMuted}
               value={body}
               onChangeText={setBody}
@@ -177,7 +178,7 @@ export default function CreationNewScreen() {
           </>
         ) : null}
 
-        <Text style={styles.label}>Bağlantı</Text>
+        <Text style={styles.label}>Bağlantı (zorunlu)</Text>
         <TextField
           placeholder={LINK_HINT[kind]}
           value={link}
