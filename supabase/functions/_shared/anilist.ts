@@ -316,12 +316,26 @@ export async function anilistByMalIds(malIds: number[]): Promise<Map<number, Cat
 export async function anilistNextEpisode(
   id: number,
 ): Promise<{ kind: "episode" | "season"; date: string; label: string } | null> {
-  const data = await gql<{ Media: { nextAiringEpisode: { airingAt: number; episode: number } | null } | null }>(
-    `query ($id: Int) { Media(id: $id) { nextAiringEpisode { airingAt episode } } }`,
+  const data = await gql<{
+    Media: {
+      nextAiringEpisode: { airingAt: number; episode: number } | null;
+      status: string | null;
+      startDate: { year: number | null; month: number | null; day: number | null } | null;
+    } | null;
+  }>(
+    `query ($id: Int) { Media(id: $id) { nextAiringEpisode { airingAt episode } status startDate { year month day } } }`,
     { id },
   );
   const n = data.Media?.nextAiringEpisode;
-  if (!n) return null;
+  if (!n) {
+    // Henüz yayın takvimi açıklanmamış ama başlangıç günü belli olan yeni animeler.
+    const s = data.Media?.startDate;
+    if (data.Media?.status === "NOT_YET_RELEASED" && s?.year && s.month && s.day) {
+      const date = `${s.year}-${String(s.month).padStart(2, "0")}-${String(s.day).padStart(2, "0")}`;
+      return { kind: "season", date, label: "Yayına başlıyor" };
+    }
+    return null;
+  }
   // Türkiye saati (UTC+3) ile gün.
   const date = new Date((n.airingAt + 3 * 3600) * 1000).toISOString().slice(0, 10);
   return n.episode === 1

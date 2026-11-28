@@ -53,3 +53,30 @@ export function dayTitle(date: string, now = new Date()): string {
   if (diff > 1 && diff < 7) return weekday.charAt(0).toLocaleUpperCase("tr") + weekday.slice(1);
   return d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
 }
+
+/**
+ * Yeni eklenen içeriklerin tarihlerini hemen hesaplat (gece işini beklemeden takvimde görünsün).
+ * Sunucu yalnızca kullanıcının kütüphanesindekileri ve son 6 saatte taranmamışları işler. Kaç içerik tarandığını döner.
+ */
+export async function refreshCalendarFor(mediaIds: string[]): Promise<number> {
+  if (mediaIds.length === 0) return 0;
+  const { data } = await supabase.functions.invoke<{ checked: number }>("release-calendar", {
+    body: { mediaIds: mediaIds.slice(0, 20) },
+  });
+  return data?.checked ?? 0;
+}
+
+/** Takvim ekranı: son 3 günde eklenen / değiştirilen film, dizi, anime ve oyunları tazele. */
+export async function refreshRecentAdds(userId: string): Promise<number> {
+  const since = new Date(Date.now() - 3 * 86400_000).toISOString();
+  const { data } = await supabase
+    .from("user_library")
+    .select("media_id, media:media_items!inner(type)")
+    .eq("user_id", userId)
+    .in("status", ["planned", "in_progress", "completed"])
+    .in("media.type", ["movie", "tv", "anime", "game"])
+    .gte("updated_at", since)
+    .order("updated_at", { ascending: false })
+    .limit(20);
+  return refreshCalendarFor((data ?? []).map((r) => r.media_id as string));
+}

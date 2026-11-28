@@ -8,7 +8,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
-import { dayTitle, getMyCalendar, type CalendarEvent } from "@/lib/calendar";
+import { dayTitle, getMyCalendar, refreshRecentAdds, type CalendarEvent } from "@/lib/calendar";
+import { useAuth } from "@/providers/auth-provider";
 
 const KIND_ICON: Record<CalendarEvent["kind"], keyof typeof Ionicons.glyphMap> = {
   release: "rocket-outline",
@@ -23,6 +24,8 @@ const KIND_ICON: Record<CalendarEvent["kind"], keyof typeof Ionicons.glyphMap> =
 export default function CalendarScreen() {
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
   const [error, setError] = useState(false);
+  const { session } = useAuth();
+  const userId = session?.user.id;
 
   useFocusEffect(
     useCallback(() => {
@@ -30,10 +33,17 @@ export default function CalendarScreen() {
       getMyCalendar()
         .then((e) => !cancelled && setEvents(e))
         .catch(() => !cancelled && setError(true));
+      // Yeni eklenenler henüz taranmadıysa tarihlerini hesaplat, sonra takvimi yeniden çek.
+      if (userId) {
+        refreshRecentAdds(userId)
+          .then((n) => (n > 0 && !cancelled ? getMyCalendar() : null))
+          .then((e) => e && !cancelled && setEvents(e))
+          .catch(() => {});
+      }
       return () => {
         cancelled = true;
       };
-    }, []),
+    }, [userId]),
   );
 
   const exact = (events ?? []).filter((e) => !e.approximate);

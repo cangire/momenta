@@ -570,10 +570,14 @@ export async function tmdbUpcoming(type: "movie" | "tv", id: number): Promise<Up
     return out;
   }
   const d = await tmdbGet<{
+    first_air_date?: string;
     next_episode_to_air?: { air_date?: string; season_number: number; episode_number: number; name?: string } | null;
   }>(`/tv/${id}`, { language: "tr-TR" });
   const n = d.next_episode_to_air;
-  if (!n?.air_date) return [];
+  if (!n?.air_date) {
+    // Bölüm takvimi henüz yok ama ilk yayın günü belli olan yeni diziler.
+    return d.first_air_date ? [{ kind: "season", date: d.first_air_date, label: "Yayına başlıyor" }] : [];
+  }
   return [
     n.episode_number === 1
       ? { kind: "season", date: n.air_date, label: `${n.season_number}. sezon başlıyor` }
