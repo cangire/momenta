@@ -187,7 +187,7 @@ export default function MemeNewScreen() {
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
-      setError(msg.includes("sınır") ? msg : "Paylaşılamadı, tekrar dene.");
+      setError(/sınır|kullanılamaz/.test(msg) ? msg : "Paylaşılamadı, tekrar dene.");
       setSaving(false);
     }
   }
@@ -219,7 +219,7 @@ export default function MemeNewScreen() {
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
-      setError(msg.includes("sınır") ? msg : "Paylaşılamadı, tekrar dene.");
+      setError(/sınır|kullanılamaz/.test(msg) ? msg : "Paylaşılamadı, tekrar dene.");
       setSaving(false);
     }
   }
@@ -252,7 +252,7 @@ export default function MemeNewScreen() {
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
-      setError(msg.includes("sınır") ? msg : "Paylaşılamadı, tekrar dene.");
+      setError(/sınır|kullanılamaz/.test(msg) ? msg : "Paylaşılamadı, tekrar dene.");
       setSaving(false);
     }
   }
