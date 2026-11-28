@@ -73,8 +73,8 @@ export default function TasteScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.lead}>
-          Sevdiklerine dokun. Ne kadar çok seçersen öneriler o kadar sana göre olur. Sonra istediğin zaman
-          değiştirebilirsin.
+          Hoş geldin! Sevdiğin film, dizi, anime, oyun, kitap ve müziklere dokun. Ne kadar çok seçersen öneriler ve
+          Akış o kadar sana göre olur. Sonra istediğin zaman değiştirebilirsin.
         </Text>
         {shelves === null ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
         {(shelves ?? []).map((s) => (
@@ -119,6 +119,9 @@ export default function TasteScreen() {
           onPress={save}
           loading={saving}
         />
+        <Pressable onPress={() => router.back()} style={styles.skip} hitSlop={8}>
+          <Text style={styles.skipText}>Şimdilik geç</Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
@@ -148,5 +151,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   title: { color: colors.text, fontSize: 12, fontWeight: "600", marginTop: 4 },
+  skip: { alignSelf: "center", padding: 4 },
+  skipText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
   footer: { padding: 20, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 });

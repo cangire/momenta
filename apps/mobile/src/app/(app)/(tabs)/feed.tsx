@@ -41,6 +41,7 @@ export default function FeedScreen() {
   // Satırda okunmamış en son olay anılır: yeni öneri ya da (gelen/gönderilen öneride) yeni mesaj.
   const latest = latestUnread;
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const q = useDebounced(query.trim(), 300);
   const [users, setUsers] = useState<{ q: string; list: UserSummary[] } | null>(null);
   const [filter, setFilter] = useState<"all" | "reviews" | "ratings" | "memes">("all");
@@ -134,7 +135,7 @@ export default function FeedScreen() {
             ["all", "Tümü"],
             ["reviews", "Yorumlar"],
             ["ratings", "Puanlar"],
-          ["memes", "Memeler"],
+            ["memes", "Memeler"],
           ] as const
         ).map(([key, label]) => (
           <Pressable key={key} onPress={() => setFilter(key)} style={[styles.chip, filter === key && styles.chipOn]}>
@@ -152,14 +153,25 @@ export default function FeedScreen() {
       <View style={styles.header}>
         <Text style={styles.heading}>Akış</Text>
         <View style={styles.flex} />
+        <Pressable
+          style={styles.icon}
+          hitSlop={8}
+          accessibilityLabel="Arkadaş ara"
+          onPress={() => {
+            setSearchOpen((v) => !v);
+            setQuery("");
+          }}
+        >
+          <Ionicons name={searchOpen ? "close" : "search"} size={24} color={colors.text} />
+        </Pressable>
         <Link href="/community" asChild>
-          <Pressable style={styles.inbox} hitSlop={8} accessibilityLabel="Sizden gelenler">
+          <Pressable style={styles.icon} hitSlop={8} accessibilityLabel="Sizden gelenler">
             <Ionicons name="color-palette-outline" size={24} color={colors.text} />
           </Pressable>
         </Link>
         <Link href="/inbox" asChild>
-          <Pressable style={styles.inbox} hitSlop={8}>
-            <Ionicons name="mail-outline" size={24} color={colors.text} />
+          <Pressable style={styles.icon} hitSlop={8} accessibilityLabel="Öneriler ve sohbetler">
+            <Ionicons name="paper-plane-outline" size={24} color={colors.text} />
             {unread > 0 ? (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{unread > 9 ? "9+" : unread}</Text>
@@ -168,46 +180,39 @@ export default function FeedScreen() {
           </Pressable>
         </Link>
       </View>
-      {/* Öneriler kutusuna belirgin giriş (yalnızca simge yeterince fark edilmiyordu). */}
-      <Link href="/inbox" asChild>
-        {/* Yeni öneri/mesaj varken vurgulu: kimden geldiği de yazar. */}
-        <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
-          <View style={[styles.inboxRow, unread > 0 && styles.inboxRowOn]}>
-            <Ionicons
-              name={unread > 0 ? "paper-plane" : "paper-plane-outline"}
-              size={18}
-              color={unread > 0 ? colors.text : colors.accent}
-            />
-            <View style={styles.flex}>
-              <Text style={styles.inboxRowText}>Öneriler ve sohbetler</Text>
-              {latest ? (
-                <Text style={styles.inboxRowSub} numberOfLines={1}>
-                  {latest.other.displayName ?? latest.other.username}
-                  {latest.direction === "received" && !latest.recReadAt
-                    ? ` sana “${threadTitle(latest)}” önerdi`
-                    : latest.direction === "sent"
-                      ? `, önerdiğin “${threadTitle(latest)}” için yazdı`
-                      : ` yazdı: “${threadTitle(latest)}”`}
-                </Text>
-              ) : null}
+
+      {searchOpen ? (
+        <View style={styles.searchBox}>
+          <TextField
+            placeholder="Arkadaşlarını bul (kullanıcı adı)…"
+            value={query}
+            onChangeText={setQuery}
+            clearButtonMode="while-editing"
+            autoFocus
+          />
+        </View>
+      ) : null}
+
+      {/* Yeni öneri / mesaj varken ince bir şerit: kimden geldiği yazar. */}
+      {!searching && unread > 0 && latest ? (
+        <Link href="/inbox" asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
+            <View style={styles.inboxStrip}>
+              <Ionicons name="paper-plane" size={15} color={colors.text} />
+              <Text style={styles.inboxStripText} numberOfLines={1}>
+                {latest.other.displayName ?? latest.other.username}
+                {latest.direction === "received" && !latest.recReadAt
+                  ? ` sana “${threadTitle(latest)}” önerdi`
+                  : latest.direction === "sent"
+                    ? `, önerdiğin “${threadTitle(latest)}” için yazdı`
+                    : ` yazdı: “${threadTitle(latest)}”`}
+              </Text>
+              <Text style={styles.inboxStripCount}>{unread} yeni</Text>
             </View>
-            {unread > 0 ? (
-              <View style={styles.inboxRowBadge}>
-                <Text style={styles.badgeText}>{unread} yeni</Text>
-              </View>
-            ) : null}
-            <Ionicons name="chevron-forward" size={18} color={unread > 0 ? colors.text : colors.textMuted} />
-          </View>
-        </Pressable>
-      </Link>
-      <View style={styles.searchBox}>
-        <TextField
-          placeholder="Arkadaşlarını bul (kullanıcı adı)…"
-          value={query}
-          onChangeText={setQuery}
-          clearButtonMode="while-editing"
-        />
-      </View>
+          </Pressable>
+        </Link>
+      ) : null}
+
       {!searching ? (
         <View style={styles.tabs}>
           {(
@@ -216,8 +221,9 @@ export default function FeedScreen() {
               ["following", "Takip ettiklerin"],
             ] as const
           ).map(([key, label]) => (
-            <Pressable key={key} onPress={() => setTab(key)} style={[styles.tab, tab === key && styles.tabOn]}>
+            <Pressable key={key} onPress={() => setTab(key)} style={styles.tab}>
               <Text style={[styles.tabText, tab === key && styles.tabTextOn]}>{label}</Text>
+              <View style={[styles.tabBar, tab === key && styles.tabBarOn]} />
             </Pressable>
           ))}
         </View>
@@ -324,8 +330,8 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
+    paddingBottom: 4,
   },
   heading: {
     color: colors.text,
@@ -333,7 +339,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     marginTop: 8,
   },
-  inbox: { marginTop: 8, padding: 4 },
   badge: {
     position: "absolute",
     top: -2,
@@ -347,38 +352,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
-  inboxRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginHorizontal: 20,
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-  },
-  inboxRowOn: { backgroundColor: colors.accent },
-  inboxRowText: { color: colors.text, fontSize: 15, fontWeight: "700" },
-  inboxRowSub: { color: colors.text, fontSize: 13, opacity: 0.9, marginTop: 2 },
-  inboxRowBadge: {
-    backgroundColor: colors.danger,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  searchBox: { paddingHorizontal: 20, marginTop: 12 },
+  searchBox: { paddingHorizontal: 16, marginTop: 8 },
   tabs: {
     flexDirection: "row",
-    marginHorizontal: 20,
-    marginTop: 12,
-    padding: 3,
-    backgroundColor: colors.surface,
-    borderRadius: 10,
+    marginTop: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
-  tab: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 8 },
-  tabOn: { backgroundColor: colors.accent },
-  tabText: { color: colors.textMuted, fontSize: 14, fontWeight: "700" },
-  tabTextOn: { color: colors.text },
+  tab: { flex: 1, alignItems: "center", paddingTop: 10 },
+  tabText: { color: colors.textMuted, fontSize: 15, fontWeight: "700", paddingBottom: 10 },
+  tabTextOn: { color: colors.text, fontWeight: "800" },
+  tabBar: { height: 3, width: 56, borderRadius: 2, backgroundColor: "transparent" },
+  tabBarOn: { backgroundColor: colors.accent },
+  icon: { padding: 4, marginLeft: 10 },
+  inboxStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: colors.accent,
+  },
+  inboxStripText: { flex: 1, color: colors.text, fontSize: 13, fontWeight: "600" },
+  inboxStripCount: { color: colors.text, fontSize: 12, fontWeight: "800" },
   reason: {
     color: colors.accent,
     fontSize: 12,
@@ -386,7 +385,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: -6,
   },
-  list: { paddingHorizontal: 20, paddingBottom: 40 },
+  list: { paddingHorizontal: 16, paddingBottom: 40 },
   spinner: { marginTop: 30 },
   empty: {
     color: colors.textMuted,
