@@ -71,6 +71,14 @@ export default function ReelsScreen() {
   const [sharing, setSharing] = useState<Reel | null>(null);
   // Tam ekran: video yan çevrilmiş olarak tüm ekranı kaplar (telefonu yatırarak izlenir).
   const [fullscreen, setFullscreen] = useState<Reel | null>(null);
+  const [fsPaused, setFsPaused] = useState(false);
+  const [fsPlaying, setFsPlaying] = useState(false);
+  const [fsPlaySignal, setFsPlaySignal] = useState(0);
+  function openFullscreen(r: Reel) {
+    setFsPaused(false);
+    setFsPlaying(false);
+    setFullscreen(r);
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -249,7 +257,7 @@ export default function ReelsScreen() {
                 <Action icon="paper-plane-outline" label="Gönder" onPress={() => setSharing(item)} />
                 <Action icon="information-circle-outline" label="Ayrıntı" onPress={() => openDetail(item)} />
                 {item.youtubeId && Platform.OS !== "web" ? (
-                  <Action icon="expand-outline" label="Tam ekran" onPress={() => setFullscreen(item)} />
+                  <Action icon="expand-outline" label="Tam ekran" onPress={() => openFullscreen(item)} />
                 ) : null}
                 {item.youtubeId ? (
                   <Action
@@ -279,6 +287,7 @@ export default function ReelsScreen() {
       >
         <View style={styles.full}>
           {fullscreen?.youtubeId ? (
+            // Yan çevrilmiş alan: içindeki düğmeler de döner, telefon yatayken doğru köşelerde durur.
             <View
               style={[
                 styles.fullRotated,
@@ -290,24 +299,49 @@ export default function ReelsScreen() {
                 },
               ]}
             >
-              <YouTubePlayer videoId={fullscreen.youtubeId} muted={muted} onAutoMuted={() => setMuted(true)} />
+              <YouTubePlayer
+                videoId={fullscreen.youtubeId}
+                muted={muted}
+                paused={fsPaused}
+                playSignal={fsPlaySignal}
+                onPlayingChange={setFsPlaying}
+                onAutoMuted={() => setMuted(true)}
+              />
+              <Pressable
+                style={StyleSheet.absoluteFill}
+                onPress={() => {
+                  if (fsPlaying) setFsPaused((p) => !p);
+                  else {
+                    setFsPaused(false);
+                    setFsPlaySignal((n) => n + 1);
+                  }
+                }}
+                accessibilityLabel={fsPlaying && !fsPaused ? "Duraklat" : "Oynat"}
+              >
+                {!fsPlaying || fsPaused ? (
+                  <View style={styles.playOverlay}>
+                    <Ionicons name="play-circle" size={72} color="rgba(255,255,255,0.9)" />
+                  </View>
+                ) : null}
+              </Pressable>
+              <Pressable
+                onPress={() => setFullscreen(null)}
+                style={[styles.fullButton, styles.fullClose]}
+                hitSlop={12}
+                accessibilityLabel="Tam ekrandan çık"
+              >
+                <Ionicons name="contract-outline" size={26} color={colors.text} />
+              </Pressable>
+              <Pressable
+                onPress={() => setMuted((m) => !m)}
+                style={[styles.fullButton, styles.fullMute]}
+                hitSlop={12}
+                accessibilityLabel={muted ? "Sesi aç" : "Sesi kapat"}
+              >
+                <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
+              </Pressable>
             </View>
           ) : null}
-          <Pressable
-            onPress={() => setFullscreen(null)}
-            style={[styles.fullClose, { top: insets.top + 10 }]}
-            hitSlop={12}
-            accessibilityLabel="Tam ekrandan çık"
-          >
-            <Ionicons name="close" size={30} color={colors.text} />
-          </Pressable>
-          <Pressable
-            onPress={() => setMuted((m) => !m)}
-            style={[styles.fullMute, { bottom: insets.bottom + 16 }]}
-            hitSlop={12}
-          >
-            <Ionicons name={muted ? "volume-mute" : "volume-high"} size={26} color={colors.text} />
-          </Pressable>
         </View>
       </Modal>
     </View>
@@ -457,8 +491,9 @@ const styles = StyleSheet.create({
   actions: { position: "absolute", right: 10, alignItems: "center", gap: 18, width: 78 },
   full: { flex: 1, backgroundColor: "#000" },
   fullRotated: { position: "absolute", transform: [{ rotate: "90deg" }] },
-  fullClose: { position: "absolute", right: 16, padding: 6, backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 20 },
-  fullMute: { position: "absolute", right: 16, padding: 8, backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 22 },
+  fullButton: { position: "absolute", padding: 8, backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 22 },
+  fullClose: { top: 16, right: 24 },
+  fullMute: { bottom: 16, right: 24 },
   action: { alignItems: "center", gap: 3 },
   actionText: { color: colors.text, fontSize: 11, fontWeight: "700" },
   back: { position: "absolute", left: 12, padding: 4 },
