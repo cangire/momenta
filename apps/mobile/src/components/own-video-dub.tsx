@@ -2,7 +2,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEventListener } from "expo";
 import {
-  RecordingPresets,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioPlayer,
@@ -17,6 +16,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } 
 import { VOICE_EFFECTS, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
 import { safePause } from "@/lib/audio-safe";
+import { VOICE_RECORDING } from "@/lib/voice-preset";
 
 export interface OwnDub {
   uri: string;
@@ -166,7 +166,7 @@ function EditorWithVideo({
     setup(p);
     p.play();
   });
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(VOICE_RECORDING);
   const preview = useAudioPlayer(value.take?.uri ?? null);
   const [recording, setRecording] = useState(false);
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

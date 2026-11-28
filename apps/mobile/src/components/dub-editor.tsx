@@ -1,6 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
-  RecordingPresets,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioPlayer,
@@ -17,6 +16,7 @@ import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
 import type { MemeVideoChoice } from "@/lib/memes";
 import { safePause } from "@/lib/audio-safe";
+import { VOICE_RECORDING } from "@/lib/voice-preset";
 
 export interface Dub {
   youtubeId: string;
@@ -70,7 +70,7 @@ export function DubEditor({
   const [paused, setPaused] = useState(false);
   const [seek, setSeek] = useState<{ t: number; n: number } | null>(null);
   const [recording, setRecording] = useState(false);
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(VOICE_RECORDING);
   const armed = useRef(false);
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const take = value?.take ?? null;

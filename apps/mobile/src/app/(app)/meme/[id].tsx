@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type Meme } from "@momenta/shared";
+import { MEDIA_TYPE_LABELS_TR, type Meme, type SearchResult } from "@momenta/shared";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
@@ -12,6 +12,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
 import { deleteMeme, getMeme, isMemeStarred, setMemeLike, setMemeStar } from "@/lib/memes";
+import { MediaLinkPicker } from "@/components/media-link-picker";
 import { updateMeme } from "@/lib/community";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
@@ -23,7 +24,13 @@ export default function MemeScreen() {
   const { session } = useAuth();
   const [meme, setMeme] = useState<Meme | null | undefined>(undefined);
   const [reporting, setReporting] = useState(false);
-  const [editing, setEditing] = useState<{ top: string; bottom: string; spoiler: boolean } | null>(null);
+  const [editing, setEditing] = useState<{
+    top: string;
+    bottom: string;
+    spoiler: boolean;
+    /** Bağlı içerik (düzenlemede değiştirilebilir). */
+    media: SearchResult | null;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [starred, setStarred] = useState(false);
@@ -132,7 +139,22 @@ export default function MemeScreen() {
             <View style={styles.ownActions}>
               <Pressable
                 onPress={() =>
-                  setEditing({ top: meme.topText ?? "", bottom: meme.bottomText ?? "", spoiler: meme.hasSpoiler })
+                  setEditing({
+                    top: meme.topText ?? "",
+                    bottom: meme.bottomText ?? "",
+                    spoiler: meme.hasSpoiler,
+                    media: meme.media
+                      ? {
+                          id: meme.media.id,
+                          type: meme.media.type,
+                          title: meme.media.title,
+                          originalTitle: null,
+                          year: null,
+                          posterUrl: null,
+                          genres: [],
+                        }
+                      : null,
+                  })
                 }
                 hitSlop={8}
                 accessibilityLabel="Düzenle"
@@ -194,6 +216,7 @@ export default function MemeScreen() {
                 onChangeText={(t) => setEditing({ ...editing, bottom: t })}
                 maxLength={120}
               />
+              <MediaLinkPicker value={editing.media} onChange={(m) => setEditing({ ...editing, media: m })} />
               <View style={styles.editRow}>
                 <Text style={styles.editLabel}>Spoiler içeriyor</Text>
                 <Switch
@@ -210,9 +233,19 @@ export default function MemeScreen() {
                   setSaving(true);
                   setEditError(null);
                   try {
-                    await updateMeme(meme.id, editing.top, editing.bottom, editing.spoiler);
+                    const mediaChanged = (editing.media?.id ?? null) !== (meme.media?.id ?? null);
+                    await updateMeme(
+                      meme.id,
+                      editing.top,
+                      editing.bottom,
+                      editing.spoiler,
+                      mediaChanged ? (editing.media?.id ?? null) : undefined,
+                    );
                     setMeme({
                       ...meme,
+                      media: editing.media
+                        ? { id: editing.media.id, type: editing.media.type, title: editing.media.title }
+                        : null,
                       topText: editing.top.trim() || null,
                       bottomText: editing.bottom.trim() || null,
                       hasSpoiler: editing.spoiler,

@@ -196,8 +196,15 @@ export async function updateCreation(
 }
 
 /** Kendi memenin yazısını düzenle (dil denetiminden geçer). */
-export async function updateMeme(id: string, topText: string, bottomText: string, hasSpoiler: boolean) {
-  await invokeCommunity({ action: "updateMeme", id, topText, bottomText, hasSpoiler });
+/** `mediaId`: verilirse memenin bağlı olduğu içerik değişir (null: bağlantıyı kaldır). */
+export async function updateMeme(
+  id: string,
+  topText: string,
+  bottomText: string,
+  hasSpoiler: boolean,
+  mediaId?: string | null,
+) {
+  await invokeCommunity({ action: "updateMeme", id, topText, bottomText, hasSpoiler, mediaId });
 }
 
 /** "2027-03-12" → "12.03.2027" (düzenleme formu için). */

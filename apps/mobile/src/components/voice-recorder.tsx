@@ -1,6 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
-  RecordingPresets,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioPlayer,
@@ -14,6 +13,7 @@ import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native"
 
 import { colors } from "@/constants/colors";
 import { safePause } from "@/lib/audio-safe";
+import { VOICE_RECORDING } from "@/lib/voice-preset";
 
 export interface VoiceTake {
   uri: string;
@@ -62,7 +62,7 @@ export function VoiceRecorder({
   value: VoiceTake | null;
   onChange: (v: VoiceTake | null) => void;
 }) {
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(VOICE_RECORDING);
   const rec = useAudioRecorderState(recorder, 200);
   const [busy, setBusy] = useState(false);
 
