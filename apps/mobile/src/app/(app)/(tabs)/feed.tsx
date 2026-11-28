@@ -17,13 +17,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TextField } from "@/components/form";
 import { FeedCard } from "@/components/feed-card";
+import { ForYouPicks } from "@/components/for-you-picks";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
-import { groupFeed, sectionByDay } from "@/lib/feed-groups";
-import { getFeed, searchUsers } from "@/lib/social";
+import { groupFeed, sectionByDay, type FeedGroup } from "@/lib/feed-groups";
+import { getFeed, getForYouFeed, searchUsers } from "@/lib/social";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
+
+/** Sana özel kartının üstündeki küçük gerekçe ("Kütüphanende de var" vb.). */
+function reasonOf(g: FeedGroup): string | null {
+  return (g.kind === "library" ? g.items[0]?.reason : g.item.reason) ?? null;
+}
 
 export default function FeedScreen() {
   const { session } = useAuth();
@@ -38,12 +44,17 @@ export default function FeedScreen() {
   const q = useDebounced(query.trim(), 300);
   const [users, setUsers] = useState<{ q: string; list: UserSummary[] } | null>(null);
   const [filter, setFilter] = useState<"all" | "reviews" | "ratings">("all");
+  const [tab, setTab] = useState<"forYou" | "following">("forYou");
+  const [forYou, setForYou] = useState<FeedItem[] | null>(null);
+  const [forYouMore, setForYouMore] = useState(true);
 
   const load = useCallback(async () => {
     if (!myId) return;
-    const items = await getFeed();
+    const [items, picks] = await Promise.all([getFeed(), getForYouFeed().catch(() => [] as FeedItem[])]);
     setFeed(items);
     setMore(items.length === 30);
+    setForYou(picks);
+    setForYouMore(picks.length === 30);
     refreshUnread();
   }, [myId, refreshUnread]);
 
@@ -59,6 +70,13 @@ export default function FeedScreen() {
             setMore(items.length === 30);
           })
           .catch(() => !cancelled && setFeed([]));
+        getForYouFeed()
+          .then((items) => {
+            if (cancelled) return;
+            setForYou(items);
+            setForYouMore(items.length === 30);
+          })
+          .catch(() => !cancelled && setForYou([]));
         refreshUnread();
       }
       return () => {
@@ -77,16 +95,47 @@ export default function FeedScreen() {
   }, [q, myId]);
 
   async function loadMore() {
+    if (tab === "forYou") {
+      if (!forYou || !forYouMore || forYou.length === 0) return;
+      const next = await getForYouFeed(forYou.length);
+      setForYou([...forYou, ...next]);
+      setForYouMore(next.length === 30);
+      return;
+    }
     if (!feed || !more || feed.length === 0) return;
     const older = await getFeed(feed[feed.length - 1].at);
     setFeed([...feed, ...older]);
     setMore(older.length === 30);
   }
 
-  const filtered = (feed ?? []).filter((f: FeedItem) =>
-    filter === "reviews" ? f.kind === "review" : filter === "ratings" ? f.rating !== null : true,
-  );
-  const sections = sectionByDay(groupFeed(filtered));
+  const byFilter = (f: FeedItem) =>
+    filter === "reviews" ? f.kind === "review" : filter === "ratings" ? f.rating !== null : true;
+  const sections = sectionByDay(groupFeed((feed ?? []).filter(byFilter)));
+  // Sana özel sıralı gelir: güne bölmeden, sırası korunarak.
+  const forYouGroups = groupFeed((forYou ?? []).filter(byFilter));
+  const current = tab === "forYou" ? forYou : feed;
+
+  const chips =
+    (current ?? []).length > 0 ? (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipScroll}
+        contentContainerStyle={styles.chips}
+      >
+        {(
+          [
+            ["all", "Tümü"],
+            ["reviews", "Yorumlar"],
+            ["ratings", "Puanlar"],
+          ] as const
+        ).map(([key, label]) => (
+          <Pressable key={key} onPress={() => setFilter(key)} style={[styles.chip, filter === key && styles.chipOn]}>
+            <Text style={[styles.chipText, filter === key && styles.chipTextOn]}>{label}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    ) : undefined;
 
   const searching = q.length >= 2;
   const userResults = searching && users?.q === q ? users.list : null;
@@ -146,6 +195,20 @@ export default function FeedScreen() {
           clearButtonMode="while-editing"
         />
       </View>
+      {!searching ? (
+        <View style={styles.tabs}>
+          {(
+            [
+              ["forYou", "Sana özel"],
+              ["following", "Takip ettiklerin"],
+            ] as const
+          ).map(([key, label]) => (
+            <Pressable key={key} onPress={() => setTab(key)} style={[styles.tab, tab === key && styles.tabOn]}>
+              <Text style={[styles.tabText, tab === key && styles.tabTextOn]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
       {searching ? (
         <FlatList
@@ -161,6 +224,48 @@ export default function FeedScreen() {
             )
           }
           renderItem={({ item }) => <UserRow user={item} />}
+        />
+      ) : tab === "forYou" ? (
+        <FlatList
+          data={forYouGroups}
+          keyExtractor={(g) => g.key}
+          contentContainerStyle={styles.list}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              tintColor={colors.accent}
+              onRefresh={async () => {
+                setRefreshing(true);
+                await load();
+                setRefreshing(false);
+              }}
+            />
+          }
+          ListHeaderComponent={
+            <>
+              <ForYouPicks />
+              {chips}
+            </>
+          }
+          renderItem={({ item }) => (
+            <View>
+              {reasonOf(item) ? <Text style={styles.reason}>{reasonOf(item)}</Text> : null}
+              <FeedCard group={item} />
+            </View>
+          )}
+          ListEmptyComponent={
+            forYou === null ? (
+              <ActivityIndicator color={colors.accent} style={styles.spinner} />
+            ) : (
+              <Text style={styles.empty}>
+                {filter === "all"
+                  ? "Henüz sana özel bir şey yok. Kütüphanene ekleyip puan verdikçe zevkine benzeyen insanların yorumları ve listeleri burada görünür."
+                  : "Bu filtrede henüz bir şey yok."}
+              </Text>
+            )
+          }
         />
       ) : (
         <SectionList
@@ -181,32 +286,7 @@ export default function FeedScreen() {
               }}
             />
           }
-          ListHeaderComponent={
-            (feed ?? []).length > 0 ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.chipScroll}
-                contentContainerStyle={styles.chips}
-              >
-                {(
-                  [
-                    ["all", "Tümü"],
-                    ["reviews", "Yorumlar"],
-                    ["ratings", "Puanlar"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <Pressable
-                    key={key}
-                    onPress={() => setFilter(key)}
-                    style={[styles.chip, filter === key && styles.chipOn]}
-                  >
-                    <Text style={[styles.chipText, filter === key && styles.chipTextOn]}>{label}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            ) : undefined
-          }
+          ListHeaderComponent={chips}
           renderSectionHeader={({ section }) => <Text style={styles.day}>{section.title}</Text>}
           renderItem={({ item }) => <FeedCard group={item} />}
           ListEmptyComponent={
@@ -228,8 +308,18 @@ export default function FeedScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20 },
-  heading: { color: colors.text, fontSize: 28, fontWeight: "800", marginTop: 8 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+  },
+  heading: {
+    color: colors.text,
+    fontSize: 28,
+    fontWeight: "800",
+    marginTop: 8,
+  },
   inbox: { marginTop: 8, padding: 4 },
   badge: {
     position: "absolute",
@@ -257,16 +347,59 @@ const styles = StyleSheet.create({
   inboxRowOn: { backgroundColor: colors.accent },
   inboxRowText: { color: colors.text, fontSize: 15, fontWeight: "700" },
   inboxRowSub: { color: colors.text, fontSize: 13, opacity: 0.9, marginTop: 2 },
-  inboxRowBadge: { backgroundColor: colors.danger, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  inboxRowBadge: {
+    backgroundColor: colors.danger,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
   searchBox: { paddingHorizontal: 20, marginTop: 12 },
+  tabs: {
+    flexDirection: "row",
+    marginHorizontal: 20,
+    marginTop: 12,
+    padding: 3,
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+  },
+  tab: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 8 },
+  tabOn: { backgroundColor: colors.accent },
+  tabText: { color: colors.textMuted, fontSize: 14, fontWeight: "700" },
+  tabTextOn: { color: colors.text },
+  reason: {
+    color: colors.accent,
+    fontSize: 12,
+    fontWeight: "700",
+    marginTop: 12,
+    marginBottom: -6,
+  },
   list: { paddingHorizontal: 20, paddingBottom: 40 },
   spinner: { marginTop: 30 },
-  empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 30 },
-  day: { color: colors.textMuted, fontSize: 13, fontWeight: "800", letterSpacing: 0.5, marginTop: 14, marginBottom: 8 },
+  empty: {
+    color: colors.textMuted,
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: "center",
+    marginTop: 30,
+  },
+  day: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    marginTop: 14,
+    marginBottom: 8,
+  },
   // Arama kutusundan ayrık ve ortalı dursun.
   chipScroll: { flexGrow: 0, flexShrink: 0, marginTop: 14, marginBottom: 6 },
   chips: { gap: 8, flexGrow: 1, justifyContent: "center" },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 6 },
+  chip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
   chipTextOn: { color: colors.text },
@@ -276,8 +409,19 @@ const styles = StyleSheet.create({
   cardText: { flex: 1, color: colors.textSoft, fontSize: 14 },
   bold: { color: colors.text, fontWeight: "800" },
   time: { color: colors.textMuted, fontSize: 12 },
-  media: { flexDirection: "row", gap: 12, backgroundColor: colors.surface, borderRadius: 12, padding: 10 },
-  poster: { width: 54, height: 80, borderRadius: 6, backgroundColor: colors.border },
+  media: {
+    flexDirection: "row",
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: 10,
+  },
+  poster: {
+    width: 54,
+    height: 80,
+    borderRadius: 6,
+    backgroundColor: colors.border,
+  },
   flex: { flex: 1, gap: 4 },
   mediaTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
   rating: { color: "#FBBF24", fontSize: 13, fontWeight: "700" },
