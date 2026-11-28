@@ -11,30 +11,36 @@ import { RecommendButton } from "@/components/recommend-button";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
-import { getList, removeFromList, saveOrder, setItemNote, setLiked } from "@/lib/lists";
+import { MediaSearchSheet } from "@/components/media-link-picker";
+import { ShareListSheet } from "@/components/share-list-sheet";
+import { addToList, getList, removeFromList, saveOrder, setItemNote, setLiked } from "@/lib/lists";
 import { useAuth } from "@/providers/auth-provider";
 
 /** Liste sayfası: kolaj, sahibi, açıklama, beğen/paylaş; sahibi için sıralama, not ve çıkarma. */
 export default function ListScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, add } = useLocalSearchParams<{ id: string; add?: string }>();
   const { session } = useAuth();
   const myId = session?.user.id;
   const [data, setData] = useState<{ id: string; summary: ListSummary; entries: ListEntry[] } | null | undefined>();
   const [editing, setEditing] = useState(false);
+  // Yeni oluşturulan listede içerik seçme penceresi hemen açılır (list-edit → ?add=1).
+  const [adding, setAdding] = useState(add === "1");
+  const [sharingWith, setSharingWith] = useState(false);
+  // Arama penceresinde eklenenler (pencere açıkken işaretli görünsün).
+  const [added, setAdded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
   // Düzenleme ekranından dönünce tazelensin.
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      getList(id)
-        .then((r) => !cancelled && setData(r ? { id, ...r } : null))
-        .catch(() => !cancelled && setData(null));
-      return () => {
-        cancelled = true;
-      };
-    }, [id]),
-  );
+  const reload = useCallback(() => {
+    let cancelled = false;
+    getList(id)
+      .then((r) => !cancelled && setData(r ? { id, ...r } : null))
+      .catch(() => !cancelled && setData(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+  useFocusEffect(reload);
 
   const current = data && data.id === id ? data : data === null ? null : undefined;
   if (current === undefined) {
@@ -150,12 +156,20 @@ export default function ListScreen() {
                     <Ionicons name={editing ? "checkmark" : "reorder-three"} size={16} color={colors.text} />
                     <Text style={styles.actionText}>{editing ? "Bitti" : "Düzenle"}</Text>
                   </Pressable>
+                  <Pressable onPress={() => setAdding(true)} style={styles.action}>
+                    <Ionicons name="add" size={16} color={colors.text} />
+                    <Text style={styles.actionText}>İçerik ekle</Text>
+                  </Pressable>
                   <Pressable
                     onPress={() => router.push({ pathname: "/list-edit", params: { id: l.id } })}
                     style={styles.action}
                   >
                     <Ionicons name="create-outline" size={16} color={colors.text} />
                     <Text style={styles.actionText}>Bilgiler</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setSharingWith(true)} style={styles.action}>
+                    <Ionicons name="person-add-outline" size={16} color={colors.text} />
+                    <Text style={styles.actionText}>Kişilerle paylaş</Text>
                   </Pressable>
                 </>
               ) : (
@@ -185,7 +199,7 @@ export default function ListScreen() {
             {entries.length === 0 ? (
               <Text style={styles.empty}>
                 {mine
-                  ? "Liste boş. Bir içeriğin sayfasında “Listeye ekle”ye dokunarak ekle."
+                  ? "Liste boş. Yukarıdaki “İçerik ekle”ye dokunarak ara ve ekle."
                   : "Bu listede henüz bir şey yok."}
               </Text>
             ) : null}
@@ -234,6 +248,39 @@ export default function ListScreen() {
           </View>
         )}
       />
+      {adding && mine ? (
+        <MediaSearchSheet
+          title="Listeye ekle"
+          picked={new Set([...entries.map((e) => e.media.id), ...added])}
+          onPick={async (m) => {
+            const inList = entries.some((e) => e.media.id === m.id) || added.has(m.id);
+            try {
+              if (inList) {
+                await removeFromList(l.id, m.id);
+                setAdded((prev) => {
+                  const next = new Set(prev);
+                  next.delete(m.id);
+                  return next;
+                });
+                update(entries.filter((e) => e.media.id !== m.id));
+              } else {
+                await addToList(l.id, m.id);
+                setAdded((prev) => new Set(prev).add(m.id));
+              }
+            } catch {
+              setError("Eklenemedi, tekrar dene.");
+            }
+          }}
+          onClose={() => {
+            setAdding(false);
+            setAdded(new Set());
+            reload();
+          }}
+        />
+      ) : null}
+      {sharingWith && mine && myId ? (
+        <ShareListSheet listId={l.id} myId={myId} isPublic={l.isPublic} onClose={() => setSharingWith(false)} />
+      ) : null}
     </SafeAreaView>
   );
 }

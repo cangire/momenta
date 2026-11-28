@@ -85,7 +85,8 @@ export default function ListEditScreen() {
       } else {
         const newId = await createList({ title, description, isPublic });
         await applyCover(newId);
-        router.replace({ pathname: "/list/[id]", params: { id: newId } });
+        // Yeni listede içerik seçme penceresi hemen açılsın.
+        router.replace({ pathname: "/list/[id]", params: { id: newId, add: "1" } });
       }
     } catch {
       setError("Kaydedilemedi, tekrar dene.");

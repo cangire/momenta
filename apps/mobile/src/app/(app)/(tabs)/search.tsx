@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   MEDIA_TYPES,
   MEDIA_TYPE_LABELS_TR,
@@ -7,27 +8,27 @@ import {
 } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  SectionList,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
-import { PeopleRow } from "@/components/people-row";
+import { PeopleRow, PersonAvatar } from "@/components/people-row";
+import {
+  activeFilterCount,
+  applyFilters,
+  NO_FILTERS,
+  SearchFilterSheet,
+  topGenres,
+  type SearchFilters,
+} from "@/components/search-filters";
 import { SearchSuggestions } from "@/components/search-suggestions";
 import { SuggestionsList } from "@/components/suggestions-list";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
 
-type Filter = "all" | MediaType;
+type Filter = "all" | MediaType | "people";
 type Sort = "relevance" | "rating" | "newest";
 
 const SORT_LABELS: Record<Sort, string> = { relevance: "En alakalı", rating: "Puan", newest: "En yeni" };
@@ -56,10 +57,18 @@ function sortResults(results: SearchResult[], sort: Sort): SearchResult[] {
  * Sonuçları türlere ayırır. Bölüm sırası, bölümün en alakalı sonucunun sırasıdır
  * ("tarkan" → önce Müzik); eşitlikte MEDIA_TYPES sırası.
  */
-function groupByType(results: SearchResult[], filter: Filter) {
-  const firstIndex = (type: string) => {
+// Yan türler (podcast, makale, müzik): adı birebir tutmadıkça film / dizi / oyunun önüne geçmesin
+// ("nolan" → önce podcastler değil, Nolan'ın filmleri).
+const SIDE_TYPES = new Set<MediaType>(["podcast", "article", "music"]);
+
+function groupByType(results: SearchResult[], filter: Filter, query = "", personMatch = false) {
+  const q = query.trim().toLocaleLowerCase("tr");
+  const firstIndex = (type: MediaType) => {
     const i = results.findIndex((r) => r.type === type);
-    return i === -1 ? Infinity : i;
+    if (i === -1) return Infinity;
+    const exact = results.some((r) => r.type === type && r.title.toLocaleLowerCase("tr") === q);
+    // Aranan bir kişiyse (yönetmen, yazar…) yan türler her durumda sonda.
+    return SIDE_TYPES.has(type) && (!exact || personMatch) ? i + 1000 : i;
   };
   return MEDIA_TYPES.filter((type) => filter === "all" || filter === type)
     .sort((a, b) => firstIndex(a) - firstIndex(b))
@@ -79,6 +88,9 @@ export default function SearchScreen() {
   // Makale konusu (Felsefe, Tarih, Bilgisayar Bilimleri…) — yalnızca "Makale" seçiliyken.
   const [subject, setSubject] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("relevance");
+  // Tür / yıl / puan filtreleri (Filtrele paneli).
+  const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const debounced = useDebounced(query.trim());
   // Sonuç, hangi aramaya ait olduğuyla birlikte tutulur; böylece "yükleniyor"
   // durumu ayrı bir state olmadan türetilir.
@@ -119,7 +131,14 @@ export default function SearchScreen() {
   // (React Compiler açık olduğu için useMemo'ya gerek yok.)
   const availableTypes = MEDIA_TYPES.filter((type) => results.some((r) => r.type === type));
   // Seçili tür yeni aramada yoksa "Tümü"ne dön.
-  const activeFilter: Filter = filter !== "all" && !availableTypes.includes(filter) ? "all" : filter;
+  const activeFilter: Filter =
+    filter === "people"
+      ? people.length > 0
+        ? "people"
+        : "all"
+      : filter !== "all" && !availableTypes.includes(filter)
+        ? "all"
+        : filter;
   // Makalelerde ilk tür alanı konudur, müzikte Albüm / Single / EP / Şarkı (sunucu öyle doldurur).
   const subjects =
     activeFilter === "article" || activeFilter === "music"
@@ -129,7 +148,25 @@ export default function SearchScreen() {
   const filtered = activeSubject
     ? results.filter((r) => r.type !== activeFilter || r.genres[0] === activeSubject)
     : results;
-  const sections = groupByType(sortResults(filtered, sort), activeFilter);
+  // Filtre seçenekleri, seçili türdeki sonuçlardan (Kişiler'de filtre yok).
+  const inType =
+    activeFilter === "all" || activeFilter === "people"
+      ? // Tümü'nde tür seçenekleri ana türlerden (podcast / müzik / makale etiketleri kalabalık etmesin).
+        filtered.filter((r) => !SIDE_TYPES.has(r.type))
+      : filtered.filter((r) => r.type === activeFilter);
+  const genreOptions = topGenres(inType);
+  const narrowed = applyFilters(filtered, filters);
+  const sections =
+    activeFilter === "people"
+      ? []
+      : groupByType(
+          sortResults(narrowed, sort),
+          activeFilter,
+          debounced,
+          people.some((p) => p.name.toLocaleLowerCase("tr").includes(debounced.toLocaleLowerCase("tr"))),
+        );
+  const shownCount = activeFilter === "all" ? narrowed.length : narrowed.filter((r) => r.type === activeFilter).length;
+  const filterCount = activeFilterCount(filters);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -152,19 +189,33 @@ export default function SearchScreen() {
       </View>
       {loading ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {error ? <Text style={styles.message}>{error}</Text> : null}
-      {current && !error && results.length === 0 ? (
-        <Text style={styles.message}>Sonuç bulunamadı.</Text>
-      ) : null}
-      {availableTypes.length > 1 ? (
+      {current && !error && results.length === 0 ? <Text style={styles.message}>Sonuç bulunamadı.</Text> : null}
+      {results.length > 0 || people.length > 0 ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.filterScroll}
           contentContainerStyle={styles.filters}
         >
-          {(["all", ...availableTypes] as Filter[]).map((f) => {
+          {activeFilter !== "people" && results.length > 1 ? (
+            <Pressable
+              onPress={() => setFiltersOpen(true)}
+              style={[styles.filterChip, styles.filterButton, filterCount > 0 && styles.filterChipSelected]}
+            >
+              <Ionicons name="options-outline" size={15} color={colors.text} />
+              <Text style={[styles.filterText, filterCount > 0 && styles.filterTextSelected]}>
+                Filtrele{filterCount ? ` · ${filterCount}` : ""}
+              </Text>
+            </Pressable>
+          ) : null}
+          {(["all", ...availableTypes, ...(people.length ? (["people"] as const) : [])] as Filter[]).map((f) => {
             const selected = f === activeFilter;
-            const count = f === "all" ? results.length : results.filter((r) => r.type === f).length;
+            const count =
+              f === "all"
+                ? results.length
+                : f === "people"
+                  ? people.length
+                  : results.filter((r) => r.type === f).length;
             return (
               <Pressable
                 key={f}
@@ -172,7 +223,7 @@ export default function SearchScreen() {
                 style={[styles.filterChip, selected && styles.filterChipSelected]}
               >
                 <Text style={[styles.filterText, selected && styles.filterTextSelected]}>
-                  {f === "all" ? "Tümü" : MEDIA_TYPE_LABELS_TR[f]} {count}
+                  {f === "all" ? "Tümü" : f === "people" ? "Kişiler" : MEDIA_TYPE_LABELS_TR[f]} {count}
                 </Text>
               </Pressable>
             );
@@ -217,8 +268,12 @@ export default function SearchScreen() {
           // Arama yokken boş ekran yerine kişiye özel öneriler.
           debounced.length < 2 ? (
             <SuggestionsList />
-          ) : activeFilter === "all" ? (
+          ) : activeFilter === "people" ? (
+            <PeopleList people={people} />
+          ) : activeFilter === "all" && filterCount === 0 ? (
             <PeopleRow people={people} />
+          ) : filterCount > 0 && shownCount === 0 ? (
+            <Text style={styles.message}>Bu filtrelerle sonuç yok.</Text>
           ) : undefined
         }
         sections={sections}
@@ -243,17 +298,62 @@ export default function SearchScreen() {
         ListFooterComponent={
           results.length > 0 ? (
             <Text style={styles.attribution}>
-              Film ve dizi verileri TMDB&apos;den, anime verileri AniList&apos;ten, oyun verileri IGDB&apos;den,
-              kitap verileri Open Library&apos;den, makale verileri OpenAlex&apos;ten, müzik verileri Deezer&apos;dan, podcast verileri Apple Podcasts&apos;ten alınmaktadır. Bu ürün TMDB API&apos;sini kullanır ancak TMDB tarafından onaylanmamıştır.
+              Film ve dizi verileri TMDB&apos;den, anime verileri AniList&apos;ten, oyun verileri IGDB&apos;den, kitap
+              verileri Open Library&apos;den, makale verileri OpenAlex&apos;ten, müzik verileri Deezer&apos;dan, podcast
+              verileri Apple Podcasts&apos;ten alınmaktadır. Bu ürün TMDB API&apos;sini kullanır ancak TMDB tarafından
+              onaylanmamıştır.
             </Text>
           ) : undefined
         }
+      />
+      <SearchFilterSheet
+        visible={filtersOpen}
+        genres={genreOptions}
+        value={filters}
+        onChange={setFilters}
+        onClose={() => setFiltersOpen(false)}
+        resultCount={shownCount}
       />
     </SafeAreaView>
   );
 }
 
+/** Kişiler (yönetmen, oyuncu, yazar, sanatçı…): dikey liste. */
+function PeopleList({ people }: { people: PersonSummary[] }) {
+  return (
+    <View style={styles.people}>
+      {people.map((p) => (
+        <Link key={p.id} href={{ pathname: "/person/[id]", params: { id: p.id } }} asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <View style={styles.personRow}>
+              <PersonAvatar name={p.name} photoUrl={p.photoUrl} size={52} />
+              <View style={styles.flex}>
+                <Text style={styles.personName} numberOfLines={1}>
+                  {p.name}
+                </Text>
+                <Text style={styles.personRole}>{p.role}</Text>
+                {p.knownFor ? (
+                  <Text style={styles.personKnown} numberOfLines={1}>
+                    {p.knownFor}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          </Pressable>
+        </Link>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  filterButton: { flexDirection: "row", alignItems: "center", gap: 5 },
+  people: { gap: 14, paddingVertical: 8 },
+  personRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  flex: { flex: 1 },
+  personName: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  personRole: { color: colors.accent, fontSize: 12, fontWeight: "700", marginTop: 1 },
+  personKnown: { color: colors.textMuted, fontSize: 12, marginTop: 1 },
   container: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20 },
   // Önerilerin sonuçların üstünde açılması için sıfır yükseklikli çapa.
   suggestAnchor: { height: 0, zIndex: 10 },

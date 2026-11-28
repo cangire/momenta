@@ -16,6 +16,20 @@ const SHELF = 8;
  * İçerik sayfasında memeler: en popüler 8 kare önizleme + "Tümü" kartı (bütün memeler ızgarada) ve "Meme yap".
  * Sayfaya dönünce yenilenir.
  */
+/**
+ * Aynı sahneye (aynı görsele) yapılmış memeler tek kartta: en beğenileni öne çıkar, üstünde "N meme" yazar ve
+ * dokununca o sahnenin bütün memeleri açılır. Raf sürekli aynı kare tekrarlanıyormuş gibi görünmesin.
+ */
+export function groupByScene(memes: Meme[]): { meme: Meme; count: number }[] {
+  const groups = new Map<string, { meme: Meme; count: number }>();
+  for (const m of memes) {
+    const g = groups.get(m.imageUrl);
+    if (g) g.count++;
+    else groups.set(m.imageUrl, { meme: m, count: 1 });
+  }
+  return [...groups.values()];
+}
+
 export function MemesSection({ mediaId, title }: { mediaId: string; title: string }) {
   const [memes, setMemes] = useState<Meme[] | null>(null);
 
@@ -46,24 +60,40 @@ export function MemesSection({ mediaId, title }: { mediaId: string; title: strin
       </View>
       {memes && memes.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-          {memes.slice(0, SHELF).map((m) => (
-            <Link key={m.id} href={{ pathname: "/meme/[id]", params: { id: m.id } }} asChild>
-              <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
-                <View style={styles.card}>
-                  {/* Önizlemede yükseklik sabit: dikey görseller rafı uzatmasın. */}
-                  <MemeView meme={{ ...m, aspect: 1 }} spoiler={m.hasSpoiler} radius={10} voice="badge" />
-                  <View style={styles.meta}>
-                    <Ionicons name="heart" size={12} color={colors.textMuted} />
-                    <Text style={styles.metaText}>{m.likeCount}</Text>
-                    <Text style={styles.metaText} numberOfLines={1}>
-                      · {m.user.displayName ?? m.user.username}
-                    </Text>
+          {groupByScene(memes)
+            .slice(0, SHELF)
+            .map(({ meme: m, count }) => (
+              <Link
+                key={m.id}
+                href={
+                  count > 1
+                    ? { pathname: "/meme-list", params: { mediaId, title, image: m.imageUrl } }
+                    : { pathname: "/meme/[id]", params: { id: m.id } }
+                }
+                asChild
+              >
+                <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                  <View style={styles.card}>
+                    {/* Önizlemede yükseklik sabit: dikey görseller rafı uzatmasın. */}
+                    <MemeView meme={{ ...m, aspect: 1 }} spoiler={m.hasSpoiler} radius={10} voice="badge" />
+                    {count > 1 ? (
+                      <View style={styles.stack}>
+                        <Ionicons name="copy-outline" size={12} color="#fff" />
+                        <Text style={styles.stackText}>{count} meme</Text>
+                      </View>
+                    ) : null}
+                    <View style={styles.meta}>
+                      <Ionicons name="heart" size={12} color={colors.textMuted} />
+                      <Text style={styles.metaText}>{m.likeCount}</Text>
+                      <Text style={styles.metaText} numberOfLines={1}>
+                        · {m.user.displayName ?? m.user.username}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              </Pressable>
-            </Link>
-          ))}
-          {memes.length > SHELF ? (
+                </Pressable>
+              </Link>
+            ))}
+          {groupByScene(memes).length > SHELF || memes.length > SHELF ? (
             <Link href={{ pathname: "/meme-list", params: { mediaId, title } }} asChild>
               <Pressable style={({ pressed }) => [styles.card, styles.all, pressed && { opacity: 0.7 }]}>
                 <Ionicons name="grid-outline" size={26} color={colors.text} />
@@ -96,6 +126,19 @@ const styles = StyleSheet.create({
   makeText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   row: { paddingHorizontal: 20, gap: 12 },
   card: { width: W },
+  stack: {
+    position: "absolute",
+    top: 6,
+    left: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: "rgba(0,0,0,0.7)",
+  },
+  stackText: { color: "#fff", fontSize: 11, fontWeight: "800" },
   all: {
     height: W,
     borderRadius: 10,

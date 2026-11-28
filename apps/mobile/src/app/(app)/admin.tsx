@@ -31,7 +31,7 @@ interface LogEntry {
   id: string;
   created_at: string;
   target_type: string;
-  action: "removed" | "spoiler";
+  action: "removed" | "spoiler" | "unlinked";
   reason: string | null;
   snapshot: Record<string, unknown>;
   username: string | null;
@@ -105,7 +105,6 @@ export default function AdminScreen() {
     load();
   }
 
-
   const tabs = (
     <View style={styles.tabs}>
       {(
@@ -143,13 +142,19 @@ export default function AdminScreen() {
             <View style={styles.row}>
               <View style={styles.head}>
                 <Ionicons
-                  name={e.action === "removed" ? "trash" : "eye-off"}
+                  name={e.action === "removed" ? "trash" : e.action === "unlinked" ? "unlink" : "eye-off"}
                   size={16}
-                  color={e.action === "removed" ? colors.danger : "#FBBF24"}
+                  color={
+                    e.action === "removed" ? colors.danger : e.action === "unlinked" ? colors.textMuted : "#FBBF24"
+                  }
                 />
                 <Text style={styles.kind}>
                   {TYPE_LABEL[e.target_type] ?? e.target_type} ·{" "}
-                  {e.action === "removed" ? "kaldırıldı" : "spoiler işaretlendi"}
+                  {e.action === "removed"
+                    ? "kaldırıldı"
+                    : e.action === "unlinked"
+                      ? "içerikten ayrıldı"
+                      : "spoiler işaretlendi"}
                 </Text>
                 <Text style={styles.time}>{timeAgoTr(e.created_at)}</Text>
               </View>

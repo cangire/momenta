@@ -13,13 +13,15 @@ type Sort = "popular" | "new";
 
 /** Bir içeriğin bütün memeleri: iki sütunlu ızgara, "Popüler" / "Yeni" sıralama; yenilerde aşağı indikçe yüklenir. */
 export default function MemeListScreen() {
-  const { mediaId, title } = useLocalSearchParams<{ mediaId: string; title?: string }>();
+  // `image`: yalnızca o sahnenin (aynı görselin) memeleri.
+  const { mediaId, title, image } = useLocalSearchParams<{ mediaId: string; title?: string; image?: string }>();
   const { width } = useWindowDimensions();
   const [sort, setSort] = useState<Sort>("popular");
   const [result, setResult] = useState<{ key: string; memes: Meme[]; done: boolean } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const key = `${mediaId}:${sort}`;
-  const memes = result?.key === key ? result.memes : null;
+  const all = result?.key === key ? result.memes : null;
+  const memes = all && image ? all.filter((m) => m.imageUrl === image) : all;
   const colW = (width - 20 * 2 - 10) / 2;
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export default function MemeListScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <Stack.Screen options={{ headerTitle: title ? `${title} · Memeler` : "Memeler" }} />
+      <Stack.Screen options={{ headerTitle: image ? "Aynı sahne" : title ? `${title} · Memeler` : "Memeler" }} />
       <FlatList
         data={memes ?? []}
         keyExtractor={(m) => m.id}
@@ -80,7 +82,9 @@ export default function MemeListScreen() {
             <Text style={styles.empty}>Henüz meme yok.</Text>
           )
         }
-        ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : undefined}
+        ListFooterComponent={
+          loadingMore ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : undefined
+        }
         renderItem={({ item: m }) => (
           <Link href={{ pathname: "/meme/[id]", params: { id: m.id } }} asChild>
             <Pressable style={({ pressed }) => [{ width: colW }, pressed && { opacity: 0.7 }]}>

@@ -28,6 +28,7 @@ export default function SettingsScreen() {
   const { session, signOut } = useAuth();
   const [switching, setSwitching] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
   useFocusEffect(
@@ -45,6 +46,40 @@ export default function SettingsScreen() {
       { text: "Vazgeç", style: "cancel" },
       { text: "Çıkış yap", style: "destructive", onPress: signOut },
     ]);
+  }
+
+  function confirmReset() {
+    Alert.alert(
+      "Hesabı sıfırla",
+      "Kütüphanen, puanların, yorumların, memelerin, eserlerin ve listelerin silinecek; aynı hesapla baştan " +
+        "başlarsın. Takipçilerin, takip ettiklerin, grupların ve sohbetlerin kalır. Bu işlem geri alınamaz.",
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: "Devam",
+          style: "destructive",
+          onPress: () =>
+            Alert.alert("Emin misin?", "Silinenler geri getirilemez.", [
+              { text: "Vazgeç", style: "cancel" },
+              {
+                text: "Sıfırla",
+                style: "destructive",
+                onPress: async () => {
+                  setResetting(true);
+                  const { error } = await supabase.rpc("reset_my_account");
+                  setResetting(false);
+                  if (error) Alert.alert("Sıfırlanamadı", "Bir sorun oluştu, tekrar dene.");
+                  else
+                    Alert.alert("Hesabın sıfırlandı", "Temiz bir başlangıç! Zevkini yeniden seçmek ister misin?", [
+                      { text: "Sonra", style: "cancel" },
+                      { text: "Zevkimi seç", onPress: () => router.push("/taste") },
+                    ]);
+                },
+              },
+            ]),
+        },
+      ],
+    );
   }
 
   function confirmDelete() {
@@ -123,6 +158,13 @@ export default function SettingsScreen() {
       title: "",
       rows: [
         { icon: "log-out-outline", label: "Çıkış yap", onPress: confirmSignOut },
+        {
+          icon: "refresh-circle-outline",
+          label: resetting ? "Sıfırlanıyor…" : "Hesabı sıfırla",
+          hint: "İçeriklerin silinir; takipçiler ve takip ettiklerin kalır",
+          danger: true,
+          onPress: resetting ? undefined : confirmReset,
+        },
         {
           icon: "trash-outline",
           label: deleting ? "Siliniyor…" : "Hesabımı sil",

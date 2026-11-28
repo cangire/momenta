@@ -205,7 +205,13 @@ export default function MediaDetailScreen() {
       {d.type === "music" ? <MusicTracks detail={d} /> : null}
       {d.type === "podcast" ? <PodcastEpisodes detail={d} /> : null}
 
-      <WhereToWatch availability={d.availability} type={d.type} />
+      <WhereToWatch
+        availability={d.availability}
+        type={d.type}
+        title={d.title}
+        year={d.year}
+        hasPrices={(d.storePrices?.length ?? 0) > 0}
+      />
       {d.type === "game" ? <StorePrices prices={d.storePrices ?? []} low={d.priceLow} /> : null}
 
       {d.cast.length > 0 ? (
@@ -265,7 +271,19 @@ export default function MediaDetailScreen() {
   );
 }
 
-function WhereToWatch({ availability: all, type }: { availability: Availability[]; type: MediaDetail["type"] }) {
+function WhereToWatch({
+  availability: all,
+  type,
+  title,
+  year,
+  hasPrices,
+}: {
+  availability: Availability[];
+  type: MediaDetail["type"];
+  title: string;
+  year: number | null;
+  hasPrices: boolean;
+}) {
   const purchasable = type === "game" || type === "book";
   const heading = type === "article" ? "Nereden okunur?" : purchasable ? "Nereden alınır?" : "Nerede izlenir?";
   const availability = all.filter((a) => !a.global);
@@ -288,12 +306,34 @@ function WhereToWatch({ availability: all, type }: { availability: Availability[
   }
 
   if (availability.length === 0 && global.length === 0) {
+    // Oyunda mağaza fiyatları zaten aşağıda; makale / kitapta boş başlık gösterme.
+    if (hasPrices || type === "article" || type === "book") return null;
+    const upcoming = year == null || year > new Date().getFullYear();
+    const watchable = type === "movie" || type === "tv" || type === "anime";
     return (
       <>
         <Text style={styles.sectionTitle}>{heading}</Text>
-        <Text style={[styles.muted, styles.kindBlock]}>
-          Türkiye&apos;de şu an bu içeriği sunan bir platform bulunamadı.
-        </Text>
+        <View style={styles.kindBlock}>
+          <Text style={styles.muted}>
+            {upcoming
+              ? "Henüz yayında değil. İzleyeceğim'e eklersen çıkınca ve bir platforma gelince haber veririz."
+              : watchable
+                ? "Türkiye'deki platformlarda şu an görünmüyor (abonelik, kiralama ya da satın alma). Listene eklersen bir platforma gelince haber veririz."
+                : "Şu an bir satış ya da yayın bağlantısı bulamadık."}
+          </Text>
+          {!upcoming && watchable ? (
+            <Pressable
+              onPress={() =>
+                WebBrowser.openBrowserAsync(`https://www.justwatch.com/tr/arama?q=${encodeURIComponent(title)}`)
+              }
+              style={styles.searchLink}
+              hitSlop={6}
+            >
+              <Ionicons name="search" size={14} color={colors.accent} />
+              <Text style={styles.searchLinkText}>JustWatch&apos;ta ara</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </>
     );
   }
@@ -403,6 +443,8 @@ const styles = StyleSheet.create({
     marginTop: 28,
     marginBottom: 10,
   },
+  searchLink: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 },
+  searchLinkText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   kindBlock: { paddingHorizontal: 20, marginBottom: 14 },
   kindLabel: { color: colors.textMuted, fontSize: 13, fontWeight: "600", marginBottom: 8 },
   providers: { flexDirection: "row", flexWrap: "wrap", gap: 10 },

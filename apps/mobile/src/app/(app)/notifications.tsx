@@ -23,6 +23,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   price: "pricetag",
   moderation: "shield-checkmark",
   feedback: "mail-open",
+  list: "list",
   promo: "megaphone",
 };
 

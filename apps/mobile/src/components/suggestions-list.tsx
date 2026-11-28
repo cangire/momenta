@@ -25,6 +25,8 @@ export function SuggestionsList({
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [type, setType] = useState<MediaType | "all">("all");
+  // Sıralama: önerilen (uygunluk), en yeni (yıl), puan.
+  const [sort, setSort] = useState<"fit" | "newest" | "rating">("fit");
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +53,15 @@ export function SuggestionsList({
   const visible = (items ?? []).filter((i) => !exclude?.has(i.id));
   const types = [...new Set(visible.map((i) => i.type))];
   const activeType = type !== "all" && !types.includes(type) ? "all" : type;
-  const shown = visible.filter((i) => activeType === "all" || i.type === activeType);
+  const filteredByType = visible.filter((i) => activeType === "all" || i.type === activeType);
+  const shown =
+    sort === "fit"
+      ? filteredByType
+      : [...filteredByType].sort((a, b) =>
+          sort === "newest"
+            ? (b.year ?? 0) - (a.year ?? 0)
+            : (b.voteAverage ?? 0) - (a.voteAverage ?? 0) || (b.year ?? 0) - (a.year ?? 0),
+        );
 
   return (
     <View style={styles.block}>
@@ -83,6 +93,23 @@ export function SuggestionsList({
             </Pressable>
           ))}
         </ScrollView>
+      ) : null}
+
+      {visible.length > 1 ? (
+        <View style={styles.sortRow}>
+          <Text style={styles.sortLabel}>Sırala:</Text>
+          {(
+            [
+              ["fit", "Sana uygun"],
+              ["newest", "En yeni"],
+              ["rating", "Puan"],
+            ] as const
+          ).map(([k, label]) => (
+            <Pressable key={k} onPress={() => setSort(k)} hitSlop={6}>
+              <Text style={[styles.sortOption, sort === k && styles.sortOn]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
       ) : null}
 
       {items === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
@@ -139,6 +166,10 @@ const styles = StyleSheet.create({
   title: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
   sub: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   spinner: { marginTop: 20 },
+  sortRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 6 },
+  sortLabel: { color: colors.textMuted, fontSize: 13 },
+  sortOption: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
+  sortOn: { color: colors.accent, fontWeight: "800" },
   chipScroll: { flexGrow: 0, flexShrink: 0, marginVertical: 8 },
   chips: { gap: 8 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
