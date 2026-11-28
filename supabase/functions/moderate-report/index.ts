@@ -156,6 +156,9 @@ Deno.serve(async (req) => {
     });
     await db.from(TABLE[t]).delete().eq("id", report.target_id);
     await closeAll("removed");
+    if (target.user_id) {
+      await db.rpc("notify_moderation", { p_user: target.user_id, p_type: t, p_action: "removed", p_reason: reason });
+    }
     console.log(`Şikâyet ${reportId}: ${t} kaldırıldı — ${reason}`);
     return json({ ok: true, action: "removed" });
   }
@@ -172,6 +175,9 @@ Deno.serve(async (req) => {
     });
     await db.from(TABLE[t]).update({ has_spoiler: true }).eq("id", report.target_id);
     await closeAll("spoiler");
+    if (target.user_id) {
+      await db.rpc("notify_moderation", { p_user: target.user_id, p_type: t, p_action: "spoiler", p_reason: reason });
+    }
     return json({ ok: true, action: "spoiler" });
   }
 

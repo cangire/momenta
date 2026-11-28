@@ -51,7 +51,37 @@ export default function SignInScreen() {
     setError(null);
     setInfo(null);
     if (!email.trim() || !password) {
-      setError("E-posta ve şifre gerekli.");
+      setError(mode === "signIn" ? "Kullanıcı adı / e-posta ve şifre gerekli." : "E-posta ve şifre gerekli.");
+      return;
+    }
+    // Girişte "@" yoksa kullanıcı adı: e-postayı sunucu bulur ve oturumu açar.
+    const byUsername = mode === "signIn" && (!email.includes("@") || email.trim().startsWith("@"));
+    if (byUsername) {
+      setLoading(true);
+      const { data, error: fnError } = await supabase.functions.invoke<{
+        access_token?: string;
+        refresh_token?: string;
+        error?: string;
+      }>("username-login", { body: { username: email.trim(), password } });
+      if (data?.access_token && data.refresh_token) {
+        const { error: sErr } = await supabase.auth.setSession({
+          access_token: data.access_token,
+          refresh_token: data.refresh_token,
+        });
+        setLoading(false);
+        if (sErr) setError(authErrorTr(sErr.message));
+        return;
+      }
+      let message = "Kullanıcı adı ya da şifre hatalı.";
+      try {
+        const ctx = (fnError as { context?: Response } | null)?.context;
+        const parsed = ctx ? await ctx.json() : data;
+        if (parsed?.error) message = parsed.error;
+      } catch {
+        // varsayılan mesaj
+      }
+      setLoading(false);
+      setError(message);
       return;
     }
     setLoading(true);
@@ -132,36 +162,38 @@ export default function SignInScreen() {
             />
           </View>
         ) : (
-        <View style={styles.form}>
-          <TextField
-            placeholder="E-posta"
-            keyboardType="email-address"
-            autoComplete="email"
-            textContentType="emailAddress"
-            value={email}
-            onChangeText={setEmail}
-          />
-          <TextField
-            placeholder="Şifre"
-            secureTextEntry
-            autoComplete={isSignIn ? "current-password" : "new-password"}
-            textContentType={isSignIn ? "password" : "newPassword"}
-            value={password}
-            onChangeText={setPassword}
-            onSubmitEditing={submit}
-          />
-          <ErrorText>{error}</ErrorText>
-          {info ? <Text style={styles.info}>{info}</Text> : null}
-          <Button title={isSignIn ? "Giriş yap" : "Kayıt ol"} onPress={submit} loading={loading} />
-          <Button
-            variant="ghost"
-            title={isSignIn ? "Hesabın yok mu? Kayıt ol" : "Zaten hesabın var mı? Giriş yap"}
-            onPress={() => {
-              setMode(isSignIn ? "signUp" : "signIn");
-              setError(null);
-            }}
-          />
-        </View>
+          <View style={styles.form}>
+            <TextField
+              placeholder={isSignIn ? "E-posta ya da kullanıcı adı" : "E-posta"}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete={isSignIn ? "username" : "email"}
+              textContentType={isSignIn ? "username" : "emailAddress"}
+              value={email}
+              onChangeText={setEmail}
+            />
+            <TextField
+              placeholder="Şifre"
+              secureTextEntry
+              autoComplete={isSignIn ? "current-password" : "new-password"}
+              textContentType={isSignIn ? "password" : "newPassword"}
+              value={password}
+              onChangeText={setPassword}
+              onSubmitEditing={submit}
+            />
+            <ErrorText>{error}</ErrorText>
+            {info ? <Text style={styles.info}>{info}</Text> : null}
+            <Button title={isSignIn ? "Giriş yap" : "Kayıt ol"} onPress={submit} loading={loading} />
+            <Button
+              variant="ghost"
+              title={isSignIn ? "Hesabın yok mu? Kayıt ol" : "Zaten hesabın var mı? Giriş yap"}
+              onPress={() => {
+                setMode(isSignIn ? "signUp" : "signIn");
+                setError(null);
+              }}
+            />
+          </View>
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>

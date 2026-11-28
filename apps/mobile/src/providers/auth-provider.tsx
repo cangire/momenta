@@ -38,6 +38,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  // Profili yüklenmiş kullanıcının kimliği: oturum yeni bir kullanıcıya geçince profil gelene kadar "yükleniyor"
+  // sayılır (yoksa giriş anında kısa süre "profil yok" sanılıp hesap oluşturma ekranı görünüyordu).
+  const [profileFor, setProfileFor] = useState<string | null>(null);
 
   useEffect(() => {
     // Oturum değişikliklerini dinle (giriş, çıkış, token yenileme).
@@ -46,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(next);
       if (!next) {
         setProfile(null);
+        setProfileFor(null);
         setLoading(false);
         return;
       }
@@ -53,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // bu yüzden profili bir sonraki tick'te çekiyoruz.
       setTimeout(async () => {
         setProfile(await fetchProfile(next.user.id));
+        setProfileFor(next.user.id);
         setLoading(false);
       }, 0);
     });
@@ -71,7 +76,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ loading, session, profile, refreshProfile, signOut }}>
+    <AuthContext.Provider
+      value={{
+        loading: loading || (session !== null && profileFor !== session.user.id),
+        session,
+        profile,
+        refreshProfile,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -96,21 +96,15 @@ export default function AdminScreen() {
     load();
   }
 
+  /** İçeriği kaldır: kayda geçer, aynı hedefin şikâyetleri kapanır, sahibine nedeniyle bildirim gider. */
   async function deleteTarget(r: Report) {
     setBusy(r.id);
-    const table =
-      r.target_type === "meme"
-        ? "memes"
-        : r.target_type === "creation"
-          ? "creations"
-          : r.target_type === "comment"
-            ? "comments"
-            : "reviews";
-    const { error: e } = await supabase.from(table).delete().eq("id", r.target_id);
+    const { error: e } = await supabase.rpc("admin_remove_reported", { p_report: r.id });
     if (e) setError(e.message);
-    else await resolve(r);
     setBusy(null);
+    load();
   }
+
 
   const tabs = (
     <View style={styles.tabs}>
