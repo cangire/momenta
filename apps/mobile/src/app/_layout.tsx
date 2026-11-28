@@ -1,9 +1,9 @@
-import * as ScreenOrientation from "expo-screen-orientation";
 import { Stack } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { lockPortrait } from "@/lib/orientation";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 
@@ -13,7 +13,7 @@ function RootNavigator() {
   // Uygulama dik çalışır; yalnızca Reels ekranı yan çevrilebilir (orada kilit açılır).
   useEffect(() => {
     if (Platform.OS !== "web") {
-      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+      lockPortrait();
     }
   }, []);
 

@@ -1,7 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { libraryStatusLabel, MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
 import { setAudioModeAsync } from "expo-audio";
-import * as ScreenOrientation from "expo-screen-orientation";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -25,6 +24,7 @@ import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
 import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
 import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
+import { lockPortrait, unlockOrientation } from "@/lib/orientation";
 import { getReels, reelKey, reportBlockedVideo, togetherQuestion, VIDEO_KIND_LABEL, type Reel } from "@/lib/reels";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -88,14 +88,14 @@ export default function ReelsScreen() {
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
-      if (Platform.OS !== "web") ScreenOrientation.unlockAsync().catch(() => {});
+      if (Platform.OS !== "web") unlockOrientation();
       // iPhone sessize alınmışken de sesi açılabilsin (videolar uygulama içi web oynatıcıyla çalıyor).
       if (Platform.OS !== "web") setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
       return () => {
         setFocused(false);
         // Reels'ten çıkınca uygulama yine dik.
         if (Platform.OS !== "web") {
-          ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+          lockPortrait();
         }
       };
     }, []),
