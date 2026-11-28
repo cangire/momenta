@@ -39,11 +39,12 @@ const toMeme = (r: MemeRow): Meme => ({
 
 /** `popular`: beğeni + yorum çok olan önce (içerik sayfası, sohbet seçici); yoksa en yeni önce. */
 export async function getMemes(
-  filter: { mediaId?: string; userId?: string; popular?: boolean },
+  filter: { mediaId?: string; userId?: string; popular?: boolean; query?: string },
   before?: string,
 ): Promise<Meme[]> {
   const { data, error } = await supabase.rpc("meme_summaries", {
     p_popular: filter.popular ?? false,
+    p_query: filter.query?.trim() || null,
     p_media: filter.mediaId ?? null,
     p_user: filter.userId ?? null,
     p_before: before ?? null,

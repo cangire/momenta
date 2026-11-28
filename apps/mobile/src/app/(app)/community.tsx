@@ -1,95 +1,101 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CREATION_KIND_LABELS_TR, type Creation, type CreationKind, type Meme } from "@momenta/shared";
-import { Image } from "expo-image";
-import { Link, router, useFocusEffect } from "expo-router";
+import type { CreationKind } from "@momenta/shared";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { MemeView } from "@/components/meme-view";
-import { PersonAvatar } from "@/components/people-row";
+import { CommunityTile, entryKey, mergeEntries, type CommunityEntry } from "@/components/community-tile";
+import { TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
-import { formatTrDate, getCreations, isUpcoming } from "@/lib/community";
+import { getCreations } from "@/lib/community";
 import { getMemes } from "@/lib/memes";
-import { timeAgoTr } from "@/lib/reviews";
+import { useDebounced } from "@/lib/use-debounced";
 
 type Filter = "all" | "memes" | CreationKind;
-type Entry = { kind: "creation"; at: string; c: Creation } | { kind: "meme"; at: string; m: Meme };
 
 const FILTERS: [Filter, string][] = [
   ["all", "Tümü"],
   ["memes", "GIF & meme"],
-  ["article", "Makale"],
   ["film", "Kısa film"],
   ["series", "Dizi"],
   ["animation", "Animasyon"],
   ["game", "Oyun"],
   ["music", "Müzik"],
+  ["book", "Kitap"],
+  ["article", "Makale"],
 ];
 
-const KIND_ICON: Record<CreationKind, keyof typeof Ionicons.glyphMap> = {
-  article: "document-text-outline",
-  film: "film-outline",
-  series: "tv-outline",
-  animation: "color-palette-outline",
-  game: "game-controller-outline",
-  music: "musical-notes-outline",
-};
+const COLUMNS = 3;
+const GAP = 10;
 
 /**
- * Sizden gelenler: kullanıcıların kendi yaptıkları (makale, kısa film, dizi, animasyon, bağımsız oyun) ve
- * GIF / memeler. Altlarında yorum ve eleştiri; "Paylaş" ile yenisi.
+ * Sizden gelenler: kullanıcıların kendi yaptıkları ve GIF / memeler; küçük kutular hâlinde, aranabilir.
+ * Dokununca ayrıntı (açıklama, yorum, eleştiri) açılır.
  */
 export default function CommunityScreen() {
+  const { width } = useWindowDimensions();
   const [filter, setFilter] = useState<Filter>("all");
-  const [loaded, setLoaded] = useState<{ filter: Filter; entries: Entry[] } | null>(null);
+  const [query, setQuery] = useState("");
+  const q = useDebounced(query.trim(), 300);
+  const [loaded, setLoaded] = useState<{ key: string; entries: CommunityEntry[] } | null>(null);
   const [choosing, setChoosing] = useState(false);
-  const entries = loaded?.filter === filter ? loaded.entries : null;
+  const key = `${filter}|${q}`;
+  const entries = loaded?.key === key ? loaded.entries : null;
+  const tile = Math.floor((width - 40 - GAP * (COLUMNS - 1)) / COLUMNS);
 
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
       const wantMemes = filter === "all" || filter === "memes";
       const wantCreations = filter !== "memes";
+      const search = q.length >= 2 ? q : undefined;
       Promise.all([
-        wantCreations ? getCreations(filter === "all" ? {} : { kind: filter as CreationKind }) : Promise.resolve([]),
-        wantMemes ? getMemes({}) : Promise.resolve([]),
+        wantCreations
+          ? getCreations({ kind: filter === "all" ? undefined : (filter as CreationKind), query: search })
+          : Promise.resolve([]),
+        wantMemes ? getMemes({ query: search }) : Promise.resolve([]),
       ])
-        .then(([cs, ms]) => {
-          if (cancelled) return;
-          const list: Entry[] = [
-            ...cs.map((c): Entry => ({ kind: "creation", at: c.createdAt, c })),
-            ...ms.map((m): Entry => ({ kind: "meme", at: m.createdAt, m })),
-          ].sort((a, b) => b.at.localeCompare(a.at));
-          setLoaded({ filter, entries: list });
-        })
-        .catch(() => !cancelled && setLoaded({ filter, entries: [] }));
+        .then(([cs, ms]) => !cancelled && setLoaded({ key, entries: mergeEntries(cs, ms) }))
+        .catch(() => !cancelled && setLoaded({ key, entries: [] }));
       return () => {
         cancelled = true;
       };
-    }, [filter]),
+    }, [filter, q, key]),
   );
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
         data={entries ?? []}
-        keyExtractor={(e) => (e.kind === "creation" ? `c-${e.c.id}` : `m-${e.m.id}`)}
+        keyExtractor={entryKey}
+        numColumns={COLUMNS}
+        columnWrapperStyle={styles.row}
         contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View>
-            <Text style={styles.lead}>
-              Kendi yaptığın makale, kısa film, dizi, animasyon, bağımsız oyun, müzik ya da GIF / memeyi paylaş; yorum ve
-              eleştirilerle geliştir.
-            </Text>
+            <TextField
+              placeholder="Ara: eser, kişi, meme yazısı…"
+              value={query}
+              onChangeText={setQuery}
+              clearButtonMode="while-editing"
+              autoCorrect={false}
+            />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              {FILTERS.map(([key, label]) => (
-                <Pressable
-                  key={key}
-                  onPress={() => setFilter(key)}
-                  style={[styles.chip, filter === key && styles.chipOn]}
-                >
-                  <Text style={[styles.chipText, filter === key && styles.chipTextOn]}>{label}</Text>
+              {FILTERS.map(([k, label]) => (
+                <Pressable key={k} onPress={() => setFilter(k)} style={[styles.chip, filter === k && styles.chipOn]}>
+                  <Text style={[styles.chipText, filter === k && styles.chipTextOn]}>{label}</Text>
                 </Pressable>
               ))}
             </ScrollView>
@@ -99,10 +105,12 @@ export default function CommunityScreen() {
           entries === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : (
-            <Text style={styles.empty}>Burada henüz bir şey yok. İlk paylaşan sen ol!</Text>
+            <Text style={styles.empty}>
+              {q.length >= 2 ? "Bu aramayla bir şey bulunamadı." : "Burada henüz bir şey yok. İlk paylaşan sen ol!"}
+            </Text>
           )
         }
-        renderItem={({ item }) => (item.kind === "creation" ? <CreationCard c={item.c} /> : <MemeCard m={item.m} />)}
+        renderItem={({ item }) => <CommunityTile entry={item} width={tile} />}
       />
 
       <Pressable style={styles.fab} onPress={() => setChoosing(true)}>
@@ -137,7 +145,7 @@ export default function CommunityScreen() {
               <Ionicons name="sparkles-outline" size={22} color={colors.accent} />
               <View style={styles.flex}>
                 <Text style={styles.optionTitle}>Kendi eserim</Text>
-                <Text style={styles.optionSub}>Makale, kısa film, dizi, animasyon, bağımsız oyun, müzik</Text>
+                <Text style={styles.optionSub}>Kısa film, dizi, animasyon, oyun, müzik, kitap, makale</Text>
               </View>
             </Pressable>
           </View>
@@ -147,107 +155,17 @@ export default function CommunityScreen() {
   );
 }
 
-function Byline({ user, at }: { user: Creation["user"]; at: string }) {
-  const name = user.displayName ?? user.username;
-  return (
-    <View style={styles.byline}>
-      <PersonAvatar name={name} photoUrl={user.avatarUrl} size={26} />
-      <Text style={styles.bylineName} numberOfLines={1}>
-        {name}
-      </Text>
-      <Text style={styles.time}>{timeAgoTr(at)}</Text>
-    </View>
-  );
-}
-
-function Counts({ likes, comments, critiques }: { likes: number; comments: number; critiques?: number }) {
-  return (
-    <View style={styles.counts}>
-      <Ionicons name="heart-outline" size={14} color={colors.textMuted} />
-      <Text style={styles.countText}>{likes}</Text>
-      <Ionicons name="chatbubble-outline" size={14} color={colors.textMuted} />
-      <Text style={styles.countText}>{comments}</Text>
-      {critiques ? (
-        <>
-          <Ionicons name="construct-outline" size={14} color="#FBBF24" />
-          <Text style={styles.countText}>{critiques} eleştiri</Text>
-        </>
-      ) : null}
-    </View>
-  );
-}
-
-function CreationCard({ c }: { c: Creation }) {
-  return (
-    <Link href={{ pathname: "/creation/[id]", params: { id: c.id } }} asChild>
-      <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
-        <View style={styles.card}>
-          <Byline user={c.user} at={c.createdAt} />
-          {c.coverUrl ? (
-            <Image source={c.coverUrl} style={styles.cover} contentFit="cover" cachePolicy="memory-disk" />
-          ) : null}
-          <View style={styles.kindRow}>
-            <Ionicons name={KIND_ICON[c.kind]} size={14} color={colors.accent} />
-            <Text style={styles.kind}>{CREATION_KIND_LABELS_TR[c.kind]}</Text>
-            {isUpcoming(c.releaseDate) ? (
-              <Text style={styles.soon}> · Çıkış: {formatTrDate(c.releaseDate!)}</Text>
-            ) : null}
-          </View>
-          <Text style={styles.cardTitle} numberOfLines={2}>
-            {c.title}
-          </Text>
-          <Text style={styles.desc} numberOfLines={3}>
-            {c.description}
-          </Text>
-          <Counts likes={c.likeCount} comments={c.commentCount} critiques={c.critiqueCount} />
-        </View>
-      </Pressable>
-    </Link>
-  );
-}
-
-function MemeCard({ m }: { m: Meme }) {
-  return (
-    <Link href={{ pathname: "/meme/[id]", params: { id: m.id } }} asChild>
-      <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
-        <View style={styles.card}>
-          <Byline user={m.user} at={m.createdAt} />
-          <MemeView meme={{ ...m, aspect: Math.max(m.aspect, 0.8) }} spoiler={m.hasSpoiler} />
-          {m.media ? (
-            <Text style={styles.desc} numberOfLines={1}>
-              {m.media.title}
-            </Text>
-          ) : null}
-          <Counts likes={m.likeCount} comments={m.commentCount} />
-        </View>
-      </Pressable>
-    </Link>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { padding: 20, paddingTop: 100, paddingBottom: 100, gap: 12 },
-  lead: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
-  chips: { gap: 8, paddingVertical: 14 },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 6 },
+  list: { padding: 20, paddingTop: 100, paddingBottom: 110 },
+  row: { gap: GAP, marginBottom: 16 },
+  chips: { gap: 8, paddingVertical: 12 },
+  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
   chipTextOn: { color: colors.text },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", marginTop: 30 },
-  card: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, gap: 8 },
-  byline: { flexDirection: "row", alignItems: "center", gap: 8 },
-  bylineName: { flex: 1, color: colors.text, fontSize: 14, fontWeight: "700" },
-  time: { color: colors.textMuted, fontSize: 12 },
-  cover: { width: "100%", aspectRatio: 16 / 9, borderRadius: 10, backgroundColor: colors.border },
-  kindRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  kind: { color: colors.accent, fontSize: 12, fontWeight: "800" },
-  soon: { color: colors.text, fontSize: 12, fontWeight: "700" },
-  cardTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
-  desc: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
-  counts: { flexDirection: "row", alignItems: "center", gap: 5 },
-  countText: { color: colors.textMuted, fontSize: 12, marginRight: 8 },
   fab: {
     position: "absolute",
     right: 20,

@@ -4,7 +4,7 @@
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { moderate } from "../_shared/moderation.ts";
 
-const KINDS = ["article", "film", "series", "animation", "game", "music"];
+const KINDS = ["article", "book", "film", "series", "animation", "game", "music"];
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 

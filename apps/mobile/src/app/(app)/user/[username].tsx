@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { ListsShelf } from "@/components/lists-shelf";
+import { UserCreations } from "@/components/user-creations";
 import { UserLibraryShelves } from "@/components/user-library-shelves";
 import { SupporterBadge } from "@/components/supporter-badge";
 import { colors } from "@/constants/colors";
@@ -198,6 +199,8 @@ export default function UserScreen() {
         ) : null}
 
         {!relation.blocked ? <UserLibraryShelves userId={user.id} name={user.displayName ?? user.username} /> : null}
+
+        {!relation.blocked ? <UserCreations userId={user.id} title="Yaptıkları" /> : null}
 
         {!relation.blocked ? <ListsShelf userId={user.id} title="Listeleri" /> : null}
 

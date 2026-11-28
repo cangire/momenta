@@ -16,6 +16,7 @@ const KINDS = Object.keys(CREATION_KIND_LABELS_TR) as CreationKind[];
 
 const LINK_HINT: Record<CreationKind, string> = {
   article: "İsteğe bağlı: makalenin yayımlandığı yer",
+  book: "Kitabın okunabileceği / satıldığı yer (Wattpad, e-kitap, yayınevi…)",
   film: "YouTube ya da Vimeo bağlantısı",
   series: "Bölümlerin olduğu YouTube oynatma listesi vb.",
   animation: "YouTube, Vimeo ya da ArtStation bağlantısı",

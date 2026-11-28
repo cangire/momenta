@@ -362,10 +362,11 @@ export interface Meme extends MemeImage {
 // ---------------------------------------------------------------------------
 // Sizden gelenler
 
-export type CreationKind = "article" | "film" | "series" | "animation" | "game" | "music";
+export type CreationKind = "article" | "book" | "film" | "series" | "animation" | "game" | "music";
 
 export const CREATION_KIND_LABELS_TR: Record<CreationKind, string> = {
   article: "Makale",
+  book: "Kitap",
   film: "Kısa film",
   series: "Dizi",
   animation: "Animasyon",
@@ -376,6 +377,7 @@ export const CREATION_KIND_LABELS_TR: Record<CreationKind, string> = {
 /** Eserin kütüphanedeki içerik türü (durum adları için: İzleyeceğim, Okuyacağım…). */
 export const CREATION_MEDIA_TYPE: Record<CreationKind, MediaType> = {
   article: "article",
+  book: "book",
   film: "movie",
   animation: "movie",
   series: "tv",

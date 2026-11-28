@@ -45,8 +45,12 @@ const toCreation = (r: CreationRow): Creation => ({
   myStatus: r.my_status,
 });
 
-export async function getCreations(filter: { kind?: CreationKind; userId?: string } = {}, before?: string) {
+export async function getCreations(
+  filter: { kind?: CreationKind; userId?: string; query?: string } = {},
+  before?: string,
+) {
   const { data, error } = await supabase.rpc("creation_summaries", {
+    p_query: filter.query?.trim() || null,
     p_kind: filter.kind ?? null,
     p_user: filter.userId ?? null,
     p_before: before ?? null,

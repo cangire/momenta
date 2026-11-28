@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PersonAvatar } from "@/components/people-row";
 import { ListsShelf } from "@/components/lists-shelf";
 import { SupporterBadge } from "@/components/supporter-badge";
+import { UserCreations } from "@/components/user-creations";
 import { colors } from "@/constants/colors";
 import {
   deleteAccount,
@@ -196,6 +197,8 @@ export default function ProfileScreen() {
             ))}
           </>
         ) : null}
+
+        {session ? <UserCreations userId={session.user.id} title="Yaptıklarım" /> : null}
 
         <Text style={styles.sectionTitle}>Hesap</Text>
         <View style={styles.settings}>

@@ -21,7 +21,8 @@ function linkLabel(url: string, kind: Creation["kind"]): string {
     .replace(/^https:\/\//, "")
     .split("/")[0]
     .replace(/^www\./, "");
-  const verb = kind === "game" ? "oyna" : kind === "article" ? "oku" : kind === "music" ? "dinle" : "izle";
+  const verb =
+    kind === "game" ? "oyna" : kind === "article" || kind === "book" ? "oku" : kind === "music" ? "dinle" : "izle";
   const site = /youtu/.test(host)
     ? "YouTube'da"
     : /vimeo/.test(host)
