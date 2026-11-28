@@ -74,6 +74,75 @@ Deno.serve(async (req) => {
     return json({ id: data.id });
   }
 
+  // Kendi eserini düzenle: aynı kurallar ve dil denetimi; içerik kaydı ve takvim tetikleyiciyle güncellenir.
+  if (input.action === "update") {
+    const limited = await rateLimited(db, userId, "creation-edit", 30, 3600);
+    if (limited) return limited;
+    const id = String(input.id);
+    if (!UUID_RE.test(id)) return json({ error: "Geçersiz eser" }, 400);
+    const { data: existing } = await db.from("creations").select("user_id").eq("id", id).maybeSingle();
+    if (!existing || existing.user_id !== userId) return json({ error: "Bu eseri düzenleyemezsin." }, 403);
+    const kind = String(input.kind);
+    const title = str(input.title, 120);
+    const description = str(input.description, 2000);
+    const body = str(input.body, 20000);
+    const coverUrl = str(input.coverUrl, 500);
+    const linkUrl = str(input.linkUrl, 500);
+    const releaseDate = str(input.releaseDate, 10);
+    if (!KINDS.includes(kind)) return json({ error: "Tür seç." }, 400);
+    if (title.length < 2) return json({ error: "Bir başlık yaz." }, 400);
+    if (description.length < 10) return json({ error: "Ne yaptığını biraz anlat (en az 10 karakter)." }, 400);
+    if (kind === "article" && body.length < 100) return json({ error: "Makale en az 100 karakter olmalı." }, 400);
+    if (linkUrl && !/^https:\/\/[^\s]+$/.test(linkUrl)) return json({ error: "Bağlantı https:// ile başlamalı." }, 400);
+    if (releaseDate && (!/^\d{4}-\d{2}-\d{2}$/.test(releaseDate) || Number.isNaN(Date.parse(releaseDate))))
+      return json({ error: "Çıkış tarihi geçersiz." }, 400);
+    const ownPrefix = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/creations/${userId}/`;
+    if (coverUrl && !coverUrl.startsWith(ownPrefix)) return json({ error: "Görsel kullanılamaz." }, 400);
+    const verdict = await moderate(`BAŞLIK: ${title}\nAÇIKLAMA: ${description}\n${body ? `METİN: ${body}` : ""}`);
+    if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
+    const { error } = await db
+      .from("creations")
+      .update({
+        kind,
+        title,
+        description,
+        body: kind === "article" ? body : null,
+        cover_url: coverUrl || null,
+        link_url: linkUrl || null,
+        has_spoiler: input.hasSpoiler === true,
+        release_date: releaseDate || null,
+      })
+      .eq("id", id);
+    if (error) {
+      console.error(error);
+      return json({ error: "Kaydedilemedi." }, 500);
+    }
+    return json({ id });
+  }
+
+  // Kendi memenin yazısını / spoiler işaretini düzenle (dil denetimiyle).
+  if (input.action === "updateMeme") {
+    const limited = await rateLimited(db, userId, "creation-edit", 30, 3600);
+    if (limited) return limited;
+    const id = String(input.id);
+    if (!UUID_RE.test(id)) return json({ error: "Geçersiz meme" }, 400);
+    const { data: existing } = await db.from("memes").select("user_id").eq("id", id).maybeSingle();
+    if (!existing || existing.user_id !== userId) return json({ error: "Bu memeyi düzenleyemezsin." }, 403);
+    const topText = str(input.topText, 120);
+    const bottomText = str(input.bottomText, 120);
+    const verdict = await moderate(`${topText}\n${bottomText}`);
+    if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
+    const { error } = await db
+      .from("memes")
+      .update({ top_text: topText || null, bottom_text: bottomText || null, has_spoiler: input.hasSpoiler === true })
+      .eq("id", id);
+    if (error) {
+      console.error(error);
+      return json({ error: "Kaydedilemedi." }, 500);
+    }
+    return json({ id });
+  }
+
   if (input.action === "comment") {
     const limited = await rateLimited(db, userId, "comment", 30, 600);
     if (limited) return limited;

@@ -1,8 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { CREATION_KIND_LABELS_TR, CREATION_MEDIA_TYPE, libraryStatusLabel, type Creation } from "@momenta/shared";
 import { Image } from "expo-image";
-import { Link, router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -49,15 +49,18 @@ export default function CreationScreen() {
   const [revealed, setRevealed] = useState(false);
   const [reporting, setReporting] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    getCreation(id)
-      .then((x) => !cancelled && setC(x))
-      .catch(() => !cancelled && setC(null));
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+  // Düzenlemeden dönünce de yenilensin.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      getCreation(id)
+        .then((x) => !cancelled && setC(x))
+        .catch(() => !cancelled && setC(null));
+      return () => {
+        cancelled = true;
+      };
+    }, [id]),
+  );
 
   if (c === undefined) return <ActivityIndicator color={colors.accent} style={styles.spinner} />;
   if (c === null) return <Text style={styles.empty}>Bu paylaşım kaldırılmış.</Text>;
@@ -186,9 +189,16 @@ export default function CreationScreen() {
           </Pressable>
           <View style={styles.flex} />
           {mine ? (
-            <Pressable onPress={remove} hitSlop={8}>
-              <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
-            </Pressable>
+            <View style={styles.ownActions}>
+              <Link href={{ pathname: "/creation-new", params: { id: c.id } }} asChild>
+                <Pressable hitSlop={8} accessibilityLabel="Düzenle">
+                  <Ionicons name="create-outline" size={21} color={colors.text} />
+                </Pressable>
+              </Link>
+              <Pressable onPress={remove} hitSlop={8}>
+                <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
+              </Pressable>
+            </View>
           ) : (
             <Pressable onPress={() => setReporting(true)} hitSlop={8}>
               <Ionicons name="flag-outline" size={20} color={colors.textMuted} />
@@ -260,6 +270,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   linkText: { color: colors.text, fontSize: 15, fontWeight: "800" },
+  ownActions: { flexDirection: "row", alignItems: "center", gap: 18 },
   actions: { flexDirection: "row", alignItems: "center", gap: 18 },
   action: { flexDirection: "row", alignItems: "center", gap: 6 },
   actionText: { color: colors.text, fontSize: 14, fontWeight: "700" },

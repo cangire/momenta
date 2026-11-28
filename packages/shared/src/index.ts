@@ -257,7 +257,7 @@ export interface UserSummary {
 }
 
 export interface FeedItem {
-  kind: "library" | "review" | "list" | "meme";
+  kind: "library" | "review" | "list" | "meme" | "creation";
   at: string;
   user: UserSummary;
   media: { id: string; type: MediaType; title: string; posterUrl: string | null };
@@ -267,6 +267,8 @@ export interface FeedItem {
   hasSpoiler: boolean;
   /** kind = "list" iken: listenin bilgisi (media, listenin ilk öğesidir). */
   list: { id: string; title: string; count: number; covers: string[] } | null;
+  /** kind = "creation" iken: Sizden gelenler eseri (body = üreticinin açıklaması, media.posterUrl = kapak). */
+  creation?: { id: string; kind: CreationKind } | null;
   /** kind = "meme" iken: görsel ve yazılar. */
   meme?: MemeImage | null;
   /** Akış > Sana özel: neden gösterildiği ("Kütüphanende de var" vb.). */

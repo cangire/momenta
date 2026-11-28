@@ -12,6 +12,7 @@ export type FeedGroup =
   | { kind: "review"; key: string; item: FeedItem }
   | { kind: "list"; key: string; item: FeedItem }
   | { kind: "meme"; key: string; item: FeedItem }
+  | { kind: "creation"; key: string; item: FeedItem }
   | {
       kind: "library";
       key: string;
@@ -28,6 +29,10 @@ export function groupFeed(items: FeedItem[]): FeedGroup[] {
   for (const item of items) {
     if (item.kind === "review") {
       groups.push({ kind: "review", key: `r-${item.user.id}-${item.media.id}-${item.at}`, item });
+      continue;
+    }
+    if (item.kind === "creation") {
+      groups.push({ kind: "creation", key: `cr-${item.creation?.id ?? item.at}`, item });
       continue;
     }
     if (item.kind === "meme") {

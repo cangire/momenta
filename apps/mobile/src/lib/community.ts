@@ -177,3 +177,32 @@ export function formatTrDate(iso: string): string {
 }
 
 export const isUpcoming = (iso: string | null) => !!iso && iso >= new Date().toISOString().slice(0, 10);
+
+/** Kendi eserini düzenle (dil denetiminden geçer). */
+export async function updateCreation(
+  id: string,
+  input: {
+    kind: CreationKind;
+    title: string;
+    description: string;
+    body: string;
+    coverUrl: string | null;
+    linkUrl: string;
+    hasSpoiler: boolean;
+    releaseDate: string;
+  },
+): Promise<void> {
+  await invokeCommunity({ action: "update", id, ...input });
+}
+
+/** Kendi memenin yazısını düzenle (dil denetiminden geçer). */
+export async function updateMeme(id: string, topText: string, bottomText: string, hasSpoiler: boolean) {
+  await invokeCommunity({ action: "updateMeme", id, topText, bottomText, hasSpoiler });
+}
+
+/** "2027-03-12" → "12.03.2027" (düzenleme formu için). */
+export function isoToTr(iso: string | null): string {
+  if (!iso) return "";
+  const [y, mo, d] = iso.split("-");
+  return `${d}.${mo}.${y}`;
+}

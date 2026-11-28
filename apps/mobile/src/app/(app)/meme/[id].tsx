@@ -2,15 +2,17 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR, type Meme } from "@momenta/shared";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CommunityComments } from "@/components/community-comments";
+import { Button, ErrorText, TextField } from "@/components/form";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
 import { deleteMeme, getMeme, isMemeStarred, setMemeLike, setMemeStar } from "@/lib/memes";
+import { updateMeme } from "@/lib/community";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -20,6 +22,9 @@ export default function MemeScreen() {
   const { session } = useAuth();
   const [meme, setMeme] = useState<Meme | null | undefined>(undefined);
   const [reporting, setReporting] = useState(false);
+  const [editing, setEditing] = useState<{ top: string; bottom: string; spoiler: boolean } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [starred, setStarred] = useState(false);
 
   useEffect(() => {
@@ -105,11 +110,7 @@ export default function MemeScreen() {
             <Text style={styles.actionText}>{meme.likeCount}</Text>
           </Pressable>
           <Pressable onPress={toggleStar} style={styles.action} hitSlop={8} accessibilityLabel="Yıldızla">
-            <Ionicons
-              name={starred ? "star" : "star-outline"}
-              size={21}
-              color={starred ? "#FBBF24" : colors.text}
-            />
+            <Ionicons name={starred ? "star" : "star-outline"} size={21} color={starred ? "#FBBF24" : colors.text} />
             <Text style={styles.actionText}>{starred ? "Yıldızlı" : "Yıldızla"}</Text>
           </Pressable>
           <Link
@@ -126,9 +127,20 @@ export default function MemeScreen() {
           </Link>
           <View style={styles.flex} />
           {mine ? (
-            <Pressable onPress={remove} hitSlop={8}>
-              <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
-            </Pressable>
+            <View style={styles.ownActions}>
+              <Pressable
+                onPress={() =>
+                  setEditing({ top: meme.topText ?? "", bottom: meme.bottomText ?? "", spoiler: meme.hasSpoiler })
+                }
+                hitSlop={8}
+                accessibilityLabel="Düzenle"
+              >
+                <Ionicons name="create-outline" size={21} color={colors.text} />
+              </Pressable>
+              <Pressable onPress={remove} hitSlop={8}>
+                <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
+              </Pressable>
+            </View>
           ) : (
             <Pressable onPress={() => setReporting(true)} hitSlop={8}>
               <Ionicons name="flag-outline" size={20} color={colors.textMuted} />
@@ -152,6 +164,69 @@ export default function MemeScreen() {
 
         <CommunityComments targetType="meme" targetId={meme.id} ownerId={meme.user.id} />
       </ScrollView>
+      <Modal
+        visible={editing !== null}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setEditing(null)}
+      >
+        {editing ? (
+          <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+            <ScrollView contentContainerStyle={styles.editContent} keyboardShouldPersistTaps="handled">
+              <View style={styles.editHeader}>
+                <Text style={styles.editTitle}>Memeyi düzenle</Text>
+                <Pressable onPress={() => setEditing(null)} hitSlop={10}>
+                  <Ionicons name="close" size={26} color={colors.text} />
+                </Pressable>
+              </View>
+              <MemeView meme={{ ...meme, topText: editing.top, bottomText: editing.bottom }} />
+              <TextField
+                placeholder="Üst yazı"
+                value={editing.top}
+                onChangeText={(t) => setEditing({ ...editing, top: t })}
+                maxLength={120}
+              />
+              <TextField
+                placeholder="Alt yazı"
+                value={editing.bottom}
+                onChangeText={(t) => setEditing({ ...editing, bottom: t })}
+                maxLength={120}
+              />
+              <View style={styles.editRow}>
+                <Text style={styles.editLabel}>Spoiler içeriyor</Text>
+                <Switch
+                  value={editing.spoiler}
+                  onValueChange={(v) => setEditing({ ...editing, spoiler: v })}
+                  trackColor={{ true: colors.accent }}
+                />
+              </View>
+              <ErrorText>{editError}</ErrorText>
+              <Button
+                title="Kaydet"
+                loading={saving}
+                onPress={async () => {
+                  setSaving(true);
+                  setEditError(null);
+                  try {
+                    await updateMeme(meme.id, editing.top, editing.bottom, editing.spoiler);
+                    setMeme({
+                      ...meme,
+                      topText: editing.top.trim() || null,
+                      bottomText: editing.bottom.trim() || null,
+                      hasSpoiler: editing.spoiler,
+                    });
+                    setEditing(null);
+                  } catch (e) {
+                    setEditError(e instanceof Error ? e.message : "Kaydedilemedi.");
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              />
+            </ScrollView>
+          </SafeAreaView>
+        ) : null}
+      </Modal>
       <ReportSheet
         visible={reporting}
         onClose={() => setReporting(false)}
@@ -173,6 +248,12 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },
   time: { color: colors.textMuted, fontSize: 12 },
   actions: { flexDirection: "row", alignItems: "center", gap: 18 },
+  ownActions: { flexDirection: "row", alignItems: "center", gap: 18 },
+  editContent: { padding: 20, gap: 12 },
+  editHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  editTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  editRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  editLabel: { color: colors.text, fontSize: 15, fontWeight: "700" },
   action: { flexDirection: "row", alignItems: "center", gap: 6 },
   actionText: { color: colors.text, fontSize: 14, fontWeight: "700" },
   media: {
