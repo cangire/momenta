@@ -56,9 +56,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Supabase, callback içinde başka bir supabase çağrısını beklemeyi önermiyor;
       // bu yüzden profili bir sonraki tick'te çekiyoruz.
       setTimeout(async () => {
-        setProfile(await fetchProfile(next.user.id));
+        const p = await fetchProfile(next.user.id);
+        setProfile(p);
         setProfileFor(next.user.id);
         setLoading(false);
+        // Hesap değiştirme için bu hesabı (güncel yenileme anahtarıyla) cihazda hatırla.
+        if (p && next.refresh_token) {
+          const { rememberAccount } = await import("@/lib/accounts");
+          rememberAccount({
+            userId: p.id,
+            username: p.username,
+            displayName: p.display_name,
+            avatarUrl: p.avatar_url,
+            refreshToken: next.refresh_token,
+          }).catch(() => {});
+        }
       }, 0);
     });
     return () => data.subscription.unsubscribe();
@@ -72,6 +84,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Önce bu cihazın bildirim kaydını sil (oturum açıkken RLS izin veriyor).
     const { unregisterPush } = await import("@/lib/push");
     await unregisterPush();
+    // Çıkış yapılan hesap kayıtlı hesaplardan da düşer.
+    const current = (await supabase.auth.getSession()).data.session?.user.id;
+    if (current) {
+      const { forgetAccount } = await import("@/lib/accounts");
+      await forgetAccount(current).catch(() => {});
+    }
     await supabase.auth.signOut();
   }, []);
 

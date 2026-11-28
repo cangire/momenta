@@ -3,12 +3,28 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AccountSwitcher } from "@/components/account-switcher";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { authErrorTr } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
 
 type Mode = "signIn" | "signUp" | "verify";
+
+/** Şifre kuralları (kayıt): en az 8 karakter, harf ve rakam; çok yaygın şifreler olmaz. */
+const PASSWORD_RULES: { label: string; ok: (p: string) => boolean }[] = [
+  { label: "En az 8 karakter", ok: (p) => p.length >= 8 },
+  { label: "Harf içeriyor", ok: (p) => /\p{L}/u.test(p) },
+  { label: "Rakam içeriyor", ok: (p) => /\d/.test(p) },
+];
+const COMMON = ["12345678", "password", "qwerty123", "11111111", "sifre123", "parola123", "123456789", "abc12345"];
+
+function passwordProblem(p: string): string | null {
+  const failed = PASSWORD_RULES.find((r) => !r.ok(p));
+  if (failed) return `Şifre: ${failed.label.toLocaleLowerCase("tr")} olmalı.`;
+  if (COMMON.includes(p.toLowerCase())) return "Bu şifre çok yaygın; daha güçlü bir şifre seç.";
+  return null;
+}
 
 export default function SignInScreen() {
   const [mode, setMode] = useState<Mode>("signIn");
@@ -83,6 +99,13 @@ export default function SignInScreen() {
       setLoading(false);
       setError(message);
       return;
+    }
+    if (mode === "signUp") {
+      const problem = passwordProblem(password);
+      if (problem) {
+        setError(problem);
+        return;
+      }
     }
     setLoading(true);
     const credentials = { email: email.trim(), password };
@@ -163,6 +186,7 @@ export default function SignInScreen() {
           </View>
         ) : (
           <View style={styles.form}>
+            {isSignIn ? <AccountSwitcher /> : null}
             <TextField
               placeholder={isSignIn ? "E-posta ya da kullanıcı adı" : "E-posta"}
               keyboardType="email-address"
@@ -182,6 +206,15 @@ export default function SignInScreen() {
               onChangeText={setPassword}
               onSubmitEditing={submit}
             />
+            {!isSignIn && password ? (
+              <View style={styles.rules}>
+                {PASSWORD_RULES.map((r) => (
+                  <Text key={r.label} style={[styles.rule, r.ok(password) && styles.ruleOk]}>
+                    {r.ok(password) ? "✓" : "•"} {r.label}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
             <ErrorText>{error}</ErrorText>
             {info ? <Text style={styles.info}>{info}</Text> : null}
             <Button title={isSignIn ? "Giriş yap" : "Kayıt ol"} onPress={submit} loading={loading} />
@@ -201,6 +234,9 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
+  rules: { gap: 2, paddingHorizontal: 4 },
+  rule: { color: colors.textMuted, fontSize: 12 },
+  ruleOk: { color: "#22C55E" },
   container: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1, padding: 24, justifyContent: "center" },
   title: { color: colors.text, fontSize: 40, fontWeight: "800" },
