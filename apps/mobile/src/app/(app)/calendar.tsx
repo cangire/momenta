@@ -101,7 +101,11 @@ export default function CalendarScreen() {
   const firstUpcoming = exact.find((e) => e.date >= today)?.date ?? null;
   const day = selected ?? (byDay.has(today) ? today : (firstUpcoming ?? today));
   const dayEvents = byDay.get(day) ?? [];
-  const next = exact.filter((e) => e.date > day).slice(0, 8);
+  // Sırada: her içerikten yalnızca ilk yaklaşan olay (aynı dizinin bölümleri listeyi uzatmasın; hepsi ızgarada).
+  const seen = new Set<string>();
+  const next = exact
+    .filter((e) => e.date > day && !seen.has(e.mediaId) && seen.add(e.mediaId))
+    .slice(0, 8);
 
   const cell = Math.floor((width - 40 - 6 * 4) / 7);
   const grid = monthGrid(cursor.y, cursor.m);
