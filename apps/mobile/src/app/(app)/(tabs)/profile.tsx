@@ -2,9 +2,10 @@ import { libraryStatusLabel, type MediaType } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AccountSwitcher } from "@/components/account-switcher";
 import { PersonAvatar } from "@/components/people-row";
 import { ListsShelf } from "@/components/lists-shelf";
 import { SupporterBadge } from "@/components/supporter-badge";
@@ -38,6 +39,7 @@ export default function ProfileScreen() {
   const { session, profile, signOut } = useAuth();
   const userId = session?.user.id;
   const [stats, setStats] = useState<LibraryStatRow[] | null>(null);
+  const [switching, setSwitching] = useState(false);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [counts, setCounts] = useState<{ followers: number; following: number } | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -208,7 +210,11 @@ export default function ProfileScreen() {
           <SettingsRow label="Zevkimi güncelle (öneriler için)" onPress={() => router.push("/taste")} />
           <SettingsRow label="Nasıl kullanılır? (rehber)" onPress={() => router.push("/guide")} />
           {isAdmin ? <SettingsRow label="Moderasyon (şikâyetler)" onPress={() => router.push("/admin")} /> : null}
+          {isAdmin ? (
+            <SettingsRow label="Reklamlar (sponsorlu kartlar)" onPress={() => router.push("/admin-ads")} />
+          ) : null}
           <SettingsRow label="Steam bağlantısı" onPress={() => router.navigate("/library")} />
+          <SettingsRow label="Hesap değiştir / ekle" onPress={() => setSwitching(true)} />
           <SettingsRow label="Çıkış yap" onPress={signOut} />
           <SettingsRow
             label={deleting ? "Siliniyor…" : "Hesabımı sil"}
@@ -217,6 +223,14 @@ export default function ProfileScreen() {
           />
         </View>
       </ScrollView>
+      <Modal visible={switching} transparent animationType="slide" onRequestClose={() => setSwitching(false)}>
+        <Pressable style={styles.switchBackdrop} onPress={() => setSwitching(false)}>
+          <Pressable style={styles.switchSheet} onPress={() => {}}>
+            <Text style={styles.switchTitle}>Hesaplar</Text>
+            <AccountSwitcher currentUserId={session?.user.id} onDone={() => setSwitching(false)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -240,6 +254,16 @@ function SettingsRow({ label, onPress, danger }: { label: string; onPress?: () =
 }
 
 const styles = StyleSheet.create({
+  switchBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  switchSheet: {
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 40,
+    gap: 12,
+  },
+  switchTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, paddingBottom: 48 },
   flex: { flex: 1 },

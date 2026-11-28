@@ -6,7 +6,7 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 
 function RootNavigator() {
-  const { loading, session, profile } = useAuth();
+  const { loading, session, profile, addingAccount } = useAuth();
 
   if (loading) {
     return (
@@ -16,7 +16,8 @@ function RootNavigator() {
     );
   }
 
-  const signedIn = session !== null;
+  // Hesap eklerken mevcut oturum açık kalır ama giriş ekranı gösterilir.
+  const signedIn = session !== null && !addingAccount;
   const hasProfile = profile !== null;
 
   // Stack.Protected: guard false olduğunda o ekranlara gidilemez,
@@ -44,7 +45,9 @@ export default function RootLayout() {
       <View style={styles.center}>
         <Text style={styles.title}>Supabase ayarlanmamış</Text>
         <Text style={styles.body}>
-          {"apps/mobile/.env dosyasına EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY değerlerini ekleyip Expo'yu yeniden başlat."}
+          {
+            "apps/mobile/.env dosyasına EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY değerlerini ekleyip Expo'yu yeniden başlat."
+          }
         </Text>
       </View>
     );

@@ -18,9 +18,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TextField } from "@/components/form";
 import { FeedCard } from "@/components/feed-card";
 import { ForYouPicks } from "@/components/for-you-picks";
+import { PromoCard } from "@/components/promo-card";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
 import { groupFeed, sectionByDay, type FeedGroup } from "@/lib/feed-groups";
+import { getFeedPromos, isPromoItem, withPromos, type Promo } from "@/lib/ads";
 import { getFeed, getForYouFeed, searchUsers } from "@/lib/social";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
@@ -48,6 +50,8 @@ export default function FeedScreen() {
   const [tab, setTab] = useState<"forYou" | "following">("forYou");
   const [forYou, setForYou] = useState<FeedItem[] | null>(null);
   const [forYouMore, setForYouMore] = useState(true);
+  // Akışa serpiştirilen sponsorlu / fırsat kartları.
+  const [promos, setPromos] = useState<Promo[]>([]);
 
   const load = useCallback(async () => {
     if (!myId) return;
@@ -78,6 +82,9 @@ export default function FeedScreen() {
             setForYouMore(items.length === 30);
           })
           .catch(() => !cancelled && setForYou([]));
+        getFeedPromos()
+          .then((p) => !cancelled && setPromos(p))
+          .catch(() => {});
         refreshUnread();
       }
       return () => {
@@ -120,6 +127,25 @@ export default function FeedScreen() {
   const sections = sectionByDay(groupFeed((feed ?? []).filter(byFilter)));
   // Sana özel sıralı gelir: güne bölmeden, sırası korunarak.
   const forYouGroups = groupFeed((forYou ?? []).filter(byFilter));
+  // Her 6 gönderiden sonra bir kart (filtre seçiliyken kart yok). Sana özel önce, kalanlar Takip ettiklerin'e.
+  const promoOn = filter === "all";
+  const forYouList = withPromos(forYouGroups, promoOn ? promos : [], 6);
+  const followingSections = (() => {
+    let used = 0;
+    let seen = 0;
+    return sections.map((sec) => {
+      const data: (FeedGroup | { promo: Promo; key: string })[] = [];
+      for (const g of sec.data) {
+        data.push(g);
+        seen++;
+        if (promoOn && seen % 6 === 0 && used < promos.length) {
+          data.push({ promo: promos[used], key: `promo-${promos[used].id}` });
+          used++;
+        }
+      }
+      return { ...sec, data };
+    });
+  })();
   const current = tab === "forYou" ? forYou : feed;
 
   const chips =
@@ -251,7 +277,7 @@ export default function FeedScreen() {
         />
       ) : tab === "forYou" ? (
         <FlatList
-          data={forYouGroups}
+          data={forYouList.list}
           keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}
           onEndReached={loadMore}
@@ -273,12 +299,16 @@ export default function FeedScreen() {
               {chips}
             </>
           }
-          renderItem={({ item }) => (
-            <View>
-              {reasonOf(item) ? <Text style={styles.reason}>{reasonOf(item)}</Text> : null}
-              <FeedCard group={item} />
-            </View>
-          )}
+          renderItem={({ item }) =>
+            isPromoItem(item) ? (
+              <PromoCard promo={item.promo} />
+            ) : (
+              <View>
+                {reasonOf(item) ? <Text style={styles.reason}>{reasonOf(item)}</Text> : null}
+                <FeedCard group={item} />
+              </View>
+            )
+          }
           ListEmptyComponent={
             forYou === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
@@ -293,7 +323,7 @@ export default function FeedScreen() {
         />
       ) : (
         <SectionList
-          sections={sections}
+          sections={followingSections}
           keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}
           stickySectionHeadersEnabled={false}
@@ -312,7 +342,7 @@ export default function FeedScreen() {
           }
           ListHeaderComponent={chips}
           renderSectionHeader={({ section }) => <Text style={styles.day}>{section.title}</Text>}
-          renderItem={({ item }) => <FeedCard group={item} />}
+          renderItem={({ item }) => (isPromoItem(item) ? <PromoCard promo={item.promo} /> : <FeedCard group={item} />)}
           ListEmptyComponent={
             feed === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
