@@ -208,6 +208,9 @@ export default function ProfileScreen() {
           <SettingsRow label="Zevkimi güncelle (öneriler için)" onPress={() => router.push("/taste")} />
           <SettingsRow label="Nasıl kullanılır? (rehber)" onPress={() => router.push("/guide")} />
           {isAdmin ? <SettingsRow label="Moderasyon (şikâyetler)" onPress={() => router.push("/admin")} /> : null}
+          {isAdmin ? (
+            <SettingsRow label="Reklamlar (sponsorlu kartlar)" onPress={() => router.push("/admin-ads")} />
+          ) : null}
           <SettingsRow label="Steam bağlantısı" onPress={() => router.navigate("/library")} />
           <SettingsRow label="Çıkış yap" onPress={signOut} />
           <SettingsRow

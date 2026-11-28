@@ -150,6 +150,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="admin-ads"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Reklamlar",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="membership"
           options={{
             headerShown: true,

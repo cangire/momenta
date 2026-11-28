@@ -1,0 +1,238 @@
+import type { MediaType } from "@momenta/shared";
+
+import { supabase } from "@/lib/supabase";
+
+/** Akışa serpiştirilen kartlar: sponsorlu (yönetici panelinden) ya da fırsat (izleyeceğin oyun indirimde). */
+export type Promo =
+  | {
+      kind: "sponsored";
+      id: string;
+      advertiser: string;
+      title: string;
+      body: string | null;
+      imageUrl: string | null;
+      ctaLabel: string;
+      linkUrl: string | null;
+      mediaId: string | null;
+      mediaTitle: string | null;
+      mediaPoster: string | null;
+    }
+  | {
+      kind: "deal";
+      id: string;
+      mediaId: string;
+      title: string;
+      posterUrl: string | null;
+      currency: string;
+      initialCents: number;
+      finalCents: number;
+      discountPercent: number;
+    };
+
+export async function getFeedPromos(): Promise<Promo[]> {
+  const [{ data: sp }, { data: deals }] = await Promise.all([
+    supabase.rpc("my_sponsored", { p_limit: 3 }),
+    supabase.rpc("my_deals"),
+  ]);
+  type SpRow = {
+    id: string;
+    advertiser: string;
+    title: string;
+    body: string | null;
+    image_url: string | null;
+    cta_label: string;
+    link_url: string | null;
+    media_id: string | null;
+    media_title: string | null;
+    media_poster: string | null;
+  };
+  type DealRow = {
+    media_id: string;
+    title: string;
+    poster_url: string | null;
+    currency: string;
+    initial_cents: number;
+    final_cents: number;
+    discount_percent: number;
+  };
+  const sponsored: Promo[] = ((sp as SpRow[]) ?? []).map((r) => ({
+    kind: "sponsored",
+    id: r.id,
+    advertiser: r.advertiser,
+    title: r.title,
+    body: r.body,
+    imageUrl: r.image_url,
+    ctaLabel: r.cta_label,
+    linkUrl: r.link_url,
+    mediaId: r.media_id,
+    mediaTitle: r.media_title,
+    mediaPoster: r.media_poster,
+  }));
+  const dealCards: Promo[] = ((deals as DealRow[]) ?? []).slice(0, 2).map((r) => ({
+    kind: "deal",
+    id: `deal-${r.media_id}`,
+    mediaId: r.media_id,
+    title: r.title,
+    posterUrl: r.poster_url,
+    currency: r.currency,
+    initialCents: r.initial_cents,
+    finalCents: r.final_cents,
+    discountPercent: r.discount_percent,
+  }));
+  // Sponsorlu ve fırsat kartları sırayla.
+  const out: Promo[] = [];
+  while (sponsored.length || dealCards.length) {
+    if (sponsored.length) out.push(sponsored.shift()!);
+    if (dealCards.length) out.push(dealCards.shift()!);
+  }
+  return out;
+}
+
+export function logAdEvent(placementId: string, kind: "view" | "click") {
+  supabase.rpc("log_ad_event", { p_placement: placementId, p_kind: kind }).then(
+    () => {},
+    () => {},
+  );
+}
+
+/** Akış listesine her `every` gönderiden sonra bir kart ekler (kartlar tekrar etmez). */
+export function withPromos<T>(
+  items: T[],
+  promos: Promo[],
+  every = 6,
+  start = 0,
+): { list: (T | { promo: Promo; key: string })[]; used: number } {
+  const list: (T | { promo: Promo; key: string })[] = [];
+  let used = start;
+  items.forEach((item, i) => {
+    list.push(item);
+    if ((i + 1) % every === 0 && used < promos.length) {
+      list.push({ promo: promos[used], key: `promo-${promos[used].id}` });
+      used++;
+    }
+  });
+  return { list, used };
+}
+
+export const isPromoItem = (x: unknown): x is { promo: Promo; key: string } =>
+  typeof x === "object" && x !== null && "promo" in x;
+
+// ---------------------------------------------------------------------------
+// Yönetici
+
+export interface AdStat {
+  id: string;
+  advertiser: string;
+  title: string;
+  body: string | null;
+  imageUrl: string | null;
+  ctaLabel: string;
+  linkUrl: string | null;
+  mediaId: string | null;
+  targetTypes: MediaType[];
+  targetGenres: string[];
+  startsAt: string;
+  endsAt: string | null;
+  active: boolean;
+  weight: number;
+  views: number;
+  clicks: number;
+}
+
+export async function getAdStats(): Promise<AdStat[]> {
+  const { data, error } = await supabase.rpc("admin_ad_stats");
+  if (error) throw error;
+  type Row = {
+    id: string;
+    advertiser: string;
+    title: string;
+    body: string | null;
+    image_url: string | null;
+    cta_label: string;
+    link_url: string | null;
+    media_id: string | null;
+    target_types: MediaType[];
+    target_genres: string[];
+    starts_at: string;
+    ends_at: string | null;
+    active: boolean;
+    weight: number;
+    views: number;
+    clicks: number;
+  };
+  return ((data as Row[]) ?? []).map((r) => ({
+    id: r.id,
+    advertiser: r.advertiser,
+    title: r.title,
+    body: r.body,
+    imageUrl: r.image_url,
+    ctaLabel: r.cta_label,
+    linkUrl: r.link_url,
+    mediaId: r.media_id,
+    targetTypes: r.target_types ?? [],
+    targetGenres: r.target_genres ?? [],
+    startsAt: r.starts_at,
+    endsAt: r.ends_at,
+    active: r.active,
+    weight: r.weight,
+    views: r.views,
+    clicks: r.clicks,
+  }));
+}
+
+export async function saveAd(
+  id: string | null,
+  ad: {
+    advertiser: string;
+    title: string;
+    body: string;
+    imageUrl: string | null;
+    ctaLabel: string;
+    linkUrl: string;
+    targetTypes: MediaType[];
+    targetGenres: string[];
+    endsAt: string | null;
+    weight: number;
+    active: boolean;
+  },
+) {
+  const row = {
+    advertiser: ad.advertiser.trim(),
+    title: ad.title.trim(),
+    body: ad.body.trim() || null,
+    image_url: ad.imageUrl,
+    cta_label: ad.ctaLabel.trim() || "İncele",
+    link_url: ad.linkUrl.trim() || null,
+    target_types: ad.targetTypes,
+    target_genres: ad.targetGenres,
+    ends_at: ad.endsAt,
+    weight: ad.weight,
+    active: ad.active,
+  };
+  const { error } = id
+    ? await supabase.from("sponsored_placements").update(row).eq("id", id)
+    : await supabase.from("sponsored_placements").insert(row);
+  if (error) throw error;
+}
+
+export async function setAdActive(id: string, active: boolean) {
+  const { error } = await supabase.from("sponsored_placements").update({ active }).eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteAd(id: string) {
+  const { error } = await supabase.from("sponsored_placements").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function uploadAdImage(uri: string, mimeType: string): Promise<string> {
+  const { File } = await import("expo-file-system");
+  const ext =
+    mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : mimeType === "image/gif" ? "gif" : "jpg";
+  const path = `${Date.now()}.${ext}`;
+  const bytes = await new File(uri).bytes();
+  const bucket = supabase.storage.from("ads");
+  const { error } = await bucket.upload(path, bytes, { contentType: mimeType });
+  if (error) throw error;
+  return bucket.getPublicUrl(path).data.publicUrl;
+}
