@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { libraryStatusLabel, MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { setAudioModeAsync } from "expo-audio";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -8,6 +9,7 @@ import {
   Alert,
   FlatList,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -42,19 +44,47 @@ const mediaTypeOf = (r: Reel): MediaType => (r.type === "creation" ? "movie" : r
  * Her birinde: listeye ekle, arkadaşa / gruba "bunu izleyelim mi?" diye gönder, ayrıntı.
  */
 export default function ReelsScreen() {
-  const { height, width } = useWindowDimensions();
+  const { height: windowHeight, width } = useWindowDimensions();
+  // Sayfa yüksekliği = listenin gerçekten kapladığı alan (ekran yüksekliğinden farklı olabilir; farklıysa her
+  // sayfa biraz kayıp alttaki yazılar ekrandan taşıyordu).
+  const [listHeight, setListHeight] = useState(0);
+  const height = listHeight || windowHeight;
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const [reels, setReels] = useState<Reel[] | null>(null);
   const [error, setError] = useState(false);
   const [active, setActive] = useState(0);
-  const [muted, setMuted] = useState(true);
+  // Sesli başlar; kullanıcı kapatabilir (iPhone izin vermezse oynatıcı sessize geçer).
+  const [muted, setMuted] = useState(false);
+  // Ekrandaki video: kullanıcı dokunup durdurdu mu, şu an gerçekten oynuyor mu (otomatik oynatma engellenirse
+  // oynat simgesi görünür, dokununca başlar).
+  const [paused, setPaused] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [playSignal, setPlaySignal] = useState(0);
+  // Video kırpılmadan tam genişlikte (fragmanlar yatay); başlık ile alt bilgiler arasındaki boşluğun ortasında.
+  const freeTop = insets.top + 52;
+  const freeH = Math.max(0, height - freeTop - 230);
+  const videoW = width;
+  const videoH = (width * 9) / 16;
+  const videoTop = freeTop + Math.max(0, (freeH - videoH) / 2);
   const [focused, setFocused] = useState(true);
   const [sharing, setSharing] = useState<Reel | null>(null);
+  // Tam ekran: video yan çevrilmiş olarak tüm ekranı kaplar (telefonu yatırarak izlenir).
+  const [fullscreen, setFullscreen] = useState<Reel | null>(null);
+  const [fsPaused, setFsPaused] = useState(false);
+  const [fsPlaying, setFsPlaying] = useState(false);
+  const [fsPlaySignal, setFsPlaySignal] = useState(0);
+  function openFullscreen(r: Reel) {
+    setFsPaused(false);
+    setFsPlaying(false);
+    setFullscreen(r);
+  }
 
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
+      // iPhone sessize alınmışken de sesi açılabilsin (videolar uygulama içi web oynatıcıyla çalıyor).
+      if (Platform.OS !== "web") setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
       return () => setFocused(false);
     }, []),
   );
@@ -80,7 +110,11 @@ export default function ReelsScreen() {
   const [onViewable] = useState(() => {
     const handler: OnViewable = ({ viewableItems }) => {
       const first = viewableItems.find((v) => v.isViewable);
-      if (first?.index != null) setActive(first.index);
+      if (first?.index != null) {
+        setActive(first.index);
+        setPaused(false);
+        setPlaying(false);
+      }
     };
     return handler;
   });
@@ -119,6 +153,7 @@ export default function ReelsScreen() {
           pagingEnabled
           showsVerticalScrollIndicator={false}
           decelerationRate="fast"
+          onLayout={(e) => setListHeight(Math.round(e.nativeEvent.layout.height))}
           snapToInterval={height}
           getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
           onViewableItemsChanged={onViewable}
@@ -136,21 +171,51 @@ export default function ReelsScreen() {
                 />
               ) : null}
               <View style={styles.dim} />
-              {item.youtubeId && index === active && focused ? (
-                <View style={[styles.video, { top: height * 0.22, height: (width * 9) / 16 }]}>
-                  <YouTubePlayer
-                    videoId={item.youtubeId}
-                    muted={muted}
-                    onError={() => {
-                      // Bu ülkede oynatılamıyor ya da kaldırılmış: listeden çıkar, sunucuya bildir.
-                      const vid = item.youtubeId!;
-                      setReels((prev) => (prev ?? []).filter((x) => x.youtubeId !== vid));
-                      reportBlockedVideo(item.mediaId, vid);
-                    }}
-                  />
+              {item.youtubeId && index === active && focused && !fullscreen ? (
+                <View style={[styles.video, { top: videoTop, height: videoH }]}>
+                  {/* Video kırpılmadan tam genişlikte. */}
+                  <View style={[styles.videoInner, { width: videoW, left: (width - videoW) / 2 }]}>
+                    <YouTubePlayer
+                      videoId={item.youtubeId}
+                      muted={muted}
+                      paused={paused}
+                      playSignal={playSignal}
+                      onPlayingChange={setPlaying}
+                      onAutoMuted={() => setMuted(true)}
+                      onError={(code) => {
+                        // Oynatılamıyor: listeden çıkar. YouTube'un kendi hatasıysa (ülkede yasak, gömmeye kapalı)
+                        // sunucuya da bildir; yalnızca yavaş yüklendiyse bildirme.
+                        const vid = item.youtubeId!;
+                        setReels((prev) => (prev ?? []).filter((x) => x.youtubeId !== vid));
+                        if (code === "embed") reportBlockedVideo(item.mediaId, vid);
+                      }}
+                    />
+                  </View>
+                  {Platform.OS !== "web" ? (
+                    <>
+                      {/* Dokun: oynat / duraklat (video alanı kaydırmayı engellemesin diye kendi katmanımız). */}
+                      <Pressable
+                        style={StyleSheet.absoluteFill}
+                        onPress={() => {
+                          if (playing) setPaused((p) => !p);
+                          else {
+                            setPaused(false);
+                            setPlaySignal((n) => n + 1);
+                          }
+                        }}
+                        accessibilityLabel={playing && !paused ? "Duraklat" : "Oynat"}
+                      >
+                        {!playing || paused ? (
+                          <View style={styles.playOverlay}>
+                            <Ionicons name="play-circle" size={64} color="rgba(255,255,255,0.9)" />
+                          </View>
+                        ) : null}
+                      </Pressable>
+                    </>
+                  ) : null}
                 </View>
               ) : item.youtubeId ? (
-                <View style={[styles.video, { top: height * 0.22, height: (width * 9) / 16 }]}>
+                <View style={[styles.video, { top: videoTop, height: videoH }]}>
                   {item.posterUrl ? (
                     <Image source={item.posterUrl} style={StyleSheet.absoluteFill} contentFit="cover" />
                   ) : null}
@@ -191,6 +256,9 @@ export default function ReelsScreen() {
                 />
                 <Action icon="paper-plane-outline" label="Gönder" onPress={() => setSharing(item)} />
                 <Action icon="information-circle-outline" label="Ayrıntı" onPress={() => openDetail(item)} />
+                {item.youtubeId && Platform.OS !== "web" ? (
+                  <Action icon="expand-outline" label="Tam ekran" onPress={() => openFullscreen(item)} />
+                ) : null}
                 {item.youtubeId ? (
                   <Action
                     icon={muted ? "volume-mute-outline" : "volume-high-outline"}
@@ -210,6 +278,72 @@ export default function ReelsScreen() {
       <Text style={[styles.heading, { top: insets.top + 12 }]}>Reels</Text>
 
       {sharing ? <ShareSheet reel={sharing} onClose={() => setSharing(null)} /> : null}
+
+      <Modal
+        visible={fullscreen !== null}
+        animationType="fade"
+        supportedOrientations={["portrait"]}
+        onRequestClose={() => setFullscreen(null)}
+      >
+        <View style={styles.full}>
+          {fullscreen?.youtubeId ? (
+            // Yan çevrilmiş alan: içindeki düğmeler de döner, telefon yatayken doğru köşelerde durur.
+            <View
+              style={[
+                styles.fullRotated,
+                {
+                  width: windowHeight,
+                  height: width,
+                  left: (width - windowHeight) / 2,
+                  top: (windowHeight - width) / 2,
+                },
+              ]}
+            >
+              <YouTubePlayer
+                videoId={fullscreen.youtubeId}
+                muted={muted}
+                paused={fsPaused}
+                playSignal={fsPlaySignal}
+                onPlayingChange={setFsPlaying}
+                onAutoMuted={() => setMuted(true)}
+              />
+              <Pressable
+                style={StyleSheet.absoluteFill}
+                onPress={() => {
+                  if (fsPlaying) setFsPaused((p) => !p);
+                  else {
+                    setFsPaused(false);
+                    setFsPlaySignal((n) => n + 1);
+                  }
+                }}
+                accessibilityLabel={fsPlaying && !fsPaused ? "Duraklat" : "Oynat"}
+              >
+                {!fsPlaying || fsPaused ? (
+                  <View style={styles.playOverlay}>
+                    <Ionicons name="play-circle" size={72} color="rgba(255,255,255,0.9)" />
+                  </View>
+                ) : null}
+              </Pressable>
+              <Pressable
+                onPress={() => setFullscreen(null)}
+                style={[styles.fullButton, styles.fullClose]}
+                hitSlop={12}
+                accessibilityLabel="Tam ekrandan çık"
+              >
+                <Ionicons name="contract-outline" size={26} color={colors.text} />
+              </Pressable>
+              <Pressable
+                onPress={() => setMuted((m) => !m)}
+                style={[styles.fullButton, styles.fullMute]}
+                hitSlop={12}
+                accessibilityLabel={muted ? "Sesi aç" : "Sesi kapat"}
+              >
+                <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -328,8 +462,17 @@ const styles = StyleSheet.create({
   center: { flex: 1, textAlignVertical: "center", alignSelf: "center", marginTop: "60%" },
   empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", paddingHorizontal: 30 },
   dim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.55)" },
-  video: { position: "absolute", left: 0, right: 0, backgroundColor: "#000", justifyContent: "center" },
+  video: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    backgroundColor: "#000",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
   playIcon: { alignSelf: "center" },
+  playOverlay: { flex: 1, alignItems: "center", justifyContent: "center" },
+  videoInner: { position: "absolute", top: 0, bottom: 0 },
   info: { position: "absolute", left: 16, right: 96, gap: 6 },
   reason: {
     flexDirection: "row",
@@ -346,6 +489,11 @@ const styles = StyleSheet.create({
   meta: { color: "rgba(255,255,255,0.75)", fontSize: 13, fontWeight: "600" },
   overview: { color: "rgba(255,255,255,0.85)", fontSize: 14, lineHeight: 20 },
   actions: { position: "absolute", right: 10, alignItems: "center", gap: 18, width: 78 },
+  full: { flex: 1, backgroundColor: "#000" },
+  fullRotated: { position: "absolute", transform: [{ rotate: "90deg" }] },
+  fullButton: { position: "absolute", padding: 8, backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 22 },
+  fullClose: { top: 16, right: 24 },
+  fullMute: { bottom: 16, right: 24 },
   action: { alignItems: "center", gap: 3 },
   actionText: { color: colors.text, fontSize: 11, fontWeight: "700" },
   back: { position: "absolute", left: 12, padding: 4 },

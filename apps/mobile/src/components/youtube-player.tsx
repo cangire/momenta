@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef, type ComponentType, type Ref } from "react";
+import { createElement, useEffect, useRef, useState, type ComponentType, type Ref } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { WebView, type WebViewProps } from "react-native-webview";
 
@@ -12,17 +12,52 @@ const RNWebView = WebView as unknown as ComponentType<WebViewProps & { ref?: Ref
 export function YouTubePlayer({
   videoId,
   muted,
+  paused = false,
+  playSignal = 0,
   onError,
+  onPlayingChange,
+  onAutoMuted,
 }: {
   videoId: string;
   muted: boolean;
+  /** Dışarıdan duraklat / oynat (Reels'te videoya dokununca). */
+  paused?: boolean;
+  /** Her değiştiğinde "oynat" komutu gönderilir (otomatik oynatma engellendiyse dokununca başlatmak için). */
+  playSignal?: number;
   onError?: (code: string) => void;
+  onPlayingChange?: (playing: boolean) => void;
+  /** Sesli başlatmaya izin verilmediyse sessize geçildi (simge güncellensin). */
+  onAutoMuted?: () => void;
 }) {
+  // Sayfa yalnızca ilk değerle kurulur (ses değişince yeniden yüklenmesin; sonrası komutla).
+  const [initialMuted] = useState(muted);
   const ref = useRef<WebView>(null);
+  const startedRef = useRef(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
 
   useEffect(() => {
-    ref.current?.injectJavaScript(`try{window.player&&window.player.${muted ? "mute" : "unMute"}();}catch(e){}true;`);
+    ref.current?.injectJavaScript(
+      `window.__muted=${muted};try{var p=window.player;if(p){${muted ? "p.mute();" : "p.unMute();p.setVolume(100);"}setTimeout(function(){try{send('log:sound muted='+p.isMuted()+' vol='+p.getVolume()+' state='+p.getPlayerState());}catch(e){}},600);}}catch(e){}true;`,
+    );
   }, [muted]);
+
+  useEffect(() => {
+    ref.current?.injectJavaScript(
+      `try{window.wantPlay=${paused ? "false" : "true"};window.player&&window.player.${paused ? "pauseVideo" : "playVideo"}();}catch(e){}true;`,
+    );
+  }, [paused]);
+
+  useEffect(() => {
+    if (playSignal === 0) return;
+    ref.current?.injectJavaScript("try{window.wantPlay=true;window.player&&window.player.playVideo();}catch(e){}true;");
+  }, [playSignal]);
 
   if (Platform.OS === "web") {
     const src =
@@ -40,13 +75,20 @@ export function YouTubePlayer({
 </head><body><div id="p"></div>
 <script>
 function send(m){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(m);}}
+window.wantPlay=true;window.__muted=${initialMuted};
+var tries=0;
+// iOS bazen ilk otomatik oynatmayı yutuyor: başlamadıysa birkaç kez daha dene.
+function kick(){ if(!window.player||!window.wantPlay||tries>15) return; tries++;
+  try{ var s=window.player.getPlayerState(); send('log:kick '+tries+' state '+s);
+    if(s!==1&&s!==3){ if(window.__muted!==false) window.player.mute(); window.player.playVideo(); setTimeout(kick,800);} }catch(e){} }
 function onYouTubeIframeAPIReady(){
   window.player=new YT.Player('p',{
     videoId:'${videoId}',
     host:'https://www.youtube-nocookie.com',
-    playerVars:{autoplay:1,mute:1,playsinline:1,controls:0,loop:1,playlist:'${videoId}',modestbranding:1,rel:0,origin:'https://momenta.app'},
+    playerVars:{autoplay:1,mute:${initialMuted ? 1 : 0},playsinline:1,controls:0,loop:1,playlist:'${videoId}',modestbranding:1,rel:0,origin:'https://momenta.app'},
     events:{
-      onReady:function(e){e.target.mute();e.target.playVideo();send('ready');},
+      onReady:function(e){if(window.__muted===false){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}e.target.playVideo();send('ready');setTimeout(kick,500);},
+      onStateChange:function(e){send('state:'+e.data);},
       onError:function(e){send('error:'+e.data);}
     }
   });
@@ -63,15 +105,47 @@ function onYouTubeIframeAPIReady(){
         style={styles.web}
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
+        allowsFullscreenVideo={false}
         scrollEnabled={false}
         bounces={false}
         javaScriptEnabled
         originWhitelist={["*"]}
         onMessage={(e) => {
           const msg = e.nativeEvent.data;
-          if (msg.startsWith("error:")) onError?.(msg.slice(6));
-          else if (msg === "ready" && !muted) {
-            ref.current?.injectJavaScript("try{window.player&&window.player.unMute();}catch(e){}true;");
+          // Geliştirmede oynatıcı durumu Metro günlüğüne düşsün (telefondaki sorunları görmek için).
+          if (__DEV__) console.log(`[reels ${videoId}] ${msg}`);
+          if (msg.startsWith("log:")) return;
+          if (msg.startsWith("error:")) {
+            onError?.(msg.slice(6) === "api" ? "api" : "embed");
+            return;
+          }
+          if (msg === "ready") {
+            // iOS sayfanın kendi "oynat" çağrısını yutabiliyor; uygulamadan gönderilen komut ise kabul ediliyor
+            // (videoya dokununca başlamasının nedeni). Oynayana kadar her saniye uygulamadan oynat komutu gönder.
+            startedRef.current = false;
+            let n = 0;
+            const tick = () => {
+              if (startedRef.current || n++ > 14) return;
+              // Sesli başlamıyorsa (iOS sesli otomatik oynatmayı engelleyebilir) 3. denemeden sonra sessize geç.
+              if (n === 6) {
+                ref.current?.injectJavaScript("window.__muted=true;true;");
+                onAutoMuted?.();
+              }
+              ref.current?.injectJavaScript(
+                "try{if(window.wantPlay&&window.player){if(window.__muted!==false){window.player.mute();}window.player.playVideo();}}catch(e){}true;",
+              );
+              timerRef.current = setTimeout(tick, 400);
+            };
+            tick();
+            return;
+          }
+          if (msg.startsWith("state:")) {
+            // 1 = oynuyor, 2 = duraklatıldı, -1 / 5 = başlamadı
+            const st = Number(msg.slice(6));
+            if (st === 1) {
+              startedRef.current = true;
+              onPlayingChange?.(true);
+            } else if (st === 2 || st === -1 || st === 5) onPlayingChange?.(false);
           }
         }}
       />
