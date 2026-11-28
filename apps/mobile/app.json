@@ -3,7 +3,7 @@
     "name": "Momenta",
     "slug": "momenta",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "momenta",
     "userInterfaceStyle": "automatic",

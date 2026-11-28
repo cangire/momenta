@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { libraryStatusLabel, MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
 import { setAudioModeAsync } from "expo-audio";
+import * as ScreenOrientation from "expo-screen-orientation";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -49,6 +50,8 @@ export default function ReelsScreen() {
   // sayfa biraz kayıp alttaki yazılar ekrandan taşıyordu).
   const [listHeight, setListHeight] = useState(0);
   const height = listHeight || windowHeight;
+  // Telefon yan çevrildi: etkin video tam ekran (Reels açıkken ekran yönü kilidi kalkar).
+  const landscape = width > windowHeight;
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const [reels, setReels] = useState<Reel[] | null>(null);
@@ -74,6 +77,8 @@ export default function ReelsScreen() {
   const [fsPaused, setFsPaused] = useState(false);
   const [fsPlaying, setFsPlaying] = useState(false);
   const [fsPlaySignal, setFsPlaySignal] = useState(0);
+  // Telefon yan çevrilince elle açılan tam ekran penceresi kapanır (yatay görünüm kendisi tam ekran).
+  if (landscape && fullscreen) setFullscreen(null);
   function openFullscreen(r: Reel) {
     setFsPaused(false);
     setFsPlaying(false);
@@ -83,9 +88,16 @@ export default function ReelsScreen() {
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
+      if (Platform.OS !== "web") ScreenOrientation.unlockAsync().catch(() => {});
       // iPhone sessize alınmışken de sesi açılabilsin (videolar uygulama içi web oynatıcıyla çalıyor).
       if (Platform.OS !== "web") setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
-      return () => setFocused(false);
+      return () => {
+        setFocused(false);
+        // Reels'ten çıkınca uygulama yine dik.
+        if (Platform.OS !== "web") {
+          ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+        }
+      };
     }, []),
   );
 
@@ -146,9 +158,50 @@ export default function ReelsScreen() {
         <Text style={[styles.empty, styles.center]}>
           {error ? "Şu an yüklenemedi, birazdan tekrar dene." : "Gösterecek fragman bulunamadı."}
         </Text>
+      ) : landscape && reels[active]?.youtubeId ? (
+        // Yatay: etkin video tüm ekranı kaplar; dik çevirince liste aynı videodan devam eder.
+        <View style={styles.landscape}>
+          <YouTubePlayer
+            videoId={reels[active].youtubeId!}
+            muted={muted}
+            paused={paused}
+            playSignal={playSignal}
+            onPlayingChange={setPlaying}
+            onAutoMuted={() => setMuted(true)}
+          />
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => {
+              if (playing) setPaused((p) => !p);
+              else {
+                setPaused(false);
+                setPlaySignal((n) => n + 1);
+              }
+            }}
+            accessibilityLabel={playing && !paused ? "Duraklat" : "Oynat"}
+          >
+            {!playing || paused ? (
+              <View style={styles.playOverlay}>
+                <Ionicons name="play-circle" size={72} color="rgba(255,255,255,0.9)" />
+              </View>
+            ) : null}
+          </Pressable>
+          <Text style={[styles.landscapeTitle, { left: insets.left + 20 }]} numberOfLines={1}>
+            {reels[active].title}
+          </Text>
+          <Pressable
+            onPress={() => setMuted((m) => !m)}
+            style={[styles.fullButton, styles.landscapeMute, { right: insets.right + 20 }]}
+            hitSlop={12}
+            accessibilityLabel={muted ? "Sesi aç" : "Sesi kapat"}
+          >
+            <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
+          </Pressable>
+        </View>
       ) : (
         <FlatList
           data={reels}
+          initialScrollIndex={active < reels.length ? active : 0}
           keyExtractor={reelKey}
           pagingEnabled
           showsVerticalScrollIndicator={false}
@@ -490,6 +543,18 @@ const styles = StyleSheet.create({
   overview: { color: "rgba(255,255,255,0.85)", fontSize: 14, lineHeight: 20 },
   actions: { position: "absolute", right: 10, alignItems: "center", gap: 18, width: 78 },
   full: { flex: 1, backgroundColor: "#000" },
+  landscape: { flex: 1, backgroundColor: "#000" },
+  landscapeTitle: {
+    position: "absolute",
+    top: 16,
+    right: 120,
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "800",
+    textShadowColor: "#000",
+    textShadowRadius: 6,
+  },
+  landscapeMute: { bottom: 20 },
   fullRotated: { position: "absolute", transform: [{ rotate: "90deg" }] },
   fullButton: { position: "absolute", padding: 8, backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 22 },
   fullClose: { top: 16, right: 24 },
