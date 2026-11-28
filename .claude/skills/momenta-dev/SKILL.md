@@ -50,6 +50,9 @@ U=$(curl -s -H "expo-platform: ios" -H "accept: application/json" http://localho
   - Deploy sonrası: oturumsuz `curl` → 401 (kullanıcı fonksiyonları) / 403 (iç işler) beklenir.
 - Herkese açık okunabilen tablolarda (`user_library`, `reviews`, `profiles`) sayım / sorguya **mutlaka
   `.eq("user_id", …)`** ekle; RLS herkesinkini döndürür.
+- `supabase.auth.signOut({ scope: "local" })` da sunucuda o oturumun yenileme anahtarını **iptal eder**. Hesap
+  değiştirmede kayıtlı hesabı korumak için çıkış yapma; `AuthProvider.setAddingAccount(true)` ile yalnızca giriş
+  ekranını göster.
 - İstemcinin değiştirmemesi gereken sütunlar için tetikleyici kullan (sütun bazlı revoke tablo yetkisi varken işe yaramaz).
 
 ## React Native / Expo tuzakları

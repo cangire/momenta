@@ -59,10 +59,3 @@ export async function switchToAccount(target: SavedAccount): Promise<boolean> {
   }
   return true;
 }
-
-/** Yeni hesap eklemek için: bu cihazda oturumu kapat ama sunucuda iptal etme (kayıtlı anahtar geçerli kalsın). */
-export async function signOutForAdding() {
-  const { unregisterPush } = await import("@/lib/push");
-  await unregisterPush().catch(() => {});
-  await supabase.auth.signOut({ scope: "local" });
-}

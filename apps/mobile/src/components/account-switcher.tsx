@@ -5,14 +5,8 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "rea
 
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
-import {
-  accountsSupported,
-  forgetAccount,
-  getSavedAccounts,
-  signOutForAdding,
-  switchToAccount,
-  type SavedAccount,
-} from "@/lib/accounts";
+import { accountsSupported, forgetAccount, getSavedAccounts, switchToAccount, type SavedAccount } from "@/lib/accounts";
+import { useAuth } from "@/providers/auth-provider";
 
 /**
  * Kayıtlı hesaplar: dokununca o hesaba geçilir (şifre sorulmaz). `currentUserId` verilirse o hesap işaretli ve
@@ -21,6 +15,8 @@ import {
 export function AccountSwitcher({ currentUserId, onDone }: { currentUserId?: string; onDone?: () => void }) {
   const [accounts, setAccounts] = useState<SavedAccount[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const { session, setAddingAccount } = useAuth();
+  const activeId = session?.user.id;
 
   useEffect(() => {
     let cancelled = false;
@@ -37,6 +33,12 @@ export function AccountSwitcher({ currentUserId, onDone }: { currentUserId?: str
 
   async function choose(a: SavedAccount) {
     if (a.userId === currentUserId) return;
+    // Hesap eklerken açık olan hesabı seçmek = vazgeç, o hesaba dön.
+    if (a.userId === activeId) {
+      setAddingAccount(false);
+      onDone?.();
+      return;
+    }
     setBusy(a.userId);
     const ok = await switchToAccount(a);
     setBusy(null);
@@ -65,7 +67,9 @@ export function AccountSwitcher({ currentUserId, onDone }: { currentUserId?: str
 
   async function addAccount() {
     onDone?.();
-    await signOutForAdding();
+    const { unregisterPush } = await import("@/lib/push");
+    await unregisterPush().catch(() => {});
+    setAddingAccount(true);
   }
 
   const list = currentUserId ? accounts : others;

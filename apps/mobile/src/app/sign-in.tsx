@@ -8,6 +8,7 @@ import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { authErrorTr } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/providers/auth-provider";
 
 type Mode = "signIn" | "signUp" | "verify";
 
@@ -27,6 +28,7 @@ function passwordProblem(p: string): string | null {
 }
 
 export default function SignInScreen() {
+  const { addingAccount, setAddingAccount } = useAuth();
   const [mode, setMode] = useState<Mode>("signIn");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -187,6 +189,9 @@ export default function SignInScreen() {
         ) : (
           <View style={styles.form}>
             {isSignIn ? <AccountSwitcher /> : null}
+            {addingAccount ? (
+              <Button variant="ghost" title="Vazgeç, önceki hesaba dön" onPress={() => setAddingAccount(false)} />
+            ) : null}
             <TextField
               placeholder={isSignIn ? "E-posta ya da kullanıcı adı" : "E-posta"}
               keyboardType="email-address"
