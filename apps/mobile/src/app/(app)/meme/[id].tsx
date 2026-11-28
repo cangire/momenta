@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { CommunityComments } from "@/components/community-comments";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
@@ -112,7 +113,10 @@ export default function MemeScreen() {
             <Text style={styles.actionText}>{starred ? "Yıldızlı" : "Yıldızla"}</Text>
           </Pressable>
           <Link
-            href={{ pathname: "/meme-new", params: { mediaId: meme.media.id, title: meme.media.title } }}
+            href={{
+              pathname: "/meme-new",
+              params: meme.media ? { mediaId: meme.media.id, title: meme.media.title } : {},
+            }}
             asChild
           >
             <Pressable style={styles.action} hitSlop={8}>
@@ -132,17 +136,21 @@ export default function MemeScreen() {
           )}
         </View>
 
-        <Link href={{ pathname: "/media/[id]", params: { id: meme.media.id } }} asChild>
-          <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
-            <View style={styles.media}>
-              <Text style={styles.mediaTitle} numberOfLines={1}>
-                {meme.media.title}
-              </Text>
-              <Text style={styles.time}>{MEDIA_TYPE_LABELS_TR[meme.media.type]}</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-            </View>
-          </Pressable>
-        </Link>
+        {meme.media ? (
+          <Link href={{ pathname: "/media/[id]", params: { id: meme.media.id } }} asChild>
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+              <View style={styles.media}>
+                <Text style={styles.mediaTitle} numberOfLines={1}>
+                  {meme.media.title}
+                </Text>
+                <Text style={styles.time}>{MEDIA_TYPE_LABELS_TR[meme.media.type]}</Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+              </View>
+            </Pressable>
+          </Link>
+        ) : null}
+
+        <CommunityComments targetType="meme" targetId={meme.id} ownerId={meme.user.id} />
       </ScrollView>
       <ReportSheet
         visible={reporting}

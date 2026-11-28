@@ -348,7 +348,48 @@ export interface Meme extends MemeImage {
   createdAt: string;
   hasSpoiler: boolean;
   user: UserSummary;
-  media: { id: string; type: MediaType; title: string };
+  /** Bağlı içerik; "Sizden gelenler"deki bağımsız GIF / memelerde yok. */
+  media: { id: string; type: MediaType; title: string } | null;
   likeCount: number;
   likedByMe: boolean;
+  commentCount: number;
+}
+
+// ---------------------------------------------------------------------------
+// Sizden gelenler
+
+export type CreationKind = "article" | "film" | "series" | "animation" | "game";
+
+export const CREATION_KIND_LABELS_TR: Record<CreationKind, string> = {
+  article: "Makale",
+  film: "Kısa film",
+  series: "Dizi",
+  animation: "Animasyon",
+  game: "Bağımsız oyun",
+};
+
+export interface Creation {
+  id: string;
+  createdAt: string;
+  kind: CreationKind;
+  title: string;
+  description: string;
+  /** Makale metni (listede ilk 300 karakter). */
+  body: string | null;
+  coverUrl: string | null;
+  linkUrl: string | null;
+  hasSpoiler: boolean;
+  user: UserSummary;
+  likeCount: number;
+  likedByMe: boolean;
+  commentCount: number;
+  critiqueCount: number;
+}
+
+export interface CommunityComment {
+  id: string;
+  createdAt: string;
+  body: string;
+  isCritique: boolean;
+  user: UserSummary;
 }

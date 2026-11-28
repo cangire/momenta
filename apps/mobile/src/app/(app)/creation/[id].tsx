@@ -1,0 +1,202 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { CREATION_KIND_LABELS_TR, type Creation } from "@momenta/shared";
+import { Image } from "expo-image";
+import { Link, router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { CommunityComments } from "@/components/community-comments";
+import { PersonAvatar } from "@/components/people-row";
+import { ReportSheet } from "@/components/report-sheet";
+import { colors } from "@/constants/colors";
+import { deleteCreation, getCreation, setCreationLike } from "@/lib/community";
+import { timeAgoTr } from "@/lib/reviews";
+import { useAuth } from "@/providers/auth-provider";
+
+/** Bağlantının sitesi: "YouTube'da izle", "itch.io'da oyna" gibi düğme metni için. */
+function linkLabel(url: string, kind: Creation["kind"]): string {
+  const host = url.replace(/^https:\/\//, "").split("/")[0].replace(/^www\./, "");
+  const verb = kind === "game" ? "oyna" : kind === "article" ? "oku" : "izle";
+  const site = /youtu/.test(host)
+    ? "YouTube'da"
+    : /vimeo/.test(host)
+      ? "Vimeo'da"
+      : /itch\.io/.test(host)
+        ? "itch.io'da"
+        : /steam/.test(host)
+          ? "Steam'de"
+          : host;
+  return `${site} ${verb}`;
+}
+
+/** Eser sayfası: kapak, üreticinin anlatımı, makale metni ya da bağlantı, beğeni, yorum ve eleştiriler. */
+export default function CreationScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { session } = useAuth();
+  const [c, setC] = useState<Creation | null | undefined>(undefined);
+  const [revealed, setRevealed] = useState(false);
+  const [reporting, setReporting] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getCreation(id)
+      .then((x) => !cancelled && setC(x))
+      .catch(() => !cancelled && setC(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (c === undefined) return <ActivityIndicator color={colors.accent} style={styles.spinner} />;
+  if (c === null) return <Text style={styles.empty}>Bu paylaşım kaldırılmış.</Text>;
+
+  const mine = c.user.id === session?.user.id;
+  const name = c.user.displayName ?? c.user.username;
+  const hidden = c.hasSpoiler && !revealed;
+
+  async function toggleLike() {
+    if (!c) return;
+    const liked = !c.likedByMe;
+    setC({ ...c, likedByMe: liked, likeCount: c.likeCount + (liked ? 1 : -1) });
+    try {
+      await setCreationLike(c.id, liked);
+    } catch {
+      setC(c);
+    }
+  }
+
+  function remove() {
+    Alert.alert("Paylaşımı sil", "Yorumlarıyla birlikte kalıcı olarak silinecek.", [
+      { text: "Vazgeç", style: "cancel" },
+      {
+        text: "Sil",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await deleteCreation(id);
+            router.back();
+          } catch {
+            Alert.alert("Silinemedi", "Tekrar dene.");
+          }
+        },
+      },
+    ]);
+  }
+
+  return (
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {c.coverUrl ? <Image source={c.coverUrl} style={styles.cover} contentFit="cover" /> : null}
+        <Text style={styles.kind}>{CREATION_KIND_LABELS_TR[c.kind]}</Text>
+        <Text style={styles.title}>{c.title}</Text>
+
+        <Link href={{ pathname: "/user/[username]", params: { username: c.user.username } }} asChild>
+          <Pressable>
+            <View style={styles.byline}>
+              <PersonAvatar name={name} photoUrl={c.user.avatarUrl} size={32} />
+              <View style={styles.flex}>
+                <Text style={styles.name}>{name}</Text>
+                <Text style={styles.time}>{timeAgoTr(c.createdAt)}</Text>
+              </View>
+            </View>
+          </Pressable>
+        </Link>
+
+        <View style={styles.about}>
+          <Text style={styles.aboutLabel}>Üretici anlatıyor</Text>
+          <Text style={styles.desc}>{c.description}</Text>
+        </View>
+
+        {hidden ? (
+          <Pressable style={styles.spoiler} onPress={() => setRevealed(true)}>
+            <Ionicons name="eye-off-outline" size={18} color={colors.text} />
+            <Text style={styles.spoilerText}>Spoiler içeriyor — göstermek için dokun</Text>
+          </Pressable>
+        ) : (
+          <>
+            {c.body ? <Text style={styles.body}>{c.body}</Text> : null}
+            {c.linkUrl ? (
+              <Pressable style={styles.link} onPress={() => Linking.openURL(c.linkUrl!)}>
+                <Ionicons name="open-outline" size={18} color={colors.text} />
+                <Text style={styles.linkText}>{linkLabel(c.linkUrl, c.kind)}</Text>
+              </Pressable>
+            ) : null}
+          </>
+        )}
+
+        <View style={styles.actions}>
+          <Pressable onPress={toggleLike} style={styles.action} hitSlop={8}>
+            <Ionicons
+              name={c.likedByMe ? "heart" : "heart-outline"}
+              size={22}
+              color={c.likedByMe ? colors.danger : colors.text}
+            />
+            <Text style={styles.actionText}>{c.likeCount}</Text>
+          </Pressable>
+          <View style={styles.flex} />
+          {mine ? (
+            <Pressable onPress={remove} hitSlop={8}>
+              <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
+            </Pressable>
+          ) : (
+            <Pressable onPress={() => setReporting(true)} hitSlop={8}>
+              <Ionicons name="flag-outline" size={20} color={colors.textMuted} />
+            </Pressable>
+          )}
+        </View>
+
+        <CommunityComments targetType="creation" targetId={c.id} ownerId={c.user.id} />
+      </ScrollView>
+      <ReportSheet
+        visible={reporting}
+        onClose={() => setReporting(false)}
+        targetType="creation"
+        targetId={c.id}
+        title="Paylaşımı şikâyet et"
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: 20, paddingTop: 100, paddingBottom: 60, gap: 14 },
+  spinner: { marginTop: 140 },
+  empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", marginTop: 140 },
+  cover: { width: "100%", aspectRatio: 16 / 9, borderRadius: 14, backgroundColor: colors.surface },
+  kind: { color: colors.accent, fontSize: 13, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 24, fontWeight: "800", marginTop: -8 },
+  byline: { flexDirection: "row", alignItems: "center", gap: 10 },
+  flex: { flex: 1 },
+  name: { color: colors.text, fontSize: 15, fontWeight: "800" },
+  time: { color: colors.textMuted, fontSize: 12 },
+  about: { backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 4 },
+  aboutLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "800" },
+  desc: { color: colors.textSoft, fontSize: 15, lineHeight: 22 },
+  body: { color: colors.text, fontSize: 16, lineHeight: 25 },
+  spoiler: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: colors.danger,
+  },
+  spoilerText: { color: colors.text, fontSize: 14, fontWeight: "700" },
+  link: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: colors.accent,
+    borderRadius: 12,
+    paddingVertical: 12,
+  },
+  linkText: { color: colors.text, fontSize: 15, fontWeight: "800" },
+  actions: { flexDirection: "row", alignItems: "center", gap: 18 },
+  action: { flexDirection: "row", alignItems: "center", gap: 6 },
+  actionText: { color: colors.text, fontSize: 14, fontWeight: "700" },
+});

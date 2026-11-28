@@ -151,6 +151,12 @@ export default function FeedScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
         <Text style={styles.heading}>Akış</Text>
+        <View style={styles.flex} />
+        <Link href="/community" asChild>
+          <Pressable style={styles.inbox} hitSlop={8} accessibilityLabel="Sizden gelenler">
+            <Ionicons name="color-palette-outline" size={24} color={colors.text} />
+          </Pressable>
+        </Link>
         <Link href="/inbox" asChild>
           <Pressable style={styles.inbox} hitSlop={8}>
             <Ionicons name="mail-outline" size={24} color={colors.text} />

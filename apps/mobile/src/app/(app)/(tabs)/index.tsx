@@ -150,6 +150,18 @@ export default function HomeScreen() {
             </View>
           </Pressable>
         </Link>
+        <Link href="/community" asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
+            <View style={[styles.upcomingCard, styles.communityCard]}>
+              <Ionicons name="color-palette-outline" size={22} color={colors.accent} />
+              <View style={styles.flex}>
+                <Text style={styles.upcomingTitle}>Sizden gelenler</Text>
+                <Text style={styles.upcomingSub}>Kullanıcıların kısa filmleri, oyunları, makaleleri, GIF ve memeleri.</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </View>
+          </Pressable>
+        </Link>
         <DealsShelf />
 
         {shelves === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
@@ -283,6 +295,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: colors.surface,
   },
+  communityCard: { marginTop: 10 },
   upcomingTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
   upcomingSub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   container: { flex: 1, backgroundColor: colors.bg },

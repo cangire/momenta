@@ -1,0 +1,247 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import type { CommunityComment } from "@momenta/shared";
+import { Link } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { PersonAvatar } from "@/components/people-row";
+import { ReportSheet } from "@/components/report-sheet";
+import { colors } from "@/constants/colors";
+import { deleteComment, getComments, postComment } from "@/lib/community";
+import { timeAgoTr } from "@/lib/reviews";
+import { useAuth } from "@/providers/auth-provider";
+
+/**
+ * Yorumlar ve eleştiriler: "Eleştiri / öneri" işaretli olanlar üreticinin işini geliştirmesi için ayrı vurgulanır
+ * ve süzülebilir. Gönderilen metin önce dil denetiminden geçer; uygunsuzsa gerekçesi gösterilir.
+ */
+export function CommunityComments({
+  targetType,
+  targetId,
+  ownerId,
+}: {
+  targetType: "creation" | "meme";
+  targetId: string;
+  ownerId: string;
+}) {
+  const { session } = useAuth();
+  const myId = session?.user.id;
+  const [comments, setComments] = useState<CommunityComment[] | null>(null);
+  const [onlyCritique, setOnlyCritique] = useState(false);
+  const [body, setBody] = useState("");
+  const [critique, setCritique] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reporting, setReporting] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    getComments(targetType, targetId)
+      .then(setComments)
+      .catch(() => setComments([]));
+  }, [targetType, targetId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getComments(targetType, targetId)
+      .then((c) => !cancelled && setComments(c))
+      .catch(() => !cancelled && setComments([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [targetType, targetId]);
+
+  async function send() {
+    if (!body.trim()) return;
+    setSending(true);
+    setError(null);
+    try {
+      await postComment(targetType, targetId, body, critique);
+      setBody("");
+      setCritique(false);
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gönderilemedi.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function remove(c: CommunityComment) {
+    Alert.alert("Yorumu sil", "Yorumun silinecek.", [
+      { text: "Vazgeç", style: "cancel" },
+      {
+        text: "Sil",
+        style: "destructive",
+        onPress: async () => {
+          await deleteComment(c.id).catch(() => {});
+          load();
+        },
+      },
+    ]);
+  }
+
+  const critiques = (comments ?? []).filter((c) => c.isCritique).length;
+  const shown = (comments ?? []).filter((c) => !onlyCritique || c.isCritique);
+  const isOwner = myId === ownerId;
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>
+          Yorumlar {comments?.length ? <Text style={styles.count}>{comments.length}</Text> : null}
+        </Text>
+        {critiques > 0 ? (
+          <Pressable
+            onPress={() => setOnlyCritique((v) => !v)}
+            style={[styles.filter, onlyCritique && styles.filterOn]}
+            hitSlop={6}
+          >
+            <Ionicons name="construct-outline" size={13} color={colors.text} />
+            <Text style={styles.filterText}>Eleştiriler ({critiques})</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {isOwner ? (
+        <Text style={styles.hint}>Eleştiri ve öneriler işini geliştirmen için ayrıca işaretlenir.</Text>
+      ) : null}
+
+      {comments === null ? <ActivityIndicator color={colors.accent} /> : null}
+      {comments !== null && shown.length === 0 ? (
+        <Text style={styles.empty}>{isOwner ? "Henüz yorum yok." : "İlk yorumu sen yaz."}</Text>
+      ) : null}
+      {shown.map((c) => {
+        const name = c.user.displayName ?? c.user.username;
+        return (
+          <View key={c.id} style={[styles.comment, c.isCritique && styles.critique]}>
+            <Link href={{ pathname: "/user/[username]", params: { username: c.user.username } }} asChild>
+              <Pressable>
+                <PersonAvatar name={name} photoUrl={c.user.avatarUrl} size={30} />
+              </Pressable>
+            </Link>
+            <View style={styles.flex}>
+              <View style={styles.meta}>
+                <Text style={styles.name}>{name}</Text>
+                {c.isCritique ? (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>Eleştiri</Text>
+                  </View>
+                ) : null}
+                <Text style={styles.time}>{timeAgoTr(c.createdAt)}</Text>
+              </View>
+              <Text style={styles.body}>{c.body}</Text>
+            </View>
+            {c.user.id === myId ? (
+              <Pressable onPress={() => remove(c)} hitSlop={8}>
+                <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
+              </Pressable>
+            ) : (
+              <Pressable onPress={() => setReporting(c.id)} hitSlop={8}>
+                <Ionicons name="flag-outline" size={16} color={colors.textMuted} />
+              </Pressable>
+            )}
+          </View>
+        );
+      })}
+
+      {/* Yazma alanı */}
+      <View style={styles.composer}>
+        <TextInput
+          style={styles.input}
+          placeholder={critique ? "Neyi daha iyi yapabilir? Somut önerini yaz…" : "Yorum yaz…"}
+          placeholderTextColor={colors.textMuted}
+          value={body}
+          onChangeText={setBody}
+          multiline
+          maxLength={2000}
+        />
+        <View style={styles.composerRow}>
+          {!isOwner ? (
+            <Pressable onPress={() => setCritique((v) => !v)} style={[styles.toggle, critique && styles.toggleOn]}>
+              <Ionicons name="construct-outline" size={14} color={colors.text} />
+              <Text style={styles.toggleText}>Eleştiri / öneri</Text>
+            </Pressable>
+          ) : (
+            <View />
+          )}
+          <Pressable onPress={send} disabled={sending || !body.trim()} style={styles.send}>
+            {sending ? (
+              <ActivityIndicator color={colors.text} size="small" />
+            ) : (
+              <Text style={styles.sendText}>Gönder</Text>
+            )}
+          </Pressable>
+        </View>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </View>
+      <ReportSheet
+        visible={reporting !== null}
+        onClose={() => setReporting(null)}
+        targetType="comment"
+        targetId={reporting ?? ""}
+        title="Yorumu şikâyet et"
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { gap: 12 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  title: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  count: { color: colors.textMuted, fontSize: 16, fontWeight: "600" },
+  hint: { color: colors.textMuted, fontSize: 12, marginTop: -6 },
+  filter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  filterOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  filterText: { color: colors.text, fontSize: 12, fontWeight: "700" },
+  empty: { color: colors.textMuted, fontSize: 14 },
+  comment: { flexDirection: "row", gap: 10, paddingVertical: 8 },
+  critique: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: 10,
+    borderLeftWidth: 3,
+    borderLeftColor: "#FBBF24",
+  },
+  flex: { flex: 1, gap: 3 },
+  meta: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
+  name: { color: colors.text, fontSize: 14, fontWeight: "800" },
+  badge: { backgroundColor: "#FBBF24", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  badgeText: { color: "#000", fontSize: 10, fontWeight: "800" },
+  time: { color: colors.textMuted, fontSize: 12 },
+  body: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
+  composer: { gap: 8, marginTop: 4 },
+  input: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    color: colors.text,
+    fontSize: 15,
+    padding: 12,
+    minHeight: 70,
+    textAlignVertical: "top",
+  },
+  composerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  toggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  toggleOn: { backgroundColor: "#B45309", borderColor: "#B45309" },
+  toggleText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  send: { backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 8 },
+  sendText: { color: colors.text, fontSize: 14, fontWeight: "800" },
+  error: { color: colors.danger, fontSize: 13 },
+});

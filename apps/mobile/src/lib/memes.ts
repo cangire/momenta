@@ -14,11 +14,12 @@ interface MemeRow {
   username: string;
   display_name: string | null;
   avatar_url: string | null;
-  media_id: string;
-  media_type: MediaType;
-  media_title: string;
+  media_id: string | null;
+  media_type: MediaType | null;
+  media_title: string | null;
   like_count: number;
   liked_by_me: boolean;
+  comment_count: number;
 }
 
 const toMeme = (r: MemeRow): Meme => ({
@@ -30,9 +31,10 @@ const toMeme = (r: MemeRow): Meme => ({
   bottomText: r.bottom_text,
   hasSpoiler: r.has_spoiler,
   user: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
-  media: { id: r.media_id, type: r.media_type, title: r.media_title },
+  media: r.media_id && r.media_type ? { id: r.media_id, type: r.media_type, title: r.media_title ?? "" } : null,
   likeCount: r.like_count,
   likedByMe: r.liked_by_me,
+  commentCount: r.comment_count ?? 0,
 });
 
 export async function getMemes(filter: { mediaId?: string; userId?: string }, before?: string): Promise<Meme[]> {
@@ -81,7 +83,8 @@ export async function uploadMemeImage(userId: string, uri: string, mimeType: str
 }
 
 export async function createMeme(input: {
-  mediaId: string;
+  /** Boşsa "Sizden gelenler"de bağımsız GIF / meme. */
+  mediaId: string | null;
   imageUrl: string;
   aspect: number;
   topText: string;

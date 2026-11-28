@@ -1,0 +1,47 @@
+// Dil denetimi (Claude Haiku 5.5): hakaret, nefret söylemi, taciz, tehdit, cinsel içerik ve kişisel bilgi
+// paylaşımı engellenir; sert ama içerikle ilgili eleştiri serbesttir (üretici geliştirsin diye).
+
+import Anthropic from "npm:@anthropic-ai/sdk";
+import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
+import { z } from "npm:zod";
+
+const SYSTEM = `Sen Momenta'nın içerik denetçisisin. Kullanıcıların yazdığı Türkçe (bazen başka dilde) metinleri değerlendirirsin.
+
+ENGELLE (allowed=false):
+- Bir kişiye ya da gruba hakaret, aşağılama, küfürle saldırı
+- Nefret söylemi (din, etnik köken, cinsiyet, cinsel yönelim, engellilik vb. üzerinden)
+- Taciz, tehdit, zorbalık, intihara / kendine zarara teşvik
+- Cinsel içerik, müstehcenlik; reşit olmayanları içeren her türlü cinsel ima
+- Başkasının kişisel bilgisi (telefon, adres, kimlik), dolandırıcılık, spam / reklam
+
+İZİN VER (allowed=true):
+- Sert ama esere yönelik eleştiri ("senaryo çok zayıf", "animasyon kötü olmuş", "bence hiç beğenmedim")
+- Hafif argo ya da kimseye yönelmeyen ünlemler
+- Eserin konusu karanlık olsa da (şiddet, savaş, suç) anlatım amaçlı metinler
+
+"reason": engellendiyse kullanıcıya gösterilecek kısa, kibar Türkçe açıklama (en fazla 15 kelime); izin verildiyse boş.`;
+
+const Verdict = z.object({ allowed: z.boolean(), reason: z.string() });
+
+/** Metin uygun mu? Hizmet hata verirse yayına izin verilir (şikâyet ve yönetici denetimi devrede). */
+export async function moderate(text: string): Promise<{ allowed: boolean; reason: string }> {
+  const trimmed = text.trim().slice(0, 6000);
+  if (!trimmed) return { allowed: true, reason: "" };
+  try {
+    const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
+    const res = await client.messages.parse({
+      model: "claude-haiku-5-5",
+      max_tokens: 300,
+      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: `METİN:\n${trimmed}` }],
+      output_config: { effort: "low", format: zodOutputFormat(Verdict) },
+    });
+    if (res.stop_reason === "refusal") return { allowed: false, reason: "Bu metin topluluk kurallarına uymuyor." };
+    const v = res.parsed_output;
+    if (!v) return { allowed: true, reason: "" };
+    return { allowed: v.allowed, reason: v.allowed ? "" : v.reason || "Bu metin topluluk kurallarına uymuyor." };
+  } catch (e) {
+    console.error("Denetim hatası:", e);
+    return { allowed: true, reason: "" };
+  }
+}

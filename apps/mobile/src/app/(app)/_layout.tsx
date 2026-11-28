@@ -149,6 +149,39 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="community"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Sizden gelenler",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="creation-new"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Eser paylaş",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="creation/[id]"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Sizden gelenler",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="meme-new"
           options={{
             headerShown: true,
