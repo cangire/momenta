@@ -54,16 +54,19 @@ export default function ReelsScreen() {
   const [reels, setReels] = useState<Reel[] | null>(null);
   const [error, setError] = useState(false);
   const [active, setActive] = useState(0);
-  const [muted, setMuted] = useState(true);
+  // Sesli başlar; kullanıcı kapatabilir (iPhone izin vermezse oynatıcı sessize geçer).
+  const [muted, setMuted] = useState(false);
   // Ekrandaki video: kullanıcı dokunup durdurdu mu, şu an gerçekten oynuyor mu (otomatik oynatma engellenirse
   // oynat simgesi görünür, dokununca başlar).
   const [paused, setPaused] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [playSignal, setPlaySignal] = useState(0);
-  // Video alanı: başlığın altından alt bilgilere kadar; 16:9 video bu yüksekliğe büyütülür (yanlar kırpılır).
-  const videoTop = insets.top + 52;
-  const videoH = Math.max((width * 9) / 16, height - videoTop - 230);
-  const videoW = Math.max(width, (videoH * 16) / 9);
+  // Video kırpılmadan tam genişlikte (fragmanlar yatay); başlık ile alt bilgiler arasındaki boşluğun ortasında.
+  const freeTop = insets.top + 52;
+  const freeH = Math.max(0, height - freeTop - 230);
+  const videoW = width;
+  const videoH = (width * 9) / 16;
+  const videoTop = freeTop + Math.max(0, (freeH - videoH) / 2);
   const [focused, setFocused] = useState(true);
   const [sharing, setSharing] = useState<Reel | null>(null);
 
@@ -160,7 +163,7 @@ export default function ReelsScreen() {
               <View style={styles.dim} />
               {item.youtubeId && index === active && focused ? (
                 <View style={[styles.video, { top: videoTop, height: videoH }]}>
-                  {/* Dikey ekranı doldursun: video yüksekliğe göre büyür, yanları kırpılır. */}
+                  {/* Video kırpılmadan tam genişlikte. */}
                   <View style={[styles.videoInner, { width: videoW, left: (width - videoW) / 2 }]}>
                     <YouTubePlayer
                       videoId={item.youtubeId}
@@ -168,6 +171,7 @@ export default function ReelsScreen() {
                       paused={paused}
                       playSignal={playSignal}
                       onPlayingChange={setPlaying}
+                      onAutoMuted={() => setMuted(true)}
                       onError={(code) => {
                         // Oynatılamıyor: listeden çıkar. YouTube'un kendi hatasıysa (ülkede yasak, gömmeye kapalı)
                         // sunucuya da bildir; yalnızca yavaş yüklendiyse bildirme.

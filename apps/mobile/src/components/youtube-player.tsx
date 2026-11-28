@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef, type ComponentType, type Ref } from "react";
+import { createElement, useEffect, useRef, useState, type ComponentType, type Ref } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { WebView, type WebViewProps } from "react-native-webview";
 
@@ -16,6 +16,7 @@ export function YouTubePlayer({
   playSignal = 0,
   onError,
   onPlayingChange,
+  onAutoMuted,
 }: {
   videoId: string;
   muted: boolean;
@@ -25,7 +26,11 @@ export function YouTubePlayer({
   playSignal?: number;
   onError?: (code: string) => void;
   onPlayingChange?: (playing: boolean) => void;
+  /** Sesli başlatmaya izin verilmediyse sessize geçildi (simge güncellensin). */
+  onAutoMuted?: () => void;
 }) {
+  // Sayfa yalnızca ilk değerle kurulur (ses değişince yeniden yüklenmesin; sonrası komutla).
+  const [initialMuted] = useState(muted);
   const ref = useRef<WebView>(null);
   const startedRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -70,7 +75,7 @@ export function YouTubePlayer({
 </head><body><div id="p"></div>
 <script>
 function send(m){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(m);}}
-window.wantPlay=true;window.__muted=true;
+window.wantPlay=true;window.__muted=${initialMuted};
 var tries=0;
 // iOS bazen ilk otomatik oynatmayı yutuyor: başlamadıysa birkaç kez daha dene.
 function kick(){ if(!window.player||!window.wantPlay||tries>15) return; tries++;
@@ -80,7 +85,7 @@ function onYouTubeIframeAPIReady(){
   window.player=new YT.Player('p',{
     videoId:'${videoId}',
     host:'https://www.youtube-nocookie.com',
-    playerVars:{autoplay:1,mute:1,playsinline:1,controls:0,loop:1,playlist:'${videoId}',modestbranding:1,rel:0,origin:'https://momenta.app'},
+    playerVars:{autoplay:1,mute:${initialMuted ? 1 : 0},playsinline:1,controls:0,loop:1,playlist:'${videoId}',modestbranding:1,rel:0,origin:'https://momenta.app'},
     events:{
       onReady:function(e){if(window.__muted===false){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}e.target.playVideo();send('ready');setTimeout(kick,500);},
       onStateChange:function(e){send('state:'+e.data);},
@@ -121,6 +126,11 @@ function onYouTubeIframeAPIReady(){
             let n = 0;
             const tick = () => {
               if (startedRef.current || n++ > 8) return;
+              // Sesli başlamıyorsa (iOS sesli otomatik oynatmayı engelleyebilir) 3. denemeden sonra sessize geç.
+              if (n === 4) {
+                ref.current?.injectJavaScript("window.__muted=true;true;");
+                onAutoMuted?.();
+              }
               ref.current?.injectJavaScript(
                 "try{if(window.wantPlay&&window.player){if(window.__muted!==false){window.player.mute();}window.player.playVideo();}}catch(e){}true;",
               );
