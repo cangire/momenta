@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import * as Linking from "expo-linking";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
@@ -154,7 +155,9 @@ export default function SignInScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.inner}>
+        <Image source={require("@/assets/images/logo-mark.png")} style={styles.logo} contentFit="contain" />
         <Text style={styles.title}>Momenta</Text>
+        <Text style={styles.slogan}>Every Interest. Every Moment.</Text>
         <Text style={styles.subtitle}>
           {isSignIn ? "Tekrar hoş geldin." : "İzlediğin, oynadığın, okuduğun her şey tek yerde."}
         </Text>
@@ -244,7 +247,9 @@ const styles = StyleSheet.create({
   ruleOk: { color: "#22C55E" },
   container: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1, padding: 24, justifyContent: "center" },
+  logo: { width: 96, height: 96, marginLeft: -12, marginBottom: 4 },
   title: { color: colors.text, fontSize: 40, fontWeight: "800" },
+  slogan: { color: colors.accent, fontSize: 13, fontWeight: "700", letterSpacing: 0.5, marginTop: 2 },
   subtitle: { color: colors.textMuted, fontSize: 16, marginTop: 8 },
   form: { gap: 12, marginTop: 32 },
   info: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
