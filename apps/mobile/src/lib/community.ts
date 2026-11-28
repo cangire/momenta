@@ -1,4 +1,4 @@
-import type { CommunityComment, Creation, CreationKind } from "@momenta/shared";
+import type { CommunityComment, Creation, CreationKind, LibraryStatus } from "@momenta/shared";
 
 import { supabase } from "@/lib/supabase";
 
@@ -20,6 +20,9 @@ interface CreationRow {
   liked_by_me: boolean;
   comment_count: number;
   critique_count: number;
+  release_date: string | null;
+  media_id: string | null;
+  my_status: LibraryStatus | null;
 }
 
 const toCreation = (r: CreationRow): Creation => ({
@@ -37,6 +40,9 @@ const toCreation = (r: CreationRow): Creation => ({
   likedByMe: r.liked_by_me,
   commentCount: r.comment_count,
   critiqueCount: r.critique_count,
+  releaseDate: r.release_date,
+  mediaId: r.media_id,
+  myStatus: r.my_status,
 });
 
 export async function getCreations(filter: { kind?: CreationKind; userId?: string } = {}, before?: string) {
@@ -82,6 +88,8 @@ export async function publishCreation(input: {
   coverUrl: string | null;
   linkUrl: string;
   hasSpoiler: boolean;
+  /** YYYY-AA-GG ya da boş. */
+  releaseDate: string;
 }): Promise<string> {
   const res = await invokeCommunity<{ id: string }>({ action: "publish", ...input });
   return res.id;
@@ -146,3 +154,22 @@ export async function deleteComment(id: string) {
   const { error } = await supabase.from("comments").delete().eq("id", id);
   if (error) throw error;
 }
+
+/** "12.03.2027" → "2027-03-12"; boşsa "", geçersizse null. */
+export function parseTrDate(text: string): string | null {
+  const t = text.trim();
+  if (!t) return "";
+  const match = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(t);
+  if (!match) return null;
+  const [, d, mo, y] = match;
+  const iso = `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  const date = new Date(`${iso}T12:00:00`);
+  return Number.isNaN(date.getTime()) || date.getDate() !== Number(d) ? null : iso;
+}
+
+/** "2027-03-12" → "12 Mart 2027". */
+export function formatTrDate(iso: string): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+}
+
+export const isUpcoming = (iso: string | null) => !!iso && iso >= new Date().toISOString().slice(0, 10);

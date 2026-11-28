@@ -35,6 +35,10 @@ Deno.serve(async (req) => {
     const body = str(input.body, 20000);
     const coverUrl = str(input.coverUrl, 500);
     const linkUrl = str(input.linkUrl, 500);
+    // İsteğe bağlı çıkış tarihi (YYYY-AA-GG): gelecekteyse takvime düşer.
+    const releaseDate = str(input.releaseDate, 10);
+    if (releaseDate && (!/^\d{4}-\d{2}-\d{2}$/.test(releaseDate) || Number.isNaN(Date.parse(releaseDate))))
+      return json({ error: "Çıkış tarihi geçersiz." }, 400);
     if (!KINDS.includes(kind)) return json({ error: "Tür seç." }, 400);
     if (title.length < 2) return json({ error: "Bir başlık yaz." }, 400);
     if (description.length < 10) return json({ error: "Ne yaptığını biraz anlat (en az 10 karakter)." }, 400);
@@ -59,6 +63,7 @@ Deno.serve(async (req) => {
         cover_url: coverUrl || null,
         link_url: linkUrl || null,
         has_spoiler: input.hasSpoiler === true,
+        release_date: releaseDate || null,
       })
       .select("id")
       .single();

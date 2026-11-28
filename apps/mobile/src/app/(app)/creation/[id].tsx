@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CREATION_KIND_LABELS_TR, type Creation } from "@momenta/shared";
+import { CREATION_KIND_LABELS_TR, CREATION_MEDIA_TYPE, libraryStatusLabel, type Creation } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -10,13 +10,17 @@ import { CommunityComments } from "@/components/community-comments";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
-import { deleteCreation, getCreation, setCreationLike } from "@/lib/community";
+import { deleteCreation, formatTrDate, getCreation, isUpcoming, setCreationLike } from "@/lib/community";
+import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 
 /** Bağlantının sitesi: "YouTube'da izle", "itch.io'da oyna" gibi düğme metni için. */
 function linkLabel(url: string, kind: Creation["kind"]): string {
-  const host = url.replace(/^https:\/\//, "").split("/")[0].replace(/^www\./, "");
+  const host = url
+    .replace(/^https:\/\//, "")
+    .split("/")[0]
+    .replace(/^www\./, "");
   const verb = kind === "game" ? "oyna" : kind === "article" ? "oku" : kind === "music" ? "dinle" : "izle";
   const site = /youtu/.test(host)
     ? "YouTube'da"
@@ -72,6 +76,21 @@ export default function CreationScreen() {
     }
   }
 
+  /** İzleyeceğim / Okuyacağım / Oynayacağım / Dinleyeceğim: ekle ya da çıkar (çıkış günü takvimde). */
+  async function toggleList() {
+    if (!c?.mediaId || !session) return;
+    const prev = c;
+    const adding = !c.myStatus;
+    setC({ ...c, myStatus: adding ? "planned" : null });
+    try {
+      if (adding) await saveLibraryEntry(session.user.id, c.mediaId, { status: "planned", rating: null });
+      else await removeLibraryEntry(session.user.id, c.mediaId);
+    } catch {
+      setC(prev);
+      Alert.alert("Kaydedilemedi", "Tekrar dene.");
+    }
+  }
+
   function remove() {
     Alert.alert("Paylaşımı sil", "Yorumlarıyla birlikte kalıcı olarak silinecek.", [
       { text: "Vazgeç", style: "cancel" },
@@ -108,6 +127,30 @@ export default function CreationScreen() {
             </View>
           </Pressable>
         </Link>
+
+        {c.releaseDate ? (
+          <View style={styles.release}>
+            <Ionicons
+              name={isUpcoming(c.releaseDate) ? "rocket-outline" : "calendar-outline"}
+              size={16}
+              color={colors.accent}
+            />
+            <Text style={styles.releaseText}>
+              {isUpcoming(c.releaseDate) ? "Çıkış: " : "Çıktı: "}
+              {formatTrDate(c.releaseDate)}
+            </Text>
+          </View>
+        ) : null}
+
+        {c.mediaId && !mine ? (
+          <Pressable onPress={toggleList} style={[styles.listBtn, c.myStatus && styles.listBtnOn]}>
+            <Ionicons name={c.myStatus ? "checkmark" : "add"} size={18} color={colors.text} />
+            <Text style={styles.listText}>
+              {libraryStatusLabel(CREATION_MEDIA_TYPE[c.kind], c.myStatus ?? "planned")}
+              {!c.myStatus && isUpcoming(c.releaseDate) ? " · çıkınca haber ver" : ""}
+            </Text>
+          </Pressable>
+        ) : null}
 
         <View style={styles.about}>
           <Text style={styles.aboutLabel}>Üretici anlatıyor</Text>
@@ -177,6 +220,20 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },
   time: { color: colors.textMuted, fontSize: 12 },
+  release: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: -4 },
+  releaseText: { color: colors.text, fontSize: 14, fontWeight: "700" },
+  listBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 12,
+    paddingVertical: 11,
+    borderWidth: 1.5,
+    borderColor: colors.accent,
+  },
+  listBtnOn: { backgroundColor: colors.accent },
+  listText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   about: { backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 4 },
   aboutLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "800" },
   desc: { color: colors.textSoft, fontSize: 15, lineHeight: 22 },

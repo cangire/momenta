@@ -9,7 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
-import { getCreations } from "@/lib/community";
+import { formatTrDate, getCreations, isUpcoming } from "@/lib/community";
 import { getMemes } from "@/lib/memes";
 import { timeAgoTr } from "@/lib/reviews";
 
@@ -189,6 +189,9 @@ function CreationCard({ c }: { c: Creation }) {
           <View style={styles.kindRow}>
             <Ionicons name={KIND_ICON[c.kind]} size={14} color={colors.accent} />
             <Text style={styles.kind}>{CREATION_KIND_LABELS_TR[c.kind]}</Text>
+            {isUpcoming(c.releaseDate) ? (
+              <Text style={styles.soon}> · Çıkış: {formatTrDate(c.releaseDate!)}</Text>
+            ) : null}
           </View>
           <Text style={styles.cardTitle} numberOfLines={2}>
             {c.title}
@@ -240,6 +243,7 @@ const styles = StyleSheet.create({
   cover: { width: "100%", aspectRatio: 16 / 9, borderRadius: 10, backgroundColor: colors.border },
   kindRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   kind: { color: colors.accent, fontSize: 12, fontWeight: "800" },
+  soon: { color: colors.text, fontSize: 12, fontWeight: "700" },
   cardTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
   desc: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   counts: { flexDirection: "row", alignItems: "center", gap: 5 },

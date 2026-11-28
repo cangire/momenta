@@ -244,6 +244,16 @@ export default function MediaDetailScreen() {
         </>
       ) : null}
 
+      {d.creationId ? (
+        <Link href={{ pathname: "/creation/[id]", params: { id: d.creationId } }} asChild>
+          <Pressable style={({ pressed }) => [styles.creationLink, pressed && { opacity: 0.7 }]}>
+            <Ionicons name="color-palette-outline" size={18} color={colors.accent} />
+            <Text style={styles.creationLinkText}>Sizden gelenler&apos;de aç: üreticinin anlatımı, yorumlar</Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          </Pressable>
+        </Link>
+      ) : null}
+
       <MemesSection mediaId={d.id} title={d.title} />
 
       <ReviewsSection mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} />
@@ -348,6 +358,17 @@ function ProviderChip({ availability: a }: { availability: Availability }) {
 }
 
 const styles = StyleSheet.create({
+  creationLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: 20,
+    marginTop: 20,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+  },
+  creationLinkText: { flex: 1, color: colors.text, fontSize: 14, fontWeight: "700" },
   container: { flex: 1, backgroundColor: colors.bg },
   content: { paddingBottom: 48 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24 },

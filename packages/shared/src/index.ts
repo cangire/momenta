@@ -69,6 +69,8 @@ export interface CastMember {
 /** İçerik detayı — `media-detail` Edge Function'ının döndürdüğü biçim. */
 export interface MediaDetail extends SearchResult {
   overview: string | null;
+  /** Sizden gelenler eseri ise eserin kimliği. */
+  creationId?: string | null;
   tagline: string | null;
   backdropUrl: string | null;
   runtimeMinutes: number | null;
@@ -371,6 +373,16 @@ export const CREATION_KIND_LABELS_TR: Record<CreationKind, string> = {
   music: "Müzik",
 };
 
+/** Eserin kütüphanedeki içerik türü (durum adları için: İzleyeceğim, Okuyacağım…). */
+export const CREATION_MEDIA_TYPE: Record<CreationKind, MediaType> = {
+  article: "article",
+  film: "movie",
+  animation: "movie",
+  series: "tv",
+  game: "game",
+  music: "music",
+};
+
 export interface Creation {
   id: string;
   createdAt: string;
@@ -387,6 +399,12 @@ export interface Creation {
   likedByMe: boolean;
   commentCount: number;
   critiqueCount: number;
+  /** Çıkış tarihi (YYYY-AA-GG); gelecekteyse takvime eklenebilir. */
+  releaseDate: string | null;
+  /** Kütüphane / takvim için içerik kaydı. */
+  mediaId: string | null;
+  /** Benim kütüphanemdeki durumu. */
+  myStatus: LibraryStatus | null;
 }
 
 export interface CommunityComment {
