@@ -3,6 +3,7 @@ import type {
   FeedItem,
   LibraryStatus,
   MediaType,
+  MemeImage,
   Recommendation,
   RecommendationThread,
   UserSummary,
@@ -360,28 +361,41 @@ export async function getThreads(myId: string): Promise<RecommendationThread[]> 
 export async function getMessages(recId: string): Promise<ChatMessage[]> {
   const { data, error } = await supabase
     .from("recommendation_messages")
-    .select("id, sender_id, body, created_at, read_at")
+    .select(MESSAGE_COLUMNS)
     .eq("recommendation_id", recId)
     .order("created_at")
     .limit(500);
   if (error) throw error;
-  return (data ?? []).map((m) => ({
-    id: m.id,
-    senderId: m.sender_id,
-    body: m.body,
-    createdAt: m.created_at,
-    readAt: m.read_at,
-  }));
+  return ((data ?? []) as MessageRow[]).map(toChatMessage);
 }
 
-export async function sendMessage(myId: string, recId: string, body: string): Promise<ChatMessage> {
+const MESSAGE_COLUMNS = "id, sender_id, body, created_at, read_at, meme";
+interface MessageRow {
+  id: string;
+  sender_id: string;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+  meme: MemeImage | null;
+}
+const toChatMessage = (m: MessageRow): ChatMessage => ({
+  id: m.id,
+  senderId: m.sender_id,
+  body: m.body,
+  createdAt: m.created_at,
+  readAt: m.read_at,
+  meme: m.meme ?? null,
+});
+
+/** Mesaj gönder; `memeId` verilirse meme / GIF eklenir (yazı boş olabilir). */
+export async function sendMessage(myId: string, recId: string, body: string, memeId?: string): Promise<ChatMessage> {
   const { data, error } = await supabase
     .from("recommendation_messages")
-    .insert({ recommendation_id: recId, sender_id: myId, body: body.trim() })
-    .select("id, sender_id, body, created_at, read_at")
+    .insert({ recommendation_id: recId, sender_id: myId, body: body.trim(), meme_id: memeId ?? null })
+    .select(MESSAGE_COLUMNS)
     .single();
   if (error) throw error;
-  return { id: data.id, senderId: data.sender_id, body: data.body, createdAt: data.created_at, readAt: data.read_at };
+  return toChatMessage(data as MessageRow);
 }
 
 /** Konuşmadaki karşı tarafın mesajlarını ve (alıcıysan) önerinin kendisini okundu yap. */
@@ -412,16 +426,7 @@ export function subscribeMessages(recId: string, onMessage: (m: ChatMessage) => 
     .on(
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "recommendation_messages", filter: `recommendation_id=eq.${recId}` },
-      (payload) => {
-        const m = payload.new as {
-          id: string;
-          sender_id: string;
-          body: string;
-          created_at: string;
-          read_at: string | null;
-        };
-        onMessage({ id: m.id, senderId: m.sender_id, body: m.body, createdAt: m.created_at, readAt: m.read_at });
-      },
+      (payload) => onMessage(toChatMessage(payload.new as MessageRow)),
     )
     .subscribe();
   return () => {

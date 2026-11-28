@@ -17,6 +17,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { GroupEvents } from "@/components/group-events";
+import { MemePicker } from "@/components/meme-picker";
+import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import {
@@ -49,6 +51,7 @@ export default function GroupChatScreen() {
   const [body, setBody] = useState("");
   const [spoiler, setSpoiler] = useState(false);
   const [sending, setSending] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<FlatList<GroupMessage>>(null);
@@ -116,12 +119,12 @@ export default function GroupChatScreen() {
     }
   }
 
-  async function send() {
-    if (!body.trim()) return;
+  async function send(memeId?: string) {
+    if (!body.trim() && !memeId) return;
     setSending(true);
     setError(null);
     try {
-      const m = await sendGroupMessage(id, body, spoiler);
+      const m = await sendGroupMessage(id, body, spoiler, memeId);
       setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
       setBody("");
       setSpoiler(false);
@@ -286,7 +289,12 @@ export default function GroupChatScreen() {
                         </Text>
                       </View>
                     ) : null}
-                    {hidden ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
+                    {!hidden && item.meme ? (
+                      <View style={styles.memeBubble}>
+                        <MemeView meme={item.meme} radius={10} />
+                      </View>
+                    ) : null}
+                    {hidden || !item.body ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
                     <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
                   </Pressable>
                 </View>
@@ -315,6 +323,9 @@ export default function GroupChatScreen() {
               color={spoiler ? colors.text : colors.textMuted}
             />
           </Pressable>
+          <Pressable onPress={() => setPicking(true)} style={styles.gifBtn} hitSlop={6} accessibilityLabel="GIF gönder">
+            <Text style={styles.gifText}>GIF</Text>
+          </Pressable>
           <TextInput
             style={styles.input}
             placeholder={spoiler ? "Spoiler mesajı…" : "Mesaj yaz…"}
@@ -324,7 +335,7 @@ export default function GroupChatScreen() {
             multiline
             maxLength={2000}
           />
-          <Pressable onPress={send} disabled={sending || !body.trim()} style={styles.send} hitSlop={6}>
+          <Pressable onPress={() => send()} disabled={sending || !body.trim()} style={styles.send} hitSlop={6}>
             {sending ? (
               <ActivityIndicator color={colors.text} size="small" />
             ) : (
@@ -333,6 +344,13 @@ export default function GroupChatScreen() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+      <MemePicker
+        visible={picking}
+        onClose={() => setPicking(false)}
+        onPick={(memeId) => send(memeId)}
+        mediaId={group.media?.id}
+        mediaTitle={group.media?.title}
+      />
     </SafeAreaView>
   );
 }
@@ -395,6 +413,18 @@ const styles = StyleSheet.create({
   spoilerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   bubbleTime: { color: "rgba(255,255,255,0.55)", fontSize: 10, marginTop: 3, textAlign: "right" },
   error: { color: colors.danger, fontSize: 12, paddingHorizontal: 16 },
+  gifBtn: {
+    height: 36,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: colors.textMuted,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 2,
+  },
+  gifText: { color: colors.textMuted, fontSize: 12, fontWeight: "900" },
+  memeBubble: { width: 220, marginBottom: 4 },
   composer: {
     flexDirection: "row",
     alignItems: "flex-end",

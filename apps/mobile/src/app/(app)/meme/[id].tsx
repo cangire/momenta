@@ -9,7 +9,7 @@ import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
-import { deleteMeme, getMeme, setMemeLike } from "@/lib/memes";
+import { deleteMeme, getMeme, isMemeStarred, setMemeLike, setMemeStar } from "@/lib/memes";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -19,12 +19,14 @@ export default function MemeScreen() {
   const { session } = useAuth();
   const [meme, setMeme] = useState<Meme | null | undefined>(undefined);
   const [reporting, setReporting] = useState(false);
+  const [starred, setStarred] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     getMeme(id)
       .then((m) => !cancelled && setMeme(m))
       .catch(() => !cancelled && setMeme(null));
+    isMemeStarred(id).then((v) => !cancelled && setStarred(v));
     return () => {
       cancelled = true;
     };
@@ -44,6 +46,16 @@ export default function MemeScreen() {
       await setMemeLike(meme.id, liked);
     } catch {
       setMeme(meme);
+    }
+  }
+
+  async function toggleStar() {
+    const next = !starred;
+    setStarred(next);
+    try {
+      await setMemeStar(id, next);
+    } catch {
+      setStarred(!next);
     }
   }
 
@@ -90,6 +102,14 @@ export default function MemeScreen() {
               color={meme.likedByMe ? colors.danger : colors.text}
             />
             <Text style={styles.actionText}>{meme.likeCount}</Text>
+          </Pressable>
+          <Pressable onPress={toggleStar} style={styles.action} hitSlop={8} accessibilityLabel="Yıldızla">
+            <Ionicons
+              name={starred ? "star" : "star-outline"}
+              size={21}
+              color={starred ? "#FBBF24" : colors.text}
+            />
+            <Text style={styles.actionText}>{starred ? "Yıldızlı" : "Yıldızla"}</Text>
           </Pressable>
           <Link
             href={{ pathname: "/meme-new", params: { mediaId: meme.media.id, title: meme.media.title } }}

@@ -1,4 +1,4 @@
-import type { MediaType, UserSummary } from "@momenta/shared";
+import type { MediaType, MemeImage, UserSummary } from "@momenta/shared";
 
 import { supabase } from "@/lib/supabase";
 
@@ -21,6 +21,7 @@ export interface GroupMessage {
   body: string;
   hasSpoiler: boolean;
   createdAt: string;
+  meme: MemeImage | null;
 }
 
 export interface GroupMember extends UserSummary {
@@ -126,18 +127,20 @@ const toMessage = (m: {
   body: string;
   has_spoiler: boolean;
   created_at: string;
+  meme?: MemeImage | null;
 }): GroupMessage => ({
   id: m.id,
   senderId: m.sender_id,
   body: m.body,
   hasSpoiler: m.has_spoiler,
   createdAt: m.created_at,
+  meme: m.meme ?? null,
 });
 
 export async function getGroupMessages(groupId: string): Promise<GroupMessage[]> {
   const { data, error } = await supabase
     .from("chat_group_messages")
-    .select("id, sender_id, body, has_spoiler, created_at")
+    .select("id, sender_id, body, has_spoiler, created_at, meme")
     .eq("group_id", groupId)
     .order("created_at", { ascending: false })
     .limit(300);
@@ -145,11 +148,16 @@ export async function getGroupMessages(groupId: string): Promise<GroupMessage[]>
   return (data ?? []).reverse().map(toMessage);
 }
 
-export async function sendGroupMessage(groupId: string, body: string, hasSpoiler: boolean): Promise<GroupMessage> {
+export async function sendGroupMessage(
+  groupId: string,
+  body: string,
+  hasSpoiler: boolean,
+  memeId?: string,
+): Promise<GroupMessage> {
   const { data, error } = await supabase
     .from("chat_group_messages")
-    .insert({ group_id: groupId, body: body.trim(), has_spoiler: hasSpoiler })
-    .select("id, sender_id, body, has_spoiler, created_at")
+    .insert({ group_id: groupId, body: body.trim(), has_spoiler: hasSpoiler, meme_id: memeId ?? null })
+    .select("id, sender_id, body, has_spoiler, created_at, meme")
     .single();
   if (error) throw error;
   return toMessage(data);

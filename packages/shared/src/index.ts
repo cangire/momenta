@@ -328,6 +328,8 @@ export interface ChatMessage {
   body: string;
   createdAt: string;
   readAt: string | null;
+  /** Mesaja eklenmiş meme / GIF (yazısız da olabilir). */
+  meme: MemeImage | null;
 }
 
 // ---------------------------------------------------------------------------
