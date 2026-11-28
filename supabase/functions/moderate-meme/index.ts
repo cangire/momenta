@@ -68,6 +68,15 @@ Deno.serve(async (req) => {
   if (typeof meme.image_url === "string" && meme.image_url.startsWith("https://")) {
     content.push({ type: "image", source: { type: "url", url: meme.image_url } });
   }
+  // Kendi videosunu yükleyen dublajlarda videodan alınmış kareler (sesi dinleyemiyoruz).
+  const frames = ((meme.video_frames as string[] | null) ?? []).filter((u) => u.startsWith("https://"));
+  if (meme.video_url) {
+    content.push({
+      type: "text",
+      text: `Bu bir VİDEO memesi (üreticinin kendi videosu, üstünde seslendirmesi). Aşağıda videodan ${frames.length} kare var; hepsini birlikte değerlendir.`,
+    });
+    for (const url of frames.slice(0, 3)) content.push({ type: "image", source: { type: "url", url } });
+  }
 
   let verdict: z.infer<typeof Verdict>;
   try {

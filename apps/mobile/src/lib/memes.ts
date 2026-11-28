@@ -110,12 +110,16 @@ export async function createMeme(input: {
   audio?: { url: string; rate: number; ms: number } | null;
   /** Sahne dublajı: YouTube kesiti. */
   clip?: { youtubeId: string; start: number; end: number } | null;
+  /** Kendi videonu dublajla: yüklenmiş video ve denetim kareleri. */
+  video?: { url: string; frames: string[] } | null;
 }): Promise<string> {
   const { data, error } = await supabase
     .from("memes")
     .insert({
       audio_url: input.audio?.url ?? null,
       clip_youtube_id: input.clip?.youtubeId ?? null,
+      video_url: input.video?.url ?? null,
+      video_frames: input.video?.frames ?? null,
       clip_start: input.clip ? Math.round(input.clip.start * 100) / 100 : null,
       clip_end: input.clip ? Math.round(input.clip.end * 100) / 100 : null,
       audio_rate: input.audio?.rate ?? 1,
