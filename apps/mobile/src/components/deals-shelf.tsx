@@ -1,3 +1,4 @@
+import { formatMoney } from "@momenta/shared";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { Link, useFocusEffect } from "expo-router";
@@ -19,10 +20,9 @@ interface Deal {
   lowestCents: number;
 }
 
-const money = (cents: number, currency: string) =>
-  currency === "USD" ? `$${(cents / 100).toFixed(2)}` : `${(cents / 100).toFixed(2)} ${currency}`;
+const money = formatMoney;
 
-/** Ana sayfa: istek listende / sırandaki, sahip olmadığın ve şu an Steam'de indirimde olan oyunlar. */
+/** Ana sayfa: istek listende / sırandaki, sahip olmadığın ve şu an bir mağazada indirimde olan oyunlar. */
 export function DealsShelf() {
   const [deals, setDeals] = useState<Deal[]>([]);
 

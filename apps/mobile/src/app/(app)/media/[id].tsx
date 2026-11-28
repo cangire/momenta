@@ -14,6 +14,7 @@ import { EpisodeProgress } from "@/components/episode-progress";
 import { RecommendButton } from "@/components/recommend-button";
 import { MemesSection } from "@/components/memes-section";
 import { ReviewsSection } from "@/components/reviews-section";
+import { StorePrices } from "@/components/store-prices";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
@@ -205,6 +206,7 @@ export default function MediaDetailScreen() {
       {d.type === "podcast" ? <PodcastEpisodes detail={d} /> : null}
 
       <WhereToWatch availability={d.availability} type={d.type} />
+      {d.type === "game" ? <StorePrices prices={d.storePrices ?? []} low={d.priceLow} /> : null}
 
       {d.cast.length > 0 ? (
         <>

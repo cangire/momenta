@@ -1,10 +1,15 @@
-// Steam indirim takibi (pg_cron, her sabah 09:00 TR): kütüphanelerde "planned" (istek listesi / sırada) olan
-// ve sahip olunmayan Steam oyunlarının Türkiye fiyatlarını 50'şerlik toplu isteklerle alır. Yeni indirim ya da
-// daha düşük fiyat görülünce oyunu bekleyenlere bildirim yazar. İlk görülen fiyat yalnızca kaydedilir.
+// İndirim takibi (pg_cron, her sabah 09:00 TR): kütüphanelerde "planned" (istek listesi / sırada) olan ve sahip
+// olunmayan oyunların fiyatlarını alır. Önce IsThereAnyDeal (mağazalar arası, Türkiye fiyatları; en ucuz mağaza),
+// ITAD'de bulunmayan Steam oyunları için Steam'in kendi fiyatı. Yeni indirim ya da daha düşük fiyat görülünce oyunu
+// bekleyenlere bildirim yazar. İlk görülen fiyat yalnızca kaydedilir.
 
+import { formatMoney } from "../_shared/text.ts";
 import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
+import { itadEnabled, itadLookup, itadPrices } from "../_shared/itad.ts";
 
-const BATCH = 50;
+const STEAM_BATCH = 50;
+/** Bir çalışmada en fazla bu kadar oyunun ITAD kimliği aranır (geri kalanı ertesi gün). */
+const LOOKUP_LIMIT = 150;
 
 interface PriceOverview {
   currency: string;
@@ -13,17 +18,22 @@ interface PriceOverview {
   discount_percent: number;
 }
 
-interface Note {
-  user_id: string;
-  actor_id: null;
-  kind: string;
-  title: string;
-  body: string;
-  url: string;
+interface Quote {
+  currency: string;
+  initial: number;
+  final: number;
+  cut: number;
+  shop: string;
+  url: string | null;
 }
 
-const money = (cents: number, currency: string) =>
-  currency === "USD" ? `$${(cents / 100).toFixed(2)}` : `${(cents / 100).toFixed(2)} ${currency}`;
+interface Game {
+  id: string;
+  title: string;
+  appid: number | null;
+  itadId: string | null;
+  meta: Record<string, unknown>;
+}
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -42,9 +52,8 @@ Deno.serve(async (req) => {
     const watchers = new Map<string, string[]>();
     for (const r of rows ?? []) watchers.set(r.media_id, [...(watchers.get(r.media_id) ?? []), r.user_id]);
 
-    // Steam kimliği olan oyunlar
     const ids = [...watchers.keys()];
-    const games: { id: string; title: string; appid: number }[] = [];
+    const games: Game[] = [];
     for (let i = 0; i < ids.length; i += 300) {
       const { data } = await db
         .from("media_items")
@@ -52,18 +61,52 @@ Deno.serve(async (req) => {
         .in("id", ids.slice(i, i + 300))
         .eq("type", "game");
       for (const m of data ?? []) {
-        const appid = (m.metadata as Record<string, unknown> | null)?.steam_appid;
-        if (typeof appid === "number") games.push({ id: m.id, title: m.title, appid });
+        const meta = (m.metadata ?? {}) as Record<string, unknown>;
+        games.push({
+          id: m.id,
+          title: m.title,
+          appid: typeof meta.steam_appid === "number" ? meta.steam_appid : null,
+          itadId: typeof meta.itad_id === "string" && meta.itad_id ? meta.itad_id : null,
+          meta,
+        });
       }
     }
 
-    const { data: prevRows } = await db.from("game_prices").select("*");
-    const prev = new Map((prevRows ?? []).map((p) => [p.media_id as string, p]));
+    const quotes = new Map<string, Quote>();
 
-    let priced = 0;
-    const notes: Note[] = [];
-    for (let i = 0; i < games.length; i += BATCH) {
-      const part = games.slice(i, i + BATCH);
+    // 1) IsThereAnyDeal: eksik kimlikleri ara (oyun sayfası açıldığında da kaydediliyor), sonra toplu fiyat.
+    if (itadEnabled()) {
+      let lookups = 0;
+      for (const g of games) {
+        if (g.itadId || g.meta.itad_id === "" || lookups >= LOOKUP_LIMIT) continue;
+        lookups++;
+        g.itadId = await itadLookup({ appid: g.appid, title: g.title });
+        await db
+          .from("media_items")
+          .update({ metadata: { ...g.meta, itad_id: g.itadId ?? "" } })
+          .eq("id", g.id);
+        await pause(150);
+      }
+      const withItad = games.filter((g) => g.itadId);
+      const prices = await itadPrices(withItad.map((g) => g.itadId!));
+      for (const g of withItad) {
+        const best = prices.get(g.itadId!)?.deals[0];
+        if (!best) continue;
+        quotes.set(g.id, {
+          currency: best.currency,
+          initial: best.regularCents,
+          final: best.priceCents,
+          cut: best.cut,
+          shop: best.shop,
+          url: best.url,
+        });
+      }
+    }
+
+    // 2) ITAD'de fiyatı olmayan Steam oyunları: Steam'in kendi fiyatı.
+    const steamOnly = games.filter((g) => !quotes.has(g.id) && g.appid);
+    for (let i = 0; i < steamOnly.length; i += STEAM_BATCH) {
+      const part = steamOnly.slice(i, i + STEAM_BATCH);
       const res = await fetch(
         `https://store.steampowered.com/api/appdetails?appids=${part.map((g) => g.appid).join(",")}&cc=tr&filters=price_overview`,
       );
@@ -72,59 +115,75 @@ Deno.serve(async (req) => {
         continue;
       }
       const data = (await res.json()) as Record<string, { success: boolean; data?: unknown }>;
-      const upserts = [];
       for (const g of part) {
         const po = (data[String(g.appid)]?.data as { price_overview?: PriceOverview } | undefined)?.price_overview;
         if (!po) continue; // ücretsiz ya da satışta değil
-        const before = prev.get(g.id);
-        const lowest = Math.min(po.final, (before?.lowest_cents as number | undefined) ?? po.final);
-        upserts.push({
-          media_id: g.id,
-          steam_appid: g.appid,
+        quotes.set(g.id, {
           currency: po.currency,
-          initial_cents: po.initial,
-          final_cents: po.final,
-          discount_percent: po.discount_percent,
-          lowest_cents: lowest,
-          updated_at: new Date().toISOString(),
+          initial: po.initial,
+          final: po.final,
+          cut: po.discount_percent,
+          shop: "Steam",
+          url: `https://store.steampowered.com/app/${g.appid}`,
         });
-        // Bildirim: yeni indirim ya da indirimdeyken daha da düşen fiyat (ilk kayıtta değil).
-        const newSale =
-          !!before &&
-          po.discount_percent > 0 &&
-          ((before.discount_percent as number) === 0 || po.final < (before.final_cents as number));
-        if (newSale) {
-          // Önceden gördüğümüz en düşük fiyatın da altındaysa belirt.
-          const allTimeLow = po.final < (before.lowest_cents as number);
-          for (const user_id of watchers.get(g.id) ?? []) {
-            notes.push({
-              user_id,
-              actor_id: null,
-              kind: "release",
-              title: g.title,
-              body: `%${po.discount_percent} indirimde: ${money(po.final, po.currency)}${allTimeLow ? " · gördüğümüz en düşük fiyat" : ""}`,
-              url: `/media/${g.id}`,
-            });
-          }
-        }
-      }
-      if (upserts.length) {
-        const { error: upErr } = await db.from("game_prices").upsert(upserts);
-        if (upErr) throw upErr;
-        priced += upserts.length;
       }
       // Steam'i yormamak için gruplar arası kısa bekleme.
       await pause(1500);
     }
 
+    // 3) Önceki fiyatla karşılaştır, kaydet, bildir.
+    const { data: prevRows } = await db.from("game_prices").select("*");
+    const prev = new Map((prevRows ?? []).map((p) => [p.media_id as string, p]));
+    const byId = new Map(games.map((g) => [g.id, g]));
+    const upserts = [];
+    const notes = [];
+    for (const [mediaId, q] of quotes) {
+      const g = byId.get(mediaId)!;
+      const before = prev.get(mediaId);
+      // Para birimi değiştiyse (ör. Steam → ITAD TL karşılığı) eski en düşük fiyat karşılaştırılamaz.
+      const sameCurrency = before?.currency === q.currency;
+      const lowest = Math.min(q.final, sameCurrency ? (before.lowest_cents as number) : q.final);
+      upserts.push({
+        media_id: mediaId,
+        steam_appid: g.appid,
+        currency: q.currency,
+        initial_cents: q.initial,
+        final_cents: q.final,
+        discount_percent: q.cut,
+        lowest_cents: lowest,
+        shop: q.shop,
+        url: q.url,
+        updated_at: new Date().toISOString(),
+      });
+      // Bildirim: yeni indirim ya da indirimdeyken daha da düşen fiyat (ilk kayıtta ve para birimi değişince değil).
+      const newSale =
+        !!before &&
+        sameCurrency &&
+        q.cut > 0 &&
+        ((before.discount_percent as number) === 0 || q.final < (before.final_cents as number));
+      if (!newSale) continue;
+      const allTimeLow = q.final < (before.lowest_cents as number);
+      for (const user_id of watchers.get(mediaId) ?? []) {
+        notes.push({
+          user_id,
+          actor_id: null,
+          kind: "release",
+          title: g.title,
+          body: `${q.shop}'da %${q.cut} indirimde: ${formatMoney(q.final, q.currency)}${allTimeLow ? " · gördüğümüz en düşük fiyat" : ""}`,
+          url: `/media/${mediaId}`,
+        });
+      }
+    }
+    for (let i = 0; i < upserts.length; i += 500) {
+      const { error: upErr } = await db.from("game_prices").upsert(upserts.slice(i, i + 500));
+      if (upErr) throw upErr;
+    }
     for (let i = 0; i < notes.length; i += 500) {
       const { error: nErr } = await db.from("notifications").insert(notes.slice(i, i + 500));
       if (nErr) throw nErr;
     }
-    if (notes.length > 0) {
-      await pokeSendPush(db);
-    }
-    return json({ games: games.length, priced, notified: notes.length });
+    if (notes.length > 0) await pokeSendPush(db);
+    return json({ games: games.length, priced: upserts.length, notified: notes.length });
   } catch (e) {
     console.error(e);
     return json({ error: String(e) }, 500);
