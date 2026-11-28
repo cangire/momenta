@@ -3,7 +3,7 @@
 // Gövdeye güvenmez; bir içerik 20 saatte bir taranır, tekrar çağrılması zararsızdır.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { anilistNextEpisode } from "../_shared/anilist.ts";
+import { anilistUpcomingEpisodes } from "../_shared/anilist.ts";
 import { adminClient, cors, getUserId, internalOnly, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
 import { igdbIdForSteam, igdbReleaseDate } from "../_shared/igdb.ts";
 import { tmdbUpcoming, type UpcomingEvent } from "../_shared/tmdb.ts";
@@ -43,8 +43,8 @@ async function igdbSlot<T>(fn: () => Promise<T>): Promise<T> {
 async function eventsFor(m: Media): Promise<UpcomingEvent[]> {
   const meta = m.metadata ?? {};
   if (m.type === "anime" && typeof meta.anilist_id === "number") {
-    const e = await anilistNextEpisode(meta.anilist_id);
-    if (e) return [e];
+    const eps = await anilistUpcomingEpisodes(meta.anilist_id);
+    if (eps.length) return eps;
   }
   if ((m.type === "movie" || m.type === "tv" || m.type === "anime") && typeof meta.tmdb_id === "number") {
     const t = meta.tmdb_type === "movie" ? "movie" : "tv";
