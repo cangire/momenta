@@ -580,3 +580,20 @@ export async function tmdbUpcoming(type: "movie" | "tv", id: number): Promise<Up
       : { kind: "episode", date: n.air_date, label: `${n.season_number}. sezon ${n.episode_number}. bölüm` },
   ];
 }
+
+export interface TmdbImage {
+  url: string;
+  aspect: number;
+}
+
+/** İçeriğin sahne kareleri (backdrop): meme yapıcı için, en fazla 30. Dilsiz kareler önce (yazısız sahne). */
+export async function tmdbBackdrops(type: "movie" | "tv", id: number): Promise<TmdbImage[]> {
+  const data = await tmdbGet<{ backdrops?: { file_path: string; aspect_ratio: number; iso_639_1: string | null }[] }>(
+    `/${type}/${id}/images`,
+    { include_image_language: "null,tr,en" },
+  );
+  return (data.backdrops ?? [])
+    .sort((a, b) => Number(a.iso_639_1 !== null) - Number(b.iso_639_1 !== null))
+    .slice(0, 30)
+    .map((b) => ({ url: `https://image.tmdb.org/t/p/w780${b.file_path}`, aspect: b.aspect_ratio }));
+}

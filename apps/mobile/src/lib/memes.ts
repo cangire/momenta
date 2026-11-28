@@ -1,0 +1,117 @@
+import type { MediaType, Meme } from "@momenta/shared";
+
+import { supabase } from "@/lib/supabase";
+
+interface MemeRow {
+  id: string;
+  created_at: string;
+  image_url: string;
+  aspect: number;
+  top_text: string | null;
+  bottom_text: string | null;
+  has_spoiler: boolean;
+  user_id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  media_id: string;
+  media_type: MediaType;
+  media_title: string;
+  like_count: number;
+  liked_by_me: boolean;
+}
+
+const toMeme = (r: MemeRow): Meme => ({
+  id: r.id,
+  createdAt: r.created_at,
+  imageUrl: r.image_url,
+  aspect: r.aspect,
+  topText: r.top_text,
+  bottomText: r.bottom_text,
+  hasSpoiler: r.has_spoiler,
+  user: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
+  media: { id: r.media_id, type: r.media_type, title: r.media_title },
+  likeCount: r.like_count,
+  likedByMe: r.liked_by_me,
+});
+
+export async function getMemes(filter: { mediaId?: string; userId?: string }, before?: string): Promise<Meme[]> {
+  const { data, error } = await supabase.rpc("meme_summaries", {
+    p_media: filter.mediaId ?? null,
+    p_user: filter.userId ?? null,
+    p_before: before ?? null,
+    p_limit: 30,
+  });
+  if (error) throw error;
+  return ((data as MemeRow[]) ?? []).map(toMeme);
+}
+
+export async function getMeme(id: string): Promise<Meme | null> {
+  const { data, error } = await supabase.rpc("meme_summaries", { p_meme: id, p_limit: 1 });
+  if (error) throw error;
+  const row = (data as MemeRow[] | null)?.[0];
+  return row ? toMeme(row) : null;
+}
+
+export interface MemeImageChoice {
+  url: string;
+  aspect: number;
+}
+
+/** Meme yapıcı için içeriğin sahne kareleri, arka planı ve posteri. */
+export async function getMediaImages(mediaId: string): Promise<MemeImageChoice[]> {
+  const { data, error } = await supabase.functions.invoke<{ images: MemeImageChoice[] }>("media-images", {
+    body: { mediaId },
+  });
+  if (error || !data) throw new Error("Görseller alınamadı");
+  return data.images;
+}
+
+/** Galeriden seçilen resim / GIF'i memes/<userId>/ altına yükler, herkese açık adresini döner. */
+export async function uploadMemeImage(userId: string, uri: string, mimeType: string): Promise<string> {
+  const { File } = await import("expo-file-system");
+  const ext =
+    mimeType === "image/gif" ? "gif" : mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
+  const path = `${userId}/${Date.now()}.${ext}`;
+  const bytes = await new File(uri).bytes();
+  const bucket = supabase.storage.from("memes");
+  const { error } = await bucket.upload(path, bytes, { contentType: mimeType });
+  if (error) throw error;
+  return bucket.getPublicUrl(path).data.publicUrl;
+}
+
+export async function createMeme(input: {
+  mediaId: string;
+  imageUrl: string;
+  aspect: number;
+  topText: string;
+  bottomText: string;
+  hasSpoiler: boolean;
+}): Promise<string> {
+  const { data, error } = await supabase
+    .from("memes")
+    .insert({
+      media_id: input.mediaId,
+      image_url: input.imageUrl,
+      aspect: Math.min(3, Math.max(0.3, input.aspect)),
+      top_text: input.topText.trim() || null,
+      bottom_text: input.bottomText.trim() || null,
+      has_spoiler: input.hasSpoiler,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+export async function setMemeLike(memeId: string, liked: boolean) {
+  const { error } = liked
+    ? await supabase.from("meme_likes").insert({ meme_id: memeId })
+    : await supabase.from("meme_likes").delete().eq("meme_id", memeId);
+  if (error && error.code !== "23505") throw error;
+}
+
+export async function deleteMeme(memeId: string) {
+  const { error } = await supabase.from("memes").delete().eq("id", memeId);
+  if (error) throw error;
+}

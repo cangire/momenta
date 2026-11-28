@@ -43,7 +43,7 @@ export default function FeedScreen() {
   const [query, setQuery] = useState("");
   const q = useDebounced(query.trim(), 300);
   const [users, setUsers] = useState<{ q: string; list: UserSummary[] } | null>(null);
-  const [filter, setFilter] = useState<"all" | "reviews" | "ratings">("all");
+  const [filter, setFilter] = useState<"all" | "reviews" | "ratings" | "memes">("all");
   const [tab, setTab] = useState<"forYou" | "following">("forYou");
   const [forYou, setForYou] = useState<FeedItem[] | null>(null);
   const [forYouMore, setForYouMore] = useState(true);
@@ -109,7 +109,13 @@ export default function FeedScreen() {
   }
 
   const byFilter = (f: FeedItem) =>
-    filter === "reviews" ? f.kind === "review" : filter === "ratings" ? f.rating !== null : true;
+    filter === "reviews"
+      ? f.kind === "review"
+      : filter === "ratings"
+        ? f.rating !== null
+        : filter === "memes"
+          ? f.kind === "meme"
+          : true;
   const sections = sectionByDay(groupFeed((feed ?? []).filter(byFilter)));
   // Sana özel sıralı gelir: güne bölmeden, sırası korunarak.
   const forYouGroups = groupFeed((forYou ?? []).filter(byFilter));
@@ -128,6 +134,7 @@ export default function FeedScreen() {
             ["all", "Tümü"],
             ["reviews", "Yorumlar"],
             ["ratings", "Puanlar"],
+          ["memes", "Memeler"],
           ] as const
         ).map(([key, label]) => (
           <Pressable key={key} onPress={() => setFilter(key)} style={[styles.chip, filter === key && styles.chipOn]}>

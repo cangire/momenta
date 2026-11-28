@@ -1,0 +1,45 @@
+// Meme yapıcı için bir içeriğin kullanılabilir görselleri: TMDB sahne kareleri (film / dizi / anime),
+// yoksa içeriğin kendi arka planı ve posteri. Görseller veritabanındaki meme kuralıyla uyumlu adreslerdir.
+
+import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
+import { tmdbBackdrops, type TmdbImage } from "../_shared/tmdb.ts";
+
+const UUID_RE = /^[0-9a-f-]{36}$/i;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const db = adminClient();
+  const userId = await getUserId(req, db);
+  if (!userId) return json({ error: "Giriş gerekli" }, 401);
+  const limited = await rateLimited(db, userId, "media-images", 60, 600);
+  if (limited) return limited;
+
+  let mediaId = "";
+  try {
+    ({ mediaId = "" } = await req.json());
+  } catch {
+    return json({ error: "Geçersiz istek" }, 400);
+  }
+  if (!UUID_RE.test(mediaId)) return json({ error: "Geçersiz içerik" }, 400);
+
+  const { data: m } = await db.from("media_items").select("type, poster_url, metadata").eq("id", mediaId).maybeSingle();
+  if (!m) return json({ error: "İçerik bulunamadı" }, 404);
+  const meta = (m.metadata ?? {}) as Record<string, unknown>;
+
+  let images: TmdbImage[] = [];
+  const tmdbId = Number(meta.tmdb_id);
+  if (Number.isFinite(tmdbId) && tmdbId > 0) {
+    try {
+      images = await tmdbBackdrops(meta.tmdb_type === "movie" ? "movie" : "tv", tmdbId);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  const backdrop = typeof meta.backdrop_url === "string" ? meta.backdrop_url : null;
+  if (backdrop && !images.some((i) => i.url === backdrop)) images.push({ url: backdrop, aspect: 16 / 9 });
+  if (m.poster_url) {
+    const square = m.type === "music" || m.type === "podcast";
+    images.push({ url: m.poster_url, aspect: square ? 1 : 2 / 3 });
+  }
+  return json({ images });
+});

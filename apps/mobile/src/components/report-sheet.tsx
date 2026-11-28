@@ -19,7 +19,7 @@ export function ReportSheet({
 }: {
   visible: boolean;
   onClose: () => void;
-  targetType: "user" | "review" | "reply";
+  targetType: "user" | "review" | "reply" | "meme";
   targetId: string;
   title: string;
 }) {

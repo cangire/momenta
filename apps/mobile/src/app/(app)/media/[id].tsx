@@ -12,6 +12,7 @@ import { LibraryControls } from "@/components/library-controls";
 import { AddToListButton } from "@/components/add-to-list-button";
 import { EpisodeProgress } from "@/components/episode-progress";
 import { RecommendButton } from "@/components/recommend-button";
+import { MemesSection } from "@/components/memes-section";
 import { ReviewsSection } from "@/components/reviews-section";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -242,6 +243,8 @@ export default function MediaDetailScreen() {
           </ScrollView>
         </>
       ) : null}
+
+      <MemesSection mediaId={d.id} title={d.title} />
 
       <ReviewsSection mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} />
 

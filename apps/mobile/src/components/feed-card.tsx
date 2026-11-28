@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ListCover } from "@/components/list-card";
+import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -78,6 +79,7 @@ function Poster({ item, width }: { item: FeedItem; width: number }) {
 export function FeedCard({ group }: { group: FeedGroup }) {
   if (group.kind === "review") return <ReviewCard item={group.item} />;
   if (group.kind === "list") return <ListFeedCard item={group.item} />;
+  if (group.kind === "meme") return <MemeFeedCard item={group.item} />;
 
   const { items, status, user, at } = group;
   const single = items.length === 1 ? items[0] : null;
@@ -135,6 +137,27 @@ function ListFeedCard({ item }: { item: FeedItem }) {
             </View>
           </View>
         </Pressable>
+      </Link>
+    </View>
+  );
+}
+
+/** Meme: görsel tam genişlikte; dokununca meme sayfası (beğeni, şikâyet), altta içerik adı. */
+function MemeFeedCard({ item }: { item: FeedItem }) {
+  const meme = item.meme;
+  if (!meme) return null;
+  return (
+    <View style={styles.card}>
+      <Header user={item.user} text="bir meme paylaştı" at={item.at} />
+      <Link href={{ pathname: "/meme/[id]", params: { id: meme.id } }} asChild>
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.85 }}>
+          <MemeView meme={{ ...meme, aspect: Math.max(meme.aspect, 0.8) }} spoiler={item.hasSpoiler} />
+        </Pressable>
+      </Link>
+      <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }}>
+        <Text style={styles.meta} numberOfLines={1}>
+          {item.media.title} · {MEDIA_TYPE_LABELS_TR[item.media.type]}
+        </Text>
       </Link>
     </View>
   );

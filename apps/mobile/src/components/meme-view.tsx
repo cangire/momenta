@@ -1,0 +1,81 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import type { MemeImage } from "@momenta/shared";
+import { Image } from "expo-image";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import { colors } from "@/constants/colors";
+
+/**
+ * Meme: görsel + klasik üst / alt yazı (büyük harf, beyaz, koyu gölgeli). Yazı boyutu genişliğe göre ölçeklenir.
+ * Spoiler işaretliyse önce bulanık gösterilir, dokununca açılır.
+ */
+export function MemeView({
+  meme,
+  spoiler = false,
+  radius = 12,
+}: {
+  meme: Pick<MemeImage, "imageUrl" | "aspect" | "topText" | "bottomText">;
+  spoiler?: boolean;
+  radius?: number;
+}) {
+  const [width, setWidth] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const hidden = spoiler && !revealed;
+  const fontSize = Math.max(14, Math.min(44, width * 0.085));
+  const textStyle = [styles.text, { fontSize, lineHeight: fontSize * 1.1 }];
+
+  return (
+    <View
+      style={[styles.box, { aspectRatio: meme.aspect, borderRadius: radius }]}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+    >
+      <Image
+        source={meme.imageUrl}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        cachePolicy="memory-disk"
+        blurRadius={hidden ? 40 : 0}
+        transition={150}
+      />
+      {hidden ? (
+        <Pressable style={styles.spoiler} onPress={() => setRevealed(true)}>
+          <Ionicons name="eye-off-outline" size={22} color={colors.text} />
+          <Text style={styles.spoilerText}>Spoiler — göstermek için dokun</Text>
+        </Pressable>
+      ) : (
+        <>
+          {meme.topText ? (
+            <Text style={[textStyle, styles.top]} numberOfLines={3} adjustsFontSizeToFit>
+              {meme.topText.toLocaleUpperCase("tr")}
+            </Text>
+          ) : null}
+          {meme.bottomText ? (
+            <Text style={[textStyle, styles.bottom]} numberOfLines={3} adjustsFontSizeToFit>
+              {meme.bottomText.toLocaleUpperCase("tr")}
+            </Text>
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { width: "100%", overflow: "hidden", backgroundColor: colors.surface },
+  text: {
+    position: "absolute",
+    left: "4%",
+    right: "4%",
+    color: "#fff",
+    fontWeight: "900",
+    textAlign: "center",
+    textShadowColor: "#000",
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 6,
+  },
+  top: { top: "4%" },
+  bottom: { bottom: "4%" },
+  spoiler: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: 6 },
+  spoilerText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+});

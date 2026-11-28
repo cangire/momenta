@@ -11,6 +11,7 @@ import type { FeedItem, LibraryStatus, MediaType } from "@momenta/shared";
 export type FeedGroup =
   | { kind: "review"; key: string; item: FeedItem }
   | { kind: "list"; key: string; item: FeedItem }
+  | { kind: "meme"; key: string; item: FeedItem }
   | {
       kind: "library";
       key: string;
@@ -27,6 +28,10 @@ export function groupFeed(items: FeedItem[]): FeedGroup[] {
   for (const item of items) {
     if (item.kind === "review") {
       groups.push({ kind: "review", key: `r-${item.user.id}-${item.media.id}-${item.at}`, item });
+      continue;
+    }
+    if (item.kind === "meme") {
+      groups.push({ kind: "meme", key: `meme-${item.meme?.id ?? item.at}`, item });
       continue;
     }
     if (item.kind === "list") {
