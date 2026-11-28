@@ -36,7 +36,7 @@ function Header({ user, text, at }: { user: FeedItem["user"]; text: string; at: 
   return (
     <Link href={{ pathname: "/user/[username]", params: { username: user.username } }} asChild>
       <Pressable style={styles.header}>
-        <PersonAvatar name={name} photoUrl={user.avatarUrl} size={36} />
+        <PersonAvatar name={name} photoUrl={user.avatarUrl} size={40} />
         <View style={styles.flex}>
           <Text style={styles.headerText} numberOfLines={2}>
             <Text style={styles.name}>{name}</Text> {text}
@@ -91,7 +91,7 @@ export function FeedCard({ group }: { group: FeedGroup }) {
       {single ? (
         // Tek içerik: büyük poster + başlık + puan.
         <View style={styles.single}>
-          <Poster item={single} width={92} />
+          <Poster item={single} width={120} />
           <View style={styles.flex}>
             <Link href={{ pathname: "/media/[id]", params: { id: single.media.id } }}>
               <Text style={styles.mediaTitle} numberOfLines={3}>
@@ -106,7 +106,7 @@ export function FeedCard({ group }: { group: FeedGroup }) {
         // Birden çok içerik: yatay poster şeridi.
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
           {items.map((i) => (
-            <Poster key={i.media.id} item={i} width={78} />
+            <Poster key={i.media.id} item={i} width={104} />
           ))}
         </ScrollView>
       )}
@@ -124,7 +124,7 @@ function ListFeedCard({ item }: { item: FeedItem }) {
       <Link href={{ pathname: "/list/[id]", params: { id: list.id } }} asChild>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
           <View style={styles.single}>
-            <ListCover covers={list.covers} size={92} />
+            <ListCover covers={list.covers} size={110} />
             <View style={styles.flex}>
               <Text style={styles.mediaTitle} numberOfLines={2}>
                 {list.title}
@@ -176,15 +176,11 @@ function CreationFeedCard({ item }: { item: FeedItem }) {
       <Header user={item.user} text={`yeni bir ${label} paylaştı`} at={item.at} />
       <Link href={{ pathname: "/creation/[id]", params: { id: c.id } }} asChild>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
-          <View style={styles.single}>
+          <View>
             {item.media.posterUrl ? (
               <Image source={item.media.posterUrl} style={styles.creationCover} contentFit="cover" />
-            ) : (
-              <View style={[styles.creationCover, styles.creationEmpty]}>
-                <Ionicons name="sparkles-outline" size={26} color={colors.accent} />
-              </View>
-            )}
-            <View style={styles.flex}>
+            ) : null}
+            <View style={styles.creationText}>
               <Text style={styles.creationKind}>{CREATION_KIND_LABELS_TR[c.kind]}</Text>
               <Text style={styles.mediaTitle} numberOfLines={2}>
                 {item.media.title}
@@ -209,7 +205,7 @@ function ReviewCard({ item }: { item: FeedItem }) {
     <View style={styles.card}>
       <Header user={item.user} text="yorum yaptı" at={item.at} />
       <View style={styles.single}>
-        <Poster item={item} width={64} />
+        <Poster item={item} width={92} />
         <View style={styles.flex}>
           <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }}>
             <Text style={styles.mediaTitle} numberOfLines={2}>
@@ -238,19 +234,19 @@ function ReviewCard({ item }: { item: FeedItem }) {
 }
 
 const styles = StyleSheet.create({
+  // Twitter / Instagram gibi: kutu yok, tam genişlik, gönderiler arasında ince çizgi.
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: 14,
+    paddingVertical: 16,
     gap: 12,
-    marginBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   flex: { flex: 1, gap: 4 },
-  creationCover: { width: 92, height: 92, borderRadius: 10, backgroundColor: colors.border },
-  creationEmpty: { alignItems: "center", justifyContent: "center" },
+  creationCover: { width: "100%", aspectRatio: 16 / 9, borderRadius: 14, backgroundColor: colors.surface },
+  creationText: { gap: 4, marginTop: 10 },
   creationKind: { color: colors.accent, fontSize: 12, fontWeight: "800" },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
-  headerText: { color: colors.textSoft, fontSize: 14, lineHeight: 19 },
+  headerText: { color: colors.textSoft, fontSize: 15, lineHeight: 20 },
   name: { color: colors.text, fontWeight: "800" },
   time: { color: colors.textMuted, fontSize: 12 },
   single: { flexDirection: "row", gap: 12 },
@@ -271,12 +267,12 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   posterRatingText: { color: colors.text, fontSize: 10, fontWeight: "800" },
-  mediaTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
+  mediaTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
   meta: { color: colors.textMuted, fontSize: 12 },
   stars: { flexDirection: "row", alignItems: "center", gap: 1 },
   ratingNumber: { color: colors.textMuted, fontSize: 12, marginLeft: 4 },
   quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 10, marginTop: 4 },
-  quoteText: { color: colors.textSoft, fontSize: 14, lineHeight: 21 },
+  quoteText: { color: colors.textSoft, fontSize: 15, lineHeight: 22 },
   spoiler: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
   spoilerText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
 });

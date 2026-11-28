@@ -68,16 +68,16 @@ export function ForYouPicks() {
 }
 
 const styles = StyleSheet.create({
-  block: { marginTop: 10, marginBottom: 6, marginHorizontal: -20 },
+  block: { marginTop: 14, marginBottom: 6, marginHorizontal: -16 },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     marginBottom: 10,
   },
   title: { color: colors.text, fontSize: 16, fontWeight: "800" },
-  row: { paddingHorizontal: 20, gap: 12 },
+  row: { paddingHorizontal: 16, gap: 12 },
   card: { width: W },
   poster: { width: W, borderRadius: 10, backgroundColor: colors.surface },
   name: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6 },

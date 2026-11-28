@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { SearchResult } from "@momenta/shared";
 import { Image } from "expo-image";
-import { Link, useFocusEffect } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -30,7 +31,8 @@ interface Shelf {
 }
 
 export default function HomeScreen() {
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
+  const userId = session?.user.id;
   const [shelves, setShelves] = useState<Shelf[] | null>(null);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,15 +46,27 @@ export default function HomeScreen() {
       unreadNotificationCount()
         .then((n) => !cancelled && setUnread(n))
         .catch(() => {});
-      // Kütüphanesi neredeyse boş olana "Zevkini tanıyalım" kartı.
-      supabase
-        .from("user_library")
-        .select("media_id", { count: "exact", head: true })
-        .then(({ count }) => !cancelled && setLibraryCount(count ?? 0));
+      // Kütüphanesi neredeyse boş olana "Zevkini tanıyalım" kartı (yalnızca kendi kütüphanesi sayılır).
+      if (userId) {
+        supabase
+          .from("user_library")
+          .select("media_id", { count: "exact", head: true })
+          .eq("user_id", userId)
+          .then(async ({ count }) => {
+            if (cancelled) return;
+            setLibraryCount(count ?? 0);
+            // Yeni kullanıcı: zevk seçimi bir kez kendiliğinden açılır (sonra kart olarak durur).
+            const key = `taste-prompted:${userId}`;
+            if ((count ?? 0) === 0 && !(await AsyncStorage.getItem(key))) {
+              await AsyncStorage.setItem(key, "1");
+              if (!cancelled) router.push("/taste");
+            }
+          });
+      }
       return () => {
         cancelled = true;
       };
-    }, []),
+    }, [userId]),
   );
 
   const apply = useCallback((data: { shelves: Shelf[] } | null) => {
