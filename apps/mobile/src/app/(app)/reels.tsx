@@ -8,6 +8,7 @@ import {
   Alert,
   FlatList,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -49,6 +50,11 @@ export default function ReelsScreen() {
   const [error, setError] = useState(false);
   const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(true);
+  // Ekrandaki video: kullanıcı dokunup durdurdu mu, şu an gerçekten oynuyor mu (otomatik oynatma engellenirse
+  // oynat simgesi görünür, dokununca başlar).
+  const [paused, setPaused] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [playSignal, setPlaySignal] = useState(0);
   const [focused, setFocused] = useState(true);
   const [sharing, setSharing] = useState<Reel | null>(null);
 
@@ -80,7 +86,11 @@ export default function ReelsScreen() {
   const [onViewable] = useState(() => {
     const handler: OnViewable = ({ viewableItems }) => {
       const first = viewableItems.find((v) => v.isViewable);
-      if (first?.index != null) setActive(first.index);
+      if (first?.index != null) {
+        setActive(first.index);
+        setPaused(false);
+        setPlaying(false);
+      }
     };
     return handler;
   });
@@ -141,6 +151,9 @@ export default function ReelsScreen() {
                   <YouTubePlayer
                     videoId={item.youtubeId}
                     muted={muted}
+                    paused={paused}
+                    playSignal={playSignal}
+                    onPlayingChange={setPlaying}
                     onError={() => {
                       // Bu ülkede oynatılamıyor ya da kaldırılmış: listeden çıkar, sunucuya bildir.
                       const vid = item.youtubeId!;
@@ -148,6 +161,28 @@ export default function ReelsScreen() {
                       reportBlockedVideo(item.mediaId, vid);
                     }}
                   />
+                  {Platform.OS !== "web" ? (
+                    <>
+                      {/* Dokun: oynat / duraklat (video alanı kaydırmayı engellemesin diye kendi katmanımız). */}
+                      <Pressable
+                        style={StyleSheet.absoluteFill}
+                        onPress={() => {
+                          if (playing) setPaused((p) => !p);
+                          else {
+                            setPaused(false);
+                            setPlaySignal((n) => n + 1);
+                          }
+                        }}
+                        accessibilityLabel={playing && !paused ? "Duraklat" : "Oynat"}
+                      >
+                        {!playing || paused ? (
+                          <View style={styles.playOverlay}>
+                            <Ionicons name="play-circle" size={64} color="rgba(255,255,255,0.9)" />
+                          </View>
+                        ) : null}
+                      </Pressable>
+                    </>
+                  ) : null}
                 </View>
               ) : item.youtubeId ? (
                 <View style={[styles.video, { top: height * 0.22, height: (width * 9) / 16 }]}>
@@ -330,6 +365,7 @@ const styles = StyleSheet.create({
   dim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.55)" },
   video: { position: "absolute", left: 0, right: 0, backgroundColor: "#000", justifyContent: "center" },
   playIcon: { alignSelf: "center" },
+  playOverlay: { flex: 1, alignItems: "center", justifyContent: "center" },
   info: { position: "absolute", left: 16, right: 96, gap: 6 },
   reason: {
     flexDirection: "row",

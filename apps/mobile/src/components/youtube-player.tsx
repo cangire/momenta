@@ -12,17 +12,36 @@ const RNWebView = WebView as unknown as ComponentType<WebViewProps & { ref?: Ref
 export function YouTubePlayer({
   videoId,
   muted,
+  paused = false,
+  playSignal = 0,
   onError,
+  onPlayingChange,
 }: {
   videoId: string;
   muted: boolean;
+  /** Dışarıdan duraklat / oynat (Reels'te videoya dokununca). */
+  paused?: boolean;
+  /** Her değiştiğinde "oynat" komutu gönderilir (otomatik oynatma engellendiyse dokununca başlatmak için). */
+  playSignal?: number;
   onError?: (code: string) => void;
+  onPlayingChange?: (playing: boolean) => void;
 }) {
   const ref = useRef<WebView>(null);
 
   useEffect(() => {
     ref.current?.injectJavaScript(`try{window.player&&window.player.${muted ? "mute" : "unMute"}();}catch(e){}true;`);
   }, [muted]);
+
+  useEffect(() => {
+    ref.current?.injectJavaScript(
+      `try{window.wantPlay=${paused ? "false" : "true"};window.player&&window.player.${paused ? "pauseVideo" : "playVideo"}();}catch(e){}true;`,
+    );
+  }, [paused]);
+
+  useEffect(() => {
+    if (playSignal === 0) return;
+    ref.current?.injectJavaScript("try{window.wantPlay=true;window.player&&window.player.playVideo();}catch(e){}true;");
+  }, [playSignal]);
 
   if (Platform.OS === "web") {
     const src =
@@ -40,13 +59,19 @@ export function YouTubePlayer({
 </head><body><div id="p"></div>
 <script>
 function send(m){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(m);}}
+window.wantPlay=true;
+var tries=0;
+// iOS bazen ilk otomatik oynatmayı yutuyor: başlamadıysa birkaç kez daha dene.
+function kick(){ if(!window.player||!window.wantPlay||tries>6) return; tries++;
+  try{ var s=window.player.getPlayerState(); if(s!==1&&s!==3){ window.player.mute(); window.player.playVideo(); setTimeout(kick,700);} }catch(e){} }
 function onYouTubeIframeAPIReady(){
   window.player=new YT.Player('p',{
     videoId:'${videoId}',
     host:'https://www.youtube-nocookie.com',
     playerVars:{autoplay:1,mute:1,playsinline:1,controls:0,loop:1,playlist:'${videoId}',modestbranding:1,rel:0,origin:'https://momenta.app'},
     events:{
-      onReady:function(e){e.target.mute();e.target.playVideo();send('ready');},
+      onReady:function(e){e.target.mute();e.target.playVideo();send('ready');setTimeout(kick,500);},
+      onStateChange:function(e){send('state:'+e.data);},
       onError:function(e){send('error:'+e.data);}
     }
   });
@@ -63,6 +88,7 @@ function onYouTubeIframeAPIReady(){
         style={styles.web}
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
+        allowsFullscreenVideo={false}
         scrollEnabled={false}
         bounces={false}
         javaScriptEnabled
@@ -70,7 +96,12 @@ function onYouTubeIframeAPIReady(){
         onMessage={(e) => {
           const msg = e.nativeEvent.data;
           if (msg.startsWith("error:")) onError?.(msg.slice(6));
-          else if (msg === "ready" && !muted) {
+          else if (msg.startsWith("state:")) {
+            // 1 = oynuyor, 2 = duraklatıldı, 0 = bitti (döngü sürer)
+            const st = Number(msg.slice(6));
+            if (st === 1) onPlayingChange?.(true);
+            else if (st === 2) onPlayingChange?.(false);
+          } else if (msg === "ready" && !muted) {
             ref.current?.injectJavaScript("try{window.player&&window.player.unMute();}catch(e){}true;");
           }
         }}
