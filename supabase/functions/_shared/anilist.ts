@@ -406,3 +406,13 @@ export async function anilistUpcoming(): Promise<CatalogItem[]> {
     return item;
   });
 }
+
+/** Anime fragmanı (YouTube kimliği), varsa. */
+export async function anilistTrailerKey(id: number): Promise<string | null> {
+  const data = await gql<{ Media: { trailer: { id: string; site: string } | null } | null }>(
+    `query ($id: Int) { Media(id: $id) { trailer { id site } } }`,
+    { id },
+  );
+  const t = data.Media?.trailer;
+  return t && t.site === "youtube" ? t.id : null;
+}

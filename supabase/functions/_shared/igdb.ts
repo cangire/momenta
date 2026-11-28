@@ -310,3 +310,13 @@ export async function igdbUpcoming(): Promise<CatalogItem[]> {
     return item;
   });
 }
+
+/** Oyun fragmanı (YouTube kimliği): adında "trailer" geçen önce. */
+export async function igdbTrailerKey(id: number): Promise<string | null> {
+  const [g] = await igdb<{ videos?: { video_id: string; name?: string }[] }[]>(
+    "games",
+    `fields videos.video_id, videos.name; where id = ${id};`,
+  );
+  const vids = g?.videos ?? [];
+  return (vids.find((v) => /trailer/i.test(v.name ?? "")) ?? vids[0])?.video_id ?? null;
+}

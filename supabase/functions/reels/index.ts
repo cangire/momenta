@@ -1,0 +1,291 @@
+// Reels: dikey kaydırılan kısa videolar. Film / dizi / anime / oyun fragmanları (TMDB, AniList, IGDB),
+// Sizden gelenler'deki YouTube bağlantılı eserler ve araya kitap kartları. Önce sana özel öneriler, sonra
+// yakında çıkacaklar ve popülerler. Fragman anahtarları media_items.metadata'da önbelleğe alınır (30 gün).
+
+import { anilistTrailerKey } from "../_shared/anilist.ts";
+import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
+import { igdbTrailerKey } from "../_shared/igdb.ts";
+import { tmdbReelVideos, type TmdbVideo } from "../_shared/tmdb.ts";
+
+const TRAILER_TTL_MS = 30 * 86400_000;
+const MAX = 50;
+
+type Source = "for_you" | "upcoming" | "popular" | "creation" | "book";
+
+interface Reel {
+  mediaId: string;
+  type: string;
+  title: string;
+  posterUrl: string | null;
+  year: number | null;
+  youtubeId: string | null;
+  /** trailer = fragman, clip = kesit, featurette = kamera arkası / tanıtım */
+  videoKind: "trailer" | "clip" | "featurette" | null;
+  source: Source;
+  reason: string;
+  overview: string | null;
+  creationId: string | null;
+  releaseDate: string | null;
+  myStatus: string | null;
+}
+
+interface MediaRow {
+  id: string;
+  type: string;
+  title: string;
+  poster_url: string | null;
+  year: number | null;
+  metadata: Record<string, unknown> | null;
+}
+
+/** YouTube bağlantısından video kimliği. */
+function youtubeId(url: string | null): string | null {
+  if (!url) return null;
+  const m = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/))([\w-]{11})/.exec(url);
+  return m ? m[1] : null;
+}
+
+/** YouTube gömülebilir mi? (oEmbed: kapalı / silinmiş / gömmeye izin vermeyen videolarda 401-404). */
+async function embeddable(key: string): Promise<boolean> {
+  try {
+    const res = await fetch(
+      `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${key}`)}`,
+    );
+    await res.body?.cancel();
+    return res.ok;
+  } catch {
+    return true;
+  }
+}
+
+async function videosFor(m: MediaRow): Promise<TmdbVideo[]> {
+  const meta = m.metadata ?? {};
+  let vids: TmdbVideo[] = [];
+  const tmdbId = Number(meta.tmdb_id);
+  if (Number.isFinite(tmdbId) && tmdbId > 0) {
+    vids = await tmdbReelVideos(meta.tmdb_type === "movie" ? "movie" : "tv", tmdbId);
+  } else if (typeof meta.anilist_id === "number") {
+    const k = await anilistTrailerKey(meta.anilist_id);
+    if (k) vids = [{ key: k, kind: "trailer", name: "" }];
+  } else if (typeof meta.igdb_id === "number") {
+    const k = await igdbTrailerKey(meta.igdb_id);
+    if (k) vids = [{ key: k, kind: "trailer", name: "" }];
+  }
+  const ok = await Promise.all(vids.map((v) => embeddable(v.key)));
+  return vids.filter((_, i) => ok[i]);
+}
+
+/** En fazla `n` işi aynı anda çalıştır. */
+async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
+  const queue = [...items];
+  await Promise.all(
+    Array.from({ length: n }, async () => {
+      while (queue.length) await fn(queue.shift()!);
+    }),
+  );
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const db = adminClient();
+  const userId = await getUserId(req, db);
+  if (!userId) return json({ error: "Giriş gerekli" }, 401);
+  let input: { action?: string; mediaId?: string; youtubeId?: string } = {};
+  try {
+    input = await req.json();
+  } catch {
+    // gövde yok
+  }
+
+  // Oynatıcı hata verdi (ülkede yasaklı, gömmeye kapalı, silinmiş): bu video bir daha gösterilmesin.
+  if (input.action === "blocked") {
+    const limitedReport = await rateLimited(db, userId, "reels-report", 60, 600);
+    if (limitedReport) return limitedReport;
+    const key = String(input.youtubeId ?? "");
+    if (!/^[\w-]{11}$/.test(key) || !/^[0-9a-f-]{36}$/i.test(String(input.mediaId))) return json({ ok: false }, 400);
+    const { data: m } = await db.from("media_items").select("metadata").eq("id", input.mediaId).maybeSingle();
+    if (m) {
+      const meta = (m.metadata ?? {}) as Record<string, unknown>;
+      const blocked = new Set([...((meta.reel_blocked as string[] | undefined) ?? []), key]);
+      const vids = ((meta.reel_videos as TmdbVideo[] | undefined) ?? []).filter((v) => v.key !== key);
+      await db
+        .from("media_items")
+        .update({ metadata: { ...meta, reel_blocked: [...blocked].slice(-20), reel_videos: vids } })
+        .eq("id", input.mediaId);
+    }
+    return json({ ok: true });
+  }
+
+  const limited = await rateLimited(db, userId, "reels", 20, 600);
+  if (limited) return limited;
+
+  // 1) Adaylar
+  const [{ data: sugg }, { data: shelves }, { data: creations }, { data: lib }] = await Promise.all([
+    db.from("suggestion_cache").select("payload").eq("user_id", userId).maybeSingle(),
+    db.from("home_cache").select("key, payload"),
+    db
+      .from("creations")
+      .select("id, kind, title, description, cover_url, link_url, media_id, release_date, user_id")
+      .not("link_url", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(15),
+    db.from("user_library").select("media_id, status").eq("user_id", userId),
+  ]);
+  const myStatus = new Map((lib ?? []).map((r) => [r.media_id as string, r.status as string]));
+
+  const picks: { id: string; source: Source; reason: string }[] = [];
+  const seen = new Set<string>();
+  const add = (id: string | undefined, source: Source, reason: string) => {
+    if (!id || seen.has(id) || myStatus.get(id) === "completed") return;
+    seen.add(id);
+    picks.push({ id, source, reason });
+  };
+
+  for (const s of ((sugg?.payload ?? []) as { id: string; reason: string }[]).slice(0, 40)) {
+    add(s.id, "for_you", s.reason || "Sana özel");
+  }
+  const shelf = (key: string) =>
+    ((shelves ?? []).find((s) => s.key === key)?.payload as { items: { id: string }[] } | undefined)?.items ?? [];
+  for (const key of ["upcoming_movies", "upcoming_games", "upcoming_tv", "upcoming_anime"]) {
+    for (const i of shelf(key).slice(0, 6)) add(i.id, "upcoming", "Yakında");
+  }
+  for (const key of ["movies", "tv", "games", "anime"]) {
+    for (const i of shelf(key).slice(0, 5)) add(i.id, "popular", "Popüler");
+  }
+  for (const i of shelf("books").slice(0, 4)) add(i.id, "book", "Gündemdeki kitap");
+
+  // Sizden gelenler: YouTube bağlantılı eserler (engellenenler hariç).
+  const { data: blocks } = await db
+    .from("blocks")
+    .select("blocker_id, blocked_id")
+    .or(`blocker_id.eq.${userId},blocked_id.eq.${userId}`);
+  const blocked = new Set((blocks ?? []).flatMap((b) => [b.blocker_id, b.blocked_id]));
+  const creationReels: Reel[] = (creations ?? [])
+    .filter((c) => youtubeId(c.link_url) && c.media_id && !blocked.has(c.user_id))
+    .slice(0, 8)
+    .map((c) => ({
+      mediaId: c.media_id!,
+      type: "creation",
+      title: c.title,
+      posterUrl: c.cover_url,
+      year: null,
+      youtubeId: youtubeId(c.link_url),
+      videoKind: null,
+      source: "creation",
+      reason: "Sizden gelenler",
+      overview: c.description,
+      creationId: c.id,
+      releaseDate: c.release_date,
+      myStatus: myStatus.get(c.media_id!) ?? null,
+    }));
+
+  // 2) İçerik bilgileri ve fragmanlar
+  const ids = picks.map((p) => p.id);
+  const { data: media } = ids.length
+    ? await db.from("media_items").select("id, type, title, poster_url, year, metadata").in("id", ids)
+    : { data: [] };
+  const byId = new Map(((media ?? []) as MediaRow[]).map((m) => [m.id, m]));
+
+  // Yalnızca güncel olanlar: son 2 yılda çıkmış ya da yakında çıkacak (kitaplar hariç; gündemdekiler zaten güncel).
+  const thisYear = new Date().getUTCFullYear();
+  const isRecent = (m: MediaRow) =>
+    (m.year !== null && m.year >= thisYear - 2) ||
+    (typeof m.metadata?.release_date === "string" && m.metadata.release_date >= new Date().toISOString().slice(0, 10));
+  const kept = picks.filter((p) => {
+    const m = byId.get(p.id);
+    return !!m && (p.source === "book" || isRecent(m));
+  });
+  // Kaynakları sırayla karıştır: sana özel, yakında, popüler, sana özel… (biri bitince diğerleri sürer).
+  const bySource = (src: Source) => kept.filter((p) => p.source === src);
+  const lanes = [bySource("for_you"), bySource("upcoming"), bySource("popular")];
+  picks.length = 0;
+  while (lanes.some((l) => l.length)) for (const l of lanes) if (l.length) picks.push(l.shift()!);
+  picks.push(...bySource("book"));
+  const vidsById = new Map<string, TmdbVideo[]>();
+  const toFetch: MediaRow[] = [];
+  for (const p of picks) {
+    const m = byId.get(p.id);
+    if (!m || p.source === "book") continue;
+    const meta = m.metadata ?? {};
+    const checked = typeof meta.reel_checked_at === "string" ? Date.parse(meta.reel_checked_at) : 0;
+    if (Date.now() - checked < TRAILER_TTL_MS) vidsById.set(m.id, (meta.reel_videos as TmdbVideo[] | undefined) ?? []);
+    else toFetch.push(m);
+  }
+  const started = Date.now();
+  await pool(toFetch.slice(0, 30), 6, async (m) => {
+    if (Date.now() - started > 15_000) return;
+    try {
+      const blocked = new Set(((m.metadata ?? {}).reel_blocked as string[] | undefined) ?? []);
+      const vids = (await videosFor(m)).filter((v) => !blocked.has(v.key));
+      vidsById.set(m.id, vids);
+      await db
+        .from("media_items")
+        .update({ metadata: { ...(m.metadata ?? {}), reel_videos: vids, reel_checked_at: new Date().toISOString() } })
+        .eq("id", m.id);
+    } catch (e) {
+      console.warn("Fragman alınamadı:", m.title, String(e).slice(0, 100));
+    }
+  });
+
+  const mediaReels: Reel[] = [];
+  const clipReels: Reel[] = [];
+  for (const p of picks) {
+    const m = byId.get(p.id);
+    if (!m) continue;
+    const meta = m.metadata ?? {};
+    const base = {
+      mediaId: m.id,
+      type: m.type,
+      title: m.title,
+      posterUrl: m.poster_url,
+      year: m.year,
+      source: p.source,
+      reason: p.reason,
+      overview: typeof meta.overview === "string" ? meta.overview.slice(0, 300) : null,
+      creationId: null,
+      releaseDate: typeof meta.release_date === "string" ? meta.release_date : null,
+      myStatus: myStatus.get(m.id) ?? null,
+    };
+    if (p.source === "book") {
+      mediaReels.push({ ...base, youtubeId: null, videoKind: null });
+      continue;
+    }
+    const vids = vidsById.get(m.id) ?? [];
+    const trailer = vids.find((v) => v.kind === "trailer");
+    if (trailer) mediaReels.push({ ...base, youtubeId: trailer.key, videoKind: "trailer" });
+    // Kesitler ve kamera arkası: içeriğin fragmanından sonra, akışa serpiştirilir.
+    for (const v of vids.filter((x) => x.kind !== "trailer").slice(0, 2)) {
+      clipReels.push({ ...base, youtubeId: v.key, videoKind: v.kind, reason: v.kind === "clip" ? "Kesit" : "Kamera arkası" });
+    }
+    // Fragmanı yoksa ilk kesit fragman yerine (kesitler listesinde tekrar etmez).
+    if (!trailer && vids[0]) {
+      mediaReels.push({ ...base, youtubeId: vids[0].key, videoKind: vids[0].kind });
+      const i = clipReels.findIndex((c) => c.youtubeId === vids[0].key);
+      if (i >= 0) clipReels.splice(i, 1);
+    }
+  }
+
+  // 3) Karıştır: her 4 videodan sonra bir eser ya da kitap; kaynak sırası korunur.
+  // Fragmanlar arasına her 3 videoda bir kesit.
+  const trailers = mediaReels.filter((r) => r.source !== "book");
+  const videos: Reel[] = [];
+  while (trailers.length || clipReels.length) {
+    videos.push(...trailers.splice(0, 3));
+    if (clipReels.length) videos.push(clipReels.shift()!);
+  }
+  const extras = [...creationReels, ...mediaReels.filter((r) => r.source === "book")];
+  const out: Reel[] = [];
+  while ((videos.length || extras.length) && out.length < MAX) {
+    out.push(...videos.splice(0, 4));
+    if (extras.length) out.push(extras.shift()!);
+  }
+  // Aynı video iki kez olmasın (TMDB'de tekrarlanan kayıtlar, fragmanı olmayanın kesiti vb.).
+  const seenVideo = new Set<string>();
+  const unique = out.filter((r) => {
+    const k = r.youtubeId ? `v:${r.youtubeId}` : `m:${r.mediaId}`;
+    if (seenVideo.has(k)) return false;
+    seenVideo.add(k);
+    return true;
+  });
+  return json({ reels: unique.slice(0, MAX) });
+});

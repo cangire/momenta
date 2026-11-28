@@ -22,6 +22,8 @@ export interface GroupMessage {
   hasSpoiler: boolean;
   createdAt: string;
   meme: MemeImage | null;
+  /** Paylaşılan içerik (Reels'ten "bunu izleyelim mi?"). */
+  media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null } | null;
 }
 
 export interface GroupMember extends UserSummary {
@@ -128,6 +130,7 @@ const toMessage = (m: {
   has_spoiler: boolean;
   created_at: string;
   meme?: MemeImage | null;
+  media?: GroupMessage["media"];
 }): GroupMessage => ({
   id: m.id,
   senderId: m.sender_id,
@@ -135,12 +138,13 @@ const toMessage = (m: {
   hasSpoiler: m.has_spoiler,
   createdAt: m.created_at,
   meme: m.meme ?? null,
+  media: m.media ?? null,
 });
 
 export async function getGroupMessages(groupId: string): Promise<GroupMessage[]> {
   const { data, error } = await supabase
     .from("chat_group_messages")
-    .select("id, sender_id, body, has_spoiler, created_at, meme")
+    .select("id, sender_id, body, has_spoiler, created_at, meme, media")
     .eq("group_id", groupId)
     .order("created_at", { ascending: false })
     .limit(300);
@@ -153,11 +157,18 @@ export async function sendGroupMessage(
   body: string,
   hasSpoiler: boolean,
   memeId?: string,
+  mediaId?: string,
 ): Promise<GroupMessage> {
   const { data, error } = await supabase
     .from("chat_group_messages")
-    .insert({ group_id: groupId, body: body.trim(), has_spoiler: hasSpoiler, meme_id: memeId ?? null })
-    .select("id, sender_id, body, has_spoiler, created_at, meme")
+    .insert({
+      group_id: groupId,
+      body: body.trim(),
+      has_spoiler: hasSpoiler,
+      meme_id: memeId ?? null,
+      media_id: mediaId ?? null,
+    })
+    .select("id, sender_id, body, has_spoiler, created_at, meme, media")
     .single();
   if (error) throw error;
   return toMessage(data);
