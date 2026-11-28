@@ -1,0 +1,77 @@
+// Yakında gelecekler: önümüzdeki aylarda çıkacak en çok beklenen filmler, diziler, animeler ve oyunlar.
+// Ana sayfa vitriniyle aynı düzen: kaynaklar home_cache'te 12 saat tutulur, içerikler media_items'a yazılır
+// (kullanıcı tek dokunuşla İzleyeceğim / Oynayacağım'a ekleyebilsin; çıkış günü takvim bildirimi gelir).
+
+import { anilistUpcoming } from "../_shared/anilist.ts";
+import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
+import { igdbUpcoming } from "../_shared/igdb.ts";
+import { tmdbUpcomingMovies, tmdbUpcomingTv, type CatalogItem } from "../_shared/tmdb.ts";
+
+const TTL_MS = 12 * 60 * 60 * 1000;
+
+const SHELVES: { key: string; title: string; source: string; load: () => Promise<CatalogItem[]> }[] = [
+  { key: "upcoming_movies", title: "Vizyona girecek filmler", source: "tmdb", load: tmdbUpcomingMovies },
+  { key: "upcoming_tv", title: "Yeni başlayacak diziler", source: "tmdb", load: tmdbUpcomingTv },
+  { key: "upcoming_anime", title: "Yakında başlayacak animeler", source: "anilist", load: anilistUpcoming },
+  { key: "upcoming_games", title: "En çok beklenen oyunlar", source: "igdb", load: igdbUpcoming },
+];
+
+type Shelf = { key: string; title: string; items: unknown[] };
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const db = adminClient();
+  const userId = await getUserId(req, db);
+  if (!userId) return json({ error: "Giriş gerekli" }, 401);
+  const limited = await rateLimited(db, userId, "upcoming", 30, 60);
+  if (limited) return limited;
+
+  const { data: cached } = await db
+    .from("home_cache")
+    .select("key, payload, updated_at")
+    .in(
+      "key",
+      SHELVES.map((s) => s.key),
+    );
+  const byKey = new Map((cached ?? []).map((c) => [c.key, c]));
+
+  const shelves = await Promise.all(
+    SHELVES.map(async (def): Promise<Shelf | null> => {
+      const hit = byKey.get(def.key);
+      if (hit && Date.now() - Date.parse(hit.updated_at) < TTL_MS) return hit.payload as Shelf;
+      try {
+        const items = (await def.load()).filter((i) => i.poster_url);
+        if (items.length === 0) throw new Error("boş liste");
+        const { data, error } = await db.rpc("upsert_media_batch", { p_source: def.source, p_items: items });
+        if (error) throw error;
+        const ids = new Map((data as { external_id: string; media_id: string }[]).map((r) => [r.external_id, r.media_id]));
+        const shelf: Shelf = {
+          key: def.key,
+          title: def.title,
+          items: items
+            .filter((i) => ids.has(i.external_id))
+            .map((i) => ({
+              id: ids.get(i.external_id),
+              type: i.type,
+              title: i.title,
+              originalTitle: i.original_title,
+              year: i.year,
+              posterUrl: i.poster_url,
+              genres: i.genres,
+              releaseDate: (i.metadata.release_date as string | undefined) ?? null,
+              releaseLabel: (i.metadata.release_label as string | undefined) ?? null,
+            }))
+            // Tarihi bilinenler yakından uzağa, sonra tarihsizler (popülerlik sırası korunur).
+            .sort((a, b) => (a.releaseDate ?? "9999").localeCompare(b.releaseDate ?? "9999")),
+        };
+        await db.from("home_cache").upsert({ key: def.key, payload: shelf, updated_at: new Date().toISOString() });
+        return shelf;
+      } catch (e) {
+        console.warn(`Yakında '${def.key}' yenilenemedi:`, e);
+        return (hit?.payload as Shelf) ?? null;
+      }
+    }),
+  );
+
+  return json({ shelves: shelves.filter((s): s is Shelf => !!s && s.items.length > 0) });
+});

@@ -3,12 +3,13 @@ import { MEDIA_TYPE_LABELS_TR, libraryStatusLabel } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
-import { dayTitle, getMyCalendar, type CalendarEvent } from "@/lib/calendar";
+import { dayTitle, getMyCalendar, refreshRecentAdds, type CalendarEvent } from "@/lib/calendar";
+import { useAuth } from "@/providers/auth-provider";
 
 const KIND_ICON: Record<CalendarEvent["kind"], keyof typeof Ionicons.glyphMap> = {
   release: "rocket-outline",
@@ -16,13 +17,51 @@ const KIND_ICON: Record<CalendarEvent["kind"], keyof typeof Ionicons.glyphMap> =
   season: "sparkles",
 };
 
+const WEEKDAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+const MONTHS = [
+  "Ocak",
+  "Şubat",
+  "Mart",
+  "Nisan",
+  "Mayıs",
+  "Haziran",
+  "Temmuz",
+  "Ağustos",
+  "Eylül",
+  "Ekim",
+  "Kasım",
+  "Aralık",
+];
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
+function todayIso() {
+  const t = new Date();
+  return iso(t.getFullYear(), t.getMonth(), t.getDate());
+}
+
+/** Ayın günleri, pazartesiden başlayan haftalara bölünmüş (boş hücreler null). */
+function monthGrid(year: number, month: number): (number | null)[][] {
+  const first = (new Date(year, month, 1).getDay() + 6) % 7; // Pzt = 0
+  const days = new Date(year, month + 1, 0).getDate();
+  const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+}
+
 /**
- * Takvim: kütüphanendeki film, dizi, anime ve oyunların yaklaşan tarihleri.
- * Kesin tarihi olmayanlar (yalnızca yıl) en altta ayrı gösterilir.
+ * Takvim: kütüphanendeki film, dizi, anime ve oyunların yaklaşan tarihleri, ay görünümünde.
+ * Olay olan günlerde içeriğin posteri; güne dokununca o günün listesi. Kesin tarihi olmayanlar en altta.
  */
 export default function CalendarScreen() {
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
   const [error, setError] = useState(false);
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  const { width } = useWindowDimensions();
+  const today = todayIso();
+  const [cursor, setCursor] = useState(() => ({ y: new Date().getFullYear(), m: new Date().getMonth() }));
+  const [selected, setSelected] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -30,90 +69,273 @@ export default function CalendarScreen() {
       getMyCalendar()
         .then((e) => !cancelled && setEvents(e))
         .catch(() => !cancelled && setError(true));
+      // Yeni eklenenler henüz taranmadıysa tarihlerini hesaplat, sonra takvimi yeniden çek.
+      if (userId) {
+        refreshRecentAdds(userId)
+          .then((n) => (n > 0 && !cancelled ? getMyCalendar() : null))
+          .then((e) => e && !cancelled && setEvents(e))
+          .catch(() => {});
+      }
       return () => {
         cancelled = true;
       };
-    }, []),
+    }, [userId]),
   );
 
   const exact = (events ?? []).filter((e) => !e.approximate);
   const approx = (events ?? []).filter((e) => e.approximate);
-  const sections: { title: string; data: CalendarEvent[] }[] = [];
-  for (const e of exact) {
-    const title = dayTitle(e.date);
-    const last = sections[sections.length - 1];
-    if (last?.title === title) last.data.push(e);
-    else sections.push({ title, data: [e] });
+  const byDay = new Map<string, CalendarEvent[]>();
+  for (const e of exact) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
+
+  // Seçili gün yoksa: bugün olay varsa bugün, yoksa ilk yaklaşan olay günü.
+  const firstUpcoming = exact.find((e) => e.date >= today)?.date ?? null;
+  const day = selected ?? (byDay.has(today) ? today : (firstUpcoming ?? today));
+  const dayEvents = byDay.get(day) ?? [];
+  const next = exact.filter((e) => e.date > day).slice(0, 8);
+
+  const cell = Math.floor((width - 40 - 6 * 4) / 7);
+  const grid = monthGrid(cursor.y, cursor.m);
+
+  function shift(delta: number) {
+    setCursor(({ y, m }) => {
+      const d = new Date(y, m + delta, 1);
+      return { y: d.getFullYear(), m: d.getMonth() };
+    });
   }
-  if (approx.length) sections.push({ title: "Kesin tarihi belli olmayanlar", data: approx });
+
+  function goToday() {
+    const t = new Date();
+    setCursor({ y: t.getFullYear(), m: t.getMonth() });
+    setSelected(today);
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <SectionList
-        sections={sections}
-        keyExtractor={(e) => `${e.mediaId}-${e.kind}-${e.date}`}
-        contentContainerStyle={styles.list}
-        stickySectionHeadersEnabled={false}
-        ListHeaderComponent={
-          <Text style={styles.lead}>
-            Kütüphanendeki izleyeceğin ve izlediğin dizilerin, filmlerin ve oyunların yaklaşan tarihleri. Günü gelince
-            bildirim gönderiyoruz.
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* Ay başlığı ve gezinme */}
+        <View style={styles.monthBar}>
+          <Pressable onPress={() => shift(-1)} hitSlop={10} style={styles.nav}>
+            <Ionicons name="chevron-back" size={22} color={colors.text} />
+          </Pressable>
+          <Text style={styles.month}>
+            {MONTHS[cursor.m]} <Text style={styles.year}>{cursor.y}</Text>
           </Text>
-        }
-        ListEmptyComponent={
-          events === null && !error ? (
-            <ActivityIndicator color={colors.accent} style={styles.spinner} />
-          ) : (
-            <Text style={styles.empty}>
-              {error
-                ? "Takvim yüklenemedi."
-                : "Yaklaşan bir tarih yok. İzleyeceğin filmleri, takip ettiğin dizileri ve beklediğin oyunları kütüphanene ekledikçe burada görünür."}
+          <Pressable onPress={() => shift(1)} hitSlop={10} style={styles.nav}>
+            <Ionicons name="chevron-forward" size={22} color={colors.text} />
+          </Pressable>
+          <View style={styles.flex} />
+          <Pressable onPress={goToday} style={styles.todayBtn} hitSlop={6}>
+            <Text style={styles.todayText}>Bugün</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.week}>
+          {WEEKDAYS.map((w) => (
+            <Text key={w} style={[styles.weekday, { width: cell }]}>
+              {w}
             </Text>
-          )
-        }
-        renderSectionHeader={({ section }) => <Text style={styles.day}>{section.title}</Text>}
-        renderItem={({ item }) => (
-          <Link href={{ pathname: "/media/[id]", params: { id: item.mediaId } }} asChild>
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
-              <View style={styles.row}>
-                {item.posterUrl ? (
-                  <Image source={item.posterUrl} style={styles.poster} contentFit="cover" />
-                ) : (
-                  <FallbackCover title={item.title} type={item.type} width={44} height={66} radius={6} />
-                )}
-                <View style={styles.flex}>
-                  <Text style={styles.title} numberOfLines={2}>
-                    {item.title}
-                  </Text>
-                  <View style={styles.labelRow}>
-                    <Ionicons name={KIND_ICON[item.kind]} size={14} color={colors.accent} />
-                    <Text style={styles.label}>{item.label}</Text>
-                  </View>
-                  <Text style={styles.meta}>
-                    {MEDIA_TYPE_LABELS_TR[item.type]} · {libraryStatusLabel(item.type, item.status)}
-                  </Text>
-                </View>
-              </View>
-            </Pressable>
-          </Link>
-        )}
-      />
+          ))}
+        </View>
+
+        <View style={styles.grid}>
+          {grid.map((week, wi) => (
+            <View key={wi} style={styles.week}>
+              {week.map((d, di) => {
+                if (d === null) return <View key={di} style={{ width: cell, height: cell * 1.3 }} />;
+                const date = iso(cursor.y, cursor.m, d);
+                const list = byDay.get(date) ?? [];
+                const top = list[0];
+                const isToday = date === today;
+                const isSel = date === day;
+                const past = date < today;
+                return (
+                  <Pressable
+                    key={di}
+                    onPress={() => setSelected(date)}
+                    style={[
+                      styles.cell,
+                      { width: cell, height: cell * 1.3 },
+                      isToday && styles.cellToday,
+                      isSel && styles.cellSelected,
+                    ]}
+                  >
+                    {top?.posterUrl ? (
+                      <Image
+                        source={top.posterUrl}
+                        style={[StyleSheet.absoluteFill, past && styles.pastPoster]}
+                        contentFit="cover"
+                        cachePolicy="memory-disk"
+                      />
+                    ) : null}
+                    {top ? <View style={styles.shade} /> : null}
+                    <Text
+                      style={[
+                        styles.dayNum,
+                        past && !top && styles.dayPast,
+                        isToday && !top && styles.dayTodayText,
+                        top && styles.dayOnPoster,
+                      ]}
+                    >
+                      {d}
+                    </Text>
+                    {top && !top.posterUrl ? <View style={styles.dot} /> : null}
+                    {list.length > 1 ? (
+                      <View style={styles.more}>
+                        <Text style={styles.moreText}>+{list.length - 1}</Text>
+                      </View>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+        </View>
+
+        {events === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
+        {error ? <Text style={styles.empty}>Takvim yüklenemedi.</Text> : null}
+
+        {/* Seçili gün */}
+        {events !== null ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{dayTitle(day)}</Text>
+            {dayEvents.length ? (
+              dayEvents.map((e) => <EventRow key={`${e.mediaId}-${e.kind}`} e={e} />)
+            ) : (
+              <Text style={styles.muted}>Bu gün için bir şey yok.</Text>
+            )}
+          </View>
+        ) : null}
+
+        {next.length ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Sırada</Text>
+            {next.map((e) => (
+              <EventRow key={`${e.mediaId}-${e.kind}-${e.date}`} e={e} showDate />
+            ))}
+          </View>
+        ) : null}
+
+        {approx.length ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Tarihi kesinleşmemiş</Text>
+            {approx.map((e) => (
+              <EventRow key={`${e.mediaId}-${e.kind}-${e.date}`} e={e} />
+            ))}
+          </View>
+        ) : null}
+
+        {events !== null && exact.length === 0 && approx.length === 0 ? (
+          <Text style={styles.empty}>
+            Yaklaşan bir tarih yok. İzleyeceğin filmleri, takip ettiğin dizileri ve beklediğin oyunları ekledikçe burada
+            görünür.
+          </Text>
+        ) : null}
+
+        <Link href="/upcoming" asChild>
+          <Pressable style={styles.discover} hitSlop={6}>
+            <Ionicons name="rocket-outline" size={16} color={colors.accent} />
+            <Text style={styles.discoverText}>Yakında gelecekleri keşfet</Text>
+          </Pressable>
+        </Link>
+        <Text style={styles.lead}>Günü gelince bildirim gönderiyoruz.</Text>
+      </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function EventRow({ e, showDate = false }: { e: CalendarEvent; showDate?: boolean }) {
+  return (
+    <Link href={{ pathname: "/media/[id]", params: { id: e.mediaId } }} asChild>
+      <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+        <View style={styles.row}>
+          {e.posterUrl ? (
+            <Image source={e.posterUrl} style={styles.poster} contentFit="cover" />
+          ) : (
+            <FallbackCover title={e.title} type={e.type} width={44} height={66} radius={6} />
+          )}
+          <View style={styles.flex}>
+            <Text style={styles.title} numberOfLines={2}>
+              {e.title}
+            </Text>
+            <View style={styles.labelRow}>
+              <Ionicons name={KIND_ICON[e.kind]} size={14} color={colors.accent} />
+              <Text style={styles.label}>
+                {showDate ? `${dayTitle(e.date)} · ` : ""}
+                {e.label}
+              </Text>
+            </View>
+            <Text style={styles.meta}>
+              {MEDIA_TYPE_LABELS_TR[e.type]} · {libraryStatusLabel(e.type, e.status)}
+            </Text>
+          </View>
+        </View>
+      </Pressable>
+    </Link>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
-  lead: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 4 },
-  spinner: { marginTop: 30 },
-  empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 30 },
-  day: { color: colors.text, fontSize: 17, fontWeight: "800", marginTop: 20, marginBottom: 8 },
+  content: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
+  flex: { flex: 1 },
+  monthBar: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 12 },
+  nav: { padding: 2 },
+  month: { color: colors.text, fontSize: 22, fontWeight: "800" },
+  year: { color: colors.textMuted, fontWeight: "600" },
+  todayBtn: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  todayText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  week: { flexDirection: "row", gap: 4 },
+  weekday: { color: colors.textMuted, fontSize: 12, fontWeight: "700", textAlign: "center", marginBottom: 6 },
+  grid: { gap: 4 },
+  cell: {
+    borderRadius: 8,
+    backgroundColor: colors.surface,
+    overflow: "hidden",
+    alignItems: "center",
+    paddingTop: 4,
+  },
+  cellToday: { borderWidth: 1.5, borderColor: colors.accent },
+  cellSelected: { borderWidth: 2.5, borderColor: colors.text },
+  pastPoster: { opacity: 0.4 },
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.25)" },
+  dayNum: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  dayPast: { color: colors.textMuted, fontWeight: "500" },
+  dayTodayText: { color: colors.accent, fontWeight: "900" },
+  dayOnPoster: {
+    fontWeight: "900",
+    textShadowColor: "#000",
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 4,
+  },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent, marginTop: 4 },
+  more: {
+    position: "absolute",
+    right: 3,
+    bottom: 3,
+    backgroundColor: colors.accent,
+    borderRadius: 6,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+  },
+  moreText: { color: colors.text, fontSize: 10, fontWeight: "800" },
+  spinner: { marginTop: 20 },
+  section: { marginTop: 22, gap: 2 },
+  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 6 },
+  muted: { color: colors.textMuted, fontSize: 14 },
+  empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 24 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
   poster: { width: 44, height: 66, borderRadius: 6, backgroundColor: colors.surface },
-  flex: { flex: 1, gap: 3 },
   title: { color: colors.text, fontSize: 15, fontWeight: "700" },
-  labelRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 3 },
   label: { color: colors.accent, fontSize: 13, fontWeight: "700" },
-  meta: { color: colors.textMuted, fontSize: 12 },
+  meta: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
+  discover: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 26 },
+  discoverText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
+  lead: { color: colors.textMuted, fontSize: 12, marginTop: 6 },
 });

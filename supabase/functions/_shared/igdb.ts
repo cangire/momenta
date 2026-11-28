@@ -288,3 +288,25 @@ export async function igdbReleaseDate(id: number): Promise<string | null> {
   if (!g?.first_release_date) return null;
   return new Date(g.first_release_date * 1000).toISOString().slice(0, 10);
 }
+
+/** Yakında: çıkışı gelecekte olan en çok beklenen (hype) oyunlar. Yıl / çeyrek sonu tarihleri tahminidir. */
+export async function igdbUpcoming(): Promise<CatalogItem[]> {
+  const now = Math.floor(Date.now() / 1000);
+  const games = await igdb<IgdbGame[]>(
+    "games",
+    `fields ${GAME_FIELDS}, hypes;
+     where first_release_date > ${now} & version_parent = null
+       & game_type = ${GAME_TYPES} & themes != (${EROTIC_THEME}) & hypes > 0;
+     sort hypes desc;
+     limit 20;`,
+  );
+  return games.map((g) => {
+    const item = toGameItem(g).item;
+    if (g.first_release_date) {
+      const date = new Date(g.first_release_date * 1000).toISOString().slice(0, 10);
+      if (/-(12-31|03-31|06-30|09-30)$/.test(date)) item.metadata.release_label = `Tahmini: ${date.slice(0, 4)}`;
+      else item.metadata.release_date = date;
+    }
+    return item;
+  });
+}
