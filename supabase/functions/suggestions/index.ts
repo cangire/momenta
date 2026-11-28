@@ -230,7 +230,8 @@ async function popular(db: SupabaseClient): Promise<Suggestion[]> {
   const { data } = await db.from("home_cache").select("key, payload");
   const items: Suggestion[] = [];
   for (const row of data ?? []) {
-    if (String(row.key).startsWith("articles")) continue;
+    // Makaleler ve henüz çıkmamış (yakında) içerikler popüler öneri değil.
+    if (String(row.key).startsWith("articles") || String(row.key).startsWith("upcoming")) continue;
     const shelf = row.payload as { items: Omit<Suggestion, "reason">[] };
     for (const i of shelf.items.slice(0, 5)) items.push({ ...i, reason: "Bu hafta popüler" });
   }

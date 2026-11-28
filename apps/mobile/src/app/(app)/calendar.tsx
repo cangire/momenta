@@ -55,10 +55,18 @@ export default function CalendarScreen() {
         contentContainerStyle={styles.list}
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={
-          <Text style={styles.lead}>
-            Kütüphanendeki izleyeceğin ve izlediğin dizilerin, filmlerin ve oyunların yaklaşan tarihleri. Günü gelince
-            bildirim gönderiyoruz.
-          </Text>
+          <View>
+            <Text style={styles.lead}>
+              Kütüphanendeki izleyeceğin ve izlediğin dizilerin, filmlerin ve oyunların yaklaşan tarihleri. Günü gelince
+              bildirim gönderiyoruz.
+            </Text>
+            <Link href="/upcoming" asChild>
+              <Pressable style={styles.discover} hitSlop={6}>
+                <Ionicons name="rocket-outline" size={16} color={colors.accent} />
+                <Text style={styles.discoverText}>Yakında gelecekleri keşfet</Text>
+              </Pressable>
+            </Link>
+          </View>
         }
         ListEmptyComponent={
           events === null && !error ? (
@@ -103,6 +111,8 @@ export default function CalendarScreen() {
 }
 
 const styles = StyleSheet.create({
+  discover: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10, marginBottom: 4 },
+  discoverText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   container: { flex: 1, backgroundColor: colors.bg },
   list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
   lead: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 4 },

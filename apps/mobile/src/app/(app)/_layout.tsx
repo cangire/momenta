@@ -171,6 +171,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="upcoming"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Yakında gelecekler",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="calendar"
           options={{
             headerShown: true,

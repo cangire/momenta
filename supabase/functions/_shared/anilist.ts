@@ -40,7 +40,7 @@ interface AnilistMedia {
   title: AnilistTitle;
   format: string | null;
   seasonYear: number | null;
-  startDate: { year: number | null } | null;
+  startDate: { year: number | null; month?: number | null; day?: number | null } | null;
   coverImage: { large: string | null } | null;
   genres: string[];
   averageScore: number | null;
@@ -327,4 +327,29 @@ export async function anilistNextEpisode(
   return n.episode === 1
     ? { kind: "season", date, label: "Yayına başlıyor" }
     : { kind: "episode", date, label: `${n.episode}. bölüm` };
+}
+
+/** Yakında: henüz başlamamış en popüler animeler (başlangıç tarihi biliniyorsa release_date ile). */
+export async function anilistUpcoming(): Promise<CatalogItem[]> {
+  const data = await gql<{ Page: { media: AnilistMedia[] } }>(
+    `query {
+      Page(perPage: 20) {
+        media(status: NOT_YET_RELEASED, type: ANIME, isAdult: false, sort: [POPULARITY_DESC]) {
+          id title { romaji english native } format seasonYear startDate { year month day }
+          coverImage { large } genres averageScore popularity episodes
+        }
+      }
+    }`,
+    {},
+  );
+  return data.Page.media.map((m) => {
+    const item = toAnilistItem(m);
+    const d = m.startDate;
+    if (d?.year && d.month && d.day) {
+      item.metadata.release_date = `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`;
+    } else if (d?.year) {
+      item.metadata.release_label = d.month ? `${d.month}/${d.year}` : String(d.year);
+    }
+    return item;
+  });
 }
