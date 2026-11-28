@@ -3,7 +3,7 @@
 // listesinde tutanlara bildirim yazar ve detay sayfasındaki "Nerede izlenir?" bilgisini de tazeler.
 // İlk kontrolde yalnızca mevcut durum kaydedilir (bildirim gitmez). Gövdeye güvenmez; tekrar çağrılması zararsız.
 
-import { adminClient, json } from "../_shared/http.ts";
+import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
 import { tmdbProviders } from "../_shared/tmdb.ts";
 
 const RECHECK_MS = 20 * 60 * 60 * 1000;
@@ -17,9 +17,11 @@ interface Media {
   metadata: Record<string, unknown> | null;
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
   const started = Date.now();
   const db = adminClient();
+  const denied = await internalOnly(req, db);
+  if (denied) return denied;
   let checked = 0;
   let notified = 0;
   const failed: string[] = [];
@@ -114,11 +116,7 @@ Deno.serve(async () => {
     );
 
     if (notified > 0) {
-      await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-push`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      }).catch(() => {});
+      await pokeSendPush(db);
     }
     return json({
       candidates: media.length,

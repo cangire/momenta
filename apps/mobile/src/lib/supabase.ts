@@ -1,7 +1,8 @@
 import "react-native-url-polyfill/auto";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
+
+import { secureStorage } from "@/lib/secure-storage";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
 const publishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
@@ -14,7 +15,8 @@ export const supabase = createClient(
   isSupabaseConfigured ? publishableKey : "sb_publishable_placeholder",
   {
     auth: {
-      storage: Platform.OS === "web" ? undefined : AsyncStorage,
+      // Telefonda oturum anahtarları Keychain / Keystore'da (şifreli).
+      storage: Platform.OS === "web" ? undefined : secureStorage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,

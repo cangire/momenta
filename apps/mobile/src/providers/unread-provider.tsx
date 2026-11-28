@@ -19,7 +19,8 @@ interface UnreadState {
 
 const UnreadContext = createContext<UnreadState>({ count: 0, incoming: [], latestUnread: null, refresh: () => {} });
 
-const POLL_MS = 60_000;
+// Anlık güncellemeler realtime + uygulamaya dönüşte; yoklama yalnızca kaçanlar için emniyet ağı.
+const POLL_MS = 5 * 60_000;
 const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
 export const unreadOf = (t: RecommendationThread) => t.unread + (t.direction === "received" && !t.recReadAt ? 1 : 0);
 
@@ -62,6 +63,15 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     refresh();
     const timer = setInterval(refresh, POLL_MS);
+    // Art arda gelen olayları (ör. hızlı mesajlaşma) tek yenilemede topla.
+    let pending: ReturnType<typeof setTimeout> | null = null;
+    const soon = () => {
+      if (pending) return;
+      pending = setTimeout(() => {
+        pending = null;
+        refresh();
+      }, 800);
+    };
     const sub = AppState.addEventListener("change", (s) => s === "active" && refresh());
     // Yeni öneri ya da mesaj anında gelsin (RLS: yalnızca bana ait olanların olayları).
     const channel = myId
@@ -70,14 +80,15 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
           .on(
             "postgres_changes",
             { event: "INSERT", schema: "public", table: "recommendations", filter: `to_user=eq.${myId}` },
-            refresh,
+            soon,
           )
-          .on("postgres_changes", { event: "INSERT", schema: "public", table: "recommendation_messages" }, refresh)
-          .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_group_messages" }, refresh)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "recommendation_messages" }, soon)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_group_messages" }, soon)
           .subscribe()
       : null;
     return () => {
       clearInterval(timer);
+      if (pending) clearTimeout(pending);
       sub.remove();
       if (channel) supabase.removeChannel(channel);
     };

@@ -2,7 +2,7 @@
 // ve sahip olunmayan Steam oyunlarının Türkiye fiyatlarını 50'şerlik toplu isteklerle alır. Yeni indirim ya da
 // daha düşük fiyat görülünce oyunu bekleyenlere bildirim yazar. İlk görülen fiyat yalnızca kaydedilir.
 
-import { adminClient, json } from "../_shared/http.ts";
+import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
 
 const BATCH = 50;
 
@@ -27,8 +27,10 @@ const money = (cents: number, currency: string) =>
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
   const db = adminClient();
+  const denied = await internalOnly(req, db);
+  if (denied) return denied;
   try {
     const { data: rows, error } = await db
       .from("user_library")
@@ -120,11 +122,7 @@ Deno.serve(async () => {
       if (nErr) throw nErr;
     }
     if (notes.length > 0) {
-      await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-push`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      }).catch(() => {});
+      await pokeSendPush(db);
     }
     return json({ games: games.length, priced, notified: notes.length });
   } catch (e) {

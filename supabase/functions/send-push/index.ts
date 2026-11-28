@@ -2,7 +2,7 @@
 // Veritabanındaki notify() tetikleyicisi tarafından pg_net ile dürtülür. Gövdeye güvenmez; yalnızca
 // notifications tablosundaki gönderilmemiş kayıtları işler, bu yüzden JWT'siz çağrılabilir.
 
-import { adminClient, json } from "../_shared/http.ts";
+import { adminClient, internalOnly, json } from "../_shared/http.ts";
 
 const EXPO_PUSH = "https://exp.host/--/api/v2/push/send";
 const BATCH = 100; // Expo tek istekte en fazla 100 mesaj kabul ediyor.
@@ -16,8 +16,10 @@ interface Pending {
   kind: string;
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
   const db = adminClient();
+  const denied = await internalOnly(req, db);
+  if (denied) return denied;
 
   // Gönderilmemişleri al ve hemen işaretle (aynı anda gelen iki çağrı aynı bildirimi iki kez göndermesin).
   const { data: pending, error } = await db

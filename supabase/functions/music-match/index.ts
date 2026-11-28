@@ -3,7 +3,7 @@
 // Uygulama listeyi küçük partiler hâlinde yollar (ilerleme göstermek ve zaman aşımına düşmemek için).
 
 import { matchAlbum, matchArtist, matchTrack } from "../_shared/deezer.ts";
-import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { matchPodcast } from "../_shared/itunes.ts";
 import type { CatalogItem } from "../_shared/tmdb.ts";
 
@@ -42,7 +42,11 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
   // Yalnızca oturum açmış kullanıcılar (dış API kotalarını korumak için).
-  if (!(await getUserId(req, db))) return json({ error: "Giriş gerekli" }, 401);
+  const limitDb = db;
+  const limitUser = await getUserId(req, limitDb);
+  if (!limitUser) return json({ error: "Giriş gerekli" }, 401);
+  const limited = await rateLimited(limitDb, limitUser, "music-match", 60, 600);
+  if (limited) return limited;
 
   let body: Body;
   try {

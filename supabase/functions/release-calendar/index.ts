@@ -4,7 +4,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { anilistNextEpisode } from "../_shared/anilist.ts";
-import { adminClient, json } from "../_shared/http.ts";
+import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
 import { igdbIdForSteam, igdbReleaseDate } from "../_shared/igdb.ts";
 import { tmdbUpcoming, type UpcomingEvent } from "../_shared/tmdb.ts";
 
@@ -96,9 +96,11 @@ async function candidates(db: SupabaseClient): Promise<Media[]> {
   return media;
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
   const started = Date.now();
   const db = adminClient();
+  const denied = await internalOnly(req, db);
+  if (denied) return denied;
   const today = todayTr();
   let checked = 0;
   const failed: string[] = [];
@@ -187,11 +189,7 @@ Deno.serve(async () => {
         .eq("event_date", e.event_date);
     }
     if (notified > 0) {
-      await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-push`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      }).catch(() => {});
+      await pokeSendPush(db);
     }
 
     return json({

@@ -25,3 +25,51 @@ export async function getUserId(req: Request, db: SupabaseClient): Promise<strin
   if (error || !data.user) return null;
   return data.user.id;
 }
+
+/**
+ * Kullanıcı başına istek sınırı (sabit pencere). Aşıldıysa 429 yanıtı döner, aşılmadıysa null.
+ * Sınır kontrolü başarısız olursa isteği engellemez (sınır, servisin kendisinden önemli değil).
+ */
+export async function rateLimited(
+  db: SupabaseClient,
+  userId: string,
+  bucket: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<Response | null> {
+  const { data, error } = await db.rpc("hit_rate_limit", {
+    p_user: userId,
+    p_bucket: bucket,
+    p_limit: limit,
+    p_window_seconds: windowSeconds,
+  });
+  if (error || data !== false) return null;
+  return json({ error: "Çok hızlı istek gönderiyorsun, biraz bekleyip tekrar dene." }, 429);
+}
+
+/**
+ * Gece işleri ve send-push yalnızca veritabanından (pg_cron / tetikleyiciler) çağrılabilir: istekte
+ * vault'taki gizli anahtar `x-internal-secret` başlığında olmalı. Değilse 403 döner.
+ */
+// deno-lint-ignore no-explicit-any
+export async function internalOnly(req: Request, db: any): Promise<Response | null> {
+  const given = req.headers.get("x-internal-secret");
+  if (!given) return json({ error: "Yetkisiz" }, 403);
+  const { data } = await db.rpc("internal_secret_ok", { p: given });
+  return data === true ? null : json({ error: "Yetkisiz" }, 403);
+}
+
+/** send-push'u dürt (gizli başlıkla). Hata olursa sessizce geç: bildirimler uygulama içinde de görünür. */
+// deno-lint-ignore no-explicit-any
+export async function pokeSendPush(db: any): Promise<void> {
+  try {
+    const { data: headers } = await db.rpc("internal_headers");
+    await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-push`, {
+      method: "POST",
+      headers: headers ?? { "Content-Type": "application/json" },
+      body: "{}",
+    });
+  } catch {
+    // yoksay
+  }
+}

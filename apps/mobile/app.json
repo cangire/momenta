@@ -25,7 +25,8 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.momenta.mobile",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "allowBackup": false
     },
     "web": {
       "output": "single",
@@ -54,7 +55,8 @@
           "color": "#8B5CF6"
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

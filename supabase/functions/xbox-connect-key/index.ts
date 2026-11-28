@@ -2,7 +2,7 @@
 // engellediği için, anahtarını kendisi alabilen kullanıcılara alternatif yol. Anahtar doğrulanır ve
 // yalnızca service_role'ün okuyabildiği tabloda saklanır.
 
-import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { account } from "../_shared/openxbl.ts";
 
 const KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,6 +12,8 @@ Deno.serve(async (req) => {
   const db = adminClient();
   const userId = await getUserId(req, db);
   if (!userId) return json({ error: "Giriş yapmalısın" }, 401);
+  const limited = await rateLimited(db, userId, "link", 10, 600);
+  if (limited) return limited;
 
   let key = "";
   try {
