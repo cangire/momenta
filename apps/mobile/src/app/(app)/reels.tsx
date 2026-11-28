@@ -61,7 +61,9 @@ export default function ReelsScreen() {
   const [muted, setMuted] = useState(false);
   // Ekrandaki video: kullanıcı dokunup durdurdu mu, şu an gerçekten oynuyor mu (otomatik oynatma engellenirse
   // oynat simgesi görünür, dokununca başlar).
-  const [paused, setPaused] = useState(false);
+  // Duraklatma videoya bağlı: başka videoya geçince kendiliğinden kalkar (ayrıca sıfırlamaya gerek yok).
+  const [pausedId, setPausedId] = useState<string | null>(null);
+  // Gerçekten oynuyor mu: oynatıcının bildirdiği durum (yeni video yüklenince oynatıcı "başlamadı" bildirir).
   const [playing, setPlaying] = useState(false);
   const [playSignal, setPlaySignal] = useState(0);
   // Video kırpılmadan tam genişlikte (fragmanlar yatay); başlık ile alt bilgiler arasındaki boşluğun ortasında.
@@ -73,11 +75,12 @@ export default function ReelsScreen() {
   // Kaydırılırken oynatıcı gizlenir (sayfa kayarken yerinde asılı kalmasın), yerine kapak görünür.
   const [dragging, setDragging] = useState(false);
   const current = reels?.[active] ?? null;
+  const paused = !!current?.youtubeId && pausedId === current.youtubeId;
 
   function togglePlay() {
-    if (playing) setPaused((p) => !p);
+    if (playing) setPausedId(paused ? null : (current?.youtubeId ?? null));
     else {
-      setPaused(false);
+      setPausedId(null);
       setPlaySignal((n) => n + 1);
     }
   }
@@ -86,8 +89,6 @@ export default function ReelsScreen() {
     const next = Math.min(Math.max(active + delta, 0), Math.max(n - 1, 0));
     if (next === active) return;
     setActive(next);
-    setPaused(false);
-    setPlaying(false);
   }
   // Yatayda kaydırma hareketleri: dokunmanın başladığı nokta (yalnızca olay işleyicilerinde okunur).
   const touchStart = useRef({ x: 0, y: 0 });
@@ -150,9 +151,9 @@ export default function ReelsScreen() {
     const handler: OnViewable = ({ viewableItems }) => {
       const first = viewableItems.find((v) => v.isViewable);
       if (first?.index != null) {
+        // Yalnızca etkin sayfa. Dikeye dönünce liste yeniden kurulup aynı sayfayı bildirir; oynatma durumuna
+        // dokunma (video sürüyor, "oynat" simgesi takılı kalmasın).
         setActive(first.index);
-        setPaused(false);
-        setPlaying(false);
       }
     };
     return handler;

@@ -64,7 +64,10 @@ export function YouTubePlayer({
   useEffect(
     () => () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      // Oynatıcı kalktı: "oynuyor" durumu takılı kalmasın.
+      onPlayingChange?.(false);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca kaldırılırken
     [],
   );
 
