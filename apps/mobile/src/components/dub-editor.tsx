@@ -1,0 +1,369 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import {
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioPlayer,
+  useAudioRecorder,
+  type AudioPlayer,
+} from "expo-audio";
+import { Image } from "expo-image";
+import { useRef, useState } from "react";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import type { VoiceTake } from "@/components/voice-recorder";
+import { VOICE_EFFECTS } from "@/components/voice-recorder";
+import { YouTubePlayer } from "@/components/youtube-player";
+import { colors } from "@/constants/colors";
+import type { MemeVideoChoice } from "@/lib/memes";
+
+export interface Dub {
+  youtubeId: string;
+  start: number;
+  end: number;
+  take: VoiceTake | null;
+}
+
+const MAX_LEN = 20;
+const KIND_LABEL: Record<MemeVideoChoice["kind"], string> = {
+  clip: "Sahne",
+  trailer: "Fragman",
+  featurette: "Tanıtım",
+};
+
+const fmt = (t: number) => {
+  const m = Math.floor(t / 60);
+  const s = t - m * 60;
+  return `${m}:${s < 10 ? "0" : ""}${s.toFixed(1)}`;
+};
+
+function playFrom(p: AudioPlayer, rate: number) {
+  p.loop = false;
+  p.shouldCorrectPitch = false;
+  p.setPlaybackRate(rate);
+  p.seekTo(0);
+  p.play();
+}
+
+/**
+ * Sahne dublajı editörü: içeriğin videosunu seç, videoda gezip kesitin başını ve sonunu işaretle (en fazla 20 sn),
+ * sonra kesit sessiz oynarken kendi sesini kaydet. Kayıt kesitle birlikte başlar ve kesit bitince durur.
+ */
+export function DubEditor({
+  videos,
+  value,
+  onChange,
+}: {
+  videos: MemeVideoChoice[];
+  value: Dub | null;
+  onChange: (d: Dub | null) => void;
+}) {
+  const videoId = value?.youtubeId ?? videos[0]?.key;
+  const [now, setNow] = useState(0);
+  // Videoda gezme (sesli, tamamı) ya da kesiti izleme (sessiz döngü + seslendirme).
+  const [browsing, setBrowsing] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const [seek, setSeek] = useState<{ t: number; n: number } | null>(null);
+  const [recording, setRecording] = useState(false);
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const armed = useRef(false);
+  const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const take = value?.take ?? null;
+  const preview = useAudioPlayer(take?.uri ?? null);
+
+  const start = value?.start ?? null;
+  const end = value?.end ?? null;
+  const hasSegment = start != null && end != null && end > start;
+
+  function update(patch: Partial<Dub>) {
+    if (!videoId) return;
+    const base: Dub = value ?? { youtubeId: videoId, start: 0, end: 0, take: null };
+    onChange({ ...base, ...patch });
+  }
+
+  function pickVideo(key: string) {
+    onChange({ youtubeId: key, start: 0, end: 0, take: null });
+    setBrowsing(true);
+    setPaused(false);
+    setNow(0);
+  }
+
+  function jump(delta: number) {
+    const t = Math.max(0, now + delta);
+    setSeek((s) => ({ t, n: (s?.n ?? 0) + 1 }));
+  }
+
+  function markStart() {
+    const s = Math.round(now * 10) / 10;
+    const e = end != null && end > s && end - s <= MAX_LEN ? end : s + 5;
+    update({ start: s, end: e, take: null });
+  }
+
+  function markEnd() {
+    if (start == null || now <= start + 0.5) {
+      Alert.alert("Önce başlangıcı işaretle", "Bitiş, başlangıçtan sonra olmalı.");
+      return;
+    }
+    update({ end: Math.min(Math.round(now * 10) / 10, start + MAX_LEN), take: null });
+  }
+
+  function watchSegment() {
+    if (!hasSegment) return;
+    setBrowsing(false);
+    setPaused(false);
+    setSeek((s) => ({ t: start!, n: (s?.n ?? 0) + 1 }));
+  }
+
+  async function record() {
+    if (!hasSegment) return;
+    const perm = await requestRecordingPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert("Mikrofon izni gerekli", "Seslendirme için Ayarlar'dan mikrofona izin ver.", [
+        { text: "Vazgeç", style: "cancel" },
+        { text: "Ayarlar", onPress: () => Linking.openSettings() },
+      ]);
+      return;
+    }
+    preview.pause();
+    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+    await recorder.prepareToRecordAsync();
+    // Kesit baştan başlayınca (onSegment) kayıt başlar; kesit süresi dolunca durur.
+    armed.current = true;
+    setRecording(true);
+    setBrowsing(false);
+    setPaused(false);
+    setSeek((s) => ({ t: start!, n: (s?.n ?? 0) + 1 }));
+  }
+
+  async function finishRecording() {
+    if (stopTimer.current) clearTimeout(stopTimer.current);
+    stopTimer.current = null;
+    armed.current = false;
+    const ms = recorder.currentTime * 1000;
+    await recorder.stop();
+    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+    setRecording(false);
+    if (!recorder.uri || ms < 300) return;
+    update({ take: { uri: recorder.uri, ms, rate: take?.rate ?? 1 } });
+  }
+
+  function onSegment() {
+    if (armed.current && !stopTimer.current) {
+      recorder.record();
+      stopTimer.current = setTimeout(finishRecording, (end! - start!) * 1000);
+      return;
+    }
+    if (!recording && take) playFrom(preview, take.rate);
+  }
+
+  if (!videoId) {
+    return <Text style={styles.muted}>Bu içerik için video bulunamadı.</Text>;
+  }
+
+  return (
+    <View style={styles.box}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.videos}>
+        {videos.map((v) => (
+          <Pressable key={v.key} onPress={() => pickVideo(v.key)} style={styles.video}>
+            <Image
+              source={`https://i.ytimg.com/vi/${v.key}/mqdefault.jpg`}
+              style={[styles.thumb, v.key === videoId && styles.thumbOn]}
+              contentFit="cover"
+            />
+            <Text style={styles.videoLabel} numberOfLines={1}>
+              {KIND_LABEL[v.kind]}
+              {v.name ? ` · ${v.name}` : ""}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      <View style={styles.player}>
+        <YouTubePlayer
+          videoId={videoId}
+          muted={!browsing}
+          paused={paused}
+          segment={!browsing && hasSegment ? { start: start!, end: end! } : null}
+          seekSignal={seek}
+          onTime={setNow}
+          onSegment={onSegment}
+          onPlayingChange={(p) => {
+            if (!p && !recording) preview.pause();
+          }}
+        />
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => !recording && setPaused((p) => !p)}
+          accessibilityLabel={paused ? "Oynat" : "Duraklat"}
+        >
+          {paused ? (
+            <View style={styles.center}>
+              <Ionicons name="play-circle" size={52} color="rgba(255,255,255,0.9)" />
+            </View>
+          ) : null}
+        </Pressable>
+        {recording ? (
+          <View style={styles.recBadge}>
+            <View style={styles.recDot} />
+            <Text style={styles.recBadgeText}>Kayıt</Text>
+          </View>
+        ) : null}
+      </View>
+
+      {browsing ? (
+        <>
+          <View style={styles.timeRow}>
+            <Pressable onPress={() => jump(-5)} style={styles.small} hitSlop={6}>
+              <Ionicons name="play-back" size={16} color={colors.text} />
+              <Text style={styles.smallText}>5 sn</Text>
+            </Pressable>
+            <Text style={styles.now}>{fmt(now)}</Text>
+            <Pressable onPress={() => jump(5)} style={styles.small} hitSlop={6}>
+              <Text style={styles.smallText}>5 sn</Text>
+              <Ionicons name="play-forward" size={16} color={colors.text} />
+            </Pressable>
+          </View>
+          <View style={styles.markRow}>
+            <Pressable onPress={markStart} style={styles.mark}>
+              <Text style={styles.markLabel}>Başlangıç</Text>
+              <Text style={styles.markValue}>{start != null && hasSegment ? fmt(start) : "işaretle"}</Text>
+            </Pressable>
+            <Pressable onPress={markEnd} style={styles.mark}>
+              <Text style={styles.markLabel}>Bitiş</Text>
+              <Text style={styles.markValue}>{end != null && hasSegment ? fmt(end) : "işaretle"}</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.muted}>
+            Videoyu oynatıp seslendireceğin anda &quot;Başlangıç&quot;a, bittiği yerde &quot;Bitiş&quot;e dokun (en
+            fazla {MAX_LEN} sn).
+          </Text>
+          {hasSegment ? (
+            <Pressable onPress={watchSegment} style={styles.primary}>
+              <Ionicons name="repeat" size={18} color={colors.text} />
+              <Text style={styles.primaryText}>Kesite geç ({(end! - start!).toFixed(1)} sn)</Text>
+            </Pressable>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <View style={styles.row}>
+            <Pressable onPress={() => setBrowsing(true)} disabled={recording} hitSlop={6}>
+              <Text style={styles.link}>← Kesiti değiştir</Text>
+            </Pressable>
+            <View style={styles.flex} />
+            <Text style={styles.muted}>
+              {fmt(start ?? 0)} – {fmt(end ?? 0)}
+            </Text>
+          </View>
+          {recording ? (
+            <Pressable onPress={finishRecording} style={[styles.primary, styles.stop]}>
+              <View style={styles.stopSquare} />
+              <Text style={styles.primaryText}>Durdur</Text>
+            </Pressable>
+          ) : (
+            <Pressable onPress={record} style={styles.primary}>
+              <View style={styles.recDot} />
+              <Text style={styles.primaryText}>{take ? "Yeniden seslendir" : "Seslendir"}</Text>
+            </Pressable>
+          )}
+          <Text style={styles.muted}>
+            Kayıt, kesit baştan başlayınca başlar ve kesit bitince durur; sahneye bakarak konuş.
+          </Text>
+          {take && !recording ? (
+            <View style={styles.effects}>
+              {VOICE_EFFECTS.map((e) => (
+                <Pressable
+                  key={e.label}
+                  onPress={() => {
+                    update({ take: { ...take, rate: e.rate } });
+                    setSeek((s) => ({ t: start!, n: (s?.n ?? 0) + 1 }));
+                  }}
+                  style={[styles.effect, take.rate === e.rate && styles.effectOn]}
+                >
+                  <Ionicons name={e.icon} size={15} color={colors.text} />
+                  <Text style={styles.effectText}>{e.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { gap: 12 },
+  videos: { gap: 8 },
+  video: { width: 132, gap: 4 },
+  thumb: { width: 132, height: 74, borderRadius: 8, backgroundColor: colors.surface },
+  thumbOn: { borderWidth: 3, borderColor: colors.accent },
+  videoLabel: { color: colors.textMuted, fontSize: 11, fontWeight: "600" },
+  player: { width: "100%", aspectRatio: 16 / 9, borderRadius: 12, overflow: "hidden", backgroundColor: "#000" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.25)" },
+  recBadge: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(127,29,29,0.9)",
+  },
+  recBadgeText: { color: "#fff", fontSize: 12, fontWeight: "800" },
+  timeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  now: { color: colors.text, fontSize: 18, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  small: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: colors.surface,
+  },
+  smallText: { color: colors.text, fontSize: 12, fontWeight: "700" },
+  markRow: { flexDirection: "row", gap: 10 },
+  mark: {
+    flex: 1,
+    alignItems: "center",
+    gap: 2,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+  },
+  markLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
+  markValue: { color: colors.text, fontSize: 16, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  primary: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 999,
+    backgroundColor: colors.accent,
+  },
+  stop: { backgroundColor: "#7f1d1d" },
+  primaryText: { color: colors.text, fontSize: 15, fontWeight: "800" },
+  recDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#ef4444" },
+  stopSquare: { width: 12, height: 12, borderRadius: 2, backgroundColor: "#fff" },
+  row: { flexDirection: "row", alignItems: "center" },
+  flex: { flex: 1 },
+  link: { color: colors.accent, fontSize: 13, fontWeight: "700" },
+  muted: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
+  effects: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  effect: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: colors.surface,
+  },
+  effectOn: { backgroundColor: colors.accent },
+  effectText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+});

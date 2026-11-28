@@ -1,8 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioPlayer } from "expo-audio";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { DubPlayer } from "@/components/dub-player";
 import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
 
 // Aynı anda tek seslendirme çalsın: yeni başlayan öncekini durdurur.
@@ -53,10 +54,11 @@ export function MemeVoice({
   if (mode === "badge") {
     return (
       <View style={[styles.button, styles.badge]} pointerEvents="none">
-        <Ionicons name="mic" size={13} color="#fff" />
+        <Ionicons name={audio.clip ? "film" : "mic"} size={13} color="#fff" />
       </View>
     );
   }
+  if (audio.clip) return <DubOverlay key={audio.url} audio={audio} />;
   return <VoiceButton key={audio.url} audio={audio} />;
 }
 
@@ -93,7 +95,32 @@ function VoiceButton({ audio }: { audio: MemeAudio }) {
   );
 }
 
+/** Dublajlı sahne: kapakta "Dublajı izle"; dokununca kesit sessiz ve döngüde oynar, seslendirme üstünde çalar. */
+function DubOverlay({ audio }: { audio: MemeAudio }) {
+  const [open, setOpen] = useState(false);
+  if (open && audio.clip) return <DubPlayer clip={audio.clip} audioUrl={audio.url} rate={audio.rate} />;
+  return (
+    <Pressable style={styles.dubCover} onPress={() => setOpen(true)} accessibilityLabel="Dublajı izle">
+      <View style={styles.dubPill}>
+        <Ionicons name="play" size={16} color="#fff" />
+        <Text style={styles.dubText}>Dublajı izle</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  dubCover: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+  dubPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(124,58,237,0.92)",
+  },
+  dubText: { color: "#fff", fontSize: 14, fontWeight: "800" },
   button: {
     position: "absolute",
     right: 8,

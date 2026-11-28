@@ -2,10 +2,9 @@
 // Sizden gelenler'deki YouTube bağlantılı eserler ve araya kitap kartları. Önce sana özel öneriler, sonra
 // yakında çıkacaklar ve popülerler. Fragman anahtarları media_items.metadata'da önbelleğe alınır (30 gün).
 
-import { anilistTrailerKey } from "../_shared/anilist.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
-import { igdbTrailerKey } from "../_shared/igdb.ts";
-import { tmdbReelVideos, type TmdbVideo } from "../_shared/tmdb.ts";
+import { mediaVideos } from "../_shared/media-videos.ts";
+import type { TmdbVideo } from "../_shared/tmdb.ts";
 
 const TRAILER_TTL_MS = 30 * 86400_000;
 const MAX = 50;
@@ -45,34 +44,8 @@ function youtubeId(url: string | null): string | null {
   return m ? m[1] : null;
 }
 
-/** YouTube gömülebilir mi? (oEmbed: kapalı / silinmiş / gömmeye izin vermeyen videolarda 401-404). */
-async function embeddable(key: string): Promise<boolean> {
-  try {
-    const res = await fetch(
-      `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${key}`)}`,
-    );
-    await res.body?.cancel();
-    return res.ok;
-  } catch {
-    return true;
-  }
-}
-
 async function videosFor(m: MediaRow): Promise<TmdbVideo[]> {
-  const meta = m.metadata ?? {};
-  let vids: TmdbVideo[] = [];
-  const tmdbId = Number(meta.tmdb_id);
-  if (Number.isFinite(tmdbId) && tmdbId > 0) {
-    vids = await tmdbReelVideos(meta.tmdb_type === "movie" ? "movie" : "tv", tmdbId);
-  } else if (typeof meta.anilist_id === "number") {
-    const k = await anilistTrailerKey(meta.anilist_id);
-    if (k) vids = [{ key: k, kind: "trailer", name: "" }];
-  } else if (typeof meta.igdb_id === "number") {
-    const k = await igdbTrailerKey(meta.igdb_id);
-    if (k) vids = [{ key: k, kind: "trailer", name: "" }];
-  }
-  const ok = await Promise.all(vids.map((v) => embeddable(v.key)));
-  return vids.filter((_, i) => ok[i]);
+  return await mediaVideos(m.metadata ?? {});
 }
 
 /** En fazla `n` işi aynı anda çalıştır. */

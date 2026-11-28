@@ -66,13 +66,23 @@ export interface MemeImageChoice {
   aspect: number;
 }
 
+/** Sahne dublajı için içeriğin YouTube videoları (önce sahne kesitleri). */
+export interface MemeVideoChoice {
+  key: string;
+  kind: "clip" | "trailer" | "featurette";
+  name: string;
+}
+
 /** Meme yapıcı için içeriğin sahne kareleri, arka planı ve posteri. */
-export async function getMediaImages(mediaId: string): Promise<MemeImageChoice[]> {
-  const { data, error } = await supabase.functions.invoke<{ images: MemeImageChoice[] }>("media-images", {
-    body: { mediaId },
-  });
+export async function getMediaImages(
+  mediaId: string,
+): Promise<{ images: MemeImageChoice[]; videos: MemeVideoChoice[] }> {
+  const { data, error } = await supabase.functions.invoke<{ images: MemeImageChoice[]; videos?: MemeVideoChoice[] }>(
+    "media-images",
+    { body: { mediaId } },
+  );
   if (error || !data) throw new Error("Görseller alınamadı");
-  return data.images;
+  return { images: data.images, videos: data.videos ?? [] };
 }
 
 /** Galeriden seçilen resim / GIF'i memes/<userId>/ altına yükler, herkese açık adresini döner. */
@@ -98,11 +108,16 @@ export async function createMeme(input: {
   hasSpoiler: boolean;
   /** Seslendirme (yüklenmiş adres, efekt hızı, süre). */
   audio?: { url: string; rate: number; ms: number } | null;
+  /** Sahne dublajı: YouTube kesiti. */
+  clip?: { youtubeId: string; start: number; end: number } | null;
 }): Promise<string> {
   const { data, error } = await supabase
     .from("memes")
     .insert({
       audio_url: input.audio?.url ?? null,
+      clip_youtube_id: input.clip?.youtubeId ?? null,
+      clip_start: input.clip ? Math.round(input.clip.start * 100) / 100 : null,
+      clip_end: input.clip ? Math.round(input.clip.end * 100) / 100 : null,
       audio_rate: input.audio?.rate ?? 1,
       audio_ms: input.audio ? Math.round(Math.min(20000, Math.max(300, input.audio.ms))) : null,
       media_id: input.mediaId,

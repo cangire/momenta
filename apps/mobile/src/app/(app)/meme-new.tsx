@@ -8,10 +8,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MemeCanvas, TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
+import { DubEditor, type Dub } from "@/components/dub-editor";
 import { MemeView } from "@/components/meme-view";
 import { VoiceRecorder, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
-import { createMeme, getMediaImages, uploadMemeImage, type MemeImageChoice } from "@/lib/memes";
+import { createMeme, getMediaImages, uploadMemeImage, type MemeImageChoice, type MemeVideoChoice } from "@/lib/memes";
 import { primeMemeAudio, uploadMemeAudio } from "@/lib/meme-audio";
 import { captureView, type ViewHandle } from "@/lib/snapshot";
 import { useAuth } from "@/providers/auth-provider";
@@ -60,6 +61,10 @@ export default function MemeNewScreen() {
   const canvasRef = useRef<ViewHandle>(null);
   const [spoiler, setSpoiler] = useState(false);
   const [voice, setVoice] = useState<VoiceTake | null>(null);
+  // Sahne dublajı: içeriğin videosundan bir kesit + seslendirme.
+  const [videos, setVideos] = useState<MemeVideoChoice[]>([]);
+  const [mode, setMode] = useState<"image" | "dub">("image");
+  const [dub, setDub] = useState<Dub | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,9 +73,10 @@ export default function MemeNewScreen() {
     if (!mediaId) return;
     let cancelled = false;
     getMediaImages(mediaId)
-      .then((list) => {
+      .then(({ images: list, videos: vids }) => {
         if (cancelled) return;
         setImages(list);
+        setVideos(vids);
         setPicked((p) => p ?? list[0] ?? null);
       })
       .catch(() => !cancelled && setImages([]));
@@ -186,7 +192,40 @@ export default function MemeNewScreen() {
     }
   }
 
+  async function shareDub() {
+    if (!session || !dub) return;
+    if (!dub.take || dub.end <= dub.start) {
+      setError("Önce kesiti seç ve seslendir.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      const url = await uploadMemeAudio(session.user.id, dub.take.uri);
+      const audio = { url, rate: dub.take.rate, ms: dub.take.ms };
+      const clip = { youtubeId: dub.youtubeId, start: dub.start, end: dub.end };
+      const id = await createMeme({
+        mediaId: mediaId ?? null,
+        // Kapak: videonun küçük resmi (16:9 kutuda kırpılınca siyah şeritler kalkar).
+        imageUrl: `https://i.ytimg.com/vi/${dub.youtubeId}/hqdefault.jpg`,
+        aspect: 16 / 9,
+        topText: "",
+        bottomText: "",
+        hasSpoiler: spoiler,
+        audio,
+        clip,
+      });
+      primeMemeAudio(id, { url, rate: audio.rate, clip });
+      router.replace({ pathname: "/meme/[id]", params: { id } });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      setError(msg.includes("sınır") ? msg : "Paylaşılamadı, tekrar dene.");
+      setSaving(false);
+    }
+  }
+
   async function share() {
+    if (mode === "dub") return shareDub();
     if (!isGif) return shareComposed();
     if (!picked || !session) return;
     if (!top.trim() && !bottom.trim() && picked.local?.mimeType !== "image/gif") {
@@ -222,7 +261,25 @@ export default function MemeNewScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {title ? <Text style={styles.lead}>{title}</Text> : null}
-        {picked && !isGif ? (
+        {videos.length > 0 ? (
+          <View style={styles.modes}>
+            {(["image", "dub"] as const).map((m) => (
+              <Pressable key={m} onPress={() => setMode(m)} style={[styles.modeTab, mode === m && styles.modeOn]}>
+                <Ionicons
+                  name={m === "image" ? "image-outline" : "film-outline"}
+                  size={16}
+                  color={mode === m ? colors.bg : colors.text}
+                />
+                <Text style={[styles.modeText, mode === m && styles.modeTextOn]}>
+                  {m === "image" ? "Görsel meme" : "Sahne dublajı"}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        {mode === "dub" ? (
+          <DubEditor videos={videos} value={dub} onChange={setDub} />
+        ) : picked && !isGif ? (
           <MemeCanvas
             imageUrl={picked.url}
             aspect={picked.aspect}
@@ -244,7 +301,7 @@ export default function MemeNewScreen() {
           </View>
         )}
 
-        {isGif || !picked ? (
+        {mode === "dub" ? null : isGif || !picked ? (
           <View style={styles.fields}>
             <TextField placeholder="Üst yazı" value={top} onChangeText={setTop} maxLength={120} />
             <TextField placeholder="Alt yazı" value={bottom} onChangeText={setBottom} maxLength={120} />
@@ -318,24 +375,26 @@ export default function MemeNewScreen() {
           </>
         )}
 
-        {picked ? <VoiceRecorder value={voice} onChange={setVoice} /> : null}
+        {picked && mode === "image" ? <VoiceRecorder value={voice} onChange={setVoice} /> : null}
 
-        <Text style={styles.section}>Görsel</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
-          <Pressable onPress={pickFromGallery} style={[styles.thumb, styles.gallery]}>
-            <Ionicons name="images-outline" size={22} color={colors.accent} />
-            <Text style={styles.galleryText}>Galeri / GIF</Text>
-          </Pressable>
-          {(images ?? []).map((img) => (
-            <Pressable key={img.url} onPress={() => setPicked(img)}>
-              <Image
-                source={img.url}
-                style={[styles.thumb, picked?.url === img.url && styles.thumbOn]}
-                contentFit="cover"
-              />
+        {mode === "image" ? <Text style={styles.section}>Görsel</Text> : null}
+        {mode === "image" ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
+            <Pressable onPress={pickFromGallery} style={[styles.thumb, styles.gallery]}>
+              <Ionicons name="images-outline" size={22} color={colors.accent} />
+              <Text style={styles.galleryText}>Galeri / GIF</Text>
             </Pressable>
-          ))}
-        </ScrollView>
+            {(images ?? []).map((img) => (
+              <Pressable key={img.url} onPress={() => setPicked(img)}>
+                <Image
+                  source={img.url}
+                  style={[styles.thumb, picked?.url === img.url && styles.thumbOn]}
+                  contentFit="cover"
+                />
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
 
         <View style={styles.row}>
           <View style={styles.flex}>
@@ -390,6 +449,20 @@ const styles = StyleSheet.create({
   },
   muted: { color: colors.textMuted, fontSize: 13 },
   fields: { gap: 10 },
+  modes: { flexDirection: "row", gap: 8 },
+  modeTab: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 999,
+    backgroundColor: colors.surface,
+  },
+  modeOn: { backgroundColor: colors.text },
+  modeText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  modeTextOn: { color: colors.bg },
   tools: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tool: {
     flexGrow: 1,

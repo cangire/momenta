@@ -5,6 +5,14 @@ export interface MemeAudio {
   url: string;
   /** Çalma hızı (perde düzeltmesiz): 1 normal, >1 ince, <1 kalın ses. */
   rate: number;
+  /** Sahne dublajı: YouTube kesiti sessiz ve döngüde oynar, ses üstünde çalar. */
+  clip?: MemeClip | null;
+}
+
+export interface MemeClip {
+  youtubeId: string;
+  start: number;
+  end: number;
 }
 
 // Memeler birçok farklı sorgudan geliyor (akış, içerik sayfası, sohbet...); hepsine sütun eklemek yerine ekrandaki
@@ -18,9 +26,19 @@ async function flush() {
   const ids = [...waiting.keys()];
   const callbacks = new Map(waiting);
   waiting.clear();
-  let rows: { id: string; audio_url: string | null; audio_rate: number }[] = [];
+  let rows: {
+    id: string;
+    audio_url: string | null;
+    audio_rate: number;
+    clip_youtube_id: string | null;
+    clip_start: number | null;
+    clip_end: number | null;
+  }[] = [];
   try {
-    const { data } = await supabase.from("memes").select("id, audio_url, audio_rate").in("id", ids);
+    const { data } = await supabase
+      .from("memes")
+      .select("id, audio_url, audio_rate, clip_youtube_id, clip_start, clip_end")
+      .in("id", ids);
     rows = data ?? [];
   } catch {
     // Ağ hatası: ses yok say (sonraki açılışta yeniden denenir).
@@ -30,7 +48,16 @@ async function flush() {
   const byId = new Map(rows.map((r) => [r.id, r]));
   for (const id of ids) {
     const r = byId.get(id);
-    const audio = r?.audio_url ? { url: r.audio_url, rate: r.audio_rate ?? 1 } : null;
+    const audio = r?.audio_url
+      ? {
+          url: r.audio_url,
+          rate: r.audio_rate ?? 1,
+          clip:
+            r.clip_youtube_id && r.clip_start != null && r.clip_end != null
+              ? { youtubeId: r.clip_youtube_id, start: r.clip_start, end: r.clip_end }
+              : null,
+        }
+      : null;
     cache.set(id, audio);
     (callbacks.get(id) ?? []).forEach((cb) => cb(audio));
   }

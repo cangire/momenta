@@ -1,8 +1,12 @@
 // Meme yapıcı için bir içeriğin kullanılabilir görselleri: TMDB sahne kareleri (film / dizi / anime),
-// yoksa içeriğin kendi arka planı ve posteri. Görseller veritabanındaki meme kuralıyla uyumlu adreslerdir.
+// yoksa içeriğin kendi arka planı ve posteri. Ayrıca sahne dublajı için YouTube videoları (kesit / fragman). Görseller veritabanındaki meme kuralıyla uyumlu adreslerdir.
 
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
-import { tmdbBackdrops, type TmdbImage } from "../_shared/tmdb.ts";
+import { mediaVideos } from "../_shared/media-videos.ts";
+import { tmdbBackdrops, type TmdbImage, type TmdbVideo } from "../_shared/tmdb.ts";
+
+/** Reels ile aynı önbellek (metadata.reel_videos), 30 gün. */
+const VIDEO_TTL_MS = 30 * 86400_000;
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -41,5 +45,23 @@ Deno.serve(async (req) => {
     const square = m.type === "music" || m.type === "podcast";
     images.push({ url: m.poster_url, aspect: square ? 1 : 2 / 3 });
   }
-  return json({ images });
+  // Sahne dublajı için videolar: önce sahne kesitleri (diyalog), sonra fragman ve tanıtım.
+  let videos: TmdbVideo[] = [];
+  const checked = typeof meta.reel_checked_at === "string" ? Date.parse(meta.reel_checked_at) : 0;
+  if (Date.now() - checked < VIDEO_TTL_MS) videos = (meta.reel_videos as TmdbVideo[] | undefined) ?? [];
+  else {
+    try {
+      const blocked = new Set((meta.reel_blocked as string[] | undefined) ?? []);
+      videos = (await mediaVideos(meta)).filter((v) => !blocked.has(v.key));
+      await db
+        .from("media_items")
+        .update({ metadata: { ...meta, reel_videos: videos, reel_checked_at: new Date().toISOString() } })
+        .eq("id", mediaId);
+    } catch (e) {
+      console.warn("Videolar alınamadı", e);
+    }
+  }
+  const order = { clip: 0, trailer: 1, featurette: 2 } as const;
+  videos = [...videos].sort((a, b) => order[a.kind] - order[b.kind]);
+  return json({ images, videos });
 });
