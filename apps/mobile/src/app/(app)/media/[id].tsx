@@ -13,6 +13,7 @@ import { LibraryControls } from "@/components/library-controls";
 import { AddToListButton } from "@/components/add-to-list-button";
 import { EpisodeProgress } from "@/components/episode-progress";
 import { RecommendButton } from "@/components/recommend-button";
+import { BookStores } from "@/components/book-stores";
 import { MemesSection } from "@/components/memes-section";
 import { ReviewsSection } from "@/components/reviews-section";
 import { StorePrices } from "@/components/store-prices";
@@ -220,6 +221,7 @@ export default function MediaDetailScreen() {
         hasPrices={(d.storePrices?.length ?? 0) > 0}
       />
       {d.type === "game" ? <StorePrices prices={d.storePrices ?? []} low={d.priceLow} /> : null}
+      {d.type === "book" ? <BookStores title={d.title} author={d.authors?.[0]} /> : null}
 
       {d.cast.length > 0 ? (
         <>
@@ -297,6 +299,9 @@ function WhereToWatch({
   const availability = all.filter((a) => !a.global);
   const global = all.filter((a) => a.global);
 
+  // Kitapta mağazalar ve fiyat karşılaştırma ayrı bölümde (BookStores).
+  if (type === "book") return null;
+
   if (type === "music" || type === "podcast") {
     if (global.length === 0) return null;
     return (
@@ -314,8 +319,8 @@ function WhereToWatch({
   }
 
   if (availability.length === 0 && global.length === 0) {
-    // Oyunda mağaza fiyatları zaten aşağıda; makale / kitapta boş başlık gösterme.
-    if (hasPrices || type === "article" || type === "book") return null;
+    // Oyunda mağaza fiyatları zaten aşağıda; makalede boş başlık gösterme.
+    if (hasPrices || type === "article") return null;
     const upcoming = year == null || year > new Date().getFullYear();
     const watchable = type === "movie" || type === "tv" || type === "anime";
     return (
@@ -358,13 +363,11 @@ function WhereToWatch({
         return (
           <View key={kind} style={styles.kindBlock}>
             <Text style={styles.kindLabel}>
-              {type === "book" && kind === "store"
-                ? "Kitapçılarda ara"
-                : type === "article" && kind === "free"
-                  ? "Ücretsiz oku (açık erişim)"
-                  : type === "article" && kind === "store"
-                    ? "Yayın sayfası"
-                    : KIND_LABELS[kind]}
+              {type === "article" && kind === "free"
+                ? "Ücretsiz oku (açık erişim)"
+                : type === "article" && kind === "store"
+                  ? "Yayın sayfası"
+                  : KIND_LABELS[kind]}
             </Text>
             <View style={styles.providers}>
               {items.map((a) => (
