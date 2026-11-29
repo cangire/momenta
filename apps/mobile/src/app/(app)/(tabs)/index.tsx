@@ -266,7 +266,7 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
   const subjects = [...new Set(shelf.items.map((a) => a.genres[0]).filter(Boolean))];
   const [subject, setSubject] = useState<string | null>(null);
   const active = subject && subjects.includes(subject) ? subject : (subjects[0] ?? null);
-  const items = shelf.items.filter((a) => a.genres[0] === active).slice(0, 3);
+  const items = shelf.items.filter((a) => a.genres[0] === active).slice(0, 5);
 
   return (
     <View style={styles.shelf}>
@@ -274,7 +274,7 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
         <Ionicons name="school-outline" size={18} color={colors.accent} />
         <Text style={styles.shelfTitle}>{shelf.title}</Text>
       </View>
-      <Text style={styles.cornerNote}>Türkiye&apos;den yeni makaleler, konu konu</Text>
+      <Text style={styles.cornerNote}>Bilim, fikir ve toplum üzerine güncel yazılar</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -294,13 +294,16 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
       {items.map((a) => (
         <Link key={a.id} href={{ pathname: "/media/[id]", params: { id: a.id } }} asChild>
           <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
-            <View style={styles.article}>
-              <Text style={styles.articleTitle} numberOfLines={3}>
-                {a.title}
-              </Text>
-              <Text style={styles.cardMeta} numberOfLines={1}>
-                {[a.originalTitle, a.year].filter(Boolean).join(" · ")}
-              </Text>
+            <View style={[styles.article, styles.articleRow]}>
+              <View style={styles.flex}>
+                <Text style={styles.articleTitle} numberOfLines={3}>
+                  {a.title}
+                </Text>
+                <Text style={styles.cardMeta} numberOfLines={1}>
+                  {[a.originalTitle, a.year].filter(Boolean).join(" · ")}
+                </Text>
+              </View>
+              {a.posterUrl ? <Image source={a.posterUrl} style={styles.articleImage} contentFit="cover" /> : null}
             </View>
           </Pressable>
         </Link>
@@ -413,5 +416,7 @@ const styles = StyleSheet.create({
   subjectChipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   subjectText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
   subjectTextOn: { color: colors.text },
+  articleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  articleImage: { width: 72, height: 72, borderRadius: 10, backgroundColor: colors.border },
   articleTitle: { color: colors.text, fontSize: 15, fontWeight: "700", lineHeight: 21 },
 });

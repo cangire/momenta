@@ -275,7 +275,7 @@ async function compute(
 // liste yalnızca dizi / anime / oyundan oluşunca uygulama sadece bunlar içinmiş gibi görünüyordu.
 const DISCOVER: { type: string; shelf: string; reason: string }[] = [
   { type: "book", shelf: "books", reason: "Keşfet · popüler kitaplar" },
-  { type: "article", shelf: "articles_v3", reason: "Keşfet · okunası makaleler" },
+  { type: "article", shelf: "articles_v5", reason: "Keşfet · okunası yazılar" },
   { type: "music", shelf: "music", reason: "Keşfet · bu hafta dinlenenler" },
   { type: "podcast", shelf: "podcasts", reason: "Keşfet · popüler podcastler" },
   { type: "game", shelf: "games", reason: "Keşfet · yeni oyunlar" },
@@ -395,7 +395,7 @@ Deno.serve(async (req) => {
       if (seeds.length >= MAX_SEEDS) break;
     }
     // "v2": öneri kuralları değişince eski önbellek kullanılmasın.
-    const seedKey = "v4|" + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
+    const seedKey = "v6|" + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
 
     if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
       return json({ results: cached.payload, cached: true });

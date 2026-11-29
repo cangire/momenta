@@ -146,7 +146,7 @@ export default function MediaDetailScreen() {
           {d.originalTitle && d.originalTitle !== d.title ? <Text style={styles.muted}>{d.originalTitle}</Text> : null}
           <Text style={styles.facts}>{facts}</Text>
           {d.developer ? <Text style={styles.muted}>{d.developer}</Text> : null}
-          {d.venue ? (
+          {d.venue && d.venue !== d.originalTitle ? (
             <Text style={styles.muted} numberOfLines={2}>
               {d.venue}
             </Text>
