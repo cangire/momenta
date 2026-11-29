@@ -29,7 +29,18 @@ import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
 
-type Filter = "all" | MediaType | "people";
+type PeopleKind = "people" | "authors" | "companies";
+type Filter = "all" | MediaType | PeopleKind;
+
+// Kişi sonuçları üç ayrı çip: oyuncu / yönetmen / sanatçı, yazar / akademisyen, yapım şirketi / oyun stüdyosu.
+const isAuthor = (p: PersonSummary) => p.role === "Yazar" || p.role === "Akademisyen";
+const isCompany = (p: PersonSummary) => p.role === "Yapım şirketi" || p.role === "Stüdyo";
+const PEOPLE_GROUPS: { key: PeopleKind; label: string; match: (p: PersonSummary) => boolean }[] = [
+  { key: "people", label: "Kişiler", match: (p) => !isAuthor(p) && !isCompany(p) },
+  { key: "authors", label: "Yazarlar", match: isAuthor },
+  { key: "companies", label: "Şirketler", match: isCompany },
+];
+const isPeopleKind = (f: Filter): f is PeopleKind => PEOPLE_GROUPS.some((g) => g.key === f);
 type Sort = "relevance" | "rating" | "newest";
 
 const SORT_LABELS: Record<Sort, string> = { relevance: "En alakalı", rating: "Puan", newest: "En yeni" };
@@ -132,14 +143,17 @@ export default function SearchScreen() {
   // (React Compiler açık olduğu için useMemo'ya gerek yok.)
   const availableTypes = MEDIA_TYPES.filter((type) => results.some((r) => r.type === type));
   // Seçili tür yeni aramada yoksa "Tümü"ne dön.
-  const activeFilter: Filter =
-    filter === "people"
-      ? people.length > 0
-        ? "people"
-        : "all"
-      : filter !== "all" && !availableTypes.includes(filter)
-        ? "all"
-        : filter;
+  const peopleGroups = PEOPLE_GROUPS.map((g) => ({ ...g, list: people.filter(g.match) })).filter(
+    (g) => g.list.length > 0,
+  );
+  const activeFilter: Filter = isPeopleKind(filter)
+    ? peopleGroups.some((g) => g.key === filter)
+      ? filter
+      : "all"
+    : filter !== "all" && !availableTypes.includes(filter)
+      ? "all"
+      : filter;
+  const peopleActive = isPeopleKind(activeFilter);
   // Makalelerde ilk tür alanı konudur, müzikte Albüm / Single / EP / Şarkı (sunucu öyle doldurur).
   const subjects =
     activeFilter === "article" || activeFilter === "music"
@@ -151,21 +165,20 @@ export default function SearchScreen() {
     : results;
   // Filtre seçenekleri, seçili türdeki sonuçlardan (Kişiler'de filtre yok).
   const inType =
-    activeFilter === "all" || activeFilter === "people"
+    activeFilter === "all" || peopleActive
       ? // Tümü'nde tür seçenekleri ana türlerden (podcast / müzik / makale etiketleri kalabalık etmesin).
         filtered.filter((r) => !SIDE_TYPES.has(r.type))
       : filtered.filter((r) => r.type === activeFilter);
   const genreOptions = topGenres(inType);
   const narrowed = applyFilters(filtered, filters);
-  const sections =
-    activeFilter === "people"
-      ? []
-      : groupByType(
-          sortResults(narrowed, sort),
-          activeFilter,
-          debounced,
-          people.some((p) => p.name.toLocaleLowerCase("tr").includes(debounced.toLocaleLowerCase("tr"))),
-        );
+  const sections = peopleActive
+    ? []
+    : groupByType(
+        sortResults(narrowed, sort),
+        activeFilter,
+        debounced,
+        people.some((p) => p.name.toLocaleLowerCase("tr").includes(debounced.toLocaleLowerCase("tr"))),
+      );
   const shownCount = activeFilter === "all" ? narrowed.length : narrowed.filter((r) => r.type === activeFilter).length;
   const filterCount = activeFilterCount(filters);
 
@@ -198,7 +211,7 @@ export default function SearchScreen() {
           style={styles.filterScroll}
           contentContainerStyle={styles.filters}
         >
-          {activeFilter !== "people" && results.length > 1 ? (
+          {!peopleActive && results.length > 1 ? (
             <Pressable
               onPress={() => setFiltersOpen(true)}
               style={[styles.filterChip, styles.filterButton, filterCount > 0 && styles.filterChipSelected]}
@@ -209,26 +222,26 @@ export default function SearchScreen() {
               </Text>
             </Pressable>
           ) : null}
-          {(["all", ...availableTypes, ...(people.length ? (["people"] as const) : [])] as Filter[]).map((f) => {
-            const selected = f === activeFilter;
-            const count =
-              f === "all"
-                ? results.length
-                : f === "people"
-                  ? people.length
-                  : results.filter((r) => r.type === f).length;
-            return (
-              <Pressable
-                key={f}
-                onPress={() => setFilter(f)}
-                style={[styles.filterChip, selected && styles.filterChipSelected]}
-              >
-                <Text style={[styles.filterText, selected && styles.filterTextSelected]}>
-                  {f === "all" ? "Tümü" : f === "people" ? "Kişiler" : MEDIA_TYPE_LABELS_TR[f]} {count}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {
+            // Kişi grupları Tümü'nün hemen yanında (satırın sonunda gözden kaçıyordu).
+            (["all", ...peopleGroups.map((g) => g.key), ...availableTypes] as Filter[]).map((f) => {
+              const selected = f === activeFilter;
+              const group = peopleGroups.find((g) => g.key === f);
+              const count =
+                f === "all" ? results.length : group ? group.list.length : results.filter((r) => r.type === f).length;
+              return (
+                <Pressable
+                  key={f}
+                  onPress={() => setFilter(f)}
+                  style={[styles.filterChip, selected && styles.filterChipSelected]}
+                >
+                  <Text style={[styles.filterText, selected && styles.filterTextSelected]}>
+                    {f === "all" ? "Tümü" : group ? group.label : MEDIA_TYPE_LABELS_TR[f as MediaType]} {count}
+                  </Text>
+                </Pressable>
+              );
+            })
+          }
         </ScrollView>
       ) : null}
       {subjects.length > 1 ? (
@@ -254,7 +267,7 @@ export default function SearchScreen() {
           })}
         </ScrollView>
       ) : null}
-      {results.length > 1 ? (
+      {results.length > 1 && !peopleActive ? (
         <View style={styles.sortRow}>
           <Text style={styles.sortLabel}>Sırala:</Text>
           {(Object.keys(SORT_LABELS) as Sort[]).map((s) => (
@@ -269,8 +282,8 @@ export default function SearchScreen() {
           // Arama yokken boş ekran yerine kişiye özel öneriler.
           debounced.length < 2 ? (
             <SuggestionsList />
-          ) : activeFilter === "people" ? (
-            <PeopleList people={people} />
+          ) : peopleActive ? (
+            <PeopleList people={peopleGroups.find((g) => g.key === activeFilter)?.list ?? []} />
           ) : activeFilter === "all" && filterCount === 0 ? (
             <PeopleRow people={people} />
           ) : filterCount > 0 && shownCount === 0 ? (
@@ -311,7 +324,7 @@ export default function SearchScreen() {
         visible={filtersOpen}
         genres={genreOptions}
         authors={topAuthors(
-          activeFilter === "all" || activeFilter === "people"
+          activeFilter === "all" || peopleActive
             ? filtered.filter((r) => r.type === "book" || r.type === "article")
             : inType,
         )}

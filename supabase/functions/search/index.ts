@@ -16,7 +16,7 @@ import {
   type ScholarResult,
 } from "../_shared/openalex.ts";
 import { searchOpenLibrary, searchOpenLibraryAuthors } from "../_shared/openlibrary.ts";
-import { titleMatchScore } from "../_shared/text.ts";
+import { nameMatchScore, titleMatchScore } from "../_shared/text.ts";
 import {
   searchTmdb,
   searchTmdbCompanies,
@@ -186,23 +186,6 @@ Deno.serve(async (req) => {
     const multiWord = query.trim().split(/\s+/).length >= 2;
     const strict = <T extends { name: string }>(list: T[]) =>
       multiWord ? list : list.filter((p) => p.name.toLocaleLowerCase("tr") === query.trim().toLocaleLowerCase("tr"));
-    const people = [
-      ...tmdbPeople,
-      ...studios,
-      ...companies,
-      ...strict(authors === LATE ? [] : authors),
-      ...strict(scholars),
-      ...artists,
-    ]
-      .sort((a, b) => b.score - a.score)
-      .filter((p) => {
-        const key = `${p.name.toLocaleLowerCase("tr")}|${p.role}`;
-        if (seenPeople.has(key)) return false;
-        seenPeople.add(key);
-        return true;
-      })
-      .slice(0, 8)
-      .map(({ score: _score, ...p }) => p);
 
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     let cachedBooks: Awaited<ReturnType<typeof searchCachedBooks>> = [];
@@ -224,6 +207,46 @@ Deno.serve(async (req) => {
       }
     }
     const freshBooks = books === LATE || books === null ? [] : books;
+
+    // Open Library yazar araması çok yavaş (≈10 sn) ve çoğu zaman bekleme süresine yetişmiyor: yazar kartı, kitap
+    // sonuçlarındaki yazardan (adı aramayla eşleşiyorsa) oluşturulur — "agatha christie" → Agatha Christie (Yazar).
+    const bookAuthors: { id: string; name: string; role: string; photoUrl: string | null; knownFor: string | null; score: number }[] = [];
+    if (authors === LATE || authors.length === 0) {
+      const seenKeys = new Set<string>();
+      for (const b of [...freshBooks, ...cachedBooks]) {
+        const meta = b.item.metadata as Record<string, unknown>;
+        const name = (meta.authors as string[] | undefined)?.[0];
+        const key = (meta.author_keys as string[] | undefined)?.[0];
+        if (!name || !key || seenKeys.has(key) || nameMatchScore(name, query) === 0) continue;
+        seenKeys.add(key);
+        bookAuthors.push({
+          id: `ol:${key}`,
+          name,
+          role: "Yazar",
+          photoUrl: null,
+          knownFor: b.item.title,
+          score: nameMatchScore(name, query) + 1.5,
+        });
+      }
+    }
+    const people = [
+      ...tmdbPeople,
+      ...studios,
+      ...companies,
+      ...strict(authors === LATE ? [] : authors),
+      ...bookAuthors,
+      ...strict(scholars),
+      ...artists,
+    ]
+      .sort((a, b) => b.score - a.score)
+      .filter((p) => {
+        const key = `${p.name.toLocaleLowerCase("tr")}|${p.role}`;
+        if (seenPeople.has(key)) return false;
+        seenPeople.add(key);
+        return true;
+      })
+      .slice(0, 8)
+      .map(({ score: _score, ...p }) => p);
 
     // AniList sonucunu TMDB'deki aynı animeyle eşleştir; eşleşmeyenler ayrı kayıt olur.
     const links: { tmdbExternalId: string; anilistId: number }[] = [];
