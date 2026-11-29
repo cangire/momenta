@@ -143,6 +143,14 @@ export default function SettingsScreen() {
         { icon: "help-circle-outline", label: "Nasıl kullanılır?", href: "/guide" },
       ],
     },
+    {
+      title: "Yasal",
+      rows: [
+        { icon: "shield-outline", label: "Gizlilik Politikası", href: "/legal?doc=privacy" },
+        { icon: "document-text-outline", label: "Kullanım Şartları", href: "/legal?doc=terms" },
+        { icon: "information-circle-outline", label: "KVKK Aydınlatma Metni", href: "/legal?doc=kvkk" },
+      ],
+    },
     ...(isAdmin
       ? [
           {

@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 import type { PurchasesPackage } from "react-native-purchases";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { LegalLinks } from "@/components/legal-links";
 import { colors } from "@/constants/colors";
 import {
   buy,
@@ -188,6 +189,7 @@ export default function MembershipScreen() {
           deneme sunulan planlarda deneme bitince ilk ücret alınır; deneme süresinde iptal edersen ücret alınmaz. Deneme
           her plan için bir kez kullanılabilir. İptal ve yönetim mağazanın abonelik ayarlarından yapılır.
         </Text>
+        <LegalLinks style={styles.legal} />
       </ScrollView>
     </SafeAreaView>
   );
