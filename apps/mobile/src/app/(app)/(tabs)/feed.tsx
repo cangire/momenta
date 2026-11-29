@@ -22,7 +22,7 @@ import { PromoCard } from "@/components/promo-card";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
 import { groupFeed, sectionByDay, type FeedGroup } from "@/lib/feed-groups";
-import { getFeedPromos, isPromoItem, withPromos, type Promo } from "@/lib/ads";
+import { getFeedPromos, isPromoItem, isPromoSlot, withPromos, type Promo } from "@/lib/ads";
 import { getFeed, getForYouFeed, searchUsers } from "@/lib/social";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
@@ -127,24 +127,29 @@ export default function FeedScreen() {
   const sections = sectionByDay(groupFeed((feed ?? []).filter(byFilter)));
   // Sana özel sıralı gelir: güne bölmeden, sırası korunarak.
   const forYouGroups = groupFeed((forYou ?? []).filter(byFilter));
-  // Her 6 gönderiden sonra bir kart (filtre seçiliyken kart yok). Sana özel önce, kalanlar Takip ettiklerin'e.
+  // İlk kart 3. gönderiden sonra, sonra her 6 gönderide bir (filtre seçiliyken kart yok); akış kısaysa sonda bir kart.
   const promoOn = filter === "all";
   const forYouList = withPromos(forYouGroups, promoOn ? promos : [], 6);
   const followingSections = (() => {
     let used = 0;
     let seen = 0;
-    return sections.map((sec) => {
+    const out = sections.map((sec) => {
       const data: (FeedGroup | { promo: Promo; key: string })[] = [];
       for (const g of sec.data) {
         data.push(g);
         seen++;
-        if (promoOn && seen % 6 === 0 && used < promos.length) {
+        if (promoOn && isPromoSlot(seen) && used < promos.length) {
           data.push({ promo: promos[used], key: `promo-${promos[used].id}` });
           used++;
         }
       }
       return { ...sec, data };
     });
+    const last = out[out.length - 1];
+    if (promoOn && used === 0 && last && promos.length > 0) {
+      last.data.push({ promo: promos[0], key: `promo-${promos[0].id}` });
+    }
+    return out;
   })();
   const current = tab === "forYou" ? forYou : feed;
 
