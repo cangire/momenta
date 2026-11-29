@@ -99,7 +99,17 @@ export function logAdEvent(placementId: string, kind: "view" | "click") {
   );
 }
 
-/** Akış listesine her `every` gönderiden sonra bir kart ekler (kartlar tekrar etmez). */
+/** İlk kart bu kadar gönderiden sonra, sonrakiler her `every` gönderide bir. */
+const FIRST_PROMO_AFTER = 3;
+
+/** `n`. gönderiden sonra kart girer mi (3, 9, 15… için evet). */
+export const isPromoSlot = (n: number, every = 6) =>
+  n === FIRST_PROMO_AFTER || (n > FIRST_PROMO_AFTER && (n - FIRST_PROMO_AFTER) % every === 0);
+
+/**
+ * Akış listesine kart ekler: ilki 3. gönderiden sonra, sonra her `every` gönderide bir (kartlar tekrar etmez).
+ * Akış kısaysa ve hiç kart girmediyse sona bir kart eklenir: ödenmiş öne çıkarma hiç görünmeden kalmasın.
+ */
 export function withPromos<T>(
   items: T[],
   promos: Promo[],
@@ -110,11 +120,15 @@ export function withPromos<T>(
   let used = start;
   items.forEach((item, i) => {
     list.push(item);
-    if ((i + 1) % every === 0 && used < promos.length) {
+    if (isPromoSlot(i + 1, every) && used < promos.length) {
       list.push({ promo: promos[used], key: `promo-${promos[used].id}` });
       used++;
     }
   });
+  if (used === start && items.length > 0 && used < promos.length) {
+    list.push({ promo: promos[used], key: `promo-${promos[used].id}` });
+    used++;
+  }
   return { list, used };
 }
 
