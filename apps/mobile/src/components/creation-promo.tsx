@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useFocusEffect } from "expo-router";
+import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { PurchasesStoreProduct } from "react-native-purchases";
@@ -113,6 +113,10 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
       <View style={styles.head}>
         <Ionicons name="megaphone-outline" size={18} color={colors.accent} />
         <Text style={styles.title}>Öne çıkar</Text>
+        <View style={styles.flex} />
+        <Link href="/creator">
+          <Text style={styles.link}>Üretici paneli</Text>
+        </Link>
       </View>
 
       {promo?.status === "pending" ? (
@@ -200,6 +204,8 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
 const styles = StyleSheet.create({
   box: { gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
+  flex: { flex: 1 },
+  link: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   title: { color: colors.text, fontSize: 16, fontWeight: "800" },
   text: { color: colors.textSoft, fontSize: 13, lineHeight: 19 },
   muted: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
