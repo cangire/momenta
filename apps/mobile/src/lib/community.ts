@@ -84,17 +84,19 @@ async function invokeCommunity<T>(body: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-export async function publishCreation(input: {
-  kind: CreationKind;
-  title: string;
-  description: string;
-  body: string;
-  coverUrl: string | null;
-  linkUrl: string;
-  hasSpoiler: boolean;
-  /** YYYY-AA-GG ya da boş. */
-  releaseDate: string;
-}): Promise<string> {
+export async function publishCreation(
+  input: {
+    kind: CreationKind;
+    title: string;
+    description: string;
+    body: string;
+    coverUrl: string | null;
+    linkUrl: string;
+    hasSpoiler: boolean;
+    /** YYYY-AA-GG ya da boş. */
+    releaseDate: string;
+  } & CreationExtrasInput,
+): Promise<string> {
   const res = await invokeCommunity<{ id: string }>({ action: "publish", ...input });
   return res.id;
 }
@@ -190,7 +192,7 @@ export async function updateCreation(
     linkUrl: string;
     hasSpoiler: boolean;
     releaseDate: string;
-  },
+  } & CreationExtrasInput,
 ): Promise<void> {
   await invokeCommunity({ action: "update", id, ...input });
 }
@@ -212,4 +214,110 @@ export function isoToTr(iso: string | null): string {
   if (!iso) return "";
   const [y, mo, d] = iso.split("-");
   return `${d}.${mo}.${y}`;
+}
+
+// ---------------------------------------------------------------------------
+// Zengin eser sayfası ve güncellemeler
+
+export interface CreationCredit {
+  name: string;
+  role: string;
+}
+
+export interface CreationLink {
+  url: string;
+  label: string;
+}
+
+/** Galeri (en fazla 6), fragman / video (YouTube, Vimeo), ekip (en fazla 20), ek bağlantılar (en fazla 5). */
+export interface CreationExtras {
+  gallery: string[];
+  videoUrl: string | null;
+  credits: CreationCredit[];
+  links: CreationLink[];
+}
+
+export type CreationExtrasInput = Partial<{
+  gallery: string[];
+  videoUrl: string;
+  credits: CreationCredit[];
+  links: CreationLink[];
+}>;
+
+export async function getCreationExtras(id: string): Promise<CreationExtras> {
+  const { data } = await supabase
+    .from("creations")
+    .select("gallery_urls, video_url, credits, extra_links")
+    .eq("id", id)
+    .maybeSingle();
+  return {
+    gallery: (data?.gallery_urls as string[] | null) ?? [],
+    videoUrl: (data?.video_url as string | null) ?? null,
+    credits: (data?.credits as CreationCredit[] | null) ?? [],
+    links: (data?.extra_links as CreationLink[] | null) ?? [],
+  };
+}
+
+/** Bağlantının görünen adı: bilinen siteler adıyla, diğerleri alan adıyla. */
+export function linkLabel(url: string): string {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/^www\.|^m\./, "");
+    const known: [string, string][] = [
+      ["youtube.com", "YouTube"],
+      ["youtu.be", "YouTube"],
+      ["vimeo.com", "Vimeo"],
+      ["steampowered.com", "Steam"],
+      ["itch.io", "itch.io"],
+      ["spotify.com", "Spotify"],
+      ["instagram.com", "Instagram"],
+      ["x.com", "X"],
+      ["twitter.com", "X"],
+      ["tiktok.com", "TikTok"],
+      ["medium.com", "Medium"],
+      ["substack.com", "Substack"],
+      ["soundcloud.com", "SoundCloud"],
+      ["bandcamp.com", "Bandcamp"],
+      ["github.com", "GitHub"],
+      ["kitapyurdu.com", "Kitapyurdu"],
+    ];
+    return known.find(([d]) => host === d || host.endsWith(`.${d}`))?.[1] ?? host;
+  } catch {
+    return "Bağlantı";
+  }
+}
+
+export interface CreationUpdate {
+  id: string;
+  createdAt: string;
+  body: string;
+  linkUrl: string | null;
+  userId: string;
+}
+
+export async function getCreationUpdates(creationId: string): Promise<CreationUpdate[]> {
+  const { data, error } = await supabase
+    .from("creation_updates")
+    .select("id, created_at, body, link_url, user_id")
+    .eq("creation_id", creationId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (error) throw error;
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    createdAt: r.created_at as string,
+    body: r.body as string,
+    linkUrl: (r.link_url as string | null) ?? null,
+    userId: r.user_id as string,
+  }));
+}
+
+/** Güncelleme paylaş (dil denetiminden geçer); kütüphanesine ekleyenlere ve beğenenlere bildirim gider. */
+export async function postCreationUpdate(creationId: string, body: string, linkUrl: string): Promise<number> {
+  const res = await invokeCommunity<{ notified: number }>({ action: "postUpdate", creationId, body, linkUrl });
+  return res.notified ?? 0;
+}
+
+export async function deleteCreationUpdate(id: string) {
+  const { error } = await supabase.from("creation_updates").delete().eq("id", id);
+  if (error) throw error;
 }

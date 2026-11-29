@@ -1,0 +1,158 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useEffect, useState } from "react";
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+
+import { Button, ErrorText, TextField } from "@/components/form";
+import { colors } from "@/constants/colors";
+import {
+  deleteCreationUpdate,
+  getCreationUpdates,
+  linkLabel,
+  postCreationUpdate,
+  type CreationUpdate,
+} from "@/lib/community";
+import { timeAgoTr } from "@/lib/reviews";
+
+/**
+ * Eser güncellemeleri: üretici kısa duyurular paylaşır ("yeni bölüm çıktı", "fragman geldi"); eseri kütüphanesine
+ * ekleyenlere ve beğenenlere bildirim gider. Başkaları için yalnızca liste (hiç yoksa görünmez).
+ */
+export function CreationUpdates({ creationId, mine }: { creationId: string; mine: boolean }) {
+  const [items, setItems] = useState<CreationUpdate[] | null>(null);
+  const [writing, setWriting] = useState(false);
+  const [body, setBody] = useState("");
+  const [link, setLink] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    getCreationUpdates(creationId)
+      .then((u) => active && setItems(u))
+      .catch(() => active && setItems([]));
+    return () => {
+      active = false;
+    };
+  }, [creationId, version]);
+
+  async function post() {
+    setSaving(true);
+    setError(null);
+    try {
+      const notified = await postCreationUpdate(creationId, body, link.trim());
+      setWriting(false);
+      setBody("");
+      setLink("");
+      setVersion((v) => v + 1);
+      Alert.alert(
+        "Paylaşıldı",
+        notified ? `${notified} kişiye bildirim gönderildi.` : "Kütüphanesine ekleyen olunca onlara da haber veririz.",
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Paylaşılamadı, tekrar dene.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function remove(u: CreationUpdate) {
+    Alert.alert("Güncellemeyi sil", "Bu duyuru kaldırılsın mı?", [
+      { text: "Vazgeç", style: "cancel" },
+      {
+        text: "Sil",
+        style: "destructive",
+        onPress: async () => {
+          await deleteCreationUpdate(u.id).catch(() => {});
+          setVersion((v) => v + 1);
+        },
+      },
+    ]);
+  }
+
+  if (items === null || (!mine && items.length === 0)) return null;
+
+  return (
+    <View style={styles.box}>
+      <View style={styles.head}>
+        <Ionicons name="newspaper-outline" size={18} color={colors.accent} />
+        <Text style={styles.title}>Güncellemeler</Text>
+        <View style={styles.flex} />
+        {mine && !writing ? (
+          <Pressable onPress={() => setWriting(true)} hitSlop={8}>
+            <Text style={styles.add}>+ Ekle</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {writing ? (
+        <View style={styles.form}>
+          <TextField
+            placeholder="Ör. Yeni bölüm yayında! / Fragman geldi"
+            value={body}
+            onChangeText={setBody}
+            multiline
+            maxLength={500}
+          />
+          <TextField
+            placeholder="Bağlantı (isteğe bağlı, https://…)"
+            value={link}
+            onChangeText={setLink}
+            autoCapitalize="none"
+            keyboardType="url"
+            maxLength={500}
+          />
+          <Text style={styles.muted}>Eserini kütüphanesine ekleyenlere ve beğenenlere bildirim gider.</Text>
+          <ErrorText>{error}</ErrorText>
+          <Button title="Paylaş" onPress={post} loading={saving} />
+          <Pressable onPress={() => setWriting(false)} hitSlop={8}>
+            <Text style={styles.cancel}>Vazgeç</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {items.length === 0 && !writing ? (
+        <Text style={styles.muted}>
+          Yeni bölüm, fragman ya da çıkış haberi paylaş; eserini takip edenlere bildirim gitsin.
+        </Text>
+      ) : null}
+
+      {items.map((u) => (
+        <View key={u.id} style={styles.item}>
+          <View style={styles.itemHead}>
+            <Text style={styles.time}>{timeAgoTr(u.createdAt)}</Text>
+            {mine ? (
+              <Pressable onPress={() => remove(u)} hitSlop={8}>
+                <Ionicons name="trash-outline" size={15} color={colors.textMuted} />
+              </Pressable>
+            ) : null}
+          </View>
+          <Text style={styles.body}>{u.body}</Text>
+          {u.linkUrl ? (
+            <Pressable onPress={() => Linking.openURL(u.linkUrl!)} style={styles.link} hitSlop={6}>
+              <Ionicons name="open-outline" size={14} color={colors.accent} />
+              <Text style={styles.linkText}>{linkLabel(u.linkUrl)}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { gap: 10 },
+  head: { flexDirection: "row", alignItems: "center", gap: 8 },
+  title: { color: colors.text, fontSize: 17, fontWeight: "800" },
+  flex: { flex: 1 },
+  add: { color: colors.accent, fontSize: 14, fontWeight: "800" },
+  form: { gap: 8 },
+  muted: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
+  cancel: { color: colors.textMuted, fontSize: 13, textAlign: "center" },
+  item: { gap: 4, padding: 12, borderRadius: 12, backgroundColor: colors.surface },
+  itemHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  time: { color: colors.textMuted, fontSize: 11, fontWeight: "600" },
+  body: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  link: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
+  linkText: { color: colors.accent, fontSize: 13, fontWeight: "700" },
+});

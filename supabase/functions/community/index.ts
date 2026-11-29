@@ -1,13 +1,60 @@
 // Sizden gelenler: eser paylaşma ve yorum / eleştiri yazma. Metinler yayından önce dil denetiminden geçer
 // (_shared/moderation.ts); tablolara yalnızca bu fonksiyon yazar.
 
-import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
 import { creationLinkError } from "../_shared/creation-link.ts";
 import { moderate } from "../_shared/moderation.ts";
 
 const KINDS = ["article", "book", "film", "series", "animation", "game", "music"];
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+const isVideo = (u: string) => {
+  try {
+    const h = new URL(u).hostname.toLowerCase().replace(/^www\.|^m\./, "");
+    return u.startsWith("https://") && ["youtube.com", "youtu.be", "vimeo.com"].some((d) => h === d || h.endsWith(`.${d}`));
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Zengin eser sayfası alanları: galeri (en fazla 6, kişinin kendi klasöründen), fragman / video (YouTube, Vimeo),
+ * ekip (ad + görev, en fazla 20), ek bağlantılar (https, en fazla 5). Hata metni ya da alanlar ve denetim metni.
+ */
+function parseExtras(input: Record<string, unknown>, ownPrefix: string) {
+  const gallery = (Array.isArray(input.gallery) ? input.gallery : [])
+    .map((x) => str(x, 500))
+    .filter(Boolean)
+    .slice(0, 6);
+  if (gallery.some((u) => !u.startsWith(ownPrefix))) return { error: "Galeri görseli kullanılamaz." };
+  const videoUrl = str(input.videoUrl, 500);
+  if (videoUrl && !isVideo(videoUrl)) return { error: "Fragman için YouTube ya da Vimeo bağlantısı ekle." };
+  const credits = (Array.isArray(input.credits) ? input.credits : [])
+    .map((c) => ({ name: str((c as { name?: unknown })?.name, 60), role: str((c as { role?: unknown })?.role, 40) }))
+    .filter((c) => c.name)
+    .slice(0, 20);
+  const links = (Array.isArray(input.links) ? input.links : [])
+    .map((l) => ({ url: str((l as { url?: unknown })?.url, 500), label: str((l as { label?: unknown })?.label, 30) }))
+    .filter((l) => l.url)
+    .slice(0, 5);
+  for (const l of links) {
+    try {
+      if (new URL(l.url).protocol !== "https:") return { error: "Bağlantılar https:// ile başlamalı." };
+    } catch {
+      return { error: "Bağlantılardan biri geçersiz." };
+    }
+  }
+  return {
+    fields: { gallery_urls: gallery, video_url: videoUrl || null, credits, extra_links: links },
+    text: [
+      credits.length ? `EKİP: ${credits.map((c) => `${c.name} (${c.role})`).join(", ")}` : "",
+      links.length ? `BAĞLANTI ADLARI: ${links.map((l) => l.label).join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  };
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -51,8 +98,12 @@ Deno.serve(async (req) => {
     if (linkError) return json({ error: linkError }, 400);
     const ownPrefix = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/creations/${userId}/`;
     if (coverUrl && !coverUrl.startsWith(ownPrefix)) return json({ error: "Görsel kullanılamaz." }, 400);
+    const extras = parseExtras(input, ownPrefix);
+    if ("error" in extras) return json({ error: extras.error }, 400);
 
-    const verdict = await moderate(`BAŞLIK: ${title}\nAÇIKLAMA: ${description}\n${body ? `METİN: ${body}` : ""}`);
+    const verdict = await moderate(
+      `BAŞLIK: ${title}\nAÇIKLAMA: ${description}\n${body ? `METİN: ${body}\n` : ""}${extras.text}`,
+    );
     if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
 
     const { data, error } = await db
@@ -67,6 +118,7 @@ Deno.serve(async (req) => {
         link_url: linkUrl || null,
         has_spoiler: input.hasSpoiler === true,
         release_date: releaseDate || null,
+        ...extras.fields,
       })
       .select("id")
       .single();
@@ -105,7 +157,11 @@ Deno.serve(async (req) => {
       return json({ error: "Çıkış tarihi geçersiz." }, 400);
     const ownPrefix = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/creations/${userId}/`;
     if (coverUrl && !coverUrl.startsWith(ownPrefix)) return json({ error: "Görsel kullanılamaz." }, 400);
-    const verdict = await moderate(`BAŞLIK: ${title}\nAÇIKLAMA: ${description}\n${body ? `METİN: ${body}` : ""}`);
+    const extras = parseExtras(input, ownPrefix);
+    if ("error" in extras) return json({ error: extras.error }, 400);
+    const verdict = await moderate(
+      `BAŞLIK: ${title}\nAÇIKLAMA: ${description}\n${body ? `METİN: ${body}\n` : ""}${extras.text}`,
+    );
     if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
     const { error } = await db
       .from("creations")
@@ -118,6 +174,7 @@ Deno.serve(async (req) => {
         link_url: linkUrl || null,
         has_spoiler: input.hasSpoiler === true,
         release_date: releaseDate || null,
+        ...extras.fields,
       })
       .eq("id", id);
     if (error) {
@@ -127,7 +184,57 @@ Deno.serve(async (req) => {
     return json({ id });
   }
 
-  // Kendi memenin yazısını / spoiler işaretini düzenle (dil denetimiyle).
+  // Eser güncellemesi: üretici kısa bir duyuru paylaşır; eseri kütüphanesine ekleyenlere ve beğenenlere bildirim.
+  if (input.action === "postUpdate") {
+    const limited = await rateLimited(db, userId, "creation-update", 10, 86400);
+    if (limited) return limited;
+    const creationId = String(input.creationId);
+    if (!UUID_RE.test(creationId)) return json({ error: "Geçersiz eser" }, 400);
+    const { data: c } = await db.from("creations").select("user_id, title, media_id").eq("id", creationId).maybeSingle();
+    if (!c || c.user_id !== userId) return json({ error: "Yalnızca kendi eserine güncelleme ekleyebilirsin." }, 403);
+    const body = str(input.body, 500);
+    const linkUrl = str(input.linkUrl, 500);
+    if (body.length < 2) return json({ error: "Bir şey yaz." }, 400);
+    if (linkUrl && !linkUrl.startsWith("https://")) return json({ error: "Bağlantı https:// ile başlamalı." }, 400);
+    const verdict = await moderate(`ESER GÜNCELLEMESİ: ${body}`);
+    if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
+    const { data: row, error } = await db
+      .from("creation_updates")
+      .insert({ creation_id: creationId, user_id: userId, body, link_url: linkUrl || null })
+      .select("id")
+      .single();
+    if (error) {
+      console.error(error);
+      return json({ error: "Paylaşılamadı." }, 500);
+    }
+    // Bildirim: kütüphanesinde olanlar ve beğenenler (sahibi hariç, engelliler hariç).
+    const [{ data: lib }, { data: likes }] = await Promise.all([
+      c.media_id
+        ? db.from("user_library").select("user_id").eq("media_id", c.media_id).limit(5000)
+        : Promise.resolve({ data: [] as { user_id: string }[] }),
+      db.from("creation_likes").select("user_id").eq("creation_id", creationId).limit(5000),
+    ]);
+    const ids = [...new Set([...(lib ?? []), ...(likes ?? [])].map((r) => r.user_id as string))].filter((u) => u !== userId);
+    const { data: blocked } = ids.length
+      ? await db.from("blocks").select("blocker_id, blocked_id").or(`blocker_id.eq.${userId},blocked_id.eq.${userId}`)
+      : { data: [] };
+    const skip = new Set((blocked ?? []).flatMap((b) => [b.blocker_id as string, b.blocked_id as string]));
+    const rows = ids
+      .filter((u) => !skip.has(u))
+      .map((u) => ({
+        user_id: u,
+        actor_id: userId,
+        kind: "creation",
+        title: `${c.title}: yeni güncelleme`,
+        body: body.slice(0, 180),
+        url: `/creation/${creationId}`,
+      }));
+    for (let i = 0; i < rows.length; i += 500) await db.from("notifications").insert(rows.slice(i, i + 500));
+    if (rows.length) await pokeSendPush(db);
+    return json({ id: row.id, notified: rows.length });
+  }
+
+    // Kendi memenin yazısını / spoiler işaretini düzenle (dil denetimiyle).
   if (input.action === "updateMeme") {
     const limited = await rateLimited(db, userId, "creation-edit", 30, 3600);
     if (limited) return limited;
