@@ -7,14 +7,15 @@ import { supabase } from "@/lib/supabase";
  * çökertir: önce bununla kontrol et, ekranı dinamik yükle.
  */
 export const voiceAvailable =
-  Platform.OS !== "web" &&
-  !!NativeModules.LivekitReactNativeModule &&
-  !!(NativeModules.LKRNWebRTCModule ?? TurboModuleRegistry.get("LKRNWebRTCModule"));
+  // Web: tarayıcıda LiveKit'in JavaScript istemcisi (voice-room-view.web.tsx).
+  Platform.OS === "web" ||
+  (!!NativeModules.LivekitReactNativeModule &&
+    !!(NativeModules.LKRNWebRTCModule ?? TurboModuleRegistry.get("LKRNWebRTCModule")));
 
 let registered = false;
 /** LiveKit'in WebRTC küresellerini bir kez kaydet (odaya girmeden önce). */
 export async function ensureVoiceGlobals() {
-  if (!voiceAvailable || registered) return;
+  if (Platform.OS === "web" || !voiceAvailable || registered) return;
   const { registerGlobals } = await import("@livekit/react-native");
   registerGlobals();
   registered = true;
