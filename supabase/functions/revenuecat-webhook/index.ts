@@ -1,4 +1,5 @@
-// RevenueCat webhook'u: abonelik olaylarına göre memberships tablosunu ve destekçi rozetini günceller.
+// RevenueCat webhook'u: abonelik olaylarına göre memberships tablosunu ve destekçi rozetini günceller; tek seferlik
+// öne çıkarma satın alımlarında (momenta_promo_7d / 14d / 30d) üreticinin onaylı başvurusunu yayına alır.
 // JWT'siz çağrılır; RevenueCat panelinde girilen Authorization başlığı REVENUECAT_WEBHOOK_AUTH ile aynı olmalı.
 // Uygulama RevenueCat'e kullanıcıyı Supabase kimliğiyle tanıtır (app_user_id = profiles.id).
 
@@ -40,7 +41,11 @@ interface RcEvent {
   expiration_at_ms?: number | null;
   cancel_reason?: string;
   environment?: string;
+  product_id?: string;
+  transaction_id?: string;
 }
+
+const PROMO_PRODUCT = /^momenta_promo_(7|14|30)d$/;
 
 Deno.serve(async (req) => {
   const expected = Deno.env.get("REVENUECAT_WEBHOOK_AUTH");
@@ -67,6 +72,24 @@ Deno.serve(async (req) => {
   if (!userId) {
     console.warn("RevenueCat: Supabase kullanıcısı bulunamadı", event.type, event.app_user_id);
     return json({ ok: true, skipped: "kullanıcı yok" });
+  }
+
+  // Öne çıkarma (tüketilebilir ürün): satın alma başvuruyu başlatır, iade durdurur.
+  const promo = PROMO_PRODUCT.exec(event.product_id ?? "");
+  if (promo) {
+    const ref = event.transaction_id ?? event.id;
+    const refund = event.type === "CANCELLATION" && event.cancel_reason === "CUSTOMER_SUPPORT";
+    if (event.type !== "NON_RENEWING_PURCHASE" && !refund) return json({ ok: true, skipped: event.type });
+    const { data, error } = refund
+      ? await db.rpc("refund_paid_promo", { p_ref: ref })
+      : await db.rpc("activate_paid_promo", { p_user: userId, p_days: Number(promo[1]), p_ref: ref });
+    if (error) {
+      console.error(error);
+      await db.from("revenuecat_events").delete().eq("id", event.id);
+      return json({ error: "Kaydedilemedi" }, 500);
+    }
+    console.log(`RevenueCat öne çıkarma ${event.type} (${event.environment}) → ${userId}: ${refund ? "iade" : data}`);
+    return json({ ok: true });
   }
 
   const columns = (event.entitlement_ids ?? []).map((e) => ENTITLEMENT_COLUMN[e]).filter(Boolean);

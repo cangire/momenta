@@ -1,24 +1,34 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { PurchasesStoreProduct } from "react-native-purchases";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
-import { getMyCreationPromo, requestCreationPromo, type CreationPromo } from "@/lib/ads";
+import { getMyCreationPromo, getPromoFreeAvailable, requestCreationPromo, type CreationPromo } from "@/lib/ads";
+import { buyPromo, getPromoProducts, purchasesAvailable, type PromoDays } from "@/lib/purchases";
+import { useAuth } from "@/providers/auth-provider";
 
 const DAYS = [7, 14, 30] as const;
 
 const dateTr = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
 
 /**
- * Üretici kendi eser sayfasında: eserini akışta öne çıkarma başvurusu (yönetici onaylar) ve sonuçları.
+ * Üretici kendi eser sayfasında: eserini öne çıkarma. Başvuru → kısa inceleme → ödeme (uygulama içi satın alma) →
+ * akışta sponsorlu kart ve "Sizden gelenler"in üstündeki "Öne çıkanlar" şeridi. Üretici üyelerine ayda bir ücretsiz.
  */
 export function CreationPromoPanel({ creationId, title }: { creationId: string; title: string }) {
+  const { session } = useAuth();
+  const userId = session?.user.id;
   const [promo, setPromo] = useState<CreationPromo | null | undefined>(undefined);
-  const [form, setForm] = useState<{ title: string; body: string; days: (typeof DAYS)[number] } | null>(null);
+  const [form, setForm] = useState<{ title: string; body: string; days: PromoDays } | null>(null);
+  const [products, setProducts] = useState<Partial<Record<PromoDays, PurchasesStoreProduct>>>({});
   const [saving, setSaving] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [free, setFree] = useState(false);
 
   const load = useCallback(() => {
     getMyCreationPromo(creationId)
@@ -26,6 +36,43 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
       .catch(() => setPromo(null));
   }, [creationId]);
   useFocusEffect(load);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    getPromoFreeAvailable(userId).then((f) => active && setFree(f));
+    return () => {
+      active = false;
+    };
+  }, [userId, promo?.status]);
+
+  // Fiyatlar mağazadan (yerel para birimiyle); ürünler tanımlı değilse fiyatsız gösterilir.
+  useEffect(() => {
+    if (!userId || !purchasesAvailable) return;
+    let active = true;
+    getPromoProducts(userId)
+      .then((p) => active && setProducts(p))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  // Ödemeden sonra webhook birkaç saniyede yayına alır: o ana kadar yokla.
+  useEffect(() => {
+    if (!waiting) return;
+    let tries = 0;
+    const t = setInterval(async () => {
+      tries++;
+      const p = await getMyCreationPromo(creationId).catch(() => null);
+      if (p?.status === "approved" || tries >= 15) {
+        clearInterval(t);
+        setWaiting(false);
+        if (p) setPromo(p);
+      }
+    }, 2000);
+    return () => clearInterval(t);
+  }, [waiting, creationId]);
 
   async function submit() {
     if (!form) return;
@@ -42,8 +89,24 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
     }
   }
 
+  async function pay(days: PromoDays) {
+    const product = products[days];
+    if (!userId || !product) return;
+    setPaying(true);
+    setError(null);
+    try {
+      if (await buyPromo(userId, product)) setWaiting(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Ödeme tamamlanamadı, tekrar dene.");
+    } finally {
+      setPaying(false);
+    }
+  }
+
   if (promo === undefined) return null;
   const running = promo?.status === "approved" && (!promo.endsAt || new Date(promo.endsAt) > new Date());
+  const price = (d: PromoDays) => products[d]?.priceString;
+  const unpaidDays = (promo?.days ?? 7) as PromoDays;
 
   return (
     <View style={styles.box}>
@@ -53,11 +116,28 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
       </View>
 
       {promo?.status === "pending" ? (
-        <Text style={styles.text}>&quot;{promo.title}&quot; başvurun onay bekliyor. Onaylanınca bildirim gelecek.</Text>
+        <Text style={styles.text}>
+          &quot;{promo.title}&quot; başvurun inceleniyor. Onaylanınca bildirim gelir
+          {free ? "; üyeliğinle bu ayki hakkın olduğu için hemen başlar." : ", sonra ödemeyle başlar."}
+        </Text>
+      ) : promo?.status === "unpaid" ? (
+        <View style={styles.form}>
+          <Text style={styles.text}>
+            &quot;{promo.title}&quot; onaylandı. Ödemeyi yapınca hemen yayına girer ve {unpaidDays} gün sürer.
+          </Text>
+          {waiting ? (
+            <Text style={styles.text}>Ödeme alındı, yayına alınıyor…</Text>
+          ) : purchasesAvailable && products[unpaidDays] ? (
+            <Button title={`Öde ve başlat · ${price(unpaidDays)}`} onPress={() => pay(unpaidDays)} loading={paying} />
+          ) : (
+            <Text style={styles.muted}>Ödeme bu sürümde henüz açık değil.</Text>
+          )}
+          <ErrorText>{error}</ErrorText>
+        </View>
       ) : running && promo ? (
         <Text style={styles.text}>
-          Akışta gösteriliyor{promo.endsAt ? ` (${dateTr(promo.endsAt)} tarihine kadar)` : ""}: {promo.views} kişi
-          gördü, {promo.clicks} kişi tıkladı.
+          Öne çıkarılıyor{promo.endsAt ? ` (${dateTr(promo.endsAt)} tarihine kadar)` : ""}: {promo.views} kişi gördü,{" "}
+          {promo.clicks} kişi tıkladı.
         </Text>
       ) : form ? (
         <View style={styles.form}>
@@ -82,9 +162,15 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
                 style={[styles.day, form.days === d && styles.dayOn]}
               >
                 <Text style={styles.dayText}>{d} gün</Text>
+                {price(d) && !free ? <Text style={styles.dayPrice}>{price(d)}</Text> : null}
               </Pressable>
             ))}
           </View>
+          <Text style={styles.muted}>
+            {free
+              ? "Üretici üyeliğinle bu ayki öne çıkarman ücretsiz."
+              : "Ödeme, başvurun onaylandıktan sonra alınır; onaylanmazsa ücret yok."}
+          </Text>
           <ErrorText>{error}</ErrorText>
           <Button title="Başvur" onPress={submit} loading={saving} />
           <Pressable onPress={() => setForm(null)} hitSlop={8}>
@@ -101,10 +187,10 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
             </Text>
           ) : null}
           <Text style={styles.text}>
-            Eserin, bu türü seven kişilerin akışında &quot;Sponsorlu&quot; kart olarak görünsün. Başvurular kısa bir
-            incelemeden sonra yayına girer.
+            Eserin, bu türü ve konuyu seven kişilerin akışında (Sana özel dahil) &quot;Sponsorlu&quot; kart olarak ve
+            Sizden gelenler&apos;in üstündeki &quot;Öne çıkanlar&quot; şeridinde görünsün.
           </Text>
-          <Button title="Başvur" variant="ghost" onPress={() => setForm({ title, body: "", days: 7 })} />
+          <Button title="Öne çıkar" variant="ghost" onPress={() => setForm({ title, body: "", days: 7 })} />
         </>
       )}
     </View>
@@ -116,10 +202,19 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { color: colors.text, fontSize: 16, fontWeight: "800" },
   text: { color: colors.textSoft, fontSize: 13, lineHeight: 19 },
+  muted: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
   form: { gap: 10 },
   days: { flexDirection: "row", gap: 8 },
-  day: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: colors.border },
+  day: {
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   dayOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   dayText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  dayPrice: { color: colors.text, fontSize: 11, marginTop: 1 },
   cancel: { color: colors.textMuted, fontSize: 13, textAlign: "center" },
 });

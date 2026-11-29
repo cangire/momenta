@@ -1,5 +1,5 @@
 import { Platform } from "react-native";
-import Purchases, { type PurchasesPackage } from "react-native-purchases";
+import Purchases, { type PurchasesPackage, type PurchasesStoreProduct } from "react-native-purchases";
 
 import { supabase } from "@/lib/supabase";
 
@@ -117,3 +117,34 @@ export async function getMembershipStatus(userId: string): Promise<MembershipSta
 }
 
 export const isActive = (until: string | null) => !!until && Date.parse(until) > Date.now();
+
+// ---------------------------------------------------------------------------
+// Öne çıkarma (tek seferlik): App Store'da / RevenueCat'te "consumable" ürünler.
+
+export type PromoDays = 7 | 14 | 30;
+export const promoProductId = (days: PromoDays) => `momenta_promo_${days}d`;
+
+/** Öne çıkarma ürünleri (fiyat mağazadan, yerel para biriminde). Tanımlı değilse boş. */
+export async function getPromoProducts(userId: string): Promise<Partial<Record<PromoDays, PurchasesStoreProduct>>> {
+  await ensureConfigured(userId);
+  const ids = ([7, 14, 30] as const).map(promoProductId);
+  const products = await Purchases.getProducts(ids, Purchases.PRODUCT_CATEGORY.NON_SUBSCRIPTION);
+  const out: Partial<Record<PromoDays, PurchasesStoreProduct>> = {};
+  for (const p of products) {
+    const m = /_(7|14|30)d$/.exec(p.identifier);
+    if (m) out[Number(m[1]) as PromoDays] = p;
+  }
+  return out;
+}
+
+/** Öne çıkarmayı satın al; vazgeçilirse false. Yayına alma sunucuda (webhook) olur. */
+export async function buyPromo(userId: string, product: PurchasesStoreProduct): Promise<boolean> {
+  await ensureConfigured(userId);
+  try {
+    await Purchases.purchaseStoreProduct(product);
+    return true;
+  } catch (e) {
+    if ((e as { userCancelled?: boolean | null }).userCancelled) return false;
+    throw e;
+  }
+}

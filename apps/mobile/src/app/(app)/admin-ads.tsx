@@ -203,11 +203,13 @@ export default function AdminAdsScreen() {
                 </Text>
                 <Text style={styles.meta}>
                   {a.advertiser}
-                  {a.requestedBy ? ` · @${a.requestedBy} başvurusu` : ""}
+                  {a.requestedBy
+                    ? ` · @${a.requestedBy} başvurusu · ${a.days ?? 7} gün${a.paid ? " · ödendi" : ""}`
+                    : ""}
                 </Text>
                 {a.status !== "approved" ? (
                   <Text style={[styles.meta, styles.status]}>
-                    {a.status === "pending" ? "Onay bekliyor" : "Reddedildi"}
+                    {a.status === "pending" ? "Onay bekliyor" : a.status === "unpaid" ? "Ödeme bekliyor" : "Reddedildi"}
                   </Text>
                 ) : null}
                 {a.body ? (

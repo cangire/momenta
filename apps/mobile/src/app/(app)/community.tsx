@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CommunityTile, entryKey, mergeEntries, type CommunityEntry } from "@/components/community-tile";
+import { FeaturedStrip } from "@/components/featured-strip";
 import { TextField } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -109,6 +110,7 @@ export default function CommunityScreen() {
                 </Pressable>
               ))}
             </ScrollView>
+            {filter === "all" && q.length < 2 ? <FeaturedStrip /> : null}
             {people.length ? (
               <View style={styles.people}>
                 <Text style={styles.peopleTitle}>Kişiler</Text>

@@ -29,6 +29,7 @@ const PLANS: { id: Plan; title: string; icon: keyof typeof Ionicons.glyphMap; pe
       "Sizden gelenler'de kısa film, dizi, animasyon, oyun ve makale paylaş",
       "Yorum ve eleştirilerle eserini geliştir",
       "Profilinde eserlerin",
+      "Ayda bir öne çıkarma ücretsiz (akışta ve Öne çıkanlar şeridinde)",
     ],
   },
   {
