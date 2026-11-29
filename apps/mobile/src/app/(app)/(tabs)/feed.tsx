@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { threadTitle, type FeedItem, type UserSummary } from "@momenta/shared";
-import { Link, useFocusEffect } from "expo-router";
+import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TextField } from "@/components/form";
 import { FeedCard } from "@/components/feed-card";
+import { isPickItem, PickCard, type PickItem } from "@/components/pick-card";
 import { ForYouPicks } from "@/components/for-you-picks";
 import { PromoCard } from "@/components/promo-card";
 import { UserRow } from "@/components/user-row";
@@ -24,6 +25,7 @@ import { colors } from "@/constants/colors";
 import { groupFeed, sectionByDay, type FeedGroup } from "@/lib/feed-groups";
 import { getFeedPromos, isPromoItem, isPromoSlot, withPromos, type Promo } from "@/lib/ads";
 import { getFeed, getForYouFeed, searchUsers } from "@/lib/social";
+import { getSuggestions, type Suggestion } from "@/lib/suggestions";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
@@ -52,6 +54,8 @@ export default function FeedScreen() {
   const [forYouMore, setForYouMore] = useState(true);
   // Akışa serpiştirilen sponsorlu / fırsat kartları.
   const [promos, setPromos] = useState<Promo[]>([]);
+  // Sana özel kısa kalırsa araya serpiştirilen öneriler (zevkine göre içerikler).
+  const [picks, setPicks] = useState<Suggestion[]>([]);
 
   const load = useCallback(async () => {
     if (!myId) return;
@@ -84,6 +88,9 @@ export default function FeedScreen() {
           .catch(() => !cancelled && setForYou([]));
         getFeedPromos()
           .then((p) => !cancelled && setPromos(p))
+          .catch(() => {});
+        getSuggestions()
+          .then((p) => !cancelled && setPicks(p))
           .catch(() => {});
         refreshUnread();
       }
@@ -129,7 +136,25 @@ export default function FeedScreen() {
   const forYouGroups = groupFeed((forYou ?? []).filter(byFilter));
   // İlk kart 3. gönderiden sonra, sonra her 6 gönderide bir (filtre seçiliyken kart yok); akış kısaysa sonda bir kart.
   const promoOn = filter === "all";
-  const forYouList = withPromos(forYouGroups, promoOn ? promos : [], 6);
+  // Topluluk küçükken (ya da yeni kullanıcıda) Sana özel boş kalmasın: iki gönderide bir zevkine göre bir öneri,
+  // akış çok kısaysa sonda birkaç öneri daha (üstteki şeritte gösterilenler tekrar edilmez).
+  const forYouItems: (FeedGroup | PickItem)[] = (() => {
+    if (filter !== "all" || forYou === null || forYouGroups.length >= 15 || picks.length === 0) return forYouGroups;
+    const pool = picks.length > 12 ? picks.slice(12) : picks;
+    const out: (FeedGroup | PickItem)[] = [];
+    let p = 0;
+    const take = () => {
+      out.push({ pick: pool[p], key: `pick-${pool[p].id}` });
+      p++;
+    };
+    forYouGroups.forEach((g, i) => {
+      out.push(g);
+      if ((i + 1) % 2 === 0 && p < pool.length) take();
+    });
+    while (out.length < 10 && p < pool.length) take();
+    return out;
+  })();
+  const forYouList = withPromos(forYouItems, promoOn ? promos : [], 6);
   const followingSections = (() => {
     let used = 0;
     let seen = 0;
@@ -311,6 +336,8 @@ export default function FeedScreen() {
           renderItem={({ item }) =>
             isPromoItem(item) ? (
               <PromoCard promo={item.promo} />
+            ) : isPickItem(item) ? (
+              <PickCard pick={item.pick} />
             ) : (
               <View>
                 {reasonOf(item) ? <Text style={styles.reason}>{reasonOf(item)}</Text> : null}
@@ -322,11 +349,19 @@ export default function FeedScreen() {
             forYou === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
             ) : (
-              <Text style={styles.empty}>
-                {filter === "all"
-                  ? "Henüz sana özel bir şey yok. Kütüphanene ekleyip puan verdikçe zevkine benzeyen insanların yorumları ve listeleri burada görünür."
-                  : "Bu filtrede henüz bir şey yok."}
-              </Text>
+              <View style={styles.emptyBox}>
+                <Text style={styles.empty}>
+                  {filter === "all"
+                    ? "Henüz sana özel bir şey yok. Sevdiğin birkaç film, dizi, oyun seç; öneriler ve zevkine benzeyen insanların paylaşımları burada görünsün."
+                    : "Bu filtrede henüz bir şey yok."}
+                </Text>
+                {filter === "all" ? (
+                  <Pressable onPress={() => router.push("/taste")} style={styles.emptyButton}>
+                    <Ionicons name="sparkles" size={16} color={colors.text} />
+                    <Text style={styles.emptyButtonText}>Zevkini seç</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             )
           }
         />
@@ -370,6 +405,17 @@ export default function FeedScreen() {
 }
 
 const styles = StyleSheet.create({
+  emptyBox: { alignItems: "center", gap: 14 },
+  emptyButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: colors.accent,
+  },
+  emptyButtonText: { color: colors.text, fontSize: 14, fontWeight: "800" },
   container: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: "row",
