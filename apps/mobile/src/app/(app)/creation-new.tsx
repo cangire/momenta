@@ -7,10 +7,18 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { CreationExtrasEditor, EMPTY_EXTRAS, type ExtrasDraft } from "@/components/creation-extras-editor";
 import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
-import { getCreation, publishCreation, updateCreation, uploadCreationImage } from "@/lib/community";
+import {
+  getCreation,
+  getCreationExtras,
+  linkLabel,
+  publishCreation,
+  updateCreation,
+  uploadCreationImage,
+} from "@/lib/community";
 import { useAuth } from "@/providers/auth-provider";
 
 const KINDS = Object.keys(CREATION_KIND_LABELS_TR) as CreationKind[];
@@ -46,10 +54,22 @@ export default function CreationNewScreen() {
   const [spoiler, setSpoiler] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [extras, setExtras] = useState<ExtrasDraft>(EMPTY_EXTRAS);
 
   useEffect(() => {
     if (!editId) return;
     let cancelled = false;
+    getCreationExtras(editId)
+      .then((x) => {
+        if (cancelled) return;
+        setExtras({
+          gallery: x.gallery.map((remote) => ({ remote })),
+          videoUrl: x.videoUrl ?? "",
+          credits: x.credits,
+          links: x.links.map((l) => l.url),
+        });
+      })
+      .catch(() => {});
     getCreation(editId)
       .then((c) => {
         if (cancelled || !c) return;
@@ -103,6 +123,17 @@ export default function CreationNewScreen() {
     setError(null);
     try {
       const coverUrl = cover ? await uploadCreationImage(session.user.id, cover.uri, cover.mimeType) : existingCover;
+      // Galeri: yeni seçilenler yüklenir, öncekiler olduğu gibi kalır.
+      const gallery = await Promise.all(
+        extras.gallery.map((g) => ("remote" in g ? g.remote : uploadCreationImage(session.user.id, g.uri, g.mimeType))),
+      );
+      const links = extras.links.map((u) => u.trim()).filter(Boolean);
+      const more = {
+        gallery,
+        videoUrl: extras.videoUrl.trim(),
+        credits: extras.credits.map((c) => ({ name: c.name.trim(), role: c.role.trim() })).filter((c) => c.name),
+        links: links.map((url) => ({ url, label: linkLabel(url) })),
+      };
       if (editId) {
         await updateCreation(editId, {
           kind,
@@ -113,6 +144,7 @@ export default function CreationNewScreen() {
           linkUrl: link.trim(),
           hasSpoiler: spoiler,
           releaseDate,
+          ...more,
         });
         router.back();
         return;
@@ -126,6 +158,7 @@ export default function CreationNewScreen() {
         linkUrl: link.trim(),
         hasSpoiler: spoiler,
         releaseDate,
+        ...more,
       });
       router.replace({ pathname: "/creation/[id]", params: { id } });
     } catch (e) {
@@ -214,6 +247,13 @@ export default function CreationNewScreen() {
             </View>
           )}
         </Pressable>
+
+        <CreationExtrasEditor
+          key={loadingEdit ? "loading" : "ready"}
+          value={extras}
+          onChange={setExtras}
+          onError={setError}
+        />
 
         <View style={styles.row}>
           <View style={styles.flex}>

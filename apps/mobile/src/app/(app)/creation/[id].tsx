@@ -12,7 +12,9 @@ import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
 import { deleteCreation, formatTrDate, getCreation, isUpcoming, setCreationLike } from "@/lib/community";
 import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
+import { CreationExtrasView } from "@/components/creation-extras";
 import { CreationPromoPanel } from "@/components/creation-promo";
+import { CreationUpdates } from "@/components/creation-updates";
 import { logCreationView } from "@/lib/creator";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
@@ -51,6 +53,8 @@ export default function CreationScreen() {
   const [c, setC] = useState<Creation | null | undefined>(undefined);
   const [revealed, setRevealed] = useState(false);
   const [reporting, setReporting] = useState(false);
+  // Düzenlemeden dönünce galeri / ekip de yenilensin.
+  const [version, setVersion] = useState(0);
 
   // Düzenlemeden dönünce de yenilensin.
   useFocusEffect(
@@ -60,6 +64,7 @@ export default function CreationScreen() {
         .then((x) => {
           if (cancelled) return;
           setC(x);
+          setVersion((v) => v + 1);
           // Görüntülenme (kendi eserin sayılmaz; kişi başı günde bir).
           if (x) logCreationView(x.id);
         })
@@ -184,6 +189,7 @@ export default function CreationScreen() {
                 <Text style={styles.linkText}>{linkLabel(c.linkUrl, c.kind)}</Text>
               </Pressable>
             ) : null}
+            <CreationExtrasView creationId={c.id} version={version} />
           </>
         )}
 
@@ -214,6 +220,8 @@ export default function CreationScreen() {
             </Pressable>
           )}
         </View>
+
+        <CreationUpdates creationId={c.id} mine={mine} />
 
         {mine ? <CreationPromoPanel creationId={c.id} title={c.title} /> : null}
 
