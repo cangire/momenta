@@ -35,7 +35,7 @@ const PLANS: { id: Plan; title: string; icon: keyof typeof Ionicons.glyphMap; pe
     id: "supporter",
     title: "Destekçi",
     icon: "heart",
-    perks: ["Profilinde destekçi rozeti", "Momenta'nın reklamsız ve ücretsiz kalmasına katkı"],
+    perks: ["Akışta reklam (sponsorlu kart) yok", "Profilinde destekçi rozeti", "Momenta'nın ücretsiz kalmasına katkı"],
   },
 ];
 

@@ -44,7 +44,7 @@ export function CommunityTile({ entry, width }: { entry: CommunityEntry; width: 
               <MemeView meme={{ ...m, aspect: 1 }} spoiler={m.hasSpoiler} radius={10} voice="badge" />
             </View>
             <Text style={styles.title} numberOfLines={1}>
-              {m.topText || m.bottomText || m.media?.title || "GIF"}
+              {m.topText || m.bottomText || m.media?.title || "Meme"}
             </Text>
             <View style={styles.meta}>
               <Ionicons name="happy-outline" size={11} color={colors.accent} />
