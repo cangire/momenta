@@ -1,9 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { threadPoster, threadTitle, type RecommendationThread } from "@momenta/shared";
-import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { PosterImage } from "@/components/poster-image";
 import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -56,7 +56,13 @@ function Card({ g }: { g: Group }) {
         <View style={styles.card}>
           <View>
             {g.posterUrl ? (
-              <Image source={g.posterUrl} style={styles.poster} contentFit="cover" transition={150} />
+              <PosterImage
+                source={g.posterUrl}
+                title={g.title}
+                style={styles.poster}
+                contentFit="cover"
+                transition={150}
+              />
             ) : (
               <FallbackCover title={g.title} type={g.threads[0].media?.type ?? "book"} width={112} height={168} />
             )}

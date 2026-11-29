@@ -15,6 +15,7 @@ import { VOICE_EFFECTS } from "@/components/voice-recorder";
 import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
 import type { MemeVideoChoice } from "@/lib/memes";
+import { pickAudioFile } from "@/lib/audio-file";
 import { safePause } from "@/lib/audio-safe";
 import { cleanRecording } from "@/lib/voice-clean";
 import { VOICE_RECORDING } from "@/lib/voice-preset";
@@ -60,10 +61,13 @@ export function DubEditor({
   videos,
   value,
   onChange,
+  preset = null,
 }: {
   videos: MemeVideoChoice[];
   value: Dub | null;
   onChange: (d: Dub | null) => void;
+  /** Başka bir memeden alınan hazır ses ("Bu sesi kullan"). */
+  preset?: { take: VoiceTake; label: string } | null;
 }) {
   const videoId = value?.youtubeId ?? videos[0]?.key;
   const [now, setNow] = useState(0);
@@ -152,6 +156,17 @@ export function DubEditor({
     setRecording(false);
     if (!recorder.uri || ms < 300) return;
     update({ take: { uri: await cleanRecording(recorder.uri), ms, rate: take?.rate ?? 1 } });
+  }
+
+  async function addFile() {
+    if (!hasSegment) return;
+    safePause(preview);
+    const file = await pickAudioFile((end! - start!) * 1000);
+    if (!file) return;
+    update({ take: file });
+    setBrowsing(false);
+    setPaused(false);
+    setSeek((s) => ({ t: start!, n: (s?.n ?? 0) + 1 }));
   }
 
   function onSegment() {
@@ -274,8 +289,29 @@ export function DubEditor({
               <Text style={styles.primaryText}>{take ? "Yeniden seslendir" : "Seslendir"}</Text>
             </Pressable>
           )}
+          {preset && !recording && take?.uri !== preset.take.uri ? (
+            <Pressable
+              onPress={() => {
+                update({ take: { ...preset.take, ms: Math.min(preset.take.ms || 20000, (end! - start!) * 1000) } });
+                setBrowsing(false);
+                setPaused(false);
+                setSeek((s) => ({ t: start!, n: (s?.n ?? 0) + 1 }));
+              }}
+              style={styles.secondary}
+            >
+              <Ionicons name="musical-note" size={16} color={colors.accent} />
+              <Text style={styles.secondaryText}>Hazır sesi koy · {preset.label}</Text>
+            </Pressable>
+          ) : null}
+          {recording ? null : (
+            <Pressable onPress={addFile} style={styles.secondary}>
+              <Ionicons name="musical-notes-outline" size={16} color={colors.text} />
+              <Text style={styles.secondaryText}>Ses dosyası ekle (müzik, efekt)</Text>
+            </Pressable>
+          )}
           <Text style={styles.muted}>
-            Kayıt, kesit baştan başlayınca başlar ve kesit bitince durur; sahneye bakarak konuş.
+            Kayıt, kesit baştan başlayınca başlar ve kesit bitince durur; sahneye bakarak konuş. Ya da dosyalarından bir
+            ses seç: kesit sessiz oynarken o çalar.
           </Text>
           {take && !recording ? (
             <View style={styles.effects}>
@@ -355,6 +391,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   stop: { backgroundColor: "#7f1d1d" },
+  secondary: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  secondaryText: { color: colors.text, fontSize: 14, fontWeight: "700" },
   primaryText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   recDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#ef4444" },
   stopSquare: { width: 12, height: 12, borderRadius: 2, backgroundColor: "#fff" },

@@ -6,6 +6,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { PosterImage } from "@/components/poster-image";
 import { MusicTracks } from "@/components/music-tracks";
 import { PodcastEpisodes } from "@/components/podcast-episodes";
 import { LibraryControls } from "@/components/library-controls";
@@ -131,7 +132,13 @@ export default function MediaDetailScreen() {
 
       <View style={styles.header}>
         {d.posterUrl ? (
-          <Image source={d.posterUrl} style={[styles.poster, music && styles.posterSquare]} contentFit="cover" />
+          <PosterImage
+            source={d.posterUrl}
+            title={d.title}
+            type={d.type}
+            style={[styles.poster, music && styles.posterSquare]}
+            contentFit="cover"
+          />
         ) : (
           <FallbackCover
             title={d.title}
@@ -262,7 +269,8 @@ export default function MediaDetailScreen() {
         </Link>
       ) : null}
 
-      <MemesSection mediaId={d.id} title={d.title} />
+      <MemesSection mediaId={d.id} title={d.title} kind="still" />
+      <MemesSection mediaId={d.id} title={d.title} kind="clip" />
 
       <ReviewsSection mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} />
 

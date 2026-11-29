@@ -54,14 +54,14 @@ function snapshotText(e: LogEntry): string {
 
 const TYPE_LABEL: Record<string, string> = {
   review: "Yorum (içerik)",
-  meme: "Meme",
+  meme: "Anlık / kesit",
   creation: "Sizden gelenler",
   comment: "Yorum (Sizden gelenler)",
   user: "Kullanıcı",
 };
 const DELETE_LABEL: Record<string, string> = {
   review: "Yorumu sil",
-  meme: "Meme'i sil",
+  meme: "Paylaşımı sil",
   creation: "Paylaşımı sil",
   comment: "Yorumu sil",
 };

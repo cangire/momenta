@@ -1,6 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR, type ChatMessage, type RecommendationThread } from "@momenta/shared";
-import { Image } from "expo-image";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -16,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PosterImage } from "@/components/poster-image";
 import { ListCover } from "@/components/list-card";
 import { MemePicker } from "@/components/meme-picker";
 import { MemeView } from "@/components/meme-view";
@@ -140,7 +140,13 @@ export default function RecommendationChat() {
                   <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
                     <View style={styles.media}>
                       {thread.media.posterUrl ? (
-                        <Image source={thread.media.posterUrl} style={styles.poster} contentFit="cover" />
+                        <PosterImage
+                          source={thread.media.posterUrl}
+                          title={thread.media.title}
+                          type={thread.media.type}
+                          style={styles.poster}
+                          contentFit="cover"
+                        />
                       ) : (
                         <View style={styles.poster} />
                       )}

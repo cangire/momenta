@@ -1,9 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR, libraryStatusLabel, type LibraryItem } from "@momenta/shared";
-import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 
@@ -48,8 +48,10 @@ export function LibraryPoster({ item, width, showStatus }: { item: LibraryItem; 
         <View style={{ width }}>
           <View>
             {item.media.posterUrl ? (
-              <Image
+              <PosterImage
                 source={item.media.posterUrl}
+                title={item.media.title}
+                type={item.media.type}
                 style={[styles.poster, { width, height }]}
                 contentFit="cover"
                 transition={150}

@@ -1,6 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR, libraryStatusLabel } from "@momenta/shared";
-import { Image } from "expo-image";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
@@ -15,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { dayTitle, getMyCalendar, refreshRecentAdds, type CalendarEvent } from "@/lib/calendar";
@@ -103,9 +103,7 @@ export default function CalendarScreen() {
   const dayEvents = byDay.get(day) ?? [];
   // Sırada: her içerikten yalnızca ilk yaklaşan olay (aynı dizinin bölümleri listeyi uzatmasın; hepsi ızgarada).
   const seen = new Set<string>();
-  const next = exact
-    .filter((e) => e.date > day && !seen.has(e.mediaId) && seen.add(e.mediaId))
-    .slice(0, 8);
+  const next = exact.filter((e) => e.date > day && !seen.has(e.mediaId) && seen.add(e.mediaId)).slice(0, 8);
 
   const cell = Math.floor((width - 40 - 6 * 4) / 7);
   const grid = monthGrid(cursor.y, cursor.m);
@@ -197,8 +195,10 @@ export default function CalendarScreen() {
                     ]}
                   >
                     {top?.posterUrl ? (
-                      <Image
+                      <PosterImage
                         source={top.posterUrl}
+                        title={top.title}
+                        type={top.type}
                         style={[StyleSheet.absoluteFill, past && styles.pastPoster]}
                         contentFit="cover"
                         cachePolicy="memory-disk"
@@ -294,7 +294,7 @@ function EventRow({
       <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
         <View style={styles.row}>
           {e.posterUrl ? (
-            <Image source={e.posterUrl} style={styles.poster} contentFit="cover" />
+            <PosterImage source={e.posterUrl} title={e.title} type={e.type} style={styles.poster} contentFit="cover" />
           ) : (
             <FallbackCover title={e.title} type={e.type} width={44} height={66} radius={6} />
           )}
@@ -313,12 +313,7 @@ function EventRow({
               {MEDIA_TYPE_LABELS_TR[e.type]} · {libraryStatusLabel(e.type, e.status)}
             </Text>
           </View>
-          <Pressable
-            onPress={() => onRemove(e)}
-            hitSlop={10}
-            style={styles.remove}
-            accessibilityLabel="Listeden çıkar"
-          >
+          <Pressable onPress={() => onRemove(e)} hitSlop={10} style={styles.remove} accessibilityLabel="Listeden çıkar">
             <Ionicons name="close-circle-outline" size={22} color={colors.textMuted} />
           </Pressable>
         </View>

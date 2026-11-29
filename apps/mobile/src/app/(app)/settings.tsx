@@ -51,7 +51,7 @@ export default function SettingsScreen() {
   function confirmReset() {
     Alert.alert(
       "Hesabı sıfırla",
-      "Kütüphanen, puanların, yorumların, memelerin, eserlerin ve listelerin silinecek; aynı hesapla baştan " +
+      "Kütüphanen, puanların, yorumların, anlıkların, kesitlerin, eserlerin ve listelerin silinecek; aynı hesapla baştan " +
         "başlarsın. Takipçilerin, takip ettiklerin, grupların ve sohbetlerin kalır. Bu işlem geri alınamaz.",
       [
         { text: "Vazgeç", style: "cancel" },

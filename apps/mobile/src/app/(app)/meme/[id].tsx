@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR, type Meme, type SearchResult } from "@momenta/shared";
-import { Link, router, useLocalSearchParams } from "expo-router";
+import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -11,9 +11,10 @@ import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
-import { deleteMeme, getMeme, isMemeStarred, setMemeLike, setMemeStar } from "@/lib/memes";
+import { deleteMeme, getMeme, isMemeStarred, MEME_WORDS, memeKind, setMemeLike, setMemeStar } from "@/lib/memes";
 import { MediaLinkPicker } from "@/components/media-link-picker";
 import { updateMeme } from "@/lib/community";
+import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
@@ -34,6 +35,7 @@ export default function MemeScreen() {
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [starred, setStarred] = useState(false);
+  const [sound, setSound] = useState<MemeAudio | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,16 +43,18 @@ export default function MemeScreen() {
       .then((m) => !cancelled && setMeme(m))
       .catch(() => !cancelled && setMeme(null));
     isMemeStarred(id).then((v) => !cancelled && setStarred(v));
+    getMemeAudio(id).then((a) => !cancelled && setSound(a));
     return () => {
       cancelled = true;
     };
   }, [id]);
 
   if (meme === undefined) return <ActivityIndicator color={colors.accent} style={styles.spinner} />;
-  if (meme === null) return <Text style={styles.empty}>Bu meme kaldırılmış.</Text>;
+  if (meme === null) return <Text style={styles.empty}>Bu paylaşım kaldırılmış.</Text>;
 
   const mine = meme.user.id === session?.user.id;
   const name = meme.user.displayName ?? meme.user.username;
+  const w = MEME_WORDS[memeKind(meme)];
 
   async function toggleLike() {
     tap();
@@ -75,7 +79,7 @@ export default function MemeScreen() {
   }
 
   function remove() {
-    Alert.alert("Meme'i sil", "Kalıcı olarak silinecek.", [
+    Alert.alert(`${w.acc} sil`, "Kalıcı olarak silinecek.", [
       { text: "Vazgeç", style: "cancel" },
       {
         text: "Sil",
@@ -94,6 +98,7 @@ export default function MemeScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <Stack.Screen options={{ headerTitle: w.one }} />
       <ScrollView contentContainerStyle={styles.content}>
         <Link href={{ pathname: "/user/[username]", params: { username: meme.user.username } }} asChild>
           <Pressable>
@@ -125,7 +130,10 @@ export default function MemeScreen() {
           <Link
             href={{
               pathname: "/meme-new",
-              params: meme.media ? { mediaId: meme.media.id, title: meme.media.title } : {},
+              params: {
+                ...(meme.media ? { mediaId: meme.media.id, title: meme.media.title } : {}),
+                ...(meme.isClip ? { mode: meme.media ? "dub" : "own" } : {}),
+              },
             }}
             asChild
           >
@@ -172,6 +180,32 @@ export default function MemeScreen() {
           )}
         </View>
 
+        {sound ? (
+          // Sesler: bu memenin sesini başka bir sahnede, fragman kesitinde ya da kendi videonda kullan.
+          <Link
+            href={{
+              pathname: "/meme-new",
+              params: {
+                ...(meme.media ? { mediaId: meme.media.id, title: meme.media.title } : {}),
+                sound: sound.url,
+                soundRate: String(sound.rate),
+                soundMs: String(sound.ms ?? 0),
+                soundBy: name,
+              },
+            }}
+            asChild
+          >
+            <Pressable style={({ pressed }) => [styles.useSound, pressed && { opacity: 0.7 }]}>
+              <Ionicons name="musical-notes" size={18} color={colors.accent} />
+              <View style={styles.flex}>
+                <Text style={styles.useSoundTitle}>Bu sesi kullan</Text>
+                <Text style={styles.useSoundSub}>Başka bir sahnede, fragman kesitinde ya da kendi videonda</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
+          </Link>
+        ) : null}
+
         {meme.media ? (
           <Link href={{ pathname: "/media/[id]", params: { id: meme.media.id } }} asChild>
             <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
@@ -198,7 +232,7 @@ export default function MemeScreen() {
           <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
             <ScrollView contentContainerStyle={styles.editContent} keyboardShouldPersistTaps="handled">
               <View style={styles.editHeader}>
-                <Text style={styles.editTitle}>Memeyi düzenle</Text>
+                <Text style={styles.editTitle}>{w.acc} düzenle</Text>
                 <Pressable onPress={() => setEditing(null)} hitSlop={10}>
                   <Ionicons name="close" size={26} color={colors.text} />
                 </Pressable>
@@ -267,7 +301,7 @@ export default function MemeScreen() {
         onClose={() => setReporting(false)}
         targetType="meme"
         targetId={meme.id}
-        title="Meme'i şikâyet et"
+        title={`${w.acc} şikâyet et`}
       />
     </SafeAreaView>
   );
@@ -283,6 +317,16 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },
   time: { color: colors.textMuted, fontSize: 12 },
   actions: { flexDirection: "row", alignItems: "center", gap: 18 },
+  useSound: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+  },
+  useSoundTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
+  useSoundSub: { color: colors.textMuted, fontSize: 12, marginTop: 1 },
   ownActions: { flexDirection: "row", alignItems: "center", gap: 18 },
   editContent: { padding: 20, gap: 12 },
   editHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },

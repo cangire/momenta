@@ -9,6 +9,8 @@ export interface MemeAudio {
   clip?: MemeClip | null;
   /** Kendi videonu dublajla: üreticinin yüklediği video (sessiz döngüde). */
   video?: string | null;
+  /** Sesin süresi (ms). */
+  ms?: number | null;
 }
 
 export interface MemeClip {
@@ -32,6 +34,7 @@ async function flush() {
     id: string;
     audio_url: string | null;
     audio_rate: number;
+    audio_ms: number | null;
     clip_youtube_id: string | null;
     clip_start: number | null;
     clip_end: number | null;
@@ -40,7 +43,7 @@ async function flush() {
   try {
     const { data } = await supabase
       .from("memes")
-      .select("id, audio_url, audio_rate, clip_youtube_id, clip_start, clip_end, video_url")
+      .select("id, audio_url, audio_rate, audio_ms, clip_youtube_id, clip_start, clip_end, video_url")
       .in("id", ids);
     rows = data ?? [];
   } catch {
@@ -60,6 +63,7 @@ async function flush() {
               ? { youtubeId: r.clip_youtube_id, start: r.clip_start, end: r.clip_end }
               : null,
           video: r.video_url,
+          ms: r.audio_ms,
         }
       : null;
     cache.set(id, audio);
@@ -82,11 +86,19 @@ export function primeMemeAudio(id: string, audio: MemeAudio | null) {
 
 /** Seslendirmeyi memes/<userId>/ altına yükler, herkese açık adresini döner. */
 export async function uploadMemeAudio(userId: string, uri: string): Promise<string> {
+  // Başka bir memenin sesi ("Bu sesi kullan"): zaten yüklü, aynı dosya kullanılır.
+  if (/^https:\/\/.+\/storage\/v1\/object\/public\/memes\//.test(uri)) return uri;
   const { File } = await import("expo-file-system");
   const ext = (uri.split("?")[0].split(".").pop() ?? "m4a").toLowerCase();
-  const contentType =
-    ext === "webm" ? "audio/webm" : ext === "mp3" ? "audio/mpeg" : ext === "wav" ? "audio/wav" : "audio/mp4";
-  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-voice.${ext === "webm" || ext === "mp3" || ext === "wav" ? ext : "m4a"}`;
+  // Kayıtlar m4a / wav (iOS) ya da webm (web); dışarıdan seçilen ses dosyaları mp3 ya da aac da olabilir.
+  const TYPES: Record<string, string> = {
+    webm: "audio/webm",
+    mp3: "audio/mpeg",
+    wav: "audio/wav",
+    aac: "audio/aac",
+  };
+  const contentType = TYPES[ext] ?? "audio/mp4";
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-voice.${TYPES[ext] ? ext : "m4a"}`;
   const bytes = await new File(uri).bytes();
   const bucket = supabase.storage.from("memes");
   const { error } = await bucket.upload(path, bytes, { contentType });

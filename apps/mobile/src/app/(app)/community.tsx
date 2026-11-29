@@ -20,16 +20,17 @@ import { TextField } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { getCreations } from "@/lib/community";
-import { getMemes } from "@/lib/memes";
+import { getMemes, type MemeKind } from "@/lib/memes";
 import { searchUsers } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useDebounced } from "@/lib/use-debounced";
 
-type Filter = "all" | "memes" | CreationKind;
+type Filter = "all" | MemeKind | CreationKind;
 
 const FILTERS: [Filter, string][] = [
   ["all", "Tümü"],
-  ["memes", "GIF & meme"],
+  ["still", "Anlık"],
+  ["clip", "Kesit"],
   ["film", "Kısa film"],
   ["series", "Dizi"],
   ["animation", "Animasyon"],
@@ -63,14 +64,15 @@ export default function CommunityScreen() {
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
-      const wantMemes = filter === "all" || filter === "memes";
-      const wantCreations = filter !== "memes";
+      const memeFilter = filter === "still" || filter === "clip" ? filter : null;
+      const wantMemes = filter === "all" || memeFilter !== null;
+      const wantCreations = memeFilter === null;
       const search = q.length >= 2 ? q : undefined;
       Promise.all([
         wantCreations
           ? getCreations({ kind: filter === "all" ? undefined : (filter as CreationKind), query: search })
           : Promise.resolve([]),
-        wantMemes ? getMemes({ query: search }) : Promise.resolve([]),
+        wantMemes ? getMemes({ query: search, kind: memeFilter ?? undefined }) : Promise.resolve([]),
         // Aramada kişiler de: profiline gidip yaptıklarını görmek için.
         search && myId ? searchUsers(search, myId).catch(() => []) : Promise.resolve([]),
       ])
@@ -94,7 +96,7 @@ export default function CommunityScreen() {
         ListHeaderComponent={
           <View>
             <TextField
-              placeholder="Ara: eser, kişi, meme yazısı…"
+              placeholder="Ara: eser, kişi, anlık yazısı…"
               value={query}
               onChangeText={setQuery}
               clearButtonMode="while-editing"
@@ -170,10 +172,25 @@ export default function CommunityScreen() {
                 router.push("/meme-new");
               }}
             >
-              <Ionicons name="happy-outline" size={22} color={colors.accent} />
+              <Ionicons name="image-outline" size={22} color={colors.accent} />
               <View style={styles.flex}>
-                <Text style={styles.optionTitle}>GIF / meme</Text>
-                <Text style={styles.optionSub}>Galeriden resim ya da GIF, üstüne yazı</Text>
+                <Text style={styles.optionTitle}>Anlık</Text>
+                <Text style={styles.optionSub}>Sahne karesi, resim ya da GIF; yazı, çıkartma, istersen ses</Text>
+              </View>
+            </Pressable>
+            <Pressable
+              style={styles.option}
+              onPress={() => {
+                setChoosing(false);
+                router.push({ pathname: "/meme-new", params: { mode: "own" } });
+              }}
+            >
+              <Ionicons name="film-outline" size={22} color={colors.accent} />
+              <View style={styles.flex}>
+                <Text style={styles.optionTitle}>Kesit</Text>
+                <Text style={styles.optionSub}>
+                  Kendi videon ya da bir fragmandan kesit; seslendir ya da müzik ekle
+                </Text>
               </View>
             </Pressable>
             <Pressable

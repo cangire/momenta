@@ -5,9 +5,12 @@ import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { MemeView } from "@/components/meme-view";
+import { groupByScene } from "@/components/memes-section";
 import { colors } from "@/constants/colors";
+import { MEME_WORDS, memeKind } from "@/lib/memes";
 
-export type CommunityEntry = { kind: "creation"; at: string; c: Creation } | { kind: "meme"; at: string; m: Meme };
+export type CommunityEntry =
+  { kind: "creation"; at: string; c: Creation } | { kind: "meme"; at: string; m: Meme; count: number; scene: string };
 
 export const KIND_ICON: Record<CreationKind, keyof typeof Ionicons.glyphMap> = {
   article: "document-text-outline",
@@ -19,13 +22,19 @@ export const KIND_ICON: Record<CreationKind, keyof typeof Ionicons.glyphMap> = {
   music: "musical-notes-outline",
 };
 
-export const entryKey = (e: CommunityEntry) => (e.kind === "creation" ? `c-${e.c.id}` : `m-${e.m.id}`);
+export const entryKey = (e: CommunityEntry) => (e.kind === "creation" ? `c-${e.c.id}` : `m-${e.scene}`);
 
-/** Eserler ve memeler, tarihe göre karışık. */
+/** Eserler ve memeler, tarihe göre karışık. Aynı sahneden (aynı kare / aynı video) memeler tek kutuda. */
 export function mergeEntries(creations: Creation[], memes: Meme[]): CommunityEntry[] {
   return [
     ...creations.map((c): CommunityEntry => ({ kind: "creation", at: c.createdAt, c })),
-    ...memes.map((m): CommunityEntry => ({ kind: "meme", at: m.createdAt, m })),
+    ...groupByScene(memes).map(({ meme: m, count, scene }): CommunityEntry => ({
+      kind: "meme",
+      at: m.createdAt,
+      m,
+      count,
+      scene,
+    })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 }
 
@@ -35,21 +44,38 @@ export function mergeEntries(creations: Creation[], memes: Meme[]): CommunityEnt
  */
 export function CommunityTile({ entry, width }: { entry: CommunityEntry; width: number }) {
   if (entry.kind === "meme") {
-    const m = entry.m;
+    const { m, count, scene } = entry;
+    const w = MEME_WORDS[memeKind(m)];
     return (
-      <Link href={{ pathname: "/meme/[id]", params: { id: m.id } }} asChild>
+      <Link
+        href={
+          count > 1
+            ? {
+                pathname: "/meme-list",
+                params: { scene, kind: memeKind(m), ...(m.media ? { mediaId: m.media.id, title: m.media.title } : {}) },
+              }
+            : { pathname: "/meme/[id]", params: { id: m.id } }
+        }
+        asChild
+      >
         <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
           <View style={{ width }}>
             <View style={[styles.square, { width, height: width }]}>
               <MemeView meme={{ ...m, aspect: 1 }} spoiler={m.hasSpoiler} radius={10} voice="badge" />
+              {count > 1 ? (
+                <View style={styles.stack}>
+                  <Ionicons name="copy-outline" size={10} color="#fff" />
+                  <Text style={styles.stackText}>{count}</Text>
+                </View>
+              ) : null}
             </View>
             <Text style={styles.title} numberOfLines={1}>
-              {m.topText || m.bottomText || m.media?.title || "GIF"}
+              {m.topText || m.bottomText || m.media?.title || w.one}
             </Text>
             <View style={styles.meta}>
-              <Ionicons name="happy-outline" size={11} color={colors.accent} />
+              <Ionicons name={m.isClip ? "film-outline" : "image-outline"} size={11} color={colors.accent} />
               <Text style={styles.kind} numberOfLines={1}>
-                GIF / meme · ♥ {m.likeCount}
+                {count > 1 ? `${count} ${w.lower} · aynı sahne` : `${w.one} · ♥ ${m.likeCount}`}
               </Text>
             </View>
           </View>
@@ -94,5 +120,18 @@ const styles = StyleSheet.create({
   placeholder: { alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
   title: { color: colors.text, fontSize: 12, fontWeight: "700", marginTop: 5 },
   meta: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 2 },
+  stack: {
+    position: "absolute",
+    top: 5,
+    left: 5,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: "rgba(0,0,0,0.7)",
+  },
+  stackText: { color: "#fff", fontSize: 10, fontWeight: "800" },
   kind: { color: colors.textMuted, fontSize: 10, fontWeight: "600", flexShrink: 1 },
 });

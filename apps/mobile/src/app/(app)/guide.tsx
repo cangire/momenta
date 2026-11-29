@@ -197,10 +197,76 @@ const TOPICS: Topic[] = [
     steps: [
       "Film ve dizi sayfasında Türkiye'deki platformlar (abonelik, kiralama, satın alma) listelenir.",
       "İzleyeceğin bir film ya da dizi Türkiye'de yeni bir platforma (Netflix, Disney+, HBO Max…) gelince bildirim gönderiyoruz.",
-      "Oyunlarda Steam fiyatı, kitaplarda kitapçı aramaları, makalelerde açık erişim linki çıkar.",
-      "İstek listendeki (ve sahip olmadığın) Steam oyunları indirime girince bildirim gönderiyoruz; ana sayfada “İstek listende indirimde” rafında görünür.",
+      "Oyunlarda mağazalar arası fiyat karşılaştırması (Steam, Epic, GOG, Fanatical…) ve son bir yılın en düşük fiyatı, kitaplarda kitapçı aramaları, yazılarda yayının bağlantısı çıkar.",
+      "İstek listendeki (ve sahip olmadığın) oyunlar herhangi bir mağazada indirime girince bildirim gönderiyoruz; ana sayfada “İstek listende indirimde” rafında görünür.",
       "Albümlerde şarkılara dokununca 30 saniyelik önizleme çalar; podcast bölümlerinin tamamını uygulamada dinleyebilirsin.",
     ],
+  },
+  {
+    key: "reels",
+    icon: "play-circle",
+    title: "Reels",
+    steps: [
+      "Ana sayfadaki Reels kutucuğu: fragmanlar ve sahne kesitleri dikey kaydırılır; sesli başlar, dokununca durur.",
+      "Telefonu yan çevirince video tam ekran olur; yan dururken yukarı / aşağı kaydırarak sonrakine geçebilirsin.",
+      "Her videoda listene ekle, arkadaşına ya da grubuna “bunu izleyelim mi?” diye gönder.",
+    ],
+    go: { label: "Reels'i aç", href: "/reels" },
+  },
+  {
+    key: "memes",
+    icon: "happy",
+    title: "Anlık ve kesit: seslendirme, dublaj, müzik",
+    steps: [
+      "Anlık (görsel): bir içeriğin sayfasında “Anlık yap”: sahne karesini seç, yazı, çıkartma ya da kendi fotoğrafını ekle; sürükle, iki parmakla büyüt / döndür. İstersen sesini de ekle.",
+      "Kesit (video): içeriğin fragmanından bir kesit seç (en fazla 20 sn) ya da galeriden kendi videonu seç; video sessiz oynarken kendi sesinle seslendir ya da dosyalarından müzik / ses efekti koy.",
+      "Seslendirme: efekt seç (ince, kalın, hızlı). Kayıt paylaşmadan önce telefonda temizlenir.",
+      "Sesler: sesli bir anlığın ya da kesitin sayfasında “Bu sesi kullan”a bas; aynı sesi başka bir sahnede, fragman kesitinde ya da kendi videonda kullan.",
+      "Aynı sahneye (ya da aynı videoya) yapılanlar tek kartta toplanır. İçerikle ilgisiz olanların bağlantısı kaldırılır, sende kalır; kurallara aykırı olanlar kaldırılır.",
+    ],
+    go: { label: "Sizden gelenler", href: "/community" },
+  },
+  {
+    key: "community",
+    icon: "color-palette",
+    title: "Sizden gelenler (kendi eserlerin)",
+    steps: [
+      "Kısa film, dizi, animasyon, bağımsız oyun, kitap, makale ve müziğini paylaş; türüne uygun bağlantı (fragman, Steam, Spotify, satış / okuma linki) gerekir.",
+      "Diğerleri yorum ve eleştiri yazar, beğenir; çıkış tarihi verirsen takvimlerine eklenebilir.",
+      "Kendi eser sayfanda “Öne çıkar”: başvurun onaylanınca eserin, o türü sevenlerin akışında sponsorlu kart olarak görünür.",
+    ],
+    go: { label: "Sizden gelenler", href: "/community" },
+  },
+  {
+    key: "voice",
+    icon: "mic",
+    title: "Sesli sohbet",
+    steps: [
+      "Grup sohbetinde sağ üstteki mikrofon: grubun sesli odası. Odada kimlerin olduğunu görüp “Katıl”a dokun; oda boşsa diğer üyelere haber gider.",
+      "Bir öneri sohbetinde sağ üstteki telefon: birebir sesli sohbet, karşı tarafa çağrı bildirimi gider.",
+      "Odada sessize alabilir, hoparlör / kulaklık seçebilir, istediğin zaman ayrılabilirsin. Yalnızca ses, görüntü yok.",
+    ],
+  },
+  {
+    key: "reading",
+    icon: "school",
+    title: "Okuma köşesi",
+    steps: [
+      "Ana sayfanın altında: Evrim Ağacı, Sarkaç, bianet, Quanta, Aeon, Nautilus, The Conversation, Scientific American ve Jacobin'den güncel yazılar.",
+      "Konuya göre süz (Bilim, Fikir, Toplum…); yazıyı açınca özet, “Nereden okunur?” altında yayının bağlantısı.",
+      "Okuyacaklarına ekleyebilir, puan verip yorum yazabilirsin.",
+    ],
+    go: { label: "Ana sayfaya git", href: "/" },
+  },
+  {
+    key: "feedback",
+    icon: "chatbubble-ellipses",
+    title: "Geri bildirim",
+    steps: [
+      "Ayarlar → Geri bildirim gönder: hata, öneri ya da aklındaki başka bir şey.",
+      "Her mesajı okuyoruz; cevap yazdığımızda bildirim gelir ve aynı ekranda görürsün.",
+    ],
+    go: { label: "Geri bildirim gönder", href: "/feedback" },
   },
 ];
 

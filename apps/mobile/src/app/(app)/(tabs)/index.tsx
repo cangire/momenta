@@ -1,6 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { SearchResult } from "@momenta/shared";
-import { Image } from "expo-image";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -16,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PosterImage } from "@/components/poster-image";
 import { DealsShelf } from "@/components/deals-shelf";
 import { IncomingRecommendations } from "@/components/incoming-recommendations";
 import { FallbackCover } from "@/components/fallback-cover";
@@ -227,8 +227,10 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
             <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
               <View style={styles.card}>
                 {item.posterUrl ? (
-                  <Image
+                  <PosterImage
                     source={item.posterUrl}
+                    title={item.title}
+                    type={item.type}
                     style={[styles.poster, square && styles.posterSquare]}
                     contentFit="cover"
                     transition={150}
@@ -303,7 +305,15 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
                   {[a.originalTitle, a.year].filter(Boolean).join(" · ")}
                 </Text>
               </View>
-              {a.posterUrl ? <Image source={a.posterUrl} style={styles.articleImage} contentFit="cover" /> : null}
+              {a.posterUrl ? (
+                <PosterImage
+                  source={a.posterUrl}
+                  title={a.title}
+                  type={a.type}
+                  style={styles.articleImage}
+                  contentFit="cover"
+                />
+              ) : null}
             </View>
           </Pressable>
         </Link>
