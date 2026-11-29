@@ -25,12 +25,17 @@ export default function MemeListScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const key = `${mediaId}:${sort}`;
   const all = result?.key === key ? result.memes : null;
-  const memes = all && scene ? all.filter((m) => (scenes.get(m.id) ?? m.imageUrl) === scene) : all;
+  const memes = all && scene ? all.filter((m) => (m.scene ?? scenes.get(m.id) ?? m.imageUrl) === scene) : all;
   const colW = (width - 20 * 2 - 10) / 2;
 
   useEffect(() => {
     let cancelled = false;
-    getMemes({ mediaId, popular: sort === "popular" })
+    // Sahne kayıtlıysa doğrudan ona göre (kendi videon gibi içeriğe bağlı olmayan memeler de gelsin).
+    getMemes(
+      scene && !scene.startsWith("http")
+        ? { scene, popular: sort === "popular" }
+        : { mediaId, popular: sort === "popular" },
+    )
       .then(async (list) => {
         const sc = scene ? await getMemeScenes(list.map((m) => m.id)).catch(() => new Map<string, string>()) : null;
         if (cancelled) return;
@@ -47,7 +52,10 @@ export default function MemeListScreen() {
     if (!memes || result?.done || loadingMore || sort !== "new") return;
     setLoadingMore(true);
     try {
-      const next = await getMemes({ mediaId }, memes[memes.length - 1]?.createdAt);
+      const next = await getMemes(
+        scene && !scene.startsWith("http") ? { scene } : { mediaId },
+        memes[memes.length - 1]?.createdAt,
+      );
       setResult({ key, memes: [...memes, ...next], done: next.length < 30 });
     } finally {
       setLoadingMore(false);
@@ -69,7 +77,7 @@ export default function MemeListScreen() {
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
           <>
-            {scene && !scene.startsWith("yt:") ? (
+            {scene?.startsWith("http") ? (
               // Kaynak kare: bu memeler hangi sahneden yapıldı.
               <View style={styles.sceneHead}>
                 <Image source={scene} style={styles.sceneImage} contentFit="cover" />
@@ -94,7 +102,7 @@ export default function MemeListScreen() {
                 href={{
                   pathname: "/meme-new",
                   // Aynı sahnedeysen editör o kareyle açılsın.
-                  params: { mediaId, title, ...(scene && !scene.startsWith("yt:") ? { image: scene } : {}) },
+                  params: { mediaId, title, ...(scene?.startsWith("http") ? { image: scene } : {}) },
                 }}
                 asChild
               >

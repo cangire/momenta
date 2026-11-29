@@ -20,6 +20,7 @@ interface MemeRow {
   like_count: number;
   liked_by_me: boolean;
   comment_count: number;
+  scene: string | null;
 }
 
 const toMeme = (r: MemeRow): Meme => ({
@@ -35,11 +36,12 @@ const toMeme = (r: MemeRow): Meme => ({
   likeCount: r.like_count,
   likedByMe: r.liked_by_me,
   commentCount: r.comment_count ?? 0,
+  scene: r.scene ?? null,
 });
 
 /** `popular`: beğeni + yorum çok olan önce (içerik sayfası, sohbet seçici); yoksa en yeni önce. */
 export async function getMemes(
-  filter: { mediaId?: string; userId?: string; popular?: boolean; query?: string },
+  filter: { mediaId?: string; userId?: string; popular?: boolean; query?: string; scene?: string },
   before?: string,
 ): Promise<Meme[]> {
   const { data, error } = await supabase.rpc("meme_summaries", {
@@ -49,6 +51,7 @@ export async function getMemes(
     p_user: filter.userId ?? null,
     p_before: before ?? null,
     p_limit: 30,
+    ...(filter.scene ? { p_scene: filter.scene } : {}),
   });
   if (error) throw error;
   return ((data as MemeRow[]) ?? []).map(toMeme);

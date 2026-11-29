@@ -1,11 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { SearchResult } from "@momenta/shared";
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
@@ -73,8 +73,8 @@ export default function TasteScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.lead}>
-          Hoş geldin! Sevdiğin film, dizi, anime, oyun, kitap ve müziklere dokun. Ne kadar çok seçersen öneriler ve
-          Akış o kadar sana göre olur. Sonra istediğin zaman değiştirebilirsin.
+          Hoş geldin! Sevdiğin film, dizi, anime, oyun, kitap ve müziklere dokun. Ne kadar çok seçersen öneriler ve Akış
+          o kadar sana göre olur. Sonra istediğin zaman değiştirebilirsin.
         </Text>
         {shelves === null ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
         {(shelves ?? []).map((s) => (
@@ -88,8 +88,10 @@ export default function TasteScreen() {
                   <Pressable key={item.id} onPress={() => toggle(item.id)} style={styles.cell}>
                     <View>
                       {item.posterUrl ? (
-                        <Image
+                        <PosterImage
                           source={item.posterUrl}
+                          title={item.title}
+                          type={item.type}
                           style={[styles.poster, square && styles.square, on && styles.posterOn]}
                           contentFit="cover"
                         />

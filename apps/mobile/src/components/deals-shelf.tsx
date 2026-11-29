@@ -1,10 +1,10 @@
 import { formatMoney } from "@momenta/shared";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Image } from "expo-image";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
@@ -81,7 +81,13 @@ export function DealsShelf() {
               <View style={styles.card}>
                 <View>
                   {item.posterUrl ? (
-                    <Image source={item.posterUrl} style={styles.poster} contentFit="cover" transition={150} />
+                    <PosterImage
+                      source={item.posterUrl}
+                      title={item.title}
+                      style={styles.poster}
+                      contentFit="cover"
+                      transition={150}
+                    />
                   ) : (
                     <FallbackCover title={item.title} type="game" width={112} height={168} />
                   )}

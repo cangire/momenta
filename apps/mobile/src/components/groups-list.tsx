@@ -1,8 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { PosterImage } from "@/components/poster-image";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import type { GroupSummary } from "@/lib/groups";
@@ -42,7 +42,13 @@ export function GroupsList({ groups }: { groups: GroupSummary[] }) {
               <View style={styles.row}>
                 <View>
                   {g.media?.posterUrl ? (
-                    <Image source={g.media.posterUrl} style={styles.poster} contentFit="cover" />
+                    <PosterImage
+                      source={g.media.posterUrl}
+                      title={g.media.title}
+                      type={g.media.type}
+                      style={styles.poster}
+                      contentFit="cover"
+                    />
                   ) : (
                     <View style={[styles.poster, styles.posterEmpty]}>
                       <Ionicons name="chatbubbles" size={22} color={colors.accent} />

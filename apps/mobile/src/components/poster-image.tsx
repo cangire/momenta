@@ -1,0 +1,89 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import type { MediaType } from "@momenta/shared";
+import { Image, type ImageProps } from "expo-image";
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+
+import { colors } from "@/constants/colors";
+
+const ICONS: Partial<Record<MediaType, keyof typeof Ionicons.glyphMap>> = {
+  movie: "film",
+  tv: "tv",
+  anime: "sparkles",
+  game: "game-controller",
+  book: "book",
+  article: "document-text",
+  music: "musical-notes",
+  podcast: "mic",
+};
+
+const STEAM_POSTER = /\/apps\/(\d+)\/library_600x900(?:_2x)?\.jpg/;
+
+/** Steam'in dikey kapağı her oyunda yok (eski oyunlar, çok oyunculu paketler); yatay başlık görseli neredeyse hep var. */
+function steamHeader(url: string): string | null {
+  const m = STEAM_POSTER.exec(url);
+  return m ? url.replace(STEAM_POSTER, `/apps/${m[1]}/header.jpg`) : null;
+}
+
+/**
+ * Poster: görsel yüklenemezse siyah kutu kalmasın. Steam'de dikey kapak yoksa yatay başlık görseli ortalanır; o da
+ * yoksa tür simgesi ve başlıkla sade bir kapak çizilir. `Image` ile aynı biçimde kullanılır.
+ */
+export function PosterImage({
+  source,
+  title,
+  type,
+  style,
+  ...rest
+}: Omit<ImageProps, "source"> & { source: string; title?: string; type?: MediaType }) {
+  const [failed, setFailed] = useState<{ src: string; step: number } | null>(null);
+  const step = failed?.src === source ? failed.step : 0;
+  const header = steamHeader(source);
+
+  if (step === 0) {
+    return (
+      <Image
+        {...rest}
+        source={source}
+        style={style}
+        onError={(e) => {
+          setFailed({ src: source, step: header ? 1 : 2 });
+          rest.onError?.(e);
+        }}
+      />
+    );
+  }
+  if (step === 1 && header) {
+    return (
+      <View style={[style as object, styles.box]}>
+        <Image
+          source={header}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          blurRadius={24}
+          onError={() => setFailed({ src: source, step: 2 })}
+        />
+        <View style={styles.shade} />
+        <Image source={header} style={styles.header} contentFit="contain" />
+      </View>
+    );
+  }
+  return (
+    <View style={[style as object, styles.box, styles.center]}>
+      <Ionicons name={(type && ICONS[type]) || "image-outline"} size={22} color="rgba(255,255,255,0.85)" />
+      {title ? (
+        <Text style={styles.title} numberOfLines={3}>
+          {title}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { overflow: "hidden", backgroundColor: colors.surface, justifyContent: "center" },
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.35)" },
+  header: { width: "100%", aspectRatio: 460 / 215 },
+  center: { alignItems: "center", gap: 6, padding: 6 },
+  title: { color: colors.text, fontSize: 11, fontWeight: "700", textAlign: "center" },
+});

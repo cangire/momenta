@@ -14,6 +14,7 @@ import { colors } from "@/constants/colors";
 import { deleteMeme, getMeme, isMemeStarred, setMemeLike, setMemeStar } from "@/lib/memes";
 import { MediaLinkPicker } from "@/components/media-link-picker";
 import { updateMeme } from "@/lib/community";
+import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
@@ -34,6 +35,7 @@ export default function MemeScreen() {
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [starred, setStarred] = useState(false);
+  const [sound, setSound] = useState<MemeAudio | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,6 +43,7 @@ export default function MemeScreen() {
       .then((m) => !cancelled && setMeme(m))
       .catch(() => !cancelled && setMeme(null));
     isMemeStarred(id).then((v) => !cancelled && setStarred(v));
+    getMemeAudio(id).then((a) => !cancelled && setSound(a));
     return () => {
       cancelled = true;
     };
@@ -172,6 +175,32 @@ export default function MemeScreen() {
           )}
         </View>
 
+        {sound ? (
+          // Sesler: bu memenin sesini başka bir sahnede, fragman kesitinde ya da kendi videonda kullan.
+          <Link
+            href={{
+              pathname: "/meme-new",
+              params: {
+                ...(meme.media ? { mediaId: meme.media.id, title: meme.media.title } : {}),
+                sound: sound.url,
+                soundRate: String(sound.rate),
+                soundMs: String(sound.ms ?? 0),
+                soundBy: name,
+              },
+            }}
+            asChild
+          >
+            <Pressable style={({ pressed }) => [styles.useSound, pressed && { opacity: 0.7 }]}>
+              <Ionicons name="musical-notes" size={18} color={colors.accent} />
+              <View style={styles.flex}>
+                <Text style={styles.useSoundTitle}>Bu sesi kullan</Text>
+                <Text style={styles.useSoundSub}>Başka bir sahnede, fragman kesitinde ya da kendi videonda</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
+          </Link>
+        ) : null}
+
         {meme.media ? (
           <Link href={{ pathname: "/media/[id]", params: { id: meme.media.id } }} asChild>
             <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
@@ -283,6 +312,16 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },
   time: { color: colors.textMuted, fontSize: 12 },
   actions: { flexDirection: "row", alignItems: "center", gap: 18 },
+  useSound: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+  },
+  useSoundTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
+  useSoundSub: { color: colors.textMuted, fontSize: 12, marginTop: 1 },
   ownActions: { flexDirection: "row", alignItems: "center", gap: 18 },
   editContent: { padding: 20, gap: 12 },
   editHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },

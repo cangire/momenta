@@ -220,9 +220,10 @@ const TOPICS: Topic[] = [
     steps: [
       "Bir içeriğin sayfasında “Meme yap”: sahne karesini seç, yazı, çıkartma ya da kendi fotoğrafını ekle; sürükle, iki parmakla büyüt / döndür.",
       "Seslendirme: kendi sesini kaydet, efekt seç (ince, kalın, hızlı). Kayıt paylaşmadan önce telefonda temizlenir.",
-      "Sahne dublajı: içeriğin fragmanından bir kesit seç (en fazla 20 sn), kesit sessiz oynarken kendi sesinle seslendir.",
-      "Kendi videon: galeriden bir video seç ve seslendir; istersen bir içeriğe bağla.",
-      "Aynı sahneye yapılan memeler içerik sayfasında tek kartta toplanır. İçerikle ilgisiz memeler bağlantısı kaldırılarak sende kalır; kurallara aykırı olanlar kaldırılır.",
+      "Sahne dublajı: içeriğin fragmanından bir kesit seç (en fazla 20 sn), kesit sessiz oynarken kendi sesinle seslendir ya da dosyalarından müzik / ses efekti ekle.",
+      "Kendi videon: galeriden bir video seç; seslendir ya da üstüne bir ses dosyası (müzik, efekt) koy; istersen bir içeriğe bağla.",
+      "Sesler: sesli bir memenin sayfasında “Bu sesi kullan”a bas; aynı sesi başka bir sahnede, fragman kesitinde ya da kendi videonda kullan.",
+      "Aynı sahneye (ya da aynı videoya) yapılan memeler tek kartta toplanır. İçerikle ilgisiz memeler bağlantısı kaldırılarak sende kalır; kurallara aykırı olanlar kaldırılır.",
     ],
     go: { label: "Sizden gelenler", href: "/community" },
   },

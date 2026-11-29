@@ -1,10 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR, type SearchResult } from "@momenta/shared";
-import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 
@@ -26,7 +26,13 @@ export function MediaLinkPicker({
       {value ? (
         <View style={styles.linked}>
           {value.posterUrl ? (
-            <Image source={value.posterUrl} style={styles.poster} contentFit="cover" />
+            <PosterImage
+              source={value.posterUrl}
+              title={value.title}
+              type={value.type}
+              style={styles.poster}
+              contentFit="cover"
+            />
           ) : (
             <View style={styles.poster} />
           )}
@@ -134,7 +140,13 @@ export function MediaSearchSheet({
           renderItem={({ item }) => (
             <Pressable onPress={() => onPick(item)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
               {item.posterUrl ? (
-                <Image source={item.posterUrl} style={styles.poster} contentFit="cover" />
+                <PosterImage
+                  source={item.posterUrl}
+                  title={item.title}
+                  type={item.type}
+                  style={styles.poster}
+                  contentFit="cover"
+                />
               ) : (
                 <View style={styles.poster} />
               )}

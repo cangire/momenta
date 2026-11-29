@@ -172,8 +172,10 @@ export default function CommunityScreen() {
             >
               <Ionicons name="happy-outline" size={22} color={colors.accent} />
               <View style={styles.flex}>
-                <Text style={styles.optionTitle}>GIF / meme</Text>
-                <Text style={styles.optionSub}>Galeriden resim ya da GIF, üstüne yazı</Text>
+                <Text style={styles.optionTitle}>Meme / GIF / video</Text>
+                <Text style={styles.optionSub}>
+                  Sahne karesi, resim, GIF ya da video; yazı, seslendirme ya da müzik
+                </Text>
               </View>
             </Pressable>
             <Pressable

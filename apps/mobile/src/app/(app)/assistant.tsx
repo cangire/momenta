@@ -1,6 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
-import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useState } from "react";
 import {
@@ -16,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
@@ -102,7 +102,13 @@ export default function AssistantScreen() {
                   <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
                     <View style={styles.pick}>
                       {p.posterUrl ? (
-                        <Image source={p.posterUrl} style={styles.poster} contentFit="cover" />
+                        <PosterImage
+                          source={p.posterUrl}
+                          title={p.title}
+                          type={p.type}
+                          style={styles.poster}
+                          contentFit="cover"
+                        />
                       ) : (
                         <FallbackCover title={p.title} type={p.type} width={64} height={96} radius={8} />
                       )}

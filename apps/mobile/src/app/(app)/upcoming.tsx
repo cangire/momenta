@@ -1,11 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { libraryStatusLabel, type MediaType } from "@momenta/shared";
-import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { saveLibraryEntry } from "@/lib/library";
@@ -109,8 +109,10 @@ export default function UpcomingScreen() {
                       <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
                         <View>
                           {i.posterUrl ? (
-                            <Image
+                            <PosterImage
                               source={i.posterUrl}
+                              title={i.title}
+                              type={i.type}
                               style={styles.poster}
                               contentFit="cover"
                               cachePolicy="memory-disk"

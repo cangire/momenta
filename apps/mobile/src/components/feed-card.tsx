@@ -1,10 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { CREATION_KIND_LABELS_TR, MEDIA_TYPE_LABELS_TR, type FeedItem } from "@momenta/shared";
-import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { PosterImage } from "@/components/poster-image";
 import { ListCover } from "@/components/list-card";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
@@ -55,8 +55,10 @@ function Poster({ item, width }: { item: FeedItem; width: number }) {
       <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
         <View style={{ width }}>
           {item.media.posterUrl ? (
-            <Image
+            <PosterImage
               source={item.media.posterUrl}
+              title={item.media.title}
+              type={item.media.type}
               style={[styles.poster, { width, height }]}
               contentFit="cover"
               transition={150}
@@ -178,7 +180,13 @@ function CreationFeedCard({ item }: { item: FeedItem }) {
         <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
           <View>
             {item.media.posterUrl ? (
-              <Image source={item.media.posterUrl} style={styles.creationCover} contentFit="cover" />
+              <PosterImage
+                source={item.media.posterUrl}
+                title={item.media.title}
+                type={item.media.type}
+                style={styles.creationCover}
+                contentFit="cover"
+              />
             ) : null}
             <View style={styles.creationText}>
               <Text style={styles.creationKind}>{CREATION_KIND_LABELS_TR[c.kind]}</Text>

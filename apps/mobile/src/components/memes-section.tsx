@@ -26,7 +26,7 @@ export function groupByScene(
 ): { meme: Meme; count: number; scene: string }[] {
   const groups = new Map<string, { meme: Meme; count: number; scene: string }>();
   for (const m of memes) {
-    const key = scenes.get(m.id) ?? m.imageUrl;
+    const key = m.scene ?? scenes.get(m.id) ?? m.imageUrl;
     const g = groups.get(key);
     if (g) g.count++;
     else groups.set(key, { meme: m, count: 1, scene: key });

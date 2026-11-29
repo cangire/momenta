@@ -1,9 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
@@ -41,8 +41,10 @@ export function ForYouPicks() {
               <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
                 <View style={styles.card}>
                   {s.posterUrl ? (
-                    <Image
+                    <PosterImage
                       source={s.posterUrl}
+                      title={s.title}
+                      type={s.type}
                       style={[styles.poster, { height: h }]}
                       contentFit="cover"
                       cachePolicy="memory-disk"

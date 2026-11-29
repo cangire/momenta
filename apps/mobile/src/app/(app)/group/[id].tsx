@@ -1,6 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR } from "@momenta/shared";
-import { Image } from "expo-image";
 import { Link, router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -16,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PosterImage } from "@/components/poster-image";
 import { GroupEvents } from "@/components/group-events";
 import { MemePicker } from "@/components/meme-picker";
 import { MemeView } from "@/components/meme-view";
@@ -182,7 +182,13 @@ export default function GroupChatScreen() {
                   <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
                     <View style={styles.topic}>
                       {group.media.posterUrl ? (
-                        <Image source={group.media.posterUrl} style={styles.poster} contentFit="cover" />
+                        <PosterImage
+                          source={group.media.posterUrl}
+                          title={group.media.title}
+                          type={group.media.type}
+                          style={styles.poster}
+                          contentFit="cover"
+                        />
                       ) : (
                         <View style={styles.poster} />
                       )}
@@ -302,7 +308,13 @@ export default function GroupChatScreen() {
                         <Pressable>
                           <View style={styles.mediaCard}>
                             {item.media.posterUrl ? (
-                              <Image source={item.media.posterUrl} style={styles.mediaPoster} contentFit="cover" />
+                              <PosterImage
+                                source={item.media.posterUrl}
+                                title={item.media.title}
+                                type={item.media.type}
+                                style={styles.mediaPoster}
+                                contentFit="cover"
+                              />
                             ) : null}
                             <View style={styles.mediaCardText}>
                               <Text style={styles.mediaCardTitle} numberOfLines={2}>

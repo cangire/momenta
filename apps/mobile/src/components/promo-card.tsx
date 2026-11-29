@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useEffect } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
 import { logAdEvent, type Promo } from "@/lib/ads";
 
@@ -31,7 +32,9 @@ export function PromoCard({ promo }: { promo: Promo }) {
             <Text style={[styles.labelText, styles.deal]}>Fırsat · İzleyeceğin listende</Text>
           </View>
           <View style={styles.row}>
-            {promo.posterUrl ? <Image source={promo.posterUrl} style={styles.poster} contentFit="cover" /> : null}
+            {promo.posterUrl ? (
+              <PosterImage source={promo.posterUrl} title={promo.title} style={styles.poster} contentFit="cover" />
+            ) : null}
             <View style={styles.flex}>
               <Text style={styles.title} numberOfLines={2}>
                 {promo.title}

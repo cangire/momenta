@@ -15,15 +15,24 @@ import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } 
 
 import { VOICE_EFFECTS, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
+import { pickAudioFile } from "@/lib/audio-file";
 import { safePause } from "@/lib/audio-safe";
 import { cleanRecording } from "@/lib/voice-clean";
 import { VOICE_RECORDING } from "@/lib/voice-preset";
+
+/** Başka bir memeden alınan hazır ses ("Bu sesi kullan"). */
+export interface PresetSound {
+  take: VoiceTake;
+  label: string;
+}
 
 export interface OwnDub {
   uri: string;
   width: number;
   height: number;
   durationMs: number;
+  /** Galerideki kaynak videonun kimliği: aynı videodan yapılan memeler tek sahne sayılır. */
+  source: string;
   take: VoiceTake | null;
 }
 
@@ -126,7 +135,15 @@ export function OwnVideoDubPlayer({ videoUrl, audioUrl, rate }: { videoUrl: stri
 }
 
 /** Editör: galeriden video seç (en fazla 20 sn, iPhone kırpma ekranı açılır), video sessiz oynarken seslendir. */
-export function OwnVideoDubEditor({ value, onChange }: { value: OwnDub | null; onChange: (v: OwnDub | null) => void }) {
+export function OwnVideoDubEditor({
+  value,
+  onChange,
+  preset = null,
+}: {
+  value: OwnDub | null;
+  onChange: (v: OwnDub | null) => void;
+  preset?: PresetSound | null;
+}) {
   async function pick() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["videos"],
@@ -147,7 +164,10 @@ export function OwnVideoDubEditor({ value, onChange }: { value: OwnDub | null; o
       Alert.alert("Video çok büyük", "En fazla 30 MB olabilir.");
       return;
     }
-    onChange({ uri: a.uri, width: a.width || 16, height: a.height || 9, durationMs, take: null });
+    const source = a.assetId ?? `${Math.round(durationMs / 500)}-${a.width}x${a.height}`;
+    // Hazır ses seçiliyse video seçilir seçilmez o konur.
+    const take = preset ? { ...preset.take, ms: Math.min(preset.take.ms || MAX_MS, durationMs || MAX_MS) } : null;
+    onChange({ uri: a.uri, width: a.width || 16, height: a.height || 9, durationMs, source, take });
   }
 
   if (!value) {
@@ -161,17 +181,19 @@ export function OwnVideoDubEditor({ value, onChange }: { value: OwnDub | null; o
       </View>
     );
   }
-  return <EditorWithVideo key={value.uri} value={value} onChange={onChange} onRepick={pick} />;
+  return <EditorWithVideo key={value.uri} value={value} onChange={onChange} onRepick={pick} preset={preset} />;
 }
 
 function EditorWithVideo({
   value,
   onChange,
   onRepick,
+  preset,
 }: {
   value: OwnDub;
   onChange: (v: OwnDub | null) => void;
   onRepick: () => void;
+  preset: PresetSound | null;
 }) {
   const player = useVideoPlayer(value.uri, (p) => {
     setup(p);
@@ -220,6 +242,14 @@ function EditorWithVideo({
     restartVideo(player);
   }
 
+  async function addFile() {
+    safePause(preview);
+    const file = await pickAudioFile(Math.min(MAX_MS, value.durationMs || MAX_MS));
+    if (!file) return;
+    onChange({ ...value, take: file });
+    restartVideo(player);
+  }
+
   return (
     <View style={styles.box}>
       <View style={[styles.video, { aspectRatio: aspect }]}>
@@ -249,7 +279,31 @@ function EditorWithVideo({
           <Text style={styles.primaryText}>{take ? "Yeniden seslendir" : "Seslendir"}</Text>
         </Pressable>
       )}
-      <Text style={styles.muted}>Kayıt video baştan başlarken başlar, video bitince durur; videoya bakarak konuş.</Text>
+      {preset && !recording && take?.uri !== preset.take.uri ? (
+        <Pressable
+          onPress={() => {
+            onChange({
+              ...value,
+              take: { ...preset.take, ms: Math.min(preset.take.ms || MAX_MS, value.durationMs || MAX_MS) },
+            });
+            restartVideo(player);
+          }}
+          style={styles.secondary}
+        >
+          <Ionicons name="musical-note" size={16} color={colors.accent} />
+          <Text style={styles.secondaryText}>Hazır sesi koy · {preset.label}</Text>
+        </Pressable>
+      ) : null}
+      {recording ? null : (
+        <Pressable onPress={addFile} style={styles.secondary}>
+          <Ionicons name="musical-notes-outline" size={16} color={colors.text} />
+          <Text style={styles.secondaryText}>Ses dosyası ekle (müzik, efekt)</Text>
+        </Pressable>
+      )}
+      <Text style={styles.muted}>
+        Kayıt video baştan başlarken başlar, video bitince durur; videoya bakarak konuş. Ya da dosyalarından bir ses
+        seç: videonun üstünde o çalar.
+      </Text>
       {take && !recording ? (
         <View style={styles.effects}>
           {VOICE_EFFECTS.map((e) => (
@@ -313,6 +367,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   stop: { backgroundColor: "#7f1d1d" },
+  secondary: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  secondaryText: { color: colors.text, fontSize: 14, fontWeight: "700" },
   primaryText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   recDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#ef4444" },
   stopSquare: { width: 12, height: 12, borderRadius: 2, backgroundColor: "#fff" },

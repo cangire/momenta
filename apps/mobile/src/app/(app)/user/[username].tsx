@@ -1,10 +1,10 @@
 import { libraryStatusLabel, type MediaType, type UserSummary } from "@momenta/shared";
-import { Image } from "expo-image";
 import { Link, Redirect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PosterImage } from "@/components/poster-image";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { ListsShelf } from "@/components/lists-shelf";
@@ -212,7 +212,13 @@ export default function UserScreen() {
                 <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
                   <View style={styles.activity}>
                     {a.media.posterUrl ? (
-                      <Image source={a.media.posterUrl} style={styles.thumb} contentFit="cover" />
+                      <PosterImage
+                        source={a.media.posterUrl}
+                        title={a.media.title}
+                        type={a.media.type}
+                        style={styles.thumb}
+                        contentFit="cover"
+                      />
                     ) : (
                       <View style={styles.thumb} />
                     )}

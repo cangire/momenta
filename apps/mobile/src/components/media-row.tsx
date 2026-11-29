@@ -1,8 +1,8 @@
 import { MEDIA_TYPE_LABELS_TR, type SearchResult } from "@momenta/shared";
-import { Image } from "expo-image";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 
@@ -13,8 +13,10 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
   return (
     <View style={styles.row}>
       {item.posterUrl ? (
-        <Image
+        <PosterImage
           source={item.posterUrl}
+          title={item.title}
+          type={item.type}
           style={[styles.poster, (item.type === "music" || item.type === "podcast") && styles.square]}
           contentFit="cover"
           transition={150}
