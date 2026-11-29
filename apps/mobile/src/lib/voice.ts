@@ -1,0 +1,59 @@
+import { NativeModules, Platform, TurboModuleRegistry } from "react-native";
+
+import { supabase } from "@/lib/supabase";
+
+/**
+ * Sesli sohbet (LiveKit) yalnızca yeni derlemelerde var. Eski derlemede LiveKit paketlerini içe aktarmak uygulamayı
+ * çökertir: önce bununla kontrol et, ekranı dinamik yükle.
+ */
+export const voiceAvailable =
+  Platform.OS !== "web" &&
+  !!NativeModules.LivekitReactNativeModule &&
+  !!(NativeModules.LKRNWebRTCModule ?? TurboModuleRegistry.get("LKRNWebRTCModule"));
+
+let registered = false;
+/** LiveKit'in WebRTC küresellerini bir kez kaydet (odaya girmeden önce). */
+export async function ensureVoiceGlobals() {
+  if (!voiceAvailable || registered) return;
+  const { registerGlobals } = await import("@livekit/react-native");
+  registerGlobals();
+  registered = true;
+}
+
+export type VoiceKind = "group" | "dm";
+
+export interface VoicePerson {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
+async function call<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke<T & { error?: string }>("voice", { body });
+  if (error || !data) {
+    let msg = "Sesli sohbete bağlanılamadı.";
+    try {
+      const ctx = (error as { context?: Response } | null)?.context;
+      const j = ctx ? await ctx.json() : null;
+      if (j?.error) msg = j.error;
+    } catch {
+      // yok say
+    }
+    throw new Error(msg);
+  }
+  return data;
+}
+
+/** Odada kimler var (katılmadan). */
+export async function getVoiceStatus(kind: VoiceKind, id: string): Promise<VoicePerson[]> {
+  const r = await call<{ participants: VoicePerson[] }>({ action: "status", kind, id });
+  return r.participants ?? [];
+}
+
+/** Odaya giriş anahtarı (oda boşsa diğerlerine davet bildirimi gider). */
+export async function joinVoice(
+  kind: VoiceKind,
+  id: string,
+): Promise<{ url: string; token: string; title: string | null; participants: VoicePerson[] }> {
+  return call({ action: "join", kind, id });
+}

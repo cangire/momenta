@@ -98,11 +98,19 @@ export default function GroupChatScreen() {
       headerTitle: group?.name ?? "Grup",
       headerRight: () =>
         group ? (
-          <Link href={{ pathname: "/group-info", params: { id } }} asChild>
-            <Pressable hitSlop={8}>
-              <Ionicons name="people-outline" size={24} color={colors.text} />
-            </Pressable>
-          </Link>
+          <View style={styles.headerIcons}>
+            {/* Grup sesli odası */}
+            <Link href={{ pathname: "/voice", params: { kind: "group", id, name: group.name } }} asChild>
+              <Pressable hitSlop={8} accessibilityLabel="Sesli oda">
+                <Ionicons name="mic-outline" size={24} color={colors.text} />
+              </Pressable>
+            </Link>
+            <Link href={{ pathname: "/group-info", params: { id } }} asChild>
+              <Pressable hitSlop={8} accessibilityLabel="Grup bilgisi">
+                <Ionicons name="people-outline" size={24} color={colors.text} />
+              </Pressable>
+            </Link>
+          </View>
         ) : null,
     });
   }, [navigation, group, id]);
@@ -376,6 +384,7 @@ export default function GroupChatScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerIcons: { flexDirection: "row", alignItems: "center", gap: 18 },
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24 },
