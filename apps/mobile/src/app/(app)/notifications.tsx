@@ -26,6 +26,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   list: "list",
   voice: "mic",
   promo: "megaphone",
+  creation: "color-palette",
 };
 
 /** Bildirimler: yeni eserler (takip edilen kişiler) ve sosyal olaylar. Açılınca hepsi okundu sayılır. */

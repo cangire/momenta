@@ -13,6 +13,7 @@ import { colors } from "@/constants/colors";
 import { deleteCreation, formatTrDate, getCreation, isUpcoming, setCreationLike } from "@/lib/community";
 import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { CreationPromoPanel } from "@/components/creation-promo";
+import { logCreationView } from "@/lib/creator";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
@@ -56,7 +57,12 @@ export default function CreationScreen() {
     useCallback(() => {
       let cancelled = false;
       getCreation(id)
-        .then((x) => !cancelled && setC(x))
+        .then((x) => {
+          if (cancelled) return;
+          setC(x);
+          // Görüntülenme (kendi eserin sayılmaz; kişi başı günde bir).
+          if (x) logCreationView(x.id);
+        })
         .catch(() => !cancelled && setC(null));
       return () => {
         cancelled = true;

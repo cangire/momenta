@@ -326,6 +326,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="creator"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Üretici paneli",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="stats"
           options={{
             headerShown: true,
