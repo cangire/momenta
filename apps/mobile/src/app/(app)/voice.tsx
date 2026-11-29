@@ -10,8 +10,11 @@ import { colors } from "@/constants/colors";
 import { endSystemCall, onCallEnded, reportCallConnected, startSystemCall } from "@/lib/callkit";
 import {
   ensureVoiceGlobals,
+  getActiveRoom,
   getVoiceStatus,
   joinVoice,
+  roomKey,
+  setActiveRoom,
   voiceAvailable,
   type VoiceKind,
   type VoicePerson,
@@ -40,6 +43,8 @@ export default function VoiceScreen() {
   const [error, setError] = useState<string | null>(null);
   // Sistem arama ekranındaki arama (gelen ya da giden birebir); odadan çıkınca kapatılır.
   const callId = useRef<string | null>(incomingCall ?? null);
+  // Bu oda zaten başka bir ekranda açık: bu ekran hiçbir şey yapmadan geri döner.
+  const duplicate = useRef(false);
 
   useEffect(() => {
     if (!voiceAvailable) return;
@@ -58,6 +63,12 @@ export default function VoiceScreen() {
 
   // Aramadan gelindiyse odaya hemen gir; telefon ekranında "Kapat"a basılırsa odadan çık.
   useEffect(() => {
+    if (getActiveRoom() === roomKey(kind, id)) {
+      // Aynı oda zaten açık (ör. arama cevaplanınca açıldı, sonra bildirime dokunuldu): açık olana dön.
+      duplicate.current = true;
+      router.back();
+      return;
+    }
     if (auto === "1" && voiceAvailable) join();
     const off = onCallEnded((uuid) => {
       if (uuid === callId.current) {
@@ -68,6 +79,7 @@ export default function VoiceScreen() {
     return () => {
       off();
       endSystemCall(callId.current);
+      if (getActiveRoom() === roomKey(kind, id)) setActiveRoom(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca açılışta
   }, []);
@@ -81,6 +93,7 @@ export default function VoiceScreen() {
       // Giden birebir arama: kilit ekranında / Dynamic Island'da arama olarak görünsün.
       if (kind === "dm" && !callId.current) callId.current = startSystemCall(id, name || "Sesli sohbet");
       reportCallConnected(callId.current);
+      setActiveRoom(roomKey(kind, id));
       setSession({ url: r.url, token: r.token });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Bağlanılamadı, tekrar dene.");

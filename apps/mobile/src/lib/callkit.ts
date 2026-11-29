@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { Platform } from "react-native";
 
 import { supabase } from "@/lib/supabase";
+import { getActiveRoom, roomKey } from "@/lib/voice";
 
 /**
  * iOS'ta birebir sesli sohbet telefon araması gibi: VoIP push (PushKit) uygulama kapalıyken bile sistem arama ekranını
@@ -36,6 +37,8 @@ const answered = new Set<string>();
 function openAnswered(info: CallInfo) {
   if (!info.uuid || answered.has(info.uuid) || info.kind !== "dm" || !info.id) return;
   answered.add(info.uuid);
+  // Bu kişiyle oda zaten açıksa yeni ekran açma.
+  if (getActiveRoom() === roomKey("dm", info.id)) return;
   router.push({
     pathname: "/voice",
     params: { kind: "dm", id: info.id, name: info.callerName ?? "", auto: "1", call: info.uuid },
