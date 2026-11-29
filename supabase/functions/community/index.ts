@@ -43,9 +43,11 @@ Deno.serve(async (req) => {
     if (!KINDS.includes(kind)) return json({ error: "Tür seç." }, 400);
     if (title.length < 2) return json({ error: "Bir başlık yaz." }, 400);
     if (description.length < 10) return json({ error: "Ne yaptığını biraz anlat (en az 10 karakter)." }, 400);
-    if (kind === "article" && body && body.length < 100)
-      return json({ error: "Makale en az 100 karakter olmalı." }, 400);
-    const linkError = creationLinkError(kind, linkUrl);
+    // Makale: bağlantı ya da metin yeter. Bağlantı yoksa metin makalenin kendisi olur: en az 100 karakter.
+    if (kind === "article" && !linkUrl && body && body.length < 100)
+      return json({ error: "Bağlantı vermeyeceksen makalenin metni en az 100 karakter olmalı." }, 400);
+    const textOnlyArticle = kind === "article" && !linkUrl && body.length >= 100;
+    const linkError = textOnlyArticle ? null : creationLinkError(kind, linkUrl);
     if (linkError) return json({ error: linkError }, 400);
     const ownPrefix = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/creations/${userId}/`;
     if (coverUrl && !coverUrl.startsWith(ownPrefix)) return json({ error: "Görsel kullanılamaz." }, 400);
@@ -93,9 +95,11 @@ Deno.serve(async (req) => {
     if (!KINDS.includes(kind)) return json({ error: "Tür seç." }, 400);
     if (title.length < 2) return json({ error: "Bir başlık yaz." }, 400);
     if (description.length < 10) return json({ error: "Ne yaptığını biraz anlat (en az 10 karakter)." }, 400);
-    if (kind === "article" && body && body.length < 100)
-      return json({ error: "Makale en az 100 karakter olmalı." }, 400);
-    const linkError = creationLinkError(kind, linkUrl);
+    // Makale: bağlantı ya da metin yeter. Bağlantı yoksa metin makalenin kendisi olur: en az 100 karakter.
+    if (kind === "article" && !linkUrl && body && body.length < 100)
+      return json({ error: "Bağlantı vermeyeceksen makalenin metni en az 100 karakter olmalı." }, 400);
+    const textOnlyArticle = kind === "article" && !linkUrl && body.length >= 100;
+    const linkError = textOnlyArticle ? null : creationLinkError(kind, linkUrl);
     if (linkError) return json({ error: linkError }, 400);
     if (releaseDate && (!/^\d{4}-\d{2}-\d{2}$/.test(releaseDate) || Number.isNaN(Date.parse(releaseDate))))
       return json({ error: "Çıkış tarihi geçersiz." }, 400);
