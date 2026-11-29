@@ -429,13 +429,24 @@ export async function markThreadRead(myId: string, recId: string) {
 }
 
 /** Yeni mesajları canlı dinle; dönen fonksiyon aboneliği kapatır. */
-export function subscribeMessages(recId: string, onMessage: (m: ChatMessage) => void): () => void {
+export function subscribeMessages(
+  recId: string,
+  onMessage: (m: ChatMessage) => void,
+  /** Mesaj güncellendi (karşı taraf okudu: readAt doldu). */
+  onUpdate?: (m: ChatMessage) => void,
+): () => void {
+  const filter = `recommendation_id=eq.${recId}`;
   const channel = supabase
     .channel(`rec-chat:${recId}`)
     .on(
       "postgres_changes",
-      { event: "INSERT", schema: "public", table: "recommendation_messages", filter: `recommendation_id=eq.${recId}` },
+      { event: "INSERT", schema: "public", table: "recommendation_messages", filter },
       (payload) => onMessage(toChatMessage(payload.new as MessageRow)),
+    )
+    .on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "recommendation_messages", filter },
+      (payload) => onUpdate?.(toChatMessage(payload.new as MessageRow)),
     )
     .subscribe();
   return () => {
