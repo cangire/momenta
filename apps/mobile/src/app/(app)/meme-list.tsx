@@ -9,7 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
-import { getMemes, getMemeScenes } from "@/lib/memes";
+import { getMemes, getMemeScenes, MEME_WORDS, type MemeKind } from "@/lib/memes";
 import { timeAgoTr } from "@/lib/reviews";
 
 type Sort = "popular" | "new";
@@ -17,13 +17,25 @@ type Sort = "popular" | "new";
 /** Bir içeriğin bütün memeleri: iki sütunlu ızgara, "Popüler" / "Yeni" sıralama; yenilerde aşağı indikçe yüklenir. */
 export default function MemeListScreen() {
   // `scene`: yalnızca o sahneden (aynı kaynak kareden) yapılan memeler.
-  const { mediaId, title, scene } = useLocalSearchParams<{ mediaId: string; title?: string; scene?: string }>();
+  const {
+    mediaId,
+    title,
+    scene,
+    kind: kindParam,
+  } = useLocalSearchParams<{
+    mediaId: string;
+    title?: string;
+    scene?: string;
+    kind?: string;
+  }>();
+  const kind: MemeKind | undefined = kindParam === "clip" || kindParam === "still" ? kindParam : undefined;
+  const w = MEME_WORDS[kind ?? "still"];
   const [scenes, setScenes] = useState<Map<string, string>>(new Map());
   const { width } = useWindowDimensions();
   const [sort, setSort] = useState<Sort>("popular");
   const [result, setResult] = useState<{ key: string; memes: Meme[]; done: boolean } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const key = `${mediaId}:${sort}`;
+  const key = `${mediaId}:${sort}:${kind ?? ""}`;
   const all = result?.key === key ? result.memes : null;
   const memes = all && scene ? all.filter((m) => (m.scene ?? scenes.get(m.id) ?? m.imageUrl) === scene) : all;
   const colW = (width - 20 * 2 - 10) / 2;
@@ -46,14 +58,14 @@ export default function MemeListScreen() {
     return () => {
       cancelled = true;
     };
-  }, [key, mediaId, sort, scene]);
+  }, [key, mediaId, sort, scene, kind]);
 
   async function more() {
     if (!memes || result?.done || loadingMore || sort !== "new") return;
     setLoadingMore(true);
     try {
       const next = await getMemes(
-        scene && !scene.startsWith("http") ? { scene } : { mediaId },
+        scene && !scene.startsWith("http") ? { scene } : { mediaId, kind },
         memes[memes.length - 1]?.createdAt,
       );
       setResult({ key, memes: [...memes, ...next], done: next.length < 30 });
@@ -64,7 +76,7 @@ export default function MemeListScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <Stack.Screen options={{ headerTitle: scene ? "Aynı sahne" : title ? `${title} · Memeler` : "Memeler" }} />
+      <Stack.Screen options={{ headerTitle: scene ? "Aynı sahne" : title ? `${title} · ${w.many}` : w.many }} />
       <FlatList
         data={memes ?? []}
         keyExtractor={(m) => m.id}
@@ -83,7 +95,9 @@ export default function MemeListScreen() {
                 <Image source={scene} style={styles.sceneImage} contentFit="cover" />
                 <View style={styles.sceneShade} />
                 <View style={styles.sceneText}>
-                  <Text style={styles.sceneTitle}>Bu sahneden {memes?.length ?? 0} meme</Text>
+                  <Text style={styles.sceneTitle}>
+                    Bu sahneden {memes?.length ?? 0} {w.lower}
+                  </Text>
                   {title ? <Text style={styles.sceneSub}>{title}</Text> : null}
                 </View>
               </View>
@@ -102,13 +116,18 @@ export default function MemeListScreen() {
                 href={{
                   pathname: "/meme-new",
                   // Aynı sahnedeysen editör o kareyle açılsın.
-                  params: { mediaId, title, ...(scene?.startsWith("http") ? { image: scene } : {}) },
+                  params: {
+                    mediaId,
+                    title,
+                    ...(scene?.startsWith("http") ? { image: scene } : {}),
+                    ...(kind === "clip" ? { mode: "dub" } : {}),
+                  },
                 }}
                 asChild
               >
                 <Pressable style={styles.make} hitSlop={6}>
                   <Ionicons name="color-wand-outline" size={16} color={colors.text} />
-                  <Text style={styles.makeText}>Meme yap</Text>
+                  <Text style={styles.makeText}>{w.one} yap</Text>
                 </Pressable>
               </Link>
             </View>
@@ -118,7 +137,7 @@ export default function MemeListScreen() {
           memes === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : (
-            <Text style={styles.empty}>Henüz meme yok.</Text>
+            <Text style={styles.empty}>Henüz {w.lower} yok.</Text>
           )
         }
         ListFooterComponent={

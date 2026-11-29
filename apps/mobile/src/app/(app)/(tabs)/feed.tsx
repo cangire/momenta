@@ -161,7 +161,7 @@ export default function FeedScreen() {
             ["all", "Tümü"],
             ["reviews", "Yorumlar"],
             ["ratings", "Puanlar"],
-            ["memes", "Memeler"],
+            ["memes", "Anlık & kesit"],
           ] as const
         ).map(([key, label]) => (
           <Pressable key={key} onPress={() => setFilter(key)} style={[styles.chip, filter === key && styles.chipOn]}>

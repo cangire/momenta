@@ -56,7 +56,7 @@ export function MemePicker({
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Text style={styles.title}>GIF / meme gönder</Text>
+          <Text style={styles.title}>Anlık / kesit gönder</Text>
           <Pressable onPress={onClose} hitSlop={10}>
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
@@ -81,14 +81,14 @@ export function MemePicker({
               <View style={styles.emptyBox}>
                 <Text style={styles.empty}>
                   {tab === "starred"
-                    ? "Henüz yıldızladığın meme yok. Beğendiğin bir memenin sayfasında yıldıza dokun."
-                    : "Henüz meme yok."}
+                    ? "Henüz yıldızladığın bir şey yok. Beğendiğin bir anlığın ya da kesitin sayfasında yıldıza dokun."
+                    : "Henüz anlık ya da kesit yok."}
                 </Text>
                 {tab === "media" && mediaId ? (
                   <Link href={{ pathname: "/meme-new", params: { mediaId, title: mediaTitle ?? "" } }} asChild>
                     <Pressable onPress={onClose} style={styles.make}>
                       <Ionicons name="color-wand-outline" size={16} color={colors.text} />
-                      <Text style={styles.makeText}>Bu içerik için meme yap</Text>
+                      <Text style={styles.makeText}>Bu içerik için anlık yap</Text>
                     </Pressable>
                   </Link>
                 ) : null}

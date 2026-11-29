@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MemeView } from "@/components/meme-view";
 import { groupByScene } from "@/components/memes-section";
 import { colors } from "@/constants/colors";
+import { MEME_WORDS, memeKind } from "@/lib/memes";
 
 export type CommunityEntry =
   { kind: "creation"; at: string; c: Creation } | { kind: "meme"; at: string; m: Meme; count: number; scene: string };
@@ -44,13 +45,14 @@ export function mergeEntries(creations: Creation[], memes: Meme[]): CommunityEnt
 export function CommunityTile({ entry, width }: { entry: CommunityEntry; width: number }) {
   if (entry.kind === "meme") {
     const { m, count, scene } = entry;
+    const w = MEME_WORDS[memeKind(m)];
     return (
       <Link
         href={
           count > 1
             ? {
                 pathname: "/meme-list",
-                params: { scene, ...(m.media ? { mediaId: m.media.id, title: m.media.title } : {}) },
+                params: { scene, kind: memeKind(m), ...(m.media ? { mediaId: m.media.id, title: m.media.title } : {}) },
               }
             : { pathname: "/meme/[id]", params: { id: m.id } }
         }
@@ -68,12 +70,12 @@ export function CommunityTile({ entry, width }: { entry: CommunityEntry; width: 
               ) : null}
             </View>
             <Text style={styles.title} numberOfLines={1}>
-              {m.topText || m.bottomText || m.media?.title || "Meme"}
+              {m.topText || m.bottomText || m.media?.title || w.one}
             </Text>
             <View style={styles.meta}>
-              <Ionicons name="happy-outline" size={11} color={colors.accent} />
+              <Ionicons name={m.isClip ? "film-outline" : "image-outline"} size={11} color={colors.accent} />
               <Text style={styles.kind} numberOfLines={1}>
-                {count > 1 ? `${count} meme · aynı sahne` : `Meme · ♥ ${m.likeCount}`}
+                {count > 1 ? `${count} ${w.lower} · aynı sahne` : `${w.one} · ♥ ${m.likeCount}`}
               </Text>
             </View>
           </View>

@@ -21,6 +21,7 @@ interface MemeRow {
   liked_by_me: boolean;
   comment_count: number;
   scene: string | null;
+  is_clip: boolean;
 }
 
 const toMeme = (r: MemeRow): Meme => ({
@@ -37,11 +38,22 @@ const toMeme = (r: MemeRow): Meme => ({
   likedByMe: r.liked_by_me,
   commentCount: r.comment_count ?? 0,
   scene: r.scene ?? null,
+  isClip: !!r.is_clip,
 });
+
+/** Görsel memeler "anlık", videolu olanlar "kesit". */
+export type MemeKind = "still" | "clip";
+
+export const MEME_WORDS: Record<MemeKind, { one: string; many: string; acc: string; lower: string }> = {
+  still: { one: "Anlık", many: "Anlıklar", acc: "Anlığı", lower: "anlık" },
+  clip: { one: "Kesit", many: "Kesitler", acc: "Kesiti", lower: "kesit" },
+};
+
+export const memeKind = (m: { isClip?: boolean }): MemeKind => (m.isClip ? "clip" : "still");
 
 /** `popular`: beğeni + yorum çok olan önce (içerik sayfası, sohbet seçici); yoksa en yeni önce. */
 export async function getMemes(
-  filter: { mediaId?: string; userId?: string; popular?: boolean; query?: string; scene?: string },
+  filter: { mediaId?: string; userId?: string; popular?: boolean; query?: string; scene?: string; kind?: MemeKind },
   before?: string,
 ): Promise<Meme[]> {
   const { data, error } = await supabase.rpc("meme_summaries", {
@@ -52,6 +64,7 @@ export async function getMemes(
     p_before: before ?? null,
     p_limit: 30,
     ...(filter.scene ? { p_scene: filter.scene } : {}),
+    ...(filter.kind ? { p_kind: filter.kind } : {}),
   });
   if (error) throw error;
   return ((data as MemeRow[]) ?? []).map(toMeme);

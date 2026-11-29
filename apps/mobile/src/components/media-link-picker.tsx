@@ -54,7 +54,9 @@ export function MediaLinkPicker({
           <Ionicons name="link-outline" size={18} color={colors.accent} />
           <View style={styles.flex}>
             <Text style={styles.buttonText}>İçeriğe bağla</Text>
-            <Text style={styles.hint}>İsteğe bağlı: film, dizi, oyun… Memen o içeriğin sayfasında da görünür.</Text>
+            <Text style={styles.hint}>
+              İsteğe bağlı: film, dizi, oyun… Paylaşımın o içeriğin sayfasında da görünür.
+            </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Pressable>

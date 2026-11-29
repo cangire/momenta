@@ -209,7 +209,7 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Meme yap",
+            headerTitle: "Anlık yap",
             headerBackTitle: "Geri",
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
@@ -264,7 +264,7 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Memeler",
+            headerTitle: "Anlıklar",
             headerBackTitle: "Geri",
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
@@ -275,7 +275,7 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Meme",
+            headerTitle: "",
             headerBackTitle: "Geri",
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },

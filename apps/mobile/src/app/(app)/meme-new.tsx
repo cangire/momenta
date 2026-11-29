@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { SearchResult } from "@momenta/shared";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -46,7 +46,7 @@ const STICKERS = [
   "👍",
 ];
 type Mode = "image" | "dub" | "own";
-const MODE_LABEL: Record<Mode, string> = { image: "Görsel", dub: "Sahne dublajı", own: "Kendi videon" };
+const MODE_LABEL: Record<Mode, string> = { image: "Anlık", dub: "Fragman kesiti", own: "Kendi videon" };
 const MODE_ICON = { image: "image-outline", dub: "film-outline", own: "videocam-outline" } as const;
 let layerSeq = 0;
 const newId = () => `l${++layerSeq}`;
@@ -61,7 +61,18 @@ type Picked = MemeImageChoice & { local?: { uri: string; mimeType: string } };
 export default function MemeNewScreen() {
   // `image`: editör bu kareyle açılsın (ör. "aynı sahne" sayfasından).
   // `sound…`: başka bir memenin sesiyle ("Bu sesi kullan") açıldı.
-  const { mediaId, title, image, sound, soundRate, soundMs, soundBy } = useLocalSearchParams<{
+  // `mode`: kesit olarak açıldı ("dub": fragman kesiti, "own": kendi videon).
+  const {
+    mediaId,
+    title,
+    image,
+    sound,
+    soundRate,
+    soundMs,
+    soundBy,
+    mode: modeParam,
+  } = useLocalSearchParams<{
+    mode?: string;
     mediaId?: string;
     title?: string;
     image?: string;
@@ -88,7 +99,7 @@ export default function MemeNewScreen() {
   const [voice, setVoice] = useState<VoiceTake | null>(() => preset?.take ?? null);
   // Sahne dublajı: içeriğin videosundan bir kesit + seslendirme.
   const [videos, setVideos] = useState<MemeVideoChoice[]>([]);
-  const [mode, setMode] = useState<Mode>("image");
+  const [mode, setMode] = useState<Mode>(modeParam === "dub" || modeParam === "own" ? modeParam : "image");
   const [dub, setDub] = useState<Dub | null>(null);
   // Kendi videon: galeriden video + seslendirme.
   const [own, setOwn] = useState<OwnDub | null>(null);
@@ -352,13 +363,14 @@ export default function MemeNewScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <Stack.Screen options={{ headerTitle: mode === "image" ? "Anlık yap" : "Kesit yap" }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {title ? <Text style={styles.lead}>{title}</Text> : null}
         {preset ? (
           <View style={styles.soundNote}>
             <Ionicons name="musical-notes" size={16} color={colors.accent} />
             <Text style={styles.soundNoteText}>
-              Seçili ses · {preset.label}. Görselde hazır gelir; sahne dublajında ya da kendi videonda “Hazır sesi koy”a
+              Seçili ses · {preset.label}. Anlıkta hazır gelir; fragman kesitinde ya da kendi videonda “Hazır sesi koy”a
               bas.
             </Text>
           </View>

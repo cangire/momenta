@@ -269,7 +269,8 @@ export default function MediaDetailScreen() {
         </Link>
       ) : null}
 
-      <MemesSection mediaId={d.id} title={d.title} />
+      <MemesSection mediaId={d.id} title={d.title} kind="still" />
+      <MemesSection mediaId={d.id} title={d.title} kind="clip" />
 
       <ReviewsSection mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} />
 

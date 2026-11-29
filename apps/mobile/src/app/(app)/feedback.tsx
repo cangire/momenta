@@ -18,7 +18,7 @@ const KIND_ICON: Record<FeedbackKind, keyof typeof Ionicons.glyphMap> = {
 };
 
 const HINT: Record<FeedbackKind, string> = {
-  bug: "Ne yapıyordun, ne oldu, ne bekliyordun? (ör. \"Meme paylaşırken 'Paylaşılamadı' dedi\")",
+  bug: "Ne yapıyordun, ne oldu, ne bekliyordun? (ör. \"Kesit paylaşırken 'Paylaşılamadı' dedi\")",
   idea: "Neyi daha iyi yapabiliriz? Hangi özellik işine yarardı?",
   other: "Aklındakini yaz.",
 };

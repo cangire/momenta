@@ -395,6 +395,8 @@ export interface Meme extends MemeImage {
   commentCount: number;
   /** Kaynak sahne (aynı kareden / aynı videodan yapılan memeleri gruplamak için). */
   scene?: string | null;
+  /** Videolu (fragman kesiti dublajı ya da kendi videon): "kesit"; değilse görsel "anlık". */
+  isClip?: boolean;
 }
 
 // ---------------------------------------------------------------------------

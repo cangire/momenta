@@ -128,13 +128,13 @@ Deno.serve(async (req) => {
     const limited = await rateLimited(db, userId, "creation-edit", 30, 3600);
     if (limited) return limited;
     const id = String(input.id);
-    if (!UUID_RE.test(id)) return json({ error: "Geçersiz meme" }, 400);
+    if (!UUID_RE.test(id)) return json({ error: "Geçersiz paylaşım" }, 400);
     const { data: existing } = await db
       .from("memes")
       .select("user_id, media_id, clip_youtube_id")
       .eq("id", id)
       .maybeSingle();
-    if (!existing || existing.user_id !== userId) return json({ error: "Bu memeyi düzenleyemezsin." }, 403);
+    if (!existing || existing.user_id !== userId) return json({ error: "Bunu düzenleyemezsin." }, 403);
     // İçeriğe bağla / bağlantıyı kaldır (verilmezse değişmez). Sahne dublajı kendi içeriğine bağlı kalır.
     const link: { media_id?: string | null } = {};
     if (input.mediaId !== undefined) {

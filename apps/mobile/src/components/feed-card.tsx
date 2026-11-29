@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { CREATION_KIND_LABELS_TR, MEDIA_TYPE_LABELS_TR, type FeedItem } from "@momenta/shared";
 import { Link } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { PosterImage } from "@/components/poster-image";
@@ -11,6 +11,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
+import { getMemeAudio } from "@/lib/meme-audio";
 import { timeAgoTr } from "@/lib/reviews";
 
 /** 10'luk puanı 5 yıldıza çevirip yarım yıldızla gösterir. */
@@ -148,10 +149,21 @@ function ListFeedCard({ item }: { item: FeedItem }) {
 /** Meme: görsel tam genişlikte; dokununca meme sayfası (beğeni, şikâyet), altta içerik adı. */
 function MemeFeedCard({ item }: { item: FeedItem }) {
   const meme = item.meme;
+  // Akış kaydında tür yok: videolu mu (kesit) sesinden anlaşılır; ses önbellekte, oynatıcı da aynısını kullanır.
+  const [clip, setClip] = useState(false);
+  const memeId = meme?.id;
+  useEffect(() => {
+    if (!memeId) return;
+    let active = true;
+    getMemeAudio(memeId).then((a) => active && setClip(!!(a?.clip || a?.video)));
+    return () => {
+      active = false;
+    };
+  }, [memeId]);
   if (!meme) return null;
   return (
     <View style={styles.card}>
-      <Header user={item.user} text="bir meme paylaştı" at={item.at} />
+      <Header user={item.user} text={clip ? "bir kesit paylaştı" : "bir anlık paylaştı"} at={item.at} />
       <Link href={{ pathname: "/meme/[id]", params: { id: meme.id } }} asChild>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.85 }}>
           <MemeView meme={{ ...meme, aspect: Math.max(meme.aspect, 0.8) }} spoiler={item.hasSpoiler} />

@@ -6,14 +6,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
-import { getMemes, getMemeScenes } from "@/lib/memes";
+import { getMemes, getMemeScenes, MEME_WORDS, type MemeKind } from "@/lib/memes";
 
 const W = 150;
 /** Rafta en fazla bu kadar; gerisi "Tümü" sayfasında (ızgara, sıralama). */
 const SHELF = 8;
 
 /**
- * İçerik sayfasında memeler: en popüler 8 kare önizleme + "Tümü" kartı (bütün memeler ızgarada) ve "Meme yap".
+ * İçerik sayfasında anlıklar (görsel) ya da kesitler (video): en popüler 8 önizleme + "Tümü" kartı ve "… yap".
  * Sayfaya dönünce yenilenir.
  */
 /**
@@ -34,7 +34,8 @@ export function groupByScene(
   return [...groups.values()];
 }
 
-export function MemesSection({ mediaId, title }: { mediaId: string; title: string }) {
+export function MemesSection({ mediaId, title, kind }: { mediaId: string; title: string; kind: MemeKind }) {
+  const w = MEME_WORDS[kind];
   const [memes, setMemes] = useState<Meme[] | null>(null);
   // Kaynak sahneler (katmanlı memeler ayrı dosya; aynı kareden yapılanlar bununla gruplanır).
   const [scenes, setScenes] = useState<Map<string, string>>(new Map());
@@ -42,7 +43,7 @@ export function MemesSection({ mediaId, title }: { mediaId: string; title: strin
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
-      getMemes({ mediaId, popular: true })
+      getMemes({ mediaId, popular: true, kind })
         .then(async (list) => {
           const sc = await getMemeScenes(list.map((m) => m.id)).catch(() => new Map<string, string>());
           if (cancelled) return;
@@ -53,19 +54,23 @@ export function MemesSection({ mediaId, title }: { mediaId: string; title: strin
       return () => {
         cancelled = true;
       };
-    }, [mediaId]),
+    }, [mediaId, kind]),
   );
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>
-          Memeler {memes?.length ? <Text style={styles.count}>{memes.length >= 30 ? "30+" : memes.length}</Text> : null}
+          {w.many}{" "}
+          {memes?.length ? <Text style={styles.count}>{memes.length >= 30 ? "30+" : memes.length}</Text> : null}
         </Text>
-        <Link href={{ pathname: "/meme-new", params: { mediaId, title } }} asChild>
+        <Link
+          href={{ pathname: "/meme-new", params: { mediaId, title, ...(kind === "clip" ? { mode: "dub" } : {}) } }}
+          asChild
+        >
           <Pressable style={styles.make} hitSlop={6}>
             <Ionicons name="color-wand-outline" size={16} color={colors.text} />
-            <Text style={styles.makeText}>Meme yap</Text>
+            <Text style={styles.makeText}>{w.one} yap</Text>
           </Pressable>
         </Link>
       </View>
@@ -78,7 +83,7 @@ export function MemesSection({ mediaId, title }: { mediaId: string; title: strin
                 key={m.id}
                 href={
                   count > 1
-                    ? { pathname: "/meme-list", params: { mediaId, title, scene } }
+                    ? { pathname: "/meme-list", params: { mediaId, title, scene, kind } }
                     : { pathname: "/meme/[id]", params: { id: m.id } }
                 }
                 asChild
@@ -90,7 +95,9 @@ export function MemesSection({ mediaId, title }: { mediaId: string; title: strin
                     {count > 1 ? (
                       <View style={styles.stack}>
                         <Ionicons name="copy-outline" size={12} color="#fff" />
-                        <Text style={styles.stackText}>{count} meme</Text>
+                        <Text style={styles.stackText}>
+                          {count} {w.lower}
+                        </Text>
                       </View>
                     ) : null}
                     <View style={styles.meta}>
@@ -105,7 +112,7 @@ export function MemesSection({ mediaId, title }: { mediaId: string; title: strin
               </Link>
             ))}
           {groupByScene(memes, scenes).length > SHELF || memes.length > SHELF ? (
-            <Link href={{ pathname: "/meme-list", params: { mediaId, title } }} asChild>
+            <Link href={{ pathname: "/meme-list", params: { mediaId, title, kind } }} asChild>
               <Pressable style={({ pressed }) => [styles.card, styles.all, pressed && { opacity: 0.7 }]}>
                 <Ionicons name="grid-outline" size={26} color={colors.text} />
                 <Text style={styles.allText}>Tümünü gör</Text>
@@ -114,7 +121,11 @@ export function MemesSection({ mediaId, title }: { mediaId: string; title: strin
           ) : null}
         </ScrollView>
       ) : memes ? (
-        <Text style={styles.empty}>Henüz meme yok. İlkini sen yap: bir sahne seç, repliği yaz.</Text>
+        <Text style={styles.empty}>
+          {kind === "clip"
+            ? "Henüz kesit yok. Fragmandan bir kesit seç, seslendir ya da müzik koy."
+            : "Henüz anlık yok. İlkini sen yap: bir sahne seç, repliği yaz."}
+        </Text>
       ) : null}
     </View>
   );
