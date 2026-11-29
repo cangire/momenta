@@ -668,10 +668,9 @@ export async function tmdbUpcomingTv(): Promise<CatalogItem[]> {
 
 /** Fragman (YouTube anahtarı): önce Türkçe, sonra İngilizce / dilsiz; resmî fragman > fragman > teaser. */
 export async function tmdbTrailerKey(type: "movie" | "tv", id: number): Promise<string | null> {
-  const d = await tmdbGet<{ results?: { key: string; site: string; type: string; official?: boolean; iso_639_1?: string }[] }>(
-    `/${type}/${id}/videos`,
-    { include_video_language: "tr,en,null" },
-  );
+  const d = await tmdbGet<{
+    results?: { key: string; site: string; type: string; official?: boolean; iso_639_1?: string }[];
+  }>(`/${type}/${id}/videos`, { include_video_language: "tr,en,null" });
   const yt = (d.results ?? []).filter((v) => v.site === "YouTube" && v.key);
   const rank = (v: (typeof yt)[number]) =>
     (v.type === "Trailer" ? 0 : v.type === "Teaser" ? 2 : 4) + (v.official ? 0 : 1) + (v.iso_639_1 === "tr" ? -0.5 : 0);
@@ -703,4 +702,93 @@ export async function tmdbReelVideos(type: "movie" | "tv", id: number): Promise<
   const feat = byType(["Featurette", "Behind the Scenes"])[0];
   if (feat) out.push({ key: feat.key, kind: "featurette", name: feat.name ?? "" });
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Yapım şirketleri (film / dizi): aramada kişilerle birlikte, kişi sayfası gibi açılır ("tmdbco:<id>").
+
+export interface CompanyResult {
+  id: string;
+  name: string;
+  role: string;
+  photoUrl: string | null;
+  knownFor: string | null;
+  score: number;
+}
+
+/**
+ * Adı aramayla eşleşen yapım şirketleri (en fazla 3). Aynı adlı birçok şirket olabiliyor ("A24": ABD'deki bilinen
+ * stüdyo ve Londra'daki küçük bir şirket); yapım sayısına göre sıralanır ki bilinen öne geçsin.
+ */
+export async function searchTmdbCompanies(query: string): Promise<CompanyResult[]> {
+  const d = await tmdbGet<{ results: { id: number; name: string; logo_path: string | null; origin_country: string }[] }>(
+    "/search/company",
+    { query },
+  );
+  const candidates = d.results
+    .map((c) => ({ c, s: nameMatchScore(c.name, query) }))
+    .filter(({ s }) => s > 0)
+    .slice(0, 5);
+  const counts = await Promise.all(
+    candidates.map(({ c }) =>
+      Promise.all([
+        tmdbGet<{ total_results: number }>("/discover/movie", { with_companies: String(c.id) }),
+        tmdbGet<{ total_results: number }>("/discover/tv", { with_companies: String(c.id) }),
+      ])
+        .then(([m, t]) => m.total_results + t.total_results)
+        .catch(() => 0),
+    ),
+  );
+  return candidates
+    .map(({ c, s }, i) => ({ c, s, works: counts[i] }))
+    .filter(({ works }) => works > 0)
+    .sort((a, b) => b.works - a.works)
+    .slice(0, 3)
+    .map(({ c, s, works }) => ({
+      id: `tmdbco:${c.id}`,
+      name: c.name,
+      role: "Yapım şirketi",
+      photoUrl: c.logo_path ? `${LOGO_BASE}${c.logo_path}` : null,
+      knownFor: `${works} yapım${c.origin_country ? ` · ${c.origin_country}` : ""}`,
+      score: s + Math.log10(works + 1),
+    }));
+}
+
+export interface TmdbCompanyDetail {
+  name: string;
+  logoUrl: string | null;
+  description: string | null;
+  headquarters: string | null;
+  movies: CatalogItem[];
+  shows: CatalogItem[];
+}
+
+/** Şirket bilgisi ve en bilinen yapımları (film ve dizi, popülerliğe göre). */
+export async function getTmdbCompany(id: number): Promise<TmdbCompanyDetail> {
+  const [c, movies, shows] = await Promise.all([
+    tmdbGet<{ name: string; logo_path: string | null; description: string; headquarters: string }>(
+      `/company/${id}`,
+      {},
+    ),
+    tmdbGet<{ results: TmdbResult[] }>("/discover/movie", {
+      with_companies: String(id),
+      sort_by: "popularity.desc",
+      language: "tr-TR",
+      "vote_count.gte": "20",
+    }),
+    tmdbGet<{ results: TmdbResult[] }>("/discover/tv", {
+      with_companies: String(id),
+      sort_by: "popularity.desc",
+      language: "tr-TR",
+      "vote_count.gte": "10",
+    }),
+  ]);
+  return {
+    name: c.name,
+    logoUrl: c.logo_path ? `https://image.tmdb.org/t/p/w185${c.logo_path}` : null,
+    description: c.description || null,
+    headquarters: c.headquarters || null,
+    movies: movies.results.slice(0, 20).map((r) => toCatalogItem({ ...r, media_type: "movie" })),
+    shows: shows.results.slice(0, 20).map((r) => toCatalogItem({ ...r, media_type: "tv" })),
+  };
 }

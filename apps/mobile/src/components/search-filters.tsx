@@ -9,12 +9,14 @@ export type YearRange = "all" | "2020" | "2010" | "2000" | "1990" | "older";
 
 export interface SearchFilters {
   genres: string[];
+  /** Kitap / makale yazarları. */
+  authors: string[];
   years: YearRange;
   /** En düşük puan (10 üzerinden); 0 = hepsi. Filmde / dizide TMDB, oyunda IGDB, animede AniList puanı. */
   minRating: number;
 }
 
-export const NO_FILTERS: SearchFilters = { genres: [], years: "all", minRating: 0 };
+export const NO_FILTERS: SearchFilters = { genres: [], authors: [], years: "all", minRating: 0 };
 
 const YEAR_LABEL: Record<YearRange, string> = {
   all: "Tümü",
@@ -29,7 +31,7 @@ const YEAR_ORDER: YearRange[] = ["all", "2020", "2010", "2000", "1990", "older"]
 const RATINGS = [0, 6, 7, 8];
 
 export const activeFilterCount = (f: SearchFilters) =>
-  (f.genres.length ? 1 : 0) + (f.years !== "all" ? 1 : 0) + (f.minRating ? 1 : 0);
+  (f.genres.length ? 1 : 0) + (f.authors.length ? 1 : 0) + (f.years !== "all" ? 1 : 0) + (f.minRating ? 1 : 0);
 
 function yearOk(year: number | null, range: YearRange) {
   if (range === "all") return true;
@@ -44,6 +46,7 @@ export function applyFilters(results: SearchResult[], f: SearchFilters): SearchR
   return results.filter(
     (r) =>
       (f.genres.length === 0 || r.genres.some((g) => f.genres.includes(g))) &&
+      (f.authors.length === 0 || (r.authors ?? []).some((a) => f.authors.includes(a))) &&
       yearOk(r.year, f.years) &&
       // Puan filtresinde az oylu puanlar sayılmaz (1 oyla 10,0 alan kitap "8+"ya girmesin).
       (!f.minRating ||
@@ -64,10 +67,21 @@ export function topGenres(results: SearchResult[], limit = 16): string[] {
     .map(([g]) => g);
 }
 
-/** Arama filtreleri: tür (genre), yıl aralığı, en düşük puan. Seçimler hemen uygulanır. */
+/** Kitap ve makale sonuçlarında en çok geçen yazarlar. */
+export function topAuthors(results: SearchResult[], limit = 12): string[] {
+  const count = new Map<string, number>();
+  for (const r of results) for (const a of r.authors ?? []) if (a) count.set(a, (count.get(a) ?? 0) + 1);
+  return [...count.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([a]) => a);
+}
+
+/** Arama filtreleri: tür (genre), yazar, yıl aralığı, en düşük puan. Seçimler hemen uygulanır. */
 export function SearchFilterSheet({
   visible,
   genres,
+  authors = [],
   value,
   onChange,
   onClose,
@@ -75,11 +89,17 @@ export function SearchFilterSheet({
 }: {
   visible: boolean;
   genres: string[];
+  authors?: string[];
   value: SearchFilters;
   onChange: (f: SearchFilters) => void;
   onClose: () => void;
   resultCount: number;
 }) {
+  const toggleAuthor = (a: string) =>
+    onChange({
+      ...value,
+      authors: value.authors.includes(a) ? value.authors.filter((x) => x !== a) : [...value.authors, a],
+    });
   const toggleGenre = (g: string) =>
     onChange({
       ...value,
@@ -109,6 +129,16 @@ export function SearchFilterSheet({
               </View>
             </>
           ) : null}
+          {authors.length > 0 ? (
+            <>
+              <Text style={styles.section}>Yazar</Text>
+              <View style={styles.wrap}>
+                {authors.map((a) => (
+                  <Chip key={a} label={a} on={value.authors.includes(a)} onPress={() => toggleAuthor(a)} />
+                ))}
+              </View>
+            </>
+          ) : null}
           <Text style={styles.section}>Çıkış yılı</Text>
           <View style={styles.wrap}>
             {YEAR_ORDER.map((y) => (
@@ -121,7 +151,9 @@ export function SearchFilterSheet({
             ))}
           </View>
           <Text style={styles.section}>Puan</Text>
-          <Text style={styles.hint}>Film ve dizide TMDB, oyunda IGDB, animede AniList puanı (10 üzerinden).</Text>
+          <Text style={styles.hint}>
+            Film ve dizide TMDB, oyunda IGDB, animede AniList, kitapta Open Library puanı (10 üzerinden).
+          </Text>
           <View style={styles.wrap}>
             {RATINGS.map((r) => (
               <Chip

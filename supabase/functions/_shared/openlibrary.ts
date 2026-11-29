@@ -22,6 +22,42 @@ interface OlDoc {
   ratings_average?: number;
   ratings_count?: number;
   number_of_pages_median?: number;
+  subject?: string[];
+}
+
+// Open Library konuları İngilizce ve dağınık ("Fiction, fantasy, general", "Hobbits"): yaygın olanlar Türkçe türlere
+// eşlenir (aramada tür filtresi için); en fazla 3 tür.
+const SUBJECT_GENRES: [RegExp, string][] = [
+  [/fantasy|fantastic/i, "Fantastik"],
+  [/science fiction|sci-fi/i, "Bilim Kurgu"],
+  [/mystery|detective|crime/i, "Polisiye"],
+  [/thriller|suspense/i, "Gerilim"],
+  [/horror|ghost/i, "Korku"],
+  [/romance|love stories/i, "Romantik"],
+  [/historical fiction|history/i, "Tarih"],
+  [/biography|autobiography|memoir/i, "Biyografi"],
+  [/philosophy/i, "Felsefe"],
+  [/poetry|poems/i, "Şiir"],
+  [/juvenile|children/i, "Çocuk"],
+  [/young adult/i, "Gençlik"],
+  [/humor|comic|satire/i, "Mizah"],
+  [/psychology/i, "Psikoloji"],
+  [/science(?! fiction)|physics|biology/i, "Bilim"],
+  [/classic/i, "Klasik"],
+  [/adventure/i, "Macera"],
+  [/\bwar\b/i, "Savaş"],
+  [/religion|spiritual/i, "Din"],
+  [/drama|plays/i, "Oyun / Drama"],
+  [/fiction|novel/i, "Roman"],
+];
+
+function subjectGenres(subjects: string[] | undefined): string[] {
+  const out: string[] = [];
+  for (const [re, genre] of SUBJECT_GENRES) {
+    if (out.length >= 3) break;
+    if (!out.includes(genre) && (subjects ?? []).slice(0, 25).some((s) => re.test(s))) out.push(genre);
+  }
+  return out;
 }
 
 /** Temiz görünen bir yazar adı mı? ("F. M. DOSTOIEVSKY", "… [et al.]" gibi kayıtları ele.) */
@@ -42,7 +78,7 @@ function pickAuthor(d: OlDoc): string | null {
 const baseTitle = (t: string) => normalize(t.split(/\s*[;]\s*|\.\s+/)[0]).replace(/ı/g, "i");
 
 const DOC_FIELDS =
-  "key,title,author_name,author_key,author_alternative_name,first_publish_year,cover_i,edition_count,ratings_average,ratings_count,number_of_pages_median";
+  "key,title,author_name,author_key,author_alternative_name,first_publish_year,cover_i,edition_count,ratings_average,ratings_count,number_of_pages_median,subject";
 
 function toBookItem(d: OlDoc): CatalogItem {
   const workId = d.key.replace("/works/", "");
@@ -54,7 +90,7 @@ function toBookItem(d: OlDoc): CatalogItem {
     original_title: author, // kitaplarda ikinci satırda yazar gösterilir
     year: d.first_publish_year ?? null,
     poster_url: d.cover_i ? `${COVERS}/${d.cover_i}-L.jpg` : null,
-    genres: [],
+    genres: subjectGenres(d.subject),
     metadata: {
       ol_work_id: workId,
       authors: author ? [author] : [],
