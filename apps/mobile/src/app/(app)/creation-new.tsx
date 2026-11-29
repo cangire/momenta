@@ -86,8 +86,14 @@ export default function CreationNewScreen() {
 
   async function publish() {
     if (!session) return;
-    // Bağlantı zorunlu (türe göre): boş / sahte paylaşımlar dolmasın. Sunucu da aynı kuralla denetler.
-    const linkError = creationLinkError(kind, link);
+    // Bağlantı zorunlu (türe göre): boş / sahte paylaşımlar dolmasın. Makalede bağlantı ya da metin yeter (bağlantı
+    // yoksa metin en az 100 karakter). Sunucu da aynı kuralla denetler.
+    const text = body.trim();
+    if (kind === "article" && !link.trim() && text && text.length < 100) {
+      setError("Bağlantı vermeyeceksen makalenin metni en az 100 karakter olmalı.");
+      return;
+    }
+    const linkError = kind === "article" && !link.trim() && text.length >= 100 ? null : creationLinkError(kind, link);
     if (linkError) {
       setError(linkError);
       return;
@@ -168,7 +174,7 @@ export default function CreationNewScreen() {
             <Text style={styles.label}>Makale</Text>
             <TextInput
               style={[styles.area, styles.areaLarge]}
-              placeholder="İsteğe bağlı: makalenin metni (en az 100 karakter)"
+              placeholder="İsteğe bağlı: makalenin metni. Bağlantı vermezsen metni buraya yaz."
               placeholderTextColor={colors.textMuted}
               value={body}
               onChangeText={setBody}
@@ -178,7 +184,9 @@ export default function CreationNewScreen() {
           </>
         ) : null}
 
-        <Text style={styles.label}>Bağlantı (zorunlu)</Text>
+        <Text style={styles.label}>
+          {kind === "article" ? "Bağlantı (metin yazdıysan isteğe bağlı)" : "Bağlantı (zorunlu)"}
+        </Text>
         <TextField
           placeholder={LINK_HINT[kind]}
           value={link}

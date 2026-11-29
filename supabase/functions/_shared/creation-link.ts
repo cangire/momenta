@@ -34,7 +34,7 @@ export function creationLinkError(kind: string, url: string): string | null {
 }
 
 const CREATION_LINK_REQUIRED: Record<string, string> = {
-  article: "Makalenin yayımlandığı yerin (dergi, blog) ya da doğrudan okuma bağlantısını ekle.",
+  article: "Makalenin bağlantısını (dergi, blog) ekle ya da metnini yaz.",
   book: "Kitabın satıldığı ya da okunabildiği yerin bağlantısını ekle.",
   film: "Fragman ya da video için YouTube veya Vimeo bağlantısı ekle.",
   series: "Fragman ya da bölümler için YouTube veya Vimeo bağlantısı ekle.",
