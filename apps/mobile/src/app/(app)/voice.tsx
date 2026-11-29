@@ -1,0 +1,144 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Image } from "expo-image";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { Button, ErrorText } from "@/components/form";
+import { colors } from "@/constants/colors";
+import {
+  ensureVoiceGlobals,
+  getVoiceStatus,
+  joinVoice,
+  voiceAvailable,
+  type VoiceKind,
+  type VoicePerson,
+} from "@/lib/voice";
+
+// LiveKit'i içe aktaran ekran yalnızca gerektiğinde (ve modül varken) yüklenir.
+const VoiceRoomView = lazy(() => import("@/components/voice-room-view"));
+
+/**
+ * Sesli sohbet: önce odada kimlerin olduğu görünür, "Katıl"a basınca bağlanılır (oda boşsa diğerlerine davet gider).
+ * Grup: /voice?kind=group&id=<grup>; birebir: /voice?kind=dm&id=<kişi>.
+ */
+export default function VoiceScreen() {
+  const { kind: kindParam, id, name } = useLocalSearchParams<{ kind?: string; id: string; name?: string }>();
+  const kind: VoiceKind = kindParam === "dm" ? "dm" : "group";
+  const [inRoom, setInRoom] = useState<VoicePerson[] | null>(null);
+  const [session, setSession] = useState<{ url: string; token: string } | null>(null);
+  const [joining, setJoining] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!voiceAvailable) return;
+    let cancelled = false;
+    getVoiceStatus(kind, id)
+      .then((p) => !cancelled && setInRoom(p))
+      .catch((e) => {
+        if (cancelled) return;
+        setInRoom([]);
+        setError(e instanceof Error ? e.message : "Oda bilgisi alınamadı.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [kind, id]);
+
+  async function join() {
+    setJoining(true);
+    setError(null);
+    try {
+      await ensureVoiceGlobals();
+      const r = await joinVoice(kind, id);
+      setSession({ url: r.url, token: r.token });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Bağlanılamadı, tekrar dene.");
+    } finally {
+      setJoining(false);
+    }
+  }
+
+  const title = name ? (kind === "group" ? `${name} · Sesli oda` : name) : "Sesli sohbet";
+
+  return (
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <Stack.Screen options={{ headerTitle: title }} />
+      {!voiceAvailable ? (
+        <View style={styles.center}>
+          <Ionicons name="mic-off-outline" size={40} color={colors.textMuted} />
+          <Text style={styles.muted}>Sesli sohbet için uygulamanın yeni sürümü gerekiyor.</Text>
+        </View>
+      ) : session ? (
+        <Suspense fallback={<ActivityIndicator color={colors.accent} style={styles.spinner} />}>
+          <VoiceRoomView url={session.url} token={session.token} onLeave={() => router.back()} />
+        </Suspense>
+      ) : (
+        <View style={styles.lobby}>
+          <View style={styles.icon}>
+            <Ionicons name={kind === "group" ? "people" : "call"} size={40} color={colors.accent} />
+          </View>
+          <Text style={styles.heading}>{kind === "group" ? "Grup sesli odası" : "Sesli sohbet"}</Text>
+          {inRoom === null ? (
+            <ActivityIndicator color={colors.accent} />
+          ) : inRoom.length === 0 ? (
+            <Text style={styles.muted}>
+              {kind === "group"
+                ? "Odada kimse yok. Katılırsan grup üyelerine haber veririz."
+                : "Katılırsan karşı tarafa çağrı bildirimi gider."}
+            </Text>
+          ) : (
+            <>
+              <Text style={styles.muted}>Şu an odada:</Text>
+              <View style={styles.people}>
+                {inRoom.map((p) => (
+                  <View key={p.id} style={styles.person}>
+                    {p.avatarUrl ? (
+                      <Image source={p.avatarUrl} style={styles.avatar} contentFit="cover" />
+                    ) : (
+                      <View style={[styles.avatar, styles.initials]}>
+                        <Text style={styles.initialsText}>{p.name.slice(0, 1).toLocaleUpperCase("tr")}</Text>
+                      </View>
+                    )}
+                    <Text style={styles.personName} numberOfLines={1}>
+                      {p.name}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
+          <ErrorText>{error}</ErrorText>
+          <Button title="Katıl" onPress={join} loading={joining} />
+          <Text style={styles.note}>Yalnızca ses; görüntü yok. Mikrofonunu odada istediğin zaman kapatabilirsin.</Text>
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.bg, paddingTop: 90 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 },
+  spinner: { marginTop: 60 },
+  lobby: { flex: 1, alignItems: "stretch", gap: 16, padding: 24 },
+  icon: {
+    alignSelf: "center",
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+  },
+  heading: { color: colors.text, fontSize: 22, fontWeight: "800", textAlign: "center" },
+  muted: { color: colors.textMuted, fontSize: 14, textAlign: "center", lineHeight: 20 },
+  people: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 14 },
+  person: { width: 72, alignItems: "center", gap: 6 },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface },
+  initials: { alignItems: "center", justifyContent: "center" },
+  initialsText: { color: colors.text, fontSize: 22, fontWeight: "800" },
+  personName: { color: colors.text, fontSize: 12, fontWeight: "600" },
+  note: { color: colors.textMuted, fontSize: 12, textAlign: "center" },
+});

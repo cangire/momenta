@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { MEDIA_TYPE_LABELS_TR, type ChatMessage, type RecommendationThread } from "@momenta/shared";
 import { Image } from "expo-image";
-import { Link, useLocalSearchParams } from "expo-router";
+import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -97,6 +97,18 @@ export default function RecommendationChat() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
+      {/* Birebir sesli sohbet */}
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Link href={{ pathname: "/voice", params: { kind: "dm", id: thread.other.id, name: other } }} asChild>
+              <Pressable hitSlop={8} accessibilityLabel="Sesli ara">
+                <Ionicons name="call-outline" size={22} color={colors.text} />
+              </Pressable>
+            </Link>
+          ),
+        }}
+      />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}

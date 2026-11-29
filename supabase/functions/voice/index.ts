@@ -1,0 +1,170 @@
+// Sesli sohbet (LiveKit): odaya giriş anahtarı, odadakiler ve davet bildirimi.
+// - Grup odası ("group:<id>"): yalnızca grup üyeleri.
+// - Birebir oda ("dm:<a>_<b>"): iki kişi arasında öneri sohbeti ya da takip ilişkisi olmalı; engellenmiş olmamalı.
+// Oda boşken ilk giren olursa diğerlerine bildirim gider ("… sesli sohbet başlattı" / "… seni çağırıyor").
+// Gizli değerler: LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET.
+
+import { adminClient, cors, getUserId, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
+
+const UUID_RE = /^[0-9a-f-]{36}$/i;
+const TOKEN_TTL_S = 2 * 60 * 60;
+
+const b64url = (data: Uint8Array | string) => {
+  const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+
+/** LiveKit erişim anahtarı (HS256 JWT). */
+async function signToken(payload: Record<string, unknown>): Promise<string> {
+  const secret = Deno.env.get("LIVEKIT_API_SECRET")!;
+  const head = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const body = b64url(JSON.stringify({ iss: Deno.env.get("LIVEKIT_API_KEY")!, ...payload }));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${head}.${body}`)));
+  return `${head}.${body}.${b64url(sig)}`;
+}
+
+const httpUrl = () =>
+  Deno.env.get("LIVEKIT_URL")!.replace(/^wss:/, "https:").replace(/^ws:/, "http:").replace(/\/$/, "");
+
+/** Odadaki katılımcılar (sunucu API'si). Oda yoksa boş. */
+async function listParticipants(room: string): Promise<{ identity: string; name: string }[]> {
+  const now = Math.floor(Date.now() / 1000);
+  const admin = await signToken({ nbf: now, exp: now + 60, video: { roomAdmin: true, roomList: true, room } });
+  const res = await fetch(`${httpUrl()}/twirp/livekit.RoomService/ListParticipants`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${admin}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ room }),
+  });
+  if (res.status === 404) return []; // oda henüz yok
+  if (!res.ok) throw new Error(`LiveKit ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const data = (await res.json()) as { participants?: { identity: string; name?: string }[] };
+  return (data.participants ?? []).map((p) => ({ identity: p.identity, name: p.name ?? "" }));
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const db = adminClient();
+  const userId = await getUserId(req, db);
+  if (!userId) return json({ error: "Giriş gerekli" }, 401);
+  if (!Deno.env.get("LIVEKIT_URL") || !Deno.env.get("LIVEKIT_API_KEY") || !Deno.env.get("LIVEKIT_API_SECRET"))
+    return json({ error: "Sesli sohbet henüz yapılandırılmadı" }, 503);
+
+  let input: { action?: string; kind?: string; id?: string };
+  try {
+    input = await req.json();
+  } catch {
+    return json({ error: "Geçersiz istek" }, 400);
+  }
+  const action = input.action === "status" ? "status" : "join";
+  const kind = input.kind === "dm" ? "dm" : "group";
+  const id = String(input.id ?? "");
+  if (!UUID_RE.test(id)) return json({ error: "Geçersiz oda" }, 400);
+  const limited = await rateLimited(db, userId, "voice", 60, 600);
+  if (limited) return limited;
+
+  // Yetki ve oda adı
+  let room: string;
+  let notifyIds: string[] = [];
+  let title = "";
+  if (kind === "group") {
+    const { data: members } = await db.from("chat_group_members").select("user_id").eq("group_id", id);
+    const ids = (members ?? []).map((m) => m.user_id as string);
+    if (!ids.includes(userId)) return json({ error: "Bu grubun üyesi değilsin" }, 403);
+    const { data: g } = await db.from("chat_groups").select("name").eq("id", id).maybeSingle();
+    room = `group:${id}`;
+    notifyIds = ids.filter((u) => u !== userId);
+    title = g?.name ?? "Grup";
+  } else {
+    if (id === userId) return json({ error: "Kendinle sesli sohbet olmaz" }, 400);
+    const { data: blocked } = await db.rpc("is_blocked_between", { a: userId, b: id });
+    if (blocked === true) return json({ error: "Bu kişiyle sesli sohbet yapamazsın" }, 403);
+    const [{ count: recs }, { count: fol }] = await Promise.all([
+      db
+        .from("recommendations")
+        .select("id", { count: "exact", head: true })
+        .or(`and(from_user.eq.${userId},to_user.eq.${id}),and(from_user.eq.${id},to_user.eq.${userId})`),
+      db
+        .from("follows")
+        .select("follower_id", { count: "exact", head: true })
+        .or(`and(follower_id.eq.${userId},following_id.eq.${id}),and(follower_id.eq.${id},following_id.eq.${userId})`),
+    ]);
+    if (!recs && !fol)
+      return json({ error: "Sesli sohbet için birbirinizi takip etmeli ya da sohbetiniz olmalı" }, 403);
+    room = `dm:${[userId, id].sort().join("_")}`;
+    notifyIds = [id];
+  }
+
+  let livekitError: string | null = null;
+  const participants = await listParticipants(room).catch((e) => {
+    livekitError = String(e);
+    console.warn("LiveKit katılımcı listesi alınamadı:", e);
+    return [] as { identity: string; name: string }[];
+  });
+  const { data: profiles } = await db
+    .from("profiles")
+    .select("id, username, display_name, avatar_url")
+    .in("id", [userId, ...participants.map((p) => p.identity).filter((x) => UUID_RE.test(x))]);
+  const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]));
+  const people = participants.map((p) => {
+    const pr = byId.get(p.identity);
+    return {
+      id: p.identity,
+      name: (pr?.display_name as string | null) ?? (pr?.username as string | null) ?? p.name,
+      avatarUrl: (pr?.avatar_url as string | null) ?? null,
+    };
+  });
+  if (action === "status") return json({ room, participants: people, ...(livekitError ? { warning: livekitError } : {}) });
+
+  const me = byId.get(userId);
+  const myName = (me?.display_name as string | null) ?? (me?.username as string | null) ?? "Biri";
+  const now = Math.floor(Date.now() / 1000);
+  const token = await signToken({
+    sub: userId,
+    name: myName,
+    nbf: now - 10,
+    exp: now + TOKEN_TTL_S,
+    metadata: JSON.stringify({ avatarUrl: me?.avatar_url ?? null }),
+    // Yalnızca ses: görüntü ve ekran paylaşımı yok.
+    video: {
+      room,
+      roomJoin: true,
+      canPublish: true,
+      canSubscribe: true,
+      canPublishData: true,
+      canPublishSources: ["microphone"],
+    },
+  });
+
+  // Oda boşsa: davet bildirimi (kişi başı 10 dakikada en fazla 6).
+  const empty = !participants.some((p) => p.identity !== userId);
+  if (empty && notifyIds.length > 0 && !(await rateLimited(db, userId, "voice-invite", 6, 600))) {
+    const url = `/voice?kind=${kind}&id=${kind === "group" ? id : userId}`;
+    const rows = notifyIds.slice(0, 50).map((u) => ({
+      user_id: u,
+      actor_id: userId,
+      kind: "voice",
+      title: kind === "group" ? `${title}: sesli sohbet başladı` : `${myName} seni sesli sohbete çağırıyor`,
+      body: kind === "group" ? `${myName} grupta sesli sohbet başlattı. Katılmak için dokun.` : "Katılmak için dokun.",
+      url,
+    }));
+    const { error } = await db.from("notifications").insert(rows);
+    if (!error) await pokeSendPush(db);
+  }
+
+  return json({
+    url: Deno.env.get("LIVEKIT_URL"),
+    token,
+    room,
+    title: kind === "group" ? title : null,
+    participants: people,
+  });
+});

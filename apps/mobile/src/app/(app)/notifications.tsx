@@ -24,6 +24,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   moderation: "shield-checkmark",
   feedback: "mail-open",
   list: "list",
+  voice: "mic",
   promo: "megaphone",
 };
 
