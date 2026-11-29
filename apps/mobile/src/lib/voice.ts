@@ -23,6 +23,17 @@ export async function ensureVoiceGlobals() {
 
 export type VoiceKind = "group" | "dm";
 
+/**
+ * Bu cihazda şu an bağlı olunan oda. Aynı oda için ikinci bir ekran açılırsa (bildirime ya da arama ekranındaki
+ * uygulama tuşuna dokununca) aynı hesapla ikinci kez bağlanılır, sunucu da ilk bağlantıyı düşürür: önlemek için.
+ */
+let activeRoom: string | null = null;
+export const roomKey = (kind: VoiceKind, id: string) => `${kind}:${id}`;
+export const getActiveRoom = () => activeRoom;
+export function setActiveRoom(key: string | null) {
+  activeRoom = key;
+}
+
 export interface VoicePerson {
   id: string;
   name: string;
