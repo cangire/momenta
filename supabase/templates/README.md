@@ -6,9 +6,11 @@ Supabase barındırılan projelerde şablonlar panelden düzenleniyor (özel SMT
 | Şablon | Dosya | Konu |
 |---|---|---|
 | Confirm sign up | `confirm-signup.html` | `Momenta doğrulama kodun: {{ .Token }}` |
+| Reset password | `reset-password.html` | `Momenta şifre sıfırlama kodun: {{ .Token }}` |
 
 `{{ .Token }}` doğrulama kodunu, `{{ .ConfirmationURL }}` uygulamayı açan bağlantıyı üretir.
-Uygulamadaki kayıt ekranı ikisini de destekliyor (`supabase.auth.verifyOtp({ type: "signup" })`).
+Uygulamadaki kayıt ekranı ikisini de destekliyor (`supabase.auth.verifyOtp({ type: "signup" })`); şifre sıfırlama da
+(`type: "recovery"`; bağlantı `auth-callback?type=recovery` → yeni şifre ekranı).
 
 ## SMTP (Brevo)
 
