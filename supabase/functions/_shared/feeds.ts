@@ -1,0 +1,182 @@
+// Makale köşesi: seçilmiş bilim, popüler bilim ve sol çizgideki uzun okuma yayınlarının RSS / Atom akışları.
+// Akademik veri tabanı (OpenAlex) yerine okunası güncel yazılar; her yazı uygulamada "makale" olarak açılır, "Oku"
+// düğmesi yayının kendi sayfasına götürür. Bağımlılık yok: XML, düzenli ifadelerle okunur.
+
+import type { CatalogItem } from "./tmdb.ts";
+
+export interface FeedSource {
+  id: string;
+  name: string;
+  url: string;
+  /** Yazının türü (filtre / rozet): Bilim, Fikir, Siyaset… */
+  topic: string;
+  lang: "tr" | "en";
+}
+
+export const FEED_SOURCES: FeedSource[] = [
+  { id: "evrimagaci", name: "Evrim Ağacı", url: "https://evrimagaci.org/rss.xml", topic: "Bilim", lang: "tr" },
+  { id: "sarkac", name: "Sarkaç", url: "https://sarkac.org/feed/", topic: "Bilim ve Kültür", lang: "tr" },
+  { id: "bianet", name: "bianet", url: "https://bianet.org/rss/bianet", topic: "Toplum", lang: "tr" },
+  { id: "quanta", name: "Quanta Magazine", url: "https://www.quantamagazine.org/feed/", topic: "Bilim", lang: "en" },
+  { id: "aeon", name: "Aeon", url: "https://aeon.co/feed.rss", topic: "Fikir", lang: "en" },
+  { id: "nautilus", name: "Nautilus", url: "https://nautil.us/feed/", topic: "Bilim", lang: "en" },
+  {
+    id: "conversation",
+    name: "The Conversation",
+    url: "https://theconversation.com/global/articles.atom",
+    topic: "Bilim",
+    lang: "en",
+  },
+  {
+    id: "sciam",
+    name: "Scientific American",
+    url: "https://www.scientificamerican.com/platform/syndication/rss/",
+    topic: "Bilim",
+    lang: "en",
+  },
+  { id: "jacobin", name: "Jacobin", url: "https://jacobin.com/feed/", topic: "Siyaset", lang: "en" },
+];
+
+export interface FeedItem {
+  title: string;
+  url: string;
+  published: string | null;
+  summary: string;
+  image: string | null;
+  categories: string[];
+}
+
+// Sık kullanılan adlandırılmış HTML varlıkları (akışlarda çoğu zaman iki kez kodlanmış geliyor: "&amp;mdash;").
+const NAMED: Record<string, string> = {
+  mdash: "—", ndash: "–", hellip: "…", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", laquo: "«", raquo: "»",
+  eacute: "é", uuml: "ü", ouml: "ö", ccedil: "ç", iacute: "í", aacute: "á", ntilde: "ñ", middot: "·", deg: "°",
+};
+
+const decodeOnce = (s: string) =>
+  s
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;|&#039;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&([a-z]+);/gi, (m, n: string) => NAMED[n.toLowerCase()] ?? m)
+    .replace(/&amp;/g, "&");
+
+/** İki kez kodlanmış varlıklar için iki tur. */
+const decode = (s: string) => decodeOnce(decodeOnce(s));
+
+const stripTags = (s: string) =>
+  decode(s)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+function tag(block: string, name: string): string | null {
+  const m = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "i").exec(block);
+  return m ? m[1] : null;
+}
+
+function attr(block: string, name: string, attribute: string): string | null {
+  const m = new RegExp(`<${name}\\b[^>]*\\b${attribute}=["']([^"']+)["']`, "i").exec(block);
+  return m ? decode(m[1]) : null;
+}
+
+/** RSS 2.0 ve Atom: başlık, bağlantı, tarih, özet, görsel, kategoriler. */
+export function parseFeed(xml: string): FeedItem[] {
+  const blocks = xml.match(/<item\b[\s\S]*?<\/item>/gi) ?? xml.match(/<entry\b[\s\S]*?<\/entry>/gi) ?? [];
+  const items: FeedItem[] = [];
+  for (const b of blocks) {
+    const title = stripTags(tag(b, "title") ?? "");
+    const link =
+      stripTags(tag(b, "link") ?? "") ||
+      attr(b, "link", "href") ||
+      stripTags(tag(b, "guid") ?? "");
+    if (!title || !/^https?:\/\//.test(link)) continue;
+    const rawBody = tag(b, "content:encoded") ?? tag(b, "content") ?? tag(b, "description") ?? tag(b, "summary") ?? "";
+    const body = decode(rawBody);
+    const image =
+      attr(b, "media:content", "url") ||
+      attr(b, "media:thumbnail", "url") ||
+      (/<enclosure\b[^>]*type=["']image/i.test(b) ? attr(b, "enclosure", "url") : null) ||
+      (/<img\b[^>]*src=["']([^"']+)["']/i.exec(body)?.[1] ?? null);
+    const published = stripTags(tag(b, "pubDate") ?? tag(b, "published") ?? tag(b, "updated") ?? "") || null;
+    const categories = [...b.matchAll(/<category\b[^>]*?(?:term=["']([^"']+)["'][^>]*\/?>|>([\s\S]*?)<\/category>)/gi)]
+      .map((m) => stripTags(m[1] ?? m[2] ?? ""))
+      .filter(Boolean)
+      .slice(0, 4);
+    items.push({
+      title,
+      url: link.split("#")[0],
+      published: published && !Number.isNaN(Date.parse(published)) ? new Date(published).toISOString() : null,
+      summary: stripTags(rawBody).slice(0, 600),
+      image: image && /^https:\/\//.test(image) ? image : null,
+      categories,
+    });
+  }
+  return items;
+}
+
+/** URL'den kısa, kararlı kimlik (kataloğa yazmak için). */
+async function urlId(url: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(url));
+  return [...new Uint8Array(buf)]
+    .slice(0, 10)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export async function feedToItem(src: FeedSource, f: FeedItem): Promise<CatalogItem> {
+  return {
+    external_id: `feed:${await urlId(f.url)}`,
+    type: "article",
+    title: f.title,
+    original_title: src.name, // ikinci satırda yayın
+    year: f.published ? new Date(f.published).getFullYear() : null,
+    poster_url: f.image,
+    genres: [src.topic],
+    metadata: {
+      feed_source: src.id,
+      venue: src.name,
+      article_url: f.url,
+      overview: f.summary,
+      published_at: f.published,
+      language: src.lang,
+      authors: [],
+    },
+  };
+}
+
+async function loadSource(src: FeedSource): Promise<FeedItem[]> {
+  const res = await fetch(src.url, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; Momenta/1.0)", Accept: "application/rss+xml, application/xml" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`${src.id}: ${res.status}`);
+  return parseFeed(await res.text());
+}
+
+/**
+ * Makale köşesi: her kaynaktan son yazılar (yayın başına en fazla 3, en yeniler), Türkçe ve İngilizce karışık, yayınlar
+ * sırayla. Görseli olan yazılar öne.
+ */
+export async function feedCorner(perSource = 3): Promise<CatalogItem[]> {
+  const settled = await Promise.allSettled(FEED_SOURCES.map((s) => loadSource(s)));
+  const lanes: CatalogItem[][] = [];
+  for (let i = 0; i < FEED_SOURCES.length; i++) {
+    const r = settled[i];
+    if (r.status !== "fulfilled") {
+      console.warn("Akış alınamadı:", r.reason);
+      continue;
+    }
+    const picked = r.value
+      .sort((a, b) => Number(!!b.image) - Number(!!a.image) || (b.published ?? "").localeCompare(a.published ?? ""))
+      .slice(0, perSource);
+    lanes.push(await Promise.all(picked.map((f) => feedToItem(FEED_SOURCES[i], f))));
+  }
+  const out: CatalogItem[] = [];
+  while (lanes.some((l) => l.length)) for (const l of lanes) if (l.length) out.push(l.shift()!);
+  return out;
+}

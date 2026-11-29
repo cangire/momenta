@@ -17,6 +17,7 @@ import { getTmdbDetail, type TmdbDetailResult } from "../_shared/tmdb.ts";
 const COUNTRY = "TR";
 /** Bölgeye bağlı olmayan linkler (AniList) bu "ülke" koduyla saklanır. */
 const GLOBAL = "GLOBAL";
+const str0 = (v: unknown) => (typeof v === "string" && v ? v : null);
 const PRICE_CACHE_MS = 6 * 60 * 60 * 1000;
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
@@ -117,7 +118,22 @@ Deno.serve(async (req) => {
     const fetchedAt = typeof meta.detail_fetched_at === "string" ? Date.parse(meta.detail_fetched_at) : 0;
 
     // Önbellek eskiyse kaynaklardan tazele.
-    if (Date.now() - fetchedAt > CACHE_MS || meta.detail_version !== DETAIL_VERSION) {
+    // Makale köşesindeki (RSS) yazılar dış kaynaktan tazelenmez: bilgileri akıştan gelir; "Oku" yayının sayfasına.
+    const feedArticle = typeof meta.feed_source === "string" && typeof meta.article_url === "string";
+    if (feedArticle) {
+      await replaceAvailability(db, id, COUNTRY, [
+        {
+          media_id: id,
+          country: COUNTRY,
+          provider: str0(meta.venue) ?? "Yayın",
+          kind: "free",
+          provider_logo_url: null,
+          display_priority: 0,
+          url: meta.article_url as string,
+        },
+      ]);
+    }
+    if (!feedArticle && (Date.now() - fetchedAt > CACHE_MS || meta.detail_version !== DETAIL_VERSION)) {
       const hasTmdb = typeof meta.tmdb_id === "number";
       const tmdb: TmdbDetailResult | null = hasTmdb
         ? await getTmdbDetail(meta.tmdb_type as "movie" | "tv", Number(meta.tmdb_id), COUNTRY)

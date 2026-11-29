@@ -6,7 +6,7 @@ import { deezerTopTurkey } from "../_shared/deezer.ts";
 import { anilistCurrentSeason } from "../_shared/anilist.ts";
 import { adminClient, cors, json, getUserId, rateLimited } from "../_shared/http.ts";
 import { igdbRecentReleases } from "../_shared/igdb.ts";
-import { openAlexCorner } from "../_shared/openalex.ts";
+import { feedCorner } from "../_shared/feeds.ts";
 import { openLibraryTrending } from "../_shared/openlibrary.ts";
 import { tmdbNowPlaying, tmdbTrendingTv, type CatalogItem } from "../_shared/tmdb.ts";
 
@@ -27,8 +27,9 @@ const SHELVES: ShelfDef[] = [
   { key: "music", title: "Türkiye'de bu hafta en çok dinlenenler", source: "deezer", load: deezerTopTurkey },
   { key: "podcasts", title: "Türkiye'de popüler podcastler", source: "itunes", load: topPodcastsTR },
   { key: "books", title: "Gündemdeki kitaplar", source: "openlibrary", load: openLibraryTrending },
-  // Anahtar değişince eski önbellek kullanılmaz (biçim değişti: konu başına 3 makale).
-  { key: "articles_v3", title: "Makale köşesi", source: "openalex", load: openAlexCorner },
+  // Anahtar değişince eski önbellek kullanılmaz. v4: akademik veri tabanı yerine seçilmiş bilim / fikir / sol
+  // yayınların güncel yazıları (RSS): Evrim Ağacı, Sarkaç, bianet, Quanta, Aeon, Nautilus, The Conversation…
+  { key: "articles_v5", title: "Okuma köşesi", source: "feeds", load: () => feedCorner() },
 ];
 
 type Shelf = { key: string; title: string; items: unknown[] };
