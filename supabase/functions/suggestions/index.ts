@@ -271,6 +271,54 @@ async function compute(
 }
 
 /** Hiç veri yoksa: vitrindeki popülerler. */
+// Keşfet: önerilerde hiç olmayan türlerden (kitap, makale, müzik, podcast…) birkaç popüler içerik. İlk açılışta
+// liste yalnızca dizi / anime / oyundan oluşunca uygulama sadece bunlar içinmiş gibi görünüyordu.
+const DISCOVER: { type: string; shelf: string; reason: string }[] = [
+  { type: "book", shelf: "books", reason: "Keşfet · popüler kitaplar" },
+  { type: "article", shelf: "articles_v3", reason: "Keşfet · okunası makaleler" },
+  { type: "music", shelf: "music", reason: "Keşfet · bu hafta dinlenenler" },
+  { type: "podcast", shelf: "podcasts", reason: "Keşfet · popüler podcastler" },
+  { type: "game", shelf: "games", reason: "Keşfet · yeni oyunlar" },
+  { type: "anime", shelf: "anime", reason: "Keşfet · bu sezonun animeleri" },
+  { type: "movie", shelf: "movies", reason: "Keşfet · vizyondaki filmler" },
+  { type: "tv", shelf: "tv", reason: "Keşfet · popüler diziler" },
+];
+
+async function discover(db: SupabaseClient, present: Set<string>, owned: Set<string>): Promise<Suggestion[]> {
+  const wanted = DISCOVER.filter((d) => !present.has(d.type));
+  if (wanted.length === 0) return [];
+  const { data } = await db
+    .from("home_cache")
+    .select("key, payload")
+    .in(
+      "key",
+      wanted.map((d) => d.shelf),
+    );
+  const byKey = new Map((data ?? []).map((r) => [r.key as string, r.payload as { items: Omit<Suggestion, "reason">[] }]));
+  // Türler sırayla: kitap, makale, müzik, podcast, kitap, makale… (aynı tür art arda gelmesin).
+  const lanes = wanted.map((d) =>
+    (byKey.get(d.shelf)?.items ?? [])
+      .filter((i) => !owned.has(i.id))
+      .slice(0, 2)
+      .map((i) => ({ ...i, reason: d.reason })),
+  );
+  const out: Suggestion[] = [];
+  while (lanes.some((l) => l.length)) for (const l of lanes) if (l.length) out.push(l.shift()!);
+  return out;
+}
+
+/** Keşfet önerilerini listeye serpiştir: her 4 kişisel öneriden sonra bir tane. */
+function sprinkle(list: Suggestion[], extra: Suggestion[]): Suggestion[] {
+  const out: Suggestion[] = [];
+  let e = 0;
+  list.forEach((item, i) => {
+    out.push(item);
+    if ((i + 1) % 4 === 0 && e < extra.length) out.push(extra[e++]);
+  });
+  while (e < extra.length && out.length < LIMIT + 8) out.push(extra[e++]);
+  return out;
+}
+
 async function popular(db: SupabaseClient): Promise<Suggestion[]> {
   const { data } = await db.from("home_cache").select("key, payload");
   const items: Suggestion[] = [];
@@ -347,7 +395,7 @@ Deno.serve(async (req) => {
       if (seeds.length >= MAX_SEEDS) break;
     }
     // "v2": öneri kuralları değişince eski önbellek kullanılmasın.
-    const seedKey = "v3|" + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
+    const seedKey = "v4|" + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
 
     if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
       return json({ results: cached.payload, cached: true });
@@ -358,6 +406,13 @@ Deno.serve(async (req) => {
       const extra = (await popular(db)).filter((p) => !owned.has(p.id) && !results.some((r) => r.id === p.id));
       results = [...results, ...extra].slice(0, LIMIT);
     }
+    // Hiç bulunmayan türlerden keşfet önerileri (kitap, makale, müzik, podcast…).
+    const present = new Set(results.map((r) => r.type));
+    const extraTypes = await discover(db, present, owned).catch(() => []);
+    results = sprinkle(
+      results,
+      extraTypes.filter((x) => !results.some((r) => r.id === x.id)),
+    );
     await db
       .from("suggestion_cache")
       .upsert({ user_id: userId, seed_key: seedKey, payload: results, updated_at: new Date().toISOString() });
