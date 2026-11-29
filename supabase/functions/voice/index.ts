@@ -4,6 +4,7 @@
 // Oda boşken ilk giren olursa diğerlerine bildirim gider ("… sesli sohbet başlattı" / "… seni çağırıyor").
 // Gizli değerler: LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET.
 
+import { sendVoipCall } from "../_shared/apns.ts";
 import { adminClient, cors, getUserId, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
@@ -148,7 +149,19 @@ Deno.serve(async (req) => {
   const empty = !participants.some((p) => p.identity !== userId);
   if (empty && notifyIds.length > 0 && !(await rateLimited(db, userId, "voice-invite", 6, 600))) {
     const url = `/voice?kind=${kind}&id=${kind === "group" ? id : userId}`;
+    // Birebir: iOS'ta telefon araması gibi çalsın (VoIP push + CallKit). Ulaştıysa bildirim ayrıca push edilmez.
+    const rang =
+      kind === "dm"
+        ? await sendVoipCall(db, notifyIds, {
+            uuid: crypto.randomUUID(),
+            callerName: myName,
+            callerId: userId,
+            kind: "dm",
+            id: userId,
+          })
+        : 0;
     const rows = notifyIds.slice(0, 50).map((u) => ({
+      ...(rang > 0 ? { sent_at: new Date().toISOString() } : {}),
       user_id: u,
       actor_id: userId,
       kind: "voice",
@@ -157,7 +170,7 @@ Deno.serve(async (req) => {
       url,
     }));
     const { error } = await db.from("notifications").insert(rows);
-    if (!error) await pokeSendPush(db);
+    if (!error && rang === 0) await pokeSendPush(db);
   }
 
   return json({

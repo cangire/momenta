@@ -10,7 +10,7 @@
     "ios": {
       "bundleIdentifier": "app.momenta.mobile",
       "infoPlist": {
-        "UIBackgroundModes": ["remote-notification", "audio"],
+        "UIBackgroundModes": ["remote-notification", "audio", "voip"],
         "ITSAppUsesNonExemptEncryption": false
       }
     },

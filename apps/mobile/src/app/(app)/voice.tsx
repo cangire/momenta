@@ -1,12 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { endSystemCall, onCallEnded, reportCallConnected, startSystemCall } from "@/lib/callkit";
 import {
   ensureVoiceGlobals,
   getVoiceStatus,
@@ -24,12 +25,21 @@ const VoiceRoomView = lazy(() => import("@/components/voice-room-view"));
  * Grup: /voice?kind=group&id=<grup>; birebir: /voice?kind=dm&id=<kişi>.
  */
 export default function VoiceScreen() {
-  const { kind: kindParam, id, name } = useLocalSearchParams<{ kind?: string; id: string; name?: string }>();
+  // `auto=1&call=<kimlik>`: telefon aramasından (CallKit) "Cevapla" ile gelindi; odaya hemen girilir.
+  const {
+    kind: kindParam,
+    id,
+    name,
+    auto,
+    call: incomingCall,
+  } = useLocalSearchParams<{ kind?: string; id: string; name?: string; auto?: string; call?: string }>();
   const kind: VoiceKind = kindParam === "dm" ? "dm" : "group";
   const [inRoom, setInRoom] = useState<VoicePerson[] | null>(null);
   const [session, setSession] = useState<{ url: string; token: string } | null>(null);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Sistem arama ekranındaki arama (gelen ya da giden birebir); odadan çıkınca kapatılır.
+  const callId = useRef<string | null>(incomingCall ?? null);
 
   useEffect(() => {
     if (!voiceAvailable) return;
@@ -46,12 +56,31 @@ export default function VoiceScreen() {
     };
   }, [kind, id]);
 
+  // Aramadan gelindiyse odaya hemen gir; telefon ekranında "Kapat"a basılırsa odadan çık.
+  useEffect(() => {
+    if (auto === "1" && voiceAvailable) join();
+    const off = onCallEnded((uuid) => {
+      if (uuid === callId.current) {
+        callId.current = null;
+        router.back();
+      }
+    });
+    return () => {
+      off();
+      endSystemCall(callId.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca açılışta
+  }, []);
+
   async function join() {
     setJoining(true);
     setError(null);
     try {
       await ensureVoiceGlobals();
       const r = await joinVoice(kind, id);
+      // Giden birebir arama: kilit ekranında / Dynamic Island'da arama olarak görünsün.
+      if (kind === "dm" && !callId.current) callId.current = startSystemCall(id, name || "Sesli sohbet");
+      reportCallConnected(callId.current);
       setSession({ url: r.url, token: r.token });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Bağlanılamadı, tekrar dene.");

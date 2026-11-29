@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { useEffect } from "react";
 
+import { initCallKit } from "@/lib/callkit";
 import { listenForNotificationTaps, registerForPush } from "@/lib/push";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -15,7 +16,13 @@ export default function AppLayout() {
   useEffect(() => {
     if (!userId) return;
     registerForPush(userId);
-    return listenForNotificationTaps();
+    const stopTaps = listenForNotificationTaps();
+    // iOS: birebir sesli sohbet telefon araması gibi (VoIP push + CallKit).
+    const stopCalls = initCallKit();
+    return () => {
+      stopTaps();
+      stopCalls();
+    };
   }, [userId]);
 
   return (
