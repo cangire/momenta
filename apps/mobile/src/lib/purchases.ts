@@ -46,6 +46,39 @@ export async function getPlanPackages(userId: string): Promise<Partial<Record<Pl
   return { creator: pick("creator"), supporter: pick("supporter") };
 }
 
+const UNIT_TR: Record<string, string> = { DAY: "gün", WEEK: "hafta", MONTH: "ay", YEAR: "yıl" };
+
+/**
+ * Ücretsiz deneme: ürünün tanıtım fiyatı 0 ise süresi ("1 hafta"). Deneme App Store Connect'te (ve RevenueCat Test
+ * Store'da) ürüne "Free Trial" tanıtım teklifi olarak tanımlanır; burada yalnızca gösterilir.
+ */
+export function freeTrial(pkg: PurchasesPackage | undefined): string | null {
+  const intro = pkg?.product.introPrice;
+  if (!intro || intro.price !== 0) return null;
+  const n = intro.periodNumberOfUnits * Math.max(1, intro.cycles);
+  const unit = UNIT_TR[intro.periodUnit] ?? "";
+  return unit ? `${n} ${unit}` : null;
+}
+
+/**
+ * Bu kişi denemeden yararlanabilir mi (daha önce aynı grupta deneme kullanmadıysa). iOS dışında ya da bilinmiyorsa
+ * true (mağaza zaten uygun değilse denemeyi uygulamaz).
+ */
+export async function trialEligible(userId: string, productIds: string[]): Promise<Record<string, boolean>> {
+  await ensureConfigured(userId);
+  try {
+    const r = await Purchases.checkTrialOrIntroductoryPriceEligibility(productIds);
+    return Object.fromEntries(
+      productIds.map((id) => [
+        id,
+        r[id]?.status !== Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_INELIGIBLE,
+      ]),
+    );
+  } catch {
+    return Object.fromEntries(productIds.map((id) => [id, true]));
+  }
+}
+
 /** Satın al; kullanıcı vazgeçerse false döner. */
 export async function buy(userId: string, pkg: PurchasesPackage): Promise<boolean> {
   await ensureConfigured(userId);

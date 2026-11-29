@@ -9,7 +9,9 @@ import { colors } from "@/constants/colors";
 import {
   buy,
   getMembershipStatus,
+  freeTrial,
   getPlanPackages,
+  trialEligible,
   isActive,
   purchasesAvailable,
   restore,
@@ -37,7 +39,8 @@ const PLANS: { id: Plan; title: string; icon: keyof typeof Ionicons.glyphMap; pe
   },
 ];
 
-const fmt = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
 
 /** Üyelikler: üretici (paylaşım) ve destekçi (rozet), aylık; satın alma mağaza üzerinden. */
 export default function MembershipScreen() {
@@ -45,14 +48,24 @@ export default function MembershipScreen() {
   const userId = session?.user.id;
   const [status, setStatus] = useState<MembershipStatus | null>(null);
   const [packages, setPackages] = useState<Partial<Record<Plan, PurchasesPackage>> | null>(null);
+  // Ürün başına: ücretsiz denemeden yararlanabilir mi (daha önce kullanmadıysa).
+  const [eligible, setEligible] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<Plan | "restore" | null>(null);
 
   const load = useCallback(() => {
     if (!userId) return;
-    getMembershipStatus(userId).then(setStatus).catch(() => {});
+    getMembershipStatus(userId)
+      .then(setStatus)
+      .catch(() => {});
     if (purchasesAvailable) {
       getPlanPackages(userId)
-        .then(setPackages)
+        .then(async (pk) => {
+          setPackages(pk);
+          const ids = Object.values(pk)
+            .filter((x): x is PurchasesPackage => !!x)
+            .map((x) => x.product.identifier);
+          if (ids.length) setEligible(await trialEligible(userId, ids));
+        })
         .catch(() => setPackages({}));
     }
   }, [userId]);
@@ -112,6 +125,7 @@ export default function MembershipScreen() {
           const until = p.id === "creator" ? status?.creatorUntil : status?.supporterUntil;
           const active = isActive(until ?? null);
           const pkg = packages?.[p.id];
+          const trial = pkg && eligible[pkg.product.identifier] !== false ? freeTrial(pkg) : null;
           return (
             <View key={p.id} style={[styles.card, active && styles.cardActive]}>
               <View style={styles.cardHead}>
@@ -120,6 +134,16 @@ export default function MembershipScreen() {
                 <View style={styles.flex} />
                 {pkg ? <Text style={styles.price}>{pkg.product.priceString} / ay</Text> : null}
               </View>
+              {trial ? (
+                <View style={styles.trial}>
+                  <Ionicons name="sparkles" size={14} color={colors.text} />
+                  <Text style={styles.trialText}>
+                    {trial} ücretsiz dene, sonra {pkg!.product.priceString} / ay. Deneme bitmeden iptal edersen ücret
+                    alınmaz.
+                  </Text>
+                </View>
+              ) : null}
+              <View></View>
               {p.perks.map((perk) => (
                 <View key={perk} style={styles.perk}>
                   <Ionicons name="checkmark" size={16} color={colors.accent} />
@@ -141,7 +165,7 @@ export default function MembershipScreen() {
                   {busy === p.id ? (
                     <ActivityIndicator color={colors.text} />
                   ) : (
-                    <Text style={styles.buyText}>Abone ol</Text>
+                    <Text style={styles.buyText}>{trial ? `${trial} ücretsiz dene` : "Abone ol"}</Text>
                   )}
                 </Pressable>
               ) : (
@@ -153,12 +177,15 @@ export default function MembershipScreen() {
 
         {purchasesAvailable ? (
           <Pressable onPress={restorePurchases} disabled={busy !== null} style={styles.restore} hitSlop={8}>
-            <Text style={styles.restoreText}>{busy === "restore" ? "Kontrol ediliyor…" : "Satın alımları geri yükle"}</Text>
+            <Text style={styles.restoreText}>
+              {busy === "restore" ? "Kontrol ediliyor…" : "Satın alımları geri yükle"}
+            </Text>
           </Pressable>
         ) : null}
         <Text style={styles.legal}>
-          Abonelik App Store / Google Play hesabından ücretlendirilir ve iptal edilmedikçe her ay yenilenir. İptal ve
-          yönetim mağazanın abonelik ayarlarından yapılır.
+          Abonelik App Store / Google Play hesabından ücretlendirilir ve iptal edilmedikçe her ay yenilenir. Ücretsiz
+          deneme sunulan planlarda deneme bitince ilk ücret alınır; deneme süresinde iptal edersen ücret alınmaz. Deneme
+          her plan için bir kez kullanılabilir. İptal ve yönetim mağazanın abonelik ayarlarından yapılır.
         </Text>
       </ScrollView>
     </SafeAreaView>
@@ -166,6 +193,15 @@ export default function MembershipScreen() {
 }
 
 const styles = StyleSheet.create({
+  trial: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: "rgba(124,58,237,0.25)",
+  },
+  trialText: { flex: 1, color: colors.text, fontSize: 13, lineHeight: 18, fontWeight: "600" },
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 14 },
   lead: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
