@@ -28,6 +28,12 @@ async function ensureConfigured(userId: string) {
   if (!API_KEY) throw new Error("Satın alma henüz açık değil.");
   if (configuredFor === userId) return;
   if (configuredFor === null) {
+    // RevenueCat yapılandırma sorunlarını (ör. teklifte ürün yok) "error" olarak yazıyor; geliştirmede bu tam ekran
+    // hata açıyor. Uyarı olarak yaz: ekran fiyatsız açılır, sorun kayıtta görünür.
+    Purchases.setLogHandler((level, message) => {
+      if (level === Purchases.LOG_LEVEL.ERROR || level === Purchases.LOG_LEVEL.WARN)
+        console.warn(`[RevenueCat] ${message}`);
+    });
     Purchases.configure({ apiKey: API_KEY, appUserID: userId });
   } else {
     await Purchases.logIn(userId);
