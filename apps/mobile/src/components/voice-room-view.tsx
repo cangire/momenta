@@ -1,6 +1,7 @@
 // Bu dosya LiveKit'i doğrudan içe aktarır: yalnızca `voiceAvailable` iken, voice-room-lazy.tsx üzerinden yüklenir.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
+  AndroidAudioTypePresets,
   AudioSession,
   LiveKitRoom,
   useIsSpeaking,
@@ -21,7 +22,21 @@ export default function VoiceRoomView({ url, token, onLeave }: { url: string; to
 
   useEffect(() => {
     let active = true;
-    AudioSession.startAudioSession()
+    // Görüşme modu: ekran kilitlenince / uygulama arka plana geçince ses sürsün (Info.plist'te "audio" arka plan
+    // izni var), hoparlör varsayılan, Bluetooth kulaklık desteklenir.
+    AudioSession.configureAudio({
+      android: { audioTypeOptions: AndroidAudioTypePresets.communication },
+      ios: { defaultOutput: "speaker" },
+    })
+      .then(() =>
+        AudioSession.setAppleAudioConfiguration({
+          audioCategory: "playAndRecord",
+          audioCategoryOptions: ["allowBluetooth", "allowBluetoothA2DP", "defaultToSpeaker"],
+          audioMode: "voiceChat",
+        }),
+      )
+      .catch(() => {})
+      .then(() => AudioSession.startAudioSession())
       .catch(() => {})
       .finally(() => active && setReady(true));
     return () => {
