@@ -233,7 +233,7 @@ const TOPICS: Topic[] = [
     steps: [
       "Kısa film, dizi, animasyon, bağımsız oyun, kitap, makale ve müziğini paylaş; türüne uygun bağlantı (fragman, Steam, Spotify, satış / okuma linki) gerekir.",
       "Diğerleri yorum ve eleştiri yazar, beğenir; çıkış tarihi verirsen takvimlerine eklenebilir.",
-      "Kendi eser sayfanda “Öne çıkar”: başvurun onaylanınca eserin, o türü sevenlerin akışında sponsorlu kart olarak görünür.",
+      "Kendi eser sayfanda “Öne çıkar”: 7, 14 ya da 30 gün seç. Başvurun onaylanınca ödemeyi yaparsın (onaylanmazsa ücret yok); eserin o türü sevenlerin akışında sponsorlu kart ve Sizden gelenler'in üstündeki “Öne çıkanlar” şeridinde görünür. Üretici üyeliğinde ayda bir ücretsiz.",
     ],
     go: { label: "Sizden gelenler", href: "/community" },
   },

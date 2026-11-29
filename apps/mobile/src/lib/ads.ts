@@ -141,10 +141,12 @@ export interface AdStat {
   weight: number;
   views: number;
   clicks: number;
-  /** Üretici başvurularında: bekliyor / onaylı / reddedildi (yönetici reklamları hep onaylı). */
-  status: "pending" | "approved" | "rejected";
+  /** Üretici başvurularında: bekliyor / ödeme bekliyor / onaylı / reddedildi (yönetici reklamları hep onaylı). */
+  status: "pending" | "unpaid" | "approved" | "rejected";
   creationId: string | null;
   requestedBy: string | null;
+  days: number | null;
+  paid: boolean;
 }
 
 export async function getAdStats(): Promise<AdStat[]> {
@@ -170,6 +172,8 @@ export async function getAdStats(): Promise<AdStat[]> {
     status: AdStat["status"];
     creation_id: string | null;
     requested_by_username: string | null;
+    days: number | null;
+    paid: boolean;
   };
   return ((data as Row[]) ?? []).map((r) => ({
     id: r.id,
@@ -191,6 +195,8 @@ export async function getAdStats(): Promise<AdStat[]> {
     status: r.status,
     creationId: r.creation_id,
     requestedBy: r.requested_by_username,
+    days: r.days,
+    paid: r.paid,
   }));
 }
 
@@ -204,7 +210,7 @@ export async function reviewPromo(id: string, approve: boolean, note?: string) {
 
 export interface CreationPromo {
   id: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "unpaid" | "approved" | "rejected";
   title: string;
   body: string | null;
   startsAt: string;
@@ -212,6 +218,9 @@ export interface CreationPromo {
   reviewNote: string | null;
   views: number;
   clicks: number;
+  days: number | null;
+  /** Üretici üyeliğiyle bu ayki ücretsiz hak duruyor mu. */
+  freeAvailable: boolean;
 }
 
 export async function getMyCreationPromo(creationId: string): Promise<CreationPromo | null> {
@@ -229,6 +238,8 @@ export async function getMyCreationPromo(creationId: string): Promise<CreationPr
     reviewNote: (r.review_note as string | null) ?? null,
     views: r.views as number,
     clicks: r.clicks as number,
+    days: (r.days as number | null) ?? null,
+    freeAvailable: !!r.free_available,
   };
 }
 
@@ -297,4 +308,42 @@ export async function uploadAdImage(uri: string, mimeType: string): Promise<stri
   const { error } = await bucket.upload(path, bytes, { contentType: mimeType });
   if (error) throw error;
   return bucket.getPublicUrl(path).data.publicUrl;
+}
+
+/** "Sizden gelenler" şeridi: yayındaki öne çıkarılmış eserler (zevke yakın olanlar önce). */
+export interface FeaturedCreation {
+  placementId: string;
+  creationId: string;
+  title: string;
+  kind: string;
+  coverUrl: string | null;
+  author: string;
+}
+
+export async function getFeaturedCreations(): Promise<FeaturedCreation[]> {
+  const { data, error } = await supabase.rpc("featured_creations", { p_limit: 8 });
+  if (error) throw error;
+  type Row = {
+    placement_id: string;
+    creation_id: string;
+    title: string;
+    kind: string;
+    cover_url: string | null;
+    username: string;
+    display_name: string | null;
+  };
+  return ((data as Row[]) ?? []).map((r) => ({
+    placementId: r.placement_id,
+    creationId: r.creation_id,
+    title: r.title,
+    kind: r.kind,
+    coverUrl: r.cover_url,
+    author: r.display_name ?? r.username,
+  }));
+}
+
+/** Üretici üyeliğiyle bu ayki ücretsiz öne çıkarma hakkı duruyor mu. */
+export async function getPromoFreeAvailable(userId: string): Promise<boolean> {
+  const { data } = await supabase.rpc("promo_free_available", { p_user: userId });
+  return data === true;
 }
