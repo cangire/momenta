@@ -71,8 +71,17 @@ export default function VoiceRoomView({ url, token, onLeave }: { url: string; to
 
     room
       .connect(url, token)
-      .then(() => room.localParticipant.setMicrophoneEnabled(true))
-      .then(refresh)
+      .then(async () => {
+        refresh();
+        try {
+          await room.localParticipant.setMicrophoneEnabled(true);
+        } catch {
+          // Mikrofon izni yok: odada dinleyici olarak kal.
+          setMicOn(false);
+          setError("Mikrofon izni verilmedi; dinleyici olarak bağlısın. Tarayıcı ayarlarından izin verebilirsin.");
+        }
+        refresh();
+      })
       .catch((e) => setError(e instanceof Error ? e.message : "Bağlanılamadı"));
 
     return () => {
@@ -142,7 +151,7 @@ export default function VoiceRoomView({ url, token, onLeave }: { url: string; to
 const styles = StyleSheet.create({
   room: { flex: 1, justifyContent: "space-between" },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 22, padding: 24 },
-  error: { color: colors.danger, width: "100%", textAlign: "center" },
+  error: { color: colors.textMuted, width: "100%", textAlign: "center" },
   person: { width: 96, alignItems: "center", gap: 8 },
   avatarRing: { padding: 4, borderRadius: 52, borderWidth: 3, borderColor: "transparent" },
   speaking: { borderColor: "#4ade80" },
