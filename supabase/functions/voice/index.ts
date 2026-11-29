@@ -150,9 +150,12 @@ Deno.serve(async (req) => {
   if (empty && notifyIds.length > 0 && !(await rateLimited(db, userId, "voice-invite", 6, 600))) {
     const url = `/voice?kind=${kind}&id=${kind === "group" ? id : userId}`;
     // Birebir: iOS'ta telefon araması gibi çalsın (VoIP push + CallKit). Ulaştıysa bildirim ayrıca push edilmez.
+    // Sesli aramaları bildirim ayarlarından kapatan kişinin telefonu çalmaz.
+    const { data: mutedRows } = await db.from("profiles").select("id").in("id", notifyIds).contains("muted_push", ["voice"]);
+    const ringIds = notifyIds.filter((u) => !(mutedRows ?? []).some((r) => r.id === u));
     const rang =
       kind === "dm"
-        ? await sendVoipCall(db, notifyIds, {
+        ? await sendVoipCall(db, ringIds, {
             uuid: crypto.randomUUID(),
             callerName: myName,
             callerId: userId,

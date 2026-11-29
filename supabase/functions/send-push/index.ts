@@ -35,6 +35,9 @@ Deno.serve(async (req) => {
   await db.from("notifications").update({ sent_at: new Date().toISOString() }).in("id", ids).is("sent_at", null);
 
   const userIds = [...new Set(pending.map((p) => p.user_id))];
+  // Bildirim ayarları: kişinin kapattığı türler push edilmez (uygulamadaki listede yine görünür).
+  const { data: prefs } = await db.from("profiles").select("id, muted_push").in("id", userIds);
+  const muted = new Map((prefs ?? []).map((r) => [r.id as string, new Set((r.muted_push as string[] | null) ?? [])]));
   const { data: tokens } = await db.from("push_tokens").select("token, user_id").in("user_id", userIds);
   const tokensByUser = new Map<string, string[]>();
   for (const t of tokens ?? []) tokensByUser.set(t.user_id, [...(tokensByUser.get(t.user_id) ?? []), t.token]);
@@ -50,7 +53,7 @@ Deno.serve(async (req) => {
     badges.set(u, count ?? 0);
   }
 
-  const messages = (pending as Pending[]).flatMap((p) =>
+  const messages = (pending as Pending[]).filter((p) => !muted.get(p.user_id)?.has(p.kind)).flatMap((p) =>
     (tokensByUser.get(p.user_id) ?? []).map((to) => ({
       to,
       title: p.title,
