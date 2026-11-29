@@ -47,6 +47,12 @@ interface RcEvent {
 
 const PROMO_PRODUCT = /^momenta_promo_(7|14|30)d$/;
 
+/** Ürün entitlement'a bağlanmamışsa (olayda entitlement_ids boş) ürün kimliğinden eşleştir. */
+const PRODUCT_COLUMN: Record<string, "creator_until" | "supporter_until"> = {
+  momenta_creator_monthly: "creator_until",
+  momenta_supporter_monthly: "supporter_until",
+};
+
 Deno.serve(async (req) => {
   const expected = Deno.env.get("REVENUECAT_WEBHOOK_AUTH");
   if (!expected) return json({ error: "Webhook yapılandırılmadı" }, 503);
@@ -92,7 +98,9 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
-  const columns = (event.entitlement_ids ?? []).map((e) => ENTITLEMENT_COLUMN[e]).filter(Boolean);
+  const fromEntitlements = (event.entitlement_ids ?? []).map((e) => ENTITLEMENT_COLUMN[e]).filter(Boolean);
+  const fromProduct = PRODUCT_COLUMN[event.product_id ?? ""];
+  const columns = fromEntitlements.length ? fromEntitlements : fromProduct ? [fromProduct] : [];
   if (columns.length === 0) return json({ ok: true, skipped: "ilgili hak yok" });
 
   let until: string | null = null;
