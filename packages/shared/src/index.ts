@@ -252,9 +252,22 @@ const STATUS_VERBS_EN: Record<MediaType, { completed: string; in_progress: strin
   comic: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
 };
 
+const GENERIC_TR: Record<Exclude<LibraryStatus, "dropped">, string> = {
+  planned: "Listemde",
+  in_progress: "Devam ediyorum",
+  completed: "Bitirdim",
+};
+const GENERIC_EN: Record<Exclude<LibraryStatus, "dropped">, string> = {
+  planned: "On my list",
+  in_progress: "In progress",
+  completed: "Finished",
+};
+
 export function libraryStatusLabel(type: MediaType, status: LibraryStatus, lang: UiLang = "tr"): string {
   if (status === "dropped") return lang === "en" ? "Dropped" : "Bıraktım";
-  return (lang === "en" ? STATUS_VERBS_EN : STATUS_VERBS)[type][status];
+  // Bilinmeyen tür (sunucu bu sürümden yeni bir tür döndürdüyse): genel etiket, uygulama çökmesin.
+  const verbs = (lang === "en" ? STATUS_VERBS_EN : STATUS_VERBS)[type] ?? (lang === "en" ? GENERIC_EN : GENERIC_TR);
+  return verbs[status];
 }
 
 /**
