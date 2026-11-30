@@ -739,24 +739,33 @@ const VIDEO_LANGS = "tr,en,ja,ko,zh,es,fr,de,it,null";
  * (Clip) + 1 kamera arkası / tanıtım (Featurette, BTS). Türkçe olanlar önce. İlk fragman varsayılan fragmandır.
  */
 export async function tmdbReelVideos(type: "movie" | "tv", id: number): Promise<TmdbVideo[]> {
+  // Videolar ve yapımın orijinal dili tek istekte (orijinal dil: başka dillere dublajlı fragmanları ayıklamak için).
   const d = await tmdbGet<{
-    results?: { key: string; site: string; type: string; name?: string; official?: boolean; iso_639_1?: string }[];
-  }>(`/${type}/${id}/videos`, { include_video_language: VIDEO_LANGS });
-  const yt = (d.results ?? []).filter((v) => v.site === "YouTube" && v.key);
+    original_language?: string;
+    videos?: {
+      results?: { key: string; site: string; type: string; name?: string; official?: boolean; iso_639_1?: string }[];
+    };
+  }>(`/${type}/${id}`, { append_to_response: "videos", include_video_language: VIDEO_LANGS });
+  const original = d.original_language ?? null;
+  const yt = (d.videos?.results ?? []).filter((v) => v.site === "YouTube" && v.key);
   const score = (v: (typeof yt)[number]) => (v.official ? 0 : 1) + (v.iso_639_1 === "tr" ? -0.5 : 0);
   const byType = (types: string[]) => yt.filter((v) => types.includes(v.type)).sort((a, b) => score(a) - score(b));
   const out: TmdbVideo[] = [];
   const lang = (v: (typeof yt)[number]) => v.iso_639_1 ?? null;
-  // Dil grubu: tr, en, orijinal (diğerleri). Her gruptan en iyi fragman (yoksa teaser).
-  const group = (v: (typeof yt)[number]) => (v.iso_639_1 === "tr" ? "tr" : v.iso_639_1 === "en" ? "en" : "orig");
+  // Fragman dil grupları: Türkçe, İngilizce, yapımın orijinal dili (Japonca, Korece…). Başka dillere dublajlı
+  // fragmanlar (Amerikan filminin Japonca fragmanı) alınmaz. Sıra: Türkçe, İngilizce, orijinal; ilki varsayılan.
+  const group = (v: (typeof yt)[number]) => {
+    const l = v.iso_639_1 ?? null;
+    if (l === "tr" || l === "en") return l;
+    return l && l === original ? "orig" : null;
+  };
   const trailers = [...byType(["Trailer"]), ...byType(["Teaser"])];
-  const seenGroups = new Set<string>();
-  for (const v of trailers) {
-    const g = group(v);
-    if (seenGroups.has(g)) continue;
-    seenGroups.add(g);
-    out.push({ key: v.key, kind: "trailer", name: v.name ?? "", lang: lang(v) });
+  for (const g of ["tr", "en", "orig"]) {
+    const v = trailers.find((x) => group(x) === g);
+    if (v) out.push({ key: v.key, kind: "trailer", name: v.name ?? "", lang: lang(v) });
   }
+  // Hiçbir grupta fragman yoksa (dili belirsiz) en iyi fragman.
+  if (!out.length && trailers[0]) out.push({ key: trailers[0].key, kind: "trailer", name: trailers[0].name ?? "", lang: lang(trailers[0]) });
   for (const c of byType(["Clip"]).slice(0, 2)) out.push({ key: c.key, kind: "clip", name: c.name ?? "", lang: lang(c) });
   const feat = byType(["Featurette", "Behind the Scenes"])[0];
   if (feat) out.push({ key: feat.key, kind: "featurette", name: feat.name ?? "", lang: lang(feat) });
