@@ -7,6 +7,7 @@ import { adminClient, getUserId, rateLimited } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { searchAudiobooks, searchPodcasts, type PodcastSearchItem } from "../_shared/itunes.ts";
 import { searchComics, type ComicSearchItem } from "../_shared/comicvine.ts";
+import { searchYoutube, youtubeHandleLookup, type YoutubeSearchItem } from "../_shared/youtube.ts";
 import { searchDeezer, searchDeezerArtists, type ArtistResult, type MusicSearchItem } from "../_shared/deezer.ts";
 import { isSameAnime, searchAnilistAll, type AnilistSearchItem } from "../_shared/anilist.ts";
 import { searchIgdb, searchIgdbCompanies, type IgdbSearchItem, type StudioResult } from "../_shared/igdb.ts";
@@ -107,6 +108,36 @@ async function searchCachedBooks(db: SupabaseClient, query: string) {
   });
 }
 
+/** Kataloğa daha önce düşmüş YouTube kanal / serileri (kota harcamadan). */
+async function searchCachedYoutube(db: SupabaseClient, query: string): Promise<YoutubeSearchItem[]> {
+  const pattern = `%${query.replace(/[%_]/g, "")}%`;
+  const { data } = await db
+    .from("media_items")
+    .select("type, title, original_title, year, poster_url, genres, metadata, external_ids!inner(source, external_id)")
+    .eq("type", "youtube")
+    .eq("external_ids.source", "youtube")
+    .or(`title.ilike.${pattern},original_title.ilike.${pattern}`)
+    .limit(6);
+  return (data ?? []).map((m) => {
+    const meta = (m.metadata ?? {}) as Record<string, unknown>;
+    const ext = (m.external_ids as { external_id: string }[])[0]?.external_id ?? "";
+    const subs = typeof meta.subscribers === "number" ? meta.subscribers : 0;
+    return {
+      item: {
+        external_id: ext,
+        type: "youtube",
+        title: m.title,
+        original_title: m.original_title,
+        year: m.year,
+        poster_url: m.poster_url,
+        genres: m.genres,
+        metadata: meta,
+      } as CatalogItem,
+      score: titleMatchScore([m.title, m.original_title], query) + 0.3 * Math.log10(subs / 1000 + 1) - 0.5,
+    };
+  });
+}
+
 Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   // Dış API kotalarını korumak için yalnızca oturum açmış kullanıcılar (uygulama her zaman oturumla çağırır).
@@ -118,8 +149,10 @@ Deno.serve(withLang(async (req) => {
 
   let query = "";
   let debug = false;
+  // YouTube'un tam araması pahalı (günlük kotanın %1'i): yalnızca kullanıcı "YouTube'da ara" deyince.
+  let youtube = false;
   try {
-    ({ query = "", debug = false } = await req.json());
+    ({ query = "", debug = false, youtube = false } = await req.json());
   } catch {
     return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
@@ -154,6 +187,7 @@ Deno.serve(withLang(async (req) => {
       companies,
       audiobooks,
       comics,
+      youtubeItems,
     ] = await Promise.all([
         searchTmdb(query),
         searchAnilistAll(query).catch((e) => {
@@ -194,6 +228,19 @@ Deno.serve(withLang(async (req) => {
           console.warn("Comic Vine araması başarısız:", e);
           failed.push(`comicvine: ${String(e).slice(0, 160)}`);
           return [] as ComicSearchItem[];
+        }),
+        // YouTube: her aramada @kullanıcıadı (1 birim) + katalogdaki kanal / seriler; tam arama yalnızca istenince.
+        Promise.all([
+          youtubeHandleLookup(query).catch(() => [] as YoutubeSearchItem[]),
+          youtube ? searchYoutube(limitDb, query) : Promise.resolve([] as YoutubeSearchItem[]),
+          searchCachedYoutube(limitDb, query),
+        ]).then(([a, b, c]) => {
+          const seen = new Set<string>();
+          return [...a, ...b, ...c].filter((x) => !seen.has(x.item.external_id) && seen.add(x.item.external_id));
+        }).catch((e) => {
+          console.warn("YouTube araması başarısız:", e);
+          failed.push(`youtube: ${String(e).slice(0, 160)}`);
+          return [] as YoutubeSearchItem[];
         }),
       ]);
 
@@ -294,7 +341,7 @@ Deno.serve(withLang(async (req) => {
     // böylece aynı oyun iki kez görünmez.
     await linkGamesToSteam(db, games);
 
-    const [tmdbIds, anilistIds, gameIds, bookIds, articleIds, musicIds, podcastIds, comicIds] =
+    const [tmdbIds, anilistIds, gameIds, bookIds, articleIds, musicIds, podcastIds, comicIds, youtubeIds] =
       await Promise.all([
       upsert(
         db,
@@ -335,6 +382,11 @@ Deno.serve(withLang(async (req) => {
         db,
         "comicvine",
         comics.map((c) => c.item),
+      ),
+      upsert(
+        db,
+        "youtube",
+        youtubeItems.map((y) => y.item),
       ),
     ]);
 
@@ -380,6 +432,7 @@ Deno.serve(withLang(async (req) => {
       ...podcasts.map((p) => ({ item: p.item, score: p.score, id: podcastIds.get(p.item.external_id) })),
       ...audiobooks.map((a) => ({ item: a.item, score: a.score, id: podcastIds.get(a.item.external_id) })),
       ...comics.map((c) => ({ item: c.item, score: c.score, id: comicIds.get(c.item.external_id) })),
+      ...youtubeItems.map((y) => ({ item: y.item, score: y.score, id: youtubeIds.get(y.item.external_id) })),
     ]
       .filter((x) => x.id)
       .sort((a, b) => b.score - a.score);
@@ -414,6 +467,8 @@ Deno.serve(withLang(async (req) => {
         item.type === "audiobook"
           ? { authors: ((item.metadata.authors as string[] | undefined) ?? []).slice(0, 6) }
           : {}),
+        // YouTube: kanal mı seri mi (kartta alt etiket, kütüphanede durum adları).
+        ...(item.type === "youtube" ? { ytKind: item.metadata.yt_kind ?? null } : {}),
         // Manhwa / manhua / one-shot alt etiketi (kartlarda ve arama alt filtresinde).
         ...(item.type === "manga" || item.type === "novel" ? { readFormat: item.metadata.read_format ?? null } : {}),
       })),

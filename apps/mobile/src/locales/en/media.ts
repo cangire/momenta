@@ -95,6 +95,7 @@ const media: Shape<typeof tr> = {
     allArrow: "All →",
   },
   search: {
+    searchYoutube: "Search YouTube channels and series",
     people: "People",
     authors: "Authors",
     companies: "Companies",
@@ -142,6 +143,7 @@ const media: Shape<typeof tr> = {
       novel: "novels read",
       audiobook: "audiobooks listened to",
       comic: "comics read",
+      youtube: "YouTube series watched",
       game: "games played",
       book: "books read",
       article: "articles read",
@@ -396,6 +398,16 @@ const media: Shape<typeof tr> = {
   dealsShelf: {
     title: "On sale from your wishlist",
   },
+  youtube: {
+    kind: { channel: "YouTube channel", playlist: "YouTube series" },
+    open: "Open on YouTube",
+    channel: "Channel",
+    recentVideos: "Latest videos",
+    seriesVideos: "Videos in this series",
+    series: "Series",
+    subscribers: "{count} subscribers",
+    videos: { one: "{count} video", other: "{count} videos" },
+  },
   episodeProgress: {
     saveFailed: "Couldn't save.",
     title: "Progress",
@@ -412,6 +424,10 @@ const media: Shape<typeof tr> = {
     chapterN: "Chapter {n}",
     volumeN: "Volume {n}",
     issueN: "Issue #{n}",
+    videoN: "Video {n}",
+    ofVideos: { one: "/ {count} video", other: "/ {count} videos" },
+    watchedFirstVideo: "I watched the first video",
+    watchedNextVideo: "I watched the next video",
     ofIssues: { one: "/ {count} issue", other: "/ {count} issues" },
     readFirstIssue: "I read the first issue",
     readNextIssue: "I read the next issue",

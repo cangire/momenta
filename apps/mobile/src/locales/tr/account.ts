@@ -711,6 +711,10 @@ const account = {
         label: "Çıkışlar",
         hint: "Kütüphanendekilerin çıkışı, yeni bölüm, platforma gelme",
       },
+      video: {
+        label: "YouTube videoları",
+        hint: "Takip ettiğin kanallar yeni video yükleyince",
+      },
       price: {
         label: "Fiyat düşüşleri",
         hint: "İstediğin oyunlar indirime girince",

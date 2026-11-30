@@ -29,7 +29,7 @@ const CADENCES: Cadence[] = [
 ];
 
 /** Bölüm bölüm yayınlananlar (sıklığa göre sıralanır). */
-const EPISODIC = new Set(["tv", "anime", "podcast"]);
+const EPISODIC = new Set(["tv", "anime", "podcast", "youtube"]);
 
 /**
  * Takvim gününde posteri gösterilecek olayın önceliği (küçük önce): film, oyun, kitap, albüm çıkışı > aylık >
@@ -104,6 +104,8 @@ export function calendarLabel(label: string): string {
     return `Finale (episode ${m[1]})`;
   if ((m = label.match(/^Yeni bölüm bekleniyor · (.+)$/))) return `New episode expected · ${suffix[m[1]] ?? m[1]}`;
   if ((m = label.match(/^Yeni bölüm: (.+)$/))) return `New episode: ${m[1]}`;
+  if ((m = label.match(/^Yeni video bekleniyor · (.+)$/))) return `New video expected · ${suffix[m[1]] ?? m[1]}`;
+  if ((m = label.match(/^Yeni video: (.+)$/))) return `New video: ${m[1]}`;
   if ((m = label.match(/^Tahmini: (.+)$/))) return `Expected: ${m[1]}`;
   if ((m = label.match(/^(\d+)\. sezon (\d+)\. bölüm$/)))
     return `Season ${m[1]}, episode ${m[2]}`;
@@ -156,7 +158,7 @@ export async function refreshRecentAdds(userId: string): Promise<number> {
     .select("media_id, media:media_items!inner(type)")
     .eq("user_id", userId)
     .in("status", ["planned", "in_progress", "completed"])
-    .in("media.type", ["movie", "tv", "anime", "manga", "novel", "game", "book", "podcast", "audiobook", "comic"])
+    .in("media.type", ["movie", "tv", "anime", "manga", "novel", "game", "book", "podcast", "audiobook", "comic", "youtube"])
     .gte("updated_at", since)
     .order("updated_at", { ascending: false })
     .limit(20);

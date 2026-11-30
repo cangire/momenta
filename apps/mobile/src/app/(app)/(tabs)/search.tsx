@@ -112,10 +112,14 @@ export default function SearchScreen() {
   const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const debounced = useDebounced(query.trim());
+  // YouTube'un tam araması kotalı: yalnızca kullanıcı "YouTube'da ara" deyince, o sorgu için.
+  const [youtubeFor, setYoutubeFor] = useState<string | null>(null);
+  const youtube = youtubeFor === debounced;
   // Sonuç, hangi aramaya ait olduğuyla birlikte tutulur; böylece "yükleniyor"
   // durumu ayrı bir state olmadan türetilir.
   const [response, setResponse] = useState<{
     query: string;
+    youtube: boolean;
     results: SearchResult[];
     people: PersonSummary[];
     error: string | null;
@@ -126,22 +130,24 @@ export default function SearchScreen() {
     // Yeni arama başlarsa eski isteğin sonucu ekranı ezmesin.
     let cancelled = false;
     supabase.functions
-      .invoke<{ results: SearchResult[]; people?: PersonSummary[] }>("search", { body: { query: debounced } })
+      .invoke<{ results: SearchResult[]; people?: PersonSummary[] }>("search", { body: { query: debounced, youtube } })
       .then(({ data, error }) => {
         if (cancelled) return;
         setResponse(
           error || !data
-            ? { query: debounced, results: [], people: [], error: t("search.failed") }
-            : { query: debounced, results: data.results, people: data.people ?? [], error: null },
+            ? { query: debounced, youtube, results: [], people: [], error: t("search.failed") }
+            : { query: debounced, youtube, results: data.results, people: data.people ?? [], error: null },
         );
       });
     return () => {
       cancelled = true;
     };
-  }, [debounced]);
+  }, [debounced, youtube]);
 
   const active = debounced.length >= 2;
+  // YouTube araması yüklenirken eski sonuçlar ekranda kalır (liste boşalmasın).
   const current = active && response?.query === debounced ? response : null;
+  const youtubeLoading = youtube && response?.query === debounced && !response.youtube;
   const loading = active && current === null;
   const results = current?.results ?? [];
   const people = current?.people ?? [];
@@ -327,7 +333,25 @@ export default function SearchScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
         ListFooterComponent={
-          results.length > 0 ? <Text style={styles.attribution}>{t("search.attribution")}</Text> : undefined
+          current && !peopleActive ? (
+            <>
+              {!current.youtube ? (
+                <Pressable
+                  onPress={() => setYoutubeFor(debounced)}
+                  disabled={youtubeLoading}
+                  style={({ pressed }) => [styles.youtubeButton, pressed && { opacity: 0.7 }]}
+                >
+                  {youtubeLoading ? (
+                    <ActivityIndicator size="small" color={colors.textMuted} />
+                  ) : (
+                    <Ionicons name="logo-youtube" size={16} color="#EF4444" />
+                  )}
+                  <Text style={styles.youtubeText}>{t("search.searchYoutube")}</Text>
+                </Pressable>
+              ) : null}
+              {results.length > 0 ? <Text style={styles.attribution}>{t("search.attribution")}</Text> : null}
+            </>
+          ) : undefined
         }
       />
       <SearchFilterSheet
@@ -416,5 +440,17 @@ const styles = StyleSheet.create({
   sectionHeader: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 20, marginBottom: 4 },
   sectionCount: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   separator: { height: 1, backgroundColor: colors.border },
+  youtubeButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  youtubeText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
   attribution: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: 20, textAlign: "center" },
 });

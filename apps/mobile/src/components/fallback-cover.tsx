@@ -15,6 +15,7 @@ const ICONS: Record<MediaType, keyof typeof Ionicons.glyphMap> = {
   podcast: "mic",
   audiobook: "headset",
   comic: "flash",
+  youtube: "logo-youtube",
 };
 
 /** Koyu temaya uyan, birbirinden ayrışan renk çiftleri (üst / alt). */

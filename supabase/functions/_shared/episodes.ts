@@ -105,6 +105,8 @@ export const episodeKind = (e: MarkedEp): "season" | "episode" => (e.mark === "s
 export function podcastEvents(
   episodes: { title: string; date: string | null }[],
   today: string,
+  /** Etiket kökü: podcastte "bölüm", YouTube kanalında "video" ("Yeni video: …"). */
+  noun: "bölüm" | "video" = "bölüm",
 ): { kind: "episode"; date: string; label: string }[] {
   const dated = episodes
     .filter((e): e is { title: string; date: string } => !!e.date)
@@ -115,7 +117,7 @@ export function podcastEvents(
   const out: { kind: "episode"; date: string; label: string }[] = [];
   const last = dated[dated.length - 1];
   const yesterday = new Date(Date.parse(today) - DAY).toISOString().slice(0, 10);
-  if (last.date >= yesterday) out.push({ kind: "episode", date: last.date, label: `Yeni bölüm: ${last.title.slice(0, 80)}` });
+  if (last.date >= yesterday) out.push({ kind: "episode", date: last.date, label: `Yeni ${noun}: ${last.title.slice(0, 80)}` });
 
   const c = cadence(dated.map((e, i) => ({ date: e.date, season: null, episode: i + 1 })));
   if (c) {
@@ -123,7 +125,7 @@ export function podcastEvents(
     const step = Math.max(1, gaps[Math.floor(gaps.length / 2)]);
     let next = Date.parse(last.date) + step * DAY;
     while (next <= Date.parse(today)) next += step * DAY; // gecikmiş yayında bir sonraki adıma
-    out.push({ kind: "episode", date: new Date(next).toISOString().slice(0, 10), label: `Yeni bölüm bekleniyor · ${c}` });
+    out.push({ kind: "episode", date: new Date(next).toISOString().slice(0, 10), label: `Yeni ${noun} bekleniyor · ${c}` });
   }
   return out;
 }

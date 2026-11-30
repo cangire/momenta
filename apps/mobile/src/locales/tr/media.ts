@@ -98,6 +98,7 @@ const media = {
     allArrow: "Tümü →",
   },
   search: {
+    searchYoutube: "YouTube'da kanal ve seri ara",
     people: "Kişiler",
     authors: "Yazarlar",
     companies: "Şirketler",
@@ -145,6 +146,7 @@ const media = {
       novel: "novel okudun",
       audiobook: "sesli kitap dinledin",
       comic: "çizgi roman okudun",
+      youtube: "YouTube serisi izledin",
       game: "oyun oynadın",
       book: "kitap okudun",
       article: "makale okudun",
@@ -394,6 +396,16 @@ const media = {
   dealsShelf: {
     title: "İstek listende indirimde",
   },
+  youtube: {
+    kind: { channel: "YouTube kanalı", playlist: "YouTube serisi" },
+    open: "YouTube'da aç",
+    channel: "Kanal",
+    recentVideos: "Son videolar",
+    seriesVideos: "Serinin videoları",
+    series: "Seriler",
+    subscribers: "{count} abone",
+    videos: "{count} video",
+  },
   episodeProgress: {
     saveFailed: "Kaydedilemedi.",
     title: "İlerleme",
@@ -410,6 +422,10 @@ const media = {
     chapterN: "{n}. bölüm",
     volumeN: "{n}. cilt",
     issueN: "{n}. sayı",
+    videoN: "{n}. video",
+    ofVideos: "/ {count} video",
+    watchedFirstVideo: "İlk videoyu izledim",
+    watchedNextVideo: "Sonraki videoyu izledim",
     ofIssues: "/ {count} sayı",
     readFirstIssue: "İlk sayıyı okudum",
     readNextIssue: "Sonraki sayıyı okudum",

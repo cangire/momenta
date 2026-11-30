@@ -717,6 +717,10 @@ const account: Shape<typeof tr> = {
         label: "Releases",
         hint: "Releases in your library, new episodes, arrivals on a platform",
       },
+      video: {
+        label: "YouTube videos",
+        hint: "When channels you follow upload a new video",
+      },
       price: {
         label: "Price drops",
         hint: "When games you want go on sale",
