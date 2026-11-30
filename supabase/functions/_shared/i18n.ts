@@ -6,19 +6,38 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 export type Lang = "tr" | "en";
 
-const store = new AsyncLocalStorage<Lang>();
+const store = new AsyncLocalStorage<{ lang: Lang; region: string }>();
 
 export function langOf(req: Request): Lang {
   return (req.headers.get("Accept-Language") ?? "").trim().toLowerCase().startsWith("en") ? "en" : "tr";
 }
 
+/** İstemcinin bölgesi (X-Region: TR, US, DE…); yoksa dile göre (tr → TR, en → US). */
+export function regionOf(req: Request, l: Lang): string {
+  const r = (req.headers.get("X-Region") ?? "").trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(r) ? r : l === "en" ? "US" : "TR";
+}
+
 export function withLang(handler: (req: Request) => Response | Promise<Response>) {
-  return (req: Request) => store.run(langOf(req), () => handler(req));
+  return (req: Request) => {
+    const l = langOf(req);
+    return store.run({ lang: l, region: regionOf(req, l) }, () => handler(req));
+  };
 }
 
 /** Geçerli isteğin dili (sarılmamış çağrılarda Türkçe). */
 export function lang(): Lang {
-  return store.getStore() ?? "tr";
+  return store.getStore()?.lang ?? "tr";
+}
+
+/** Geçerli isteğin bölgesi (sarılmamış çağrılarda TR). */
+export function region(): string {
+  return store.getStore()?.region ?? "TR";
+}
+
+/** TMDB dil parametresi (başlık, özet, poster dili). */
+export function tmdbLanguage(): string {
+  return lang() === "en" ? "en-US" : "tr-TR";
 }
 
 /** Geçerli isteğin dilinde metin. */

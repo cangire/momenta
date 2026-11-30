@@ -1,5 +1,6 @@
 // TMDB istemcisi — yalnızca Edge Function'larda çalışır, token telefona gitmez.
 
+import { lang, region, tmdbLanguage } from "./i18n.ts";
 import { nameMatchScore, titleMatchScore } from "./text.ts";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -112,7 +113,36 @@ export function toCatalogItem(r: TmdbResult): CatalogItem {
       popularity: r.popularity ?? null,
       vote_average: r.vote_average ? Math.round(r.vote_average * 10) / 10 : null,
       vote_count: r.vote_count ?? 0,
+      // İngilizce istekten geldiyse: upsert_media_batch var olan kaydın Türkçe adını / kapağını ezmez, bunu
+      // metadata.en'e yazar (İngilizce kullanıcıya bu gösterilir).
+      ...(lang() === "en"
+        ? {
+            _lang: "en",
+            en: {
+              title,
+              original_title: subtitle,
+              poster_url: r.poster_path ? `${IMAGE_BASE}${r.poster_path}` : null,
+              overview: r.overview ?? null,
+            },
+          }
+        : {}),
     },
+  };
+}
+
+/** İngilizce katman (detay sayfası): ad, kapak, özet, slogan. */
+export async function tmdbLocalized(
+  type: "movie" | "tv",
+  id: number,
+): Promise<{ title: string | null; poster_url: string | null; overview: string | null; tagline: string | null }> {
+  const d = await tmdbGet<TmdbDetail & { title?: string; name?: string; poster_path?: string | null }>(`/${type}/${id}`, {
+    language: "en-US",
+  });
+  return {
+    title: d.title ?? d.name ?? null,
+    poster_url: d.poster_path ? `${IMAGE_BASE}${d.poster_path}` : null,
+    overview: d.overview?.trim() || null,
+    tagline: d.tagline?.trim() || null,
   };
 }
 
@@ -127,7 +157,7 @@ export interface TmdbSearchItem {
 export async function searchTmdb(query: string): Promise<TmdbSearchItem[]> {
   const data = await tmdbGet<{ results: TmdbResult[] }>("/search/multi", {
     query,
-    language: "tr-TR",
+    language: tmdbLanguage(),
     include_adult: "false",
     page: "1",
   });
@@ -273,6 +303,7 @@ export async function tmdbProviders(
 }
 
 export async function getTmdbDetail(type: "movie" | "tv", id: number, country = "TR"): Promise<TmdbDetailResult> {
+  // Önbellek (media_items.metadata) Türkçe tutulur; İngilizce katman tmdbLocalized ile ayrıca.
   const d = await tmdbGet<TmdbDetail>(`/${type}/${id}`, {
     language: "tr-TR",
     append_to_response: "watch/providers,credits",
@@ -350,7 +381,7 @@ export async function searchTmdbPeople(query: string): Promise<PersonResult[]> {
       profile_path?: string | null;
       known_for?: { title?: string; name?: string }[];
     }[];
-  }>("/search/person", { query, language: "tr-TR", include_adult: "false" });
+  }>("/search/person", { query, language: tmdbLanguage(), include_adult: "false" });
   return (
     data.results
       // Yalnızca adı gerçekten eşleşen ve az da olsa tanınan kişiler.
@@ -400,7 +431,7 @@ export async function getTmdbPerson(id: number): Promise<TmdbPersonDetail> {
     profile_path?: string | null;
     known_for_department?: string;
     combined_credits: { cast: Credit[]; crew: Credit[] };
-  }>(`/person/${id}`, { language: "tr-TR", append_to_response: "combined_credits" });
+  }>(`/person/${id}`, { language: tmdbLanguage(), append_to_response: "combined_credits" });
 
   let bio = d.biography?.trim() || null;
   if (!bio) {
@@ -476,7 +507,7 @@ export async function getTmdbPerson(id: number): Promise<TmdbPersonDetail> {
 
 /** Türkiye'de vizyondaki filmler (popülerliğe göre). */
 export async function tmdbNowPlaying(): Promise<CatalogItem[]> {
-  const d = await tmdbGet<{ results: TmdbResult[] }>("/movie/now_playing", { language: "tr-TR", region: "TR" });
+  const d = await tmdbGet<{ results: TmdbResult[] }>("/movie/now_playing", { language: tmdbLanguage(), region: region() });
   return d.results
     .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
     .map((r) => toCatalogItem({ ...r, media_type: "movie" }));
@@ -484,13 +515,13 @@ export async function tmdbNowPlaying(): Promise<CatalogItem[]> {
 
 /** Bu haftanın popüler dizileri (animeler hariç; onlar AniList rafında). */
 export async function tmdbTrendingTv(): Promise<CatalogItem[]> {
-  const d = await tmdbGet<{ results: TmdbResult[] }>("/trending/tv/week", { language: "tr-TR" });
+  const d = await tmdbGet<{ results: TmdbResult[] }>("/trending/tv/week", { language: tmdbLanguage() });
   return d.results.map((r) => toCatalogItem({ ...r, media_type: "tv" })).filter((i) => i.type === "tv");
 }
 
 /** TMDB "bunu sevenler şunları da sevdi" (öneri motoru için). */
 export async function tmdbRecommendations(type: "movie" | "tv", id: number): Promise<CatalogItem[]> {
-  const d = await tmdbGet<{ results: TmdbResult[] }>(`/${type}/${id}/recommendations`, { language: "tr-TR" });
+  const d = await tmdbGet<{ results: TmdbResult[] }>(`/${type}/${id}/recommendations`, { language: tmdbLanguage() });
   return d.results
     .filter((r) => (r.vote_count ?? 0) >= 50)
     .slice(0, 10)
@@ -504,7 +535,7 @@ export async function tmdbRecommendations(type: "movie" | "tv", id: number): Pro
 export async function tmdbFindImdb(imdbId: string): Promise<CatalogItem | null> {
   const d = await tmdbGet<{ movie_results: TmdbResult[]; tv_results: TmdbResult[] }>(`/find/${imdbId}`, {
     external_source: "imdb_id",
-    language: "tr-TR",
+    language: tmdbLanguage(),
   });
   const movie = d.movie_results[0];
   if (movie) return toCatalogItem({ ...movie, media_type: "movie" });
@@ -524,7 +555,7 @@ export async function tmdbMatch(
       kinds.map((k) =>
         tmdbGet<{ results: TmdbResult[] }>(`/search/${k}`, {
           query: title,
-          language: "tr-TR",
+          language: tmdbLanguage(),
           ...(year ? { [k === "movie" ? "year" : "first_air_date_year"]: String(year) } : {}),
         }).then((r) => r.results.slice(0, 5).map((x) => ({ ...x, media_type: k }))),
       ),
@@ -572,7 +603,7 @@ export async function tmdbUpcoming(type: "movie" | "tv", id: number): Promise<Up
   const d = await tmdbGet<{
     first_air_date?: string;
     next_episode_to_air?: { air_date?: string; season_number: number; episode_number: number; name?: string } | null;
-  }>(`/tv/${id}`, { language: "tr-TR" });
+  }>(`/tv/${id}`, { language: tmdbLanguage() });
   const n = d.next_episode_to_air;
   if (!n?.air_date) {
     // Bölüm takvimi henüz yok ama ilk yayın günü belli olan yeni diziler.
@@ -582,7 +613,7 @@ export async function tmdbUpcoming(type: "movie" | "tv", id: number): Promise<Up
   try {
     const season = await tmdbGet<{ episodes?: { air_date?: string | null; episode_number: number }[] }>(
       `/tv/${id}/season/${n.season_number}`,
-      { language: "tr-TR" },
+      { language: tmdbLanguage() },
     );
     const from = n.air_date;
     const to = new Date(Date.now() + 90 * 86400_000).toISOString().slice(0, 10);
@@ -635,7 +666,7 @@ const isoDay = (offsetDays = 0) => new Date(Date.now() + offsetDays * 86400_000)
 /** Önümüzdeki 6 ayda vizyona girecek en popüler filmler. */
 export async function tmdbUpcomingMovies(): Promise<CatalogItem[]> {
   const d = await tmdbGet<{ results: TmdbResult[] }>("/discover/movie", {
-    language: "tr-TR",
+    language: tmdbLanguage(),
     sort_by: "popularity.desc",
     "primary_release_date.gte": isoDay(1),
     "primary_release_date.lte": isoDay(180),
@@ -651,7 +682,7 @@ export async function tmdbUpcomingMovies(): Promise<CatalogItem[]> {
 /** Önümüzdeki 6 ayda başlayacak en popüler yeni diziler (animeler AniList rafında). */
 export async function tmdbUpcomingTv(): Promise<CatalogItem[]> {
   const d = await tmdbGet<{ results: TmdbResult[] }>("/discover/tv", {
-    language: "tr-TR",
+    language: tmdbLanguage(),
     sort_by: "popularity.desc",
     "first_air_date.gte": isoDay(1),
     "first_air_date.lte": isoDay(180),
@@ -773,13 +804,13 @@ export async function getTmdbCompany(id: number): Promise<TmdbCompanyDetail> {
     tmdbGet<{ results: TmdbResult[] }>("/discover/movie", {
       with_companies: String(id),
       sort_by: "popularity.desc",
-      language: "tr-TR",
+      language: tmdbLanguage(),
       "vote_count.gte": "20",
     }),
     tmdbGet<{ results: TmdbResult[] }>("/discover/tv", {
       with_companies: String(id),
       sort_by: "popularity.desc",
-      language: "tr-TR",
+      language: tmdbLanguage(),
       "vote_count.gte": "10",
     }),
   ]);

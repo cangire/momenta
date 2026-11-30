@@ -162,10 +162,12 @@ async function loadSource(src: FeedSource): Promise<FeedItem[]> {
  * Makale köşesi: her kaynaktan son yazılar (yayın başına en fazla 3, en yeniler), Türkçe ve İngilizce karışık, yayınlar
  * sırayla. Görseli olan yazılar öne.
  */
-export async function feedCorner(perSource = 3): Promise<CatalogItem[]> {
-  const settled = await Promise.allSettled(FEED_SOURCES.map((s) => loadSource(s)));
+export async function feedCorner(perSource = 3, onlyLang?: "tr" | "en"): Promise<CatalogItem[]> {
+  // İngilizce kullanıcıya yalnızca İngilizce yayınlar (Türkçe kullanıcıya ikisi karışık).
+  const sources = onlyLang ? FEED_SOURCES.filter((s) => s.lang === onlyLang) : FEED_SOURCES;
+  const settled = await Promise.allSettled(sources.map((s) => loadSource(s)));
   const lanes: CatalogItem[][] = [];
-  for (let i = 0; i < FEED_SOURCES.length; i++) {
+  for (let i = 0; i < sources.length; i++) {
     const r = settled[i];
     if (r.status !== "fulfilled") {
       console.warn("Akış alınamadı:", r.reason);
@@ -174,7 +176,7 @@ export async function feedCorner(perSource = 3): Promise<CatalogItem[]> {
     const picked = r.value
       .sort((a, b) => Number(!!b.image) - Number(!!a.image) || (b.published ?? "").localeCompare(a.published ?? ""))
       .slice(0, perSource);
-    lanes.push(await Promise.all(picked.map((f) => feedToItem(FEED_SOURCES[i], f))));
+    lanes.push(await Promise.all(picked.map((f) => feedToItem(sources[i], f))));
   }
   const out: CatalogItem[] = [];
   while (lanes.some((l) => l.length)) for (const l of lanes) if (l.length) out.push(l.shift()!);

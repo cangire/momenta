@@ -1,10 +1,12 @@
 // Podcastler: Apple'ın iTunes Search API'si (anahtar gerektirmez). Arama, bölüm listesi
 // (doğrudan dinlenebilir ses linkleriyle) ve Türkiye'nin en popüler podcastleri.
 
+import { region } from "./i18n.ts";
 import { nameMatchScore, titleMatchScore, wordOverlap } from "./text.ts";
 import type { CatalogItem } from "./tmdb.ts";
 
-const COUNTRY = "TR";
+/** Apple Podcasts mağazası: isteğin bölgesi (sarılmamış çağrılarda TR). */
+const country = () => region().toLowerCase();
 const TIMEOUT_MS = 6000;
 
 async function get<T>(url: string): Promise<T> {
@@ -100,7 +102,7 @@ export interface PodcastSearchItem {
 
 /** Podcast araması: iTunes alaka sırası + başlık/sunucu eşleşmesi; hiç eşleşmeyenler elenir. */
 export async function searchPodcasts(query: string): Promise<PodcastSearchItem[]> {
-  const url = `https://itunes.apple.com/search?media=podcast&entity=podcast&country=${COUNTRY}&limit=10&term=${encodeURIComponent(query)}`;
+  const url = `https://itunes.apple.com/search?media=podcast&entity=podcast&country=${country()}&limit=10&term=${encodeURIComponent(query)}`;
   const { results } = await get<{ results: ItPodcast[] }>(url);
   return results
     .map((p, i) => {
@@ -183,7 +185,7 @@ function episodesFromRss(xml: string): PodcastEpisode[] {
 /** Podcast bilgisi + en yeni 50 bölüm. Açıklama RSS'ten (iTunes vermiyor), alınamazsa ilk bölümden. */
 export async function getPodcastDetail(id: number): Promise<PodcastDetail> {
   const { results } = await get<{ results: (ItPodcast & ItEpisode)[] }>(
-    `https://itunes.apple.com/lookup?id=${id}&entity=podcastEpisode&limit=50&country=${COUNTRY}`,
+    `https://itunes.apple.com/lookup?id=${id}&entity=podcastEpisode&limit=50&country=${country()}`,
   );
   const show = results.find((r) => r.wrapperType === "track") as ItPodcast | undefined;
   if (!show) throw new Error("Podcast bulunamadı");
@@ -240,13 +242,19 @@ export function podcastLinks(title: string, appleUrl: string | null) {
 
 /** Türkiye'de en popüler podcastler (Apple listesi). */
 export async function topPodcastsTR(): Promise<CatalogItem[]> {
+  return topPodcasts("TR");
+}
+
+/** Bölgede (ülkenin Apple Podcasts listesi) en popüler podcastler. */
+export async function topPodcasts(region: string): Promise<CatalogItem[]> {
+  const cc = /^[A-Z]{2}$/.test(region) ? region.toLowerCase() : "tr";
   const feed = await get<{ feed: { entry?: { id: { attributes: { "im:id": string } } }[] } }>(
-    `https://itunes.apple.com/tr/rss/toppodcasts/limit=20/json`,
+    `https://itunes.apple.com/${cc}/rss/toppodcasts/limit=20/json`,
   );
   const ids = (feed.feed.entry ?? []).map((e) => e.id.attributes["im:id"]);
   if (ids.length === 0) return [];
   const { results } = await get<{ results: ItPodcast[] }>(
-    `https://itunes.apple.com/lookup?id=${ids.join(",")}&country=${COUNTRY}`,
+    `https://itunes.apple.com/lookup?id=${ids.join(",")}&country=${cc}`,
   );
   // Lookup sırası garanti değil: listedeki sıraya göre diz.
   const byId = new Map(results.map((r) => [String(r.collectionId), r]));
@@ -268,7 +276,7 @@ async function throttled<T>(fn: () => Promise<T>): Promise<T> {
 
 /** İçe aktarma: podcast adını (ve varsa yayıncıyı) iTunes'ta bul. */
 export async function matchPodcast(name: string, publisher: string | null): Promise<CatalogItem | null> {
-  const url = `https://itunes.apple.com/search?media=podcast&entity=podcast&country=${COUNTRY}&limit=5&term=${encodeURIComponent(name)}`;
+  const url = `https://itunes.apple.com/search?media=podcast&entity=podcast&country=${country()}&limit=5&term=${encodeURIComponent(name)}`;
   const { results } = await throttled(() => get<{ results: ItPodcast[] }>(url));
   const hit =
     results.find(

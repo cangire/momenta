@@ -269,11 +269,35 @@ export async function getDeezerArtist(id: number): Promise<ArtistDetail> {
 }
 
 /** Deezer'ın resmî "Top Turkey" listesi: Türkiye'de bu hafta en çok dinlenen şarkılar. */
-const TOP_TURKEY_PLAYLIST = 1116189071;
+/** Deezer Charts'ın ülke listeleri; listede olmayan bölgeler için dünya listesi. */
+const TOP_PLAYLISTS: Record<string, number> = {
+  TR: 1116189071,
+  US: 1313621735,
+  GB: 1111142221,
+  FR: 1109890291,
+  DE: 1111143121,
+  ES: 1116190041,
+  IT: 1116187241,
+  BR: 1111141961,
+  MX: 1111142361,
+  NL: 1266971851,
+  CA: 1652248171,
+  AU: 1313616925,
+  JP: 1362508955,
+};
+const TOP_WORLDWIDE = 3155776842;
+
+/** Bölgede (ülkede) bu hafta en çok dinlenenler; bölge listesi yoksa dünya listesi. */
+export async function deezerTopChart(region: string): Promise<CatalogItem[]> {
+  const id = TOP_PLAYLISTS[region] ?? TOP_WORLDWIDE;
+  const { data } = await get<{ data: DzTrack[] }>(`/playlist/${id}/tracks`, { limit: "20" });
+  return data.map(trackItem);
+}
+
+export const deezerHasChart = (region: string) => region in TOP_PLAYLISTS;
 
 export async function deezerTopTurkey(): Promise<CatalogItem[]> {
-  const { data } = await get<{ data: DzTrack[] }>(`/playlist/${TOP_TURKEY_PLAYLIST}/tracks`, { limit: "20" });
-  return data.map(trackItem);
+  return deezerTopChart("TR");
 }
 
 // ---------------------------------------------------------------------------
