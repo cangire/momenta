@@ -120,6 +120,8 @@ export default function ReelsScreen() {
   // Gerçekten oynuyor mu: oynatıcının bildirdiği durum (yeni video yüklenince oynatıcı "başlamadı" bildirir).
   // Hangi video gerçekten oynuyor (oynatıcı bildirir). Videoya bağlı: başka videoya geçince kendiliğinden "oynamıyor".
   const [playingId, setPlayingId] = useState<string | null>(null);
+  // Otomatik oynatma engellenen video: yalnızca o zaman "oynat" simgesi (yüklenirken simge gösterilmez).
+  const [blockedId, setBlockedId] = useState<string | null>(null);
   const [playSignal, setPlaySignal] = useState(0);
   // Video kırpılmadan tam genişlikte (fragmanlar yatay); başlık ile alt bilgiler arasındaki boşluğun ortasında.
   const freeTop = insets.top + 52;
@@ -517,6 +519,7 @@ export default function ReelsScreen() {
                       )
                     }
                     onAutoMuted={() => setMuted(true)}
+                    onAutoplayBlocked={() => setBlockedId(vid)}
                     onError={(code) => videoFailed(item.mediaId, vid, code)}
                   />
                 </View>
@@ -532,7 +535,9 @@ export default function ReelsScreen() {
                     <View style={[StyleSheet.absoluteFill, styles.pauseDim]} />
                   </>
                 ) : null}
-                {isActive && Platform.OS !== "web" && (!playing || paused) ? (
+                {isActive &&
+                Platform.OS !== "web" &&
+                (paused || (!playing && blockedId === vid)) ? (
                   <View style={[StyleSheet.absoluteFill, styles.playOverlay]}>
                     <Ionicons
                       name="play-circle"

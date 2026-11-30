@@ -33,6 +33,7 @@ export function YouTubePlayer({
   cropChrome = false,
   captionLang = null,
   standby = false,
+  onAutoplayBlocked,
 }: {
   videoId: string;
   muted: boolean;
@@ -67,6 +68,8 @@ export function YouTubePlayer({
    * hazırlanır). false olunca hemen baştan oynar. Beklerken oynuyor / duraklatıldı bildirilmez.
    */
   standby?: boolean;
+  /** Bütün denemelere rağmen video kendiliğinden başlamadı (dokunarak başlatılmalı). */
+  onAutoplayBlocked?: () => void;
 }) {
   // Sayfa yalnızca ilk değerle kurulur (ses değişince yeniden yüklenmesin; sonrası komutla).
   const [initialMuted] = useState(muted);
@@ -97,7 +100,11 @@ export function YouTubePlayer({
     startedRef.current = false;
     let n = 0;
     const tick = () => {
-      if (startedRef.current || n++ > 14) return;
+      if (startedRef.current) return;
+      if (n++ > 14) {
+        onAutoplayBlocked?.();
+        return;
+      }
       // Sesli başlamıyorsa (iOS sesli otomatik oynatmayı engelleyebilir) birkaç denemeden sonra sessize geç.
       if (n === 6) {
         ref.current?.injectJavaScript("window.__muted=true;true;");
