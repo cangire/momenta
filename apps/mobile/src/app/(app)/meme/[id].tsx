@@ -20,6 +20,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
+import { shareLink } from "@/lib/share";
 
 /** Tek meme: büyük görünüm, beğeni, "Sen de yap", şikâyet / silme. */
 export default function MemeScreen() {
@@ -124,6 +125,14 @@ export default function MemeScreen() {
               color={meme.likedByMe ? colors.danger : colors.text}
             />
             <Text style={styles.actionText}>{meme.likeCount}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => shareLink("meme", meme.id, t("share.memeText", { author: name }))}
+            style={styles.action}
+            hitSlop={8}
+            accessibilityLabel={t("share.action")}
+          >
+            <Ionicons name="share-outline" size={20} color={colors.text} />
           </Pressable>
           <Pressable onPress={toggleStar} style={styles.action} hitSlop={8} accessibilityLabel={t("memeDetail.star")}>
             <Ionicons name={starred ? "star" : "star-outline"} size={21} color={starred ? "#FBBF24" : colors.text} />

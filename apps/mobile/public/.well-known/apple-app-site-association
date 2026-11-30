@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["FBZB9GCFW5.app.momenta.mobile"],
+        "components": [{ "/": "/s/*", "comment": "Paylaşılan profil, liste, eser ve anlık / kesit bağlantıları" }]
+      }
+    ]
+  }
+}

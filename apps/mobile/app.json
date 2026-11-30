@@ -16,7 +16,8 @@
       "infoPlist": {
         "UIBackgroundModes": ["remote-notification", "audio", "voip"],
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "associatedDomains": ["applinks:momenta.expo.app"]
     },
     "android": {
       "adaptiveIcon": {
