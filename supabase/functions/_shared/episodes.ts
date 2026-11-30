@@ -10,6 +10,8 @@ export interface Ep {
 export type Mark = "start" | "daily" | "normal" | "before_break" | "return" | "finale";
 export interface MarkedEp extends Ep {
   mark: Mark;
+  /** Yalnızca ilk olayda: yayın sıklığı ("haftalık", "günlük"…). */
+  cadence?: string;
 }
 
 const DAY = 86_400_000;
@@ -20,6 +22,20 @@ export function isFrequent(eps: Ep[]): boolean {
   if (eps.length < 4) return false;
   const gaps = eps.slice(1).map((e, i) => gapDays(eps[i].date, e.date)).sort((a, b) => a - b);
   return gaps[Math.floor(gaps.length / 2)] <= 3;
+}
+
+/** Ardışık bölümler arası ortanca gün farkından yayın sıklığı; belirsizse null. */
+export function cadence(eps: Ep[]): string | null {
+  if (eps.length < 3) return null;
+  const sorted = [...eps].sort((a, b) => a.date.localeCompare(b.date));
+  const gaps = sorted.slice(1).map((e, i) => gapDays(sorted[i].date, e.date)).sort((a, b) => a - b);
+  const g = gaps[Math.floor(gaps.length / 2)];
+  if (g <= 1) return "günlük";
+  if (g <= 4) return "haftada birkaç bölüm";
+  if (g <= 9) return "haftalık";
+  if (g <= 17) return "iki haftada bir";
+  if (g >= 25 && g <= 35) return "aylık";
+  return null;
 }
 
 /**
@@ -48,11 +64,20 @@ export function markEpisodes(eps: Ep[], finale: Ep | null = null, breakDays = 10
     });
   }
   if (finale && sorted.length && finale.date >= sorted[0].date) push(finale, "finale");
-  return out.sort((a, b) => a.date.localeCompare(b.date));
+  out.sort((a, b) => a.date.localeCompare(b.date));
+  const c = cadence(sorted);
+  if (c && out.length) out[0].cadence = c;
+  return out;
 }
 
 /** Takvim etiketi (Türkçe saklanır; istemci ve bildirim İngilizceye çevirir). */
 export function episodeLabel(e: MarkedEp): string {
+  const base = baseLabel(e);
+  // Günlük dizinin "her gün yeni bölüm" etiketi sıklığı zaten söylüyor.
+  return e.cadence && e.mark !== "daily" ? `${base} · ${e.cadence}` : base;
+}
+
+function baseLabel(e: MarkedEp): string {
   const s = e.season;
   const ep = s ? `${s}. sezon ${e.episode}. bölüm` : `${e.episode}. bölüm`;
   switch (e.mark) {

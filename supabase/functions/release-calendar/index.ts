@@ -58,6 +58,11 @@ function labelEn(label: string): string {
     "her gün yeni bölüm": "new episode daily",
     "ara öncesi son bölüm": "last before a break",
     "aradan dönüyor": "back from break",
+    "günlük": "daily",
+    "haftada birkaç bölüm": "several a week",
+    "haftalık": "weekly",
+    "iki haftada bir": "every two weeks",
+    "aylık": "monthly",
   };
   if ((m = label.match(/^(.+) · (.+)$/)) && suffix[m[2]]) return `${labelEn(m[1])} · ${suffix[m[2]]}`;
   if ((m = label.match(/^(\d+)\. sezon finali \((\d+)\. bölüm\)$/))) return `Season ${m[1]} finale (episode ${m[2]})`;

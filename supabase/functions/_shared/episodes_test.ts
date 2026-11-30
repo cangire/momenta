@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { episodeLabel, isFrequent, markEpisodes, type Ep } from "./episodes.ts";
+import { cadence, episodeLabel, isFrequent, markEpisodes, type Ep } from "./episodes.ts";
 
 const day = (n: number) => new Date(Date.UTC(2026, 11, 1) + n * 86_400_000).toISOString().slice(0, 10);
 const run = (from: number, count: number, step: number, firstEp: number, season = 1): Ep[] =>
@@ -11,6 +11,7 @@ Deno.test("haftalık dizi: bütün bölümler kalır, final işaretli", () => {
   assertEquals(out.length, 6);
   assertEquals(out[5].mark, "finale");
   assertEquals(episodeLabel(out[5]), "1. sezon finali (8. bölüm)");
+  assertEquals(episodeLabel(out[0]), "1. sezon 3. bölüm · haftalık");
   assertEquals(isFrequent(eps), false);
 });
 
@@ -31,5 +32,15 @@ Deno.test("günlük anime sezon başlangıcı", () => {
   const eps = run(2, 12, 1, 1).map((e) => ({ ...e, season: null }));
   const out = markEpisodes(eps, null);
   assertEquals(out.length, 1);
-  assertEquals(episodeLabel(out[0]), "Yayına başlıyor");
+  assertEquals(episodeLabel(out[0]), "Yayına başlıyor · günlük");
+});
+
+Deno.test("yayın sıklığı", () => {
+  assertEquals(cadence(run(0, 5, 1, 1)), "günlük");
+  assertEquals(cadence(run(0, 5, 3, 1)), "haftada birkaç bölüm");
+  assertEquals(cadence(run(0, 5, 7, 1)), "haftalık");
+  assertEquals(cadence(run(0, 4, 14, 1)), "iki haftada bir");
+  assertEquals(cadence(run(0, 4, 30, 1)), "aylık");
+  assertEquals(cadence(run(0, 2, 7, 1)), null);
+  assertEquals(episodeLabel(markEpisodes(run(0, 4, 30, 1))[0]), "1. sezon başlıyor · aylık");
 });
