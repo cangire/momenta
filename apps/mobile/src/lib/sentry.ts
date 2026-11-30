@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/react-native";
+import { requireOptionalNativeModule } from "expo";
 import { Platform } from "react-native";
 
 /**
@@ -11,6 +12,11 @@ import { Platform } from "react-native";
 const DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;
 export const sentryEnabled = !!DSN;
 
+// Sentry'nin expo-updates entegrasyonları paketi görünce yerel modülü ister; uzaktan güncelleme eklenmeden önce
+// alınmış build'lerde (geliştirme build'i, eski TestFlight) modül yok ve uygulama açılışta hata veriyordu.
+const hasUpdatesModule = Platform.OS !== "web" && !!requireOptionalNativeModule("ExpoUpdates");
+const UPDATES_INTEGRATIONS = new Set(["ExpoUpdatesListener", "ExpoConstants"]);
+
 export function initSentry() {
   if (!sentryEnabled) return;
   Sentry.init({
@@ -21,8 +27,10 @@ export function initSentry() {
     profilesSampleRate: __DEV__ ? 1.0 : 0.1,
     enableLogs: true,
     // Ekran kaydı yalnızca telefonda ve yalnızca hata olan oturumlarda (yazılar / görseller maskeli).
-    integrations:
-      Platform.OS === "web" ? [] : [Sentry.mobileReplayIntegration({ maskAllText: true, maskAllImages: true })],
+    integrations: (defaults) => [
+      ...defaults.filter((i) => hasUpdatesModule || !UPDATES_INTEGRATIONS.has(i.name)),
+      ...(Platform.OS === "web" ? [] : [Sentry.mobileReplayIntegration({ maskAllText: true, maskAllImages: true })]),
+    ],
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 1.0,
   });
