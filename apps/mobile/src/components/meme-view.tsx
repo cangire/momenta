@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { MemeVoice } from "@/components/meme-voice";
 import { colors } from "@/constants/colors";
+import { dateLocale, t } from "@/lib/i18n";
 import type { MemeAudio } from "@/lib/meme-audio";
 
 /**
@@ -49,18 +50,18 @@ export function MemeView({
       {hidden ? (
         <Pressable style={styles.spoiler} onPress={() => setRevealed(true)}>
           <Ionicons name="eye-off-outline" size={22} color={colors.text} />
-          <Text style={styles.spoilerText}>Spoiler — göstermek için dokun</Text>
+          <Text style={styles.spoilerText}>{t("memeView.spoiler")}</Text>
         </Pressable>
       ) : (
         <>
           {meme.topText ? (
             <Text style={[textStyle, styles.top]} numberOfLines={3} adjustsFontSizeToFit>
-              {meme.topText.toLocaleUpperCase("tr")}
+              {meme.topText.toLocaleUpperCase(dateLocale())}
             </Text>
           ) : null}
           {meme.bottomText ? (
             <Text style={[textStyle, styles.bottom]} numberOfLines={3} adjustsFontSizeToFit>
-              {meme.bottomText.toLocaleUpperCase("tr")}
+              {meme.bottomText.toLocaleUpperCase(dateLocale())}
             </Text>
           ) : null}
           {voice !== "none" && (meme.id || audio) ? <MemeVoice memeId={meme.id} audio={audio} mode={voice} /> : null}

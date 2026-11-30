@@ -6,10 +6,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
-import { FEEDBACK_KIND_LABEL, getMyFeedback, sendFeedback, type Feedback, type FeedbackKind } from "@/lib/feedback";
+import { feedbackKindLabels, getMyFeedback, sendFeedback, type Feedback, type FeedbackKind } from "@/lib/feedback";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { success } from "@/lib/haptics";
+import { t, serverMessage } from "@/lib/i18n";
 
 const KIND_ICON: Record<FeedbackKind, keyof typeof Ionicons.glyphMap> = {
   bug: "bug-outline",
@@ -17,11 +18,11 @@ const KIND_ICON: Record<FeedbackKind, keyof typeof Ionicons.glyphMap> = {
   other: "chatbubble-ellipses-outline",
 };
 
-const HINT: Record<FeedbackKind, string> = {
-  bug: "Ne yapıyordun, ne oldu, ne bekliyordun? (ör. \"Kesit paylaşırken 'Paylaşılamadı' dedi\")",
-  idea: "Neyi daha iyi yapabiliriz? Hangi özellik işine yarardı?",
-  other: "Aklındakini yaz.",
-};
+const hints = (): Record<FeedbackKind, string> => ({
+  bug: t("feedback.hintBug"),
+  idea: t("feedback.hintIdea"),
+  other: t("feedback.hintOther"),
+});
 
 /** Geri bildirim: hata / öneri / diğer. Cevaplar burada ve bildirim olarak gelir. */
 export default function FeedbackScreen() {
@@ -31,6 +32,7 @@ export default function FeedbackScreen() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mine, setMine] = useState<Feedback[]>([]);
+  const kindLabels = feedbackKindLabels();
 
   const load = useCallback(() => {
     if (!session) return;
@@ -42,7 +44,7 @@ export default function FeedbackScreen() {
 
   async function send() {
     if (body.trim().length < 5) {
-      setError("Biraz daha ayrıntı yaz (en az 5 karakter).");
+      setError(t("feedback.tooShort"));
       return;
     }
     setSending(true);
@@ -52,10 +54,10 @@ export default function FeedbackScreen() {
       setBody("");
       success();
       load();
-      Alert.alert("Teşekkürler!", "Geri bildirimin bize ulaştı. Cevap yazarsak bildirim gelecek.");
+      Alert.alert(t("feedback.thanks"), t("feedback.thanksBody"));
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
-      setError(msg.includes("sınır") ? msg : "Gönderilemedi, tekrar dene.");
+      setError(/sınır|limit/i.test(msg) ? serverMessage(msg) : t("feedback.sendFailed"));
     } finally {
       setSending(false);
     }
@@ -64,45 +66,49 @@ export default function FeedbackScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.lead}>Momenta&apos;yı birlikte geliştiriyoruz. Her mesajı okuyoruz.</Text>
+        <Text style={styles.lead}>{t("feedback.lead")}</Text>
         <View style={styles.kinds}>
-          {(Object.keys(FEEDBACK_KIND_LABEL) as FeedbackKind[]).map((k) => (
+          {(Object.keys(kindLabels) as FeedbackKind[]).map((k) => (
             <Pressable key={k} onPress={() => setKind(k)} style={[styles.kind, kind === k && styles.kindOn]}>
               <Ionicons name={KIND_ICON[k]} size={18} color={kind === k ? colors.bg : colors.text} />
-              <Text style={[styles.kindText, kind === k && styles.kindTextOn]}>{FEEDBACK_KIND_LABEL[k]}</Text>
+              <Text style={[styles.kindText, kind === k && styles.kindTextOn]}>{kindLabels[k]}</Text>
             </Pressable>
           ))}
         </View>
         <TextInput
           style={styles.area}
-          placeholder={HINT[kind]}
+          placeholder={hints()[kind]}
           placeholderTextColor={colors.textMuted}
           value={body}
           onChangeText={setBody}
           multiline
           maxLength={2000}
         />
-        <Text style={styles.note}>Cihaz modeli ve uygulama sürümü de eklenir (hatayı bulmamız için).</Text>
+        <Text style={styles.note}>{t("feedback.deviceNote")}</Text>
         <ErrorText>{error}</ErrorText>
-        <Button title="Gönder" onPress={send} loading={sending} />
+        <Button title={t("common.send")} onPress={send} loading={sending} />
 
-        {mine.length > 0 ? <Text style={styles.section}>Gönderdiklerin</Text> : null}
+        {mine.length > 0 ? <Text style={styles.section}>{t("feedback.mine")}</Text> : null}
         {mine.map((f) => (
           <View key={f.id} style={styles.card}>
             <View style={styles.cardHead}>
               <Ionicons name={KIND_ICON[f.kind]} size={15} color={colors.textMuted} />
               <Text style={styles.meta}>
-                {FEEDBACK_KIND_LABEL[f.kind]} · {timeAgoTr(f.createdAt)}
+                {kindLabels[f.kind]} · {timeAgoTr(f.createdAt)}
               </Text>
               <View style={styles.flex} />
               <Text style={[styles.status, f.status === "done" && styles.statusDone]}>
-                {f.status === "done" ? "Çözüldü" : f.status === "seen" ? "İnceleniyor" : "Gönderildi"}
+                {f.status === "done"
+                  ? t("feedback.statusDone")
+                  : f.status === "seen"
+                    ? t("feedback.statusSeen")
+                    : t("feedback.statusSent")}
               </Text>
             </View>
             <Text style={styles.body}>{f.body}</Text>
             {f.reply ? (
               <View style={styles.reply}>
-                <Text style={styles.replyLabel}>Momenta ekibi</Text>
+                <Text style={styles.replyLabel}>{t("feedback.team")}</Text>
                 <Text style={styles.body}>{f.reply}</Text>
               </View>
             ) : null}

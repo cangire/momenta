@@ -4,6 +4,7 @@ import { Link } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
@@ -60,17 +61,17 @@ export function CommunityComments({
       setCritique(false);
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gönderilemedi.");
+      setError(e instanceof Error ? e.message : t("communityComments.sendFailed"));
     } finally {
       setSending(false);
     }
   }
 
   function remove(c: CommunityComment) {
-    Alert.alert("Yorumu sil", "Yorumun silinecek.", [
-      { text: "Vazgeç", style: "cancel" },
+    Alert.alert(t("communityComments.deleteTitle"), t("communityComments.deleteBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sil",
+        text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
           await deleteComment(c.id).catch(() => {});
@@ -88,7 +89,7 @@ export function CommunityComments({
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>
-          Yorumlar {comments?.length ? <Text style={styles.count}>{comments.length}</Text> : null}
+          {t("communityComments.title")} {comments?.length ? <Text style={styles.count}>{comments.length}</Text> : null}
         </Text>
         {critiques > 0 ? (
           <Pressable
@@ -97,17 +98,17 @@ export function CommunityComments({
             hitSlop={6}
           >
             <Ionicons name="construct-outline" size={13} color={colors.text} />
-            <Text style={styles.filterText}>Eleştiriler ({critiques})</Text>
+            <Text style={styles.filterText}>{t("communityComments.critiques", { count: critiques })}</Text>
           </Pressable>
         ) : null}
       </View>
-      {isOwner ? (
-        <Text style={styles.hint}>Eleştiri ve öneriler işini geliştirmen için ayrıca işaretlenir.</Text>
-      ) : null}
+      {isOwner ? <Text style={styles.hint}>{t("communityComments.ownerHint")}</Text> : null}
 
       {comments === null ? <ActivityIndicator color={colors.accent} /> : null}
       {comments !== null && shown.length === 0 ? (
-        <Text style={styles.empty}>{isOwner ? "Henüz yorum yok." : "İlk yorumu sen yaz."}</Text>
+        <Text style={styles.empty}>
+          {isOwner ? t("communityComments.noneOwner") : t("communityComments.noneOther")}
+        </Text>
       ) : null}
       {shown.map((c) => {
         const name = c.user.displayName ?? c.user.username;
@@ -123,7 +124,7 @@ export function CommunityComments({
                 <Text style={styles.name}>{name}</Text>
                 {c.isCritique ? (
                   <View style={styles.badge}>
-                    <Text style={styles.badgeText}>Eleştiri</Text>
+                    <Text style={styles.badgeText}>{t("communityComments.critique")}</Text>
                   </View>
                 ) : null}
                 <Text style={styles.time}>{timeAgoTr(c.createdAt)}</Text>
@@ -147,7 +148,7 @@ export function CommunityComments({
       <View style={styles.composer}>
         <TextInput
           style={styles.input}
-          placeholder={critique ? "Neyi daha iyi yapabilir? Somut önerini yaz…" : "Yorum yaz…"}
+          placeholder={critique ? t("communityComments.critiquePlaceholder") : t("communityComments.placeholder")}
           placeholderTextColor={colors.textMuted}
           value={body}
           onChangeText={setBody}
@@ -158,7 +159,7 @@ export function CommunityComments({
           {!isOwner ? (
             <Pressable onPress={() => setCritique((v) => !v)} style={[styles.toggle, critique && styles.toggleOn]}>
               <Ionicons name="construct-outline" size={14} color={colors.text} />
-              <Text style={styles.toggleText}>Eleştiri / öneri</Text>
+              <Text style={styles.toggleText}>{t("communityComments.critiqueToggle")}</Text>
             </Pressable>
           ) : (
             <View />
@@ -167,7 +168,7 @@ export function CommunityComments({
             {sending ? (
               <ActivityIndicator color={colors.text} size="small" />
             ) : (
-              <Text style={styles.sendText}>Gönder</Text>
+              <Text style={styles.sendText}>{t("common.send")}</Text>
             )}
           </Pressable>
         </View>
@@ -178,7 +179,7 @@ export function CommunityComments({
         onClose={() => setReporting(null)}
         targetType="comment"
         targetId={reporting ?? ""}
-        title="Yorumu şikâyet et"
+        title={t("communityComments.reportTitle")}
       />
     </View>
   );

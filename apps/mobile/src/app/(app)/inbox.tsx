@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { t } from "@/lib/i18n";
 import { GroupsList } from "@/components/groups-list";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -47,7 +48,7 @@ export default function InboxScreen() {
           if (cancelled) return;
           setThreads([]);
           // Sessizce boş göstermek yerine hatayı yaz (sorun ayıklamak için).
-          setError(e?.message ?? "Öneriler yüklenemedi.");
+          setError(e?.message ?? t("inbox.loadFailed"));
         });
       return () => {
         cancelled = true;
@@ -65,11 +66,11 @@ export default function InboxScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <View style={styles.tabs}>
-        {(["received", "sent", "groups"] as Tab[]).map((t) => (
-          <Pressable key={t} onPress={() => setTab(t)} style={[styles.tab, tab === t && styles.tabOn]}>
-            <Text style={[styles.tabText, tab === t && styles.tabTextOn]}>
-              {t === "received" ? "Gelen" : t === "sent" ? "Gönderilen" : "Gruplar"}
-              {badge(t) > 0 ? ` · ${badge(t)}` : ""}
+        {(["received", "sent", "groups"] as Tab[]).map((tb) => (
+          <Pressable key={tb} onPress={() => setTab(tb)} style={[styles.tab, tab === tb && styles.tabOn]}>
+            <Text style={[styles.tabText, tab === tb && styles.tabTextOn]}>
+              {tb === "received" ? t("inbox.received") : tb === "sent" ? t("inbox.sent") : t("inbox.groups")}
+              {badge(tb) > 0 ? ` · ${badge(tb)}` : ""}
             </Text>
           </Pressable>
         ))}
@@ -91,25 +92,21 @@ export default function InboxScreen() {
             threads === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
             ) : error ? (
-              <Text style={styles.error}>Öneriler yüklenemedi: {error}</Text>
+              <Text style={styles.error}>{t("inbox.loadFailedWith", { error })}</Text>
             ) : (
-              <Text style={styles.empty}>
-                {tab === "received"
-                  ? "Henüz öneri gelmedi. Karşılıklı takipleştiğin arkadaşların sana bir şey önerdiğinde burada görünecek."
-                  : "Henüz kimseye öneri göndermedin. Bir içeriğin sayfasında 'Arkadaşına öner'e dokun."}
-              </Text>
+              <Text style={styles.empty}>{tab === "received" ? t("inbox.emptyReceived") : t("inbox.emptySent")}</Text>
             )
           }
           renderItem={({ item }) => {
             const name = item.other.displayName ?? item.other.username;
             const unread = unreadOf(item);
             const preview = item.lastMessage
-              ? `${item.lastMessage.fromMe ? "Sen: " : ""}${item.lastMessage.body || "🎞️ GIF"}`
+              ? `${item.lastMessage.fromMe ? t("inbox.me") : ""}${item.lastMessage.body || "🎞️ GIF"}`
               : item.note
                 ? `“${item.note}”`
                 : item.direction === "received"
-                  ? "Sana önerdi"
-                  : "Önerdin";
+                  ? t("inbox.recommendedToYou")
+                  : t("inbox.youRecommended");
             return (
               <Link href={{ pathname: "/recommendation/[id]", params: { id: item.id } }} asChild>
                 <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
@@ -130,7 +127,9 @@ export default function InboxScreen() {
                       </Text>
                       <Text style={styles.meta} numberOfLines={1}>
                         {name} ·{" "}
-                        {item.media ? mediaTypeLabels()[item.media.type] : `Liste · ${item.list?.count ?? 0} içerik`}
+                        {item.media
+                          ? mediaTypeLabels()[item.media.type]
+                          : t("inbox.listMeta", { count: item.list?.count ?? 0 })}
                       </Text>
                       <Text style={[styles.preview, unread > 0 && styles.previewUnread]} numberOfLines={2}>
                         {preview}

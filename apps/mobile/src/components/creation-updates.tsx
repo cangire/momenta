@@ -11,6 +11,7 @@ import {
   postCreationUpdate,
   type CreationUpdate,
 } from "@/lib/community";
+import { t } from "@/lib/i18n";
 import { timeAgoTr } from "@/lib/reviews";
 
 /**
@@ -46,21 +47,21 @@ export function CreationUpdates({ creationId, mine }: { creationId: string; mine
       setLink("");
       setVersion((v) => v + 1);
       Alert.alert(
-        "Paylaşıldı",
-        notified ? `${notified} kişiye bildirim gönderildi.` : "Kütüphanesine ekleyen olunca onlara da haber veririz.",
+        t("creationUpdates.shared"),
+        notified ? t("creationUpdates.notified", { count: notified }) : t("creationUpdates.notifyLater"),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Paylaşılamadı, tekrar dene.");
+      setError(e instanceof Error ? e.message : t("creationUpdates.shareFailed"));
     } finally {
       setSaving(false);
     }
   }
 
   function remove(u: CreationUpdate) {
-    Alert.alert("Güncellemeyi sil", "Bu duyuru kaldırılsın mı?", [
-      { text: "Vazgeç", style: "cancel" },
+    Alert.alert(t("creationUpdates.deleteTitle"), t("creationUpdates.deleteBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sil",
+        text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
           await deleteCreationUpdate(u.id).catch(() => {});
@@ -76,11 +77,11 @@ export function CreationUpdates({ creationId, mine }: { creationId: string; mine
     <View style={styles.box}>
       <View style={styles.head}>
         <Ionicons name="newspaper-outline" size={18} color={colors.accent} />
-        <Text style={styles.title}>Güncellemeler</Text>
+        <Text style={styles.title}>{t("creationUpdates.title")}</Text>
         <View style={styles.flex} />
         {mine && !writing ? (
           <Pressable onPress={() => setWriting(true)} hitSlop={8}>
-            <Text style={styles.add}>+ Ekle</Text>
+            <Text style={styles.add}>{t("creationUpdates.add")}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -88,34 +89,30 @@ export function CreationUpdates({ creationId, mine }: { creationId: string; mine
       {writing ? (
         <View style={styles.form}>
           <TextField
-            placeholder="Ör. Yeni bölüm yayında! / Fragman geldi"
+            placeholder={t("creationUpdates.bodyPlaceholder")}
             value={body}
             onChangeText={setBody}
             multiline
             maxLength={500}
           />
           <TextField
-            placeholder="Bağlantı (isteğe bağlı, https://…)"
+            placeholder={t("creationUpdates.linkPlaceholder")}
             value={link}
             onChangeText={setLink}
             autoCapitalize="none"
             keyboardType="url"
             maxLength={500}
           />
-          <Text style={styles.muted}>Eserini kütüphanesine ekleyenlere ve beğenenlere bildirim gider.</Text>
+          <Text style={styles.muted}>{t("creationUpdates.notifyHint")}</Text>
           <ErrorText>{error}</ErrorText>
-          <Button title="Paylaş" onPress={post} loading={saving} />
+          <Button title={t("common.share")} onPress={post} loading={saving} />
           <Pressable onPress={() => setWriting(false)} hitSlop={8}>
-            <Text style={styles.cancel}>Vazgeç</Text>
+            <Text style={styles.cancel}>{t("common.cancel")}</Text>
           </Pressable>
         </View>
       ) : null}
 
-      {items.length === 0 && !writing ? (
-        <Text style={styles.muted}>
-          Yeni bölüm, fragman ya da çıkış haberi paylaş; eserini takip edenlere bildirim gitsin.
-        </Text>
-      ) : null}
+      {items.length === 0 && !writing ? <Text style={styles.muted}>{t("creationUpdates.emptyHint")}</Text> : null}
 
       {items.map((u) => (
         <View key={u.id} style={styles.item}>

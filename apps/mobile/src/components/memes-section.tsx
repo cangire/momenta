@@ -6,7 +6,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
-import { getMemes, getMemeScenes, MEME_WORDS, type MemeKind } from "@/lib/memes";
+import { t } from "@/lib/i18n";
+import { getMemes, getMemeScenes, MEME_WORDS, memeCountLabel, type MemeKind } from "@/lib/memes";
 
 const W = 150;
 /** Rafta en fazla bu kadar; gerisi "Tümü" sayfasında (ızgara, sıralama). */
@@ -70,7 +71,7 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
         >
           <Pressable style={styles.make} hitSlop={6}>
             <Ionicons name="color-wand-outline" size={16} color={colors.text} />
-            <Text style={styles.makeText}>{w.one} yap</Text>
+            <Text style={styles.makeText}>{t("memesSection.make", { item: w.one })}</Text>
           </Pressable>
         </Link>
       </View>
@@ -95,9 +96,7 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
                     {count > 1 ? (
                       <View style={styles.stack}>
                         <Ionicons name="copy-outline" size={12} color="#fff" />
-                        <Text style={styles.stackText}>
-                          {count} {w.lower}
-                        </Text>
+                        <Text style={styles.stackText}>{memeCountLabel(kind, count)}</Text>
                       </View>
                     ) : null}
                     <View style={styles.meta}>
@@ -115,17 +114,13 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
             <Link href={{ pathname: "/meme-list", params: { mediaId, title, kind } }} asChild>
               <Pressable style={({ pressed }) => [styles.card, styles.all, pressed && { opacity: 0.7 }]}>
                 <Ionicons name="grid-outline" size={26} color={colors.text} />
-                <Text style={styles.allText}>Tümünü gör</Text>
+                <Text style={styles.allText}>{t("common.seeAll")}</Text>
               </Pressable>
             </Link>
           ) : null}
         </ScrollView>
       ) : memes ? (
-        <Text style={styles.empty}>
-          {kind === "clip"
-            ? "Henüz kesit yok. Fragmandan bir kesit seç, seslendir ya da müzik koy."
-            : "Henüz anlık yok. İlkini sen yap: bir sahne seç, repliği yaz."}
-        </Text>
+        <Text style={styles.empty}>{kind === "clip" ? t("memesSection.emptyClip") : t("memesSection.emptyStill")}</Text>
       ) : null}
     </View>
   );

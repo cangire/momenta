@@ -11,8 +11,14 @@ import { success } from "@/lib/haptics";
 import { getListSharedWith, shareList, unshareList } from "@/lib/lists";
 import { searchUsers } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
+import { t } from "@/lib/i18n";
 
-const QUICK = ["Bunları izleyelim", "Bunları dinliyorum, nasıl?", "Bunları okuyalım", "Bunları oynayalım"];
+const quickMessages = () => [
+  t("shareList.quick.watch"),
+  t("shareList.quick.listen"),
+  t("shareList.quick.read"),
+  t("shareList.quick.play"),
+];
 
 type Person = Pick<UserSummary, "id" | "username" | "displayName" | "avatarUrl">;
 
@@ -49,7 +55,7 @@ export function ShareListSheet({
   const [found, setFound] = useState<{ q: string; people: Person[] } | null>(null);
   const [shared, setShared] = useState<Person[]>([]);
   const [selected, setSelected] = useState<Map<string, Person>>(new Map());
-  const [message, setMessage] = useState(QUICK[0]);
+  const [message, setMessage] = useState(() => quickMessages()[0]);
   const [sending, setSending] = useState(false);
   const q = query.trim();
 
@@ -65,14 +71,14 @@ export function ShareListSheet({
   useEffect(() => {
     if (q.length < 2) return;
     let cancelled = false;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       searchUsers(q, myId)
         .then((p) => !cancelled && setFound({ q, people: p }))
         .catch(() => {});
     }, 300);
     return () => {
       cancelled = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [q, myId]);
 
@@ -93,9 +99,9 @@ export function ShareListSheet({
       await shareList(listId, [...selected.keys()], message);
       success();
       onClose();
-      Alert.alert("Paylaşıldı", `${selected.size} kişi listeyi görebilir ve bildirim aldı.`);
+      Alert.alert(t("shareList.sharedTitle"), t("shareList.sharedBody", { count: selected.size }));
     } catch (e) {
-      Alert.alert("Paylaşılamadı", e instanceof Error ? e.message : "Tekrar dene.");
+      Alert.alert(t("shareList.failedTitle"), e instanceof Error ? e.message : t("shareList.tryAgain"));
     } finally {
       setSending(false);
     }
@@ -106,7 +112,7 @@ export function ShareListSheet({
       await unshareList(listId, p.id);
       setShared((prev) => prev.filter((x) => x.id !== p.id));
     } catch {
-      Alert.alert("Olmadı", "Tekrar dene.");
+      Alert.alert(t("shareList.removeFailed"), t("shareList.tryAgain"));
     }
   }
 
@@ -114,18 +120,14 @@ export function ShareListSheet({
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={styles.sheet} edges={["top", "bottom"]}>
         <View style={styles.head}>
-          <Text style={styles.title}>Kişilerle paylaş</Text>
+          <Text style={styles.title}>{t("shareList.title")}</Text>
           <Pressable onPress={onClose} hitSlop={10}>
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
         </View>
-        <Text style={styles.note}>
-          {isPublic
-            ? "Seçtiğin kişilere bildirim gider."
-            : "Liste gizli: akışta görünmez, yalnızca seçtiğin kişiler görebilir."}
-        </Text>
+        <Text style={styles.note}>{isPublic ? t("shareList.notePublic") : t("shareList.notePrivate")}</Text>
         <View style={styles.quick}>
-          {QUICK.map((m) => (
+          {quickMessages().map((m) => (
             <Pressable key={m} onPress={() => setMessage(m)} style={[styles.chip, message === m && styles.chipOn]}>
               <Text style={[styles.chipText, message === m && styles.chipTextOn]}>{m}</Text>
             </Pressable>
@@ -135,7 +137,7 @@ export function ShareListSheet({
           style={styles.input}
           value={message}
           onChangeText={setMessage}
-          placeholder="Kısa bir not (isteğe bağlı)"
+          placeholder={t("shareList.notePlaceholder")}
           placeholderTextColor={colors.textMuted}
           maxLength={120}
         />
@@ -143,7 +145,7 @@ export function ShareListSheet({
           style={styles.input}
           value={query}
           onChangeText={setQuery}
-          placeholder="Kişi ara (kullanıcı adı)…"
+          placeholder={t("shareList.searchPlaceholder")}
           placeholderTextColor={colors.textMuted}
           autoCapitalize="none"
         />
@@ -155,7 +157,7 @@ export function ShareListSheet({
           ListHeaderComponent={
             shared.length > 0 ? (
               <View style={styles.sharedBox}>
-                <Text style={styles.section}>Paylaşılanlar</Text>
+                <Text style={styles.section}>{t("shareList.sharedWith")}</Text>
                 {shared.map((p) => (
                   <View key={p.id} style={styles.row}>
                     <PersonAvatar name={p.displayName ?? p.username} photoUrl={p.avatarUrl} size={34} />
@@ -163,18 +165,18 @@ export function ShareListSheet({
                       {p.displayName ?? p.username}
                     </Text>
                     <Pressable onPress={() => remove(p)} hitSlop={8}>
-                      <Text style={styles.removeText}>Kaldır</Text>
+                      <Text style={styles.removeText}>{t("shareList.remove")}</Text>
                     </Pressable>
                   </View>
                 ))}
-                <Text style={styles.section}>{q.length >= 2 ? "Sonuçlar" : "Takip ettiklerin"}</Text>
+                <Text style={styles.section}>{q.length >= 2 ? t("shareList.results") : t("shareList.following")}</Text>
               </View>
             ) : (
-              <Text style={styles.section}>{q.length >= 2 ? "Sonuçlar" : "Takip ettiklerin"}</Text>
+              <Text style={styles.section}>{q.length >= 2 ? t("shareList.results") : t("shareList.following")}</Text>
             )
           }
           ListEmptyComponent={
-            <Text style={styles.note}>{q.length >= 2 ? "Kimse bulunamadı." : "Kullanıcı adıyla ara."}</Text>
+            <Text style={styles.note}>{q.length >= 2 ? t("shareList.nobody") : t("shareList.searchByUsername")}</Text>
           }
           renderItem={({ item }) => (
             <Pressable onPress={() => toggle(item)} style={styles.row}>
@@ -195,7 +197,7 @@ export function ShareListSheet({
         />
         <View style={styles.footer}>
           <Button
-            title={selected.size ? `${selected.size} kişiyle paylaş` : "Kişi seç"}
+            title={selected.size ? t("shareList.shareWithCount", { count: selected.size }) : t("shareList.pickPeople")}
             onPress={send}
             loading={sending}
           />

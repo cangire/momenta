@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { FallbackCover } from "@/components/fallback-cover";
 import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
@@ -36,7 +37,7 @@ export function PickCard({ pick }: { pick: Suggestion }) {
             <View style={styles.flex}>
               <View style={styles.badge}>
                 <Ionicons name="sparkles" size={11} color={colors.accent} />
-                <Text style={styles.badgeText}>Senin için</Text>
+                <Text style={styles.badgeText}>{t("pickCard.forYou")}</Text>
               </View>
               <Text style={styles.title} numberOfLines={2}>
                 {pick.title}

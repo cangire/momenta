@@ -8,6 +8,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
 import { logAdEvent, type Promo } from "@/lib/ads";
+import { t } from "@/lib/i18n";
 
 const money = formatMoney;
 
@@ -29,7 +30,7 @@ export function PromoCard({ promo }: { promo: Promo }) {
         <View style={styles.card}>
           <View style={styles.label}>
             <Ionicons name="pricetag" size={13} color="#22C55E" />
-            <Text style={[styles.labelText, styles.deal]}>Fırsat · İzleyeceğin listende</Text>
+            <Text style={[styles.labelText, styles.deal]}>{t("promoCard.dealLabel")}</Text>
           </View>
           <View style={styles.row}>
             {promo.posterUrl ? (
@@ -39,7 +40,7 @@ export function PromoCard({ promo }: { promo: Promo }) {
               <Text style={styles.title} numberOfLines={2}>
                 {promo.title}
               </Text>
-              <Text style={styles.body}>%{promo.discountPercent} indirimde</Text>
+              <Text style={styles.body}>{t("promoCard.discount", { percent: promo.discountPercent })}</Text>
               <View style={styles.prices}>
                 <Text style={styles.old}>{money(promo.initialCents, promo.currency)}</Text>
                 <Text style={styles.price}>{money(promo.finalCents, promo.currency)}</Text>
@@ -66,7 +67,7 @@ export function PromoCard({ promo }: { promo: Promo }) {
         <View style={styles.label}>
           <Ionicons name="megaphone-outline" size={13} color={colors.textMuted} />
           <Text style={styles.labelText} numberOfLines={1}>
-            Sponsorlu · {promo.advertiser}
+            {t("promoCard.sponsored", { advertiser: promo.advertiser })}
           </Text>
         </View>
         {image ? <Image source={image} style={styles.image} contentFit="cover" /> : null}

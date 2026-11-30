@@ -10,21 +10,22 @@ import { colors } from "@/constants/colors";
 import { authErrorTr } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
+import { t } from "@/lib/i18n";
 
 type Mode = "signIn" | "signUp" | "verify";
 
 /** Şifre kuralları (kayıt): en az 8 karakter, harf ve rakam; çok yaygın şifreler olmaz. */
-const PASSWORD_RULES: { label: string; ok: (p: string) => boolean }[] = [
-  { label: "En az 8 karakter", ok: (p) => p.length >= 8 },
-  { label: "Harf içeriyor", ok: (p) => /\p{L}/u.test(p) },
-  { label: "Rakam içeriyor", ok: (p) => /\d/.test(p) },
+const passwordRules = (): { label: string; problem: string; ok: (p: string) => boolean }[] => [
+  { label: t("signIn.ruleLength"), problem: t("signIn.ruleLengthProblem"), ok: (p) => p.length >= 8 },
+  { label: t("signIn.ruleLetter"), problem: t("signIn.ruleLetterProblem"), ok: (p) => /\p{L}/u.test(p) },
+  { label: t("signIn.ruleDigit"), problem: t("signIn.ruleDigitProblem"), ok: (p) => /\d/.test(p) },
 ];
 const COMMON = ["12345678", "password", "qwerty123", "11111111", "sifre123", "parola123", "123456789", "abc12345"];
 
 function passwordProblem(p: string): string | null {
-  const failed = PASSWORD_RULES.find((r) => !r.ok(p));
-  if (failed) return `Şifre: ${failed.label.toLocaleLowerCase("tr")} olmalı.`;
-  if (COMMON.includes(p.toLowerCase())) return "Bu şifre çok yaygın; daha güçlü bir şifre seç.";
+  const failed = passwordRules().find((r) => !r.ok(p));
+  if (failed) return failed.problem;
+  if (COMMON.includes(p.toLowerCase())) return t("signIn.passwordCommon");
   return null;
 }
 
@@ -43,13 +44,13 @@ export default function SignInScreen() {
   async function verify() {
     setError(null);
     if (!/^\d{6,10}$/.test(code.trim())) {
-      setError("E-postadaki doğrulama kodunu eksiksiz gir.");
+      setError(t("signIn.codeIncomplete"));
       return;
     }
     setLoading(true);
     const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "signup" });
     setLoading(false);
-    if (error) setError("Kod geçersiz ya da süresi dolmuş. Yeni kod iste.");
+    if (error) setError(t("signIn.codeInvalid"));
     // Başarılıysa oturum açılır; AuthProvider kullanıcı adı ekranına yönlendirir.
   }
 
@@ -57,12 +58,7 @@ export default function SignInScreen() {
     setError(null);
     const { error } = await supabase.auth.resend({ type: "signup", email: email.trim() });
     // Supabase, hesap zaten doğrulanmışsa güvenlik gereği hata vermez ve mail göndermez.
-    setInfo(
-      error
-        ? null
-        : "Yeni kod istendi. Birkaç dakika içinde gelmezse hesabın zaten doğrulanmış olabilir: " +
-            "'Giriş ekranına dön' deyip şifrenle giriş yap.",
-    );
+    setInfo(error ? null : t("signIn.codeResent"));
     if (error) setError(authErrorTr(error.message));
   }
 
@@ -70,7 +66,7 @@ export default function SignInScreen() {
     setError(null);
     setInfo(null);
     if (!email.trim() || !password) {
-      setError(mode === "signIn" ? "Kullanıcı adı / e-posta ve şifre gerekli." : "E-posta ve şifre gerekli.");
+      setError(mode === "signIn" ? t("signIn.credentialsRequiredSignIn") : t("signIn.credentialsRequired"));
       return;
     }
     // Girişte "@" yoksa kullanıcı adı: e-postayı sunucu bulur ve oturumu açar.
@@ -91,7 +87,7 @@ export default function SignInScreen() {
         if (sErr) setError(authErrorTr(sErr.message));
         return;
       }
-      let message = "Kullanıcı adı ya da şifre hatalı.";
+      let message = t("signIn.badUsernameOrPassword");
       try {
         const ctx = (fnError as { context?: Response } | null)?.context;
         const parsed = ctx ? await ctx.json() : data;
@@ -125,7 +121,7 @@ export default function SignInScreen() {
     if (error) {
       // Onaylanmamış hesapla giriş denenirse doğrudan kod ekranına geç.
       if (mode === "signIn" && /email not confirmed/i.test(error.message)) {
-        setInfo("E-postanı henüz doğrulamadın. Gelen kodu gir ya da yeni kod iste.");
+        setInfo(t("signIn.notVerifiedYet"));
         setMode("verify");
         return;
       }
@@ -135,16 +131,13 @@ export default function SignInScreen() {
     // Supabase, e-posta zaten kayıtlıysa güvenlik gereği hata döndürmez ve mail göndermez;
     // bunun yerine kimliği (identities) boş sahte bir kullanıcı döner. Bunu yakalayıp söyle.
     if (mode === "signUp" && data.user && data.user.identities?.length === 0) {
-      setError("Bu e-posta ile zaten bir hesap var. Giriş yap ya da başka bir e-posta dene.");
+      setError(t("signIn.alreadyHasAccount"));
       setMode("signIn");
       return;
     }
     // E-posta onayı açıksa kayıttan sonra oturum gelmez: kod ekranına geç.
     if (mode === "signUp" && !data.session) {
-      setInfo(
-        `${credentials.email} adresine bir doğrulama e-postası gönderdik. E-postadaki bağlantıya bu telefonda ` +
-          "dokun ya da e-postadaki doğrulama kodunu aşağıya gir. Gelmezse spam klasörüne bak.",
-      );
+      setInfo(t("signIn.verificationSent", { email: credentials.email }));
       setMode("verify");
     }
     // Oturum açıldıysa AuthProvider bunu yakalar ve yönlendirme otomatik olur.
@@ -158,15 +151,13 @@ export default function SignInScreen() {
         <Image source={require("@/assets/images/logo-mark.png")} style={styles.logo} contentFit="contain" />
         <Text style={styles.title}>Momenta</Text>
         <Text style={styles.slogan}>Every Interest. Every Moment.</Text>
-        <Text style={styles.subtitle}>
-          {isSignIn ? "Tekrar hoş geldin." : "İzlediğin, oynadığın, okuduğun her şey tek yerde."}
-        </Text>
+        <Text style={styles.subtitle}>{isSignIn ? t("signIn.welcomeBack") : t("signIn.tagline")}</Text>
 
         {mode === "verify" ? (
           <View style={styles.form}>
             {info ? <Text style={styles.info}>{info}</Text> : null}
             <TextField
-              placeholder="Doğrulama kodu"
+              placeholder={t("signIn.codePlaceholder")}
               keyboardType="number-pad"
               textContentType="oneTimeCode"
               autoComplete="one-time-code"
@@ -177,11 +168,11 @@ export default function SignInScreen() {
               style={styles.code}
             />
             <ErrorText>{error}</ErrorText>
-            <Button title="Doğrula" onPress={verify} loading={loading} />
-            <Button variant="ghost" title="Kodu tekrar gönder" onPress={resend} />
+            <Button title={t("signIn.verify")} onPress={verify} loading={loading} />
+            <Button variant="ghost" title={t("signIn.resendCode")} onPress={resend} />
             <Button
               variant="ghost"
-              title="Giriş ekranına dön"
+              title={t("signIn.backToSignIn")}
               onPress={() => {
                 setMode("signIn");
                 setError(null);
@@ -193,10 +184,10 @@ export default function SignInScreen() {
           <View style={styles.form}>
             {isSignIn ? <AccountSwitcher /> : null}
             {addingAccount ? (
-              <Button variant="ghost" title="Vazgeç, önceki hesaba dön" onPress={() => setAddingAccount(false)} />
+              <Button variant="ghost" title={t("signIn.cancelAddAccount")} onPress={() => setAddingAccount(false)} />
             ) : null}
             <TextField
-              placeholder={isSignIn ? "E-posta ya da kullanıcı adı" : "E-posta"}
+              placeholder={isSignIn ? t("signIn.emailOrUsername") : t("signIn.email")}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
@@ -206,7 +197,7 @@ export default function SignInScreen() {
               onChangeText={setEmail}
             />
             <TextField
-              placeholder="Şifre"
+              placeholder={t("signIn.password")}
               secureTextEntry
               autoComplete={isSignIn ? "current-password" : "new-password"}
               textContentType={isSignIn ? "password" : "newPassword"}
@@ -216,7 +207,7 @@ export default function SignInScreen() {
             />
             {!isSignIn && password ? (
               <View style={styles.rules}>
-                {PASSWORD_RULES.map((r) => (
+                {passwordRules().map((r) => (
                   <Text key={r.label} style={[styles.rule, r.ok(password) && styles.ruleOk]}>
                     {r.ok(password) ? "✓" : "•"} {r.label}
                   </Text>
@@ -225,10 +216,10 @@ export default function SignInScreen() {
             ) : null}
             <ErrorText>{error}</ErrorText>
             {info ? <Text style={styles.info}>{info}</Text> : null}
-            <Button title={isSignIn ? "Giriş yap" : "Kayıt ol"} onPress={submit} loading={loading} />
+            <Button title={isSignIn ? t("signIn.signIn") : t("signIn.signUp")} onPress={submit} loading={loading} />
             <Button
               variant="ghost"
-              title={isSignIn ? "Hesabın yok mu? Kayıt ol" : "Zaten hesabın var mı? Giriş yap"}
+              title={isSignIn ? t("signIn.noAccount") : t("signIn.haveAccount")}
               onPress={() => {
                 setMode(isSignIn ? "signUp" : "signIn");
                 setError(null);

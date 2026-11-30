@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { DealsShelf } from "@/components/deals-shelf";
 import { IncomingRecommendations } from "@/components/incoming-recommendations";
@@ -106,15 +107,15 @@ export default function HomeScreen() {
       >
         <View style={styles.topRow}>
           <Text style={[styles.greeting, styles.flex]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            Merhaba{name ? `, ${name}` : ""}
+            {name ? t("home.greetingName", { name }) : t("home.greeting")}
           </Text>
           <Link href="/calendar" asChild>
-            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel="Takvim">
+            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel={t("home.calendar")}>
               <Ionicons name="calendar-outline" size={25} color={colors.text} />
             </Pressable>
           </Link>
           <Link href="/notifications" asChild>
-            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel="Bildirimler">
+            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel={t("home.notifications")}>
               <Ionicons name="notifications-outline" size={26} color={colors.text} />
               {unread > 0 ? (
                 <View style={styles.badge}>
@@ -124,12 +125,12 @@ export default function HomeScreen() {
             </Pressable>
           </Link>
         </View>
-        <Text style={styles.subtitle}>Bugün ne izlesek, oynasak, okusak, dinlesek?</Text>
+        <Text style={styles.subtitle}>{t("home.subtitle")}</Text>
         <Link href="/assistant" asChild>
           <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
             <View style={styles.askBar}>
               <Ionicons name="sparkles" size={18} color={colors.accent} />
-              <Text style={styles.askText}>Bu akşam ne izlesem? Asistana sor…</Text>
+              <Text style={styles.askText}>{t("home.ask")}</Text>
             </View>
           </Pressable>
         </Link>
@@ -139,8 +140,8 @@ export default function HomeScreen() {
               <View style={styles.tasteCard}>
                 <Ionicons name="heart" size={22} color={colors.text} />
                 <View style={styles.flex}>
-                  <Text style={styles.tasteTitle}>Zevkini tanıyalım</Text>
-                  <Text style={styles.tasteSub}>Sevdiğin birkaç film, dizi, oyun seç; öneriler sana göre olsun.</Text>
+                  <Text style={styles.tasteTitle}>{t("home.tasteTitle")}</Text>
+                  <Text style={styles.tasteSub}>{t("home.tasteSub")}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.text} />
               </View>
@@ -150,16 +151,21 @@ export default function HomeScreen() {
         <IncomingRecommendations />
         {/* Keşfet: üç kısa yol tek satırda (eskiden üç büyük kart ekranın yarısını kaplıyordu). */}
         <View style={styles.tiles}>
-          <Tile href="/reels" icon="play-circle" title="Reels" sub="Fragmanlar" primary />
-          <Tile href="/upcoming" icon="rocket-outline" title="Yakında" sub="Çıkacaklar" />
-          <Tile href="/community" icon="color-palette-outline" title="Sizden" sub="Kullanıcı eserleri" />
+          <Tile href="/reels" icon="play-circle" title={t("home.reels")} sub={t("home.reelsSub")} primary />
+          <Tile href="/upcoming" icon="rocket-outline" title={t("home.upcoming")} sub={t("home.upcomingSub")} />
+          <Tile
+            href="/community"
+            icon="color-palette-outline"
+            title={t("home.community")}
+            sub={t("home.communitySub")}
+          />
         </View>
         <DealsShelf />
 
         {shelves === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
         {error ? (
           <Pressable onPress={load} style={styles.errorBox}>
-            <Text style={styles.muted}>Vitrin yüklenemedi. Tekrar denemek için dokun.</Text>
+            <Text style={styles.muted}>{t("home.loadFailed")}</Text>
           </Pressable>
         ) : null}
 
@@ -276,7 +282,7 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
         <Ionicons name="school-outline" size={18} color={colors.accent} />
         <Text style={styles.shelfTitle}>{shelf.title}</Text>
       </View>
-      <Text style={styles.cornerNote}>Bilim, fikir ve toplum üzerine güncel yazılar</Text>
+      <Text style={styles.cornerNote}>{t("home.articlesNote")}</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

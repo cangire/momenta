@@ -5,6 +5,7 @@ import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { t } from "@/lib/i18n";
 
 /** 2×2 poster kolajı; az öğede boş kareler koyu kalır. */
 export function ListCover({ covers, size }: { covers: string[]; size: number }) {
@@ -46,7 +47,8 @@ export function ListCard({ list, width = 140, showOwner }: { list: ListSummary; 
           </Text>
           <Text style={styles.meta} numberOfLines={1}>
             {showOwner ? `${list.owner.displayName ?? list.owner.username} · ` : ""}
-            {list.itemCount} içerik{list.likeCount ? ` · ♥ ${list.likeCount}` : ""}
+            {t("list.itemCount", { count: list.itemCount })}
+            {list.likeCount ? ` · ♥ ${list.likeCount}` : ""}
           </Text>
         </View>
       </Pressable>

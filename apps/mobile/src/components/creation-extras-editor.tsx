@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { linkLabel, type CreationCredit } from "@/lib/community";
+import { t } from "@/lib/i18n";
 
 /** Galeri görseli: yüklenmiş (adres) ya da yeni seçilmiş (yerel dosya). */
 export type GalleryItem = { remote: string } | { uri: string; mimeType: string };
@@ -50,7 +51,7 @@ export function CreationExtrasEditor({
     });
     if (result.canceled) return;
     const ok = result.assets.filter((a) => (a.fileSize ?? 0) <= 8 * 1024 * 1024).slice(0, room);
-    onError(ok.length < result.assets.length ? "8 MB'tan büyük görseller eklenmedi." : null);
+    onError(ok.length < result.assets.length ? t("creationExtrasEditor.tooBig") : null);
     onChange({
       ...value,
       gallery: [...value.gallery, ...ok.map((a) => ({ uri: a.uri, mimeType: a.mimeType ?? "image/jpeg" }))],
@@ -61,7 +62,7 @@ export function CreationExtrasEditor({
     return (
       <Pressable onPress={() => setOpen(true)} style={styles.toggle}>
         <Ionicons name="add-circle-outline" size={18} color={colors.accent} />
-        <Text style={styles.toggleText}>Galeri, fragman, ekip ve bağlantılar ekle (isteğe bağlı)</Text>
+        <Text style={styles.toggleText}>{t("creationExtrasEditor.toggle")}</Text>
       </Pressable>
     );
   }
@@ -69,7 +70,7 @@ export function CreationExtrasEditor({
   return (
     <View style={styles.box}>
       <Text style={styles.label}>
-        Görseller ({value.gallery.length}/{MAX_GALLERY})
+        {t("creationExtrasEditor.images", { count: value.gallery.length, max: MAX_GALLERY })}
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
         {value.gallery.map((g, i) => (
@@ -87,29 +88,29 @@ export function CreationExtrasEditor({
         {value.gallery.length < MAX_GALLERY ? (
           <Pressable onPress={addImages} style={[styles.shot, styles.addShot]}>
             <Ionicons name="images-outline" size={22} color={colors.accent} />
-            <Text style={styles.addText}>Ekle</Text>
+            <Text style={styles.addText}>{t("creationExtrasEditor.add")}</Text>
           </Pressable>
         ) : null}
       </ScrollView>
 
-      <Text style={styles.label}>Fragman / video</Text>
+      <Text style={styles.label}>{t("creationExtrasEditor.video")}</Text>
       <TextField
-        placeholder="YouTube ya da Vimeo bağlantısı"
+        placeholder={t("creationExtrasEditor.videoPlaceholder")}
         value={value.videoUrl}
-        onChangeText={(t) => onChange({ ...value, videoUrl: t })}
+        onChangeText={(v) => onChange({ ...value, videoUrl: v })}
         autoCapitalize="none"
         keyboardType="url"
         maxLength={500}
       />
 
-      <Text style={styles.label}>Diğer bağlantılar ({value.links.length}/5)</Text>
+      <Text style={styles.label}>{t("creationExtrasEditor.otherLinks", { count: value.links.length })}</Text>
       {value.links.map((l, i) => (
         <View key={i} style={styles.inline}>
           <View style={styles.flex}>
             <TextField
-              placeholder="https://… (Steam, Spotify, Instagram…)"
+              placeholder={t("creationExtrasEditor.linkPlaceholder")}
               value={l}
-              onChangeText={(t) => onChange({ ...value, links: value.links.map((x, j) => (j === i ? t : x)) })}
+              onChangeText={(v) => onChange({ ...value, links: value.links.map((x, j) => (j === i ? v : x)) })}
               autoCapitalize="none"
               keyboardType="url"
               maxLength={500}
@@ -123,29 +124,29 @@ export function CreationExtrasEditor({
       ))}
       {value.links.length < 5 ? (
         <Pressable onPress={() => onChange({ ...value, links: [...value.links, ""] })} hitSlop={6}>
-          <Text style={styles.addLink}>+ Bağlantı ekle</Text>
+          <Text style={styles.addLink}>{t("creationExtrasEditor.addLink")}</Text>
         </Pressable>
       ) : null}
 
-      <Text style={styles.label}>Ekip ve emeği geçenler ({value.credits.length}/20)</Text>
+      <Text style={styles.label}>{t("creationExtrasEditor.crew", { count: value.credits.length })}</Text>
       {value.credits.map((c, i) => (
         <View key={i} style={styles.inline}>
           <View style={styles.flex}>
             <TextField
-              placeholder="Ad"
+              placeholder={t("creationExtrasEditor.name")}
               value={c.name}
-              onChangeText={(t) =>
-                onChange({ ...value, credits: value.credits.map((x, j) => (j === i ? { ...x, name: t } : x)) })
+              onChangeText={(v) =>
+                onChange({ ...value, credits: value.credits.map((x, j) => (j === i ? { ...x, name: v } : x)) })
               }
               maxLength={60}
             />
           </View>
           <View style={styles.flex}>
             <TextField
-              placeholder="Görev (yönetmen, müzik…)"
+              placeholder={t("creationExtrasEditor.role")}
               value={c.role}
-              onChangeText={(t) =>
-                onChange({ ...value, credits: value.credits.map((x, j) => (j === i ? { ...x, role: t } : x)) })
+              onChangeText={(v) =>
+                onChange({ ...value, credits: value.credits.map((x, j) => (j === i ? { ...x, role: v } : x)) })
               }
               maxLength={40}
             />
@@ -163,7 +164,7 @@ export function CreationExtrasEditor({
           onPress={() => onChange({ ...value, credits: [...value.credits, { name: "", role: "" }] })}
           hitSlop={6}
         >
-          <Text style={styles.addLink}>+ Kişi ekle</Text>
+          <Text style={styles.addLink}>{t("creationExtrasEditor.addPerson")}</Text>
         </Pressable>
       ) : null}
     </View>

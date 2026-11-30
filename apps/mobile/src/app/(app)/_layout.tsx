@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { useEffect } from "react";
 
+import { t } from "@/lib/i18n";
 import { initCallKit } from "@/lib/callkit";
 import { listenForNotificationTaps, registerForPush } from "@/lib/push";
 import { useAuth } from "@/providers/auth-provider";
@@ -36,7 +37,7 @@ export default function AppLayout() {
             headerShown: true,
             headerTransparent: true,
             headerTitle: "",
-            headerBackTitle: "Geri",
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
           }}
         />
@@ -46,7 +47,7 @@ export default function AppLayout() {
             headerShown: true,
             headerTransparent: true,
             headerTitle: "",
-            headerBackTitle: "Geri",
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
           }}
         />
@@ -55,8 +56,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Profili düzenle",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.editProfile"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
           }}
         />
@@ -65,8 +66,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Toplu ekle",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.bulkAdd"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
           }}
         />
@@ -76,7 +77,7 @@ export default function AppLayout() {
             headerShown: true,
             headerTransparent: true,
             headerTitle: "",
-            headerBackTitle: "Geri",
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
           }}
         />
@@ -85,8 +86,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Öneriler",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.recommendations"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
           }}
         />
@@ -95,8 +96,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Film, dizi, anime aktar",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.importScreen"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -106,8 +107,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Müzik kitaplığını aktar",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.importMusic"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -117,8 +118,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Kullanım rehberi",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.guide"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -128,8 +129,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Liste",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.list"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -139,8 +140,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Liste",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.list"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -150,8 +151,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Grup",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.group"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -161,8 +162,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Reklamlar",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.ads"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -172,8 +173,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Üyelik",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.membership"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -183,8 +184,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Sizden gelenler",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.fromYou"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -194,8 +195,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Eser paylaş",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.shareCreation"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -205,8 +206,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Sizden gelenler",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.fromYou"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -216,8 +217,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Anlık yap",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.makeMoment"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -227,8 +228,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Ayarlar",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.settings"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -238,8 +239,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Geri bildirim",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.feedback"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -249,8 +250,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Geri bildirimler",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.feedbacks"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -260,8 +261,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Sesli sohbet",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.voiceChat"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -271,8 +272,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Anlıklar",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.moments"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -283,7 +284,7 @@ export default function AppLayout() {
             headerShown: true,
             headerTransparent: true,
             headerTitle: "",
-            headerBackTitle: "Geri",
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -293,8 +294,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Yeni grup",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.newGroup"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -304,8 +305,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Grup bilgisi",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.groupInfo"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -315,8 +316,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Yakında gelecekler",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.upcoming"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -326,8 +327,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Takvim",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.calendar"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -337,8 +338,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Üretici paneli",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.creatorPanel"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -348,8 +349,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "İstatistiklerim",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.myStats"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -359,8 +360,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Zevkini tanıyalım",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.getToKnowTaste"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -370,8 +371,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Moderasyon",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.moderation"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -381,8 +382,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Kütüphane",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.library"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -392,8 +393,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Asistan",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.assistant"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -403,8 +404,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Bildirimler",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.notifications"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -414,8 +415,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Sohbet",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.chat"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}

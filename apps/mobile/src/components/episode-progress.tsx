@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
+import { t } from "@/lib/i18n";
 
 /**
  * Dizi / anime bölüm takibi: "2. sezon · 5. bölüm". "Sonraki bölüm" ile ilerler; sezon sonunda bir sonraki
@@ -77,7 +78,7 @@ export function EpisodeProgress({
       setState({ key, season, episode, status: status ?? current!.status ?? "in_progress" });
       onChange?.();
     } catch {
-      setError("Kaydedilemedi.");
+      setError(t("episodeProgress.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -104,8 +105,10 @@ export function EpisodeProgress({
     <View style={styles.card}>
       <View style={styles.head}>
         <Ionicons name="tv-outline" size={18} color={colors.accent} />
-        <Text style={styles.title}>İlerleme</Text>
-        {percent !== null ? <Text style={styles.percent}>%{Math.min(100, percent)}</Text> : null}
+        <Text style={styles.title}>{t("episodeProgress.title")}</Text>
+        {percent !== null ? (
+          <Text style={styles.percent}>{t("episodeProgress.percent", { percent: Math.min(100, percent) })}</Text>
+        ) : null}
       </View>
 
       {seasonCount && seasonCount > 1 ? (
@@ -119,8 +122,12 @@ export function EpisodeProgress({
                 onPress={() => n !== current.season && save(n, 0)}
                 style={[styles.season, on && styles.seasonOn]}
               >
-                <Text style={[styles.seasonText, on && styles.seasonTextOn]}>{n}. sezon</Text>
-                <Text style={[styles.seasonCount, on && styles.seasonTextOn]}>{count} bölüm</Text>
+                <Text style={[styles.seasonText, on && styles.seasonTextOn]}>
+                  {t("episodeProgress.seasonN", { n })}
+                </Text>
+                <Text style={[styles.seasonCount, on && styles.seasonTextOn]}>
+                  {t("episodeProgress.episodes", { count })}
+                </Text>
               </Pressable>
             );
           })}
@@ -138,10 +145,12 @@ export function EpisodeProgress({
         </Pressable>
         <View style={styles.position}>
           <Text style={styles.positionText}>
-            {seasonCount && seasonCount > 1 ? `${current.season}. sezon · ` : ""}
-            {current.episode === 0 ? "başlamadın" : `${current.episode}. bölüm`}
+            {seasonCount && seasonCount > 1 ? `${t("episodeProgress.seasonN", { n: current.season })} · ` : ""}
+            {current.episode === 0
+              ? t("episodeProgress.notStarted")
+              : t("episodeProgress.episodeN", { n: current.episode })}
           </Text>
-          {inSeason ? <Text style={styles.of}>/ {inSeason} bölüm</Text> : null}
+          {inSeason ? <Text style={styles.of}>{t("episodeProgress.ofEpisodes", { count: inSeason })}</Text> : null}
         </View>
         <Pressable
           onPress={() => save(current.season, current.episode + 1)}
@@ -158,7 +167,7 @@ export function EpisodeProgress({
       </View>
 
       {finished && atEnd ? (
-        <Text style={styles.done}>Bitirdin. Yeni sezon gelince takvimde ve bildirimde haber veririz.</Text>
+        <Text style={styles.done}>{t("episodeProgress.finished")}</Text>
       ) : (
         <Pressable onPress={next} disabled={saving || atEnd} style={[styles.next, atEnd && styles.nextOff]}>
           {saving ? (
@@ -167,7 +176,7 @@ export function EpisodeProgress({
             <>
               <Ionicons name="checkmark" size={18} color={colors.text} />
               <Text style={styles.nextText}>
-                {current.episode === 0 ? "İlk bölümü izledim" : "Sonraki bölümü izledim"}
+                {current.episode === 0 ? t("episodeProgress.watchedFirst") : t("episodeProgress.watchedNext")}
               </Text>
             </>
           )}

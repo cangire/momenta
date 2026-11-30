@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
+import { t } from "@/lib/i18n";
 
 /**
  * E-posta onay linkinin döndüğü ekran: ?code=… ile oturumu açar.
@@ -18,10 +19,7 @@ export default function AuthCallback() {
     if (!params.code) return;
     supabase.auth.exchangeCodeForSession(params.code).then(({ error }) => {
       if (error) {
-        setError(
-          "Bu onay linki geçersiz ya da süresi dolmuş. Linki kayıt olduğun telefonda açtığından emin ol " +
-            "veya giriş yapmayı dene.",
-        );
+        setError(t("authCallback.invalidLink"));
       }
     });
   }, [params.code]);
@@ -29,10 +27,10 @@ export default function AuthCallback() {
   if (error || !params.code) {
     return (
       <View style={styles.center}>
-        <Text style={styles.title}>E-posta onaylanamadı</Text>
-        <Text style={styles.body}>{error ?? "Onay linki eksik."}</Text>
+        <Text style={styles.title}>{t("authCallback.failedTitle")}</Text>
+        <Text style={styles.body}>{error ?? t("authCallback.missingLink")}</Text>
         <View style={styles.button}>
-          <Button title="Giriş ekranına dön" onPress={() => router.replace("/sign-in")} />
+          <Button title={t("signIn.backToSignIn")} onPress={() => router.replace("/sign-in")} />
         </View>
       </View>
     );
@@ -41,7 +39,7 @@ export default function AuthCallback() {
   return (
     <View style={styles.center}>
       <ActivityIndicator color={colors.accent} />
-      <Text style={styles.body}>E-postan onaylanıyor…</Text>
+      <Text style={styles.body}>{t("authCallback.confirming")}</Text>
     </View>
   );
 }

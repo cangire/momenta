@@ -3,15 +3,16 @@ import * as Device from "expo-device";
 import { Platform } from "react-native";
 
 import { supabase } from "@/lib/supabase";
+import { t } from "@/lib/i18n";
 
 export type FeedbackKind = "bug" | "idea" | "other";
 export type FeedbackStatus = "new" | "seen" | "done";
 
-export const FEEDBACK_KIND_LABEL: Record<FeedbackKind, string> = {
-  bug: "Hata",
-  idea: "Öneri",
-  other: "Diğer",
-};
+export const feedbackKindLabels = (): Record<FeedbackKind, string> => ({
+  bug: t("feedback.kindBug"),
+  idea: t("feedback.kindIdea"),
+  other: t("feedback.kindOther"),
+});
 
 export interface Feedback {
   id: string;

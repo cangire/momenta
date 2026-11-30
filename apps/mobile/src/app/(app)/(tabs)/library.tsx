@@ -30,6 +30,7 @@ import { colors } from "@/constants/colors";
 import { listLibrary } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
 import { librarySectionLabels, mediaTypeLabels } from "@/lib/labels";
+import { dateLocale, t } from "@/lib/i18n";
 
 type TypeFilter = "all" | MediaType;
 type SectionFilter = "all" | LibrarySection;
@@ -42,16 +43,16 @@ const SHELF_CARD = 108;
 /** Tek bölüm seçiliyken kaydırdıkça eklenen kayıt sayısı. */
 const PAGE = 30;
 
-const normalize = (s: string) => s.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "");
+const normalize = (s: string) => s.toLocaleLowerCase(dateLocale()).normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 /** Bölüm çipleri için kısa adlar. */
-const SECTION_SHORT: Record<LibrarySection, string> = {
-  in_progress: "Devam",
-  backlog: "Sırada",
-  wishlist: "İstek listesi",
-  completed: "Bitti",
-  dropped: "Bırakıldı",
-};
+const sectionShort = (): Record<LibrarySection, string> => ({
+  in_progress: t("library.short.in_progress"),
+  backlog: t("library.short.backlog"),
+  wishlist: t("library.short.wishlist"),
+  completed: t("library.short.completed"),
+  dropped: t("library.short.dropped"),
+});
 
 export default function LibraryScreen() {
   const { session } = useAuth();
@@ -76,7 +77,7 @@ export default function LibraryScreen() {
         setItems(data);
         setError(null);
       })
-      .catch(() => !cancelled && setError("Kütüphane yüklenemedi."));
+      .catch(() => !cancelled && setError(t("library.loadFailed")));
     return () => {
       cancelled = true;
     };
@@ -91,7 +92,7 @@ export default function LibraryScreen() {
   }
 
   const all = items ?? [];
-  const availableTypes = MEDIA_TYPES.filter((t) => all.some((i) => i.media.type === t));
+  const availableTypes = MEDIA_TYPES.filter((mt) => all.some((i) => i.media.type === mt));
   const activeType: TypeFilter = typeFilter !== "all" && !availableTypes.includes(typeFilter) ? "all" : typeFilter;
   const q = normalize(query.trim());
   const visible = all.filter(
@@ -118,7 +119,7 @@ export default function LibraryScreen() {
     <View style={styles.header}>
       {all.length > 10 ? (
         <TextField
-          placeholder="Kütüphanende ara…"
+          placeholder={t("library.searchPlaceholder")}
           value={query}
           onChangeText={setQuery}
           style={styles.search}
@@ -132,7 +133,7 @@ export default function LibraryScreen() {
         <ChipRow
           options={availableTypes.length > 1 ? (["all", ...availableTypes] as TypeFilter[]) : []}
           selected={activeType}
-          label={(f) => (f === "all" ? "Tümü" : mediaTypeLabels()[f])}
+          label={(f) => (f === "all" ? t("library.all") : mediaTypeLabels()[f])}
           count={(f) => (f === "all" ? all.length : all.filter((i) => i.media.type === f).length)}
           onSelect={setTypeFilter}
           leading={
@@ -143,7 +144,7 @@ export default function LibraryScreen() {
               >
                 <Ionicons name="options-outline" size={15} color={colors.text} />
                 <Text style={[styles.chipText, activeSection !== "all" && styles.chipTextSelected]}>
-                  {activeSection === "all" ? "Durum" : SECTION_SHORT[activeSection]}
+                  {activeSection === "all" ? t("library.status") : sectionShort()[activeSection]}
                 </Text>
                 <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
               </Pressable>
@@ -155,7 +156,7 @@ export default function LibraryScreen() {
       <Modal visible={statusOpen} transparent animationType="fade" onRequestClose={() => setStatusOpen(false)}>
         <Pressable style={styles.sheetBackdrop} onPress={() => setStatusOpen(false)}>
           <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>Durum</Text>
+            <Text style={styles.sheetTitle}>{t("library.status")}</Text>
             {(["all", ...availableSections] as SectionFilter[]).map((sec) => (
               <Pressable
                 key={sec}
@@ -166,7 +167,7 @@ export default function LibraryScreen() {
                 style={styles.sheetRow}
               >
                 <Text style={[styles.sheetText, sec === activeSection && styles.sheetTextOn]}>
-                  {sec === "all" ? "Hepsi" : SECTION_SHORT[sec]}
+                  {sec === "all" ? t("library.everything") : sectionShort()[sec]}
                 </Text>
                 <Text style={styles.sheetCount}>{sec === "all" ? visible.length : countBySection(sec)}</Text>
                 {sec === activeSection ? <Ionicons name="checkmark" size={18} color={colors.accent} /> : null}
@@ -184,7 +185,7 @@ export default function LibraryScreen() {
     <View style={styles.linksBlock}>
       <Pressable onPress={() => setShowLinks(!linksOpen)} style={styles.linksHeader} hitSlop={6}>
         <Ionicons name="link" size={16} color={colors.accent} />
-        <Text style={styles.linksTitle}>Hesap bağlantıları</Text>
+        <Text style={styles.linksTitle}>{t("library.accountLinks")}</Text>
         <View style={styles.linksIcons}>
           <Ionicons name="logo-steam" size={15} color={colors.textMuted} />
           <Ionicons name="logo-xbox" size={15} color={colors.textMuted} />
@@ -203,7 +204,7 @@ export default function LibraryScreen() {
               <View style={styles.importCard}>
                 <Ionicons name="film" size={22} color="#E50914" />
                 <View style={styles.importInfo}>
-                  <Text style={styles.importTitle}>Film, dizi, anime aktar</Text>
+                  <Text style={styles.importTitle}>{t("library.importVideo")}</Text>
                   <Text style={styles.importSub}>Netflix, Letterboxd, IMDb, AniList, MyAnimeList</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -216,8 +217,8 @@ export default function LibraryScreen() {
               <View style={styles.importCard}>
                 <Ionicons name="musical-notes" size={22} color="#1DB954" />
                 <View style={styles.importInfo}>
-                  <Text style={styles.importTitle}>Spotify / YouTube Music&apos;ten aktar</Text>
-                  <Text style={styles.importSub}>Kayıtlı şarkıların, albümlerin, sanatçıların ve podcastlerin</Text>
+                  <Text style={styles.importTitle}>{t("library.importMusic")}</Text>
+                  <Text style={styles.importSub}>{t("library.importMusicSub")}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
               </View>
@@ -234,12 +235,9 @@ export default function LibraryScreen() {
     ) : error ? (
       <Text style={styles.message}>{error}</Text>
     ) : items !== null && items.length === 0 ? (
-      <Text style={styles.message}>
-        Kütüphanen boş. Ara sekmesinden bir şey bul ve &quot;İzledim&quot;, &quot;İzliyorum&quot; ya da
-        &quot;İzleyeceğim&quot; olarak işaretle; ya da yukarıdan hesaplarını bağla.
-      </Text>
+      <Text style={styles.message}>{t("library.empty")}</Text>
     ) : q && sections.length === 0 ? (
-      <Text style={styles.message}>Eşleşen kayıt yok.</Text>
+      <Text style={styles.message}>{t("library.noMatch")}</Text>
     ) : null;
 
   // Izgara: tek bölüm seçiliyken ya da arama yapılırken.
@@ -251,10 +249,10 @@ export default function LibraryScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.headingRow}>
-        <Text style={styles.heading}>Kütüphanem</Text>
+        <Text style={styles.heading}>{t("library.heading")}</Text>
         <Link href="/bulk-add" asChild>
           <Pressable style={styles.bulkButton} hitSlop={6}>
-            <Text style={styles.bulkText}>+ Toplu ekle</Text>
+            <Text style={styles.bulkText}>{t("library.bulkAdd")}</Text>
           </Pressable>
         </Link>
       </View>
@@ -311,7 +309,7 @@ export default function LibraryScreen() {
                 </Text>
                 {section.total > section.data.length ? (
                   <Pressable onPress={() => selectSection(section.key)} hitSlop={8}>
-                    <Text style={styles.moreText}>Tümü →</Text>
+                    <Text style={styles.moreText}>{t("library.allArrow")}</Text>
                   </Pressable>
                 ) : null}
               </View>

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { formatDate, t } from "@/lib/i18n";
 
 type Episode = NonNullable<MediaDetail["podcastEpisodes"]>[number];
 
@@ -21,11 +22,11 @@ function clock(sec: number) {
 function length(sec: number | null) {
   if (!sec) return null;
   const m = Math.round(sec / 60);
-  return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk`;
+  return m >= 60 ? t("podcast.hoursMinutes", { h: Math.floor(m / 60), m: m % 60 }) : t("podcast.minutes", { count: m });
 }
 
-const dateTr = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : null;
+const dateLabel = (iso: string | null) =>
+  iso ? formatDate(iso, { day: "numeric", month: "long", year: "numeric" }) : null;
 
 /** Podcast bölümleri: tek oynatıcıyla tam bölüm dinleme, 15 sn ileri/geri, açıklama. */
 export function PodcastEpisodes({ detail }: { detail: MediaDetail }) {
@@ -59,13 +60,14 @@ export function PodcastEpisodes({ detail }: { detail: MediaDetail }) {
   return (
     <>
       <Text style={styles.sectionTitle}>
-        Bölümler{detail.episodeCount ? <Text style={styles.count}> {detail.episodeCount}</Text> : null}
+        {t("podcast.episodes")}
+        {detail.episodeCount ? <Text style={styles.count}> {detail.episodeCount}</Text> : null}
       </Text>
       <View style={styles.list}>
         {episodes.slice(0, shown).map((e) => {
           const active = current === e.id;
           const playing = active && status.playing;
-          const meta = [dateTr(e.date), length(e.durationSec)].filter(Boolean).join(" · ");
+          const meta = [dateLabel(e.date), length(e.durationSec)].filter(Boolean).join(" · ");
           return (
             <View key={e.id} style={styles.item}>
               <View style={styles.row}>
@@ -121,7 +123,7 @@ export function PodcastEpisodes({ detail }: { detail: MediaDetail }) {
       </View>
       {shown < episodes.length ? (
         <Pressable onPress={() => setShown((n) => n + PAGE)} style={styles.more} hitSlop={6}>
-          <Text style={styles.moreText}>Daha fazla bölüm</Text>
+          <Text style={styles.moreText}>{t("podcast.moreEpisodes")}</Text>
         </Pressable>
       ) : null}
     </>

@@ -1,10 +1,20 @@
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { REPORT_REASONS, report } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
+
+/** Şikayet nedenlerinin görünen adları (REPORT_REASONS sırasıyla); veritabanına Türkçe değer yazılır. */
+const reasonLabels = () => [
+  t("reportSheet.reasonSpam"),
+  t("reportSheet.reasonHarassment"),
+  t("reportSheet.reasonInappropriate"),
+  t("reportSheet.reasonSpoiler"),
+  t("reportSheet.reasonOther"),
+];
 
 /**
  * Şikayet penceresi. Sistem uyarısı (Alert) üstüne açılan ikinci bir sistem penceresi iOS'ta
@@ -40,7 +50,7 @@ export function ReportSheet({
 
   async function send() {
     if (!reason) {
-      setError("Bir neden seç.");
+      setError(t("reportSheet.pickReason"));
       return;
     }
     if (!session) return;
@@ -50,7 +60,7 @@ export function ReportSheet({
       await report(session.user.id, targetType, targetId, details.trim() ? `${reason}: ${details.trim()}` : reason);
       setSent(true);
     } catch {
-      setError("Gönderilemedi, tekrar dene.");
+      setError(t("communityLib.sendFailed"));
     } finally {
       setSending(false);
     }
@@ -63,26 +73,26 @@ export function ReportSheet({
         <Pressable style={styles.sheet} onPress={() => {}}>
           {sent ? (
             <>
-              <Text style={styles.title}>Teşekkürler</Text>
-              <Text style={styles.muted}>Şikayetin bize ulaştı ve incelenecek.</Text>
-              <Button title="Kapat" onPress={close} />
+              <Text style={styles.title}>{t("reportSheet.thanks")}</Text>
+              <Text style={styles.muted}>{t("reportSheet.received")}</Text>
+              <Button title={t("common.close")} onPress={close} />
             </>
           ) : (
             <>
               <Text style={styles.title}>{title}</Text>
-              <Text style={styles.muted}>Neden şikayet ediyorsun?</Text>
-              {REPORT_REASONS.map((r) => (
+              <Text style={styles.muted}>{t("reportSheet.why")}</Text>
+              {REPORT_REASONS.map((r, i) => (
                 <Pressable
                   key={r}
                   onPress={() => setReason(r)}
                   style={[styles.reason, reason === r && styles.reasonOn]}
                 >
-                  <Text style={[styles.reasonText, reason === r && styles.reasonTextOn]}>{r}</Text>
+                  <Text style={[styles.reasonText, reason === r && styles.reasonTextOn]}>{reasonLabels()[i] ?? r}</Text>
                 </Pressable>
               ))}
               <TextInput
                 style={styles.input}
-                placeholder="Ek açıklama (isteğe bağlı)"
+                placeholder={t("reportSheet.details")}
                 placeholderTextColor={colors.textMuted}
                 value={details}
                 onChangeText={setDetails}
@@ -92,10 +102,10 @@ export function ReportSheet({
               <ErrorText>{error}</ErrorText>
               <View style={styles.actions}>
                 <View style={styles.flex}>
-                  <Button variant="ghost" title="Vazgeç" onPress={close} />
+                  <Button variant="ghost" title={t("common.cancel")} onPress={close} />
                 </View>
                 <View style={styles.flex}>
-                  <Button title="Gönder" onPress={send} loading={sending} />
+                  <Button title={t("common.send")} onPress={send} loading={sending} />
                 </View>
               </View>
             </>

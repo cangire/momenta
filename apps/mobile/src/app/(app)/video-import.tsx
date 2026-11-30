@@ -22,82 +22,61 @@ import {
   type VideoSource,
 } from "@/lib/video-import";
 import { useAuth } from "@/providers/auth-provider";
+import { t, type TKey } from "@/lib/i18n";
 import { libraryStatusLabel } from "@/lib/labels";
 
-const SOURCES: { key: VideoSource; label: string }[] = [
+const SOURCES: { key: VideoSource; label: string | TKey }[] = [
   { key: "netflix", label: "Netflix" },
   { key: "prime", label: "Prime Video" },
   { key: "letterboxd", label: "Letterboxd" },
   { key: "imdb", label: "IMDb" },
   { key: "anilist", label: "AniList" },
   { key: "mal", label: "MyAnimeList" },
-  { key: "paste", label: "Diğer platformlar" },
+  { key: "paste", label: "videoImport.otherPlatforms" },
 ];
 
-const GUIDE: Record<VideoSource, { steps: string[]; url: string; urlLabel: string; note: string }> = {
+const GUIDE: Record<VideoSource, { steps: TKey[]; url: string; urlLabel: TKey; note: TKey }> = {
   netflix: {
-    steps: [
-      "Netflix'e tarayıcıdan gir: Hesap → Profil → İzleme etkinliği.",
-      "Sayfanın en altındaki “Tümünü indir”e dokun; NetflixViewingHistory.csv iner.",
-      "Dosyayı buradan seç.",
-    ],
+    steps: ["videoImport.netflixStep1", "videoImport.netflixStep2", "videoImport.netflixStep3"],
     url: "https://www.netflix.com/viewingactivity",
-    urlLabel: "Netflix izleme etkinliği",
-    note: "İzlediğin filmler ve diziler gelir. Son 60 günde izlediğin diziler “izliyorum” olarak eklenir. Netflix puan vermediği için puanlar boş kalır.",
+    urlLabel: "videoImport.netflixUrlLabel",
+    note: "videoImport.netflixNote",
   },
   prime: {
-    steps: [
-      "Amazon'a tarayıcıdan gir: Hesabım → Veri ve gizlilik → “Verilerini iste” (Request your data).",
-      "Listeden “Prime Video”yu seç ve isteği gönder; Amazon e-postayla indirme bağlantısı yollar (birkaç gün sürebilir).",
-      "İnen zip dosyasını açmadan buradan seç.",
-    ],
+    steps: ["videoImport.primeStep1", "videoImport.primeStep2", "videoImport.primeStep3"],
     url: "https://www.amazon.com.tr/hz/privacy-central/data-requests/preview.html",
-    urlLabel: "Amazon veri talebi",
-    note: "İzlediğin filmler ve diziler gelir. Son 60 günde izlediğin diziler “izliyorum” olarak eklenir.",
+    urlLabel: "videoImport.primeUrlLabel",
+    note: "videoImport.primeNote",
   },
   paste: {
-    steps: [
-      "HBO Max, Disney+, Exxen, TOD, tabii, Gain… izleme geçmişi dışa aktarmayan her platform için.",
-      "İzlediklerinin adlarını alt alta yaz ya da bir yerden kopyalayıp yapıştır. Sona yıl ekleyebilirsin: “Kızıl Goncalar (2023)”.",
-      "Dizi bölümlerini (“Dizi: 2. Sezon: …”) olduğu gibi yapıştırabilirsin; diziye birleştirilir.",
-    ],
+    steps: ["videoImport.pasteStep1", "videoImport.pasteStep2", "videoImport.pasteStep3"],
     url: "https://www.justwatch.com/tr",
-    urlLabel: "Hatırlamak için: JustWatch",
-    note: "Her satır TMDB'de aranır; inceleme ekranında yanlış eşleşenleri çıkarabilirsin.",
+    urlLabel: "videoImport.pasteUrlLabel",
+    note: "videoImport.pasteNote",
   },
   letterboxd: {
-    steps: [
-      "Letterboxd'a tarayıcıdan gir: Ayarlar → Data → “Export your data”.",
-      "İnen zip dosyasını açmadan buradan seç.",
-    ],
+    steps: ["videoImport.letterboxdStep1", "videoImport.letterboxdStep2"],
     url: "https://letterboxd.com/settings/data/",
-    urlLabel: "Letterboxd veri sayfası",
-    note: "İzlediğin filmler, puanların (5 yıldız → 10 üzerinden) ve izleme listen (“izleyeceğim”) gelir.",
+    urlLabel: "videoImport.letterboxdUrlLabel",
+    note: "videoImport.letterboxdNote",
   },
   imdb: {
-    steps: [
-      "IMDb'de “Puanlarım” (Your Ratings) ya da “İzleme listesi” sayfasını aç.",
-      "Sağ üstteki üç nokta → “Export” ile CSV'yi indir (her liste ayrı dosya).",
-      "Dosyayı buradan seç; diğer listeyi sonra ayrıca aktarabilirsin.",
-    ],
+    steps: ["videoImport.imdbStep1", "videoImport.imdbStep2", "videoImport.imdbStep3"],
     url: "https://www.imdb.com/list/ratings",
-    urlLabel: "IMDb puanlarım",
-    note: "Puan dosyası “izledim + puan”, izleme listesi “izleyeceğim” olarak eklenir. IMDb kimliğiyle birebir eşleşir.",
+    urlLabel: "videoImport.imdbUrlLabel",
+    note: "videoImport.imdbNote",
   },
   anilist: {
-    steps: ["AniList kullanıcı adını yaz (profilin herkese açık olmalı)."],
+    steps: ["videoImport.anilistStep1"],
     url: "https://anilist.co/",
-    urlLabel: "AniList",
-    note: "İzlediğin, izlemekte olduğun, planladığın ve bıraktığın animeler puanlarıyla gelir. Dosya gerekmez.",
+    urlLabel: "videoImport.anilistUrlLabel",
+    note: "videoImport.anilistNote",
   },
   mal: {
-    steps: [
-      "MyAnimeList'e gir: Profil → “Export” (List Export) → Anime List → Export.",
-      "İnen .xml.gz dosyasını açmadan buradan seç.",
-    ],
+    steps: ["videoImport.malStep1", "videoImport.malStep2"],
     url: "https://myanimelist.net/panel.php?go=export",
-    urlLabel: "MyAnimeList dışa aktarma",
-    note: "Anime listen durumlarıyla ve puanlarınla gelir.",
+    urlLabel: "videoImport.malUrlLabel",
+    note: "videoImport.malNote",
   },
 };
 
@@ -136,10 +115,10 @@ export default function VideoImportScreen() {
     setBusy(true);
     try {
       const list = await parseVideoFile(source, res.assets[0]);
-      if (list.length === 0) setError("Bu dosyada içerik bulunamadı. Doğru dosyayı seçtiğinden emin ol.");
+      if (list.length === 0) setError(t("videoImport.noContent"));
       else setEntries(list);
     } catch {
-      setError("Dosya okunamadı. Doğru dosyayı seçtiğinden emin ol.");
+      setError(t("videoImport.readFailed"));
     } finally {
       setBusy(false);
     }
@@ -154,13 +133,13 @@ export default function VideoImportScreen() {
         setResult({ matched: list, unmatched: 0 });
       } else if (source === "paste") {
         const list = parsePastedList(pasted, pasteStatus);
-        if (list.length === 0) throw new Error("Listede ad bulunamadı.");
+        if (list.length === 0) throw new Error(t("videoImport.noNames"));
         setResult(await matchEntries(list, setProgress));
       } else if (entries) {
         setResult(await matchEntries(entries, setProgress));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Eşleştirme yapılamadı.");
+      setError(e instanceof Error ? e.message : t("videoImport.matchFailed"));
     } finally {
       setProgress(null);
     }
@@ -173,9 +152,9 @@ export default function VideoImportScreen() {
     try {
       const chosen = result.matched.filter((m) => !excluded.has(m.media.id));
       await saveImported(userId, chosen);
-      setDone(`${chosen.length} içerik kütüphanene eklendi.`);
+      setDone(t("videoImport.doneAdded", { count: chosen.length }));
     } catch {
-      setError("Kaydedilemedi, tekrar dene.");
+      setError(t("videoImport.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -194,7 +173,7 @@ export default function VideoImportScreen() {
       <SafeAreaView style={styles.center} edges={["bottom"]}>
         <Ionicons name="checkmark-circle" size={56} color="#34D399" />
         <Text style={styles.doneText}>{done}</Text>
-        <Button title="Kütüphaneme git" onPress={() => router.replace("/library")} />
+        <Button title={t("videoImport.goLibrary")} onPress={() => router.replace("/library")} />
       </SafeAreaView>
     );
   }
@@ -205,8 +184,9 @@ export default function VideoImportScreen() {
       <SafeAreaView style={styles.container} edges={["bottom"]}>
         <ScrollView contentContainerStyle={styles.content}>
           <Text style={styles.summary}>
-            {result.matched.length} içerik bulundu{result.unmatched ? ` · ${result.unmatched} tanesi eşleşmedi` : ""}.
-            Eklemek istemediklerinin işaretini kaldır. Kütüphanende zaten olanların durumu güncellenir.
+            {result.unmatched
+              ? t("videoImport.foundUnmatched", { count: result.matched.length, unmatched: result.unmatched })
+              : t("videoImport.found", { count: result.matched.length })}
           </Text>
           {ORDER.map((st) => {
             const list = result.matched.filter((m) => m.status === st);
@@ -225,7 +205,9 @@ export default function VideoImportScreen() {
                           <MediaRow
                             item={m.media}
                             footer={
-                              m.rating ? <Text style={styles.myRating}>Senin puanın: ★ {m.rating}/10</Text> : undefined
+                              m.rating ? (
+                                <Text style={styles.myRating}>{t("videoImport.yourRating", { rating: m.rating })}</Text>
+                              ) : undefined
                             }
                           />
                         </View>
@@ -244,7 +226,11 @@ export default function VideoImportScreen() {
         </ScrollView>
         <View style={styles.footer}>
           <ErrorText>{error}</ErrorText>
-          <Button title={chosen ? `${chosen} içeriği ekle` : "Seçili içerik yok"} onPress={save} loading={saving} />
+          <Button
+            title={chosen ? t("videoImport.addItems", { count: chosen }) : t("videoImport.noneSelected")}
+            onPress={save}
+            loading={saving}
+          />
         </View>
       </SafeAreaView>
     );
@@ -265,31 +251,38 @@ export default function VideoImportScreen() {
         >
           {SOURCES.map((s) => (
             <Pressable key={s.key} onPress={() => reset(s.key)} style={[styles.tab, source === s.key && styles.tabOn]}>
-              <Text style={[styles.tabText, source === s.key && styles.tabTextOn]}>{s.label}</Text>
+              <Text style={[styles.tabText, source === s.key && styles.tabTextOn]}>
+                {s.key === "paste" ? t("videoImport.otherPlatforms") : s.label}
+              </Text>
             </Pressable>
           ))}
         </ScrollView>
 
         <View style={styles.card}>
           {guide.steps.map((step, i) => (
-            <View key={step} style={styles.step}>
+            <View key={i} style={styles.step}>
               <Text style={styles.stepNo}>{i + 1}</Text>
-              <Text style={styles.stepText}>{step}</Text>
+              <Text style={styles.stepText}>{t(step)}</Text>
             </View>
           ))}
           <Pressable onPress={() => WebBrowser.openBrowserAsync(guide.url)} style={styles.linkRow} hitSlop={6}>
             <Ionicons name="open-outline" size={16} color={colors.accent} />
-            <Text style={styles.link}>{guide.urlLabel}</Text>
+            <Text style={styles.link}>{t(guide.urlLabel)}</Text>
           </Pressable>
-          <Text style={styles.note}>{guide.note}</Text>
+          <Text style={styles.note}>{t(guide.note)}</Text>
         </View>
 
         {source === "anilist" ? (
-          <TextField placeholder="AniList kullanıcı adı" value={user} onChangeText={setUser} autoCapitalize="none" />
+          <TextField
+            placeholder={t("videoImport.anilistPlaceholder")}
+            value={user}
+            onChangeText={setUser}
+            autoCapitalize="none"
+          />
         ) : source === "paste" ? (
           <View style={styles.pasteBlock}>
             <TextField
-              placeholder={"Kızıl Goncalar (2023)\nThe Last of Us\nOppenheimer 2023"}
+              placeholder={t("videoImport.pastePlaceholder")}
               value={pasted}
               onChangeText={setPasted}
               multiline
@@ -309,18 +302,16 @@ export default function VideoImportScreen() {
                 </Pressable>
               ))}
             </View>
-            {pasteCount ? <Text style={styles.note}>{pasteCount} ad bulundu.</Text> : null}
+            {pasteCount ? <Text style={styles.note}>{t("videoImport.namesFound", { count: pasteCount })}</Text> : null}
           </View>
         ) : (
-          <Text style={styles.privacy}>
-            Dosya telefonunda okunur; sunucuya yalnızca ad, yıl ve kimlikler eşleştirme için gönderilir.
-          </Text>
+          <Text style={styles.privacy}>{t("videoImport.privacy")}</Text>
         )}
 
         {busy ? <ActivityIndicator color={colors.accent} /> : null}
         {entries ? (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Dosyada {entries.length} içerik bulundu</Text>
+            <Text style={styles.cardTitle}>{t("videoImport.foundInFile", { count: entries.length })}</Text>
             <Text style={styles.note}>
               {ORDER.map((st) => {
                 const n = entries.filter((e) => e.status === st).length;
@@ -328,7 +319,7 @@ export default function VideoImportScreen() {
               })
                 .filter(Boolean)
                 .join(" · ")}
-              {entries.length >= MAX_ENTRIES ? ` (en fazla ${MAX_ENTRIES})` : ""}
+              {entries.length >= MAX_ENTRIES ? t("videoImport.maxEntries", { max: MAX_ENTRIES }) : ""}
             </Text>
           </View>
         ) : null}
@@ -337,7 +328,7 @@ export default function VideoImportScreen() {
             <View style={styles.bar}>
               <View style={[styles.barFill, { width: `${Math.round(progress * 100)}%` }]} />
             </View>
-            <Text style={styles.note}>Eşleştiriliyor… %{Math.round(progress * 100)}</Text>
+            <Text style={styles.note}>{t("videoImport.matching", { percent: Math.round(progress * 100) })}</Text>
           </View>
         ) : null}
         <ErrorText>{error}</ErrorText>
@@ -346,12 +337,12 @@ export default function VideoImportScreen() {
       <View style={styles.footer}>
         {ready ? (
           <Button
-            title={source === "anilist" ? "Listeyi getir" : "Eşleştir"}
+            title={source === "anilist" ? t("videoImport.fetchList") : t("videoImport.match")}
             onPress={run}
             loading={progress !== null}
           />
         ) : source !== "anilist" && source !== "paste" ? (
-          <Button title="Dosya seç" onPress={pick} loading={busy} />
+          <Button title={t("videoImport.pickFile")} onPress={pick} loading={busy} />
         ) : null}
       </View>
     </SafeAreaView>

@@ -4,6 +4,7 @@ import { Link } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { dateLocale, t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
@@ -66,7 +67,7 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
             reviews: [],
             myEntry: null,
             blocked: new Set<string>(),
-            error: "Yorumlar yüklenemedi.",
+            error: t("reviewsSection.loadFailed"),
           }),
       );
     return () => {
@@ -92,10 +93,10 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
   const [reporting, setReporting] = useState<{ type: "review" | "reply"; id: string } | null>(null);
 
   function confirmDelete(review: Review) {
-    Alert.alert("Yorumu sil", "Yorumun kalıcı olarak silinecek.", [
-      { text: "Vazgeç", style: "cancel" },
+    Alert.alert(t("reviewsSection.deleteTitle"), t("reviewsSection.deleteBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sil",
+        text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
           if (!userId) return;
@@ -103,7 +104,7 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
             await deleteReview(userId, review.id);
             reload();
           } catch {
-            Alert.alert("Silinemedi", "Tekrar dene.");
+            Alert.alert(t("reviewsSection.deleteFailed"), t("reviewThread.tryAgain"));
           }
         },
       },
@@ -113,7 +114,7 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>
-        Yorumlar {reviews.length > 0 ? <Text style={styles.count}>{reviews.length}</Text> : null}
+        {t("reviewsSection.title")} {reviews.length > 0 ? <Text style={styles.count}>{reviews.length}</Text> : null}
       </Text>
 
       {userId && (!mine || editing) ? (
@@ -149,7 +150,7 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
 
       {current?.error ? <Text style={styles.muted}>{current.error}</Text> : null}
       {current && !current.error && reviews.length === 0 ? (
-        <Text style={styles.muted}>Henüz yorum yok. İlk yorumu sen yaz!</Text>
+        <Text style={styles.muted}>{t("reviewsSection.empty")}</Text>
       ) : null}
 
       <ReportSheet
@@ -157,7 +158,7 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
         onClose={() => setReporting(null)}
         targetType={reporting?.type ?? "review"}
         targetId={reporting?.id ?? ""}
-        title={reporting?.type === "reply" ? "Cevabı şikayet et" : "Yorumu şikayet et"}
+        title={reporting?.type === "reply" ? t("reviewsSection.reportReply") : t("reviewsSection.reportReview")}
       />
 
       {others.length > 1 ? (
@@ -165,7 +166,7 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
           {(["popular", "newest"] as const).map((s) => (
             <Pressable key={s} onPress={() => setSort(s)} hitSlop={6}>
               <Text style={[styles.sortOption, sort === s && styles.sortOn]}>
-                {s === "popular" ? "En beğenilen" : "En yeni"}
+                {s === "popular" ? t("reviewsSection.sortPopular") : t("reviewsSection.sortNewest")}
               </Text>
             </Pressable>
           ))}
@@ -210,7 +211,7 @@ function ReviewComposer({
 
   async function submit() {
     if (!body.trim()) {
-      setError("Yorum boş olamaz.");
+      setError(t("reviewsSection.emptyBody"));
       return;
     }
     setSaving(true);
@@ -223,7 +224,7 @@ function ReviewComposer({
       }
     } catch (e) {
       const code = (e as { code?: string }).code;
-      setError(code === "23505" ? "Bu içeriğe zaten yorum yazmışsın." : "Gönderilemedi, tekrar dene.");
+      setError(code === "23505" ? t("reviewsSection.alreadyReviewed") : t("communityLib.sendFailed"));
     } finally {
       setSaving(false);
     }
@@ -231,11 +232,13 @@ function ReviewComposer({
 
   return (
     <View style={styles.composer}>
-      <Text style={styles.ratingLabel}>Puanın{rating ? `: ${rating}/10` : " (isteğe bağlı)"}</Text>
+      <Text style={styles.ratingLabel}>
+        {rating ? t("reviewsSection.yourRatingValue", { rating }) : t("reviewsSection.yourRatingOptional")}
+      </Text>
       <RatingPicker value={rating} onChange={setRating} />
       <TextInput
         style={styles.input}
-        placeholder="Ne düşünüyorsun?"
+        placeholder={t("reviewsSection.placeholder")}
         placeholderTextColor={colors.textMuted}
         value={body}
         onChangeText={setBody}
@@ -247,17 +250,17 @@ function ReviewComposer({
         <View style={[styles.checkbox, hasSpoiler && styles.checkboxOn]}>
           {hasSpoiler ? <Text style={styles.checkmark}>✓</Text> : null}
         </View>
-        <Text style={styles.spoilerLabel}>Spoiler içeriyor</Text>
+        <Text style={styles.spoilerLabel}>{t("reviewThread.spoilerOff")}</Text>
       </Pressable>
       <ErrorText>{error}</ErrorText>
       <View style={styles.composerActions}>
         {onCancel ? (
           <View style={styles.flex}>
-            <Button variant="ghost" title="Vazgeç" onPress={onCancel} />
+            <Button variant="ghost" title={t("common.cancel")} onPress={onCancel} />
           </View>
         ) : null}
         <View style={styles.flex}>
-          <Button title={initial ? "Kaydet" : "Gönder"} onPress={submit} loading={saving} />
+          <Button title={initial ? t("common.save") : t("common.send")} onPress={submit} loading={saving} />
         </View>
       </View>
     </View>
@@ -294,7 +297,7 @@ function ReviewCard({
           <Image source={review.author.avatarUrl} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarEmpty]}>
-            <Text style={styles.avatarLetter}>{name.charAt(0).toLocaleUpperCase("tr")}</Text>
+            <Text style={styles.avatarLetter}>{name.charAt(0).toLocaleUpperCase(dateLocale())}</Text>
           </View>
         )}
         <Link
@@ -308,11 +311,11 @@ function ReviewCard({
           <Pressable style={styles.flex}>
             <Text style={styles.name} numberOfLines={1}>
               {name}
-              {own ? <Text style={styles.muted}> (sen)</Text> : null}
+              {own ? <Text style={styles.muted}> {t("reviewsSection.you")}</Text> : null}
             </Text>
             <Text style={styles.meta}>
               @{review.author.username} · {timeAgoTr(review.createdAt)}
-              {review.updatedAt ? " · düzenlendi" : ""}
+              {review.updatedAt ? ` · ${t("reviewsSection.edited")}` : ""}
             </Text>
           </Pressable>
         </Link>
@@ -325,7 +328,7 @@ function ReviewCard({
 
       {review.hasSpoiler && !revealed ? (
         <Pressable style={styles.spoilerCover} onPress={() => setRevealed(true)}>
-          <Text style={styles.spoilerCoverText}>⚠︎ Spoiler içeriyor — göstermek için dokun</Text>
+          <Text style={styles.spoilerCoverText}>{t("reviewsSection.spoilerCover")}</Text>
         </Pressable>
       ) : (
         <Pressable onPress={() => setExpanded((v) => !v)}>
@@ -338,16 +341,16 @@ function ReviewCard({
       {children}
       {!own && onReport ? (
         <Pressable onPress={onReport} hitSlop={6} style={styles.reportWrap}>
-          <Text style={styles.report}>Şikayet et</Text>
+          <Text style={styles.report}>{t("reviewThread.report")}</Text>
         </Pressable>
       ) : null}
       {own ? (
         <View style={styles.ownActions}>
           <Pressable onPress={onEdit} hitSlop={6}>
-            <Text style={styles.action}>Düzenle</Text>
+            <Text style={styles.action}>{t("common.edit")}</Text>
           </Pressable>
           <Pressable onPress={onDelete} hitSlop={6}>
-            <Text style={[styles.action, styles.actionDanger]}>Sil</Text>
+            <Text style={[styles.action, styles.actionDanger]}>{t("common.delete")}</Text>
           </Pressable>
         </View>
       ) : null}

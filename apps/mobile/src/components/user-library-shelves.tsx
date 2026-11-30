@@ -7,15 +7,16 @@ import { LibraryPoster } from "@/components/library-poster";
 import { colors } from "@/constants/colors";
 import { listLibrary } from "@/lib/library";
 import { mediaTypeLabels } from "@/lib/labels";
+import { t } from "@/lib/i18n";
 
 export type FriendSection = "now" | "want" | "favorites" | "done";
 
-export const SECTION_TITLES: Record<FriendSection, string> = {
-  now: "Şu an",
-  want: "İstedikleri",
-  favorites: "En sevdikleri",
-  done: "Son bitirdikleri",
-};
+export const sectionTitles = (): Record<FriendSection, string> => ({
+  now: t("userLibraryShelves.now"),
+  want: t("userLibraryShelves.want"),
+  favorites: t("userLibraryShelves.favorites"),
+  done: t("userLibraryShelves.done"),
+});
 
 /** Bir bölümün öğeleri: "şu an" devam edenler, "istedikleri" sıradakiler / istek listesi, vb. */
 export function sectionItems(items: LibraryItem[], section: FriendSection): LibraryItem[] {
@@ -56,7 +57,7 @@ export function UserLibraryShelves({ userId, name }: { userId: string; name: str
 
   const all = items?.userId === userId ? items.list : [];
   if (all.length === 0) return null;
-  const types = MEDIA_TYPES.filter((t) => all.some((i) => i.media.type === t));
+  const types = MEDIA_TYPES.filter((mt) => all.some((i) => i.media.type === mt));
   const activeType = type !== "all" && !types.includes(type) ? "all" : type;
   const visible = activeType === "all" ? all : all.filter((i) => i.media.type === activeType);
 
@@ -69,12 +70,12 @@ export function UserLibraryShelves({ userId, name }: { userId: string; name: str
           style={styles.chipScroll}
           contentContainerStyle={styles.chips}
         >
-          {(["all", ...types] as (MediaType | "all")[]).map((t) => {
-            const n = t === "all" ? all.length : all.filter((i) => i.media.type === t).length;
+          {(["all", ...types] as (MediaType | "all")[]).map((mt) => {
+            const n = mt === "all" ? all.length : all.filter((i) => i.media.type === mt).length;
             return (
-              <Pressable key={t} onPress={() => setType(t)} style={[styles.chip, activeType === t && styles.chipOn]}>
-                <Text style={[styles.chipText, activeType === t && styles.chipTextOn]}>
-                  {t === "all" ? "Tümü" : mediaTypeLabels()[t]} {n}
+              <Pressable key={mt} onPress={() => setType(mt)} style={[styles.chip, activeType === mt && styles.chipOn]}>
+                <Text style={[styles.chipText, activeType === mt && styles.chipTextOn]}>
+                  {mt === "all" ? t("userLibraryShelves.all") : mediaTypeLabels()[mt]} {n}
                 </Text>
               </Pressable>
             );
@@ -82,19 +83,19 @@ export function UserLibraryShelves({ userId, name }: { userId: string; name: str
         </ScrollView>
       ) : null}
 
-      {(Object.keys(SECTION_TITLES) as FriendSection[]).map((section) => {
+      {(Object.keys(sectionTitles()) as FriendSection[]).map((section) => {
         const list = sectionItems(visible, section);
         if (list.length === 0) return null;
         return (
           <View key={section} style={styles.shelf}>
             <View style={styles.header}>
               <Text style={styles.title}>
-                {SECTION_TITLES[section]} <Text style={styles.count}>{list.length}</Text>
+                {sectionTitles()[section]} <Text style={styles.count}>{list.length}</Text>
               </Text>
               {list.length > PREVIEW ? (
                 <Link href={{ pathname: "/user-library", params: { userId, name, section, type: activeType } }} asChild>
                   <Pressable hitSlop={8}>
-                    <Text style={styles.more}>Tümü →</Text>
+                    <Text style={styles.more}>{t("userLibraryShelves.allArrow")}</Text>
                   </Pressable>
                 </Link>
               ) : null}

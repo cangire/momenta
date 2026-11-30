@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link } from "expo-router";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -20,22 +21,20 @@ export function GroupsList({ groups }: { groups: GroupSummary[] }) {
           <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
             <View style={styles.newRow}>
               <Ionicons name="add-circle" size={22} color={colors.accent} />
-              <Text style={styles.newText}>Yeni grup kur</Text>
+              <Text style={styles.newText}>{t("groupsList.newGroup")}</Text>
             </View>
           </Pressable>
         </Link>
       }
-      ListEmptyComponent={
-        <Text style={styles.empty}>
-          Bir kitabı, filmi ya da makaleyi arkadaşlarınla toplu tartışmak için grup kur. İçerik sayfasındaki “Grup
-          sohbeti”ne dokunarak o içerik için de başlatabilirsin.
-        </Text>
-      }
+      ListEmptyComponent={<Text style={styles.empty}>{t("groupsList.empty")}</Text>}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       renderItem={({ item: g }) => {
         const preview = g.lastMessage
-          ? `${g.lastMessage.sender}: ${g.lastMessage.spoiler ? "(spoiler)" : g.lastMessage.body || "🎞️ paylaşım"}`
-          : "Henüz mesaj yok";
+          ? t("groupsList.preview", {
+              sender: g.lastMessage.sender,
+              text: g.lastMessage.spoiler ? t("groupsList.spoiler") : g.lastMessage.body || t("groupsList.shared"),
+            })
+          : t("groupsList.noMessages");
         return (
           <Link href={{ pathname: "/group/[id]", params: { id: g.id } }} asChild>
             <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
@@ -67,7 +66,8 @@ export function GroupsList({ groups }: { groups: GroupSummary[] }) {
                     {g.name}
                   </Text>
                   <Text style={styles.meta} numberOfLines={1}>
-                    {g.memberCount} kişi{g.media ? ` · ${g.media.title}` : g.list ? ` · ${g.list.title}` : ""}
+                    {t("groupsList.members", { count: g.memberCount })}
+                    {g.media ? ` · ${g.media.title}` : g.list ? ` · ${g.list.title}` : ""}
                   </Text>
                   <Text style={[styles.preview, g.unread > 0 && styles.previewUnread]} numberOfLines={2}>
                     {preview}

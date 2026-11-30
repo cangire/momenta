@@ -10,6 +10,7 @@ import { getNotifications, markAllNotificationsRead, type AppNotification } from
 import { getFollowedPeople, type FollowedPerson } from "@/lib/person-follows";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
+import { t } from "@/lib/i18n";
 
 const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   release: "sparkles",
@@ -54,7 +55,7 @@ export default function NotificationsScreen() {
         .catch((e: { message?: string }) => {
           if (cancelled) return;
           setItems([]);
-          setError(e?.message ?? "Bildirimler yüklenemedi.");
+          setError(e?.message ?? t("notifications.loadFailed"));
         });
       return () => {
         cancelled = true;
@@ -71,12 +72,9 @@ export default function NotificationsScreen() {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={
           <View style={styles.peopleBlock}>
-            <Text style={styles.blockTitle}>Takip ettiğin kişiler</Text>
+            <Text style={styles.blockTitle}>{t("notifications.following")}</Text>
             {people.length === 0 ? (
-              <Text style={styles.muted}>
-                Bir sanatçının, yönetmenin, stüdyonun ya da yazarın sayfasında &quot;Takip et&quot;e dokun; yeni albümü,
-                filmi, oyunu ya da kitabı çıkınca burada haber verelim.
-              </Text>
+              <Text style={styles.muted}>{t("notifications.followingEmpty")}</Text>
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
                 {people.map((p) => (
@@ -98,7 +96,7 @@ export default function NotificationsScreen() {
                 ))}
               </ScrollView>
             )}
-            <Text style={[styles.blockTitle, styles.spaced]}>Bildirimler</Text>
+            <Text style={[styles.blockTitle, styles.spaced]}>{t("notifications.title")}</Text>
           </View>
         }
         ListEmptyComponent={
@@ -107,7 +105,7 @@ export default function NotificationsScreen() {
           ) : error ? (
             <Text style={styles.error}>{error}</Text>
           ) : (
-            <Text style={styles.muted}>Henüz bildirim yok.</Text>
+            <Text style={styles.muted}>{t("notifications.empty")}</Text>
           )
         }
         renderItem={({ item }) => {

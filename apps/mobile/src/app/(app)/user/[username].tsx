@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
@@ -25,17 +26,9 @@ import {
 } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel } from "@/lib/labels";
+import { nounKey } from "@/lib/feed-groups";
 
-const DONE_LABEL: Record<MediaType, string> = {
-  movie: "film",
-  tv: "dizi",
-  anime: "anime",
-  game: "oyun",
-  book: "kitap",
-  article: "makale",
-  music: "albüm/şarkı",
-  podcast: "podcast",
-};
+const DONE_TYPES: MediaType[] = ["movie", "tv", "anime", "game", "book", "article", "music", "podcast"];
 
 interface State {
   user: UserSummary;
@@ -89,7 +82,7 @@ export default function UserScreen() {
   if (!current.data) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Kullanıcı bulunamadı.</Text>
+        <Text style={styles.muted}>{t("userScreen.notFound")}</Text>
       </View>
     );
   }
@@ -109,7 +102,7 @@ export default function UserScreen() {
       else await follow(myId, user.id);
       await reload();
     } catch {
-      Alert.alert("İşlem yapılamadı", "Tekrar dene.");
+      Alert.alert(t("userScreen.actionFailed"), t("reviewThread.tryAgain"));
     } finally {
       setBusy(false);
     }
@@ -122,29 +115,27 @@ export default function UserScreen() {
         unblockUser(myId, user.id).then(reload);
         return;
       }
-      Alert.alert(
-        `${name} engellensin mi?`,
-        "Birbirinizi takip edemez, öneri gönderemez ve yorumlarınızı görmezsiniz.",
-        [
-          { text: "Vazgeç", style: "cancel" },
-          { text: "Engelle", style: "destructive", onPress: () => blockUser(myId, user.id).then(reload) },
-        ],
-      );
+      Alert.alert(t("userScreen.blockTitle", { name }), t("userScreen.blockBody"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("userScreen.block"), style: "destructive", onPress: () => blockUser(myId, user.id).then(reload) },
+      ]);
     };
     Alert.alert(name, undefined, [
-      { text: relation.blocked ? "Engeli kaldır" : "Engelle", style: "destructive", onPress: toggleBlock },
+      {
+        text: relation.blocked ? t("userScreen.unblock") : t("userScreen.block"),
+        style: "destructive",
+        onPress: toggleBlock,
+      },
       // Sistem uyarısı tamamen kapanmadan pencere açılırsa iOS'ta dokunulamaz kalıyor.
-      { text: "Şikayet et", onPress: () => setTimeout(() => setReportOpen(true), 350) },
-      { text: "Vazgeç", style: "cancel" },
+      { text: t("reviewThread.report"), onPress: () => setTimeout(() => setReportOpen(true), 350) },
+      { text: t("common.cancel"), style: "cancel" },
     ]);
   }
 
-  const doneByType = (Object.keys(DONE_LABEL) as MediaType[])
-    .map((t) => ({
-      t,
-      n: stats.filter((r) => r.type === t && r.status === "completed").reduce((s, r) => s + r.items, 0),
-    }))
-    .filter((x) => x.n > 0);
+  const doneByType = DONE_TYPES.map((ty) => ({
+    ty,
+    n: stats.filter((r) => r.type === ty && r.status === "completed").reduce((s, r) => s + r.items, 0),
+  })).filter((x) => x.n > 0);
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
@@ -153,7 +144,7 @@ export default function UserScreen() {
         onClose={() => setReportOpen(false)}
         targetType="user"
         targetId={user.id}
-        title={`${name} kullanıcısını şikayet et`}
+        title={t("userScreen.reportTitle", { name })}
       />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.identity}>
@@ -163,8 +154,9 @@ export default function UserScreen() {
             {user.isSupporter ? <SupporterBadge /> : null}
             <Text style={styles.muted}>@{user.username}</Text>
             <Text style={styles.counts}>
-              <Text style={styles.countValue}>{counts.followers}</Text> takipçi ·{" "}
-              <Text style={styles.countValue}>{counts.following}</Text> takip
+              <Text style={styles.countValue}>{counts.followers}</Text>{" "}
+              {t("userScreen.followers", { count: counts.followers })} ·{" "}
+              <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
             </Text>
           </View>
           <Pressable onPress={openMenu} hitSlop={10}>
@@ -173,7 +165,7 @@ export default function UserScreen() {
         </View>
 
         {relation.blocked ? (
-          <Text style={styles.blockedNote}>Bu kullanıcıyı engelledin.</Text>
+          <Text style={styles.blockedNote}>{t("userScreen.blockedNote")}</Text>
         ) : (
           <Pressable
             onPress={toggleFollow}
@@ -183,17 +175,19 @@ export default function UserScreen() {
             {busy ? (
               <ActivityIndicator color={colors.text} />
             ) : (
-              <Text style={styles.followText}>{relation.following ? "Takip ediliyor ✓" : "Takip et"}</Text>
+              <Text style={styles.followText}>
+                {relation.following ? t("userScreen.followingBtn") : t("userScreen.follow")}
+              </Text>
             )}
           </Pressable>
         )}
 
         {!relation.blocked && doneByType.length > 0 ? (
           <View style={styles.stats}>
-            {doneByType.map(({ t, n }) => (
-              <View key={t} style={styles.stat}>
+            {doneByType.map(({ ty, n }) => (
+              <View key={ty} style={styles.stat}>
                 <Text style={styles.statValue}>{n}</Text>
-                <Text style={styles.muted}>{DONE_LABEL[t]}</Text>
+                <Text style={styles.muted}>{t(nounKey[ty], { count: n })}</Text>
               </View>
             ))}
           </View>
@@ -201,13 +195,13 @@ export default function UserScreen() {
 
         {!relation.blocked ? <UserLibraryShelves userId={user.id} name={user.displayName ?? user.username} /> : null}
 
-        {!relation.blocked ? <UserCreations userId={user.id} title="Yaptıkları" /> : null}
+        {!relation.blocked ? <UserCreations userId={user.id} title={t("userScreen.creations")} /> : null}
 
-        {!relation.blocked ? <ListsShelf userId={user.id} title="Listeleri" /> : null}
+        {!relation.blocked ? <ListsShelf userId={user.id} title={t("userScreen.lists")} /> : null}
 
         {!relation.blocked && activity.length > 0 ? (
           <>
-            <Text style={styles.sectionTitle}>Son hareketleri</Text>
+            <Text style={styles.sectionTitle}>{t("userScreen.recent")}</Text>
             {activity.map((a, i) => (
               <Link key={`${a.media.id}-${i}`} href={{ pathname: "/media/[id]", params: { id: a.media.id } }} asChild>
                 <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
@@ -229,7 +223,7 @@ export default function UserScreen() {
                       </Text>
                       <Text style={styles.muted} numberOfLines={2}>
                         {a.kind === "review"
-                          ? `Yorum: “${a.body}”`
+                          ? t("userScreen.activityReview", { body: a.body })
                           : `${libraryStatusLabel(a.media.type, a.status!)}${a.rating ? ` · ★ ${a.rating}/10` : ""}`}
                       </Text>
                     </View>

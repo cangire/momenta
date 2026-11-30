@@ -6,6 +6,7 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimen
 import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
 import { getCreationExtras, linkLabel, type CreationExtras } from "@/lib/community";
+import { t } from "@/lib/i18n";
 
 /** YouTube bağlantısından video kimliği (watch?v=, youtu.be/, shorts/, embed/). */
 export function youtubeId(url: string): string | null {
@@ -53,7 +54,7 @@ export function CreationExtrasView({ creationId, version }: { creationId: string
                 />
                 <View style={styles.playShade}>
                   <Ionicons name="play-circle" size={56} color="rgba(255,255,255,0.92)" />
-                  <Text style={styles.playText}>Fragmanı oynat</Text>
+                  <Text style={styles.playText}>{t("creationExtras.playTrailer")}</Text>
                 </View>
               </Pressable>
             )}
@@ -61,7 +62,7 @@ export function CreationExtrasView({ creationId, version }: { creationId: string
         ) : (
           <Pressable style={styles.linkBtn} onPress={() => Linking.openURL(x.videoUrl!)}>
             <Ionicons name="play-circle-outline" size={18} color={colors.text} />
-            <Text style={styles.linkBtnText}>Fragmanı izle ({linkLabel(x.videoUrl)})</Text>
+            <Text style={styles.linkBtnText}>{t("creationExtras.watchTrailer", { site: linkLabel(x.videoUrl) })}</Text>
           </Pressable>
         )
       ) : null}
@@ -89,7 +90,7 @@ export function CreationExtrasView({ creationId, version }: { creationId: string
 
       {x.credits.length ? (
         <View style={styles.credits}>
-          <Text style={styles.label}>Ekip ve emeği geçenler</Text>
+          <Text style={styles.label}>{t("creationExtras.crew")}</Text>
           {x.credits.map((c, i) => (
             <View key={`${c.name}-${i}`} style={styles.creditRow}>
               <Text style={styles.creditName}>{c.name}</Text>

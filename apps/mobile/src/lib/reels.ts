@@ -1,5 +1,6 @@
 import type { LibraryStatus, MediaType } from "@momenta/shared";
 
+import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 export interface Reel {
@@ -22,7 +23,7 @@ export interface Reel {
 
 export async function getReels(): Promise<Reel[]> {
   const { data, error } = await supabase.functions.invoke<{ reels: Reel[] }>("reels", { body: {} });
-  if (error || !data) throw new Error("Yüklenemedi");
+  if (error || !data) throw new Error(t("reels.loadFailedErr"));
   // Liste anahtarları benzersiz olsun: aynı video ikinci kez gelirse at.
   const seen = new Set<string>();
   return data.reels.filter((r) => {
@@ -42,16 +43,13 @@ export async function reportBlockedVideo(mediaId: string, youtubeId: string) {
   await supabase.functions.invoke("reels", { body: { action: "blocked", mediaId, youtubeId } }).catch(() => {});
 }
 
-export const VIDEO_KIND_LABEL: Record<NonNullable<Reel["videoKind"]>, string> = {
-  trailer: "Fragman",
-  clip: "Kesit",
-  featurette: "Kamera arkası",
-};
+export const videoKindLabel = (kind: NonNullable<Reel["videoKind"]>): string =>
+  t(kind === "trailer" ? "reels.kindTrailer" : kind === "clip" ? "reels.kindClip" : "reels.kindFeaturette");
 
 /** Gruba / arkadaşa gönderirken soru: "bunu izleyelim mi?" */
 export function togetherQuestion(type: Reel["type"]): string {
-  if (type === "game") return "Bunu oynayalım mı?";
-  if (type === "book" || type === "article") return "Bunu okuyalım mı?";
-  if (type === "music" || type === "podcast") return "Bunu dinleyelim mi?";
-  return "Bunu izleyelim mi?";
+  if (type === "game") return t("reels.togetherPlay");
+  if (type === "book" || type === "article") return t("reels.togetherRead");
+  if (type === "music" || type === "podcast") return t("reels.togetherListen");
+  return t("reels.togetherWatch");
 }

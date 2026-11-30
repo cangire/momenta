@@ -18,6 +18,7 @@ import {
   uploadListCover,
 } from "@/lib/lists";
 import { useAuth } from "@/providers/auth-provider";
+import { t } from "@/lib/i18n";
 
 /** Liste oluştur (id yoksa) ya da başlık / açıklama / görünürlük düzenle, sil. */
 export default function ListEditScreen() {
@@ -72,7 +73,7 @@ export default function ListEditScreen() {
 
   async function save() {
     if (!title.trim()) {
-      setError("Listeye bir ad ver.");
+      setError(t("listEdit.nameRequired"));
       return;
     }
     setSaving(true);
@@ -89,7 +90,7 @@ export default function ListEditScreen() {
         router.replace({ pathname: "/list/[id]", params: { id: newId, add: "1" } });
       }
     } catch {
-      setError("Kaydedilemedi, tekrar dene.");
+      setError(t("listEdit.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -97,17 +98,17 @@ export default function ListEditScreen() {
 
   function remove() {
     if (!id) return;
-    Alert.alert("Listeyi sil", "Liste ve içindeki sıralama silinir; içerikler kütüphanende kalır.", [
-      { text: "Vazgeç", style: "cancel" },
+    Alert.alert(t("listEdit.deleteTitle"), t("listEdit.deleteBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sil",
+        text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
           try {
             await deleteList(id);
             router.dismissTo("/profile");
           } catch {
-            setError("Silinemedi.");
+            setError(t("listEdit.deleteFailed"));
           }
         },
       },
@@ -125,7 +126,7 @@ export default function ListEditScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.label}>Kapak</Text>
+        <Text style={styles.label}>{t("listEdit.cover")}</Text>
         <View style={styles.coverRow}>
           <Pressable onPress={pickCover} style={styles.cover}>
             {pickedCover || (coverUrl && !removeCover) ? (
@@ -137,7 +138,7 @@ export default function ListEditScreen() {
           <View style={styles.flex}>
             <Pressable onPress={pickCover} hitSlop={6}>
               <Text style={styles.link}>
-                {pickedCover || (coverUrl && !removeCover) ? "Fotoğrafı değiştir" : "Fotoğraf seç"}
+                {pickedCover || (coverUrl && !removeCover) ? t("listEdit.changePhoto") : t("listEdit.pickPhoto")}
               </Text>
             </Pressable>
             {pickedCover || (coverUrl && !removeCover) ? (
@@ -148,23 +149,18 @@ export default function ListEditScreen() {
                 }}
                 hitSlop={6}
               >
-                <Text style={styles.removeLink}>Kaldır (posterlerden kolaj kullanılır)</Text>
+                <Text style={styles.removeLink}>{t("listEdit.removeCover")}</Text>
               </Pressable>
             ) : (
-              <Text style={styles.hint}>Seçmezsen ilk 4 içeriğin posterlerinden kolaj yapılır.</Text>
+              <Text style={styles.hint}>{t("listEdit.coverHint")}</Text>
             )}
           </View>
         </View>
-        <Text style={styles.label}>Ad</Text>
+        <Text style={styles.label}>{t("listEdit.name")}</Text>
+        <TextField placeholder={t("listEdit.namePlaceholder")} value={title} onChangeText={setTitle} maxLength={100} />
+        <Text style={styles.label}>{t("listEdit.description")}</Text>
         <TextField
-          placeholder="ör. Yaz playlist'im, Kış için 10 film"
-          value={title}
-          onChangeText={setTitle}
-          maxLength={100}
-        />
-        <Text style={styles.label}>Açıklama</Text>
-        <TextField
-          placeholder="Bu liste ne hakkında? (isteğe bağlı)"
+          placeholder={t("listEdit.descriptionPlaceholder")}
           value={description}
           onChangeText={setDescription}
           maxLength={500}
@@ -173,20 +169,16 @@ export default function ListEditScreen() {
         />
         <View style={styles.switchRow}>
           <View style={styles.flex}>
-            <Text style={styles.switchTitle}>Herkese açık</Text>
-            <Text style={styles.hint}>
-              {isPublic
-                ? "Profilinde ve takipçilerinin Akış'ında görünür, link olarak paylaşılabilir."
-                : "Yalnızca sen görürsün."}
-            </Text>
+            <Text style={styles.switchTitle}>{t("listEdit.public")}</Text>
+            <Text style={styles.hint}>{isPublic ? t("listEdit.publicOn") : t("listEdit.publicOff")}</Text>
           </View>
           <Switch value={isPublic} onValueChange={setIsPublic} trackColor={{ true: colors.accent }} />
         </View>
         <ErrorText>{error}</ErrorText>
-        <Button title={id ? "Kaydet" : "Listeyi oluştur"} onPress={save} loading={saving} />
+        <Button title={id ? t("common.save") : t("listEdit.create")} onPress={save} loading={saving} />
         {id ? (
           <Pressable onPress={remove} style={styles.delete} hitSlop={6}>
-            <Text style={styles.deleteText}>Listeyi sil</Text>
+            <Text style={styles.deleteText}>{t("listEdit.deleteTitle")}</Text>
           </Pressable>
         ) : null}
       </ScrollView>

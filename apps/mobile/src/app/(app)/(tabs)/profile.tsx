@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { formatNumber, t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { PersonAvatar } from "@/components/people-row";
 import { ListsShelf } from "@/components/lists-shelf";
@@ -18,15 +19,15 @@ import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel } from "@/lib/labels";
 
 /** Her tür için "bitirdim" ve "devam ediyorum" sayaçlarının etiketi. */
-const STAT_CARDS: { type: MediaType; done: string; doing: string }[] = [
-  { type: "movie", done: "film izledim", doing: "izleniyor" },
-  { type: "tv", done: "dizi izledim", doing: "izleniyor" },
-  { type: "anime", done: "anime izledim", doing: "izleniyor" },
-  { type: "game", done: "oyun oynadım", doing: "oynanıyor" },
-  { type: "book", done: "kitap okudum", doing: "okunuyor" },
-  { type: "article", done: "makale okudum", doing: "okunuyor" },
-  { type: "music", done: "albüm/şarkı dinledim", doing: "dinleniyor" },
-  { type: "podcast", done: "podcast dinledim", doing: "dinleniyor" },
+const statCards = (): { type: MediaType; done: string; doing: string }[] => [
+  { type: "movie", done: t("profile.movieDone"), doing: t("profile.watching") },
+  { type: "tv", done: t("profile.tvDone"), doing: t("profile.watching") },
+  { type: "anime", done: t("profile.animeDone"), doing: t("profile.watching") },
+  { type: "game", done: t("profile.gameDone"), doing: t("profile.playing") },
+  { type: "book", done: t("profile.bookDone"), doing: t("profile.reading") },
+  { type: "article", done: t("profile.articleDone"), doing: t("profile.reading") },
+  { type: "music", done: t("profile.musicDone"), doing: t("profile.listening") },
+  { type: "podcast", done: t("profile.podcastDone"), doing: t("profile.listening") },
 ];
 
 const RECENT = 2;
@@ -71,9 +72,9 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.topBar}>
-          <TopIcon icon="chatbubbles-outline" label="Öneriler ve sohbetler" href="/inbox" />
-          <TopIcon icon="stats-chart-outline" label="İstatistiklerim ve yıl özeti" href="/stats" />
-          <TopIcon icon="settings-outline" label="Ayarlar" href="/settings" />
+          <TopIcon icon="chatbubbles-outline" label={t("profile.inbox")} href="/inbox" />
+          <TopIcon icon="stats-chart-outline" label={t("profile.stats")} href="/stats" />
+          <TopIcon icon="settings-outline" label={t("profile.settings")} href="/settings" />
         </View>
         <View style={styles.identity}>
           <PersonAvatar name={name} photoUrl={profile.avatar_url} size={84} />
@@ -83,13 +84,14 @@ export default function ProfileScreen() {
             <Text style={styles.username}>@{profile.username}</Text>
             {counts ? (
               <Text style={styles.username}>
-                <Text style={styles.countValue}>{counts.followers}</Text> takipçi ·{" "}
-                <Text style={styles.countValue}>{counts.following}</Text> takip
+                <Text style={styles.countValue}>{counts.followers}</Text>{" "}
+                {t("userScreen.followers", { count: counts.followers })} ·{" "}
+                <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
               </Text>
             ) : null}
             <Link href="/profile-edit" asChild>
               <Pressable style={styles.editButton} hitSlop={6}>
-                <Text style={styles.editText}>Profili düzenle</Text>
+                <Text style={styles.editText}>{t("profile.edit")}</Text>
               </Pressable>
             </Link>
           </View>
@@ -100,13 +102,13 @@ export default function ProfileScreen() {
         ) : (
           <>
             <View style={styles.summary}>
-              <Summary value={totalItems} label="kayıt" />
-              <Summary value={owned} label="sahip olunan" />
-              <Summary value={playHours} label="saat oyun" />
+              <Summary value={totalItems} label={t("profile.entries")} />
+              <Summary value={owned} label={t("profile.owned")} />
+              <Summary value={playHours} label={t("profile.playHours")} />
             </View>
 
             <View style={styles.grid}>
-              {STAT_CARDS.map((c) => {
+              {statCards().map((c) => {
                 const done = count(c.type, (r) => r.status === "completed");
                 const doing = count(c.type, (r) => r.status === "in_progress");
                 if (done === 0 && doing === 0) return null;
@@ -126,15 +128,17 @@ export default function ProfileScreen() {
           </>
         )}
 
-        {session ? <UserCreations userId={session.user.id} title="Yaptıklarım" /> : null}
-        {userId ? <ListsShelf userId={userId} own title="Listelerim" /> : null}
+        {session ? <UserCreations userId={session.user.id} title={t("profile.creations")} /> : null}
+        {userId ? <ListsShelf userId={userId} own title={t("profile.lists")} /> : null}
 
         {activity.length > 0 ? (
           <>
             <Pressable onPress={() => setShowAll((v) => !v)} style={styles.sectionRow} hitSlop={6}>
-              <Text style={styles.sectionTitle}>Son hareketler</Text>
+              <Text style={styles.sectionTitle}>{t("profile.recent")}</Text>
               {activity.length > RECENT ? (
-                <Text style={styles.more}>{showAll ? "Daha az" : `Tümü (${activity.length})`}</Text>
+                <Text style={styles.more}>
+                  {showAll ? t("profile.less") : `${t("profile.all")} (${activity.length})`}
+                </Text>
               ) : null}
             </Pressable>
             {(showAll ? activity : activity.slice(0, RECENT)).map((a, i) => (
@@ -162,7 +166,7 @@ export default function ProfileScreen() {
                       </Text>
                       <Text style={styles.activityMeta} numberOfLines={2}>
                         {a.kind === "review"
-                          ? `Yorum: “${a.body}”`
+                          ? t("userScreen.activityReview", { body: a.body })
                           : `${libraryStatusLabel(a.media.type, a.status!)}${a.rating ? ` · ★ ${a.rating}/10` : ""}`}
                       </Text>
                     </View>
@@ -194,7 +198,7 @@ function TopIcon({ icon, label, href }: { icon: keyof typeof Ionicons.glyphMap; 
 function Summary({ value, label }: { value: number; label: string }) {
   return (
     <View style={styles.summaryItem}>
-      <Text style={styles.summaryValue}>{value.toLocaleString("tr-TR")}</Text>
+      <Text style={styles.summaryValue}>{formatNumber(value)}</Text>
       <Text style={styles.summaryLabel}>{label}</Text>
     </View>
   );

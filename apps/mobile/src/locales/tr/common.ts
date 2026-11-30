@@ -20,6 +20,7 @@ const common = {
   search: "Ara",
   report: "Bildir",
   done: "Bitti",
+  dailyLimit: "Bugünlük sınıra ulaştın; yarın tekrar dene.",
 };
 
 export default common;

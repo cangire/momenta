@@ -11,6 +11,7 @@ import { Button, ErrorText } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { t, type TKey } from "@/lib/i18n";
 import { importLibraryEntries } from "@/lib/library";
 import { LIMITS, matchLibrary, parseLibraryFile, type MatchResult, type ParsedLibrary } from "@/lib/music-import";
 import { supabase } from "@/lib/supabase";
@@ -18,37 +19,37 @@ import { useAuth } from "@/providers/auth-provider";
 
 type Source = "spotify" | "youtube";
 
-const GUIDE: Record<Source, { title: string; steps: string[]; url: string; urlLabel: string; wait: string }> = {
+const GUIDE: Record<Source, { title: string; steps: TKey[]; url: string; urlLabel: string | TKey; wait: TKey }> = {
   spotify: {
     title: "Spotify",
     steps: [
-      "Aşağıdaki bağlantıdan Spotify hesabına gir: Hesap → Gizlilik ayarları.",
-      "“Verilerini indir” bölümünde yalnızca “Hesap verileri”ni seç ve iste.",
-      "Spotify e-postayla bir indirme bağlantısı gönderir (genelde birkaç gün sürer).",
-      "İnen my_spotify_data.zip dosyasını buradan seç; zip'i açmana gerek yok.",
+      "musicImport.spotifyStep1",
+      "musicImport.spotifyStep2",
+      "musicImport.spotifyStep3",
+      "musicImport.spotifyStep4",
     ],
     url: "https://www.spotify.com/account/privacy/",
-    urlLabel: "Spotify gizlilik sayfası",
-    wait: "Kayıtlı şarkılar, albümler, takip ettiğin sanatçılar, podcastler ve çalma listelerin aktarılır.",
+    urlLabel: "musicImport.spotifyUrlLabel",
+    wait: "musicImport.spotifyWait",
   },
   youtube: {
     title: "YouTube Music",
     steps: [
-      "Aşağıdaki bağlantıdan Google Takeout'u aç.",
-      "“Tümünün seçimini kaldır”a dokun, yalnızca “YouTube ve YouTube Music”i işaretle.",
-      "“Tüm YouTube verileri dahil” düğmesinden yalnızca “müzik”i seç, dışa aktarmayı oluştur.",
-      "Hazır olunca (genelde dakikalar) inen zip dosyasını buradan seç.",
+      "musicImport.youtubeStep1",
+      "musicImport.youtubeStep2",
+      "musicImport.youtubeStep3",
+      "musicImport.youtubeStep4",
     ],
     url: "https://takeout.google.com/",
     urlLabel: "Google Takeout",
-    wait: "YouTube Music kitaplığındaki şarkılar aktarılır.",
+    wait: "musicImport.youtubeWait",
   },
 };
 
-const STATUS_OPTIONS: { status: LibraryStatus; label: string }[] = [
-  { status: "completed", label: "Dinledim" },
-  { status: "in_progress", label: "Dinliyorum" },
-  { status: "planned", label: "Dinleyeceğim" },
+const STATUS_OPTIONS: { status: LibraryStatus; label: TKey }[] = [
+  { status: "completed", label: "musicImport.statusCompleted" },
+  { status: "in_progress", label: "musicImport.statusInProgress" },
+  { status: "planned", label: "musicImport.statusPlanned" },
 ];
 
 /**
@@ -85,14 +86,10 @@ export default function MusicImportScreen() {
     try {
       const lib = await parseLibraryFile(res.assets[0]);
       if (lib.files.length === 0) {
-        setError(
-          source === "spotify"
-            ? "Bu dosyada Spotify kitaplığı bulunamadı. my_spotify_data.zip ya da içindeki YourLibrary.json dosyasını seç."
-            : "Bu dosyada YouTube Music kitaplığı bulunamadı. Takeout zip'ini ya da içindeki müzik kitaplığı CSV'sini seç.",
-        );
+        setError(source === "spotify" ? t("musicImport.noSpotify") : t("musicImport.noYoutube"));
       } else setParsed(lib);
     } catch {
-      setError("Dosya okunamadı. Zip, JSON ya da CSV dosyası seç.");
+      setError(t("musicImport.readFailed"));
     } finally {
       setReading(false);
     }
@@ -105,7 +102,7 @@ export default function MusicImportScreen() {
     try {
       setMatch(await matchLibrary(parsed, setProgress));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Eşleştirme yapılamadı.");
+      setError(e instanceof Error ? e.message : t("musicImport.matchFailed"));
     } finally {
       setProgress(null);
     }
@@ -129,9 +126,13 @@ export default function MusicImportScreen() {
         if (fErr) throw fErr;
         followed = rows.length;
       }
-      setDone(`${media.length} içerik kütüphanene eklendi${followed ? `, ${followed} sanatçı takip edildi` : ""}.`);
+      setDone(
+        followed
+          ? t("musicImport.doneAddedFollowed", { count: media.length, followed })
+          : t("musicImport.doneAdded", { count: media.length }),
+      );
     } catch {
-      setError("Kaydedilemedi, tekrar dene.");
+      setError(t("musicImport.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -151,7 +152,7 @@ export default function MusicImportScreen() {
       <SafeAreaView style={styles.center} edges={["bottom"]}>
         <Ionicons name="checkmark-circle" size={56} color="#34D399" />
         <Text style={styles.doneText}>{done}</Text>
-        <Button title="Kütüphaneme git" onPress={() => router.replace("/library")} />
+        <Button title={t("musicImport.goLibrary")} onPress={() => router.replace("/library")} />
       </SafeAreaView>
     );
   }
@@ -159,18 +160,21 @@ export default function MusicImportScreen() {
   // ---------------------------------------------------------------- inceleme
   if (match) {
     const sections: { title: string; items: SearchResult[] }[] = [
-      { title: "Albümler", items: match.albums },
-      { title: "Şarkılar", items: match.tracks },
-      { title: "Podcastler", items: match.shows },
+      { title: t("musicImport.albums"), items: match.albums },
+      { title: t("musicImport.tracks"), items: match.tracks },
+      { title: t("musicImport.podcasts"), items: match.shows },
     ].filter((s) => s.items.length > 0);
     const selectedCount = [...match.albums, ...match.tracks, ...match.shows].filter((m) => !excluded.has(m.id)).length;
     return (
       <SafeAreaView style={styles.container} edges={["bottom"]}>
         <ScrollView contentContainerStyle={styles.content}>
           <Text style={styles.summary}>
-            {match.albums.length + match.tracks.length + match.shows.length} içerik bulundu
-            {match.unmatched ? ` · ${match.unmatched} tanesi eşleşmedi` : ""}. Eklemek istemediklerinin işaretini
-            kaldır.
+            {match.unmatched
+              ? t("musicImport.foundUnmatched", {
+                  count: match.albums.length + match.tracks.length + match.shows.length,
+                  unmatched: match.unmatched,
+                })
+              : t("musicImport.found", { count: match.albums.length + match.tracks.length + match.shows.length })}
           </Text>
 
           {match.artists.length > 0 ? (
@@ -181,9 +185,7 @@ export default function MusicImportScreen() {
                   size={22}
                   color={followArtists ? colors.accent : colors.textMuted}
                 />
-                <Text style={styles.followText}>
-                  {match.artists.length} sanatçıyı takip et (yeni albüm çıkınca haber ver)
-                </Text>
+                <Text style={styles.followText}>{t("musicImport.followArtists", { count: match.artists.length })}</Text>
               </Pressable>
               {followArtists ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.artists}>
@@ -236,13 +238,13 @@ export default function MusicImportScreen() {
                 onPress={() => setStatus(o.status)}
                 style={[styles.chip, status === o.status && styles.chipOn]}
               >
-                <Text style={[styles.chipText, status === o.status && styles.chipTextOn]}>{o.label}</Text>
+                <Text style={[styles.chipText, status === o.status && styles.chipTextOn]}>{t(o.label)}</Text>
               </Pressable>
             ))}
           </View>
           <ErrorText>{error}</ErrorText>
           <Button
-            title={selectedCount ? `${selectedCount} içeriği ekle` : "Seçili içerik yok"}
+            title={selectedCount ? t("musicImport.addItems", { count: selectedCount }) : t("musicImport.noneSelected")}
             onPress={save}
             loading={saving}
           />
@@ -273,42 +275,41 @@ export default function MusicImportScreen() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>{guide.title} verini nasıl alırsın?</Text>
+          <Text style={styles.cardTitle}>{t("musicImport.howTo", { title: guide.title })}</Text>
           {guide.steps.map((step, i) => (
-            <View key={step} style={styles.step}>
+            <View key={i} style={styles.step}>
               <Text style={styles.stepNo}>{i + 1}</Text>
-              <Text style={styles.stepText}>{step}</Text>
+              <Text style={styles.stepText}>{t(step)}</Text>
             </View>
           ))}
           <Pressable onPress={() => WebBrowser.openBrowserAsync(guide.url)} style={styles.linkRow} hitSlop={6}>
             <Ionicons name="open-outline" size={16} color={colors.accent} />
-            <Text style={styles.link}>{guide.urlLabel}</Text>
+            <Text style={styles.link}>
+              {guide.urlLabel === "Google Takeout" ? guide.urlLabel : t(guide.urlLabel as TKey)}
+            </Text>
           </Pressable>
-          <Text style={styles.note}>{guide.wait}</Text>
+          <Text style={styles.note}>{t(guide.wait)}</Text>
         </View>
 
-        <Text style={styles.privacy}>
-          Dosya telefonunda okunur; sunucuya yalnızca şarkı, albüm, podcast ve sanatçı adları eşleştirme için
-          gönderilir.
-        </Text>
+        <Text style={styles.privacy}>{t("musicImport.privacy")}</Text>
 
         {reading ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
 
         {parsed ? (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Dosyada bulunanlar</Text>
+            <Text style={styles.cardTitle}>{t("musicImport.foundInFile")}</Text>
             <Text style={styles.stepText}>
               {[
-                parsed.albums.length && `${parsed.albums.length} albüm`,
-                parsed.tracks.length && `${parsed.tracks.length} şarkı`,
-                parsed.shows.length && `${parsed.shows.length} podcast`,
-                parsed.artists.length && `${parsed.artists.length} sanatçı`,
+                parsed.albums.length && t("musicImport.cntAlbums", { count: parsed.albums.length }),
+                parsed.tracks.length && t("musicImport.cntTracks", { count: parsed.tracks.length }),
+                parsed.shows.length && t("musicImport.cntShows", { count: parsed.shows.length }),
+                parsed.artists.length && t("musicImport.cntArtists", { count: parsed.artists.length }),
               ]
                 .filter(Boolean)
-                .join(" · ") || "Hiç içerik yok"}
+                .join(" · ") || t("musicImport.nothing")}
             </Text>
             {parsed.tracks.length >= LIMITS.tracks ? (
-              <Text style={styles.note}>Çok büyük kitaplıklarda ilk {LIMITS.tracks} şarkı aktarılır.</Text>
+              <Text style={styles.note}>{t("musicImport.bigLibrary", { count: LIMITS.tracks })}</Text>
             ) : null}
             {progress !== null ? (
               <View style={styles.progressBlock}>
@@ -316,7 +317,7 @@ export default function MusicImportScreen() {
                   <View style={[styles.barFill, { width: `${Math.round(progress * 100)}%` }]} />
                 </View>
                 <Text style={styles.note}>
-                  Eşleştiriliyor… %{Math.round(progress * 100)} ({total} öğe, birkaç dakika sürebilir)
+                  {t("musicImport.matching", { percent: Math.round(progress * 100), total })}
                 </Text>
               </View>
             ) : null}
@@ -328,13 +329,13 @@ export default function MusicImportScreen() {
 
       <View style={styles.footer}>
         {parsed && total > 0 ? (
-          <Button title="Eşleştir" onPress={runMatch} loading={progress !== null} />
+          <Button title={t("musicImport.match")} onPress={runMatch} loading={progress !== null} />
         ) : (
-          <Button title="Dosya seç" onPress={pick} loading={reading} />
+          <Button title={t("musicImport.pickFile")} onPress={pick} loading={reading} />
         )}
         {parsed ? (
           <Pressable onPress={pick} style={styles.secondary} hitSlop={6}>
-            <Text style={styles.link}>Başka dosya seç</Text>
+            <Text style={styles.link}>{t("musicImport.pickOther")}</Text>
           </Pressable>
         ) : null}
       </View>

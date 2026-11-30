@@ -9,6 +9,7 @@ import { ListCover } from "@/components/list-card";
 import { colors } from "@/constants/colors";
 import { addToList, createList, getUserLists, myListsWith, removeFromList } from "@/lib/lists";
 import { useAuth } from "@/providers/auth-provider";
+import { t } from "@/lib/i18n";
 
 /** Detay sayfasında "Listeye ekle": listelerinde işaretle/kaldır, yeni liste oluştur. */
 export function AddToListButton({ mediaId, title }: { mediaId: string; title: string }) {
@@ -52,7 +53,7 @@ export function AddToListButton({ mediaId, title }: { mediaId: string; title: st
         return next;
       });
     } catch {
-      setError("İşlem yapılamadı, tekrar dene.");
+      setError(t("addToList.failed"));
     } finally {
       setBusy(null);
     }
@@ -69,7 +70,7 @@ export function AddToListButton({ mediaId, title }: { mediaId: string; title: st
       setInLists((prev) => new Set(prev).add(id));
       setLists(await getUserLists(myId));
     } catch {
-      setError("Liste oluşturulamadı.");
+      setError(t("addToList.createFailed"));
     } finally {
       setBusy(null);
     }
@@ -79,14 +80,14 @@ export function AddToListButton({ mediaId, title }: { mediaId: string; title: st
     <>
       <Pressable onPress={show} style={({ pressed }) => [styles.trigger, pressed && { opacity: 0.7 }]}>
         <Ionicons name="list" size={16} color={colors.accent} />
-        <Text style={styles.triggerText}>Listeye ekle</Text>
+        <Text style={styles.triggerText}>{t("addToList.title")}</Text>
       </Pressable>
 
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle} numberOfLines={1}>
-              Listeye ekle: {title}
+              {t("addToList.titleWith", { title })}
             </Text>
             <Pressable onPress={() => setOpen(false)} hitSlop={8}>
               <Ionicons name="close" size={26} color={colors.textMuted} />
@@ -96,7 +97,7 @@ export function AddToListButton({ mediaId, title }: { mediaId: string; title: st
           <View style={styles.newRow}>
             <TextInput
               style={styles.input}
-              placeholder="Yeni liste adı (ör. Yaz playlist'im)"
+              placeholder={t("addToList.newPlaceholder")}
               placeholderTextColor={colors.textMuted}
               value={newTitle}
               onChangeText={setNewTitle}
@@ -117,7 +118,7 @@ export function AddToListButton({ mediaId, title }: { mediaId: string; title: st
           {lists === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : lists.length === 0 ? (
-            <Text style={styles.empty}>Henüz listen yok. Yukarıdan ilk listeni oluştur; bu içerik ona eklenir.</Text>
+            <Text style={styles.empty}>{t("addToList.empty")}</Text>
           ) : (
             <FlatList
               data={lists}
@@ -133,7 +134,8 @@ export function AddToListButton({ mediaId, title }: { mediaId: string; title: st
                         {item.title}
                       </Text>
                       <Text style={styles.meta}>
-                        {item.itemCount} içerik{item.isPublic ? "" : " · gizli"}
+                        {t("list.itemCount", { count: item.itemCount })}
+                        {item.isPublic ? "" : ` · ${t("list.private")}`}
                       </Text>
                     </View>
                     {busy === item.id ? (

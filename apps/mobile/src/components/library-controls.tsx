@@ -8,6 +8,7 @@ import { getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/lib
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
 import { libraryStatusLabel, ownedPlatformLabels } from "@/lib/labels";
+import { t } from "@/lib/i18n";
 
 const MAIN_STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned"];
 
@@ -60,7 +61,7 @@ export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props)
       onChange?.();
     } catch {
       setState({ loadedFor: mediaId, entry: previous });
-      setError("Kaydedilemedi, tekrar dene.");
+      setError(t("libraryControls.saveFailed"));
     }
   }
 
@@ -113,7 +114,11 @@ export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props)
         <View style={styles.ownedBlock}>
           <Pressable onPress={toggleOwned} style={[styles.ownedToggle, owned && styles.ownedToggleOn]} hitSlop={6}>
             <Text style={[styles.ownedText, owned && styles.ownedTextOn]}>
-              {owned ? "✓ Sahibim" : type === "book" ? "Kitabı aldım" : "Oyunu aldım / sahibim"}
+              {owned
+                ? `✓ ${t("libraryControls.iOwnIt")}`
+                : type === "book"
+                  ? t("libraryControls.boughtBook")
+                  : t("libraryControls.boughtGame")}
             </Text>
           </Pressable>
           {owned && type === "game" ? (
@@ -137,13 +142,17 @@ export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props)
 
       <Pressable onPress={() => toggleStatus("dropped")} hitSlop={8}>
         <Text style={[styles.dropped, entry?.status === "dropped" && styles.droppedSelected]}>
-          {entry?.status === "dropped" ? "✕ Bıraktım" : "Bıraktım olarak işaretle"}
+          {entry?.status === "dropped" ? `✕ ${t("libraryControls.dropped")}` : t("libraryControls.markDropped")}
         </Text>
       </Pressable>
 
       {entry && entry.status !== "planned" ? (
         <View style={styles.ratingBlock}>
-          <Text style={styles.ratingLabel}>Puanın{entry.rating ? `: ${entry.rating}/10` : ""}</Text>
+          <Text style={styles.ratingLabel}>
+            {entry.rating
+              ? t("libraryControls.yourRatingValue", { rating: entry.rating })
+              : t("libraryControls.yourRating")}
+          </Text>
           <RatingPicker value={entry.rating} onChange={setRating} />
         </View>
       ) : null}

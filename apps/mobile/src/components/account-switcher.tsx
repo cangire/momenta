@@ -7,6 +7,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { accountsSupported, forgetAccount, getSavedAccounts, switchToAccount, type SavedAccount } from "@/lib/accounts";
 import { useAuth } from "@/providers/auth-provider";
+import { t } from "@/lib/i18n";
 
 /**
  * Kayıtlı hesaplar: dokununca o hesaba geçilir (şifre sorulmaz). `currentUserId` verilirse o hesap işaretli ve
@@ -44,7 +45,7 @@ export function AccountSwitcher({ currentUserId, onDone }: { currentUserId?: str
     setBusy(null);
     if (!ok) {
       setAccounts((prev) => (prev ?? []).filter((x) => x.userId !== a.userId));
-      Alert.alert("Oturum süresi dolmuş", `@${a.username} için yeniden giriş yapman gerekiyor.`);
+      Alert.alert(t("accountSwitcher.expired"), t("accountSwitcher.expiredBody", { username: a.username }));
       return;
     }
     onDone?.();
@@ -52,10 +53,10 @@ export function AccountSwitcher({ currentUserId, onDone }: { currentUserId?: str
   }
 
   function remove(a: SavedAccount) {
-    Alert.alert("Hesabı listeden kaldır", `@${a.username} bu cihazdaki hesap listesinden çıkarılsın mı?`, [
-      { text: "Vazgeç", style: "cancel" },
+    Alert.alert(t("accountSwitcher.removeTitle"), t("accountSwitcher.removeBody", { username: a.username }), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Kaldır",
+        text: t("accountSwitcher.remove"),
         style: "destructive",
         onPress: async () => {
           await forgetAccount(a.userId);
@@ -75,7 +76,7 @@ export function AccountSwitcher({ currentUserId, onDone }: { currentUserId?: str
   const list = currentUserId ? accounts : others;
   return (
     <View style={styles.list}>
-      {!currentUserId ? <Text style={styles.title}>Kayıtlı hesapların</Text> : null}
+      {!currentUserId ? <Text style={styles.title}>{t("accountSwitcher.saved")}</Text> : null}
       {list.map((a) => {
         const current = a.userId === currentUserId;
         return (
@@ -108,9 +109,9 @@ export function AccountSwitcher({ currentUserId, onDone }: { currentUserId?: str
             <View style={styles.addIcon}>
               <Ionicons name="add" size={22} color={colors.accent} />
             </View>
-            <Text style={styles.name}>Hesap ekle</Text>
+            <Text style={styles.name}>{t("accountSwitcher.add")}</Text>
           </Pressable>
-          <Text style={styles.hint}>Bir hesabı listeden kaldırmak için üzerine uzun bas.</Text>
+          <Text style={styles.hint}>{t("accountSwitcher.hint")}</Text>
         </>
       ) : null}
     </View>

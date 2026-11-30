@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
+import { t } from "@/lib/i18n";
 
 export type YearRange = "all" | "2020" | "2010" | "2000" | "1990" | "older";
 
@@ -18,14 +19,14 @@ export interface SearchFilters {
 
 export const NO_FILTERS: SearchFilters = { genres: [], authors: [], years: "all", minRating: 0 };
 
-const YEAR_LABEL: Record<YearRange, string> = {
-  all: "Tümü",
-  "2020": "2020 ve sonrası",
-  "2010": "2010'lar",
-  "2000": "2000'ler",
-  "1990": "1990'lar",
-  older: "Daha eski",
-};
+const yearLabel = (): Record<YearRange, string> => ({
+  all: t("searchFilters.year.all"),
+  "2020": t("searchFilters.year.2020"),
+  "2010": t("searchFilters.year.2010"),
+  "2000": t("searchFilters.year.2000"),
+  "1990": t("searchFilters.year.1990"),
+  older: t("searchFilters.year.older"),
+});
 // Sıra açıkça: "2020" gibi sayısal anahtarlar nesnede kendiliğinden öne sıralanıyor.
 const YEAR_ORDER: YearRange[] = ["all", "2020", "2010", "2000", "1990", "older"];
 const RATINGS = [0, 6, 7, 8];
@@ -111,9 +112,9 @@ export function SearchFilterSheet({
       <SafeAreaView style={styles.sheet} edges={["top", "bottom"]}>
         <View style={styles.head}>
           <Pressable onPress={() => onChange(NO_FILTERS)} hitSlop={8}>
-            <Text style={styles.clear}>Temizle</Text>
+            <Text style={styles.clear}>{t("searchFilters.clear")}</Text>
           </Pressable>
-          <Text style={styles.title}>Filtrele</Text>
+          <Text style={styles.title}>{t("search.filter")}</Text>
           <Pressable onPress={onClose} hitSlop={10}>
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
@@ -121,7 +122,7 @@ export function SearchFilterSheet({
         <ScrollView contentContainerStyle={styles.content}>
           {genres.length > 0 ? (
             <>
-              <Text style={styles.section}>Tür</Text>
+              <Text style={styles.section}>{t("searchFilters.genre")}</Text>
               <View style={styles.wrap}>
                 {genres.map((g) => (
                   <Chip key={g} label={g} on={value.genres.includes(g)} onPress={() => toggleGenre(g)} />
@@ -131,7 +132,7 @@ export function SearchFilterSheet({
           ) : null}
           {authors.length > 0 ? (
             <>
-              <Text style={styles.section}>Yazar</Text>
+              <Text style={styles.section}>{t("searchFilters.author")}</Text>
               <View style={styles.wrap}>
                 {authors.map((a) => (
                   <Chip key={a} label={a} on={value.authors.includes(a)} onPress={() => toggleAuthor(a)} />
@@ -139,26 +140,24 @@ export function SearchFilterSheet({
               </View>
             </>
           ) : null}
-          <Text style={styles.section}>Çıkış yılı</Text>
+          <Text style={styles.section}>{t("searchFilters.releaseYear")}</Text>
           <View style={styles.wrap}>
             {YEAR_ORDER.map((y) => (
               <Chip
                 key={y}
-                label={YEAR_LABEL[y]}
+                label={yearLabel()[y]}
                 on={value.years === y}
                 onPress={() => onChange({ ...value, years: y })}
               />
             ))}
           </View>
-          <Text style={styles.section}>Puan</Text>
-          <Text style={styles.hint}>
-            Film ve dizide TMDB, oyunda IGDB, animede AniList, kitapta Open Library puanı (10 üzerinden).
-          </Text>
+          <Text style={styles.section}>{t("searchFilters.rating")}</Text>
+          <Text style={styles.hint}>{t("searchFilters.ratingHint")}</Text>
           <View style={styles.wrap}>
             {RATINGS.map((r) => (
               <Chip
                 key={r}
-                label={r === 0 ? "Hepsi" : `${r}+ ★`}
+                label={r === 0 ? t("searchFilters.everything") : `${r}+ ★`}
                 on={value.minRating === r}
                 onPress={() => onChange({ ...value, minRating: r })}
               />
@@ -166,7 +165,7 @@ export function SearchFilterSheet({
           </View>
         </ScrollView>
         <Pressable onPress={onClose} style={styles.apply}>
-          <Text style={styles.applyText}>{resultCount} sonucu göster</Text>
+          <Text style={styles.applyText}>{t("searchFilters.showResults", { count: resultCount })}</Text>
         </Pressable>
       </SafeAreaView>
     </Modal>

@@ -1,5 +1,6 @@
 import type { MediaType, Meme } from "@momenta/shared";
 
+import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 interface MemeRow {
@@ -44,10 +45,28 @@ const toMeme = (r: MemeRow): Meme => ({
 /** Görsel memeler "anlık", videolu olanlar "kesit". */
 export type MemeKind = "still" | "clip";
 
-export const MEME_WORDS: Record<MemeKind, { one: string; many: string; acc: string; lower: string }> = {
-  still: { one: "Anlık", many: "Anlıklar", acc: "Anlığı", lower: "anlık" },
-  clip: { one: "Kesit", many: "Kesitler", acc: "Kesiti", lower: "kesit" },
+type MemeWords = { one: string; many: string; acc: string; lower: string; lowerMany: string };
+
+const memeWords = (kind: MemeKind): MemeWords => ({
+  one: t(`memes.${kind}One`),
+  many: t(`memes.${kind}Many`),
+  acc: t(`memes.${kind}Acc`),
+  lower: t(`memes.${kind}Lower`),
+  lowerMany: t(`memes.${kind}LowerMany`),
+});
+
+/** Dil değişince doğru metin gelsin diye değerler okunurken (getter) hesaplanır. */
+export const MEME_WORDS: Record<MemeKind, MemeWords> = {
+  get still() {
+    return memeWords("still");
+  },
+  get clip() {
+    return memeWords("clip");
+  },
 };
+
+/** "5 anlık" / "5 moments". */
+export const memeCountLabel = (kind: MemeKind, count: number) => t(`memes.${kind}Count`, { count });
 
 export const memeKind = (m: { isClip?: boolean }): MemeKind => (m.isClip ? "clip" : "still");
 
@@ -97,7 +116,7 @@ export async function getMediaImages(
     "media-images",
     { body: { mediaId } },
   );
-  if (error || !data) throw new Error("Görseller alınamadı");
+  if (error || !data) throw new Error(t("memes.imagesFailed"));
   return { images: data.images, videos: data.videos ?? [] };
 }
 

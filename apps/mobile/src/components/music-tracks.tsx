@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { t } from "@/lib/i18n";
 
 type Track = NonNullable<MediaDetail["tracks"]>[number];
 
@@ -65,16 +66,13 @@ export function MusicTracks({ detail }: { detail: MediaDetail }) {
 
   // Tek şarkı: büyük önizleme düğmesi.
   if (detail.musicKind === "track" && detail.deezerId) {
-    const t = { id: detail.deezerId, previewUrl: detail.previewUrl ?? null };
-    const active = playing === t.id;
+    const single = { id: detail.deezerId, previewUrl: detail.previewUrl ?? null };
+    const active = playing === single.id;
     return (
-      <Pressable
-        onPress={() => toggle(t)}
-        style={({ pressed }) => [styles.single, pressed && { opacity: 0.7 }]}
-      >
-        <PlayIcon active={active} loading={loading === t.id} />
+      <Pressable onPress={() => toggle(single)} style={({ pressed }) => [styles.single, pressed && { opacity: 0.7 }]}>
+        <PlayIcon active={active} loading={loading === single.id} />
         <View style={styles.flex}>
-          <Text style={styles.singleText}>{active ? "Çalıyor…" : "30 saniyelik önizlemeyi dinle"}</Text>
+          <Text style={styles.singleText}>{active ? t("musicTracks.playing") : t("musicTracks.listenPreview")}</Text>
           {active ? (
             <View style={styles.bar}>
               <View style={[styles.barFill, { width: `${Math.round(progress * 100)}%` }]} />
@@ -89,21 +87,21 @@ export function MusicTracks({ detail }: { detail: MediaDetail }) {
   if (tracks.length === 0) return null;
   return (
     <>
-      <Text style={styles.sectionTitle}>Şarkılar</Text>
-      <Text style={styles.hint}>Dokun, 30 saniyelik önizlemeyi dinle.</Text>
+      <Text style={styles.sectionTitle}>{t("musicTracks.songs")}</Text>
+      <Text style={styles.hint}>{t("musicTracks.tapHint")}</Text>
       <View style={styles.list}>
-        {tracks.map((t: Track) => {
-          const active = playing === t.id;
+        {tracks.map((track: Track) => {
+          const active = playing === track.id;
           return (
             <Pressable
-              key={t.id}
-              onPress={() => toggle(t)}
+              key={track.id}
+              onPress={() => toggle(track)}
               style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
             >
-              <Text style={styles.pos}>{t.position}</Text>
+              <Text style={styles.pos}>{track.position}</Text>
               <View style={styles.flex}>
                 <Text style={[styles.trackTitle, active && styles.trackTitleOn]} numberOfLines={1}>
-                  {t.title}
+                  {track.title}
                 </Text>
                 {active ? (
                   <View style={styles.bar}>
@@ -111,8 +109,8 @@ export function MusicTracks({ detail }: { detail: MediaDetail }) {
                   </View>
                 ) : null}
               </View>
-              <Text style={styles.duration}>{fmt(t.durationSec)}</Text>
-              <PlayIcon active={active} loading={loading === t.id} />
+              <Text style={styles.duration}>{fmt(track.durationSec)}</Text>
+              <PlayIcon active={active} loading={loading === track.id} />
             </Pressable>
           );
         })}

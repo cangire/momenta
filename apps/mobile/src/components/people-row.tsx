@@ -4,13 +4,14 @@ import { Link } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { dateLocale, t } from "@/lib/i18n";
 
 /** Aramada çıkan kişiler: yatay kaydırılan kartlar, dokununca kişi sayfası. */
 export function PeopleRow({ people }: { people: PersonSummary[] }) {
   if (people.length === 0) return null;
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Kişiler</Text>
+      <Text style={styles.title}>{t("search.people")}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {people.map((p) => (
           <Link key={p.id} href={{ pathname: "/person/[id]", params: { id: p.id } }} asChild>
@@ -41,7 +42,7 @@ export function PersonAvatar({ name, photoUrl, size }: { name: string; photoUrl:
   const style = { width: size, height: size, borderRadius: size / 2 };
   return (
     <View style={[styles.avatarEmpty, style]}>
-      <Text style={[styles.initial, { fontSize: size / 2.6 }]}>{name.charAt(0).toLocaleUpperCase("tr")}</Text>
+      <Text style={[styles.initial, { fontSize: size / 2.6 }]}>{name.charAt(0).toLocaleUpperCase(dateLocale())}</Text>
       {photoUrl ? <Image source={photoUrl} style={[StyleSheet.absoluteFill, style]} contentFit="cover" /> : null}
     </View>
   );

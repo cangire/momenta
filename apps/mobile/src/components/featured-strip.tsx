@@ -9,6 +9,7 @@ import { KIND_ICON } from "@/components/community-tile";
 import { colors } from "@/constants/colors";
 import { getFeaturedCreations, logAdEvent, type FeaturedCreation } from "@/lib/ads";
 import { creationKindLabels } from "@/lib/labels";
+import { t } from "@/lib/i18n";
 
 const W = 132;
 
@@ -40,8 +41,8 @@ export function FeaturedStrip() {
     <View style={styles.box}>
       <View style={styles.head}>
         <Ionicons name="sparkles" size={14} color={colors.accent} />
-        <Text style={styles.title}>Öne çıkanlar</Text>
-        <Text style={styles.sponsored}>Sponsorlu</Text>
+        <Text style={styles.title}>{t("featuredStrip.title")}</Text>
+        <Text style={styles.sponsored}>{t("featuredStrip.sponsored")}</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {items.map((f) => {

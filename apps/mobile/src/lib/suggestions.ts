@@ -1,5 +1,6 @@
 import type { SearchResult } from "@momenta/shared";
 
+import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 export type Suggestion = SearchResult & { reason: string };
@@ -9,6 +10,6 @@ export async function getSuggestions(refresh = false): Promise<Suggestion[]> {
   const { data, error } = await supabase.functions.invoke<{ results: Suggestion[] }>("suggestions", {
     body: { refresh },
   });
-  if (error || !data) throw new Error("Öneriler alınamadı");
+  if (error || !data) throw new Error(t("suggestionsLib.loadFailed"));
   return data.results;
 }

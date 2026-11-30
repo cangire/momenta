@@ -11,6 +11,7 @@ import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { importLibraryEntries } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
+import { t } from "@/lib/i18n";
 
 interface Shelf {
   key: string;
@@ -18,15 +19,15 @@ interface Shelf {
   items: SearchResult[];
 }
 
-const TITLES: Record<string, string> = {
-  movies: "Filmler",
-  tv: "Diziler",
-  anime: "Animeler",
-  games: "Oyunlar",
-  books: "Kitaplar",
-  music: "Müzik",
-  podcasts: "Podcastler",
-};
+const titles = (): Record<string, string> => ({
+  movies: t("taste.movies"),
+  tv: t("taste.tv"),
+  anime: t("taste.anime"),
+  games: t("taste.games"),
+  books: t("taste.books"),
+  music: t("taste.music"),
+  podcasts: t("taste.podcasts"),
+});
 
 /**
  * Zevkini tanıyalım: popüler içeriklerden sevdiklerini seç; "sevdim" (bitti, 9/10) olarak eklenir ve
@@ -42,7 +43,7 @@ export default function TasteScreen() {
     let cancelled = false;
     supabase.functions.invoke<{ shelves: Shelf[] }>("home").then(({ data }) => {
       if (cancelled) return;
-      setShelves((data?.shelves ?? []).filter((s) => TITLES[s.key]));
+      setShelves((data?.shelves ?? []).filter((s) => titles()[s.key]));
     });
     return () => {
       cancelled = true;
@@ -64,7 +65,7 @@ export default function TasteScreen() {
       await importLibraryEntries([...picked].map((mediaId) => ({ mediaId, status: "completed", rating: 9 })));
       router.replace("/search");
     } catch {
-      setError("Kaydedilemedi, tekrar dene.");
+      setError(t("taste.saveFailed"));
       setSaving(false);
     }
   }
@@ -72,14 +73,11 @@ export default function TasteScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.lead}>
-          Hoş geldin! Sevdiğin film, dizi, anime, oyun, kitap ve müziklere dokun. Ne kadar çok seçersen öneriler ve Akış
-          o kadar sana göre olur. Sonra istediğin zaman değiştirebilirsin.
-        </Text>
+        <Text style={styles.lead}>{t("taste.lead")}</Text>
         {shelves === null ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
         {(shelves ?? []).map((s) => (
           <View key={s.key} style={styles.block}>
-            <Text style={styles.section}>{TITLES[s.key]}</Text>
+            <Text style={styles.section}>{titles()[s.key]}</Text>
             <View style={styles.grid}>
               {s.items.slice(0, 9).map((item) => {
                 const on = picked.has(item.id);
@@ -117,12 +115,12 @@ export default function TasteScreen() {
       <View style={styles.footer}>
         <ErrorText>{error}</ErrorText>
         <Button
-          title={picked.size ? `${picked.size} sevdiğimi kaydet` : "En az birkaç tane seç"}
+          title={picked.size ? t("taste.saveLoved", { count: picked.size }) : t("taste.pickSome")}
           onPress={save}
           loading={saving}
         />
         <Pressable onPress={() => router.back()} style={styles.skip} hitSlop={8}>
-          <Text style={styles.skipText}>Şimdilik geç</Text>
+          <Text style={styles.skipText}>{t("taste.skip")}</Text>
         </Pressable>
       </View>
     </SafeAreaView>

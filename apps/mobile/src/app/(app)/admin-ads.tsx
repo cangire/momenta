@@ -23,8 +23,9 @@ import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { deleteAd, getAdStats, reviewPromo, saveAd, setAdActive, uploadAdImage, type AdStat } from "@/lib/ads";
 import { mediaTypeLabels } from "@/lib/labels";
+import { t } from "@/lib/i18n";
 
-const TYPES = Object.keys(mediaTypeLabels()) as MediaType[];
+const types = () => Object.keys(mediaTypeLabels()) as MediaType[];
 
 interface Draft {
   id: string | null;
@@ -58,7 +59,7 @@ const emptyDraft = (): Draft => ({
   active: true,
 });
 
-const ctr = (a: AdStat) => (a.views ? `%${((a.clicks / a.views) * 100).toFixed(1)}` : "—");
+const ctr = (a: AdStat) => (a.views ? t("adminAds.ctr", { value: ((a.clicks / a.views) * 100).toFixed(1) }) : "—");
 
 /**
  * Reklamlar (yalnızca yöneticiler): Akış'taki sponsorlu kartları ekle, düzenle, durdur; tekil gösterim / tıklama.
@@ -105,11 +106,11 @@ export default function AdminAdsScreen() {
   async function save() {
     if (!draft) return;
     if (draft.advertiser.trim().length < 2 || draft.title.trim().length < 2) {
-      setError("Reklamveren ve başlık gerekli.");
+      setError(t("adminAds.advertiserRequired"));
       return;
     }
     if (!/^https:\/\/\S+$/.test(draft.linkUrl.trim())) {
-      setError("https:// ile başlayan bir bağlantı gir.");
+      setError(t("adminAds.linkRequired"));
       return;
     }
     setSaving(true);
@@ -137,7 +138,7 @@ export default function AdminAdsScreen() {
       setDraft(null);
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Kaydedilemedi.");
+      setError(e instanceof Error ? e.message : t("adminAds.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -147,16 +148,16 @@ export default function AdminAdsScreen() {
     try {
       await reviewPromo(a.id, approve);
     } catch {
-      Alert.alert("Olmadı", "Tekrar dene.");
+      Alert.alert(t("adminFeedback.failed"), t("adminFeedback.tryAgain"));
     }
     load();
   }
 
   function remove(a: AdStat) {
-    Alert.alert("Reklamı sil", `"${a.title}" ve istatistikleri silinecek.`, [
-      { text: "Vazgeç", style: "cancel" },
+    Alert.alert(t("adminAds.deleteTitle"), t("adminAds.deleteBody", { title: a.title }), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sil",
+        text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
           await deleteAd(a.id).catch(() => {});
@@ -174,12 +175,9 @@ export default function AdminAdsScreen() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.headerBlock}>
-            <Text style={styles.lead}>
-              Sponsorlu kartlar Akış&apos;ta her 6 gönderide bir, kullanıcının zevkine uyanlar arasından gösterilir ve
-              &quot;Sponsorlu&quot; olarak etiketlenir. Gösterim ve tıklama kişi başına günde bir kez sayılır.
-            </Text>
+            <Text style={styles.lead}>{t("adminAds.lead")}</Text>
             <Button
-              title="Yeni reklam"
+              title={t("adminAds.newAd")}
               onPress={() => {
                 setError(null);
                 setDraft(emptyDraft());
@@ -191,7 +189,7 @@ export default function AdminAdsScreen() {
           ads === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : (
-            <Text style={styles.empty}>Henüz reklam yok.</Text>
+            <Text style={styles.empty}>{t("adminAds.empty")}</Text>
           )
         }
         renderItem={({ item: a }) => (
@@ -205,12 +203,16 @@ export default function AdminAdsScreen() {
                 <Text style={styles.meta}>
                   {a.advertiser}
                   {a.requestedBy
-                    ? ` · @${a.requestedBy} başvurusu · ${a.days ?? 7} gün${a.paid ? " · ödendi" : ""}`
+                    ? ` · ${t("adminAds.requestedBy", { username: a.requestedBy })} · ${t("adminAds.days", { count: a.days ?? 7 })}${a.paid ? ` · ${t("adminAds.paid")}` : ""}`
                     : ""}
                 </Text>
                 {a.status !== "approved" ? (
                   <Text style={[styles.meta, styles.status]}>
-                    {a.status === "pending" ? "Onay bekliyor" : a.status === "unpaid" ? "Ödeme bekliyor" : "Reddedildi"}
+                    {a.status === "pending"
+                      ? t("adminAds.statusPending")
+                      : a.status === "unpaid"
+                        ? t("adminAds.statusUnpaid")
+                        : t("adminAds.statusRejected")}
                   </Text>
                 ) : null}
                 {a.body ? (
@@ -219,14 +221,16 @@ export default function AdminAdsScreen() {
                   </Text>
                 ) : null}
                 <Text style={styles.meta}>
-                  {a.views} gösterim · {a.clicks} tıklama · {ctr(a)}
+                  {t("adminAds.stats", { views: a.views, clicks: a.clicks, ctr: ctr(a) })}
                 </Text>
                 {a.targetTypes.length || a.targetGenres.length ? (
                   <Text style={styles.meta} numberOfLines={1}>
-                    Hedef: {[...a.targetTypes.map((t) => mediaTypeLabels()[t]), ...a.targetGenres].join(", ")}
+                    {t("adminAds.target", {
+                      target: [...a.targetTypes.map((type) => mediaTypeLabels()[type]), ...a.targetGenres].join(", "),
+                    })}
                   </Text>
                 ) : (
-                  <Text style={styles.meta}>Hedef: herkes</Text>
+                  <Text style={styles.meta}>{t("adminAds.targetAll")}</Text>
                 )}
               </View>
               <Switch
@@ -242,10 +246,10 @@ export default function AdminAdsScreen() {
               {a.status === "pending" ? (
                 <>
                   <Pressable onPress={() => review(a, true)} style={[styles.action, styles.approve]}>
-                    <Text style={styles.actionText}>Onayla</Text>
+                    <Text style={styles.actionText}>{t("adminAds.approve")}</Text>
                   </Pressable>
                   <Pressable onPress={() => review(a, false)} style={[styles.action, styles.danger]}>
-                    <Text style={styles.actionText}>Reddet</Text>
+                    <Text style={styles.actionText}>{t("adminAds.reject")}</Text>
                   </Pressable>
                 </>
               ) : null}
@@ -254,14 +258,14 @@ export default function AdminAdsScreen() {
                   onPress={() => router.push({ pathname: "/creation/[id]", params: { id: a.creationId! } })}
                   style={styles.action}
                 >
-                  <Text style={styles.actionText}>Eser</Text>
+                  <Text style={styles.actionText}>{t("adminAds.creation")}</Text>
                 </Pressable>
               ) : null}
               <Pressable onPress={() => edit(a)} style={styles.action}>
-                <Text style={styles.actionText}>Düzenle</Text>
+                <Text style={styles.actionText}>{t("common.edit")}</Text>
               </Pressable>
               <Pressable onPress={() => remove(a)} style={[styles.action, styles.danger]}>
-                <Text style={styles.actionText}>Sil</Text>
+                <Text style={styles.actionText}>{t("common.delete")}</Text>
               </Pressable>
             </View>
           </View>
@@ -277,73 +281,73 @@ export default function AdminAdsScreen() {
         {draft ? (
           <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
             <View style={styles.formHeader}>
-              <Text style={styles.formTitle}>{draft.id ? "Reklamı düzenle" : "Yeni reklam"}</Text>
+              <Text style={styles.formTitle}>{draft.id ? t("adminAds.editAd") : t("adminAds.newAd")}</Text>
               <Pressable onPress={() => setDraft(null)} hitSlop={10}>
                 <Ionicons name="close" size={26} color={colors.text} />
               </Pressable>
             </View>
             <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-              <Text style={styles.label}>Reklamveren</Text>
+              <Text style={styles.label}>{t("adminAds.advertiser")}</Text>
               <TextField
                 value={draft.advertiser}
-                onChangeText={(t) => setDraft({ ...draft, advertiser: t })}
+                onChangeText={(v) => setDraft({ ...draft, advertiser: v })}
                 maxLength={60}
               />
-              <Text style={styles.label}>Başlık</Text>
-              <TextField value={draft.title} onChangeText={(t) => setDraft({ ...draft, title: t })} maxLength={80} />
-              <Text style={styles.label}>Açıklama</Text>
-              <TextField value={draft.body} onChangeText={(t) => setDraft({ ...draft, body: t })} maxLength={200} />
-              <Text style={styles.label}>Düğme yazısı</Text>
+              <Text style={styles.label}>{t("adminAds.titleLabel")}</Text>
+              <TextField value={draft.title} onChangeText={(v) => setDraft({ ...draft, title: v })} maxLength={80} />
+              <Text style={styles.label}>{t("adminAds.description")}</Text>
+              <TextField value={draft.body} onChangeText={(v) => setDraft({ ...draft, body: v })} maxLength={200} />
+              <Text style={styles.label}>{t("adminAds.buttonText")}</Text>
               <TextField
                 value={draft.ctaLabel}
-                onChangeText={(t) => setDraft({ ...draft, ctaLabel: t })}
+                onChangeText={(v) => setDraft({ ...draft, ctaLabel: v })}
                 maxLength={24}
               />
-              <Text style={styles.label}>Bağlantı</Text>
+              <Text style={styles.label}>{t("adminAds.link")}</Text>
               <TextField
                 value={draft.linkUrl}
-                onChangeText={(t) => setDraft({ ...draft, linkUrl: t })}
+                onChangeText={(v) => setDraft({ ...draft, linkUrl: v })}
                 placeholder="https://…"
                 autoCapitalize="none"
                 keyboardType="url"
               />
-              <Text style={styles.label}>Görsel (16:9)</Text>
+              <Text style={styles.label}>{t("adminAds.image")}</Text>
               <Pressable onPress={pickImage} style={styles.imageBox}>
                 {draft.pickedImage || draft.imageUrl ? (
                   <Image source={draft.pickedImage?.uri ?? draft.imageUrl} style={styles.image} contentFit="cover" />
                 ) : (
-                  <Text style={styles.meta}>Görsel seç</Text>
+                  <Text style={styles.meta}>{t("adminAds.pickImage")}</Text>
                 )}
               </Pressable>
-              <Text style={styles.label}>Hedef içerik türleri (boşsa herkes)</Text>
+              <Text style={styles.label}>{t("adminAds.targetTypes")}</Text>
               <View style={styles.chips}>
-                {TYPES.map((t) => {
-                  const on = draft.targetTypes.includes(t);
+                {types().map((type) => {
+                  const on = draft.targetTypes.includes(type);
                   return (
                     <Pressable
-                      key={t}
+                      key={type}
                       onPress={() =>
                         setDraft({
                           ...draft,
-                          targetTypes: on ? draft.targetTypes.filter((x) => x !== t) : [...draft.targetTypes, t],
+                          targetTypes: on ? draft.targetTypes.filter((x) => x !== type) : [...draft.targetTypes, type],
                         })
                       }
                       style={[styles.chip, on && styles.chipOn]}
                     >
-                      <Text style={styles.chipText}>{mediaTypeLabels()[t]}</Text>
+                      <Text style={styles.chipText}>{mediaTypeLabels()[type]}</Text>
                     </Pressable>
                   );
                 })}
               </View>
-              <Text style={styles.label}>Hedef türler (virgülle: Korku, Bilim Kurgu…)</Text>
-              <TextField value={draft.genres} onChangeText={(t) => setDraft({ ...draft, genres: t })} />
-              <Text style={styles.label}>Bitiş tarihi (isteğe bağlı)</Text>
+              <Text style={styles.label}>{t("adminAds.targetGenres")}</Text>
+              <TextField value={draft.genres} onChangeText={(v) => setDraft({ ...draft, genres: v })} />
+              <Text style={styles.label}>{t("adminAds.endDate")}</Text>
               <DateField
                 value={draft.endsAt}
                 onChange={(d) => setDraft({ ...draft, endsAt: d })}
-                placeholder="Süresiz"
+                placeholder={t("adminAds.noEnd")}
               />
-              <Text style={styles.label}>Öncelik: {draft.weight}</Text>
+              <Text style={styles.label}>{t("adminAds.priority", { weight: draft.weight })}</Text>
               <View style={styles.chips}>
                 {[1, 2, 3, 5, 10].map((w) => (
                   <Pressable
@@ -356,7 +360,7 @@ export default function AdminAdsScreen() {
                 ))}
               </View>
               <View style={styles.switchRow}>
-                <Text style={styles.label}>Yayında</Text>
+                <Text style={styles.label}>{t("adminAds.live")}</Text>
                 <Switch
                   value={draft.active}
                   onValueChange={(v) => setDraft({ ...draft, active: v })}
@@ -364,7 +368,7 @@ export default function AdminAdsScreen() {
                 />
               </View>
               <ErrorText>{error}</ErrorText>
-              <Button title="Kaydet" onPress={save} loading={saving} />
+              <Button title={t("common.save")} onPress={save} loading={saving} />
             </ScrollView>
           </SafeAreaView>
         ) : null}

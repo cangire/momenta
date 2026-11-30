@@ -4,10 +4,11 @@ import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { MemeView } from "@/components/meme-view";
 import { groupByScene } from "@/components/memes-section";
 import { colors } from "@/constants/colors";
-import { MEME_WORDS, memeKind } from "@/lib/memes";
+import { MEME_WORDS, memeCountLabel, memeKind } from "@/lib/memes";
 import { creationKindLabels } from "@/lib/labels";
 
 export type CommunityEntry =
@@ -76,7 +77,9 @@ export function CommunityTile({ entry, width }: { entry: CommunityEntry; width: 
             <View style={styles.meta}>
               <Ionicons name={m.isClip ? "film-outline" : "image-outline"} size={11} color={colors.accent} />
               <Text style={styles.kind} numberOfLines={1}>
-                {count > 1 ? `${count} ${w.lower} · aynı sahne` : `${w.one} · ♥ ${m.likeCount}`}
+                {count > 1
+                  ? t("communityTile.sameScene", { what: memeCountLabel(memeKind(m), count) })
+                  : `${w.one} · ♥ ${m.likeCount}`}
               </Text>
             </View>
           </View>

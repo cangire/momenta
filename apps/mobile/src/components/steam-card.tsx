@@ -7,13 +7,14 @@ import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
 import { getSteamLink, linkSteam, STEAM_PRIVACY_URL, syncSteam, unlinkSteam, type SteamLink } from "@/lib/steam";
 import { useAuth } from "@/providers/auth-provider";
+import { t } from "@/lib/i18n";
 
-const LINK_MESSAGES: Record<string, string> = {
-  cancelled: "Steam bağlama iptal edildi.",
-  taken: "Bu Steam hesabı başka bir Momenta hesabına bağlı.",
-  expired: "Bağlantı süresi doldu, tekrar dene.",
-  error: "Steam bağlanamadı, tekrar dene.",
-};
+const linkMessages = (): Record<string, string> => ({
+  cancelled: t("steamCard.link.cancelled"),
+  taken: t("steamCard.link.taken"),
+  expired: t("steamCard.link.expired"),
+  error: t("steamCard.link.error"),
+});
 
 /** Kütüphane ekranındaki Steam kartı: bağla, senkronize et, bağlantıyı kaldır. */
 export function SteamCard({ onSynced }: { onSynced: () => void }) {
@@ -34,7 +35,10 @@ export function SteamCard({ onSynced }: { onSynced: () => void }) {
 
   useEffect(() => {
     let cancelled = false;
-    if (userId) getSteamLink(userId).then((l) => !cancelled && setLink(l)).catch(() => !cancelled && setLink(null));
+    if (userId)
+      getSteamLink(userId)
+        .then((l) => !cancelled && setLink(l))
+        .catch(() => !cancelled && setLink(null));
     return () => {
       cancelled = true;
     };
@@ -47,18 +51,20 @@ export function SteamCard({ onSynced }: { onSynced: () => void }) {
     setBusy(null);
     if (result.ok) {
       const parts = [
-        result.imported > 0 ? `${result.imported} yeni oyun eklendi` : `${result.total} oyun güncel`,
-        result.wishlisted > 0 ? `istek listende ${result.wishlisted} oyun` : null,
+        result.imported > 0
+          ? t("steamCard.imported", { count: result.imported })
+          : t("steamCard.upToDate", { count: result.total }),
+        result.wishlisted > 0 ? t("steamCard.wishlisted", { count: result.wishlisted }) : null,
       ].filter(Boolean);
       setMessage({ text: `${parts.join(", ")}.` });
       onSynced();
     } else if (result.reason === "private") {
       setMessage({
-        text: "Steam profilinde \"Oyun ayrıntıları\" gizli. Herkese açık yapıp tekrar dene.",
+        text: t("steamCard.private"),
         privacy: true,
       });
     } else {
-      setMessage({ text: "Senkronizasyon başarısız, tekrar dene." });
+      setMessage({ text: t("steamCard.syncFailed") });
     }
     await refresh();
   }
@@ -72,27 +78,23 @@ export function SteamCard({ onSynced }: { onSynced: () => void }) {
       await refresh();
       await sync(); // bağlanınca hemen içe aktar
     } else {
-      setMessage({ text: LINK_MESSAGES[result] ?? LINK_MESSAGES.error });
+      setMessage({ text: linkMessages()[result] ?? linkMessages().error });
     }
   }
 
   function confirmUnlink() {
-    Alert.alert(
-      "Steam bağlantısını kaldır",
-      "Kütüphanendeki oyunlar silinmez; yalnızca otomatik senkronizasyon durur.",
-      [
-        { text: "Vazgeç", style: "cancel" },
-        {
-          text: "Kaldır",
-          style: "destructive",
-          onPress: async () => {
-            if (!userId) return;
-            await unlinkSteam(userId);
-            await refresh();
-          },
+    Alert.alert(t("steamCard.unlinkTitle"), t("steamCard.unlinkBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("steamCard.unlink"),
+        style: "destructive",
+        onPress: async () => {
+          if (!userId) return;
+          await unlinkSteam(userId);
+          await refresh();
         },
-      ],
-    );
+      },
+    ]);
   }
 
   if (link === undefined) return null;
@@ -105,7 +107,7 @@ export function SteamCard({ onSynced }: { onSynced: () => void }) {
           <View style={styles.flex}>
             <Text style={styles.title}>Steam · {link.displayName ?? link.steamId}</Text>
             <Text style={styles.meta}>
-              {link.itemCount !== null ? `${link.itemCount} oyun` : "Henüz senkronize edilmedi"}
+              {link.itemCount !== null ? t("steamCard.games", { count: link.itemCount }) : t("steamCard.notSynced")}
               {link.lastSyncedAt ? ` · ${timeAgoTr(link.lastSyncedAt)}` : ""}
             </Text>
           </View>
@@ -113,21 +115,21 @@ export function SteamCard({ onSynced }: { onSynced: () => void }) {
             {busy === "sync" ? (
               <ActivityIndicator color={colors.text} size="small" />
             ) : (
-              <Text style={styles.buttonText}>Senkronize et</Text>
+              <Text style={styles.buttonText}>{t("steamCard.sync")}</Text>
             )}
           </Pressable>
         </View>
       ) : (
         <View style={styles.row}>
           <View style={styles.flex}>
-            <Text style={styles.title}>Steam kütüphaneni ekle</Text>
-            <Text style={styles.meta}>Oyunların ve oynama sürelerin otomatik gelsin.</Text>
+            <Text style={styles.title}>{t("steamCard.addTitle")}</Text>
+            <Text style={styles.meta}>{t("steamCard.addSub")}</Text>
           </View>
           <Pressable onPress={connect} disabled={busy !== null} style={styles.button} hitSlop={6}>
             {busy ? (
               <ActivityIndicator color={colors.text} size="small" />
             ) : (
-              <Text style={styles.buttonText}>Bağla</Text>
+              <Text style={styles.buttonText}>{t("steamCard.connect")}</Text>
             )}
           </Pressable>
         </View>
@@ -138,7 +140,7 @@ export function SteamCard({ onSynced }: { onSynced: () => void }) {
           {message.text}
           {message.privacy ? (
             <Text style={styles.link} onPress={() => WebBrowser.openBrowserAsync(STEAM_PRIVACY_URL)}>
-              {"  Gizlilik ayarlarını aç"}
+              {`  ${t("steamCard.openPrivacy")}`}
             </Text>
           ) : null}
         </Text>
@@ -146,7 +148,7 @@ export function SteamCard({ onSynced }: { onSynced: () => void }) {
 
       {link ? (
         <Pressable onPress={confirmUnlink} hitSlop={6}>
-          <Text style={styles.unlink}>Bağlantıyı kaldır</Text>
+          <Text style={styles.unlink}>{t("steamCard.removeLink")}</Text>
         </Pressable>
       ) : null}
     </View>

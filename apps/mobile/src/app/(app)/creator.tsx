@@ -9,15 +9,16 @@ import { Button } from "@/components/form";
 import { KIND_ICON } from "@/components/community-tile";
 import { colors } from "@/constants/colors";
 import { getCreatorStats, type CreationStats } from "@/lib/creator";
+import { formatDate, formatNumber, t, type TKey } from "@/lib/i18n";
 import { creationKindLabels } from "@/lib/labels";
 
-const n = (x: number) => x.toLocaleString("tr-TR");
-const dateTr = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+const n = (x: number) => formatNumber(x);
+const dateTr = (iso: string) => formatDate(iso, { day: "numeric", month: "long" });
 
-const PROMO_LABEL: Record<string, string> = {
-  pending: "Öne çıkarma inceleniyor",
-  unpaid: "Öne çıkarma onaylandı · ödeme bekliyor",
-  rejected: "Öne çıkarma onaylanmadı",
+const PROMO_LABEL: Record<string, TKey> = {
+  pending: "creator.promoPending",
+  unpaid: "creator.promoUnpaid",
+  rejected: "creator.promoRejected",
 };
 
 /**
@@ -40,16 +41,16 @@ export default function CreatorScreen() {
   );
 
   if (data === undefined) return <ActivityIndicator color={colors.accent} style={styles.spinner} />;
-  if (data === null) return <Text style={styles.empty}>Panel yüklenemedi, tekrar dene.</Text>;
+  if (data === null) return <Text style={styles.empty}>{t("creator.loadFailed")}</Text>;
 
   const sum = (f: (w: CreationStats) => number) => data.works.reduce((a, w) => a + f(w), 0);
   const totals: [string, number, keyof typeof Ionicons.glyphMap][] = [
-    ["Takipçi", data.followers, "people"],
-    ["Görüntülenme", sum((w) => w.views), "eye"],
-    ["Son 7 gün", sum((w) => w.views7d), "trending-up"],
-    ["Beğeni", sum((w) => w.likes), "heart"],
-    ["Yorum", sum((w) => w.comments + w.critiques), "chatbox-ellipses"],
-    ["Kütüphanede", sum((w) => w.inLibrary), "bookmark"],
+    [t("creator.followers"), data.followers, "people"],
+    [t("creator.views"), sum((w) => w.views), "eye"],
+    [t("creator.last7"), sum((w) => w.views7d), "trending-up"],
+    [t("creator.likes"), sum((w) => w.likes), "heart"],
+    [t("creator.comments"), sum((w) => w.comments + w.critiques), "chatbox-ellipses"],
+    [t("creator.inLibrary"), sum((w) => w.inLibrary), "bookmark"],
   ];
 
   return (
@@ -64,15 +65,15 @@ export default function CreatorScreen() {
             </View>
           ))}
         </View>
-        <Text style={styles.note}>
-          Yeni bir eser paylaştığında takipçilerine bildirim gider. Görüntülenme kişi başı günde bir sayılır.
-        </Text>
+        <Text style={styles.note}>{t("creator.note")}</Text>
 
-        <Text style={styles.section}>Eserlerin {data.works.length ? `(${data.works.length})` : ""}</Text>
+        <Text style={styles.section}>
+          {t("creator.works")} {data.works.length ? `(${data.works.length})` : ""}
+        </Text>
         {data.works.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyText}>Henüz eser paylaşmadın.</Text>
-            <Button title="Eser paylaş" onPress={() => router.push("/creation-new")} />
+            <Text style={styles.emptyText}>{t("creator.empty")}</Text>
+            <Button title={t("creator.share")} onPress={() => router.push("/creation-new")} />
           </View>
         ) : (
           data.works.map((w) => <WorkCard key={w.creationId} w={w} />)
@@ -87,10 +88,16 @@ function WorkCard({ w }: { w: CreationStats }) {
   const promoText = !w.promo
     ? null
     : promoRunning
-      ? `Öne çıkarılıyor (${w.promo.endsAt ? dateTr(w.promo.endsAt) : ""}): ${n(w.promo.views)} gösterim · ${n(w.promo.clicks)} tıklama`
+      ? t("creator.promoRunning", {
+          date: w.promo.endsAt ? dateTr(w.promo.endsAt) : "",
+          views: n(w.promo.views),
+          clicks: n(w.promo.clicks),
+        })
       : w.promo.status === "approved"
-        ? `Son öne çıkarma: ${n(w.promo.views)} gösterim · ${n(w.promo.clicks)} tıklama`
-        : (PROMO_LABEL[w.promo.status] ?? null);
+        ? t("creator.promoLast", { views: n(w.promo.views), clicks: n(w.promo.clicks) })
+        : PROMO_LABEL[w.promo.status]
+          ? t(PROMO_LABEL[w.promo.status])
+          : null;
 
   return (
     <View style={styles.cardWrap}>
@@ -111,17 +118,21 @@ function WorkCard({ w }: { w: CreationStats }) {
                 </Text>
                 <Text style={styles.meta}>
                   {creationKindLabels()[w.kind]} · {dateTr(w.createdAt)}
-                  {w.releaseDate ? ` · çıkış ${dateTr(w.releaseDate)}` : ""}
+                  {w.releaseDate ? t("creator.releaseOn", { date: dateTr(w.releaseDate) }) : ""}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </View>
             <View style={styles.row}>
-              <Metric icon="eye-outline" value={w.views} hint={w.views7d ? `+${n(w.views7d)} bu hafta` : undefined} />
+              <Metric
+                icon="eye-outline"
+                value={w.views}
+                hint={w.views7d ? t("creator.thisWeek", { n: n(w.views7d) }) : undefined}
+              />
               <Metric icon="heart-outline" value={w.likes} />
               <Metric icon="chatbox-ellipses-outline" value={w.comments} />
-              <Metric icon="construct-outline" value={w.critiques} hint="eleştiri" />
-              <Metric icon="bookmark-outline" value={w.inLibrary} hint="kütüphane" />
+              <Metric icon="construct-outline" value={w.critiques} hint={t("creator.critiques")} />
+              <Metric icon="bookmark-outline" value={w.inLibrary} hint={t("creator.library")} />
             </View>
             {promoText ? (
               <View style={styles.promo}>

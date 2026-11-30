@@ -4,6 +4,7 @@ import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { dateLocale, t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { ListCover } from "@/components/list-card";
 import { MemeView } from "@/components/meme-view";
@@ -124,7 +125,7 @@ function ListFeedCard({ item }: { item: FeedItem }) {
   if (!list) return null;
   return (
     <View style={styles.card}>
-      <Header user={item.user} text="yeni bir liste oluşturdu" at={item.at} />
+      <Header user={item.user} text={t("feedCard.newList")} at={item.at} />
       <Link href={{ pathname: "/list/[id]", params: { id: list.id } }} asChild>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
           <View style={styles.single}>
@@ -133,7 +134,7 @@ function ListFeedCard({ item }: { item: FeedItem }) {
               <Text style={styles.mediaTitle} numberOfLines={2}>
                 {list.title}
               </Text>
-              <Text style={styles.meta}>{list.count} içerik</Text>
+              <Text style={styles.meta}>{t("feedCard.itemCount", { count: list.count })}</Text>
               {item.body ? (
                 <Text style={styles.quoteText} numberOfLines={3}>
                   {item.body}
@@ -164,7 +165,7 @@ function MemeFeedCard({ item }: { item: FeedItem }) {
   if (!meme) return null;
   return (
     <View style={styles.card}>
-      <Header user={item.user} text={clip ? "bir kesit paylaştı" : "bir anlık paylaştı"} at={item.at} />
+      <Header user={item.user} text={clip ? t("feedCard.sharedClip") : t("feedCard.sharedMoment")} at={item.at} />
       <Link href={{ pathname: "/meme/[id]", params: { id: meme.id } }} asChild>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.85 }}>
           <MemeView meme={{ ...meme, aspect: Math.max(meme.aspect, 0.8) }} spoiler={item.hasSpoiler} />
@@ -185,10 +186,10 @@ function MemeFeedCard({ item }: { item: FeedItem }) {
 function CreationFeedCard({ item }: { item: FeedItem }) {
   const c = item.creation;
   if (!c) return null;
-  const label = creationKindLabels()[c.kind].toLocaleLowerCase("tr");
+  const label = creationKindLabels()[c.kind].toLocaleLowerCase(dateLocale());
   return (
     <View style={styles.card}>
-      <Header user={item.user} text={`yeni bir ${label} paylaştı`} at={item.at} />
+      <Header user={item.user} text={t("feedCard.sharedCreation", { kind: label })} at={item.at} />
       <Link href={{ pathname: "/creation/[id]", params: { id: c.id } }} asChild>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
           <View>
@@ -224,7 +225,7 @@ function ReviewCard({ item }: { item: FeedItem }) {
   const [expanded, setExpanded] = useState(false);
   return (
     <View style={styles.card}>
-      <Header user={item.user} text="yorum yaptı" at={item.at} />
+      <Header user={item.user} text={t("feedCard.reviewed")} at={item.at} />
       <View style={styles.single}>
         <Poster item={item} width={92} />
         <View style={styles.flex}>
@@ -238,7 +239,7 @@ function ReviewCard({ item }: { item: FeedItem }) {
             item.hasSpoiler && !revealed ? (
               <Pressable onPress={() => setRevealed(true)} style={styles.spoiler}>
                 <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
-                <Text style={styles.spoilerText}>Spoiler içeriyor — göstermek için dokun</Text>
+                <Text style={styles.spoilerText}>{t("feedCard.spoiler")}</Text>
               </Pressable>
             ) : (
               <Pressable onPress={() => setExpanded((v) => !v)} style={styles.quote}>

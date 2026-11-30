@@ -8,6 +8,7 @@ import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels } from "@/lib/labels";
+import { t } from "@/lib/i18n";
 
 /**
  * Memeyi bir içeriğe bağla (isteğe bağlı): ör. filmden kesitse o film. Bağlanan meme içeriğin sayfasında da görünür;
@@ -38,15 +39,15 @@ export function MediaLinkPicker({
             <View style={styles.poster} />
           )}
           <View style={styles.flex}>
-            <Text style={styles.label}>Bağlı içerik</Text>
+            <Text style={styles.label}>{t("mediaLink.linked")}</Text>
             <Text style={styles.title} numberOfLines={1}>
               {value.title}
             </Text>
           </View>
           <Pressable onPress={() => setOpen(true)} hitSlop={8}>
-            <Text style={styles.link}>Değiştir</Text>
+            <Text style={styles.link}>{t("mediaLink.change")}</Text>
           </Pressable>
-          <Pressable onPress={() => onChange(null)} hitSlop={8} accessibilityLabel="Bağlantıyı kaldır">
+          <Pressable onPress={() => onChange(null)} hitSlop={8} accessibilityLabel={t("mediaLink.unlink")}>
             <Ionicons name="close-circle" size={20} color={colors.textMuted} />
           </Pressable>
         </View>
@@ -54,10 +55,8 @@ export function MediaLinkPicker({
         <Pressable onPress={() => setOpen(true)} style={styles.button}>
           <Ionicons name="link-outline" size={18} color={colors.accent} />
           <View style={styles.flex}>
-            <Text style={styles.buttonText}>İçeriğe bağla</Text>
-            <Text style={styles.hint}>
-              İsteğe bağlı: film, dizi, oyun… Paylaşımın o içeriğin sayfasında da görünür.
-            </Text>
+            <Text style={styles.buttonText}>{t("mediaLink.link")}</Text>
+            <Text style={styles.hint}>{t("mediaLink.hint")}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Pressable>
@@ -83,7 +82,7 @@ export function MediaSearchSheet({
   onClose,
   onPick,
   picked,
-  title = "İçeriğe bağla",
+  title = t("mediaLink.link"),
 }: {
   onClose: () => void;
   onPick: (m: SearchResult) => void;
@@ -98,7 +97,7 @@ export function MediaSearchSheet({
   useEffect(() => {
     if (q.length < 2) return;
     let cancelled = false;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       supabase.functions
         .invoke<{ results: SearchResult[] }>("search", { body: { query: q } })
         .then(({ data }) => !cancelled && setResult({ q, items: data?.results ?? [] }))
@@ -106,7 +105,7 @@ export function MediaSearchSheet({
     }, 350);
     return () => {
       cancelled = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [q]);
 
@@ -116,12 +115,16 @@ export function MediaSearchSheet({
         <View style={styles.sheetHead}>
           <Text style={styles.sheetTitle}>{title}</Text>
           <Pressable onPress={onClose} hitSlop={10}>
-            {picked ? <Text style={styles.done}>Bitti</Text> : <Ionicons name="close" size={26} color={colors.text} />}
+            {picked ? (
+              <Text style={styles.done}>{t("common.done")}</Text>
+            ) : (
+              <Ionicons name="close" size={26} color={colors.text} />
+            )}
           </Pressable>
         </View>
         <TextInput
           style={styles.input}
-          placeholder="Film, dizi, oyun, kitap ara…"
+          placeholder={t("mediaLink.searchPlaceholder")}
           placeholderTextColor={colors.textMuted}
           value={query}
           onChangeText={setQuery}
@@ -137,7 +140,7 @@ export function MediaSearchSheet({
             q.length >= 2 && items === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
             ) : q.length >= 2 ? (
-              <Text style={styles.empty}>Sonuç yok.</Text>
+              <Text style={styles.empty}>{t("mediaLink.noResults")}</Text>
             ) : undefined
           }
           renderItem={({ item }) => (

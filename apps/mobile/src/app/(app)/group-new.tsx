@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { t } from "@/lib/i18n";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { FriendPicker } from "@/components/friend-picker";
 import { colors } from "@/constants/colors";
@@ -20,7 +21,7 @@ export default function NewGroupScreen() {
   const { mediaId, listId, title } = useLocalSearchParams<{ mediaId?: string; listId?: string; title?: string }>();
   const { session } = useAuth();
   const myId = session?.user.id;
-  const [name, setName] = useState(title ? `${title} sohbeti` : "");
+  const [name, setName] = useState(title ? t("groupNew.defaultName", { title }) : "");
   const [friends, setFriends] = useState<UserSummary[] | null>(null);
   const [existing, setExisting] = useState<GroupSummary[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -50,11 +51,11 @@ export default function NewGroupScreen() {
 
   async function create() {
     if (!name.trim()) {
-      setError("Gruba bir ad ver.");
+      setError(t("groupNew.nameRequired"));
       return;
     }
     if (picked.size === 0) {
-      setError("En az bir arkadaşını seç.");
+      setError(t("groupNew.pickFriend"));
       return;
     }
     setSaving(true);
@@ -63,7 +64,7 @@ export default function NewGroupScreen() {
       const id = await createGroup({ name, mediaId, listId, memberIds: [...picked] });
       router.replace({ pathname: "/group/[id]", params: { id } });
     } catch {
-      setError("Grup kurulamadı, tekrar dene.");
+      setError(t("groupNew.createFailed"));
     } finally {
       setSaving(false);
     }
@@ -82,7 +83,7 @@ export default function NewGroupScreen() {
             <View style={styles.header}>
               {existing.length > 0 ? (
                 <View style={styles.existing}>
-                  <Text style={styles.label}>Bu konuda zaten grupların var</Text>
+                  <Text style={styles.label}>{t("groupNew.existing")}</Text>
                   {existing.map((g) => (
                     <Link key={g.id} href={{ pathname: "/group/[id]", params: { id: g.id } }} asChild>
                       <Pressable style={styles.existingRow}>
@@ -90,7 +91,7 @@ export default function NewGroupScreen() {
                         <Text style={styles.existingName} numberOfLines={1}>
                           {g.name}
                         </Text>
-                        <Text style={styles.muted}>{g.memberCount} kişi</Text>
+                        <Text style={styles.muted}>{t("groupsList.members", { count: g.memberCount })}</Text>
                         <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
                       </Pressable>
                     </Link>
@@ -99,17 +100,17 @@ export default function NewGroupScreen() {
               ) : null}
               {title ? (
                 <Text style={styles.topic}>
-                  Konu: <Text style={styles.topicTitle}>{title}</Text>
+                  {t("groupNew.topic")} <Text style={styles.topicTitle}>{title}</Text>
                 </Text>
               ) : null}
-              <Text style={styles.label}>Grup adı</Text>
+              <Text style={styles.label}>{t("groupNew.groupName")}</Text>
               <TextField
-                placeholder="ör. Kitap kulübü, Cuma film gecesi"
+                placeholder={t("groupNew.namePlaceholder")}
                 value={name}
                 onChangeText={setName}
                 maxLength={80}
               />
-              <Text style={styles.label}>Kimler katılsın?</Text>
+              <Text style={styles.label}>{t("groupNew.who")}</Text>
             </View>
           }
         />
@@ -117,7 +118,7 @@ export default function NewGroupScreen() {
       <View style={styles.footer}>
         <ErrorText>{error}</ErrorText>
         <Button
-          title={picked.size ? `${picked.size} kişiyle grubu kur` : "Arkadaş seç"}
+          title={picked.size ? t("groupNew.createWith", { count: picked.size }) : t("groupNew.pickFriends")}
           onPress={create}
           loading={saving}
         />

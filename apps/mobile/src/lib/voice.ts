@@ -1,5 +1,6 @@
 import { NativeModules, Platform, TurboModuleRegistry } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -43,7 +44,7 @@ export interface VoicePerson {
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke<T & { error?: string }>("voice", { body });
   if (error || !data) {
-    let msg = "Sesli sohbete bağlanılamadı.";
+    let msg = t("voiceLib.connectFailed");
     try {
       const ctx = (error as { context?: Response } | null)?.context;
       const j = ctx ? await ctx.json() : null;

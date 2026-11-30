@@ -9,6 +9,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { updateProfile, uploadAvatar } from "@/lib/profile";
 import { useAuth } from "@/providers/auth-provider";
+import { t } from "@/lib/i18n";
 
 export default function ProfileEditScreen() {
   const { session, profile, refreshProfile } = useAuth();
@@ -35,7 +36,7 @@ export default function ProfileEditScreen() {
       const url = await uploadAvatar(userId, asset.uri, asset.mimeType ?? "image/jpeg");
       setAvatarUrl(url);
     } catch {
-      setError("Fotoğraf yüklenemedi. 2 MB'tan küçük bir JPG/PNG dene.");
+      setError(t("profileEdit.uploadFailed"));
     } finally {
       setUploading(false);
     }
@@ -50,7 +51,7 @@ export default function ProfileEditScreen() {
       await refreshProfile();
       router.back();
     } catch {
-      setError("Kaydedilemedi, tekrar dene.");
+      setError(t("profileEdit.saveFailed"));
       setSaving(false);
     }
   }
@@ -69,16 +70,16 @@ export default function ProfileEditScreen() {
           ) : null}
         </Pressable>
         <Pressable onPress={pickAvatar} disabled={uploading} hitSlop={6}>
-          <Text style={styles.change}>Fotoğrafı değiştir</Text>
+          <Text style={styles.change}>{t("profileEdit.changePhoto")}</Text>
         </Pressable>
         {avatarUrl ? (
           <Pressable onPress={() => setAvatarUrl(null)} hitSlop={6}>
-            <Text style={styles.remove}>Fotoğrafı kaldır</Text>
+            <Text style={styles.remove}>{t("profileEdit.removePhoto")}</Text>
           </Pressable>
         ) : null}
       </View>
 
-      <Text style={styles.label}>Görünen ad</Text>
+      <Text style={styles.label}>{t("profileEdit.displayName")}</Text>
       <TextField
         value={displayName}
         onChangeText={setDisplayName}
@@ -86,11 +87,11 @@ export default function ProfileEditScreen() {
         autoCapitalize="words"
         maxLength={40}
       />
-      <Text style={styles.hint}>Kullanıcı adın: @{profile.username}</Text>
+      <Text style={styles.hint}>{t("profileEdit.yourUsername", { username: profile.username })}</Text>
 
       <ErrorText>{error}</ErrorText>
       <View style={styles.actions}>
-        <Button title="Kaydet" onPress={save} loading={saving} />
+        <Button title={t("common.save")} onPress={save} loading={saving} />
       </View>
     </SafeAreaView>
   );

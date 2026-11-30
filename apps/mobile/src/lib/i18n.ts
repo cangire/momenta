@@ -107,6 +107,16 @@ export function t(key: TKey, params?: TParams): string {
   return text;
 }
 
+/**
+ * Veritabanı (SQL `raise exception`) mesajları Türkçe gelir; İngilizcede bilinenleri genel karşılığıyla değiştirir.
+ * Edge function mesajları zaten Accept-Language'e göre gelir.
+ */
+export function serverMessage(msg: string): string {
+  if (current !== "en" || !/[ğüşıöçĞÜŞİÖÇ]/.test(msg)) return msg;
+  if (/sınır/.test(msg)) return t("common.dailyLimit");
+  return msg;
+}
+
 type Listener = (lang: Lang) => void;
 const listeners = new Set<Listener>();
 

@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -16,7 +17,7 @@ export function RecommendButton({
   mediaId,
   listId,
   title,
-  label = "Arkadaşına öner",
+  label = t("recommendButton.label"),
   renderTrigger,
 }: {
   mediaId?: string;
@@ -69,10 +70,10 @@ export function RecommendButton({
     setError(null);
     try {
       await sendRecommendations(myId, target, [...picked], note);
-      setDone(`${picked.size} kişiye önerildi.`);
+      setDone(t("recommendButton.sentTo", { count: picked.size }));
       setTimeout(() => setOpen(false), 900);
     } catch {
-      setError("Gönderilemedi, tekrar dene.");
+      setError(t("communityLib.sendFailed"));
     } finally {
       setSending(false);
     }
@@ -93,7 +94,7 @@ export function RecommendButton({
         <SafeAreaView style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle} numberOfLines={1}>
-              Öner: {title}
+              {t("recommendButton.sheetTitle", { title })}
             </Text>
             <Pressable onPress={() => setOpen(false)} hitSlop={8}>
               <Ionicons name="close" size={26} color={colors.textMuted} />
@@ -103,10 +104,7 @@ export function RecommendButton({
           {friends === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : friends.length === 0 ? (
-            <Text style={styles.empty}>
-              Öneri yalnızca karşılıklı takipleştiğin arkadaşlarına gönderilebilir. Akış sekmesinden arkadaşlarını bul
-              ve takip et; seni geri takip ettiklerinde burada görünürler.
-            </Text>
+            <Text style={styles.empty}>{t("recommendButton.empty")}</Text>
           ) : (
             <FlatList
               data={friends}
@@ -122,11 +120,13 @@ export function RecommendButton({
                       <PersonAvatar name={name} photoUrl={item.avatarUrl} size={40} />
                       <View style={styles.flex}>
                         <Text style={styles.name}>{name}</Text>
-                        <Text style={styles.already}>{thread.byMe ? "Bunu zaten önerdin" : "Bunu sana önermişti"}</Text>
+                        <Text style={styles.already}>
+                          {thread.byMe ? t("recommendButton.youRecommended") : t("recommendButton.theyRecommended")}
+                        </Text>
                       </View>
                       <View style={styles.goChat}>
                         <Ionicons name="chatbubble-ellipses-outline" size={15} color={colors.accent} />
-                        <Text style={styles.goChatText}>Sohbete git</Text>
+                        <Text style={styles.goChatText}>{t("recommendButton.goToChat")}</Text>
                       </View>
                     </Pressable>
                   );
@@ -163,7 +163,7 @@ export function RecommendButton({
             <View style={styles.footer}>
               <TextInput
                 style={styles.note}
-                placeholder="Bir not ekle (isteğe bağlı)"
+                placeholder={t("recommendButton.notePlaceholder")}
                 placeholderTextColor={colors.textMuted}
                 value={note}
                 onChangeText={setNote}
@@ -172,7 +172,11 @@ export function RecommendButton({
               <ErrorText>{error}</ErrorText>
               {done ? <Text style={styles.done}>{done}</Text> : null}
               <Button
-                title={picked.size > 0 ? `${picked.size} kişiye gönder` : "Kişi seç"}
+                title={
+                  picked.size > 0
+                    ? t("recommendButton.sendTo", { count: picked.size })
+                    : t("recommendButton.pickPeople")
+                }
                 onPress={send}
                 loading={sending}
               />

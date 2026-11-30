@@ -22,6 +22,7 @@ import { captureView, type ViewHandle } from "@/lib/snapshot";
 import { uploadMemeVideo, videoAvailable, videoStills } from "@/lib/video";
 import { useAuth } from "@/providers/auth-provider";
 import { success } from "@/lib/haptics";
+import { t, type TKey, serverMessage } from "@/lib/i18n";
 
 const STICKERS = [
   "😂",
@@ -46,7 +47,7 @@ const STICKERS = [
   "👍",
 ];
 type Mode = "image" | "dub" | "own";
-const MODE_LABEL: Record<Mode, string> = { image: "Anlık", dub: "Fragman kesiti", own: "Kendi videon" };
+const MODE_LABEL: Record<Mode, TKey> = { image: "memeNew.modeImage", dub: "memeNew.modeDub", own: "memeNew.modeOwn" };
 const MODE_ICON = { image: "image-outline", dub: "film-outline", own: "videocam-outline" } as const;
 let layerSeq = 0;
 const newId = () => `l${++layerSeq}`;
@@ -142,7 +143,7 @@ export default function MemeNewScreen() {
     const a = result.assets[0];
     const mimeType = a.mimeType ?? "image/jpeg";
     if ((a.fileSize ?? 0) > 5 * 1024 * 1024) {
-      setError("Görsel en fazla 5 MB olabilir.");
+      setError(t("memeNew.imageTooBig"));
       return;
     }
     setError(null);
@@ -174,8 +175,24 @@ export default function MemeNewScreen() {
     setLayers((prev) => [...prev.filter((l) => l.id !== current.id), current]);
   }
   function addClassic() {
-    const a: MemeLayer = { id: newId(), kind: "text", text: "Üst yazı", x: 0.5, y: 0.1, size: 0.09, rotation: 0 };
-    const b: MemeLayer = { id: newId(), kind: "text", text: "Alt yazı", x: 0.5, y: 0.9, size: 0.09, rotation: 0 };
+    const a: MemeLayer = {
+      id: newId(),
+      kind: "text",
+      text: t("memeNew.topText"),
+      x: 0.5,
+      y: 0.1,
+      size: 0.09,
+      rotation: 0,
+    };
+    const b: MemeLayer = {
+      id: newId(),
+      kind: "text",
+      text: t("memeNew.bottomText"),
+      x: 0.5,
+      y: 0.9,
+      size: 0.09,
+      rotation: 0,
+    };
     setLayers((prev) => [...prev, a, b]);
     setSelected(a.id);
   }
@@ -201,7 +218,7 @@ export default function MemeNewScreen() {
   async function shareComposed() {
     if (!picked || !session || !canvasRef.current) return;
     if (layers.length === 0 && !voice) {
-      setError("Bir yazı, çıkartma, fotoğraf ya da seslendirme ekle.");
+      setError(t("memeNew.needContent"));
       return;
     }
     setSaving(true);
@@ -214,7 +231,7 @@ export default function MemeNewScreen() {
       try {
         uri = await captureView(canvasRef.current);
       } catch {
-        setError("Bu özellik için uygulamanın yeni sürümü gerekiyor.");
+        setError(t("memeNew.needNewVersion"));
         setSaving(false);
         return;
       }
@@ -237,7 +254,9 @@ export default function MemeNewScreen() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       setError(
-        /sınır|kullanılamaz/.test(msg) ? msg : `Paylaşılamadı, tekrar dene.${__DEV__ && msg ? ` (${msg})` : ""}`,
+        /sınır|kullanılamaz|limit|can.t be used/i.test(msg)
+          ? serverMessage(msg)
+          : `${t("memeNew.shareFailed")}${__DEV__ && msg ? ` (${msg})` : ""}`,
       );
       setSaving(false);
     }
@@ -246,7 +265,7 @@ export default function MemeNewScreen() {
   async function shareDub() {
     if (!session || !dub) return;
     if (!dub.take || dub.end <= dub.start) {
-      setError("Önce kesiti seç ve seslendir.");
+      setError(t("memeNew.pickClipFirst"));
       return;
     }
     setSaving(true);
@@ -273,7 +292,9 @@ export default function MemeNewScreen() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       setError(
-        /sınır|kullanılamaz/.test(msg) ? msg : `Paylaşılamadı, tekrar dene.${__DEV__ && msg ? ` (${msg})` : ""}`,
+        /sınır|kullanılamaz|limit|can.t be used/i.test(msg)
+          ? serverMessage(msg)
+          : `${t("memeNew.shareFailed")}${__DEV__ && msg ? ` (${msg})` : ""}`,
       );
       setSaving(false);
     }
@@ -282,7 +303,7 @@ export default function MemeNewScreen() {
   async function shareOwn() {
     if (!session || !own) return;
     if (!own.take) {
-      setError("Önce videoyu seslendir.");
+      setError(t("memeNew.dubVideoFirst"));
       return;
     }
     setSaving(true);
@@ -315,9 +336,9 @@ export default function MemeNewScreen() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       setError(
-        /sınır|kullanılamaz|seslendirme/.test(msg)
-          ? msg
-          : `Paylaşılamadı, tekrar dene.${__DEV__ && msg ? ` (${msg})` : ""}`,
+        /sınır|kullanılamaz|seslendirme|limit|can.t be used|dub/i.test(msg)
+          ? serverMessage(msg)
+          : `${t("memeNew.shareFailed")}${__DEV__ && msg ? ` (${msg})` : ""}`,
       );
       setSaving(false);
     }
@@ -329,7 +350,7 @@ export default function MemeNewScreen() {
     if (!isGif) return shareComposed();
     if (!picked || !session) return;
     if (!top.trim() && !bottom.trim() && picked.local?.mimeType !== "image/gif") {
-      setError("Üste ya da alta bir şey yaz.");
+      setError(t("memeNew.needTopBottom"));
       return;
     }
     setSaving(true);
@@ -355,7 +376,9 @@ export default function MemeNewScreen() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       setError(
-        /sınır|kullanılamaz/.test(msg) ? msg : `Paylaşılamadı, tekrar dene.${__DEV__ && msg ? ` (${msg})` : ""}`,
+        /sınır|kullanılamaz|limit|can.t be used/i.test(msg)
+          ? serverMessage(msg)
+          : `${t("memeNew.shareFailed")}${__DEV__ && msg ? ` (${msg})` : ""}`,
       );
       setSaving(false);
     }
@@ -363,16 +386,13 @@ export default function MemeNewScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <Stack.Screen options={{ headerTitle: mode === "image" ? "Anlık yap" : "Kesit yap" }} />
+      <Stack.Screen options={{ headerTitle: mode === "image" ? t("memeNew.headerMoment") : t("memeNew.headerClip") }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {title ? <Text style={styles.lead}>{title}</Text> : null}
         {preset ? (
           <View style={styles.soundNote}>
             <Ionicons name="musical-notes" size={16} color={colors.accent} />
-            <Text style={styles.soundNoteText}>
-              Seçili ses · {preset.label}. Anlıkta hazır gelir; fragman kesitinde ya da kendi videonda “Hazır sesi koy”a
-              bas.
-            </Text>
+            <Text style={styles.soundNoteText}>{t("memeNew.soundNote", { label: preset.label })}</Text>
           </View>
         ) : null}
         {modes.length > 1 ? (
@@ -381,7 +401,7 @@ export default function MemeNewScreen() {
               <Pressable key={m} onPress={() => setMode(m)} style={[styles.modeTab, mode === m && styles.modeOn]}>
                 <Ionicons name={MODE_ICON[m]} size={15} color={mode === m ? colors.bg : colors.text} />
                 <Text style={[styles.modeText, mode === m && styles.modeTextOn]} numberOfLines={1}>
-                  {MODE_LABEL[m]}
+                  {t(MODE_LABEL[m])}
                 </Text>
               </Pressable>
             ))}
@@ -408,22 +428,26 @@ export default function MemeNewScreen() {
             {images === null && mediaId ? (
               <ActivityIndicator color={colors.accent} />
             ) : (
-              <Text style={styles.muted}>Galeriden bir görsel seç.</Text>
+              <Text style={styles.muted}>{t("memeNew.pickFromGallery")}</Text>
             )}
           </View>
         )}
 
         {mode !== "image" ? null : isGif || !picked ? (
           <View style={styles.fields}>
-            <TextField placeholder="Üst yazı" value={top} onChangeText={setTop} maxLength={120} />
-            <TextField placeholder="Alt yazı" value={bottom} onChangeText={setBottom} maxLength={120} />
+            <TextField placeholder={t("memeNew.topText")} value={top} onChangeText={setTop} maxLength={120} />
+            <TextField placeholder={t("memeNew.bottomText")} value={bottom} onChangeText={setBottom} maxLength={120} />
           </View>
         ) : (
           <>
             <View style={styles.tools}>
-              <Tool icon="text" label="Yazı" onPress={() => addLayer({ kind: "text", text: "Yazı", size: 0.09 })} />
-              <Tool icon="reorder-two-outline" label="Üst + alt" onPress={addClassic} />
-              <Tool icon="person-circle-outline" label="Fotoğraf" onPress={addPhoto} />
+              <Tool
+                icon="text"
+                label={t("memeNew.toolText")}
+                onPress={() => addLayer({ kind: "text", text: t("memeNew.text"), size: 0.09 })}
+              />
+              <Tool icon="reorder-two-outline" label={t("memeNew.toolClassic")} onPress={addClassic} />
+              <Tool icon="person-circle-outline" label={t("memeNew.toolPhoto")} onPress={addPhoto} />
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
               {STICKERS.map((e) => (
@@ -439,8 +463,8 @@ export default function MemeNewScreen() {
                   <>
                     <TextField
                       value={current.text ?? ""}
-                      onChangeText={(t) => update({ text: t })}
-                      placeholder="Yazı"
+                      onChangeText={(v) => update({ text: v })}
+                      placeholder={t("memeNew.text")}
                       maxLength={140}
                       multiline
                     />
@@ -457,44 +481,54 @@ export default function MemeNewScreen() {
                         />
                       ))}
                       <Pressable onPress={() => update({ boxed: !current.boxed })} style={styles.chip}>
-                        <Text style={[styles.chipText, current.boxed && { color: colors.accent }]}>Kutu</Text>
+                        <Text style={[styles.chipText, current.boxed && { color: colors.accent }]}>
+                          {t("memeNew.box")}
+                        </Text>
                       </Pressable>
                     </View>
                   </>
                 ) : null}
                 {current.kind === "image" ? (
                   <Pressable onPress={() => update({ round: !current.round })} style={styles.chip}>
-                    <Text style={[styles.chipText, current.round && { color: colors.accent }]}>Yuvarlak kırp</Text>
+                    <Text style={[styles.chipText, current.round && { color: colors.accent }]}>
+                      {t("memeNew.roundCrop")}
+                    </Text>
                   </Pressable>
                 ) : null}
                 <View style={styles.tools}>
                   <Tool
                     icon="remove"
-                    label="Küçült"
+                    label={t("memeNew.smaller")}
                     onPress={() => update({ size: Math.max(0.03, current.size * 0.85) })}
                   />
-                  <Tool icon="add" label="Büyüt" onPress={() => update({ size: Math.min(1.5, current.size * 1.15) })} />
-                  <Tool icon="refresh" label="Döndür" onPress={() => update({ rotation: current.rotation + 15 })} />
-                  <Tool icon="layers-outline" label="Öne al" onPress={bringFront} />
-                  <Tool icon="trash-outline" label="Sil" onPress={removeCurrent} danger />
+                  <Tool
+                    icon="add"
+                    label={t("memeNew.bigger")}
+                    onPress={() => update({ size: Math.min(1.5, current.size * 1.15) })}
+                  />
+                  <Tool
+                    icon="refresh"
+                    label={t("memeNew.rotate")}
+                    onPress={() => update({ rotation: current.rotation + 15 })}
+                  />
+                  <Tool icon="layers-outline" label={t("memeNew.bringFront")} onPress={bringFront} />
+                  <Tool icon="trash-outline" label={t("common.delete")} onPress={removeCurrent} danger />
                 </View>
               </View>
             ) : (
-              <Text style={styles.muted}>
-                Ekle, sonra sürükle. İki parmakla büyütüp döndürebilirsin; düzenlemek için üstüne dokun.
-              </Text>
+              <Text style={styles.muted}>{t("memeNew.hint")}</Text>
             )}
           </>
         )}
 
         {picked && mode === "image" ? <VoiceRecorder value={voice} onChange={setVoice} /> : null}
 
-        {mode === "image" ? <Text style={styles.section}>Görsel</Text> : null}
+        {mode === "image" ? <Text style={styles.section}>{t("memeNew.image")}</Text> : null}
         {mode === "image" ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
             <Pressable onPress={pickFromGallery} style={[styles.thumb, styles.gallery]}>
               <Ionicons name="images-outline" size={22} color={colors.accent} />
-              <Text style={styles.galleryText}>Galeri / GIF</Text>
+              <Text style={styles.galleryText}>{t("memeNew.galleryGif")}</Text>
             </Pressable>
             {(images ?? []).map((img) => (
               <Pressable key={img.url} onPress={() => setPicked(img)}>
@@ -512,18 +546,16 @@ export default function MemeNewScreen() {
 
         <View style={styles.row}>
           <View style={styles.flex}>
-            <Text style={styles.rowTitle}>Spoiler içeriyor</Text>
-            <Text style={styles.muted}>İşaretlersen önce bulanık görünür.</Text>
+            <Text style={styles.rowTitle}>{t("memeNew.spoiler")}</Text>
+            <Text style={styles.muted}>{t("memeNew.spoilerHint")}</Text>
           </View>
           <Switch value={spoiler} onValueChange={setSpoiler} trackColor={{ true: colors.accent }} />
         </View>
-        <Text style={styles.rules}>
-          Hakaret, nefret söylemi ve başkasına ait kişisel görseller yasak; şikâyet edilen memeler kaldırılır.
-        </Text>
+        <Text style={styles.rules}>{t("memeNew.rules")}</Text>
       </ScrollView>
       <View style={styles.footer}>
         <ErrorText>{error}</ErrorText>
-        <Button title="Paylaş" onPress={share} loading={saving} />
+        <Button title={t("common.share")} onPress={share} loading={saving} />
       </View>
     </SafeAreaView>
   );

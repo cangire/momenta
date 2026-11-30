@@ -1,5 +1,6 @@
 import type { CommunityComment, Creation, CreationKind, LibraryStatus } from "@momenta/shared";
 
+import { dateLocale, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 interface CreationRow {
@@ -71,7 +72,7 @@ export async function getCreation(id: string): Promise<Creation | null> {
 async function invokeCommunity<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke<T>("community", { body });
   if (error) {
-    let message = "Gönderilemedi, tekrar dene.";
+    let message = t("communityLib.sendFailed");
     try {
       const ctx = (error as { context?: Response }).context;
       const parsed = ctx ? await ctx.json() : null;
@@ -175,7 +176,11 @@ export function parseTrDate(text: string): string | null {
 
 /** "2027-03-12" → "12 Mart 2027". */
 export function formatTrDate(iso: string): string {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(dateLocale(), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 export const isUpcoming = (iso: string | null) => !!iso && iso >= new Date().toISOString().slice(0, 10);
@@ -282,7 +287,7 @@ export function linkLabel(url: string): string {
     ];
     return known.find(([d]) => host === d || host.endsWith(`.${d}`))?.[1] ?? host;
   } catch {
-    return "Bağlantı";
+    return t("communityLib.linkFallback");
   }
 }
 

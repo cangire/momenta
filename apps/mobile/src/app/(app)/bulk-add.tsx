@@ -14,16 +14,17 @@ import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel, mediaTypeLabels, ownedPlatformLabels } from "@/lib/labels";
+import { t } from "@/lib/i18n";
 
 type Filter = "all" | MediaType;
 const STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned", "dropped"];
 /** Seçim birden çok türü karıştırıyorsa türden bağımsız etiketler. */
-const GENERIC_STATUS: Record<LibraryStatus, string> = {
-  completed: "Bitirdim",
-  in_progress: "Devam ediyorum",
-  planned: "Sonra (istek / sırada)",
-  dropped: "Bıraktım",
-};
+const genericStatus = (): Record<LibraryStatus, string> => ({
+  completed: t("bulkAdd.status.completed"),
+  in_progress: t("bulkAdd.status.in_progress"),
+  planned: t("bulkAdd.status.planned"),
+  dropped: t("bulkAdd.status.dropped"),
+});
 const PLATFORMS = ["steam", "epic", "gog", "playstation", "xbox", "switch", "physical", "other"];
 
 /**
@@ -58,7 +59,7 @@ export default function BulkAddScreen() {
 
   const searching = debounced.length >= 2;
   const current = searching && response?.query === debounced ? response.results : null;
-  const types = MEDIA_TYPES.filter((t) => (current ?? []).some((r) => r.type === t));
+  const types = MEDIA_TYPES.filter((mt) => (current ?? []).some((r) => r.type === mt));
   const activeFilter: Filter = filter !== "all" && !types.includes(filter) ? "all" : filter;
   // Arama yokken seçilenleri göster (gözden geçirip çıkarmak için).
   const list = searching
@@ -76,7 +77,7 @@ export default function BulkAddScreen() {
 
   const selectedTypes = [...new Set([...selected.values()].map((s) => s.type))];
   const singleType = selectedTypes.length === 1 ? selectedTypes[0] : null;
-  const ownable = selectedTypes.some((t) => t === "game" || t === "book");
+  const ownable = selectedTypes.some((mt) => mt === "game" || mt === "book");
   const hasGames = selectedTypes.includes("game");
 
   async function save() {
@@ -91,7 +92,7 @@ export default function BulkAddScreen() {
       });
       router.back();
     } catch {
-      setError("Kaydedilemedi, tekrar dene.");
+      setError(t("bulkAdd.saveFailed"));
       setSaving(false);
     }
   }
@@ -100,14 +101,14 @@ export default function BulkAddScreen() {
     return (
       <SafeAreaView style={styles.container} edges={["bottom"]}>
         <ScrollView contentContainerStyle={styles.applyContent}>
-          <Text style={styles.heading}>{selected.size} içerik için</Text>
+          <Text style={styles.heading}>{t("bulkAdd.forCount", { count: selected.size })}</Text>
 
-          <Text style={styles.label}>Durum</Text>
+          <Text style={styles.label}>{t("bulkAdd.statusLabel")}</Text>
           <View style={styles.options}>
             {STATUSES.map((s) => (
               <Pressable key={s} onPress={() => setStatus(s)} style={[styles.option, status === s && styles.optionOn]}>
                 <Text style={[styles.optionText, status === s && styles.optionTextOn]}>
-                  {singleType ? libraryStatusLabel(singleType, s) : GENERIC_STATUS[s]}
+                  {singleType ? libraryStatusLabel(singleType, s) : genericStatus()[s]}
                 </Text>
               </Pressable>
             ))}
@@ -116,10 +117,12 @@ export default function BulkAddScreen() {
           {ownable ? (
             <>
               <Text style={styles.label}>
-                Sahiplik {selectedTypes.length > 1 ? "(yalnızca oyun ve kitaplara)" : ""}
+                {selectedTypes.length > 1 ? t("bulkAdd.ownershipMixed") : t("bulkAdd.ownership")}
               </Text>
               <Pressable onPress={() => setOwned((v) => !v)} style={[styles.option, owned && styles.ownedOn]}>
-                <Text style={[styles.optionText, owned && styles.optionTextOn]}>{owned ? "✓ Sahibim" : "Sahibim"}</Text>
+                <Text style={[styles.optionText, owned && styles.optionTextOn]}>
+                  {owned ? `✓ ${t("bulkAdd.iOwnIt")}` : t("bulkAdd.iOwnIt")}
+                </Text>
               </Pressable>
               {owned && hasGames ? (
                 <View style={[styles.options, styles.platforms]}>
@@ -139,14 +142,14 @@ export default function BulkAddScreen() {
             </>
           ) : null}
 
-          <Text style={styles.note}>Kütüphanende zaten olanların durumu güncellenir; verdiğin puanlar korunur.</Text>
+          <Text style={styles.note}>{t("bulkAdd.note")}</Text>
           <ErrorText>{error}</ErrorText>
           <View style={styles.applyActions}>
             <View style={styles.flex}>
-              <Button variant="ghost" title="Geri" onPress={() => setStep("pick")} />
+              <Button variant="ghost" title={t("bulkAdd.back")} onPress={() => setStep("pick")} />
             </View>
             <View style={styles.flex}>
-              <Button title={`${selected.size} içeriği ekle`} onPress={save} loading={saving} />
+              <Button title={t("bulkAdd.addCount", { count: selected.size })} onPress={save} loading={saving} />
             </View>
           </View>
         </ScrollView>
@@ -158,7 +161,7 @@ export default function BulkAddScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <View style={styles.top}>
         <TextField
-          placeholder="Eklemek istediğini ara…"
+          placeholder={t("bulkAdd.searchPlaceholder")}
           value={query}
           onChangeText={setQuery}
           returnKeyType="search"
@@ -178,18 +181,14 @@ export default function BulkAddScreen() {
                 style={[styles.chip, activeFilter === f && styles.optionOn]}
               >
                 <Text style={[styles.chipText, activeFilter === f && styles.optionTextOn]}>
-                  {f === "all" ? "Tümü" : mediaTypeLabels()[f]}
+                  {f === "all" ? t("bulkAdd.all") : mediaTypeLabels()[f]}
                 </Text>
               </Pressable>
             ))}
           </ScrollView>
         ) : null}
         {!searching ? (
-          <Text style={styles.hint}>
-            {selected.size === 0
-              ? "Ara ve istediğin kadar seç; ya da aşağıdaki önerilerden seç. Aradıkça seçimin korunur."
-              : "Seçtiklerin aşağıda. Çıkarmak için dokun ya da aramaya devam et."}
-          </Text>
+          <Text style={styles.hint}>{selected.size === 0 ? t("bulkAdd.hintEmpty") : t("bulkAdd.hintSelected")}</Text>
         ) : null}
       </View>
 
@@ -225,9 +224,9 @@ export default function BulkAddScreen() {
 
       {selected.size > 0 ? (
         <View style={styles.bar}>
-          <Text style={styles.barText}>{selected.size} seçildi</Text>
+          <Text style={styles.barText}>{t("bulkAdd.selectedCount", { count: selected.size })}</Text>
           <Pressable onPress={() => setStep("apply")} style={styles.barButton}>
-            <Text style={styles.barButtonText}>Devam →</Text>
+            <Text style={styles.barButtonText}>{t("bulkAdd.continue")}</Text>
           </Pressable>
         </View>
       ) : null}

@@ -22,6 +22,7 @@ const common: Shape<typeof tr> = {
   search: "Search",
   report: "Report",
   done: "Done",
+  dailyLimit: "You\u2019ve reached today\u2019s limit; try again tomorrow.",
 };
 
 export default common;

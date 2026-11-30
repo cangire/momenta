@@ -20,18 +20,19 @@ import {
   uploadCreationImage,
 } from "@/lib/community";
 import { useAuth } from "@/providers/auth-provider";
+import { t, type TKey } from "@/lib/i18n";
 import { creationKindLabels, creationLinkError } from "@/lib/labels";
 
-const KINDS = Object.keys(creationKindLabels()) as CreationKind[];
+const KINDS: CreationKind[] = ["article", "book", "film", "series", "animation", "game", "music"];
 
-const LINK_HINT: Record<CreationKind, string> = {
-  article: "Yayımlandığı dergi / blog ya da doğrudan okuma bağlantısı",
-  book: "Kitabın satıldığı ya da okunabildiği yer",
-  film: "Fragman ya da film: YouTube veya Vimeo",
-  series: "Fragman ya da bölümler: YouTube veya Vimeo",
-  animation: "YouTube ya da Vimeo bağlantısı",
-  game: "Steam / itch.io sayfası ya da YouTube fragmanı",
-  music: "YouTube ya da Spotify bağlantısı",
+const LINK_HINT: Record<CreationKind, TKey> = {
+  article: "creationNew.hintArticle",
+  book: "creationNew.hintBook",
+  film: "creationNew.hintFilm",
+  series: "creationNew.hintSeries",
+  animation: "creationNew.hintAnimation",
+  game: "creationNew.hintGame",
+  music: "creationNew.hintMusic",
 };
 
 /**
@@ -98,7 +99,7 @@ export default function CreationNewScreen() {
     if (result.canceled || !result.assets[0]) return;
     const a = result.assets[0];
     if ((a.fileSize ?? 0) > 8 * 1024 * 1024) {
-      setError("Görsel en fazla 8 MB olabilir.");
+      setError(t("creationNew.imageTooBig"));
       return;
     }
     setError(null);
@@ -111,7 +112,7 @@ export default function CreationNewScreen() {
     // yoksa metin en az 100 karakter). Sunucu da aynı kuralla denetler.
     const text = body.trim();
     if (kind === "article" && !link.trim() && text && text.length < 100) {
-      setError("Bağlantı vermeyeceksen makalenin metni en az 100 karakter olmalı.");
+      setError(t("creationNew.articleTooShort"));
       return;
     }
     const linkError = kind === "article" && !link.trim() && text.length >= 100 ? null : creationLinkError(kind, link);
@@ -163,12 +164,12 @@ export default function CreationNewScreen() {
       });
       router.replace({ pathname: "/creation/[id]", params: { id } });
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Paylaşılamadı.";
+      const msg = e instanceof Error ? e.message : t("creationNew.publishFailed");
       setSaving(false);
-      if (msg.includes("üretici üyeliği")) {
-        Alert.alert("Üretici üyeliği", msg, [
-          { text: "Vazgeç", style: "cancel" },
-          { text: "Üyeliğe bak", onPress: () => router.push("/membership") },
+      if (msg.includes("üretici üyeliği") || msg.includes("creator membership")) {
+        Alert.alert(t("creationNew.membershipTitle"), msg, [
+          { text: t("common.cancel"), style: "cancel" },
+          { text: t("creationNew.viewMembership"), onPress: () => router.push("/membership") },
         ]);
         return;
       }
@@ -178,9 +179,9 @@ export default function CreationNewScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      {editId ? <Stack.Screen options={{ headerTitle: "Eseri düzenle" }} /> : null}
+      {editId ? <Stack.Screen options={{ headerTitle: t("creationNew.editTitle") }} /> : null}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.label}>Tür</Text>
+        <Text style={styles.label}>{t("creationNew.kind")}</Text>
         <View style={styles.kinds}>
           {KINDS.map((k) => (
             <Pressable key={k} onPress={() => setKind(k)} style={[styles.kind, kind === k && styles.kindOn]}>
@@ -189,13 +190,18 @@ export default function CreationNewScreen() {
           ))}
         </View>
 
-        <Text style={styles.label}>Başlık</Text>
-        <TextField placeholder="Eserinin adı" value={title} onChangeText={setTitle} maxLength={120} />
+        <Text style={styles.label}>{t("creationNew.title")}</Text>
+        <TextField
+          placeholder={t("creationNew.titlePlaceholder")}
+          value={title}
+          onChangeText={setTitle}
+          maxLength={120}
+        />
 
-        <Text style={styles.label}>Ne yaptın? Konusu ne?</Text>
+        <Text style={styles.label}>{t("creationNew.descLabel")}</Text>
         <TextInput
           style={[styles.area, styles.areaMedium]}
-          placeholder="Eserini anlat: konusu, neden yaptın, nasıl yaptın, nelerde geri bildirim istiyorsun…"
+          placeholder={t("creationNew.descPlaceholder")}
           placeholderTextColor={colors.textMuted}
           value={description}
           onChangeText={setDescription}
@@ -205,10 +211,10 @@ export default function CreationNewScreen() {
 
         {kind === "article" ? (
           <>
-            <Text style={styles.label}>Makale</Text>
+            <Text style={styles.label}>{t("creationNew.article")}</Text>
             <TextInput
               style={[styles.area, styles.areaLarge]}
-              placeholder="İsteğe bağlı: makalenin metni. Bağlantı vermezsen metni buraya yaz."
+              placeholder={t("creationNew.articlePlaceholder")}
               placeholderTextColor={colors.textMuted}
               value={body}
               onChangeText={setBody}
@@ -219,10 +225,10 @@ export default function CreationNewScreen() {
         ) : null}
 
         <Text style={styles.label}>
-          {kind === "article" ? "Bağlantı (metin yazdıysan isteğe bağlı)" : "Bağlantı (zorunlu)"}
+          {kind === "article" ? t("creationNew.linkOptional") : t("creationNew.linkRequired")}
         </Text>
         <TextField
-          placeholder={LINK_HINT[kind]}
+          placeholder={t(LINK_HINT[kind])}
           value={link}
           onChangeText={setLink}
           autoCapitalize="none"
@@ -230,21 +236,17 @@ export default function CreationNewScreen() {
           maxLength={500}
         />
 
-        <Text style={styles.label}>Çıkış tarihi</Text>
-        <DateField
-          value={release}
-          onChange={setRelease}
-          placeholder="Seç (isteğe bağlı; ileri bir tarihse takvime eklenebilir)"
-        />
+        <Text style={styles.label}>{t("creationNew.release")}</Text>
+        <DateField value={release} onChange={setRelease} placeholder={t("creationNew.releasePlaceholder")} />
 
-        <Text style={styles.label}>Kapak görseli</Text>
+        <Text style={styles.label}>{t("creationNew.coverLabel")}</Text>
         <Pressable onPress={pickCover} style={styles.coverBox}>
           {cover || existingCover ? (
             <Image source={cover?.uri ?? existingCover} style={styles.cover} contentFit="cover" />
           ) : (
             <View style={styles.coverEmpty}>
               <Ionicons name="image-outline" size={26} color={colors.accent} />
-              <Text style={styles.coverText}>Görsel ya da GIF seç (isteğe bağlı)</Text>
+              <Text style={styles.coverText}>{t("creationNew.coverPick")}</Text>
             </View>
           )}
         </Pressable>
@@ -258,19 +260,20 @@ export default function CreationNewScreen() {
 
         <View style={styles.row}>
           <View style={styles.flex}>
-            <Text style={styles.rowTitle}>Spoiler içeriyor</Text>
-            <Text style={styles.muted}>İşaretlersen içerik önce gizli görünür.</Text>
+            <Text style={styles.rowTitle}>{t("creationNew.spoiler")}</Text>
+            <Text style={styles.muted}>{t("creationNew.spoilerHint")}</Text>
           </View>
           <Switch value={spoiler} onValueChange={setSpoiler} trackColor={{ true: colors.accent }} />
         </View>
-        <Text style={styles.rules}>
-          Yalnızca kendi yaptığın ya da paylaşma hakkın olan içerikleri paylaş. Hakaret, nefret söylemi ve müstehcenlik
-          otomatik olarak engellenir; şikâyet edilen paylaşımlar kaldırılır.
-        </Text>
+        <Text style={styles.rules}>{t("creationNew.rules")}</Text>
       </ScrollView>
       <View style={styles.footer}>
         <ErrorText>{error}</ErrorText>
-        <Button title={editId ? "Kaydet" : "Paylaş"} onPress={publish} loading={saving || loadingEdit} />
+        <Button
+          title={editId ? t("common.save") : t("common.share")}
+          onPress={publish}
+          loading={saving || loadingEdit}
+        />
       </View>
     </SafeAreaView>
   );

@@ -7,6 +7,10 @@
     "icon": "./assets/images/icon.png",
     "scheme": "momenta",
     "userInterfaceStyle": "automatic",
+    "locales": {
+      "tr": "./native-locales/tr.json",
+      "en": "./native-locales/en.json"
+    },
     "ios": {
       "bundleIdentifier": "app.momenta.mobile",
       "infoPlist": {

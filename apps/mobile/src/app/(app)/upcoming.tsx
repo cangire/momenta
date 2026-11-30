@@ -12,6 +12,7 @@ import { saveLibraryEntry } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel } from "@/lib/labels";
+import { formatDate, t } from "@/lib/i18n";
 
 interface UpcomingItem {
   id: string;
@@ -29,13 +30,15 @@ interface Shelf {
   items: UpcomingItem[];
 }
 
-const MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
-
 function dateText(i: UpcomingItem): string | null {
   if (i.releaseDate) {
     const [y, m, d] = i.releaseDate.split("-").map(Number);
     const thisYear = new Date().getFullYear();
-    return `${d} ${MONTHS[m - 1]}${y !== thisYear ? ` ${y}` : ""}`;
+    return formatDate(new Date(y, m - 1, d), {
+      day: "numeric",
+      month: "short",
+      year: y !== thisYear ? "numeric" : undefined,
+    });
   }
   return i.releaseLabel;
 }
@@ -92,11 +95,9 @@ export default function UpcomingScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.lead}>
-          Beklediklerini ekle; çıktığı gün bildirim gelsin. Eklediklerin kütüphanende ve takviminde görünür.
-        </Text>
+        <Text style={styles.lead}>{t("upcoming.lead")}</Text>
         {shelves === null ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
-        {error ? <Text style={styles.empty}>Şu an yüklenemedi, birazdan tekrar dene.</Text> : null}
+        {error ? <Text style={styles.empty}>{t("upcoming.loadFailed")}</Text> : null}
         {(shelves ?? []).map((s) => (
           <View key={s.key} style={styles.shelf}>
             <Text style={styles.heading}>{s.title}</Text>
@@ -140,7 +141,7 @@ export default function UpcomingScreen() {
                     >
                       <Ionicons name={added ? "checkmark" : "add"} size={15} color={colors.text} />
                       <Text style={styles.addText} numberOfLines={1}>
-                        {added ? "Eklendi" : libraryStatusLabel(i.type, "planned")}
+                        {added ? t("upcoming.added") : libraryStatusLabel(i.type, "planned")}
                       </Text>
                     </Pressable>
                   </View>

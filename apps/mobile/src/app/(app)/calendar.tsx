@@ -20,6 +20,7 @@ import { dayTitle, getMyCalendar, refreshRecentAdds, type CalendarEvent } from "
 import { removeLibraryEntry } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
+import { formatDate, t } from "@/lib/i18n";
 
 const KIND_ICON: Record<CalendarEvent["kind"], keyof typeof Ionicons.glyphMap> = {
   release: "rocket-outline",
@@ -27,27 +28,16 @@ const KIND_ICON: Record<CalendarEvent["kind"], keyof typeof Ionicons.glyphMap> =
   season: "sparkles",
 };
 
-const WEEKDAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-const MONTHS = [
-  "Ocak",
-  "Şubat",
-  "Mart",
-  "Nisan",
-  "Mayıs",
-  "Haziran",
-  "Temmuz",
-  "Ağustos",
-  "Eylül",
-  "Ekim",
-  "Kasım",
-  "Aralık",
-];
+// 2024-01-01 pazartesi: haftanın günleri pazartesiden başlar.
+const weekdayNames = () =>
+  Array.from({ length: 7 }, (_, i) => formatDate(new Date(2024, 0, 1 + i), { weekday: "short" }));
+const monthName = (m: number) => formatDate(new Date(2024, m, 1), { month: "long" });
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
 function todayIso() {
-  const t = new Date();
-  return iso(t.getFullYear(), t.getMonth(), t.getDate());
+  const now = new Date();
+  return iso(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
 /** Ayın günleri, pazartesiden başlayan haftalara bölünmüş (boş hücreler null). */
@@ -119,10 +109,10 @@ export default function CalendarScreen() {
   function removeFromList(e: CalendarEvent) {
     if (!userId) return;
     const listName = libraryStatusLabel(e.type, e.status);
-    Alert.alert(e.title, `"${listName}" listesinden çıkarılsın mı? Takvimden de kalkar.`, [
-      { text: "Vazgeç", style: "cancel" },
+    Alert.alert(e.title, t("calendar.removeConfirm", { list: listName }), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Çıkar",
+        text: t("calendar.remove"),
         style: "destructive",
         onPress: async () => {
           const before = events;
@@ -131,7 +121,7 @@ export default function CalendarScreen() {
             await removeLibraryEntry(userId, e.mediaId);
           } catch {
             setEvents(before);
-            Alert.alert("Çıkarılamadı", "Tekrar dene.");
+            Alert.alert(t("calendar.removeFailed"), t("calendar.tryAgain"));
           }
         },
       },
@@ -139,8 +129,8 @@ export default function CalendarScreen() {
   }
 
   function goToday() {
-    const t = new Date();
-    setCursor({ y: t.getFullYear(), m: t.getMonth() });
+    const now = new Date();
+    setCursor({ y: now.getFullYear(), m: now.getMonth() });
     setSelected(today);
   }
 
@@ -153,19 +143,19 @@ export default function CalendarScreen() {
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </Pressable>
           <Text style={styles.month}>
-            {MONTHS[cursor.m]} <Text style={styles.year}>{cursor.y}</Text>
+            {monthName(cursor.m)} <Text style={styles.year}>{cursor.y}</Text>
           </Text>
           <Pressable onPress={() => shift(1)} hitSlop={10} style={styles.nav}>
             <Ionicons name="chevron-forward" size={22} color={colors.text} />
           </Pressable>
           <View style={styles.flex} />
           <Pressable onPress={goToday} style={styles.todayBtn} hitSlop={6}>
-            <Text style={styles.todayText}>Bugün</Text>
+            <Text style={styles.todayText}>{t("calendar.today")}</Text>
           </Pressable>
         </View>
 
         <View style={styles.week}>
-          {WEEKDAYS.map((w) => (
+          {weekdayNames().map((w) => (
             <Text key={w} style={[styles.weekday, { width: cell }]}>
               {w}
             </Text>
@@ -229,7 +219,7 @@ export default function CalendarScreen() {
         </View>
 
         {events === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
-        {error ? <Text style={styles.empty}>Takvim yüklenemedi.</Text> : null}
+        {error ? <Text style={styles.empty}>{t("calendar.loadFailed")}</Text> : null}
 
         {/* Seçili gün */}
         {events !== null ? (
@@ -238,14 +228,14 @@ export default function CalendarScreen() {
             {dayEvents.length ? (
               dayEvents.map((e) => <EventRow key={`${e.mediaId}-${e.kind}`} e={e} onRemove={removeFromList} />)
             ) : (
-              <Text style={styles.muted}>Bu gün için bir şey yok.</Text>
+              <Text style={styles.muted}>{t("calendar.nothingToday")}</Text>
             )}
           </View>
         ) : null}
 
         {next.length ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Sırada</Text>
+            <Text style={styles.sectionTitle}>{t("calendar.next")}</Text>
             {next.map((e) => (
               <EventRow key={`${e.mediaId}-${e.kind}-${e.date}`} e={e} showDate onRemove={removeFromList} />
             ))}
@@ -254,7 +244,7 @@ export default function CalendarScreen() {
 
         {approx.length ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Tarihi kesinleşmemiş</Text>
+            <Text style={styles.sectionTitle}>{t("calendar.tentative")}</Text>
             {approx.map((e) => (
               <EventRow key={`${e.mediaId}-${e.kind}-${e.date}`} e={e} onRemove={removeFromList} />
             ))}
@@ -262,19 +252,16 @@ export default function CalendarScreen() {
         ) : null}
 
         {events !== null && exact.length === 0 && approx.length === 0 ? (
-          <Text style={styles.empty}>
-            Yaklaşan bir tarih yok. İzleyeceğin filmleri, takip ettiğin dizileri ve beklediğin oyunları ekledikçe burada
-            görünür.
-          </Text>
+          <Text style={styles.empty}>{t("calendar.empty")}</Text>
         ) : null}
 
         <Link href="/upcoming" asChild>
           <Pressable style={styles.discover} hitSlop={6}>
             <Ionicons name="rocket-outline" size={16} color={colors.accent} />
-            <Text style={styles.discoverText}>Yakında gelecekleri keşfet</Text>
+            <Text style={styles.discoverText}>{t("calendar.discover")}</Text>
           </Pressable>
         </Link>
-        <Text style={styles.lead}>Günü gelince bildirim gönderiyoruz.</Text>
+        <Text style={styles.lead}>{t("calendar.lead")}</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -313,7 +300,12 @@ function EventRow({
               {mediaTypeLabels()[e.type]} · {libraryStatusLabel(e.type, e.status)}
             </Text>
           </View>
-          <Pressable onPress={() => onRemove(e)} hitSlop={10} style={styles.remove} accessibilityLabel="Listeden çıkar">
+          <Pressable
+            onPress={() => onRemove(e)}
+            hitSlop={10}
+            style={styles.remove}
+            accessibilityLabel={t("calendar.removeFromList")}
+          >
             <Ionicons name="close-circle-outline" size={22} color={colors.textMuted} />
           </Pressable>
         </View>

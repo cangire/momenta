@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { YouTubePlayer } from "@/components/youtube-player";
 import type { MemeClip } from "@/lib/meme-audio";
 import { safePause } from "@/lib/audio-safe";
+import { t } from "@/lib/i18n";
 
 function restart(p: AudioPlayer, rate: number) {
   try {
@@ -64,7 +65,11 @@ export function DubPlayer({ clip, audioUrl, rate }: { clip: MemeClip; audioUrl: 
           if (!p) safePause(audio);
         }}
       />
-      <Pressable style={StyleSheet.absoluteFill} onPress={toggle} accessibilityLabel={paused ? "Oynat" : "Duraklat"}>
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={toggle}
+        accessibilityLabel={paused ? t("dubEditor.play") : t("dubEditor.pause")}
+      >
         {paused || !playing ? (
           <View style={StyleSheet.absoluteFill}>
             <Image
