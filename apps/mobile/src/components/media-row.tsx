@@ -1,4 +1,4 @@
-import { type SearchResult } from "@momenta/shared";
+import { type SearchResult, isSquareCover } from "@momenta/shared";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -19,7 +19,7 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
           source={item.posterUrl}
           title={item.title}
           type={item.type}
-          style={[styles.poster, (item.type === "music" || item.type === "podcast") && styles.square]}
+          style={[styles.poster, isSquareCover(item.type) && styles.square]}
           contentFit="cover"
           transition={150}
         />
@@ -28,7 +28,7 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
           title={item.title}
           type={item.type}
           width={64}
-          height={item.type === "music" || item.type === "podcast" ? 64 : 96}
+          height={isSquareCover(item.type) ? 64 : 96}
           radius={8}
         />
       )}

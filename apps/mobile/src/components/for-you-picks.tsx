@@ -1,3 +1,4 @@
+import { isSquareCover } from "@momenta/shared";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
@@ -35,7 +36,7 @@ export function ForYouPicks() {
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {items.slice(0, 12).map((s) => {
-          const square = s.type === "music" || s.type === "podcast";
+          const square = isSquareCover(s.type);
           const h = square ? W : W * 1.5;
           return (
             <Link key={s.id} href={{ pathname: "/media/[id]", params: { id: s.id } }} asChild>

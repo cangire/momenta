@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { isReadSeries, type MediaType } from "@momenta/shared";
+import { hasReadProgress, type MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -63,12 +63,13 @@ export function EpisodeProgress({
     };
   }, [userId, mediaId, key]);
 
-  const read = isReadSeries(type);
+  const read = hasReadProgress(type);
   if (type !== "tv" && type !== "anime" && !read) return null;
   const current = state?.key === key ? state : null;
   if (!current) return null;
 
   const volumes = type === "novel";
+  const issues = type === "comic";
   const seasons = read ? (readTotal && !ongoing ? [readTotal] : null) : seasonEpisodes?.length ? seasonEpisodes : null;
   // Okuma serisinde bilinen toplam (devam ediyorsa yalnızca bilgi; sınır değil).
   const readKnown = read && readTotal ? readTotal : null;
@@ -115,27 +116,35 @@ export function EpisodeProgress({
   const unitN = (n: number) =>
     !read
       ? t("episodeProgress.episodeN", { n })
-      : volumes
-        ? t("episodeProgress.volumeN", { n })
-        : t("episodeProgress.chapterN", { n });
+      : issues
+        ? t("episodeProgress.issueN", { n })
+        : volumes
+          ? t("episodeProgress.volumeN", { n })
+          : t("episodeProgress.chapterN", { n });
   const ofText = (count: number) =>
     !read
       ? t("episodeProgress.ofEpisodes", { count })
-      : volumes
-        ? t("episodeProgress.ofVolumes", { count })
-        : t("episodeProgress.ofChapters", { count });
+      : issues
+        ? t("episodeProgress.ofIssues", { count })
+        : volumes
+          ? t("episodeProgress.ofVolumes", { count })
+          : t("episodeProgress.ofChapters", { count });
   const nextText =
     current.episode === 0
       ? !read
         ? t("episodeProgress.watchedFirst")
-        : volumes
-          ? t("episodeProgress.readFirstVolume")
-          : t("episodeProgress.readFirstChapter")
+        : issues
+          ? t("episodeProgress.readFirstIssue")
+          : volumes
+            ? t("episodeProgress.readFirstVolume")
+            : t("episodeProgress.readFirstChapter")
       : !read
         ? t("episodeProgress.watchedNext")
-        : volumes
-          ? t("episodeProgress.readNextVolume")
-          : t("episodeProgress.readNextChapter");
+        : issues
+          ? t("episodeProgress.readNextIssue")
+          : volumes
+            ? t("episodeProgress.readNextVolume")
+            : t("episodeProgress.readNextChapter");
 
   const atEnd = !!seasons && current.season === seasons.length && current.episode >= (inSeason ?? Infinity);
   const percent =

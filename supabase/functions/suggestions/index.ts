@@ -62,6 +62,8 @@ const VERB: Record<string, string> = {
   podcast: "dinlediğin",
   book: "okuduğun",
   article: "okuduğun",
+  audiobook: "dinlediğin",
+  comic: "okuduğun",
 };
 
 const VERB_EN: Record<string, string> = {
@@ -75,6 +77,8 @@ const VERB_EN: Record<string, string> = {
   podcast: "listened to",
   book: "read",
   article: "read",
+  audiobook: "listened to",
+  comic: "read",
 };
 
 /** Bir tohumdan benzer içerikler (kaynağına göre). */

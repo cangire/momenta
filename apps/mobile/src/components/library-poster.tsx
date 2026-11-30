@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { type LibraryItem } from "@momenta/shared";
+import { type LibraryItem, isSquareCover } from "@momenta/shared";
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -38,7 +38,7 @@ function SourceBadge({ item }: { item: LibraryItem }) {
  * `showStatus`: bölüm başlığı durumu zaten söylüyorsa gizlenebilir.
  */
 export function LibraryPoster({ item, width, showStatus }: { item: LibraryItem; width: number; showStatus?: boolean }) {
-  const square = item.media.type === "music" || item.media.type === "podcast";
+  const square = isSquareCover(item.media.type);
   const height = square ? width : Math.round(width * 1.5);
   const meta = showStatus
     ? libraryStatusLabel(item.media.type, item.status)
