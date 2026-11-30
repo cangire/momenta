@@ -19,7 +19,7 @@ export async function embeddable(key: string): Promise<boolean> {
 }
 
 /** Önbellekteki video listesinin biçimi; değişince eski önbellek yeniden alınır (dil bilgisi eklendi). */
-export const VIDEOS_VERSION = 3;
+export const VIDEOS_VERSION = 4;
 
 /** Metadata içindeki tmdb / anilist / igdb kimliğinden videolar. */
 export async function mediaVideos(meta: Record<string, unknown>): Promise<TmdbVideo[]> {

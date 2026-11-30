@@ -43,7 +43,7 @@ import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
 import {
   captionFor,
   defaultTrailerPrefs,
-  langGroup,
+  trailerGroup,
   loadTrailerPrefs,
   pickTrailer,
   saveTrailerPrefs,
@@ -60,6 +60,9 @@ const SOURCE_ICON: Record<Reel["source"], keyof typeof Ionicons.glyphMap> = {
 };
 
 type OnViewable = NonNullable<FlatListProps<Reel>["onViewableItemsChanged"]>;
+
+/** YouTube kapak resmi (video yüklenirken gösterilir). */
+const ytThumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
 const mediaTypeOf = (r: Reel): MediaType =>
   r.type === "creation" ? "movie" : r.type;
@@ -96,11 +99,10 @@ export default function ReelsScreen() {
     }) ?? null;
   /** Fragman dilini sıradaki seçeneğe geçir (Türkçe → İngilizce → orijinal). */
   function cycleTrailerLang(r: Reel) {
-    const groups = [
-      ...new Set((r.trailers ?? []).map((x) => langGroup(x.lang))),
-    ];
+    const groups = [...new Set((r.trailers ?? []).map(trailerGroup))];
     if (groups.length < 2) return;
-    const cur = langGroup(chosenTrailer(r)?.lang ?? null);
+    const chosen = chosenTrailer(r);
+    const cur = chosen ? trailerGroup(chosen) : groups[0];
     const next = groups[(groups.indexOf(cur) + 1) % groups.length];
     const updated = { ...prefs, [prefKey(r)]: next };
     setPrefs(updated);
@@ -198,6 +200,16 @@ export default function ReelsScreen() {
       };
     }, [rawReels]),
   );
+
+  // Sonraki iki videonun kapak resmini önceden indir (kaydırınca hemen görünsün).
+  const upcomingThumbs = (reels ?? [])
+    .slice(active + 1, active + 3)
+    .map((r) => (r.youtubeId ? ytThumb(r.youtubeId) : null))
+    .filter((u): u is string => !!u)
+    .join("|");
+  useEffect(() => {
+    if (upcomingThumbs) Image.prefetch(upcomingThumbs.split("|"));
+  }, [upcomingThumbs]);
 
   // FlatList bu işleyicinin değişmemesini ister: bir kez oluşturulur (setActive kararlı).
   const [onViewable] = useState(() => {
@@ -388,7 +400,7 @@ export default function ReelsScreen() {
                 {(item.trailers?.length ?? 0) > 1 ? (
                   <Action
                     icon="language-outline"
-                    label={trailerLangLabel(chosenTrailer(item)?.lang ?? null)}
+                    label={trailerLangLabel(chosenTrailer(item))}
                     onPress={() => cycleTrailerLang(item)}
                   />
                 ) : null}
@@ -419,36 +431,50 @@ export default function ReelsScreen() {
                 ]
           }
         >
-          <YouTubePlayer
-            videoId={current.youtubeId}
-            captionLang={(() => {
-              const c = chosenTrailer(current);
-              return c ? captionFor(c.lang) : null;
-            })()}
-            muted={muted}
-            paused={paused}
-            playSignal={playSignal}
-            onPlayingChange={setPlaying}
-            onAutoMuted={() => setMuted(true)}
-            onError={(code) => {
-              // Oynatılamıyor: listeden çıkar. YouTube'un kendi hatasıysa (ülkede yasak, gömmeye kapalı)
-              // sunucuya da bildir; yalnızca yavaş yüklendiyse bildirme.
-              const vid = current.youtubeId!;
-              // Fragmanın bir dil sürümü oynatılamıyorsa yalnızca o sürüm çıkar; başka sürüm yoksa video da çıkar.
-              setReels((prev) =>
-                (prev ?? []).flatMap((x) => {
-                  if (x.trailers?.some((tr) => tr.key === vid)) {
-                    const rest = x.trailers.filter((tr) => tr.key !== vid);
-                    return rest.length
-                      ? [{ ...x, youtubeId: rest[0].key, trailers: rest }]
-                      : [];
-                  }
-                  return x.youtubeId === vid ? [] : [x];
-                }),
-              );
-              if (code === "embed") reportBlockedVideo(current.mediaId, vid);
-            }}
+          {/* Video yüklenene kadar (1-2 sn) YouTube kapak resmi: ekran siyah kalmasın. */}
+          <Image
+            source={ytThumb(current.youtubeId)}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            cachePolicy="memory-disk"
           />
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              Platform.OS !== "web" && !playing && !paused && styles.hidden,
+            ]}
+          >
+            <YouTubePlayer
+              videoId={current.youtubeId}
+              captionLang={(() => {
+                const c = chosenTrailer(current);
+                return c ? captionFor(c.lang) : null;
+              })()}
+              muted={muted}
+              paused={paused}
+              playSignal={playSignal}
+              onPlayingChange={setPlaying}
+              onAutoMuted={() => setMuted(true)}
+              onError={(code) => {
+                // Oynatılamıyor: listeden çıkar. YouTube'un kendi hatasıysa (ülkede yasak, gömmeye kapalı)
+                // sunucuya da bildir; yalnızca yavaş yüklendiyse bildirme.
+                const vid = current.youtubeId!;
+                // Fragmanın bir dil sürümü oynatılamıyorsa yalnızca o sürüm çıkar; başka sürüm yoksa video da çıkar.
+                setReels((prev) =>
+                  (prev ?? []).flatMap((x) => {
+                    if (x.trailers?.some((tr) => tr.key === vid)) {
+                      const rest = x.trailers.filter((tr) => tr.key !== vid);
+                      return rest.length
+                        ? [{ ...x, youtubeId: rest[0].key, trailers: rest }]
+                        : [];
+                    }
+                    return x.youtubeId === vid ? [] : [x];
+                  }),
+                );
+                if (code === "embed") reportBlockedVideo(current.mediaId, vid);
+              }}
+            />
+          </View>
           {Platform.OS !== "web" && (!playing || paused) ? (
             <View style={[StyleSheet.absoluteFill, styles.playOverlay]}>
               <Ionicons
@@ -753,6 +779,7 @@ function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  hidden: { opacity: 0 },
   container: { flex: 1, backgroundColor: "#000" },
   center: {
     flex: 1,

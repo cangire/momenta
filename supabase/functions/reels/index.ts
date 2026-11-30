@@ -22,7 +22,7 @@ interface Reel {
   /** trailer = fragman, clip = kesit, featurette = kamera arkası / tanıtım */
   videoKind: "trailer" | "clip" | "featurette" | null;
   /** Fragmanın diğer dillerdeki sürümleri (dil seçeneği): ilk eleman varsayılan (youtubeId). */
-  trailers?: { key: string; lang: string | null }[];
+  trailers?: { key: string; lang: string | null; variant?: "dub" | "sub" | null }[];
   source: Source;
   reason: string;
   overview: string | null;
@@ -228,7 +228,7 @@ Deno.serve(withLang(async (req) => {
     }
     const vids = vidsById.get(m.id) ?? [];
     const trailer = vids.find((v) => v.kind === "trailer");
-    const trailers = vids.filter((v) => v.kind === "trailer").map((v) => ({ key: v.key, lang: v.lang ?? null }));
+    const trailers = vids.filter((v) => v.kind === "trailer").map((v) => ({ key: v.key, lang: v.lang ?? null, variant: v.variant ?? null }));
     if (trailer)
       mediaReels.push({
         ...base,

@@ -298,6 +298,10 @@ const creative: Shape<typeof tr> = {
   reels: {
     loadFailed: "Couldn't load right now, try again in a bit.",
     original: "Original",
+    dubbed: "Dubbed",
+    subtitled: "Subtitled",
+    turkish: "Turkish",
+    english: "English",
     noTrailers: "No trailers to show.",
     pause: "Pause",
     play: "Play",

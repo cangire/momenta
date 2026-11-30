@@ -729,6 +729,16 @@ export interface TmdbVideo {
   name: string;
   /** Videonun dili (tr, en, ja…); bilinmiyorsa null. Fragman dil seçeneği için. */
   lang?: string | null;
+  /** Türkçe fragmanda adından anlaşılan tür: dublaj ya da altyazılı (bilinmiyorsa null). */
+  variant?: "dub" | "sub" | null;
+}
+
+/** Fragman adından dublaj / altyazı ("Dublajlı Fragman", "Türkçe Alt Yazılı Resmi Fragman"). */
+export function trailerVariant(name: string | undefined): "dub" | "sub" | null {
+  if (!name) return null;
+  if (/dubla/i.test(name)) return "dub";
+  if (/alt\s?yaz/i.test(name)) return "sub";
+  return null;
 }
 
 /** Fragman dil seçeneği için istenen video dilleri (orijinal dilli fragmanlar: Japonca, Korece…). */
@@ -760,7 +770,13 @@ export async function tmdbReelVideos(type: "movie" | "tv", id: number): Promise<
     return l && l === original ? "orig" : null;
   };
   const trailers = [...byType(["Trailer"]), ...byType(["Teaser"])];
-  for (const g of ["tr", "en", "orig"]) {
+  // Türkçede dublajlı ve altyazılı ayrı seçenek (adından anlaşılıyorsa); anlaşılmıyorsa tek "Türkçe".
+  const tr = trailers.filter((x) => group(x) === "tr");
+  const dub = tr.find((x) => trailerVariant(x.name) === "dub");
+  const sub = tr.find((x) => trailerVariant(x.name) === "sub");
+  const trPicks = dub || sub ? [dub, sub].filter((x): x is (typeof tr)[number] => !!x) : tr.slice(0, 1);
+  for (const v of trPicks) out.push({ key: v.key, kind: "trailer", name: v.name ?? "", lang: "tr", variant: trailerVariant(v.name) });
+  for (const g of ["en", "orig"]) {
     const v = trailers.find((x) => group(x) === g);
     if (v) out.push({ key: v.key, kind: "trailer", name: v.name ?? "", lang: lang(v) });
   }
