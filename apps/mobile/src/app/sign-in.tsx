@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import * as Linking from "expo-linking";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
@@ -207,7 +207,7 @@ export default function SignInScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.inner}>
+      <KeyboardAvoidingView behavior="padding" style={styles.inner}>
         <Image source={require("@/assets/images/logo-mark.png")} style={styles.logo} contentFit="contain" />
         <Text style={styles.title}>Momenta</Text>
         <Text style={styles.slogan}>Every Interest. Every Moment.</Text>

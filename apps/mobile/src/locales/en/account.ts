@@ -138,6 +138,10 @@ const account: Shape<typeof tr> = {
     shareText: "I share what I watch, read and play on Momenta. Join me:",
     landing: "{name} is inviting you to Momenta. You'll follow each other automatically when you join.",
   },
+  push: {
+    channelMessages: "Messages",
+    channelCalls: "Voice calls",
+  },
   authCallback: {
     invalidLink:
       "This confirmation link is invalid or has expired. Make sure you open the link on the phone you signed up with, or try signing in.",

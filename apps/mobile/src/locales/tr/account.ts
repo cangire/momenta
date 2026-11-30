@@ -137,6 +137,10 @@ const account = {
     shareText: "Momenta'da izlediklerimi, okuduklarımı, oynadıklarımı paylaşıyorum. Sen de gel:",
     landing: "{name} seni Momenta'ya davet ediyor. Katılınca birbirinizi otomatik takip edersiniz.",
   },
+  push: {
+    channelMessages: "Mesajlar",
+    channelCalls: "Sesli aramalar",
+  },
   authCallback: {
     invalidLink:
       "Bu onay linki geçersiz ya da süresi dolmuş. Linki kayıt olduğun telefonda açtığından emin ol veya giriş yapmayı dene.",
