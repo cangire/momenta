@@ -119,6 +119,7 @@ export default function SettingsScreen() {
       title: "Hesap",
       rows: [
         { icon: "person-outline", label: "Profili düzenle", href: "/profile-edit" },
+        { icon: "key-outline", label: "Şifreyi değiştir", href: "/new-password" },
         {
           icon: "notifications-outline",
           label: "Bildirimler",
@@ -147,6 +148,14 @@ export default function SettingsScreen() {
       rows: [
         { icon: "chatbubble-ellipses-outline", label: "Geri bildirim gönder", hint: "Hata, öneri", href: "/feedback" },
         { icon: "help-circle-outline", label: "Nasıl kullanılır?", href: "/guide" },
+      ],
+    },
+    {
+      title: "Yasal",
+      rows: [
+        { icon: "shield-outline", label: "Gizlilik Politikası", href: "/legal?doc=privacy" },
+        { icon: "document-text-outline", label: "Kullanım Şartları", href: "/legal?doc=terms" },
+        { icon: "information-circle-outline", label: "KVKK Aydınlatma Metni", href: "/legal?doc=kvkk" },
       ],
     },
     ...(isAdmin

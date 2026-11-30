@@ -1,0 +1,177 @@
+{
+  "updated": "30 Kasım 2026",
+  "contact": "[iletişim e-postası]",
+  "controller": "[Ad Soyad / şirket unvanı], [adres]",
+  "docs": {
+    "privacy": {
+      "title": "Gizlilik Politikası",
+      "sections": [
+        {
+          "h": "Kısaca",
+          "p": [
+            "Momenta; izlediğin, oynadığın, okuduğun ve dinlediğin içerikleri takip ettiğin, toplulukla paylaştığın bir uygulamadır. Bu politika hangi verilerini neden işlediğimizi, kimlerle paylaştığımızı ve haklarını anlatır.",
+            "Verilerini satmayız. Uygulamadaki sponsorlu kartlar Momenta içindeki zevk eşleşmesine göre gösterilir; seni üçüncü taraf reklam ağlarıyla izlemeyiz."
+          ]
+        },
+        {
+          "h": "Hangi verileri işliyoruz",
+          "p": [
+            "Hesap: e-posta adresin, kullanıcı adın, görünen adın, profil fotoğrafın ve şifren (şifre yalnızca şifrelenmiş olarak saklanır).",
+            "Kütüphane ve etkinlik: eklediğin içerikler, durumları, puanların, yorumların, eleştirilerin, listelerin, takip ettiğin kişiler, beğenilerin.",
+            "Paylaşımların: eserlerin (metin, görsel, bağlantılar), anlıklar ve kesitler (görsel, video, ses kaydı), yorumların, mesajların ve grup sohbetlerin.",
+            "Sesli sohbet: görüşmeler canlı iletilir, kaydedilmez. Kimin hangi odaya katıldığı ve arama bildirimleri tutulur.",
+            "Cihaz: bildirim göndermek için bildirim ve arama (VoIP) anahtarları, cihaz türü.",
+            "Bağladığın hesaplar: Steam ya da Xbox hesabını bağlarsan oyun kütüphanen ve oynama süren; içe aktardığın müzik dosyalarındaki liste bilgileri.",
+            "Satın almalar: üyelik ve öne çıkarma satın alımlarının durumu (ödeme bilgilerini Apple / Google işler, biz görmeyiz).",
+            "Kullanım: eser sayfası görüntülenmeleri, sponsorlu kart görülme / tıklanma sayıları (üreticilere toplu istatistik olarak gösterilir), hata kayıtları."
+          ]
+        },
+        {
+          "h": "Neden işliyoruz",
+          "p": [
+            "Hizmeti sunmak: hesabını açmak, kütüphaneni tutmak, paylaşımlarını ve mesajlarını iletmek, bildirim göndermek, sesli sohbeti kurmak.",
+            "Kişiselleştirme: zevkine göre öneriler, \"Sana özel\" akış ve ilgilenebileceğin sponsorlu kartlar.",
+            "Güvenlik ve topluluk kuralları: hakaret, nefret söylemi, müstehcenlik ve spam'i önlemek için paylaşılan metin ve görseller otomatik denetimden (yapay zekâ) geçer; şikâyet edilen içerikler yönetici tarafından incelenir.",
+            "Ödemeler: üyeliğini ve öne çıkarmalarını etkinleştirmek.",
+            "Hataları bulup düzeltmek ve uygulamayı geliştirmek."
+          ]
+        },
+        {
+          "h": "Kimlerle paylaşıyoruz",
+          "p": [
+            "Hizmeti sunmamıza yardım eden hizmet sağlayıcılar (veri işleyenler): Supabase (veritabanı, oturum, dosya depolama, sunucu fonksiyonları), RevenueCat (satın alma doğrulama), Apple ve Google (uygulama mağazası, ödeme, bildirim), Expo (bildirim iletimi, uygulama derleme), LiveKit (sesli sohbet iletimi), Anthropic (içerik denetimi ve asistan önerileri; yalnızca denetlenen metin / görsel gönderilir), Brevo (e-posta gönderimi), hata takip hizmeti.",
+            "İçerik bilgisi aldığımız servislere (TMDB, IGDB, Steam, Xbox, Open Library, Deezer, IsThereAnyDeal, YouTube) kişisel verin gönderilmez; yalnızca içerik aramaları ve bağladığın hesaplar için gereken kimlikler iletilir.",
+            "Herkese açık olanlar: profilin, herkese açık listelerin, yorumların, paylaşımların ve beğeni sayıları diğer kullanıcılara görünür. Mesajların yalnızca karşı taraf / grup üyeleri tarafından görülür.",
+            "Yasal zorunluluk hâlinde yetkili kurumlarla."
+          ]
+        },
+        {
+          "h": "Yurt dışına aktarım",
+          "p": [
+            "Hizmet sağlayıcılarımızın sunucuları Türkiye dışında (Avrupa Birliği ve Amerika Birleşik Devletleri) bulunur. Verilerin, Kişisel Verilerin Korunması Kanunu'nun 9. maddesine uygun güvencelerle bu sunuculara aktarılır."
+          ]
+        },
+        {
+          "h": "Ne kadar saklıyoruz",
+          "p": [
+            "Hesabın açık olduğu sürece. Hesabını sildiğinde (Ayarlar → Hesabı sil) profilin, kütüphanen, paylaşımların, mesajların ve yüklediğin dosyalar silinir; kaldırılan içeriklerin kopyaları inceleme için en fazla 30 gün, yasal yükümlülükler gereken kayıtlar ise ilgili süre boyunca tutulur."
+          ]
+        },
+        {
+          "h": "Hakların",
+          "p": [
+            "Verilerine erişme, düzeltme, silme, işlenmesine itiraz etme ve KVKK'nın 11. maddesindeki diğer hakların için uygulamadan (Ayarlar → Geri bildirim gönder) ya da {contact} adresinden bize ulaşabilirsin. Profilini ve paylaşımlarını uygulamadan düzenleyebilir, hesabını uygulamadan silebilirsin."
+          ]
+        },
+        {
+          "h": "Çocuklar",
+          "p": [
+            "Momenta 13 yaşından küçükler için değildir. 13 yaşından küçük birine ait hesap fark edersek kapatırız."
+          ]
+        },
+        {
+          "h": "Değişiklikler ve iletişim",
+          "p": [
+            "Bu politikayı güncellediğimizde uygulamada duyururuz. Sorumlu: {controller}. İletişim: {contact}."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "title": "Kullanım Şartları",
+      "sections": [
+        {
+          "h": "Kabul",
+          "p": [
+            "Momenta'yı kullanarak bu şartları kabul etmiş olursun. Uygulama App Store'dan indirildiyse Apple'ın standart son kullanıcı lisans sözleşmesi (EULA) da geçerlidir: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
+          ]
+        },
+        {
+          "h": "Hesabın",
+          "p": [
+            "Hesabını açarken doğru bilgi vermeli, şifreni korumalısın. Hesabından yapılan işlemlerden sen sorumlusun. 13 yaşından küçüksen Momenta'yı kullanamazsın."
+          ]
+        },
+        {
+          "h": "Paylaşımların",
+          "p": [
+            "Paylaştığın eser, anlık, kesit, yorum, mesaj ve diğer içeriklerin hakları sende kalır. Bunları Momenta'da gösterebilmemiz, saklayabilmemiz ve diğer kullanıcılara iletebilmemiz için bize dünya çapında, ücretsiz ve hizmetin sürdüğü sürece geçerli bir kullanım izni verirsin.",
+            "Yalnızca kendi yaptığın ya da paylaşma hakkın olan içerikleri paylaşabilirsin. Başkalarının telif haklarını, kişilik haklarını ve gizliliğini ihlal eden içerikler yasaktır."
+          ]
+        },
+        {
+          "h": "Topluluk kuralları",
+          "p": [
+            "Hakaret, taciz, nefret söylemi, şiddete teşvik, müstehcenlik, spam, dolandırıcılık ve yanıltıcı içerik yasaktır. İçerikler otomatik olarak ve şikâyet üzerine denetlenir; kurallara aykırı içerikler kaldırılır, tekrar eden ihlallerde hesap kısıtlanabilir ya da kapatılabilir.",
+            "Rahatsız olduğun bir içeriği ya da kişiyi uygulamadan şikâyet edebilir, kişileri engelleyebilirsin. Şikâyetleri 24 saat içinde incelemeyi hedefleriz."
+          ]
+        },
+        {
+          "h": "Üyelikler ve satın almalar",
+          "p": [
+            "Üretici ve Destekçi üyelikleri aylık otomatik yenilenen aboneliklerdir. Ücret, satın almayı onayladığında App Store / Google Play hesabından alınır ve abonelik, dönem bitiminden en az 24 saat önce iptal edilmezse aynı ücretle yenilenir. Aboneliğini mağaza hesabının ayarlarından yönetebilir ve iptal edebilirsin.",
+            "Ücretsiz deneme sunulan aboneliklerde deneme bitmeden iptal edersen ücret alınmaz; iptal etmezsen deneme sonunda abonelik ücreti alınır. Denemenin kullanılmayan kısmı abonelik satın alındığında geçersiz olur.",
+            "Öne çıkarma tek seferlik bir satın almadır; başvurun onaylandıktan sonra ödenir ve seçtiğin süre boyunca eserin ilgili kullanıcılara sponsorlu olarak gösterilir. Gösterim sayısı garanti edilmez.",
+            "İadeler Apple / Google'ın iade politikalarına tabidir."
+          ]
+        },
+        {
+          "h": "Hizmet",
+          "p": [
+            "Momenta'yı geliştirmek için özellikleri değiştirebilir, ekleyebilir ya da kaldırabiliriz. Hizmeti kesintisiz ve hatasız sunmayı hedefleriz ama garanti edemeyiz. İçerik bilgileri (fiyatlar, yayın platformları, çıkış tarihleri) üçüncü taraf kaynaklardan gelir ve hatalı olabilir.",
+            "Yasaların izin verdiği ölçüde, hizmetin kullanımından doğan dolaylı zararlardan sorumlu değiliz."
+          ]
+        },
+        {
+          "h": "Hesabın sona ermesi",
+          "p": [
+            "Hesabını istediğin zaman uygulamadan silebilirsin. Bu şartları ağır ya da tekrar eden biçimde ihlal edersen hesabını kapatabiliriz."
+          ]
+        },
+        {
+          "h": "Uygulanacak hukuk ve iletişim",
+          "p": [
+            "Bu şartlara Türkiye Cumhuriyeti hukuku uygulanır. Tüketici olarak yasal haklarını saklı tutarsın. Sorular için: {contact}."
+          ]
+        }
+      ]
+    },
+    "kvkk": {
+      "title": "KVKK Aydınlatma Metni",
+      "sections": [
+        {
+          "h": "Veri sorumlusu",
+          "p": [
+            "6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında veri sorumlusu: {controller}. İletişim: {contact}."
+          ]
+        },
+        {
+          "h": "İşlenen veriler ve amaçlar",
+          "p": [
+            "Kimlik ve iletişim (kullanıcı adı, görünen ad, e-posta), kullanıcı işlem verileri (kütüphane, puanlar, yorumlar, mesajlar, paylaşımlar, beğeniler, takipler), görsel ve işitsel veriler (profil fotoğrafı, yüklediğin görsel / video / ses), işlem güvenliği verileri (oturum, cihaz bildirim anahtarları, hata kayıtları) ve müşteri işlem verileri (abonelik ve satın alma durumu).",
+            "Bu veriler; üyelik sözleşmesinin kurulması ve ifası, hizmetin sunulması ve kişiselleştirilmesi, topluluk güvenliğinin ve içerik denetiminin sağlanması, bilgi güvenliği ve hukuki yükümlülüklerin yerine getirilmesi amaçlarıyla işlenir."
+          ]
+        },
+        {
+          "h": "Hukuki sebepler ve toplama yöntemi",
+          "p": [
+            "Verilerin uygulama üzerinden elektronik ortamda toplanır ve KVKK 5/2 (c) sözleşmenin kurulması ve ifası, (ç) hukuki yükümlülük, (e) bir hakkın tesisi ve korunması, (f) meşru menfaat hukuki sebeplerine dayanılarak işlenir."
+          ]
+        },
+        {
+          "h": "Aktarım",
+          "p": [
+            "Verilerin, hizmetin sunulması için çalıştığımız ve sunucuları yurt dışında (Avrupa Birliği, Amerika Birleşik Devletleri) bulunan hizmet sağlayıcılarına (barındırma, ödeme doğrulama, bildirim, sesli sohbet iletimi, içerik denetimi, e-posta) KVKK'nın 8. ve 9. maddelerine uygun olarak aktarılır. Gizlilik Politikası'nda bu sağlayıcılar listelenmiştir."
+          ]
+        },
+        {
+          "h": "Hakların",
+          "p": [
+            "KVKK'nın 11. maddesi uyarınca verilerinin işlenip işlenmediğini öğrenme, bilgi talep etme, amacını ve uygun kullanılıp kullanılmadığını öğrenme, aktarıldığı üçüncü kişileri bilme, eksik ya da yanlış işlenmişse düzeltilmesini, silinmesini isteme, otomatik sistemlerle analiz sonucu aleyhine bir sonuç çıkmasına itiraz etme ve zararın giderilmesini talep etme hakların vardır.",
+            "Başvurularını {contact} adresine ya da uygulamadaki geri bildirim formu üzerinden iletebilirsin; en geç 30 gün içinde yanıtlarız."
+          ]
+        }
+      ]
+    }
+  }
+}
