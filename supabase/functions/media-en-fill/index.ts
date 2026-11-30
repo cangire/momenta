@@ -44,6 +44,11 @@ Deno.serve(
         }),
       );
     }
+    // Eski içerikler bitti (bu turda tam parti yoktu): saatte bire geç; yalnızca yeni eklenenler kalıyor.
+    if (rows.length < BATCH) {
+      const { error: schedErr } = await db.rpc("set_media_en_fill_schedule", { p_schedule: "0 * * * *" });
+      if (schedErr) console.warn("Zamanlama değiştirilemedi:", schedErr.message);
+    }
     console.log(`İngilizce katman: ${done} eklendi, ${failed} alınamadı, ${rows.length} denendi`);
     return json({ done, failed, tried: rows.length });
   }),
