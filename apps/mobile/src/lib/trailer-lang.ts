@@ -7,7 +7,12 @@ import { getLocale, t } from "@/lib/i18n";
  * en = İngilizce, orig = orijinal dil (Japonca, Korece…).
  */
 export type TrailerLang = "tr" | "tr_dub" | "tr_sub" | "en" | "orig";
-export type TrailerOption = { key: string; lang: string | null; variant?: "dub" | "sub" | null };
+export type TrailerOption = {
+  key: string;
+  lang: string | null;
+  variant?: "dub" | "sub" | null;
+  vertical?: boolean;
+};
 
 export interface TrailerPrefs {
   /** Film, dizi, oyun. */
@@ -26,7 +31,10 @@ export function defaultTrailerPrefs(): TrailerPrefs {
 export async function loadTrailerPrefs(): Promise<TrailerPrefs> {
   const raw = await AsyncStorage.getItem(KEY).catch(() => null);
   try {
-    return { ...defaultTrailerPrefs(), ...(raw ? (JSON.parse(raw) as Partial<TrailerPrefs>) : {}) };
+    return {
+      ...defaultTrailerPrefs(),
+      ...(raw ? (JSON.parse(raw) as Partial<TrailerPrefs>) : {}),
+    };
   } catch {
     return defaultTrailerPrefs();
   }
@@ -36,7 +44,9 @@ export async function saveTrailerPrefs(p: TrailerPrefs) {
   await AsyncStorage.setItem(KEY, JSON.stringify(p)).catch(() => {});
 }
 
-export const trailerGroup = (o: Pick<TrailerOption, "lang" | "variant">): TrailerLang =>
+export const trailerGroup = (
+  o: Pick<TrailerOption, "lang" | "variant">,
+): TrailerLang =>
   o.lang === "tr"
     ? o.variant === "dub"
       ? "tr_dub"
@@ -48,10 +58,15 @@ export const trailerGroup = (o: Pick<TrailerOption, "lang" | "variant">): Traile
       : "orig";
 
 /** Seçilen dildeki fragman; Türkçe istenip o tür yoksa başka bir Türkçe sürüm; o da yoksa ilk (varsayılan). */
-export function pickTrailer(trailers: TrailerOption[], want: TrailerLang): TrailerOption {
+export function pickTrailer(
+  trailers: TrailerOption[],
+  want: TrailerLang,
+): TrailerOption {
   return (
     trailers.find((x) => trailerGroup(x) === want) ??
-    (want.startsWith("tr") ? trailers.find((x) => x.lang === "tr") : undefined) ??
+    (want.startsWith("tr")
+      ? trailers.find((x) => x.lang === "tr")
+      : undefined) ??
     trailers[0]
   );
 }

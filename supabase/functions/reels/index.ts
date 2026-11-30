@@ -22,7 +22,9 @@ interface Reel {
   /** trailer = fragman, clip = kesit, featurette = kamera arkası / tanıtım */
   videoKind: "trailer" | "clip" | "featurette" | null;
   /** Fragmanın diğer dillerdeki sürümleri (dil seçeneği): ilk eleman varsayılan (youtubeId). */
-  trailers?: { key: string; lang: string | null; variant?: "dub" | "sub" | null }[];
+  trailers?: { key: string; lang: string | null; variant?: "dub" | "sub" | null; vertical?: boolean }[];
+  /** Dikey video (YouTube Shorts): oynatıcı kırpmasın. */
+  vertical?: boolean;
   source: Source;
   reason: string;
   overview: string | null;
@@ -228,21 +230,22 @@ Deno.serve(withLang(async (req) => {
     }
     const vids = vidsById.get(m.id) ?? [];
     const trailer = vids.find((v) => v.kind === "trailer");
-    const trailers = vids.filter((v) => v.kind === "trailer").map((v) => ({ key: v.key, lang: v.lang ?? null, variant: v.variant ?? null }));
+    const trailers = vids.filter((v) => v.kind === "trailer").map((v) => ({ key: v.key, lang: v.lang ?? null, variant: v.variant ?? null, ...(v.vertical ? { vertical: true } : {}) }));
     if (trailer)
       mediaReels.push({
         ...base,
         youtubeId: trailer.key,
         videoKind: "trailer",
+        ...(trailer.vertical ? { vertical: true } : {}),
         ...(trailers.length > 1 ? { trailers } : {}),
       });
     // Kesitler ve kamera arkası: içeriğin fragmanından sonra, akışa serpiştirilir.
     for (const v of vids.filter((x) => x.kind !== "trailer").slice(0, 2)) {
-      clipReels.push({ ...base, youtubeId: v.key, videoKind: v.kind, reason: v.kind === "clip" ? L("Kesit", "Clip") : L("Kamera arkası", "Behind the scenes") });
+      clipReels.push({ ...base, youtubeId: v.key, videoKind: v.kind, ...(v.vertical ? { vertical: true } : {}), reason: v.kind === "clip" ? L("Kesit", "Clip") : L("Kamera arkası", "Behind the scenes") });
     }
     // Fragmanı yoksa ilk kesit fragman yerine (kesitler listesinde tekrar etmez).
     if (!trailer && vids[0]) {
-      mediaReels.push({ ...base, youtubeId: vids[0].key, videoKind: vids[0].kind });
+      mediaReels.push({ ...base, youtubeId: vids[0].key, videoKind: vids[0].kind, ...(vids[0].vertical ? { vertical: true } : {}) });
       const i = clipReels.findIndex((c) => c.youtubeId === vids[0].key);
       if (i >= 0) clipReels.splice(i, 1);
     }

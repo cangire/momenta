@@ -252,6 +252,7 @@ export function DubEditor({
           }
           seekSignal={seek}
           cropChrome
+          vertical={!!videos.find((v) => v.key === videoId)?.vertical}
           onTime={setNow}
           onSegment={onSegment}
           onPlayingChange={(p) => {

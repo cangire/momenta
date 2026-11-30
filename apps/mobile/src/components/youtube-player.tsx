@@ -34,6 +34,7 @@ export function YouTubePlayer({
   captionLang = null,
   standby = false,
   onAutoplayBlocked,
+  vertical = false,
 }: {
   videoId: string;
   muted: boolean;
@@ -70,6 +71,8 @@ export function YouTubePlayer({
   standby?: boolean;
   /** Bütün denemelere rağmen video kendiliğinden başlamadı (dokunarak başlatılmalı). */
   onAutoplayBlocked?: () => void;
+  /** Dikey video (YouTube Shorts): kırpma (cropChrome) bu videoda kapalı, yazılar kesilmesin. */
+  vertical?: boolean;
 }) {
   // Sayfa yalnızca ilk değerle kurulur (ses değişince yeniden yüklenmesin; sonrası komutla).
   const [initialMuted] = useState(muted);
@@ -79,6 +82,7 @@ export function YouTubePlayer({
   const [initialSegment] = useState(segment ?? null);
   const [reportTime] = useState(!!onTime);
   const [crop] = useState(cropChrome);
+  const [initialVertical] = useState(vertical);
   const [initialCc] = useState(captionLang);
   const [initialStandby] = useState(standby);
   const standbyRef = useRef(standby);
@@ -196,6 +200,14 @@ export function YouTubePlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca komut değişince
   }, [seekSignal?.n]);
 
+  // Dikey videoda kırpmayı kapat (sayfa yeniden kurulmadan).
+  useEffect(() => {
+    if (!crop) return;
+    ref.current?.injectJavaScript(
+      `try{document.body.classList.toggle('nocrop',${vertical});}catch(e){}true;`,
+    );
+  }, [crop, vertical]);
+
   // Altyazı dili değişti (fragman dili seçildi): oynatıcıda aç / kapat.
   useEffect(() => {
     ref.current?.injectJavaScript(
@@ -228,8 +240,8 @@ export function YouTubePlayer({
   }
 
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p,iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}${crop ? "#p,iframe{top:-72px;height:calc(100% + 144px)}" : ""}</style>
-</head><body><div id="p"></div>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p,iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}${crop ? "#p,iframe{top:-72px;height:calc(100% + 144px)}body.nocrop #p,body.nocrop iframe{top:0;height:100%}" : ""}</style>
+</head><body${initialVertical ? ' class="nocrop"' : ""}><div id="p"></div>
 <script>
 function send(m){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(m);}}
 window.wantPlay=true;window.__muted=${initialMuted};window.__vid='${initialVideo}';

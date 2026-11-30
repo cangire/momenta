@@ -18,8 +18,23 @@ export async function embeddable(key: string): Promise<boolean> {
   }
 }
 
+/** Dikey video mu (YouTube Shorts)? Shorts adresi dikey videolarda açılır (200), diğerlerinde yönlendirir (303). */
+export async function isShort(key: string): Promise<boolean> {
+  try {
+    const res = await fetch(`https://www.youtube.com/shorts/${key}`, {
+      method: "HEAD",
+      redirect: "manual",
+      headers: { "User-Agent": "Mozilla/5.0" },
+    });
+    await res.body?.cancel();
+    return res.status === 200;
+  } catch {
+    return false;
+  }
+}
+
 /** Önbellekteki video listesinin biçimi; değişince eski önbellek yeniden alınır (dil bilgisi eklendi). */
-export const VIDEOS_VERSION = 4;
+export const VIDEOS_VERSION = 5;
 
 /** Metadata içindeki tmdb / anilist / igdb kimliğinden videolar. */
 export async function mediaVideos(meta: Record<string, unknown>): Promise<TmdbVideo[]> {
@@ -35,7 +50,10 @@ export async function mediaVideos(meta: Record<string, unknown>): Promise<TmdbVi
     const k = await igdbTrailerKey(meta.igdb_id);
     if (k) vids = [{ key: k, kind: "trailer", name: "" }];
   }
-  const ok = await Promise.all(vids.map((v) => embeddable(v.key)));
-  return vids.filter((_, i) => ok[i]);
+  const [ok, vertical] = await Promise.all([
+    Promise.all(vids.map((v) => embeddable(v.key))),
+    Promise.all(vids.map((v) => isShort(v.key))),
+  ]);
+  return vids.map((v, i) => (vertical[i] ? { ...v, vertical: true } : v)).filter((_, i) => ok[i]);
 }
 
