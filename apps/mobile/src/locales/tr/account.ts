@@ -7,6 +7,10 @@ const account = {
   },
   legal: { updated: "Son güncelleme: {date}" },
   settings: {
+    exportData: "Verilerimi indir",
+    exportHint: "JSON dosyası",
+    exporting: "Hazırlanıyor…",
+    exportFailed: "Veriler hazırlanamadı",
     signOut: "Çıkış yap",
     signOutBody: "Bu cihazda oturumun kapanacak.",
     resetAccount: "Hesabı sıfırla",

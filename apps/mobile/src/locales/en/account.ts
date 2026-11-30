@@ -9,6 +9,10 @@ const account: Shape<typeof tr> = {
   },
   legal: { updated: "Last updated: {date}" },
   settings: {
+    exportData: "Download my data",
+    exportHint: "JSON file",
+    exporting: "Preparing…",
+    exportFailed: "Couldn't prepare your data",
     signOut: "Sign out",
     signOutBody: "You'll be signed out on this device.",
     resetAccount: "Reset account",
