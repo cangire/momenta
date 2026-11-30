@@ -9,6 +9,7 @@ import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
+import { t } from "@/lib/i18n";
 
 /** Her grupta başta gösterilen eser sayısı. */
 const PREVIEW = 8;
@@ -23,7 +24,7 @@ export default function PersonScreen() {
     let cancelled = false;
     supabase.functions.invoke<PersonDetail>("person", { body: { id } }).then(({ data, error }) => {
       if (cancelled) return;
-      setState({ id, person: data ?? null, error: error || !data ? "Kişi bilgisi yüklenemedi." : null });
+      setState({ id, person: data ?? null, error: error || !data ? t("person.loadFailed") : null });
     });
     return () => {
       cancelled = true;
@@ -90,17 +91,17 @@ export default function PersonScreen() {
                 style={styles.chipScroll}
                 contentContainerStyle={styles.chips}
               >
-                {[null, ...p.groups.map((g) => g.title)].map((t) => {
-                  const selected = t === activeGroup;
-                  const count = t ? (p.groups.find((g) => g.title === t)?.items.length ?? 0) : null;
+                {[null, ...p.groups.map((g) => g.title)].map((gt) => {
+                  const selected = gt === activeGroup;
+                  const count = gt ? (p.groups.find((g) => g.title === gt)?.items.length ?? 0) : null;
                   return (
                     <Pressable
-                      key={t ?? "all"}
-                      onPress={() => setGroup(t)}
+                      key={gt ?? "all"}
+                      onPress={() => setGroup(gt)}
                       style={[styles.chip, selected && styles.chipSelected]}
                     >
                       <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                        {t ?? "Hepsi"}
+                        {gt ?? t("person.all")}
                         {count !== null ? ` ${count}` : ""}
                       </Text>
                     </Pressable>
@@ -134,7 +135,7 @@ export default function PersonScreen() {
         renderSectionFooter={({ section }) =>
           !activeGroup && section.data.length < section.total ? (
             <Pressable onPress={() => setGroup(section.title)} style={styles.more} hitSlop={6}>
-              <Text style={styles.moreText}>Tümünü gör ({section.total}) →</Text>
+              <Text style={styles.moreText}>{t("person.seeAll", { count: section.total })}</Text>
             </Pressable>
           ) : null
         }

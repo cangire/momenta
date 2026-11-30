@@ -1,5 +1,7 @@
 import type { FeedItem, LibraryStatus, MediaType } from "@momenta/shared";
 
+import { formatDate, t, type TKey } from "@/lib/i18n";
+
 /**
  * Akış öğelerini okunaklı hale getirir:
  * - Aynı kişinin art arda, aynı durumla yaptığı kütüphane hareketleri (ör. 4 film "izledim")
@@ -69,10 +71,10 @@ export function dayLabel(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diffDays = Math.round((startOf(now) - startOf(d)) / 86_400_000);
-  if (diffDays <= 0) return "Bugün";
-  if (diffDays === 1) return "Dün";
-  if (diffDays < 7) return "Bu hafta";
-  return d.toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+  if (diffDays <= 0) return t("feedGroups.today");
+  if (diffDays === 1) return t("feedGroups.yesterday");
+  if (diffDays < 7) return t("feedGroups.thisWeek");
+  return formatDate(d, { day: "numeric", month: "long" });
 }
 
 export function sectionByDay(groups: FeedGroup[]): { title: string; data: FeedGroup[] }[] {
@@ -86,34 +88,20 @@ export function sectionByDay(groups: FeedGroup[]): { title: string; data: FeedGr
   return sections;
 }
 
-const NOUN: Record<MediaType, string> = {
-  movie: "film",
-  tv: "dizi",
-  anime: "anime",
-  game: "oyun",
-  book: "kitap",
-  article: "makale",
-  music: "albüm/şarkı",
-  podcast: "podcast",
+export const nounKey: Record<MediaType, TKey> = {
+  movie: "feedGroups.noun.movie",
+  tv: "feedGroups.noun.tv",
+  anime: "feedGroups.noun.anime",
+  game: "feedGroups.noun.game",
+  book: "feedGroups.noun.book",
+  article: "feedGroups.noun.article",
+  music: "feedGroups.noun.music",
+  podcast: "feedGroups.noun.podcast",
 };
 
-// Türkçe ünlü uyumu el ile: izledi / oynadı / okudu, izlemeye / oynamaya / okumaya.
-const PAST: Record<"watch" | "play" | "read" | "listen" | "finish", string> = {
-  listen: "dinledi",
-  watch: "izledi",
-  play: "oynadı",
-  read: "okudu",
-  finish: "bitirdi",
-};
-const STARTED: Record<"watch" | "play" | "read" | "listen" | "finish", string> = {
-  listen: "dinlemeye başladı",
-  watch: "izlemeye başladı",
-  play: "oynamaya başladı",
-  read: "okumaya başladı",
-  finish: "başladı",
-};
+type Verb = "watch" | "play" | "read" | "listen" | "finish";
 
-const verbOf = (t: MediaType): "watch" | "play" | "read" | "listen" =>
+const verbOf = (t: MediaType): Exclude<Verb, "finish"> =>
   t === "game"
     ? "play"
     : t === "book" || t === "article"
@@ -126,17 +114,17 @@ const verbOf = (t: MediaType): "watch" | "play" | "read" | "listen" =>
 export function libraryActionText(items: FeedItem[], status: LibraryStatus): string {
   const types = [...new Set(items.map((i) => i.media.type))];
   const count = items.length;
-  const what = types.length === 1 ? NOUN[types[0]] : "içerik";
-  const verb = types.length === 1 ? verbOf(types[0]) : "finish";
-  const prefix = count > 1 ? `${count} ${what} ` : "";
+  const what = count > 1 ? t(types.length === 1 ? nounKey[types[0]] : "feedGroups.noun.item", { count }) : "";
+  const verb: Verb = types.length === 1 ? verbOf(types[0]) : "finish";
+  const many = count > 1 ? "Many" : "";
   switch (status) {
     case "completed":
-      return prefix + PAST[verb];
+      return t(`feedGroups.completed.${verb}${many}`, { count, what });
     case "in_progress":
-      return prefix + STARTED[verb];
+      return t(`feedGroups.started.${verb}${many}`, { count, what });
     case "planned":
-      return count > 1 ? `${prefix}listesine ekledi` : "listesine ekledi";
+      return t(`feedGroups.planned${many}`, { count, what });
     case "dropped":
-      return prefix + "bıraktı";
+      return t(`feedGroups.dropped${many}`, { count, what });
   }
 }

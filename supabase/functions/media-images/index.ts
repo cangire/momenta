@@ -4,17 +4,18 @@
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { mediaVideos } from "../_shared/media-videos.ts";
 import { tmdbBackdrops, type TmdbImage, type TmdbVideo } from "../_shared/tmdb.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 /** Reels ile aynı önbellek (metadata.reel_videos), 30 gün. */
 const VIDEO_TTL_MS = 30 * 86400_000;
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
   const userId = await getUserId(req, db);
-  if (!userId) return json({ error: "Giriş gerekli" }, 401);
+  if (!userId) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
   const limited = await rateLimited(db, userId, "media-images", 60, 600);
   if (limited) return limited;
 
@@ -22,12 +23,12 @@ Deno.serve(async (req) => {
   try {
     ({ mediaId = "" } = await req.json());
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
-  if (!UUID_RE.test(mediaId)) return json({ error: "Geçersiz içerik" }, 400);
+  if (!UUID_RE.test(mediaId)) return json({ error: L("Geçersiz içerik", "Invalid content") }, 400);
 
   const { data: m } = await db.from("media_items").select("type, poster_url, metadata").eq("id", mediaId).maybeSingle();
-  if (!m) return json({ error: "İçerik bulunamadı" }, 404);
+  if (!m) return json({ error: L("İçerik bulunamadı", "Content not found") }, 404);
   const meta = (m.metadata ?? {}) as Record<string, unknown>;
 
   let images: TmdbImage[] = [];
@@ -64,4 +65,4 @@ Deno.serve(async (req) => {
   const order = { clip: 0, trailer: 1, featurette: 2 } as const;
   videos = [...videos].sort((a, b) => order[a.kind] - order[b.kind]);
   return json({ images, videos });
-});
+}));

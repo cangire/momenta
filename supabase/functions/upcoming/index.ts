@@ -6,6 +6,7 @@ import { anilistUpcoming } from "../_shared/anilist.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { igdbUpcoming } from "../_shared/igdb.ts";
 import { tmdbUpcomingMovies, tmdbUpcomingTv, type CatalogItem } from "../_shared/tmdb.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const TTL_MS = 12 * 60 * 60 * 1000;
 
@@ -16,13 +17,32 @@ const SHELVES: { key: string; title: string; source: string; load: () => Promise
   { key: "upcoming_games", title: "En çok beklenen oyunlar", source: "igdb", load: igdbUpcoming },
 ];
 
+const SHELF_TITLES_EN: Record<string, string> = {
+  upcoming_movies: "Upcoming movies",
+  upcoming_tv: "Upcoming series",
+  upcoming_anime: "Upcoming anime",
+  upcoming_games: "Most anticipated games",
+};
+
+// Önbellekteki başlık ve "Tahmini: 2026" etiketi Türkçe saklanır; yanıtta istek diline çevrilir.
+function localize(s: Shelf): Shelf {
+  return {
+    ...s,
+    title: L(s.title, SHELF_TITLES_EN[s.key] ?? s.title),
+    items: (s.items as { releaseLabel?: string | null }[]).map((i) => ({
+      ...i,
+      releaseLabel: i.releaseLabel ? L(i.releaseLabel, i.releaseLabel.replace(/^Tahmini: /, "Expected: ")) : i.releaseLabel,
+    })),
+  };
+}
+
 type Shelf = { key: string; title: string; items: unknown[] };
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
   const userId = await getUserId(req, db);
-  if (!userId) return json({ error: "Giriş gerekli" }, 401);
+  if (!userId) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
   const limited = await rateLimited(db, userId, "upcoming", 30, 60);
   if (limited) return limited;
 
@@ -73,5 +93,5 @@ Deno.serve(async (req) => {
     }),
   );
 
-  return json({ shelves: shelves.filter((s): s is Shelf => !!s && s.items.length > 0) });
-});
+  return json({ shelves: shelves.filter((s): s is Shelf => !!s && s.items.length > 0).map(localize) });
+}));

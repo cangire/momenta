@@ -15,6 +15,7 @@ import { MediaSearchSheet } from "@/components/media-link-picker";
 import { ShareListSheet } from "@/components/share-list-sheet";
 import { addToList, getList, removeFromList, saveOrder, setItemNote, setLiked } from "@/lib/lists";
 import { useAuth } from "@/providers/auth-provider";
+import { t } from "@/lib/i18n";
 
 /** Liste sayfası: kolaj, sahibi, açıklama, beğen/paylaş; sahibi için sıralama, not ve çıkarma. */
 export default function ListScreen() {
@@ -53,7 +54,7 @@ export default function ListScreen() {
   if (current === null) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Bu liste bulunamadı ya da gizli.</Text>
+        <Text style={styles.muted}>{t("list.notFound")}</Text>
       </View>
     );
   }
@@ -83,7 +84,7 @@ export default function ListScreen() {
       .map((e, i) => `${i + 1}. ${e.media.title}`)
       .join("\n");
     await Share.share({
-      message: `${l.title} — ${ownerName}'in Momenta listesi\n\n${preview}${entries.length > 5 ? "\n…" : ""}\n\n${url}`,
+      message: `${t("list.shareTitle", { title: l.title, owner: ownerName })}\n\n${preview}${entries.length > 5 ? "\n…" : ""}\n\n${url}`,
     });
   }
 
@@ -99,7 +100,7 @@ export default function ListScreen() {
         next.map((e) => e.media.id),
       );
     } catch {
-      setError("Sıralama kaydedilemedi.");
+      setError(t("list.orderFailed"));
     }
   }
 
@@ -109,7 +110,7 @@ export default function ListScreen() {
     try {
       await removeFromList(l.id, mediaId);
     } catch {
-      setError("Çıkarılamadı.");
+      setError(t("list.removeFailed"));
     }
   }
 
@@ -117,7 +118,7 @@ export default function ListScreen() {
     try {
       await setItemNote(l.id, mediaId, note);
     } catch {
-      setError("Not kaydedilemedi.");
+      setError(t("list.noteFailed"));
     }
   }
 
@@ -142,8 +143,9 @@ export default function ListScreen() {
                   </Pressable>
                 </Link>
                 <Text style={styles.muted}>
-                  {l.itemCount} içerik{l.likeCount ? ` · ♥ ${l.likeCount}` : ""}
-                  {l.isPublic ? "" : " · gizli"}
+                  {t("list.itemCount", { count: l.itemCount })}
+                  {l.likeCount ? ` · ♥ ${l.likeCount}` : ""}
+                  {l.isPublic ? "" : ` · ${t("list.private")}`}
                 </Text>
               </View>
             </View>
@@ -154,28 +156,28 @@ export default function ListScreen() {
                 <>
                   <Pressable onPress={() => setEditing((v) => !v)} style={[styles.action, editing && styles.actionOn]}>
                     <Ionicons name={editing ? "checkmark" : "reorder-three"} size={16} color={colors.text} />
-                    <Text style={styles.actionText}>{editing ? "Bitti" : "Düzenle"}</Text>
+                    <Text style={styles.actionText}>{editing ? t("common.done") : t("common.edit")}</Text>
                   </Pressable>
                   <Pressable onPress={() => setAdding(true)} style={styles.action}>
                     <Ionicons name="add" size={16} color={colors.text} />
-                    <Text style={styles.actionText}>İçerik ekle</Text>
+                    <Text style={styles.actionText}>{t("list.addContent")}</Text>
                   </Pressable>
                   <Pressable
                     onPress={() => router.push({ pathname: "/list-edit", params: { id: l.id } })}
                     style={styles.action}
                   >
                     <Ionicons name="create-outline" size={16} color={colors.text} />
-                    <Text style={styles.actionText}>Bilgiler</Text>
+                    <Text style={styles.actionText}>{t("list.info")}</Text>
                   </Pressable>
                   <Pressable onPress={() => setSharingWith(true)} style={styles.action}>
                     <Ionicons name="person-add-outline" size={16} color={colors.text} />
-                    <Text style={styles.actionText}>Kişilerle paylaş</Text>
+                    <Text style={styles.actionText}>{t("list.shareWithPeople")}</Text>
                   </Pressable>
                 </>
               ) : (
                 <Pressable onPress={like} style={[styles.action, l.likedByMe && styles.actionOn]}>
                   <Ionicons name={l.likedByMe ? "heart" : "heart-outline"} size={16} color={colors.text} />
-                  <Text style={styles.actionText}>{l.likedByMe ? "Beğendin" : "Beğen"}</Text>
+                  <Text style={styles.actionText}>{l.likedByMe ? t("list.liked") : t("list.like")}</Text>
                 </Pressable>
               )}
               <Pressable
@@ -183,25 +185,19 @@ export default function ListScreen() {
                 style={styles.action}
               >
                 <Ionicons name="chatbubbles-outline" size={16} color={colors.text} />
-                <Text style={styles.actionText}>Grup sohbeti</Text>
+                <Text style={styles.actionText}>{t("list.groupChat")}</Text>
               </Pressable>
               {l.isPublic ? (
                 <Pressable onPress={share} style={styles.action}>
                   <Ionicons name="share-outline" size={16} color={colors.text} />
-                  <Text style={styles.actionText}>Paylaş</Text>
+                  <Text style={styles.actionText}>{t("common.share")}</Text>
                 </Pressable>
               ) : null}
             </View>
-            {l.isPublic ? (
-              <RecommendButton listId={l.id} title={l.title} label="Arkadaşına gönder (uygulama içi)" />
-            ) : null}
+            {l.isPublic ? <RecommendButton listId={l.id} title={l.title} label={t("list.sendToFriend")} /> : null}
             {error ? <Text style={styles.error}>{error}</Text> : null}
             {entries.length === 0 ? (
-              <Text style={styles.empty}>
-                {mine
-                  ? "Liste boş. Yukarıdaki “İçerik ekle”ye dokunarak ara ve ekle."
-                  : "Bu listede henüz bir şey yok."}
-              </Text>
+              <Text style={styles.empty}>{mine ? t("list.emptyMine") : t("list.empty")}</Text>
             ) : null}
           </View>
         }
@@ -236,7 +232,7 @@ export default function ListScreen() {
             {editing ? (
               <TextInput
                 style={styles.noteInput}
-                placeholder="Not ekle (neden bu listede?)"
+                placeholder={t("list.notePlaceholder")}
                 placeholderTextColor={colors.textMuted}
                 defaultValue={item.note ?? ""}
                 maxLength={280}
@@ -250,7 +246,7 @@ export default function ListScreen() {
       />
       {adding && mine ? (
         <MediaSearchSheet
-          title="Listeye ekle"
+          title={t("list.addToList")}
           picked={new Set([...entries.map((e) => e.media.id), ...added])}
           onPick={async (m) => {
             const inList = entries.some((e) => e.media.id === m.id) || added.has(m.id);
@@ -268,7 +264,7 @@ export default function ListScreen() {
                 setAdded((prev) => new Set(prev).add(m.id));
               }
             } catch {
-              setError("Eklenemedi, tekrar dene.");
+              setError(t("list.addFailed"));
             }
           }}
           onClose={() => {

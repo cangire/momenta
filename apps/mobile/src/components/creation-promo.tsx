@@ -7,12 +7,13 @@ import type { PurchasesStoreProduct } from "react-native-purchases";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { getMyCreationPromo, getPromoFreeAvailable, requestCreationPromo, type CreationPromo } from "@/lib/ads";
+import { formatDate, t } from "@/lib/i18n";
 import { buyPromo, getPromoProducts, purchasesAvailable, type PromoDays } from "@/lib/purchases";
 import { useAuth } from "@/providers/auth-provider";
 
 const DAYS = [7, 14, 30] as const;
 
-const dateTr = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+const dateTr = (iso: string) => formatDate(iso, { day: "numeric", month: "long" });
 
 /**
  * Üretici kendi eser sayfasında: eserini öne çıkarma. Başvuru → kısa inceleme → ödeme (uygulama içi satın alma) →
@@ -62,16 +63,16 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
   useEffect(() => {
     if (!waiting) return;
     let tries = 0;
-    const t = setInterval(async () => {
+    const timer = setInterval(async () => {
       tries++;
       const p = await getMyCreationPromo(creationId).catch(() => null);
       if (p?.status === "approved" || tries >= 15) {
-        clearInterval(t);
+        clearInterval(timer);
         setWaiting(false);
         if (p) setPromo(p);
       }
     }, 2000);
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, [waiting, creationId]);
 
   async function submit() {
@@ -83,7 +84,7 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
       setForm(null);
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gönderilemedi, tekrar dene.");
+      setError(e instanceof Error ? e.message : t("creationPromo.sendFailed"));
     } finally {
       setSaving(false);
     }
@@ -97,7 +98,7 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
     try {
       if (await buyPromo(userId, product)) setWaiting(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Ödeme tamamlanamadı, tekrar dene.");
+      setError(e instanceof Error ? e.message : t("creationPromo.payFailed"));
     } finally {
       setPaying(false);
     }
@@ -112,49 +113,51 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
     <View style={styles.box}>
       <View style={styles.head}>
         <Ionicons name="megaphone-outline" size={18} color={colors.accent} />
-        <Text style={styles.title}>Öne çıkar</Text>
+        <Text style={styles.title}>{t("creationPromo.title")}</Text>
         <View style={styles.flex} />
         <Link href="/creator">
-          <Text style={styles.link}>Üretici paneli</Text>
+          <Text style={styles.link}>{t("creationPromo.dashboard")}</Text>
         </Link>
       </View>
 
       {promo?.status === "pending" ? (
         <Text style={styles.text}>
-          &quot;{promo.title}&quot; başvurun inceleniyor. Onaylanınca bildirim gelir
-          {free ? "; üyeliğinle bu ayki hakkın olduğu için hemen başlar." : ", sonra ödemeyle başlar."}
+          {t(free ? "creationPromo.pendingFree" : "creationPromo.pendingPaid", { title: promo.title })}
         </Text>
       ) : promo?.status === "unpaid" ? (
         <View style={styles.form}>
-          <Text style={styles.text}>
-            &quot;{promo.title}&quot; onaylandı. Ödemeyi yapınca hemen yayına girer ve {unpaidDays} gün sürer.
-          </Text>
+          <Text style={styles.text}>{t("creationPromo.approved", { title: promo.title, days: unpaidDays })}</Text>
           {waiting ? (
-            <Text style={styles.text}>Ödeme alındı, yayına alınıyor…</Text>
+            <Text style={styles.text}>{t("creationPromo.received")}</Text>
           ) : purchasesAvailable && products[unpaidDays] ? (
-            <Button title={`Öde ve başlat · ${price(unpaidDays)}`} onPress={() => pay(unpaidDays)} loading={paying} />
+            <Button
+              title={t("creationPromo.payStart", { price: price(unpaidDays) })}
+              onPress={() => pay(unpaidDays)}
+              loading={paying}
+            />
           ) : (
-            <Text style={styles.muted}>Ödeme bu sürümde henüz açık değil.</Text>
+            <Text style={styles.muted}>{t("creationPromo.payUnavailable")}</Text>
           )}
           <ErrorText>{error}</ErrorText>
         </View>
       ) : running && promo ? (
         <Text style={styles.text}>
-          Öne çıkarılıyor{promo.endsAt ? ` (${dateTr(promo.endsAt)} tarihine kadar)` : ""}: {promo.views} kişi gördü,{" "}
-          {promo.clicks} kişi tıkladı.
+          {promo.endsAt
+            ? t("creationPromo.runningUntil", { date: dateTr(promo.endsAt), views: promo.views, clicks: promo.clicks })
+            : t("creationPromo.running", { views: promo.views, clicks: promo.clicks })}
         </Text>
       ) : form ? (
         <View style={styles.form}>
           <TextField
-            placeholder="Kartta görünecek başlık"
+            placeholder={t("creationPromo.formTitle")}
             value={form.title}
-            onChangeText={(t) => setForm({ ...form, title: t })}
+            onChangeText={(v) => setForm({ ...form, title: v })}
             maxLength={80}
           />
           <TextField
-            placeholder="Kısa tanıtım (isteğe bağlı)"
+            placeholder={t("creationPromo.formBody")}
             value={form.body}
-            onChangeText={(t) => setForm({ ...form, body: t })}
+            onChangeText={(v) => setForm({ ...form, body: v })}
             maxLength={200}
             multiline
           />
@@ -165,36 +168,35 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
                 onPress={() => setForm({ ...form, days: d })}
                 style={[styles.day, form.days === d && styles.dayOn]}
               >
-                <Text style={styles.dayText}>{d} gün</Text>
+                <Text style={styles.dayText}>{t("creationPromo.days", { count: d })}</Text>
                 {price(d) && !free ? <Text style={styles.dayPrice}>{price(d)}</Text> : null}
               </Pressable>
             ))}
           </View>
-          <Text style={styles.muted}>
-            {free
-              ? "Üretici üyeliğinle bu ayki öne çıkarman ücretsiz."
-              : "Ödeme, başvurun onaylandıktan sonra alınır; onaylanmazsa ücret yok."}
-          </Text>
+          <Text style={styles.muted}>{free ? t("creationPromo.freeNote") : t("creationPromo.paidNote")}</Text>
           <ErrorText>{error}</ErrorText>
-          <Button title="Başvur" onPress={submit} loading={saving} />
+          <Button title={t("creationPromo.apply")} onPress={submit} loading={saving} />
           <Pressable onPress={() => setForm(null)} hitSlop={8}>
-            <Text style={styles.cancel}>Vazgeç</Text>
+            <Text style={styles.cancel}>{t("common.cancel")}</Text>
           </Pressable>
         </View>
       ) : (
         <>
           {promo?.status === "rejected" ? (
-            <Text style={styles.text}>Son başvurun onaylanmadı{promo.reviewNote ? `: ${promo.reviewNote}` : "."}</Text>
-          ) : promo ? (
             <Text style={styles.text}>
-              Son öne çıkarman bitti: {promo.views} gösterim, {promo.clicks} tıklama.
+              {promo.reviewNote
+                ? t("creationPromo.rejectedNote", { note: promo.reviewNote })
+                : t("creationPromo.rejected")}
             </Text>
+          ) : promo ? (
+            <Text style={styles.text}>{t("creationPromo.ended", { views: promo.views, clicks: promo.clicks })}</Text>
           ) : null}
-          <Text style={styles.text}>
-            Eserin, bu türü ve konuyu seven kişilerin akışında (Sana özel dahil) &quot;Sponsorlu&quot; kart olarak ve
-            Sizden gelenler&apos;in üstündeki &quot;Öne çıkanlar&quot; şeridinde görünsün.
-          </Text>
-          <Button title="Öne çıkar" variant="ghost" onPress={() => setForm({ title, body: "", days: 7 })} />
+          <Text style={styles.text}>{t("creationPromo.pitch")}</Text>
+          <Button
+            title={t("creationPromo.title")}
+            variant="ghost"
+            onPress={() => setForm({ title, body: "", days: 7 })}
+          />
         </>
       )}
     </View>

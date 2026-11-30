@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { type MediaType } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useState } from "react";
 import {
@@ -15,10 +15,12 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
+import { mediaTypeLabels } from "@/lib/labels";
 
 interface Pick {
   id: string;
@@ -31,12 +33,12 @@ interface Pick {
   reason: string;
 }
 
-const EXAMPLES = [
-  "Bu akşam 2 saatim var, kafa dağıtacak bir film",
-  "Netflix'te bitirebileceğim kısa bir dizi",
-  "Arkadaşlarla oynayabileceğim bir oyun",
-  "Yolda dinleyeceğim bir podcast",
-  "Sevgilimle izleyeceğimiz romantik bir şey",
+const examples = () => [
+  t("assistant.example1"),
+  t("assistant.example2"),
+  t("assistant.example3"),
+  t("assistant.example4"),
+  t("assistant.example5"),
 ];
 
 /** "Bu akşam ne izlesem?" — yapay zekâ asistanı; kütüphanenden ve önerilerinden seçer. */
@@ -57,7 +59,7 @@ export default function AssistantScreen() {
     );
     if (e || !data || data.error) {
       const body = await (e as { context?: Response } | null)?.context?.json?.().catch(() => null);
-      setError(body?.error ?? data?.error ?? "Asistan şu an cevap veremiyor.");
+      setError(body?.error ?? data?.error ?? t("assistant.unavailable"));
     } else {
       setAnswer({ q: text, intro: data.intro, picks: data.picks });
       setQuestion("");
@@ -76,13 +78,10 @@ export default function AssistantScreen() {
           {!answer && !loading ? (
             <View style={styles.hero}>
               <Ionicons name="sparkles" size={30} color={colors.accent} />
-              <Text style={styles.heroTitle}>Ne izlesem, oynasam, okusam?</Text>
-              <Text style={styles.heroSub}>
-                Ne istediğini anlat; kütüphanenden ve sana özel önerilerden seçeyim. Türkiye&apos;de nerede
-                izlenebildiğini de söylerim.
-              </Text>
+              <Text style={styles.heroTitle}>{t("assistant.heroTitle")}</Text>
+              <Text style={styles.heroSub}>{t("assistant.heroSub")}</Text>
               <View style={styles.examples}>
-                {EXAMPLES.map((e) => (
+                {examples().map((e) => (
                   <Pressable key={e} onPress={() => ask(e)} style={styles.example}>
                     <Text style={styles.exampleText}>{e}</Text>
                   </Pressable>
@@ -117,8 +116,8 @@ export default function AssistantScreen() {
                           {p.title}
                         </Text>
                         <Text style={styles.meta}>
-                          {[MEDIA_TYPE_LABELS_TR[p.type], p.year].filter(Boolean).join(" · ")}
-                          {p.inLibrary ? " · listende" : ""}
+                          {[mediaTypeLabels()[p.type], p.year].filter(Boolean).join(" · ")}
+                          {p.inLibrary ? ` · ${t("assistant.inList")}` : ""}
                         </Text>
                         <Text style={styles.reason}>{p.reason}</Text>
                         {p.platforms.length ? (
@@ -141,17 +140,17 @@ export default function AssistantScreen() {
           {loading ? (
             <View style={styles.loading}>
               <ActivityIndicator color={colors.accent} />
-              <Text style={styles.meta}>Senin için seçiyorum…</Text>
+              <Text style={styles.meta}>{t("assistant.picking")}</Text>
             </View>
           ) : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Text style={styles.note}>Yapay zekâ önerileri yanılabilir; Claude (Anthropic) ile çalışır.</Text>
+          <Text style={styles.note}>{t("assistant.note")}</Text>
         </ScrollView>
 
         <View style={styles.composer}>
           <TextInput
             style={styles.input}
-            placeholder="ör. Bu akşam ailecek izleyeceğimiz bir film"
+            placeholder={t("assistant.placeholder")}
             placeholderTextColor={colors.textMuted}
             value={question}
             onChangeText={setQuestion}

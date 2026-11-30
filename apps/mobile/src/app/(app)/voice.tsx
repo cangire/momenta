@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { dateLocale, formatDate, formatTime, t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { endSystemCall, onCallEnded, reportCallConnected, startSystemCall } from "@/lib/callkit";
@@ -62,7 +63,7 @@ export default function VoiceScreen() {
       .catch((e) => {
         if (cancelled) return;
         setInRoom([]);
-        setError(e instanceof Error ? e.message : "Oda bilgisi alınamadı.");
+        setError(e instanceof Error ? e.message : t("voiceScreen.statusFailed"));
       });
     return () => {
       cancelled = true;
@@ -101,19 +102,19 @@ export default function VoiceScreen() {
       await ensureVoiceGlobals();
       const r = await joinVoice(kind, id);
       // Giden birebir arama: kilit ekranında / Dynamic Island'da arama olarak görünsün.
-      if (kind === "dm" && !callId.current) callId.current = startSystemCall(id, name || "Sesli sohbet");
+      if (kind === "dm" && !callId.current) callId.current = startSystemCall(id, name || t("voiceScreen.voiceChat"));
       reportCallConnected(callId.current);
       setActiveRoom(roomKey(kind, id));
       joined.current = true;
       setSession({ url: r.url, token: r.token });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Bağlanılamadı, tekrar dene.");
+      setError(e instanceof Error ? e.message : t("voiceScreen.connectFailed"));
     } finally {
       setJoining(false);
     }
   }
 
-  const title = name ? (kind === "group" ? `${name} · Sesli oda` : name) : "Sesli sohbet";
+  const title = name ? (kind === "group" ? t("voiceScreen.groupTitle", { name }) : name) : t("voiceScreen.voiceChat");
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
@@ -121,7 +122,7 @@ export default function VoiceScreen() {
       {!voiceAvailable ? (
         <View style={styles.center}>
           <Ionicons name="mic-off-outline" size={40} color={colors.textMuted} />
-          <Text style={styles.muted}>Sesli sohbet için uygulamanın yeni sürümü gerekiyor.</Text>
+          <Text style={styles.muted}>{t("voiceScreen.needsUpdate")}</Text>
         </View>
       ) : session ? (
         <Suspense fallback={<ActivityIndicator color={colors.accent} style={styles.spinner} />}>
@@ -132,18 +133,18 @@ export default function VoiceScreen() {
           <View style={styles.icon}>
             <Ionicons name={kind === "group" ? "people" : "call"} size={40} color={colors.accent} />
           </View>
-          <Text style={styles.heading}>{kind === "group" ? "Grup sesli odası" : "Sesli sohbet"}</Text>
+          <Text style={styles.heading}>
+            {kind === "group" ? t("voiceScreen.groupRoom") : t("voiceScreen.voiceChat")}
+          </Text>
           {inRoom === null ? (
             <ActivityIndicator color={colors.accent} />
           ) : inRoom.length === 0 ? (
             <Text style={styles.muted}>
-              {kind === "group"
-                ? "Odada kimse yok. Katılırsan grup üyelerine haber veririz."
-                : "Katılırsan karşı tarafa çağrı bildirimi gider."}
+              {kind === "group" ? t("voiceScreen.emptyGroup") : t("voiceScreen.emptyDm")}
             </Text>
           ) : (
             <>
-              <Text style={styles.muted}>Şu an odada:</Text>
+              <Text style={styles.muted}>{t("voiceScreen.inRoom")}</Text>
               <View style={styles.people}>
                 {inRoom.map((p) => (
                   <View key={p.id} style={styles.person}>
@@ -151,7 +152,7 @@ export default function VoiceScreen() {
                       <Image source={p.avatarUrl} style={styles.avatar} contentFit="cover" />
                     ) : (
                       <View style={[styles.avatar, styles.initials]}>
-                        <Text style={styles.initialsText}>{p.name.slice(0, 1).toLocaleUpperCase("tr")}</Text>
+                        <Text style={styles.initialsText}>{p.name.slice(0, 1).toLocaleUpperCase(dateLocale())}</Text>
                       </View>
                     )}
                     <Text style={styles.personName} numberOfLines={1}>
@@ -163,11 +164,11 @@ export default function VoiceScreen() {
             </>
           )}
           <ErrorText>{error}</ErrorText>
-          <Button title="Katıl" onPress={join} loading={joining} />
-          <Text style={styles.note}>Yalnızca ses; görüntü yok. Mikrofonunu odada istediğin zaman kapatabilirsin.</Text>
+          <Button title={t("voiceScreen.join")} onPress={join} loading={joining} />
+          <Text style={styles.note}>{t("voiceScreen.note")}</Text>
           {history.length ? (
             <View style={styles.history}>
-              <Text style={styles.historyTitle}>Son aramalar</Text>
+              <Text style={styles.historyTitle}>{t("voiceScreen.history")}</Text>
               {history.map((c) => (
                 <View key={c.id} style={styles.historyRow}>
                   <Ionicons
@@ -176,7 +177,7 @@ export default function VoiceScreen() {
                     color={c.answeredAt ? colors.textMuted : colors.danger}
                   />
                   <Text style={styles.historyText} numberOfLines={1}>
-                    {c.callerName} aradı · {callOutcome(c)}
+                    {t("voiceScreen.calledYou", { name: c.callerName, outcome: callOutcome(c) })}
                   </Text>
                   <Text style={styles.historyTime}>{callTime(c.startedAt)}</Text>
                 </View>
@@ -191,18 +192,20 @@ export default function VoiceScreen() {
 
 /** "Cevapsız", "3 dk", "1 sa 5 dk", "Sürüyor". */
 function callOutcome(c: VoiceCall): string {
-  if (!c.answeredAt) return c.endedAt ? "cevapsız" : "çalıyor / sürüyor";
-  if (!c.endedAt) return "sürüyor";
+  if (!c.answeredAt) return c.endedAt ? t("voiceScreen.missed") : t("voiceScreen.ringing");
+  if (!c.endedAt) return t("voiceScreen.ongoing");
   const min = Math.max(1, Math.round((Date.parse(c.endedAt) - Date.parse(c.answeredAt)) / 60000));
-  return min >= 60 ? `${Math.floor(min / 60)} sa ${min % 60} dk` : `${min} dk`;
+  return min >= 60
+    ? t("voiceScreen.durationHM", { h: Math.floor(min / 60), m: min % 60 })
+    : t("voiceScreen.durationM", { m: min });
 }
 
 function callTime(iso: string): string {
   const d = new Date(iso);
-  const time = d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  const time = formatTime(d, { hour: "2-digit", minute: "2-digit" });
   return d.toDateString() === new Date().toDateString()
     ? time
-    : `${d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} ${time}`;
+    : `${formatDate(d, { day: "numeric", month: "short" })} ${time}`;
 }
 
 const styles = StyleSheet.create({

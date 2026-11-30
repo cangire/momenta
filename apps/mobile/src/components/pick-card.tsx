@@ -1,12 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR } from "@momenta/shared";
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { FallbackCover } from "@/components/fallback-cover";
 import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
 import type { Suggestion } from "@/lib/suggestions";
+import { mediaTypeLabels } from "@/lib/labels";
 
 export type PickItem = { pick: Suggestion; key: string };
 export const isPickItem = (x: unknown): x is PickItem => typeof x === "object" && x !== null && "pick" in x;
@@ -36,13 +37,13 @@ export function PickCard({ pick }: { pick: Suggestion }) {
             <View style={styles.flex}>
               <View style={styles.badge}>
                 <Ionicons name="sparkles" size={11} color={colors.accent} />
-                <Text style={styles.badgeText}>Senin için</Text>
+                <Text style={styles.badgeText}>{t("pickCard.forYou")}</Text>
               </View>
               <Text style={styles.title} numberOfLines={2}>
                 {pick.title}
               </Text>
               <Text style={styles.meta} numberOfLines={1}>
-                {MEDIA_TYPE_LABELS_TR[pick.type]}
+                {mediaTypeLabels()[pick.type]}
                 {pick.year ? ` · ${pick.year}` : ""}
               </Text>
               {pick.reason ? (

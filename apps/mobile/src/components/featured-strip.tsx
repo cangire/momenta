@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CREATION_KIND_LABELS_TR, type CreationKind } from "@momenta/shared";
+import { type CreationKind } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -8,6 +8,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { KIND_ICON } from "@/components/community-tile";
 import { colors } from "@/constants/colors";
 import { getFeaturedCreations, logAdEvent, type FeaturedCreation } from "@/lib/ads";
+import { creationKindLabels } from "@/lib/labels";
+import { t } from "@/lib/i18n";
 
 const W = 132;
 
@@ -39,8 +41,8 @@ export function FeaturedStrip() {
     <View style={styles.box}>
       <View style={styles.head}>
         <Ionicons name="sparkles" size={14} color={colors.accent} />
-        <Text style={styles.title}>Öne çıkanlar</Text>
-        <Text style={styles.sponsored}>Sponsorlu</Text>
+        <Text style={styles.title}>{t("featuredStrip.title")}</Text>
+        <Text style={styles.sponsored}>{t("featuredStrip.sponsored")}</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {items.map((f) => {
@@ -64,7 +66,7 @@ export function FeaturedStrip() {
                       {f.title}
                     </Text>
                     <Text style={styles.meta} numberOfLines={1}>
-                      {CREATION_KIND_LABELS_TR[kind] ?? ""} · {f.author}
+                      {creationKindLabels()[kind] ?? ""} · {f.author}
                     </Text>
                   </View>
                 </Pressable>

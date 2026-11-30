@@ -9,13 +9,14 @@ import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
 import { connectXboxWithKey, getXboxLink, OPENXBL_SITE, syncXbox, unlinkXbox, type XboxLink } from "@/lib/xbox";
 import { useAuth } from "@/providers/auth-provider";
+import { t } from "@/lib/i18n";
 
-const MESSAGES: Record<string, string> = {
-  invalid_format: "Bu bir OpenXBL anahtarına benzemiyor (xxxxxxxx-xxxx-… biçiminde olmalı).",
-  invalid_key: "Anahtar doğrulanamadı. xbl.io'daki anahtarı tekrar kopyala.",
-  taken: "Bu Xbox hesabı başka bir Momenta hesabına bağlı.",
-  error: "Xbox bağlanamadı, tekrar dene.",
-};
+const messages = (): Record<string, string> => ({
+  invalid_format: t("xboxCard.msg.invalid_format"),
+  invalid_key: t("xboxCard.msg.invalid_key"),
+  taken: t("xboxCard.msg.taken"),
+  error: t("xboxCard.msg.error"),
+});
 
 /** Kütüphane ekranındaki Xbox kartı (OpenXBL üzerinden). */
 export function XboxCard({ onSynced }: { onSynced: () => void }) {
@@ -33,7 +34,10 @@ export function XboxCard({ onSynced }: { onSynced: () => void }) {
 
   useEffect(() => {
     let cancelled = false;
-    if (userId) getXboxLink(userId).then((l) => !cancelled && setLink(l)).catch(() => !cancelled && setLink(null));
+    if (userId)
+      getXboxLink(userId)
+        .then((l) => !cancelled && setLink(l))
+        .catch(() => !cancelled && setLink(null));
     return () => {
       cancelled = true;
     };
@@ -44,7 +48,16 @@ export function XboxCard({ onSynced }: { onSynced: () => void }) {
     setMessage(null);
     const r = await syncXbox();
     setBusy(false);
-    setMessage(r ? `${r.imported > 0 ? `${r.imported} yeni oyun eklendi` : `${r.total} oyun güncel`}.` : "Xbox senkronizasyonu başarısız.");
+    setMessage(
+      r
+        ? t("xboxCard.syncResult", {
+            result:
+              r.imported > 0
+                ? t("xboxCard.imported", { count: r.imported })
+                : t("xboxCard.upToDate", { count: r.total }),
+          })
+        : t("xboxCard.syncFailed"),
+    );
     if (r) onSynced();
     await refresh();
   }
@@ -61,15 +74,15 @@ export function XboxCard({ onSynced }: { onSynced: () => void }) {
       await refresh();
       await sync();
     } else {
-      setMessage(MESSAGES[result.reason] ?? MESSAGES.error);
+      setMessage(messages()[result.reason] ?? messages().error);
     }
   }
 
   function confirmUnlink() {
-    Alert.alert("Xbox bağlantısını kaldır", "Kütüphanendeki oyunlar silinmez; yalnızca senkronizasyon durur.", [
-      { text: "Vazgeç", style: "cancel" },
+    Alert.alert(t("xboxCard.unlinkTitle"), t("xboxCard.unlinkBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Kaldır",
+        text: t("xboxCard.unlink"),
         style: "destructive",
         onPress: async () => {
           await unlinkXbox();
@@ -86,13 +99,13 @@ export function XboxCard({ onSynced }: { onSynced: () => void }) {
       <View style={styles.row}>
         {link?.avatarUrl ? <Image source={link.avatarUrl} style={styles.avatar} /> : null}
         <View style={styles.flex}>
-          <Text style={styles.title}>{link ? `Xbox · ${link.gamertag}` : "Xbox oyunlarını ekle"}</Text>
+          <Text style={styles.title}>{link ? `Xbox · ${link.gamertag}` : t("xboxCard.addTitle")}</Text>
           <Text style={styles.meta}>
             {link
-              ? `${link.itemCount !== null ? `${link.itemCount} oyun` : "Henüz senkronize edilmedi"}${
+              ? `${link.itemCount !== null ? t("xboxCard.games", { count: link.itemCount }) : t("xboxCard.notSynced")}${
                   link.lastSyncedAt ? ` · ${timeAgoTr(link.lastSyncedAt)}` : ""
                 }`
-              : "OpenXBL anahtarınla bağla; oynadığın oyunlar gelsin."}
+              : t("xboxCard.addSub")}
           </Text>
         </View>
         <Pressable
@@ -104,15 +117,18 @@ export function XboxCard({ onSynced }: { onSynced: () => void }) {
           {busy ? (
             <ActivityIndicator color={colors.text} size="small" />
           ) : (
-            <Text style={styles.buttonText}>{link ? "Senkronize et" : "Bağla"}</Text>
+            <Text style={styles.buttonText}>{link ? t("xboxCard.sync") : t("xboxCard.connect")}</Text>
           )}
         </Pressable>
       </View>
       {!link && keyOpen ? (
         <View style={styles.keyBlock}>
           <Text style={styles.message}>
-            1) <Text style={styles.link} onPress={() => WebBrowser.openBrowserAsync(OPENXBL_SITE)}>xbl.io</Text>
-            {"'ya Microsoft hesabınla gir (Türkiye'den açılmazsa VPN gerekebilir). 2) Profilindeki API Key'i kopyala. 3) Buraya yapıştır."}
+            {t("xboxCard.stepsBefore")}
+            <Text style={styles.link} onPress={() => WebBrowser.openBrowserAsync(OPENXBL_SITE)}>
+              xbl.io
+            </Text>
+            {t("xboxCard.stepsAfter")}
           </Text>
           <TextField
             placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
@@ -121,17 +137,19 @@ export function XboxCard({ onSynced }: { onSynced: () => void }) {
             style={styles.keyInput}
           />
           <Pressable onPress={connectWithKey} disabled={busy || !key.trim()} style={[styles.button, styles.keyButton]}>
-            {busy ? <ActivityIndicator color={colors.text} size="small" /> : <Text style={styles.buttonText}>Bağla</Text>}
+            {busy ? (
+              <ActivityIndicator color={colors.text} size="small" />
+            ) : (
+              <Text style={styles.buttonText}>{t("xboxCard.connect")}</Text>
+            )}
           </Pressable>
-          <Text style={styles.note}>
-            Anahtarın yalnızca Xbox oyun geçmişini okumak için kullanılır ve uygulamada kimseye gösterilmez.
-          </Text>
+          <Text style={styles.note}>{t("xboxCard.keyNote")}</Text>
         </View>
       ) : null}
       {message ? <Text style={styles.message}>{message}</Text> : null}
       {link ? (
         <Pressable onPress={confirmUnlink} hitSlop={6}>
-          <Text style={styles.unlink}>Bağlantıyı kaldır</Text>
+          <Text style={styles.unlink}>{t("xboxCard.removeLink")}</Text>
         </Pressable>
       ) : null}
     </View>

@@ -3,6 +3,7 @@ import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -30,7 +31,7 @@ export function ForYouPicks() {
     <View style={styles.block}>
       <View style={styles.header}>
         <Ionicons name="sparkles" size={16} color={colors.accent} />
-        <Text style={styles.title}>Bunlar ilgini çekebilir</Text>
+        <Text style={styles.title}>{t("suggestions.title")}</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {items.slice(0, 12).map((s) => {

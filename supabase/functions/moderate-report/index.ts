@@ -9,6 +9,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { adminClient, internalOnly, json } from "../_shared/http.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const SYSTEM = `Sen Momenta'nın (film, dizi, oyun, kitap topluluğu) içerik denetçisisin. Bir kullanıcının şikâyet ettiği içeriği ve şikâyet nedenini değerlendirirsin.
 
@@ -45,7 +46,7 @@ type Block =
   | { type: "text"; text: string }
   | { type: "image"; source: { type: "url"; url: string } };
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   const db = adminClient();
   const denied = await internalOnly(req, db);
   if (denied) return denied;
@@ -54,7 +55,7 @@ Deno.serve(async (req) => {
   try {
     ({ reportId = "" } = await req.json());
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
   const { data: report } = await db.from("reports").select("*").eq("id", reportId).maybeSingle();
   if (!report || report.resolved_at) return json({ ok: true, skipped: true });
@@ -196,4 +197,4 @@ Deno.serve(async (req) => {
 
   await setReport({ ai_status: verdict.verdict, ai_reason: reason, auto_action: "none" });
   return json({ ok: true, verdict: verdict.verdict });
-});
+}));

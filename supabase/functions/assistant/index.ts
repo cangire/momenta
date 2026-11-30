@@ -9,6 +9,7 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
 import { tmdbProviders } from "../_shared/tmdb.ts";
+import { withLang, L, lang } from "../_shared/i18n.ts";
 
 const MODEL = "claude-haiku-5-5";
 const DAILY_LIMIT = 20;
@@ -57,20 +58,20 @@ interface Candidate {
   platforms: string[];
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
   const userId = await getUserId(req, db);
-  if (!userId) return json({ error: "Giriş gerekli" }, 401);
+  if (!userId) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
 
   let question = "";
   try {
     ({ question = "" } = await req.json());
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
   question = String(question).trim().slice(0, 300);
-  if (question.length < 3) return json({ error: "Ne aradığını biraz anlat." }, 400);
+  if (question.length < 3) return json({ error: L("Ne aradığını biraz anlat.", "Tell me a bit more about what you're looking for.") }, 400);
 
   // Aynı gün aynı soru: kayıtlı cevabı dön (model çağrılmaz, hak düşmez).
   const questionKey = question.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -85,7 +86,7 @@ Deno.serve(async (req) => {
   if (cached) return json({ ...(cached.answer as object), cached: true });
 
   const { data: allowed } = await db.rpc("bump_ai_usage", { p_user: userId, p_limit: DAILY_LIMIT });
-  if (!allowed) return json({ error: `Bugünlük ${DAILY_LIMIT} soru hakkın doldu; yarın tekrar sor.` }, 429);
+  if (!allowed) return json({ error: L(`Bugünlük ${DAILY_LIMIT} soru hakkın doldu; yarın tekrar sor.`, `You've used all ${DAILY_LIMIT} questions for today; ask again tomorrow.`) }, 429);
 
   try {
     // 1) Adaylar: izleyeceğim listesi (en yeni önce) + kişisel öneriler (önbellekten)
@@ -155,7 +156,10 @@ Deno.serve(async (req) => {
     }
     if (candidates.size === 0) {
       return json({
-        intro: "Önerebileceğim bir şey bulamadım. Kütüphanene birkaç şey ekleyip puanlarsan sana göre seçebilirim.",
+        intro: L(
+          "Önerebileceğim bir şey bulamadım. Kütüphanene birkaç şey ekleyip puanlarsan sana göre seçebilirim.",
+          "I couldn't find anything to recommend. Add a few things to your library and rate them, and I can pick based on your taste.",
+        ),
         picks: [],
       });
     }
@@ -234,13 +238,13 @@ ${list.join("\n")}`;
     const response = await client.messages.parse({
       model: MODEL,
       max_tokens: 4000,
-      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
+      system: [{ type: "text", text: lang() === "en" ? `${SYSTEM}\n\nAnswer in English: write every "why" and the "intro" in English instead of Turkish.` : SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: userContent }],
       output_config: { effort: "low", format: zodOutputFormat(Answer) },
     });
 
     if (response.stop_reason === "refusal") {
-      return json({ intro: "Bu isteğe yardımcı olamıyorum; başka türlü sormayı dener misin?", picks: [] });
+      return json({ intro: L("Bu isteğe yardımcı olamıyorum; başka türlü sormayı dener misin?", "I can't help with that request; could you try asking differently?"), picks: [] });
     }
     const answer = response.parsed_output;
     if (!answer) throw new Error(`Yanıt çözümlenemedi (stop_reason: ${response.stop_reason})`);
@@ -275,7 +279,7 @@ ${list.join("\n")}`;
   } catch (e) {
     console.error(e);
     if (e instanceof Anthropic.RateLimitError)
-      return json({ error: "Asistan şu an yoğun, birazdan tekrar dene." }, 503);
-    return json({ error: "Asistan şu an cevap veremiyor." }, 500);
+      return json({ error: L("Asistan şu an yoğun, birazdan tekrar dene.", "The assistant is busy right now; try again in a moment.") }, 503);
+    return json({ error: L("Asistan şu an cevap veremiyor.", "The assistant can't answer right now.") }, 500);
   }
-});
+}));

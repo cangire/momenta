@@ -5,12 +5,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
-const RULES = [
-  { label: "En az 8 karakter", ok: (p: string) => p.length >= 8 },
-  { label: "En az bir harf", ok: (p: string) => /\p{L}/u.test(p) },
-  { label: "En az bir rakam", ok: (p: string) => /\d/.test(p) },
+const rules = () => [
+  { label: t("newPassword.ruleLength"), problem: t("newPassword.ruleLengthProblem"), ok: (p: string) => p.length >= 8 },
+  {
+    label: t("newPassword.ruleLetter"),
+    problem: t("newPassword.ruleLetterProblem"),
+    ok: (p: string) => /\p{L}/u.test(p),
+  },
+  { label: t("newPassword.ruleDigit"), problem: t("newPassword.ruleDigitProblem"), ok: (p: string) => /\d/.test(p) },
 ];
 
 /**
@@ -24,34 +29,32 @@ export default function NewPasswordScreen() {
 
   async function save() {
     setError(null);
-    const failed = RULES.find((r) => !r.ok(password));
+    const failed = rules().find((r) => !r.ok(password));
     if (failed) {
-      setError(`Şifre: ${failed.label.toLocaleLowerCase("tr")} olmalı.`);
+      setError(failed.problem);
       return;
     }
     if (password !== again) {
-      setError("Şifreler aynı değil.");
+      setError(t("newPassword.mismatch"));
       return;
     }
     setSaving(true);
     const { error: e } = await supabase.auth.updateUser({ password });
     setSaving(false);
     if (e) {
-      setError(
-        /different from the old/i.test(e.message) ? "Yeni şifre eskisiyle aynı olamaz." : "Kaydedilemedi, tekrar dene.",
-      );
+      setError(/different from the old/i.test(e.message) ? t("newPassword.sameAsOld") : t("newPassword.saveFailed"));
       return;
     }
-    Alert.alert("Şifren değişti", "Bundan sonra yeni şifrenle giriş yapabilirsin.");
+    Alert.alert(t("newPassword.doneTitle"), t("newPassword.doneBody"));
     router.replace("/");
   }
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <Stack.Screen options={{ headerShown: true, headerTitle: "Yeni şifre", headerTransparent: true }} />
+      <Stack.Screen options={{ headerShown: true, headerTitle: t("newPassword.title"), headerTransparent: true }} />
       <View style={styles.form}>
         <TextField
-          placeholder="Yeni şifre"
+          placeholder={t("newPassword.newPassword")}
           secureTextEntry
           autoComplete="new-password"
           textContentType="newPassword"
@@ -59,7 +62,7 @@ export default function NewPasswordScreen() {
           onChangeText={setPassword}
         />
         <TextField
-          placeholder="Yeni şifre (tekrar)"
+          placeholder={t("newPassword.again")}
           secureTextEntry
           autoComplete="new-password"
           textContentType="newPassword"
@@ -69,7 +72,7 @@ export default function NewPasswordScreen() {
         />
         {password ? (
           <View style={styles.rules}>
-            {RULES.map((r) => (
+            {rules().map((r) => (
               <Text key={r.label} style={[styles.rule, r.ok(password) && styles.ruleOk]}>
                 {r.ok(password) ? "✓" : "•"} {r.label}
               </Text>
@@ -77,7 +80,7 @@ export default function NewPasswordScreen() {
           </View>
         ) : null}
         <ErrorText>{error}</ErrorText>
-        <Button title="Kaydet" onPress={save} loading={saving} />
+        <Button title={t("common.save")} onPress={save} loading={saving} />
       </View>
     </SafeAreaView>
   );

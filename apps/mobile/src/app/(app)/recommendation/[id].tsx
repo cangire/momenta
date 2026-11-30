@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type ChatMessage, type RecommendationThread } from "@momenta/shared";
+import { type ChatMessage, type RecommendationThread } from "@momenta/shared";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { formatDate, formatTime, t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { ListCover } from "@/components/list-card";
 import { MemePicker } from "@/components/meme-picker";
@@ -31,6 +32,7 @@ import {
 } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
+import { mediaTypeLabels } from "@/lib/labels";
 
 /** Bir önerinin altındaki sohbet: üstte önerilen içerik, altta canlı mesajlar. */
 export default function RecommendationChat() {
@@ -96,7 +98,7 @@ export default function RecommendationChat() {
       setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
       setBody("");
     } catch {
-      setError("Gönderilemedi. Karşılıklı takipleşmeniz gerekiyor ve aranızda engel olmamalı.");
+      setError(t("recommendationChat.sendFailed"));
     } finally {
       setSending(false);
     }
@@ -112,7 +114,7 @@ export default function RecommendationChat() {
   if (thread === null) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Bu öneri bulunamadı.</Text>
+        <Text style={styles.muted}>{t("recommendationChat.notFound")}</Text>
       </View>
     );
   }
@@ -126,7 +128,7 @@ export default function RecommendationChat() {
         options={{
           headerRight: () => (
             <Link href={{ pathname: "/voice", params: { kind: "dm", id: thread.other.id, name: other } }} asChild>
-              <Pressable hitSlop={8} accessibilityLabel="Sesli ara">
+              <Pressable hitSlop={8} accessibilityLabel={t("recommendationChat.voiceCall")}>
                 <Ionicons name="call-outline" size={22} color={colors.text} />
               </Pressable>
             </Link>
@@ -147,15 +149,20 @@ export default function RecommendationChat() {
           ListHeaderComponent={
             <View style={styles.header}>
               <Text style={styles.headerText}>
-                {thread.direction === "received" ? (
-                  <>
-                    <Text style={styles.bold}>{other}</Text> sana önerdi
-                  </>
-                ) : (
-                  <>
-                    <Text style={styles.bold}>{other}</Text> kişisine önerdin
-                  </>
-                )}
+                {(() => {
+                  // Adı kalın yazmak için cümleyi ad yerinde böl.
+                  const [before, after] = t(
+                    thread.direction === "received" ? "recommendationChat.fromThem" : "recommendationChat.toThem",
+                    { name: "\u0000" },
+                  ).split("\u0000");
+                  return (
+                    <>
+                      {before}
+                      <Text style={styles.bold}>{other}</Text>
+                      {after}
+                    </>
+                  );
+                })()}
                 {"  "}
                 <Text style={styles.muted}>{timeAgoTr(thread.createdAt)}</Text>
               </Text>
@@ -179,7 +186,7 @@ export default function RecommendationChat() {
                           {thread.media.title}
                         </Text>
                         <Text style={styles.muted}>
-                          {[MEDIA_TYPE_LABELS_TR[thread.media.type], thread.media.year].filter(Boolean).join(" · ")}
+                          {[mediaTypeLabels()[thread.media.type], thread.media.year].filter(Boolean).join(" · ")}
                         </Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -195,7 +202,7 @@ export default function RecommendationChat() {
                         <Text style={styles.mediaTitle} numberOfLines={2}>
                           {thread.list.title}
                         </Text>
-                        <Text style={styles.muted}>Liste · {thread.list.count} içerik</Text>
+                        <Text style={styles.muted}>{t("inbox.listMeta", { count: thread.list.count })}</Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                     </View>
@@ -203,7 +210,7 @@ export default function RecommendationChat() {
                 </Link>
               ) : null}
               {thread.note ? <Text style={styles.note}>“{thread.note}”</Text> : null}
-              {messages.length === 0 ? <Text style={styles.empty}>Henüz mesaj yok. Ne düşündüğünü yaz!</Text> : null}
+              {messages.length === 0 ? <Text style={styles.empty}>{t("recommendationChat.empty")}</Text> : null}
             </View>
           }
           renderItem={({ item }) => {
@@ -212,8 +219,8 @@ export default function RecommendationChat() {
             const status =
               mine && item.id === lastMineId && !hideReceipts
                 ? item.seenAt
-                  ? `Görüldü · ${clockTr(item.seenAt)}`
-                  : "Gönderildi"
+                  ? t("recommendationChat.seenAt", { time: clockLabel(item.seenAt) })
+                  : t("recommendationChat.sent")
                 : null;
             return (
               <View>
@@ -236,12 +243,17 @@ export default function RecommendationChat() {
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <View style={styles.composer}>
-          <Pressable onPress={() => setPicking(true)} style={styles.gifBtn} hitSlop={6} accessibilityLabel="GIF gönder">
+          <Pressable
+            onPress={() => setPicking(true)}
+            style={styles.gifBtn}
+            hitSlop={6}
+            accessibilityLabel={t("recommendationChat.sendGif")}
+          >
             <Text style={styles.gifText}>GIF</Text>
           </Pressable>
           <TextInput
             style={styles.input}
-            placeholder="Mesaj yaz…"
+            placeholder={t("recommendationChat.placeholder")}
             placeholderTextColor={colors.textMuted}
             value={body}
             onChangeText={setBody}
@@ -269,12 +281,12 @@ export default function RecommendationChat() {
 }
 
 /** "14:32" (bugünse) ya da "12 Kas 14:32". */
-function clockTr(iso: string): string {
+function clockLabel(iso: string): string {
   const d = new Date(iso);
-  const time = d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  const time = formatTime(d, { hour: "2-digit", minute: "2-digit" });
   return d.toDateString() === new Date().toDateString()
     ? time
-    : `${d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} ${time}`;
+    : `${formatDate(d, { day: "numeric", month: "short" })} ${time}`;
 }
 
 const styles = StyleSheet.create({

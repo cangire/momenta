@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { t } from "@/lib/i18n";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { FriendPicker } from "@/components/friend-picker";
 import { PersonAvatar } from "@/components/people-row";
@@ -53,7 +54,7 @@ export default function GroupInfoScreen() {
     let cancelled = false;
     fetchInfo(id)
       .then((d) => !cancelled && apply(d))
-      .catch(() => !cancelled && setError("Grup bilgisi yüklenemedi."));
+      .catch(() => !cancelled && setError(t("groupInfo.loadFailed")));
     return () => {
       cancelled = true;
     };
@@ -68,7 +69,7 @@ export default function GroupInfoScreen() {
       await renameGroup(id, name);
       await load();
     } catch {
-      setError("Ad değiştirilemedi.");
+      setError(t("groupInfo.renameFailed"));
     } finally {
       setBusy(false);
     }
@@ -88,9 +89,7 @@ export default function GroupInfoScreen() {
       setAdding(false);
       await load();
     } catch (e) {
-      setError(
-        e instanceof Error && e.message.includes("50") ? "Bir grupta en fazla 50 kişi olabilir." : "Eklenemedi.",
-      );
+      setError(e instanceof Error && e.message.includes("50") ? t("groupInfo.maxMembers") : t("groupInfo.addFailed"));
     } finally {
       setBusy(false);
     }
@@ -105,7 +104,7 @@ export default function GroupInfoScreen() {
       await removeMember(id, myId);
       router.dismissTo({ pathname: "/inbox", params: { tab: "groups" } });
     } catch {
-      setError("Gruptan ayrılamadın.");
+      setError(t("groupInfo.leaveFailed"));
     }
   }
 
@@ -115,7 +114,7 @@ export default function GroupInfoScreen() {
       setConfirming(null);
       await load();
     } catch {
-      setError("Çıkarılamadı.");
+      setError(t("groupInfo.kickFailed"));
     }
   }
 
@@ -132,7 +131,7 @@ export default function GroupInfoScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.label}>Grup adı</Text>
+        <Text style={styles.label}>{t("groupNew.groupName")}</Text>
         {owner ? (
           <View style={styles.renameRow}>
             <View style={styles.flex}>
@@ -140,7 +139,7 @@ export default function GroupInfoScreen() {
             </View>
             {name.trim() !== group?.name ? (
               <Pressable onPress={rename} style={styles.save} disabled={busy}>
-                <Text style={styles.saveText}>Kaydet</Text>
+                <Text style={styles.saveText}>{t("common.save")}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -149,10 +148,10 @@ export default function GroupInfoScreen() {
         )}
 
         <View style={styles.sectionHead}>
-          <Text style={styles.section}>Üyeler {members.length}</Text>
+          <Text style={styles.section}>{t("groupInfo.members", { count: members.length })}</Text>
           <Pressable onPress={openAdd} style={styles.addButton} hitSlop={6}>
             <Ionicons name="person-add" size={15} color={colors.accent} />
-            <Text style={styles.addText}>Kişi ekle</Text>
+            <Text style={styles.addText}>{t("groupInfo.addPerson")}</Text>
           </Pressable>
         </View>
         {members.map((m) => {
@@ -165,16 +164,16 @@ export default function GroupInfoScreen() {
                   <View style={styles.flex}>
                     <Text style={styles.memberName}>
                       {label}
-                      {m.id === myId ? " (sen)" : ""}
+                      {m.id === myId ? ` ${t("voiceRoom.you")}` : ""}
                     </Text>
-                    <Text style={styles.muted}>{m.role === "owner" ? "Kurucu" : `@${m.username}`}</Text>
+                    <Text style={styles.muted}>{m.role === "owner" ? t("groupInfo.owner") : `@${m.username}`}</Text>
                   </View>
                 </Pressable>
               </Link>
               {owner && m.id !== myId ? (
                 confirming === m.id ? (
                   <Pressable onPress={() => kick(m)} style={styles.kickConfirm} hitSlop={6}>
-                    <Text style={styles.kickText}>Çıkar</Text>
+                    <Text style={styles.kickText}>{t("groupInfo.kick")}</Text>
                   </Pressable>
                 ) : (
                   <Pressable onPress={() => setConfirming(m.id)} hitSlop={8}>
@@ -189,22 +188,20 @@ export default function GroupInfoScreen() {
         <ErrorText>{error}</ErrorText>
         {confirming === "leave" ? (
           <View style={styles.confirmRow}>
-            <Text style={styles.confirmText}>
-              Mesajları artık göremezsin; tekrar katılmak için bir üyenin seni eklemesi gerekir.
-            </Text>
+            <Text style={styles.confirmText}>{t("groupInfo.leaveWarning")}</Text>
             <View style={styles.confirmButtons}>
               <Pressable onPress={() => setConfirming(null)} style={styles.cancelButton}>
-                <Text style={styles.cancelText}>Vazgeç</Text>
+                <Text style={styles.cancelText}>{t("common.cancel")}</Text>
               </Pressable>
               <Pressable onPress={leave} style={styles.kickConfirm}>
-                <Text style={styles.kickText}>Evet, ayrıl</Text>
+                <Text style={styles.kickText}>{t("groupInfo.confirmLeave")}</Text>
               </Pressable>
             </View>
           </View>
         ) : (
           <Pressable onPress={() => setConfirming("leave")} style={styles.leave}>
             <Ionicons name="exit-outline" size={18} color={colors.danger} />
-            <Text style={styles.leaveText}>Gruptan ayrıl</Text>
+            <Text style={styles.leaveText}>{t("groupInfo.leave")}</Text>
           </Pressable>
         )}
       </ScrollView>
@@ -217,7 +214,7 @@ export default function GroupInfoScreen() {
       >
         <SafeAreaView style={styles.sheet}>
           <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>Gruba kişi ekle</Text>
+            <Text style={styles.sheetTitle}>{t("groupInfo.addToGroup")}</Text>
             <Pressable onPress={() => setAdding(false)} hitSlop={8}>
               <Ionicons name="close" size={26} color={colors.textMuted} />
             </Pressable>
@@ -240,7 +237,11 @@ export default function GroupInfoScreen() {
             />
           )}
           <View style={styles.footer}>
-            <Button title={picked.size ? `${picked.size} kişiyi ekle` : "Kişi seç"} onPress={add} loading={busy} />
+            <Button
+              title={picked.size ? t("groupInfo.addCount", { count: picked.size }) : t("recommendButton.pickPeople")}
+              onPress={add}
+              loading={busy}
+            />
           </View>
         </SafeAreaView>
       </Modal>

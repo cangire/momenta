@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
 import { supabase } from "@/lib/supabase";
+import { t } from "@/lib/i18n";
 
 interface Report {
   id: string;
@@ -37,34 +38,34 @@ interface LogEntry {
   username: string | null;
 }
 
-const AI_LABEL: Record<string, { text: string; color: string; icon: keyof typeof Ionicons.glyphMap }> = {
-  pending: { text: "Yapay zekâ inceliyor…", color: colors.textMuted, icon: "hourglass-outline" },
-  ok: { text: "Yapay zekâ: uygun görünüyor", color: "#22C55E", icon: "checkmark-circle" },
-  unsure: { text: "Yapay zekâ: emin değil", color: "#FBBF24", icon: "help-circle" },
-  violation: { text: "Yapay zekâ: ihlal", color: colors.danger, icon: "alert-circle" },
-  error: { text: "Otomatik inceleme yapılamadı", color: colors.textMuted, icon: "warning-outline" },
-};
+const aiLabels = (): Record<string, { text: string; color: string; icon: keyof typeof Ionicons.glyphMap }> => ({
+  pending: { text: t("admin.aiPending"), color: colors.textMuted, icon: "hourglass-outline" },
+  ok: { text: t("admin.aiOk"), color: "#22C55E", icon: "checkmark-circle" },
+  unsure: { text: t("admin.aiUnsure"), color: "#FBBF24", icon: "help-circle" },
+  violation: { text: t("admin.aiViolation"), color: colors.danger, icon: "alert-circle" },
+  error: { text: t("admin.aiError"), color: colors.textMuted, icon: "warning-outline" },
+});
 
 /** Kaldırılan içeriğin özeti (kayıttaki kopyadan). */
 function snapshotText(e: LogEntry): string {
   const s = e.snapshot;
   const parts = [s.title, s.body, s.description, s.top_text, s.bottom_text].filter((x) => typeof x === "string");
-  return (parts as string[]).join(" · ").slice(0, 300) || "(görsel)";
+  return (parts as string[]).join(" · ").slice(0, 300) || t("admin.image");
 }
 
-const TYPE_LABEL: Record<string, string> = {
-  review: "Yorum (içerik)",
-  meme: "Anlık / kesit",
-  creation: "Sizden gelenler",
-  comment: "Yorum (Sizden gelenler)",
-  user: "Kullanıcı",
-};
-const DELETE_LABEL: Record<string, string> = {
-  review: "Yorumu sil",
-  meme: "Paylaşımı sil",
-  creation: "Paylaşımı sil",
-  comment: "Yorumu sil",
-};
+const typeLabels = (): Record<string, string> => ({
+  review: t("admin.typeReview"),
+  meme: t("admin.typeMeme"),
+  creation: t("admin.typeCreation"),
+  comment: t("admin.typeComment"),
+  user: t("admin.typeUser"),
+});
+const deleteLabels = (): Record<string, string> => ({
+  review: t("admin.deleteReview"),
+  meme: t("admin.deletePost"),
+  creation: t("admin.deletePost"),
+  comment: t("admin.deleteReview"),
+});
 
 /** Moderasyon (yalnızca yöneticiler): açık şikâyetler; yorumu sil, şikâyeti kapat, profile git. */
 export default function AdminScreen() {
@@ -109,8 +110,8 @@ export default function AdminScreen() {
     <View style={styles.tabs}>
       {(
         [
-          ["queue", `Kuyruk${reports?.length ? ` (${reports.length})` : ""}`],
-          ["log", "Otomatik kaldırılanlar"],
+          ["queue", `${t("admin.queue")}${reports?.length ? ` (${reports.length})` : ""}`],
+          ["log", t("admin.autoRemoved")],
         ] as const
       ).map(([key, label]) => (
         <Pressable key={key} onPress={() => setView(key)} style={[styles.tab, view === key && styles.tabOn]}>
@@ -130,13 +131,10 @@ export default function AdminScreen() {
           ListHeaderComponent={
             <View>
               {tabs}
-              <Text style={styles.meta}>
-                Yapay zekânın açık ihlal bulup kaldırdığı (ya da spoiler olarak işaretlediği) içerikler. Kopyası burada
-                saklanır.
-              </Text>
+              <Text style={styles.meta}>{t("admin.logIntro")}</Text>
             </View>
           }
-          ListEmptyComponent={<Text style={styles.empty}>Henüz otomatik işlem yok.</Text>}
+          ListEmptyComponent={<Text style={styles.empty}>{t("admin.logEmpty")}</Text>}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           renderItem={({ item: e }) => (
             <View style={styles.row}>
@@ -149,18 +147,18 @@ export default function AdminScreen() {
                   }
                 />
                 <Text style={styles.kind}>
-                  {TYPE_LABEL[e.target_type] ?? e.target_type} ·{" "}
+                  {typeLabels()[e.target_type] ?? e.target_type} ·{" "}
                   {e.action === "removed"
-                    ? "kaldırıldı"
+                    ? t("admin.removed")
                     : e.action === "unlinked"
-                      ? "içerikten ayrıldı"
-                      : "spoiler işaretlendi"}
+                      ? t("admin.unlinked")
+                      : t("admin.spoilerMarked")}
                 </Text>
                 <Text style={styles.time}>{timeAgoTr(e.created_at)}</Text>
               </View>
               {e.username ? <Text style={styles.meta}>@{e.username}</Text> : null}
               <Text style={styles.body}>{snapshotText(e)}</Text>
-              {e.reason ? <Text style={styles.aiReason}>Gerekçe: {e.reason}</Text> : null}
+              {e.reason ? <Text style={styles.aiReason}>{t("admin.reasonLabel", { reason: e.reason })}</Text> : null}
             </View>
           )}
         />
@@ -184,7 +182,7 @@ export default function AdminScreen() {
           reports === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : (
-            <Text style={styles.empty}>Açık şikâyet yok.</Text>
+            <Text style={styles.empty}>{t("admin.noReports")}</Text>
           )
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -197,23 +195,23 @@ export default function AdminScreen() {
                 color={colors.danger}
               />
               <Text style={styles.kind}>
-                {TYPE_LABEL[r.target_type] ?? "Kullanıcı"}
-                {r.report_count > 1 ? ` · ${r.report_count} şikâyet` : ""}
+                {typeLabels()[r.target_type] ?? t("admin.typeUser")}
+                {r.report_count > 1 ? ` · ${t("admin.reportCount", { count: r.report_count })}` : ""}
               </Text>
               <Text style={styles.time}>{timeAgoTr(r.created_at)}</Text>
             </View>
             <Text style={styles.reason}>“{r.reason}”</Text>
-            {r.ai_status && AI_LABEL[r.ai_status] ? (
+            {r.ai_status && aiLabels()[r.ai_status] ? (
               <View style={styles.ai}>
-                <Ionicons name={AI_LABEL[r.ai_status].icon} size={14} color={AI_LABEL[r.ai_status].color} />
-                <Text style={[styles.aiText, { color: AI_LABEL[r.ai_status].color }]}>
-                  {AI_LABEL[r.ai_status].text}
+                <Ionicons name={aiLabels()[r.ai_status].icon} size={14} color={aiLabels()[r.ai_status].color} />
+                <Text style={[styles.aiText, { color: aiLabels()[r.ai_status].color }]}>
+                  {aiLabels()[r.ai_status].text}
                 </Text>
               </View>
             ) : null}
             {r.ai_reason ? <Text style={styles.aiReason}>{r.ai_reason}</Text> : null}
             <Text style={styles.meta}>
-              Şikâyet eden: {r.reporter} · Hedef: {r.target_user ?? "silinmiş"}
+              {t("admin.reporterTarget", { reporter: r.reporter, target: r.target_user ?? t("admin.deleted") })}
             </Text>
             {r.meme_image ? (
               <View>
@@ -230,7 +228,7 @@ export default function AdminScreen() {
               {r.target_username ? (
                 <Link href={{ pathname: "/user/[username]", params: { username: r.target_username } }} asChild>
                   <Pressable style={styles.action}>
-                    <Text style={styles.actionText}>Profili aç</Text>
+                    <Text style={styles.actionText}>{t("admin.openProfile")}</Text>
                   </Pressable>
                 </Link>
               ) : null}
@@ -240,11 +238,11 @@ export default function AdminScreen() {
                   disabled={busy === r.id}
                   style={[styles.action, styles.danger]}
                 >
-                  <Text style={styles.actionText}>{DELETE_LABEL[r.target_type] ?? "Sil"}</Text>
+                  <Text style={styles.actionText}>{deleteLabels()[r.target_type] ?? t("common.delete")}</Text>
                 </Pressable>
               ) : null}
               <Pressable onPress={() => resolve(r)} disabled={busy === r.id} style={styles.action}>
-                <Text style={styles.actionText}>{busy === r.id ? "…" : "Kapat"}</Text>
+                <Text style={styles.actionText}>{busy === r.id ? "…" : t("common.close")}</Text>
               </Pressable>
             </View>
           </View>

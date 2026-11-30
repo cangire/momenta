@@ -4,6 +4,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
+import { L, lang } from "./i18n.ts";
 
 const SYSTEM = `Sen Momenta'nın içerik denetçisisin. Kullanıcıların yazdığı Türkçe (bazen başka dilde) metinleri değerlendirirsin.
 
@@ -32,14 +33,14 @@ export async function moderate(text: string): Promise<{ allowed: boolean; reason
     const res = await client.messages.parse({
       model: "claude-haiku-5-5",
       max_tokens: 300,
-      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
+      system: [{ type: "text", text: lang() === "en" ? `${SYSTEM}\n\nWrite "reason" in English.` : SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: `METİN:\n${trimmed}` }],
       output_config: { effort: "low", format: zodOutputFormat(Verdict) },
     });
-    if (res.stop_reason === "refusal") return { allowed: false, reason: "Bu metin topluluk kurallarına uymuyor." };
+    if (res.stop_reason === "refusal") return { allowed: false, reason: L("Bu metin topluluk kurallarına uymuyor.", "This text goes against the community guidelines.") };
     const v = res.parsed_output;
     if (!v) return { allowed: true, reason: "" };
-    return { allowed: v.allowed, reason: v.allowed ? "" : v.reason || "Bu metin topluluk kurallarına uymuyor." };
+    return { allowed: v.allowed, reason: v.allowed ? "" : v.reason || L("Bu metin topluluk kurallarına uymuyor.", "This text goes against the community guidelines.") };
   } catch (e) {
     console.error("Denetim hatası:", e);
     return { allowed: true, reason: "" };

@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
 
 import { colors } from "@/constants/colors";
+import { t } from "@/lib/i18n";
 import { useUnread } from "@/providers/unread-provider";
 
 export default function AppLayout() {
@@ -19,21 +20,21 @@ export default function AppLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Ana Sayfa",
+          title: t("tabs.home"),
           tabBarIcon: ({ color, size }) => <Ionicons name="home" color={color as string} size={size} />,
         }}
       />
       <Tabs.Screen
         name="search"
         options={{
-          title: "Ara",
+          title: t("common.search"),
           tabBarIcon: ({ color, size }) => <Ionicons name="search" color={color as string} size={size} />,
         }}
       />
       <Tabs.Screen
         name="feed"
         options={{
-          title: "Akış",
+          title: t("tabs.feed"),
           // Gelen öneri ya da mesaj varsa sekmede rozet.
           tabBarBadge: count > 0 ? (count > 9 ? "9+" : count) : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.danger, fontSize: 11, fontWeight: "800" },
@@ -43,14 +44,14 @@ export default function AppLayout() {
       <Tabs.Screen
         name="library"
         options={{
-          title: "Kütüphanem",
+          title: t("tabs.library"),
           tabBarIcon: ({ color, size }) => <Ionicons name="albums" color={color as string} size={size} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Profil",
+          title: t("tabs.profile"),
           tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={color as string} size={size} />,
         }}
       />

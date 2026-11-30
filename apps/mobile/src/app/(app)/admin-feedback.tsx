@@ -5,19 +5,20 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
 import {
-  FEEDBACK_KIND_LABEL,
+  feedbackKindLabels,
   getAdminFeedback,
   updateFeedback,
   type Feedback,
   type FeedbackStatus,
 } from "@/lib/feedback";
 import { timeAgoTr } from "@/lib/reviews";
+import { t } from "@/lib/i18n";
 
-const TABS: { status: FeedbackStatus | null; label: string }[] = [
-  { status: "new", label: "Yeni" },
-  { status: "seen", label: "İnceleniyor" },
-  { status: "done", label: "Çözüldü" },
-  { status: null, label: "Tümü" },
+const tabs = (): { status: FeedbackStatus | null; label: string }[] => [
+  { status: "new", label: t("adminFeedback.tabNew") },
+  { status: "seen", label: t("feedback.statusSeen") },
+  { status: "done", label: t("feedback.statusDone") },
+  { status: null, label: t("adminFeedback.tabAll") },
 ];
 
 /** Yönetici: kullanıcı geri bildirimleri. Durum değiştir, cevap yaz (kullanıcıya bildirim gider). */
@@ -41,13 +42,13 @@ export default function AdminFeedbackScreen() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.tabs}>
-            {TABS.map((t) => (
+            {tabs().map((tab_) => (
               <Pressable
-                key={t.label}
-                onPress={() => setTab(t.status)}
-                style={[styles.tab, tab === t.status && styles.tabOn]}
+                key={tab_.label}
+                onPress={() => setTab(tab_.status)}
+                style={[styles.tab, tab === tab_.status && styles.tabOn]}
               >
-                <Text style={[styles.tabText, tab === t.status && styles.tabTextOn]}>{t.label}</Text>
+                <Text style={[styles.tabText, tab === tab_.status && styles.tabTextOn]}>{tab_.label}</Text>
               </Pressable>
             ))}
           </View>
@@ -56,7 +57,7 @@ export default function AdminFeedbackScreen() {
           items === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : (
-            <Text style={styles.empty}>Burada geri bildirim yok.</Text>
+            <Text style={styles.empty}>{t("adminFeedback.empty")}</Text>
           )
         }
         renderItem={({ item }) => <FeedbackCard f={item} onChanged={load} />}
@@ -76,7 +77,7 @@ function FeedbackCard({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
       setReply("");
       onChanged();
     } catch {
-      Alert.alert("Olmadı", "Tekrar dene.");
+      Alert.alert(t("adminFeedback.failed"), t("adminFeedback.tryAgain"));
     } finally {
       setBusy(false);
     }
@@ -89,7 +90,7 @@ function FeedbackCard({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
   return (
     <View style={styles.card}>
       <View style={styles.head}>
-        <Text style={[styles.badge, f.kind === "bug" && styles.badgeBug]}>{FEEDBACK_KIND_LABEL[f.kind]}</Text>
+        <Text style={[styles.badge, f.kind === "bug" && styles.badgeBug]}>{feedbackKindLabels()[f.kind]}</Text>
         <Text style={styles.meta} numberOfLines={1}>
           @{f.username} · {timeAgoTr(f.createdAt)}
         </Text>
@@ -98,12 +99,12 @@ function FeedbackCard({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
       {ctx ? <Text style={styles.meta}>{ctx}</Text> : null}
       {f.reply ? (
         <Text style={styles.replied}>
-          Cevap: <Text style={styles.body}>{f.reply}</Text>
+          {t("adminFeedback.reply")} <Text style={styles.body}>{f.reply}</Text>
         </Text>
       ) : null}
       <TextInput
         style={styles.input}
-        placeholder="Cevap yaz (kullanıcıya bildirim gider)"
+        placeholder={t("adminFeedback.replyPlaceholder")}
         placeholderTextColor={colors.textMuted}
         value={reply}
         onChangeText={setReply}
@@ -113,7 +114,7 @@ function FeedbackCard({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
       <View style={styles.actions}>
         {f.status === "new" ? (
           <Pressable onPress={() => set("seen")} disabled={busy} style={styles.action}>
-            <Text style={styles.actionText}>İnceleniyor</Text>
+            <Text style={styles.actionText}>{t("feedback.statusSeen")}</Text>
           </Pressable>
         ) : null}
         <Pressable
@@ -121,7 +122,9 @@ function FeedbackCard({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
           disabled={busy}
           style={[styles.action, styles.primary]}
         >
-          <Text style={styles.actionText}>{reply.trim() ? "Cevapla ve çöz" : "Çözüldü"}</Text>
+          <Text style={styles.actionText}>
+            {reply.trim() ? t("adminFeedback.replyAndResolve") : t("feedback.statusDone")}
+          </Text>
         </Pressable>
         {reply.trim() && f.status !== "done" ? (
           <Pressable
@@ -129,7 +132,7 @@ function FeedbackCard({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
             disabled={busy}
             style={styles.action}
           >
-            <Text style={styles.actionText}>Yalnızca cevapla</Text>
+            <Text style={styles.actionText}>{t("adminFeedback.replyOnly")}</Text>
           </Pressable>
         ) : null}
       </View>

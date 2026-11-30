@@ -7,6 +7,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { adminClient, internalOnly, json } from "../_shared/http.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const SYSTEM = `Sen Momenta'nın (film, dizi, anime, oyun, kitap, müzik topluluğu) meme denetçisisin. Yeni paylaşılan bir memeyi (görsel + yazı) ve varsa bağlı olduğu içeriği görürsün.
 
@@ -33,7 +34,7 @@ type Block =
   | { type: "text"; text: string }
   | { type: "image"; source: { type: "url"; url: string } };
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   const db = adminClient();
   const denied = await internalOnly(req, db);
   if (denied) return denied;
@@ -42,7 +43,7 @@ Deno.serve(async (req) => {
   try {
     ({ memeId = "" } = await req.json());
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
   const { data: meme } = await db.from("memes").select("*").eq("id", memeId).maybeSingle();
   if (!meme) return json({ ok: true, skipped: true });
@@ -137,4 +138,4 @@ Deno.serve(async (req) => {
   await db.rpc("notify_moderation", { p_user: meme.user_id, p_type: "meme", p_action: "removed", p_reason: reason });
   console.log(`Meme ${memeId} kaldırıldı (${verdict.verdict}) — ${reason}`);
   return json({ ok: true, action: "removed", verdict: verdict.verdict });
-});
+}));

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { t } from "@/lib/i18n";
 
 /** Oyun sayfası: mağazalar arası fiyat karşılaştırması (IsThereAnyDeal). İlk 4 mağaza, gerisi "Tümü"nde. */
 export function StorePrices({
@@ -26,10 +27,10 @@ export function StorePrices({
 
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>Fiyat karşılaştırma</Text>
+      <Text style={styles.title}>{t("storePrices.title")}</Text>
       <Text style={styles.sub}>
-        En ucuzu {best.shop}: {formatMoney(best.priceCents, best.currency)}
-        {low ? ` · son 1 yılın en düşüğü ${formatMoney(low.cents, low.currency)}` : ""}
+        {t("storePrices.cheapest", { shop: best.shop, price: formatMoney(best.priceCents, best.currency) })}
+        {low ? ` · ${t("storePrices.yearLow", { price: formatMoney(low.cents, low.currency) })}` : ""}
       </Text>
       {shown.map((p, i) => (
         <Pressable
@@ -40,8 +41,8 @@ export function StorePrices({
           <Text style={styles.shop} numberOfLines={1}>
             {p.shop}
           </Text>
-          {p.storeLow && p.cut > 0 ? <Text style={styles.lowTag}>Mağazanın en düşüğü</Text> : null}
-          {p.cut > 0 ? <Text style={styles.cut}>-%{p.cut}</Text> : null}
+          {p.storeLow && p.cut > 0 ? <Text style={styles.lowTag}>{t("storePrices.storeLow")}</Text> : null}
+          {p.cut > 0 ? <Text style={styles.cut}>{t("storePrices.cut", { cut: p.cut })}</Text> : null}
           {p.cut > 0 ? <Text style={styles.regular}>{formatMoney(p.regularCents, p.currency)}</Text> : null}
           <Text style={styles.price}>{formatMoney(p.priceCents, p.currency)}</Text>
           <Ionicons name="open-outline" size={14} color={colors.textMuted} />
@@ -49,12 +50,12 @@ export function StorePrices({
       ))}
       {prices.length > 4 ? (
         <Pressable onPress={() => setAll((a) => !a)} hitSlop={8}>
-          <Text style={styles.more}>{all ? "Daha az göster" : `Tüm mağazalar (${prices.length})`}</Text>
+          <Text style={styles.more}>
+            {all ? t("storePrices.showLess") : t("storePrices.allShops", { count: prices.length })}
+          </Text>
         </Pressable>
       ) : null}
-      <Text style={styles.source}>
-        Türkiye fiyatları (TL karşılığı) · IsThereAnyDeal · birkaç saatte bir güncellenir
-      </Text>
+      <Text style={styles.source}>{t("storePrices.source")}</Text>
     </View>
   );
 }

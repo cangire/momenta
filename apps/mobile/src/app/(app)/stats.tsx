@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { type MediaType } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
@@ -9,6 +9,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
+import { mediaTypeLabels } from "@/lib/labels";
+import { formatNumber, t } from "@/lib/i18n";
 
 interface Stats {
   by_type: { type: MediaType; completed: number; in_progress: number; planned: number; avg_rating: number | null }[];
@@ -22,18 +24,9 @@ interface Stats {
   total: number;
 }
 
-const DONE: Record<MediaType, string> = {
-  movie: "film izledin",
-  tv: "dizi izledin",
-  anime: "anime izledin",
-  game: "oyun oynadın",
-  book: "kitap okudun",
-  article: "makale okudun",
-  music: "albüm/şarkı dinledin",
-  podcast: "podcast dinledin",
-};
+const doneLabel = (type: MediaType) => t(`stats.done.${type}`);
 
-const hours = (min: number) => Math.round(min / 60).toLocaleString("tr-TR");
+const hours = (min: number) => formatNumber(Math.round(min / 60));
 
 /** İstatistiklerim: tür bazında sayılar, saatler, sevdiğin türler, puan dağılımı ve yıl özeti. */
 export default function StatsScreen() {
@@ -60,7 +53,7 @@ export default function StatsScreen() {
   if (stats === null) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>İstatistikler yüklenemedi.</Text>
+        <Text style={styles.muted}>{t("stats.loadFailed")}</Text>
       </View>
     );
   }
@@ -69,11 +62,11 @@ export default function StatsScreen() {
   const yearTotal = stats.year.reduce((n, y) => n + y.count, 0);
 
   async function shareYear() {
-    const lines = stats!.year.map((y) => `• ${y.count} ${DONE[y.type]}`);
-    if (stats!.game_minutes) lines.push(`• ${hours(stats!.game_minutes)} saat oyun`);
+    const lines = stats!.year.map((y) => `• ${y.count} ${doneLabel(y.type)}`);
+    if (stats!.game_minutes) lines.push(`• ${t("stats.gameHoursLine", { hours: hours(stats!.game_minutes) })}`);
     const genres = stats!.top_genres.slice(0, 3).map((g) => g.genre);
     await Share.share({
-      message: `Momenta ${year} özetim\n\n${lines.join("\n")}${genres.length ? `\n\nEn sevdiğim türler: ${genres.join(", ")}` : ""}`,
+      message: `${t("stats.shareTitle", { year })}\n\n${lines.join("\n")}${genres.length ? `\n\n${t("stats.shareGenres", { genres: genres.join(", ") })}` : ""}`,
     });
   }
 
@@ -82,63 +75,61 @@ export default function StatsScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {/* Yıl özeti */}
         <View style={styles.yearCard}>
-          <Text style={styles.yearTitle}>{year} özetin</Text>
+          <Text style={styles.yearTitle}>{t("stats.yearTitle", { year })}</Text>
           {yearTotal ? (
             <>
               <View style={styles.yearGrid}>
                 {stats.year.map((y) => (
                   <View key={y.type} style={styles.yearItem}>
                     <Text style={styles.yearNumber}>{y.count}</Text>
-                    <Text style={styles.yearLabel}>{DONE[y.type]}</Text>
+                    <Text style={styles.yearLabel}>{doneLabel(y.type)}</Text>
                   </View>
                 ))}
               </View>
               <Pressable onPress={shareYear} style={styles.share}>
                 <Ionicons name="share-outline" size={16} color={colors.text} />
-                <Text style={styles.shareText}>Özetimi paylaş</Text>
+                <Text style={styles.shareText}>{t("stats.shareSummary")}</Text>
               </Pressable>
             </>
           ) : (
-            <Text style={styles.muted}>
-              Bu yıl henüz bitirdiğin bir şey yok. İzledim / Okudum / Oynadım işaretledikçe dolar.
-            </Text>
+            <Text style={styles.muted}>{t("stats.yearEmpty")}</Text>
           )}
         </View>
 
         {/* Büyük sayılar */}
         <View style={styles.bigRow}>
           <View style={styles.big}>
-            <Text style={styles.bigNumber}>{stats.total.toLocaleString("tr-TR")}</Text>
-            <Text style={styles.bigLabel}>kütüphanende</Text>
+            <Text style={styles.bigNumber}>{formatNumber(stats.total)}</Text>
+            <Text style={styles.bigLabel}>{t("stats.inLibrary")}</Text>
           </View>
           {stats.game_minutes ? (
             <View style={styles.big}>
               <Text style={styles.bigNumber}>{hours(stats.game_minutes)}</Text>
-              <Text style={styles.bigLabel}>saat oyun</Text>
+              <Text style={styles.bigLabel}>{t("stats.gameHours")}</Text>
             </View>
           ) : null}
           {stats.movie_minutes ? (
             <View style={styles.big}>
               <Text style={styles.bigNumber}>{hours(stats.movie_minutes)}</Text>
-              <Text style={styles.bigLabel}>saat film</Text>
+              <Text style={styles.bigLabel}>{t("stats.movieHours")}</Text>
             </View>
           ) : null}
           {stats.episodes ? (
             <View style={styles.big}>
-              <Text style={styles.bigNumber}>{stats.episodes.toLocaleString("tr-TR")}</Text>
-              <Text style={styles.bigLabel}>bölüm</Text>
+              <Text style={styles.bigNumber}>{formatNumber(stats.episodes)}</Text>
+              <Text style={styles.bigLabel}>{t("stats.episodes")}</Text>
             </View>
           ) : null}
         </View>
 
         {/* Türler */}
-        <Text style={styles.section}>Türe göre</Text>
-        {stats.by_type.map((t) => (
-          <View key={t.type} style={styles.typeRow}>
-            <Text style={styles.typeName}>{MEDIA_TYPE_LABELS_TR[t.type]}</Text>
+        <Text style={styles.section}>{t("stats.byType")}</Text>
+        {stats.by_type.map((row) => (
+          <View key={row.type} style={styles.typeRow}>
+            <Text style={styles.typeName}>{mediaTypeLabels()[row.type]}</Text>
             <Text style={styles.typeNums}>
-              {t.completed} bitti · {t.in_progress} devam · {t.planned} sırada
-              {t.avg_rating ? `  ★ ${t.avg_rating}` : ""}
+              {t("stats.typeNums", { done: row.completed, ongoing: row.in_progress, planned: row.planned })}
+              {row.avg_rating ? `  ★ ${row.avg_rating}` : ""}
             </Text>
           </View>
         ))}
@@ -146,7 +137,7 @@ export default function StatsScreen() {
         {/* Sevdiğin türler */}
         {stats.top_genres.length ? (
           <>
-            <Text style={styles.section}>En sevdiğin türler</Text>
+            <Text style={styles.section}>{t("stats.topGenres")}</Text>
             <View style={styles.chips}>
               {stats.top_genres.map((g, i) => (
                 <View key={g.genre} style={[styles.chip, i === 0 && styles.chipTop]}>
@@ -162,7 +153,7 @@ export default function StatsScreen() {
         {/* Puan dağılımı */}
         {Object.keys(stats.ratings).length ? (
           <>
-            <Text style={styles.section}>Puanların</Text>
+            <Text style={styles.section}>{t("stats.yourRatings")}</Text>
             <View style={styles.bars}>
               {Array.from({ length: 10 }, (_, i) => i + 1).map((r) => {
                 const n = stats.ratings[String(r)] ?? 0;
@@ -181,7 +172,7 @@ export default function StatsScreen() {
         {/* En yüksek puanlıların */}
         {stats.top_rated.length ? (
           <>
-            <Text style={styles.section}>En yüksek puan verdiklerin</Text>
+            <Text style={styles.section}>{t("stats.topRated")}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.topRow}>
               {stats.top_rated.map((m) => (
                 <Link key={m.id} href={{ pathname: "/media/[id]", params: { id: m.id } }} asChild>

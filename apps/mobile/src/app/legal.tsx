@@ -4,7 +4,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
-import { LEGAL, legalDoc, type LegalDocId } from "@/lib/legal";
+import { t } from "@/lib/i18n";
+import { legalData, legalDoc, type LegalDocId } from "@/lib/legal";
 
 /**
  * Yasal metinler (gizlilik politikası, kullanım şartları, KVKK aydınlatma metni). Oturum gerekmez: kayıt ekranından da
@@ -28,7 +29,7 @@ export default function LegalScreen() {
         <View style={styles.barSide} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.updated}>Son güncelleme: {LEGAL.updated}</Text>
+        <Text style={styles.updated}>{t("legal.updated", { date: legalData().updated })}</Text>
         {d.sections.map((s) => (
           <View key={s.h} style={styles.section}>
             <Text style={styles.h}>{s.h}</Text>

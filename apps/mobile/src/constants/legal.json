@@ -71,9 +71,7 @@
         },
         {
           "h": "Değişiklikler ve iletişim",
-          "p": [
-            "Bu politikayı güncellediğimizde uygulamada duyururuz. Sorumlu: {controller}. İletişim: {contact}."
-          ]
+          "p": ["Bu politikayı güncellediğimizde uygulamada duyururuz. Sorumlu: {controller}. İletişim: {contact}."]
         }
       ]
     },
@@ -172,6 +170,183 @@
           ]
         }
       ]
+    }
+  },
+  "en": {
+    "updated": "November 30, 2026",
+    "contact": "[contact email]",
+    "controller": "[Full name / company name], [address]",
+    "docs": {
+      "privacy": {
+        "title": "Privacy Policy",
+        "sections": [
+          {
+            "h": "In short",
+            "p": [
+              "Momenta is an app where you track what you watch, play, read and listen to, and share it with the community. This policy explains what data we process and why, who we share it with, and your rights.",
+              "We don't sell your data. Sponsored cards in the app are shown based on taste matching within Momenta; we don't track you with third-party ad networks."
+            ]
+          },
+          {
+            "h": "What data we process",
+            "p": [
+              "Account: your email address, username, display name, profile photo and password (the password is only stored encrypted).",
+              "Library and activity: the titles you add, their statuses, your ratings, reviews, critiques, lists, the people you follow and your likes.",
+              "Your posts: your creations (text, images, links), moments and clips (images, video, voice recordings), your comments, messages and group chats.",
+              "Voice chat: calls are transmitted live and are not recorded. We keep who joined which room and call notifications.",
+              "Device: notification and call (VoIP) tokens used to send notifications, and the device type.",
+              "Linked accounts: if you link your Steam or Xbox account, your game library and playtime; list information from music files you import.",
+              "Purchases: the status of membership and promotion purchases (payment details are handled by Apple / Google; we never see them).",
+              "Usage: creation page views, sponsored card impressions / clicks (shown to creators as aggregate statistics), and error logs."
+            ]
+          },
+          {
+            "h": "Why we process it",
+            "p": [
+              "To provide the service: creating your account, keeping your library, delivering your posts and messages, sending notifications and setting up voice chat.",
+              "Personalization: recommendations based on your taste, the \"For you\" feed and sponsored cards you may be interested in.",
+              "Safety and community guidelines: shared text and images go through automated (AI) moderation to prevent insults, hate speech, obscenity and spam; reported content is reviewed by an administrator.",
+              "Payments: activating your membership and promotions.",
+              "Finding and fixing bugs and improving the app."
+            ]
+          },
+          {
+            "h": "Who we share it with",
+            "p": [
+              "Service providers that help us run the service (data processors): Supabase (database, sign-in, file storage, server functions), RevenueCat (purchase validation), Apple and Google (app stores, payments, notifications), Expo (notification delivery, app builds), LiveKit (voice chat transmission), Anthropic (content moderation and assistant recommendations; only the moderated text / image is sent), Brevo (email delivery), and an error tracking service.",
+              "Your personal data is not sent to the services we get title information from (TMDB, IGDB, Steam, Xbox, Open Library, Deezer, IsThereAnyDeal, YouTube); only content searches and the IDs needed for the accounts you link are transmitted.",
+              "Public information: your profile, public lists, reviews, posts and like counts are visible to other users. Your messages are only seen by the other person / group members.",
+              "With competent authorities where legally required."
+            ]
+          },
+          {
+            "h": "International transfers",
+            "p": [
+              "Our service providers' servers are located outside Turkey (European Union and United States). Your data is transferred to these servers with safeguards in line with Article 9 of the Turkish Personal Data Protection Law (KVKK)."
+            ]
+          },
+          {
+            "h": "How long we keep it",
+            "p": [
+              "For as long as your account is open. When you delete your account (Settings → Delete my account), your profile, library, posts, messages and uploaded files are deleted; copies of removed content are kept for review for up to 30 days, and records required by legal obligations are kept for the applicable period."
+            ]
+          },
+          {
+            "h": "Your rights",
+            "p": [
+              "To access, correct or delete your data, object to its processing, and exercise your other rights under Article 11 of KVKK, contact us in the app (Settings → Send feedback) or at {contact}. You can edit your profile and posts and delete your account from within the app."
+            ]
+          },
+          {
+            "h": "Children",
+            "p": [
+              "Momenta is not for children under 13. If we find an account belonging to someone under 13, we will close it."
+            ]
+          },
+          {
+            "h": "Changes and contact",
+            "p": [
+              "When we update this policy, we'll announce it in the app. Responsible party: {controller}. Contact: {contact}."
+            ]
+          }
+        ]
+      },
+      "terms": {
+        "title": "Terms of Use",
+        "sections": [
+          {
+            "h": "Acceptance",
+            "p": [
+              "By using Momenta you accept these terms. If you downloaded the app from the App Store, Apple's standard end user license agreement (EULA) also applies: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
+            ]
+          },
+          {
+            "h": "Your account",
+            "p": [
+              "You must provide accurate information when creating your account and keep your password safe. You are responsible for actions taken from your account. You can't use Momenta if you are under 13."
+            ]
+          },
+          {
+            "h": "Your posts",
+            "p": [
+              "You keep the rights to the creations, moments, clips, comments, messages and other content you share. You grant us a worldwide, free license, valid for as long as the service runs, so that we can display and store them on Momenta and deliver them to other users.",
+              "You may only share content you made yourself or have the right to share. Content that infringes others' copyrights, personal rights or privacy is prohibited."
+            ]
+          },
+          {
+            "h": "Community guidelines",
+            "p": [
+              "Insults, harassment, hate speech, incitement to violence, obscenity, spam, fraud and misleading content are prohibited. Content is moderated automatically and upon reports; content that breaks the rules is removed, and repeated violations may lead to the account being restricted or closed.",
+              "You can report content or people that bother you and block people from within the app. We aim to review reports within 24 hours."
+            ]
+          },
+          {
+            "h": "Memberships and purchases",
+            "p": [
+              "Creator and Supporter memberships are monthly auto-renewing subscriptions. Payment is charged to your App Store / Google Play account when you confirm the purchase, and the subscription renews at the same price unless canceled at least 24 hours before the end of the period. You can manage and cancel your subscription in your store account settings.",
+              "For subscriptions with a free trial, you won't be charged if you cancel before the trial ends; otherwise the subscription fee is charged at the end of the trial. Any unused part of the trial is forfeited when you purchase a subscription.",
+              "A promotion is a one-time purchase; it is paid after your request is approved, and your creation is shown as sponsored to relevant users for the period you choose. The number of impressions is not guaranteed.",
+              "Refunds are subject to Apple / Google refund policies."
+            ]
+          },
+          {
+            "h": "The service",
+            "p": [
+              "We may change, add or remove features to improve Momenta. We aim to provide the service without interruptions or errors but can't guarantee it. Title information (prices, streaming platforms, release dates) comes from third-party sources and may be inaccurate.",
+              "To the extent permitted by law, we are not liable for indirect damages arising from use of the service."
+            ]
+          },
+          {
+            "h": "Ending your account",
+            "p": [
+              "You can delete your account from the app at any time. We may close your account if you seriously or repeatedly violate these terms."
+            ]
+          },
+          {
+            "h": "Governing law and contact",
+            "p": [
+              "These terms are governed by the laws of the Republic of Turkey. Your statutory rights as a consumer are reserved. For questions: {contact}."
+            ]
+          }
+        ]
+      },
+      "kvkk": {
+        "title": "KVKK Privacy Notice",
+        "sections": [
+          {
+            "h": "Data controller",
+            "p": [
+              "Data controller under the Turkish Personal Data Protection Law No. 6698 (KVKK): {controller}. Contact: {contact}."
+            ]
+          },
+          {
+            "h": "Data processed and purposes",
+            "p": [
+              "Identity and contact (username, display name, email), user transaction data (library, ratings, reviews, messages, posts, likes, follows), visual and audio data (profile photo, images / video / audio you upload), transaction security data (sessions, device notification tokens, error logs) and customer transaction data (subscription and purchase status).",
+              "This data is processed to establish and perform the membership agreement, provide and personalize the service, ensure community safety and content moderation, and fulfill information security and legal obligations."
+            ]
+          },
+          {
+            "h": "Legal grounds and collection method",
+            "p": [
+              "Your data is collected electronically through the app and processed on the legal grounds of KVKK Article 5/2 (c) establishment and performance of a contract, (ç) legal obligation, (e) establishment and protection of a right, and (f) legitimate interest."
+            ]
+          },
+          {
+            "h": "Transfers",
+            "p": [
+              "Your data is transferred, in accordance with Articles 8 and 9 of KVKK, to the service providers we work with to provide the service and whose servers are abroad (European Union, United States) (hosting, payment validation, notifications, voice chat transmission, content moderation, email). These providers are listed in the Privacy Policy."
+            ]
+          },
+          {
+            "h": "Your rights",
+            "p": [
+              "Under Article 11 of KVKK, you have the right to learn whether your data is processed, request information, learn the purpose of processing and whether it is used accordingly, know the third parties it is transferred to, request correction if incomplete or inaccurate, request deletion, object to an unfavorable result arising from analysis by automated systems, and claim compensation for damages.",
+              "You can send your requests to {contact} or via the feedback form in the app; we respond within 30 days at the latest."
+            ]
+          }
+        ]
+      }
     }
   }
 }

@@ -14,6 +14,7 @@ import type { VoiceTake } from "@/components/voice-recorder";
 import { VOICE_EFFECTS } from "@/components/voice-recorder";
 import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
+import { t, type TKey } from "@/lib/i18n";
 import type { MemeVideoChoice } from "@/lib/memes";
 import { pickAudioFile } from "@/lib/audio-file";
 import { safePause } from "@/lib/audio-safe";
@@ -28,15 +29,15 @@ export interface Dub {
 }
 
 const MAX_LEN = 20;
-const KIND_LABEL: Record<MemeVideoChoice["kind"], string> = {
-  clip: "Sahne",
-  trailer: "Fragman",
-  featurette: "Tanıtım",
+const KIND_LABEL: Record<MemeVideoChoice["kind"], TKey> = {
+  clip: "dubEditor.kindClip",
+  trailer: "dubEditor.kindTrailer",
+  featurette: "dubEditor.kindFeaturette",
 };
 
-const fmt = (t: number) => {
-  const m = Math.floor(t / 60);
-  const s = t - m * 60;
+const fmt = (sec: number) => {
+  const m = Math.floor(sec / 60);
+  const s = sec - m * 60;
   return `${m}:${s < 10 ? "0" : ""}${s.toFixed(1)}`;
 };
 
@@ -112,7 +113,7 @@ export function DubEditor({
 
   function markEnd() {
     if (start == null || now <= start + 0.5) {
-      Alert.alert("Önce başlangıcı işaretle", "Bitiş, başlangıçtan sonra olmalı.");
+      Alert.alert(t("dubEditor.markStartFirst"), t("dubEditor.markEndAfter"));
       return;
     }
     update({ end: Math.min(Math.round(now * 10) / 10, start + MAX_LEN), take: null });
@@ -129,9 +130,9 @@ export function DubEditor({
     if (!hasSegment) return;
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert("Mikrofon izni gerekli", "Seslendirme için Ayarlar'dan mikrofona izin ver.", [
-        { text: "Vazgeç", style: "cancel" },
-        { text: "Ayarlar", onPress: () => Linking.openSettings() },
+      Alert.alert(t("dubEditor.micTitle"), t("dubEditor.micBody"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("dubEditor.settings"), onPress: () => Linking.openSettings() },
       ]);
       return;
     }
@@ -179,7 +180,7 @@ export function DubEditor({
   }
 
   if (!videoId) {
-    return <Text style={styles.muted}>Bu içerik için video bulunamadı.</Text>;
+    return <Text style={styles.muted}>{t("dubEditor.noVideo")}</Text>;
   }
 
   return (
@@ -193,7 +194,7 @@ export function DubEditor({
               contentFit="cover"
             />
             <Text style={styles.videoLabel} numberOfLines={1}>
-              {KIND_LABEL[v.kind]}
+              {t(KIND_LABEL[v.kind])}
               {v.name ? ` · ${v.name}` : ""}
             </Text>
           </Pressable>
@@ -217,7 +218,7 @@ export function DubEditor({
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => !recording && setPaused((p) => !p)}
-          accessibilityLabel={paused ? "Oynat" : "Duraklat"}
+          accessibilityLabel={paused ? t("dubEditor.play") : t("dubEditor.pause")}
         >
           {paused ? (
             <View style={styles.center}>
@@ -228,7 +229,7 @@ export function DubEditor({
         {recording ? (
           <View style={styles.recBadge}>
             <View style={styles.recDot} />
-            <Text style={styles.recBadgeText}>Kayıt</Text>
+            <Text style={styles.recBadgeText}>{t("dubEditor.rec")}</Text>
           </View>
         ) : null}
       </View>
@@ -238,32 +239,29 @@ export function DubEditor({
           <View style={styles.timeRow}>
             <Pressable onPress={() => jump(-5)} style={styles.small} hitSlop={6}>
               <Ionicons name="play-back" size={16} color={colors.text} />
-              <Text style={styles.smallText}>5 sn</Text>
+              <Text style={styles.smallText}>{t("dubEditor.sec5")}</Text>
             </Pressable>
             <Text style={styles.now}>{fmt(now)}</Text>
             <Pressable onPress={() => jump(5)} style={styles.small} hitSlop={6}>
-              <Text style={styles.smallText}>5 sn</Text>
+              <Text style={styles.smallText}>{t("dubEditor.sec5")}</Text>
               <Ionicons name="play-forward" size={16} color={colors.text} />
             </Pressable>
           </View>
           <View style={styles.markRow}>
             <Pressable onPress={markStart} style={styles.mark}>
-              <Text style={styles.markLabel}>Başlangıç</Text>
-              <Text style={styles.markValue}>{start != null && hasSegment ? fmt(start) : "işaretle"}</Text>
+              <Text style={styles.markLabel}>{t("dubEditor.start")}</Text>
+              <Text style={styles.markValue}>{start != null && hasSegment ? fmt(start) : t("dubEditor.mark")}</Text>
             </Pressable>
             <Pressable onPress={markEnd} style={styles.mark}>
-              <Text style={styles.markLabel}>Bitiş</Text>
-              <Text style={styles.markValue}>{end != null && hasSegment ? fmt(end) : "işaretle"}</Text>
+              <Text style={styles.markLabel}>{t("dubEditor.end")}</Text>
+              <Text style={styles.markValue}>{end != null && hasSegment ? fmt(end) : t("dubEditor.mark")}</Text>
             </Pressable>
           </View>
-          <Text style={styles.muted}>
-            Videoyu oynatıp seslendireceğin anda &quot;Başlangıç&quot;a, bittiği yerde &quot;Bitiş&quot;e dokun (en
-            fazla {MAX_LEN} sn).
-          </Text>
+          <Text style={styles.muted}>{t("dubEditor.markHint", { max: MAX_LEN })}</Text>
           {hasSegment ? (
             <Pressable onPress={watchSegment} style={styles.primary}>
               <Ionicons name="repeat" size={18} color={colors.text} />
-              <Text style={styles.primaryText}>Kesite geç ({(end! - start!).toFixed(1)} sn)</Text>
+              <Text style={styles.primaryText}>{t("dubEditor.goClip", { sec: (end! - start!).toFixed(1) })}</Text>
             </Pressable>
           ) : null}
         </>
@@ -271,7 +269,7 @@ export function DubEditor({
         <>
           <View style={styles.row}>
             <Pressable onPress={() => setBrowsing(true)} disabled={recording} hitSlop={6}>
-              <Text style={styles.link}>← Kesiti değiştir</Text>
+              <Text style={styles.link}>{t("dubEditor.changeClip")}</Text>
             </Pressable>
             <View style={styles.flex} />
             <Text style={styles.muted}>
@@ -281,12 +279,12 @@ export function DubEditor({
           {recording ? (
             <Pressable onPress={finishRecording} style={[styles.primary, styles.stop]}>
               <View style={styles.stopSquare} />
-              <Text style={styles.primaryText}>Durdur</Text>
+              <Text style={styles.primaryText}>{t("dubEditor.stop")}</Text>
             </Pressable>
           ) : (
             <Pressable onPress={record} style={styles.primary}>
               <View style={styles.recDot} />
-              <Text style={styles.primaryText}>{take ? "Yeniden seslendir" : "Seslendir"}</Text>
+              <Text style={styles.primaryText}>{take ? t("dubEditor.redub") : t("dubEditor.dub")}</Text>
             </Pressable>
           )}
           {preset && !recording && take?.uri !== preset.take.uri ? (
@@ -300,24 +298,21 @@ export function DubEditor({
               style={styles.secondary}
             >
               <Ionicons name="musical-note" size={16} color={colors.accent} />
-              <Text style={styles.secondaryText}>Hazır sesi koy · {preset.label}</Text>
+              <Text style={styles.secondaryText}>{t("dubEditor.usePreset", { label: preset.label })}</Text>
             </Pressable>
           ) : null}
           {recording ? null : (
             <Pressable onPress={addFile} style={styles.secondary}>
               <Ionicons name="musical-notes-outline" size={16} color={colors.text} />
-              <Text style={styles.secondaryText}>Ses dosyası ekle (müzik, efekt)</Text>
+              <Text style={styles.secondaryText}>{t("dubEditor.addFile")}</Text>
             </Pressable>
           )}
-          <Text style={styles.muted}>
-            Kayıt, kesit baştan başlayınca başlar ve kesit bitince durur; sahneye bakarak konuş. Ya da dosyalarından bir
-            ses seç: kesit sessiz oynarken o çalar.
-          </Text>
+          <Text style={styles.muted}>{t("dubEditor.recHint")}</Text>
           {take && !recording ? (
             <View style={styles.effects}>
               {VOICE_EFFECTS.map((e) => (
                 <Pressable
-                  key={e.label}
+                  key={e.labelKey}
                   onPress={() => {
                     update({ take: { ...take, rate: e.rate } });
                     setSeek((s) => ({ t: start!, n: (s?.n ?? 0) + 1 }));
@@ -325,7 +320,7 @@ export function DubEditor({
                   style={[styles.effect, take.rate === e.rate && styles.effectOn]}
                 >
                   <Ionicons name={e.icon} size={15} color={colors.text} />
-                  <Text style={styles.effectText}>{e.label}</Text>
+                  <Text style={styles.effectText}>{t(e.labelKey)}</Text>
                 </Pressable>
               ))}
             </View>

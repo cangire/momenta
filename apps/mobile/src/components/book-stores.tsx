@@ -3,6 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { t } from "@/lib/i18n";
 
 // Kitapçılar fiyatlarını açık bir arayüzle vermiyor (çoğu otomatik okumayı da yasaklıyor); bu yüzden fiyatlar
 // mağazanın kendi aramasında görülür. Karşılaştırma için önce Akakçe (birçok kitapçıyı tek sayfada sıralar).
@@ -22,15 +23,15 @@ export function BookStores({ title, author }: { title: string; author?: string |
 
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>Nereden alınır?</Text>
+      <Text style={styles.title}>{t("bookStores.whereBuy")}</Text>
       <Pressable
         onPress={() => open(`https://www.akakce.com/arama/?q=${q}`)}
         style={({ pressed }) => [styles.compare, pressed && { opacity: 0.8 }]}
       >
         <Ionicons name="pricetags-outline" size={18} color={colors.text} />
         <View style={styles.flex}>
-          <Text style={styles.compareTitle}>Fiyatları karşılaştır</Text>
-          <Text style={styles.compareSub}>Kitapçıların fiyatları tek sayfada (Akakçe)</Text>
+          <Text style={styles.compareTitle}>{t("bookStores.compare")}</Text>
+          <Text style={styles.compareSub}>{t("bookStores.compareSub")}</Text>
         </View>
         <Ionicons name="open-outline" size={16} color={colors.text} />
       </Pressable>
@@ -46,9 +47,7 @@ export function BookStores({ title, author }: { title: string; author?: string |
           </Pressable>
         ))}
       </View>
-      <Text style={styles.source}>
-        Türkçe baskıyı bulamazsan arama kutusuna Türkçe adını yaz; çeviriler farklı adla satılabiliyor.
-      </Text>
+      <Text style={styles.source}>{t("bookStores.source")}</Text>
     </View>
   );
 }

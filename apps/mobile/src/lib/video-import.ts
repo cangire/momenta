@@ -2,6 +2,7 @@ import type { LibraryStatus, SearchResult } from "@momenta/shared";
 import { gunzipSync, strFromU8, unzipSync } from "fflate";
 import { Platform } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { importLibraryEntries } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
 
@@ -330,7 +331,7 @@ export async function matchEntries(
     const { data, error } = await supabase.functions.invoke<{ mal: (SearchResult | null)[] }>("video-match", {
       body: { malIds: part.map((e) => e.malId) },
     });
-    if (error || !data) throw new Error("Eşleştirme yapılamadı, tekrar dene.");
+    if (error || !data) throw new Error(t("videoImport.matchFailedRetry"));
     data.mal.forEach((m, j) =>
       m ? matched.push({ media: m, status: part[j].status, rating: part[j].rating }) : unmatched++,
     );
@@ -343,7 +344,7 @@ export async function matchEntries(
     const { data, error } = await supabase.functions.invoke<{ items: (SearchResult | null)[] }>("video-match", {
       body: { items: part.map(({ title, year, kind, imdbId }) => ({ title, year, kind, imdbId })) },
     });
-    if (error || !data) throw new Error("Eşleştirme yapılamadı, tekrar dene.");
+    if (error || !data) throw new Error(t("videoImport.matchFailedRetry"));
     data.items.forEach((m, j) =>
       m ? matched.push({ media: m, status: part[j].status, rating: part[j].rating }) : unmatched++,
     );
@@ -374,9 +375,7 @@ export async function fetchAnilist(userName: string): Promise<MatchedEntry[]> {
   }>("video-match", { body: { anilistUser: userName } });
   if (error || !data?.anilist) {
     const msg = await (error as { context?: Response } | null)?.context?.json?.().catch(() => null);
-    throw new Error(
-      msg?.error ?? "AniList listesi alınamadı. Kullanıcı adını ve listenin herkese açık olduğunu kontrol et.",
-    );
+    throw new Error(msg?.error ?? t("videoImport.anilistFailed"));
   }
   return data.anilist.map((e) => ({ media: e.result, status: e.status, rating: e.rating }));
 }

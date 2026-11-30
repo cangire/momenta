@@ -1,11 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import {
-  MEDIA_TYPES,
-  MEDIA_TYPE_LABELS_TR,
-  type MediaType,
-  type PersonSummary,
-  type SearchResult,
-} from "@momenta/shared";
+import { MEDIA_TYPES, type MediaType, type PersonSummary, type SearchResult } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
@@ -28,6 +22,8 @@ import { SuggestionsList } from "@/components/suggestions-list";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
+import { mediaTypeLabels } from "@/lib/labels";
+import { dateLocale, t } from "@/lib/i18n";
 
 type PeopleKind = "people" | "authors" | "companies";
 type Filter = "all" | MediaType | PeopleKind;
@@ -35,15 +31,19 @@ type Filter = "all" | MediaType | PeopleKind;
 // Kişi sonuçları üç ayrı çip: oyuncu / yönetmen / sanatçı, yazar / akademisyen, yapım şirketi / oyun stüdyosu.
 const isAuthor = (p: PersonSummary) => p.role === "Yazar" || p.role === "Akademisyen";
 const isCompany = (p: PersonSummary) => p.role === "Yapım şirketi" || p.role === "Stüdyo";
-const PEOPLE_GROUPS: { key: PeopleKind; label: string; match: (p: PersonSummary) => boolean }[] = [
-  { key: "people", label: "Kişiler", match: (p) => !isAuthor(p) && !isCompany(p) },
-  { key: "authors", label: "Yazarlar", match: isAuthor },
-  { key: "companies", label: "Şirketler", match: isCompany },
+const peopleGroupDefs = (): { key: PeopleKind; label: string; match: (p: PersonSummary) => boolean }[] => [
+  { key: "people", label: t("search.people"), match: (p) => !isAuthor(p) && !isCompany(p) },
+  { key: "authors", label: t("search.authors"), match: isAuthor },
+  { key: "companies", label: t("search.companies"), match: isCompany },
 ];
-const isPeopleKind = (f: Filter): f is PeopleKind => PEOPLE_GROUPS.some((g) => g.key === f);
+const isPeopleKind = (f: Filter): f is PeopleKind => peopleGroupDefs().some((g) => g.key === f);
 type Sort = "relevance" | "rating" | "newest";
 
-const SORT_LABELS: Record<Sort, string> = { relevance: "En alakalı", rating: "Puan", newest: "En yeni" };
+const sortLabels = (): Record<Sort, string> => ({
+  relevance: t("search.sort.relevance"),
+  rating: t("search.sort.rating"),
+  newest: t("search.sort.newest"),
+});
 
 /**
  * Ağırlıklı puan (IMDb Top 250'nin kullandığı Bayes formülü): az oy almış 10/10'lar
@@ -74,11 +74,11 @@ function sortResults(results: SearchResult[], sort: Sort): SearchResult[] {
 const SIDE_TYPES = new Set<MediaType>(["podcast", "article", "music"]);
 
 function groupByType(results: SearchResult[], filter: Filter, query = "", personMatch = false) {
-  const q = query.trim().toLocaleLowerCase("tr");
+  const q = query.trim().toLocaleLowerCase(dateLocale());
   const firstIndex = (type: MediaType) => {
     const i = results.findIndex((r) => r.type === type);
     if (i === -1) return Infinity;
-    const exact = results.some((r) => r.type === type && r.title.toLocaleLowerCase("tr") === q);
+    const exact = results.some((r) => r.type === type && r.title.toLocaleLowerCase(dateLocale()) === q);
     // Aranan bir kişiyse (yönetmen, yazar…) yan türler her durumda sonda.
     return SIDE_TYPES.has(type) && (!exact || personMatch) ? i + 1000 : i;
   };
@@ -86,7 +86,7 @@ function groupByType(results: SearchResult[], filter: Filter, query = "", person
     .sort((a, b) => firstIndex(a) - firstIndex(b))
     .map((type) => ({
       type,
-      title: MEDIA_TYPE_LABELS_TR[type],
+      title: mediaTypeLabels()[type],
       data: results.filter((r) => r.type === type),
     }))
     .filter((section) => section.data.length > 0);
@@ -123,7 +123,7 @@ export default function SearchScreen() {
         if (cancelled) return;
         setResponse(
           error || !data
-            ? { query: debounced, results: [], people: [], error: "Arama yapılamadı, tekrar dene." }
+            ? { query: debounced, results: [], people: [], error: t("search.failed") }
             : { query: debounced, results: data.results, people: data.people ?? [], error: null },
         );
       });
@@ -143,9 +143,9 @@ export default function SearchScreen() {
   // (React Compiler açık olduğu için useMemo'ya gerek yok.)
   const availableTypes = MEDIA_TYPES.filter((type) => results.some((r) => r.type === type));
   // Seçili tür yeni aramada yoksa "Tümü"ne dön.
-  const peopleGroups = PEOPLE_GROUPS.map((g) => ({ ...g, list: people.filter(g.match) })).filter(
-    (g) => g.list.length > 0,
-  );
+  const peopleGroups = peopleGroupDefs()
+    .map((g) => ({ ...g, list: people.filter(g.match) }))
+    .filter((g) => g.list.length > 0);
   const activeFilter: Filter = isPeopleKind(filter)
     ? peopleGroups.some((g) => g.key === filter)
       ? filter
@@ -177,19 +177,19 @@ export default function SearchScreen() {
         sortResults(narrowed, sort),
         activeFilter,
         debounced,
-        people.some((p) => p.name.toLocaleLowerCase("tr").includes(debounced.toLocaleLowerCase("tr"))),
+        people.some((p) => p.name.toLocaleLowerCase(dateLocale()).includes(debounced.toLocaleLowerCase(dateLocale()))),
       );
   const shownCount = activeFilter === "all" ? narrowed.length : narrowed.filter((r) => r.type === activeFilter).length;
   const filterCount = activeFilterCount(filters);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <Text style={styles.heading}>Ara</Text>
+      <Text style={styles.heading}>{t("search.heading")}</Text>
       <TextField
-        placeholder="Film, dizi, oyun, kitap, müzik, podcast ara…"
+        placeholder={t("search.placeholder")}
         value={query}
-        onChangeText={(t) => {
-          setQuery(t);
+        onChangeText={(text) => {
+          setQuery(text);
           setSuggesting(true);
         }}
         onFocus={() => setSuggesting(true)}
@@ -203,7 +203,7 @@ export default function SearchScreen() {
       </View>
       {loading ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {error ? <Text style={styles.message}>{error}</Text> : null}
-      {current && !error && results.length === 0 ? <Text style={styles.message}>Sonuç bulunamadı.</Text> : null}
+      {current && !error && results.length === 0 ? <Text style={styles.message}>{t("search.noResults")}</Text> : null}
       {results.length > 0 || people.length > 0 ? (
         <ScrollView
           horizontal
@@ -218,7 +218,8 @@ export default function SearchScreen() {
             >
               <Ionicons name="options-outline" size={15} color={colors.text} />
               <Text style={[styles.filterText, filterCount > 0 && styles.filterTextSelected]}>
-                Filtrele{filterCount ? ` · ${filterCount}` : ""}
+                {t("search.filter")}
+                {filterCount ? ` · ${filterCount}` : ""}
               </Text>
             </Pressable>
           ) : null}
@@ -236,7 +237,7 @@ export default function SearchScreen() {
                   style={[styles.filterChip, selected && styles.filterChipSelected]}
                 >
                   <Text style={[styles.filterText, selected && styles.filterTextSelected]}>
-                    {f === "all" ? "Tümü" : group ? group.label : MEDIA_TYPE_LABELS_TR[f as MediaType]} {count}
+                    {f === "all" ? t("search.all") : group ? group.label : mediaTypeLabels()[f as MediaType]} {count}
                   </Text>
                 </Pressable>
               );
@@ -260,7 +261,7 @@ export default function SearchScreen() {
                 style={[styles.subjectChip, selected && styles.filterChipSelected]}
               >
                 <Text style={[styles.subjectText, selected && styles.filterTextSelected]}>
-                  {sub ?? (activeFilter === "music" ? "Hepsi" : "Tüm konular")}
+                  {sub ?? (activeFilter === "music" ? t("search.everything") : t("search.allSubjects"))}
                 </Text>
               </Pressable>
             );
@@ -269,10 +270,10 @@ export default function SearchScreen() {
       ) : null}
       {results.length > 1 && !peopleActive ? (
         <View style={styles.sortRow}>
-          <Text style={styles.sortLabel}>Sırala:</Text>
-          {(Object.keys(SORT_LABELS) as Sort[]).map((s) => (
+          <Text style={styles.sortLabel}>{t("search.sortBy")}</Text>
+          {(Object.keys(sortLabels()) as Sort[]).map((s) => (
             <Pressable key={s} onPress={() => setSort(s)} hitSlop={6}>
-              <Text style={[styles.sortOption, s === sort && styles.sortOptionSelected]}>{SORT_LABELS[s]}</Text>
+              <Text style={[styles.sortOption, s === sort && styles.sortOptionSelected]}>{sortLabels()[s]}</Text>
             </Pressable>
           ))}
         </View>
@@ -287,7 +288,7 @@ export default function SearchScreen() {
           ) : activeFilter === "all" && filterCount === 0 ? (
             <PeopleRow people={people} />
           ) : filterCount > 0 && shownCount === 0 ? (
-            <Text style={styles.message}>Bu filtrelerle sonuç yok.</Text>
+            <Text style={styles.message}>{t("search.noFilterResults")}</Text>
           ) : undefined
         }
         sections={sections}
@@ -310,14 +311,7 @@ export default function SearchScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
         ListFooterComponent={
-          results.length > 0 ? (
-            <Text style={styles.attribution}>
-              Film ve dizi verileri TMDB&apos;den, anime verileri AniList&apos;ten, oyun verileri IGDB&apos;den, kitap
-              verileri Open Library&apos;den, makale verileri OpenAlex&apos;ten, müzik verileri Deezer&apos;dan, podcast
-              verileri Apple Podcasts&apos;ten alınmaktadır. Bu ürün TMDB API&apos;sini kullanır ancak TMDB tarafından
-              onaylanmamıştır.
-            </Text>
-          ) : undefined
+          results.length > 0 ? <Text style={styles.attribution}>{t("search.attribution")}</Text> : undefined
         }
       />
       <SearchFilterSheet

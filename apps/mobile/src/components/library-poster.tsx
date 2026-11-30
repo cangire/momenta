@@ -1,14 +1,18 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, libraryStatusLabel, type LibraryItem } from "@momenta/shared";
+import { type LibraryItem } from "@momenta/shared";
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
+import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
+import { t } from "@/lib/i18n";
 
 function playtime(minutes: number): string {
-  return minutes < 60 ? `${minutes} dk` : `${Math.round(minutes / 60)} sa`;
+  return minutes < 60
+    ? t("libraryPoster.minutes", { count: minutes })
+    : t("libraryPoster.hours", { count: Math.round(minutes / 60) });
 }
 
 /** Kaynak rozeti: Steam / Xbox'tan gelenler ya da sahip olunanlar. */
@@ -40,7 +44,7 @@ export function LibraryPoster({ item, width, showStatus }: { item: LibraryItem; 
     ? libraryStatusLabel(item.media.type, item.status)
     : item.media.originalTitle && square
       ? item.media.originalTitle
-      : MEDIA_TYPE_LABELS_TR[item.media.type];
+      : mediaTypeLabels()[item.media.type];
 
   return (
     <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
@@ -75,7 +79,7 @@ export function LibraryPoster({ item, width, showStatus }: { item: LibraryItem; 
             {item.progress && item.progress.episode > 0 && item.status === "in_progress" ? (
               <View style={[styles.badge, styles.timeBadge]}>
                 <Text style={styles.badgeText}>
-                  S{item.progress.season} · B{item.progress.episode}
+                  {t("libraryPoster.progress", { season: item.progress.season, episode: item.progress.episode })}
                 </Text>
               </View>
             ) : item.playtimeMinutes ? (

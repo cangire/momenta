@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type Meme, type SearchResult } from "@momenta/shared";
+import { type Meme, type SearchResult } from "@momenta/shared";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
@@ -18,6 +18,8 @@ import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
+import { t } from "@/lib/i18n";
+import { mediaTypeLabels } from "@/lib/labels";
 
 /** Tek meme: büyük görünüm, beğeni, "Sen de yap", şikâyet / silme. */
 export default function MemeScreen() {
@@ -50,7 +52,7 @@ export default function MemeScreen() {
   }, [id]);
 
   if (meme === undefined) return <ActivityIndicator color={colors.accent} style={styles.spinner} />;
-  if (meme === null) return <Text style={styles.empty}>Bu paylaşım kaldırılmış.</Text>;
+  if (meme === null) return <Text style={styles.empty}>{t("memeDetail.removed")}</Text>;
 
   const mine = meme.user.id === session?.user.id;
   const name = meme.user.displayName ?? meme.user.username;
@@ -79,17 +81,17 @@ export default function MemeScreen() {
   }
 
   function remove() {
-    Alert.alert(`${w.acc} sil`, "Kalıcı olarak silinecek.", [
-      { text: "Vazgeç", style: "cancel" },
+    Alert.alert(t("memeDetail.deleteTitle", { item: w.acc }), t("memeDetail.deleteBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sil",
+        text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
           try {
             await deleteMeme(id);
             router.back();
           } catch {
-            Alert.alert("Silinemedi", "Tekrar dene.");
+            Alert.alert(t("memeDetail.deleteFailed"), t("memeDetail.tryAgain"));
           }
         },
       },
@@ -123,9 +125,9 @@ export default function MemeScreen() {
             />
             <Text style={styles.actionText}>{meme.likeCount}</Text>
           </Pressable>
-          <Pressable onPress={toggleStar} style={styles.action} hitSlop={8} accessibilityLabel="Yıldızla">
+          <Pressable onPress={toggleStar} style={styles.action} hitSlop={8} accessibilityLabel={t("memeDetail.star")}>
             <Ionicons name={starred ? "star" : "star-outline"} size={21} color={starred ? "#FBBF24" : colors.text} />
-            <Text style={styles.actionText}>{starred ? "Yıldızlı" : "Yıldızla"}</Text>
+            <Text style={styles.actionText}>{starred ? t("memeDetail.starred") : t("memeDetail.star")}</Text>
           </Pressable>
           <Link
             href={{
@@ -139,7 +141,7 @@ export default function MemeScreen() {
           >
             <Pressable style={styles.action} hitSlop={8}>
               <Ionicons name="color-wand-outline" size={20} color={colors.text} />
-              <Text style={styles.actionText}>Sen de yap</Text>
+              <Text style={styles.actionText}>{t("memeDetail.makeYours")}</Text>
             </Pressable>
           </Link>
           <View style={styles.flex} />
@@ -165,7 +167,7 @@ export default function MemeScreen() {
                   })
                 }
                 hitSlop={8}
-                accessibilityLabel="Düzenle"
+                accessibilityLabel={t("common.edit")}
               >
                 <Ionicons name="create-outline" size={21} color={colors.text} />
               </Pressable>
@@ -198,8 +200,8 @@ export default function MemeScreen() {
             <Pressable style={({ pressed }) => [styles.useSound, pressed && { opacity: 0.7 }]}>
               <Ionicons name="musical-notes" size={18} color={colors.accent} />
               <View style={styles.flex}>
-                <Text style={styles.useSoundTitle}>Bu sesi kullan</Text>
-                <Text style={styles.useSoundSub}>Başka bir sahnede, fragman kesitinde ya da kendi videonda</Text>
+                <Text style={styles.useSoundTitle}>{t("memeDetail.useSound")}</Text>
+                <Text style={styles.useSoundSub}>{t("memeDetail.useSoundSub")}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </Pressable>
@@ -213,7 +215,7 @@ export default function MemeScreen() {
                 <Text style={styles.mediaTitle} numberOfLines={1}>
                   {meme.media.title}
                 </Text>
-                <Text style={styles.time}>{MEDIA_TYPE_LABELS_TR[meme.media.type]}</Text>
+                <Text style={styles.time}>{mediaTypeLabels()[meme.media.type]}</Text>
                 <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
               </View>
             </Pressable>
@@ -232,27 +234,27 @@ export default function MemeScreen() {
           <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
             <ScrollView contentContainerStyle={styles.editContent} keyboardShouldPersistTaps="handled">
               <View style={styles.editHeader}>
-                <Text style={styles.editTitle}>{w.acc} düzenle</Text>
+                <Text style={styles.editTitle}>{t("memeDetail.editTitle", { item: w.acc })}</Text>
                 <Pressable onPress={() => setEditing(null)} hitSlop={10}>
                   <Ionicons name="close" size={26} color={colors.text} />
                 </Pressable>
               </View>
               <MemeView meme={{ ...meme, topText: editing.top, bottomText: editing.bottom }} />
               <TextField
-                placeholder="Üst yazı"
+                placeholder={t("memeDetail.topText")}
                 value={editing.top}
-                onChangeText={(t) => setEditing({ ...editing, top: t })}
+                onChangeText={(v) => setEditing({ ...editing, top: v })}
                 maxLength={120}
               />
               <TextField
-                placeholder="Alt yazı"
+                placeholder={t("memeDetail.bottomText")}
                 value={editing.bottom}
-                onChangeText={(t) => setEditing({ ...editing, bottom: t })}
+                onChangeText={(v) => setEditing({ ...editing, bottom: v })}
                 maxLength={120}
               />
               <MediaLinkPicker value={editing.media} onChange={(m) => setEditing({ ...editing, media: m })} />
               <View style={styles.editRow}>
-                <Text style={styles.editLabel}>Spoiler içeriyor</Text>
+                <Text style={styles.editLabel}>{t("memeDetail.spoiler")}</Text>
                 <Switch
                   value={editing.spoiler}
                   onValueChange={(v) => setEditing({ ...editing, spoiler: v })}
@@ -261,7 +263,7 @@ export default function MemeScreen() {
               </View>
               <ErrorText>{editError}</ErrorText>
               <Button
-                title="Kaydet"
+                title={t("common.save")}
                 loading={saving}
                 onPress={async () => {
                   setSaving(true);
@@ -286,7 +288,7 @@ export default function MemeScreen() {
                     });
                     setEditing(null);
                   } catch (e) {
-                    setEditError(e instanceof Error ? e.message : "Kaydedilemedi.");
+                    setEditError(e instanceof Error ? e.message : t("memeDetail.saveFailed"));
                   } finally {
                     setSaving(false);
                   }
@@ -301,7 +303,7 @@ export default function MemeScreen() {
         onClose={() => setReporting(false)}
         targetType="meme"
         targetId={meme.id}
-        title={`${w.acc} şikâyet et`}
+        title={t("memeDetail.reportTitle", { item: w.acc })}
       />
     </SafeAreaView>
   );

@@ -1,3 +1,4 @@
+import { dateLocale, formatDate, formatTime, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 export type Rsvp = "yes" | "maybe" | "no";
@@ -76,14 +77,14 @@ export function formatWhen(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((start(d) - start(now)) / 86_400_000);
-  const time = d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  const time = formatTime(d, { hour: "2-digit", minute: "2-digit" });
   const day =
     diff === 0
-      ? "Bugün"
+      ? t("groupEvents.today")
       : diff === 1
-        ? "Yarın"
+        ? t("groupEvents.tomorrow")
         : diff > 1 && diff < 7
-          ? d.toLocaleDateString("tr-TR", { weekday: "long" })
-          : d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
-  return `${day.charAt(0).toLocaleUpperCase("tr")}${day.slice(1)} ${time}`;
+          ? formatDate(d, { weekday: "long" })
+          : formatDate(d, { day: "numeric", month: "short" });
+  return `${day.charAt(0).toLocaleUpperCase(dateLocale())}${day.slice(1)} ${time}`;
 }

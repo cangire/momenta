@@ -1,5 +1,6 @@
 import type { LibraryStatus, Review, ReviewReply } from "@momenta/shared";
 
+import { formatDate, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 interface ReviewRow {
@@ -95,13 +96,11 @@ export async function deleteReview(userId: string, reviewId: string): Promise<vo
 /** "az önce", "5 dk önce", "3 gün önce" ya da tarih. */
 export function timeAgoTr(iso: string): string {
   const diff = (Date.now() - Date.parse(iso)) / 1000;
-  if (diff < 60) return "az önce";
-  if (diff < 3600) return `${Math.floor(diff / 60)} dk önce`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)} sa önce`;
-  if (diff < 7 * 86400) return `${Math.floor(diff / 86400)} gün önce`;
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+  if (diff < 60) return t("timeAgo.now");
+  if (diff < 3600) return t("timeAgo.minutes", { n: Math.floor(diff / 60) });
+  if (diff < 86400) return t("timeAgo.hours", { n: Math.floor(diff / 3600) });
+  if (diff < 7 * 86400) return t("timeAgo.days", { n: Math.floor(diff / 86400) });
+  return formatDate(iso, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 // ---------------------------------------------------------------------------

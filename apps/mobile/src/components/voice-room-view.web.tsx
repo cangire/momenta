@@ -6,6 +6,7 @@ import { Room, RoomEvent, Track, type Participant, type RemoteTrack } from "live
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { dateLocale, t } from "@/lib/i18n";
 import { colors } from "@/constants/colors";
 
 interface Person {
@@ -26,7 +27,7 @@ function toPerson(p: Participant, speakers: Set<string>): Person {
   }
   return {
     id: p.identity,
-    name: p.name || "Katılımcı",
+    name: p.name || t("voiceRoom.participant"),
     avatarUrl,
     speaking: speakers.has(p.identity),
     muted: !p.isMicrophoneEnabled,
@@ -82,11 +83,11 @@ export default function VoiceRoomView({ url, token, onLeave }: { url: string; to
         } catch {
           // Mikrofon izni yok: odada dinleyici olarak kal.
           setMicOn(false);
-          setError("Mikrofon izni verilmedi; dinleyici olarak bağlısın. Tarayıcı ayarlarından izin verebilirsin.");
+          setError(t("voiceRoom.micDenied"));
         }
         refresh();
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "Bağlanılamadı"));
+      .catch((e) => setError(e instanceof Error ? e.message : t("voiceRoom.connectFailed")));
 
     return () => {
       room.removeAllListeners();
@@ -113,7 +114,7 @@ export default function VoiceRoomView({ url, token, onLeave }: { url: string; to
                 <Image source={p.avatarUrl} style={styles.avatar} contentFit="cover" />
               ) : (
                 <View style={[styles.avatar, styles.initials]}>
-                  <Text style={styles.initialsText}>{p.name.slice(0, 1).toLocaleUpperCase("tr")}</Text>
+                  <Text style={styles.initialsText}>{p.name.slice(0, 1).toLocaleUpperCase(dateLocale())}</Text>
                 </View>
               )}
               {p.muted ? (
@@ -123,7 +124,7 @@ export default function VoiceRoomView({ url, token, onLeave }: { url: string; to
               ) : null}
             </View>
             <Text style={styles.name} numberOfLines={1}>
-              {p.local ? `${p.name} (sen)` : p.name}
+              {p.local ? `${p.name} ${t("voiceRoom.you")}` : p.name}
             </Text>
           </View>
         ))}
@@ -133,7 +134,7 @@ export default function VoiceRoomView({ url, token, onLeave }: { url: string; to
           <View style={[styles.controlButton, !micOn && styles.controlOff]}>
             <Ionicons name={micOn ? "mic" : "mic-off"} size={26} color="#fff" />
           </View>
-          <Text style={styles.controlText}>{micOn ? "Sessize al" : "Sesi aç"}</Text>
+          <Text style={styles.controlText}>{micOn ? t("voiceRoom.mute") : t("voiceRoom.unmute")}</Text>
         </Pressable>
         <Pressable
           onPress={async () => {
@@ -145,7 +146,7 @@ export default function VoiceRoomView({ url, token, onLeave }: { url: string; to
           <View style={[styles.controlButton, styles.controlDanger]}>
             <Ionicons name="call" size={26} color="#fff" style={{ transform: [{ rotate: "135deg" }] }} />
           </View>
-          <Text style={styles.controlText}>Ayrıl</Text>
+          <Text style={styles.controlText}>{t("voiceRoom.leave")}</Text>
         </Pressable>
       </View>
     </View>

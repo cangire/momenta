@@ -1,4 +1,4 @@
-import { MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { type MediaType } from "@momenta/shared";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -7,6 +7,7 @@ import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
+import { mediaTypeLabels } from "@/lib/labels";
 
 interface Suggestion {
   id: string;
@@ -61,7 +62,7 @@ export function SearchSuggestions({ query, visible, onPick }: { query: string; v
               {s.title}
             </Text>
             <Text style={styles.meta} numberOfLines={1}>
-              {[MEDIA_TYPE_LABELS_TR[s.type], s.year, s.original_title !== s.title ? s.original_title : null]
+              {[mediaTypeLabels()[s.type], s.year, s.original_title !== s.title ? s.original_title : null]
                 .filter(Boolean)
                 .join(" · ")}
             </Text>

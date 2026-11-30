@@ -8,6 +8,7 @@ import { LazyOwnVideoPlayer } from "@/components/own-video-lazy";
 import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
 import { videoAvailable } from "@/lib/video";
 import { safePause } from "@/lib/audio-safe";
+import { t } from "@/lib/i18n";
 
 // Aynı anda tek seslendirme çalsın: yeni başlayan öncekini durdurur.
 let current: AudioPlayer | null = null;
@@ -100,7 +101,7 @@ function VoiceButton({ audio }: { audio: MemeAudio }) {
       onPress={toggle}
       style={[styles.button, playing && styles.on]}
       hitSlop={10}
-      accessibilityLabel={playing ? "Seslendirmeyi durdur" : "Seslendirmeyi dinle"}
+      accessibilityLabel={playing ? t("memeVoice.stop") : t("memeVoice.listen")}
     >
       <Ionicons name={playing ? "volume-high" : "mic"} size={18} color="#fff" />
     </Pressable>
@@ -113,10 +114,10 @@ function DubOverlay({ audio }: { audio: MemeAudio }) {
   if (open && audio.clip) return <DubPlayer clip={audio.clip} audioUrl={audio.url} rate={audio.rate} />;
   if (open && audio.video) return <LazyOwnVideoPlayer videoUrl={audio.video} audioUrl={audio.url} rate={audio.rate} />;
   return (
-    <Pressable style={styles.dubCover} onPress={() => setOpen(true)} accessibilityLabel="Dublajı izle">
+    <Pressable style={styles.dubCover} onPress={() => setOpen(true)} accessibilityLabel={t("memeVoice.watchDub")}>
       <View style={styles.dubPill}>
         <Ionicons name="play" size={16} color="#fff" />
-        <Text style={styles.dubText}>Dublajı izle</Text>
+        <Text style={styles.dubText}>{t("memeVoice.watchDub")}</Text>
       </View>
     </Pressable>
   );

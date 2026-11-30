@@ -3,14 +3,15 @@
 // zincirleme (on delete cascade) silinir. Avatar dosyaları ayrıca temizlenir.
 
 import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return json({ error: "Yalnızca POST" }, 405);
+  if (req.method !== "POST") return json({ error: L("Yalnızca POST", "POST only") }, 405);
 
   const db = adminClient();
   const userId = await getUserId(req, db);
-  if (!userId) return json({ error: "Giriş yapmalısın" }, 401);
+  if (!userId) return json({ error: L("Giriş yapmalısın", "You need to sign in") }, 401);
 
   // Yanlışlıkla çağrılmasın: istemci açıkça onay göndermeli.
   let confirm = "";
@@ -19,7 +20,7 @@ Deno.serve(async (req) => {
   } catch {
     // gövde yok
   }
-  if (confirm !== "SİL") return json({ error: "Onay eksik" }, 400);
+  if (confirm !== "SİL") return json({ error: L("Onay eksik", "Confirmation missing") }, 400);
 
   try {
     const { data: files } = await db.storage.from("avatars").list(userId);
@@ -32,6 +33,6 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   } catch (e) {
     console.error(e);
-    return json({ error: "Hesap silinemedi" }, 500);
+    return json({ error: L("Hesap silinemedi", "Couldn't delete the account") }, 500);
   }
-});
+}));

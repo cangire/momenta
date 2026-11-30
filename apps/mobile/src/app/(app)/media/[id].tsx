@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type Availability, type AvailabilityKind, type MediaDetail } from "@momenta/shared";
+import { type Availability, type AvailabilityKind, type MediaDetail } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -20,58 +20,61 @@ import { StorePrices } from "@/components/store-prices";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
+import { mediaTypeLabels } from "@/lib/labels";
+import { dateLocale, formatNumber, t } from "@/lib/i18n";
 
-const KIND_LABELS: Record<AvailabilityKind, string> = {
-  stream: "Abonelikle izle",
-  free: "Ücretsiz izle",
-  rent: "Kirala",
-  buy: "Satın al",
-  store: "Mağazada satın al",
-};
+const kindLabels = (): Record<AvailabilityKind, string> => ({
+  stream: t("mediaDetail.kind.stream"),
+  free: t("mediaDetail.kind.free"),
+  rent: t("mediaDetail.kind.rent"),
+  buy: t("mediaDetail.kind.buy"),
+  store: t("mediaDetail.kind.store"),
+});
 const KIND_ORDER: AvailabilityKind[] = ["stream", "free", "rent", "buy", "store"];
 
 function formatPrice(amount: number, currency: string | null): string {
-  if (amount === 0) return "Ücretsiz";
+  if (amount === 0) return t("mediaDetail.free");
   const symbol = currency === "USD" ? "$" : currency === "TRY" ? "₺" : currency === "EUR" ? "€" : "";
   return symbol ? `${symbol}${amount.toFixed(2)}` : `${amount.toFixed(2)} ${currency ?? ""}`.trim();
 }
 
 function attributionText(sources: string[]): string {
   const parts: string[] = [];
-  if (sources.includes("tmdb")) parts.push("İçerik bilgileri TMDB'den");
-  if (sources.includes("justwatch")) parts.push("Türkiye platformları JustWatch'tan");
-  if (sources.includes("anilist")) parts.push("anime bilgileri ve yayın linkleri AniList'ten");
-  if (sources.includes("igdb")) parts.push("oyun bilgileri IGDB'den");
-  if (sources.includes("steam")) parts.push("Steam fiyatları Steam'den");
-  if (sources.includes("openlibrary")) parts.push("kitap bilgileri Open Library'den");
-  if (sources.includes("openalex")) parts.push("makale bilgileri OpenAlex'ten (CC0)");
-  if (sources.includes("itunes")) parts.push("podcast bilgileri ve bölümler Apple Podcasts'ten");
-  if (sources.includes("deezer")) parts.push("müzik bilgileri ve önizlemeler Deezer'dan");
-  let text = parts.join(", ") + " alınmaktadır.";
-  text = text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
+  if (sources.includes("tmdb")) parts.push(t("mediaDetail.attribution.tmdb"));
+  if (sources.includes("justwatch")) parts.push(t("mediaDetail.attribution.justwatch"));
+  if (sources.includes("anilist")) parts.push(t("mediaDetail.attribution.anilist"));
+  if (sources.includes("igdb")) parts.push(t("mediaDetail.attribution.igdb"));
+  if (sources.includes("steam")) parts.push(t("mediaDetail.attribution.steam"));
+  if (sources.includes("openlibrary")) parts.push(t("mediaDetail.attribution.openlibrary"));
+  if (sources.includes("openalex")) parts.push(t("mediaDetail.attribution.openalex"));
+  if (sources.includes("itunes")) parts.push(t("mediaDetail.attribution.itunes"));
+  if (sources.includes("deezer")) parts.push(t("mediaDetail.attribution.deezer"));
+  let text = t("mediaDetail.attribution.sentence", { parts: parts.join(", ") });
+  text = text.charAt(0).toLocaleUpperCase(dateLocale()) + text.slice(1);
   if (sources.includes("tmdb")) {
-    text += " Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamıştır.";
+    text += ` ${t("mediaDetail.attribution.tmdbNotice")}`;
   }
   return text;
 }
 
 function formatRuntime(detail: MediaDetail): string | null {
   if (detail.type === "article") {
-    return detail.citations ? `${detail.citations.toLocaleString("tr-TR")} atıf` : null;
+    return detail.citations ? t("mediaDetail.citations", { count: formatNumber(detail.citations) }) : null;
   }
-  if (detail.type === "book") return detail.pages ? `${detail.pages} sayfa` : null;
-  if (detail.type === "podcast") return detail.episodeCount ? `${detail.episodeCount} bölüm` : null;
+  if (detail.type === "book") return detail.pages ? t("mediaDetail.pages", { count: detail.pages }) : null;
+  if (detail.type === "podcast")
+    return detail.episodeCount ? t("mediaDetail.episodes", { count: detail.episodeCount }) : null;
   if (detail.type === "music") {
-    const kind = detail.musicKind === "track" ? "Şarkı" : "Albüm";
-    return detail.runtimeMinutes ? `${kind} · ${detail.runtimeMinutes} dk` : kind;
+    const kind = detail.musicKind === "track" ? t("mediaDetail.song") : t("mediaDetail.album");
+    return detail.runtimeMinutes ? `${kind} · ${t("mediaDetail.minutes", { count: detail.runtimeMinutes })}` : kind;
   }
   if (detail.seasons) {
-    return `${detail.seasons} sezon${detail.episodes ? ` · ${detail.episodes} bölüm` : ""}`;
+    return `${t("mediaDetail.seasons", { count: detail.seasons })}${detail.episodes ? ` · ${t("mediaDetail.episodes", { count: detail.episodes })}` : ""}`;
   }
   if (!detail.runtimeMinutes) return null;
   const h = Math.floor(detail.runtimeMinutes / 60);
   const m = detail.runtimeMinutes % 60;
-  return h ? `${h} sa ${m} dk` : `${m} dk`;
+  return h ? t("mediaDetail.hoursMinutes", { h, m }) : t("mediaDetail.minutes", { count: m });
 }
 
 export default function MediaDetailScreen() {
@@ -82,7 +85,7 @@ export default function MediaDetailScreen() {
     let cancelled = false;
     supabase.functions.invoke<MediaDetail>("media-detail", { body: { id } }).then(({ data, error }) => {
       if (cancelled) return;
-      setState({ id, detail: data ?? null, error: error || !data ? "İçerik yüklenemedi." : null });
+      setState({ id, detail: data ?? null, error: error || !data ? t("mediaDetail.loadFailed") : null });
     });
     return () => {
       cancelled = true;
@@ -110,7 +113,7 @@ export default function MediaDetailScreen() {
   }
 
   const d = current.detail;
-  const facts = [MEDIA_TYPE_LABELS_TR[d.type], d.year, formatRuntime(d)].filter(Boolean).join(" · ");
+  const facts = [mediaTypeLabels()[d.type], d.year, formatRuntime(d)].filter(Boolean).join(" · ");
   // Müzik ve podcastte kapak kare, arka plan kapağın bulanık hâli.
   const music = d.type === "music" || d.type === "podcast";
 
@@ -187,7 +190,7 @@ export default function MediaDetailScreen() {
           <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
             <View style={styles.groupLink}>
               <Ionicons name="chatbubbles-outline" size={16} color={colors.accent} />
-              <Text style={styles.groupLinkText}>Grup sohbeti</Text>
+              <Text style={styles.groupLinkText}>{t("mediaDetail.groupChat")}</Text>
             </View>
           </Pressable>
         </Link>
@@ -204,7 +207,7 @@ export default function MediaDetailScreen() {
       ) : null}
 
       {d.platforms && d.platforms.length > 0 ? (
-        <Text style={styles.platforms}>Platformlar: {d.platforms.join(" · ")}</Text>
+        <Text style={styles.platforms}>{t("mediaDetail.platforms", { list: d.platforms.join(" · ") })}</Text>
       ) : null}
 
       {d.tagline ? <Text style={styles.tagline}>“{d.tagline}”</Text> : null}
@@ -225,7 +228,9 @@ export default function MediaDetailScreen() {
 
       {d.cast.length > 0 ? (
         <>
-          <Text style={styles.sectionTitle}>{d.castKind === "characters" ? "Karakterler" : "Oyuncular"}</Text>
+          <Text style={styles.sectionTitle}>
+            {d.castKind === "characters" ? t("mediaDetail.characters") : t("mediaDetail.actors")}
+          </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.castRow}>
             {d.cast.map((c) => {
               const card = (
@@ -265,7 +270,7 @@ export default function MediaDetailScreen() {
         <Link href={{ pathname: "/creation/[id]", params: { id: d.creationId } }} asChild>
           <Pressable style={({ pressed }) => [styles.creationLink, pressed && { opacity: 0.7 }]}>
             <Ionicons name="color-palette-outline" size={18} color={colors.accent} />
-            <Text style={styles.creationLinkText}>Sizden gelenler&apos;de aç: üreticinin anlatımı, yorumlar</Text>
+            <Text style={styles.creationLinkText}>{t("mediaDetail.openCreation")}</Text>
             <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
           </Pressable>
         </Link>
@@ -295,7 +300,12 @@ function WhereToWatch({
   hasPrices: boolean;
 }) {
   const purchasable = type === "game" || type === "book";
-  const heading = type === "article" ? "Nereden okunur?" : purchasable ? "Nereden alınır?" : "Nerede izlenir?";
+  const heading =
+    type === "article"
+      ? t("mediaDetail.whereRead")
+      : purchasable
+        ? t("mediaDetail.whereBuy")
+        : t("mediaDetail.whereWatch");
   const availability = all.filter((a) => !a.global);
   const global = all.filter((a) => a.global);
 
@@ -306,7 +316,7 @@ function WhereToWatch({
     if (global.length === 0) return null;
     return (
       <>
-        <Text style={styles.sectionTitle}>Nerede dinlenir?</Text>
+        <Text style={styles.sectionTitle}>{t("mediaDetail.whereListen")}</Text>
         <View style={styles.kindBlock}>
           <View style={styles.providers}>
             {global.map((a) => (
@@ -329,10 +339,10 @@ function WhereToWatch({
         <View style={styles.kindBlock}>
           <Text style={styles.muted}>
             {upcoming
-              ? "Henüz yayında değil. İzleyeceğim'e eklersen çıkınca ve bir platforma gelince haber veririz."
+              ? t("mediaDetail.notReleased")
               : watchable
-                ? "Türkiye'deki platformlarda şu an görünmüyor (abonelik, kiralama ya da satın alma). Listene eklersen bir platforma gelince haber veririz."
-                : "Şu an bir satış ya da yayın bağlantısı bulamadık."}
+                ? t("mediaDetail.notOnPlatforms")
+                : t("mediaDetail.noLink")}
           </Text>
           {!upcoming && watchable ? (
             <Pressable
@@ -343,7 +353,7 @@ function WhereToWatch({
               hitSlop={6}
             >
               <Ionicons name="search" size={14} color={colors.accent} />
-              <Text style={styles.searchLinkText}>JustWatch&apos;ta ara</Text>
+              <Text style={styles.searchLinkText}>{t("mediaDetail.searchJustWatch")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -355,7 +365,7 @@ function WhereToWatch({
     <>
       <Text style={styles.sectionTitle}>{heading}</Text>
       {availability.length === 0 ? (
-        <Text style={[styles.muted, styles.kindBlock]}>Türkiye için platform bilgisi bulunamadı.</Text>
+        <Text style={[styles.muted, styles.kindBlock]}>{t("mediaDetail.noPlatformInfo")}</Text>
       ) : null}
       {KIND_ORDER.map((kind) => {
         const items = availability.filter((a) => a.kind === kind);
@@ -364,10 +374,10 @@ function WhereToWatch({
           <View key={kind} style={styles.kindBlock}>
             <Text style={styles.kindLabel}>
               {type === "article" && kind === "free"
-                ? "Ücretsiz oku (açık erişim)"
+                ? t("mediaDetail.readFree")
                 : type === "article" && kind === "store"
-                  ? "Yayın sayfası"
-                  : KIND_LABELS[kind]}
+                  ? t("mediaDetail.publisherPage")
+                  : kindLabels()[kind]}
             </Text>
             <View style={styles.providers}>
               {items.map((a) => (
@@ -379,13 +389,13 @@ function WhereToWatch({
       })}
       {global.length > 0 ? (
         <View style={styles.kindBlock}>
-          <Text style={styles.kindLabel}>Uluslararası yayın linkleri</Text>
+          <Text style={styles.kindLabel}>{t("mediaDetail.intlLinks")}</Text>
           <View style={styles.providers}>
             {global.map((a) => (
               <ProviderChip key={a.provider} availability={a} />
             ))}
           </View>
-          <Text style={styles.note}>Bu platformlar bölgene göre değişebilir; Türkiye&apos;de erişilemeyebilir.</Text>
+          <Text style={styles.note}>{t("mediaDetail.intlNote")}</Text>
         </View>
       ) : null}
     </>

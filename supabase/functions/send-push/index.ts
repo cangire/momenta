@@ -3,6 +3,7 @@
 // notifications tablosundaki gönderilmemiş kayıtları işler, bu yüzden JWT'siz çağrılabilir.
 
 import { adminClient, internalOnly, json } from "../_shared/http.ts";
+import { withLang } from "../_shared/i18n.ts";
 
 const EXPO_PUSH = "https://exp.host/--/api/v2/push/send";
 const BATCH = 100; // Expo tek istekte en fazla 100 mesaj kabul ediyor.
@@ -16,7 +17,7 @@ interface Pending {
   kind: string;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   const db = adminClient();
   const denied = await internalOnly(req, db);
   if (denied) return denied;
@@ -91,4 +92,4 @@ Deno.serve(async (req) => {
   if (dead.length) await db.from("push_tokens").delete().in("token", dead);
 
   return json({ notifications: pending.length, sent, removedTokens: dead.length });
-});
+}));

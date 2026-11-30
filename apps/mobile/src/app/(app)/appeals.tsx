@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { formatDate, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 interface Action {
@@ -20,25 +21,19 @@ interface Action {
   can_appeal: boolean;
 }
 
-const TYPE: Record<string, string> = {
-  meme: "Anlık / kesit",
-  creation: "Eser",
-  review: "Yorum",
-  reply: "Cevap",
-  comment: "Yorum",
-};
-const ACTION: Record<string, string> = {
-  removed: "kaldırıldı",
-  unlinked: "içerikten ayrıldı",
-  spoiler: "spoiler işaretlendi",
-};
-const STATUS: Record<string, { label: string; color: string }> = {
-  pending: { label: "İtiraz inceleniyor (en geç bir hafta)", color: colors.accent },
-  accepted: { label: "İtiraz kabul edildi: geri yüklendi", color: "#22C55E" },
-  rejected: { label: "İtiraz reddedildi", color: colors.danger },
-};
+const TYPES = ["meme", "creation", "review", "reply", "comment"] as const;
+const ACTIONS = ["removed", "unlinked", "spoiler"] as const;
+const STATUS_COLOR = { pending: colors.accent, accepted: "#22C55E", rejected: colors.danger };
 
-const dateTr = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+const typeLabel = (type: string) => {
+  const k = TYPES.find((x) => x === type);
+  return k ? t(`appeals.type.${k}`) : t("appeals.type.other");
+};
+const actionLabel = (a: string) => {
+  const k = ACTIONS.find((x) => x === a);
+  return k ? t(`appeals.action.${k}`) : a;
+};
+const dateLabel = (iso: string) => formatDate(iso, { day: "numeric", month: "long" });
 
 /**
  * Kaldırılan içeriklerim ve itirazlar: yapay zekânın kaldırdığı, içerikten ayırdığı ya da spoiler işaretlediği
@@ -73,34 +68,33 @@ export default function AppealsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.lead}>
-          Paylaşımların otomatik denetimden geçer. Kararın hatalı olduğunu düşünüyorsan 30 gün içinde itiraz
-          edebilirsin; itirazlar en geç bir hafta içinde incelenir ve sonucu bildirim olarak gelir.
-        </Text>
+        <Text style={styles.lead}>{t("appeals.lead")}</Text>
         {items === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />
         ) : items.length === 0 ? (
           <View style={styles.empty}>
             <Ionicons name="shield-checkmark-outline" size={28} color={colors.accent} />
-            <Text style={styles.emptyText}>Kaldırılan ya da değiştirilen bir paylaşımın yok.</Text>
+            <Text style={styles.emptyText}>{t("appeals.empty")}</Text>
           </View>
         ) : (
           items.map((a) => {
-            const st = a.appeal_status ? STATUS[a.appeal_status] : null;
+            const st = a.appeal_status
+              ? { label: t(`appeals.status.${a.appeal_status}`), color: STATUS_COLOR[a.appeal_status] }
+              : null;
             return (
               <View key={a.log_id} style={styles.card}>
                 <View style={styles.head}>
                   <Text style={styles.title}>
-                    {TYPE[a.target_type] ?? "Paylaşım"} {ACTION[a.action] ?? a.action}
+                    {typeLabel(a.target_type)} {actionLabel(a.action)}
                   </Text>
-                  <Text style={styles.date}>{dateTr(a.created_at)}</Text>
+                  <Text style={styles.date}>{dateLabel(a.created_at)}</Text>
                 </View>
                 {a.preview ? (
                   <Text style={styles.preview} numberOfLines={2}>
                     “{a.preview}”
                   </Text>
                 ) : null}
-                {a.reason ? <Text style={styles.reason}>Neden: {a.reason}</Text> : null}
+                {a.reason ? <Text style={styles.reason}>{t("appeals.reason", { reason: a.reason })}</Text> : null}
                 {st ? (
                   <Text style={[styles.status, { color: st.color }]}>
                     {st.label}
@@ -110,16 +104,16 @@ export default function AppealsScreen() {
                 {writing === a.log_id ? (
                   <View style={styles.form}>
                     <TextField
-                      placeholder="Neden hatalı? (ör. içerikle ilgili, çünkü…)"
+                      placeholder={t("appeals.placeholder")}
                       value={reason}
                       onChangeText={setReason}
                       multiline
                       maxLength={500}
                     />
                     <ErrorText>{error}</ErrorText>
-                    <Button title="İtirazı gönder" onPress={() => submit(a.log_id)} loading={saving} />
+                    <Button title={t("appeals.send")} onPress={() => submit(a.log_id)} loading={saving} />
                     <Pressable onPress={() => setWriting(null)} hitSlop={8}>
-                      <Text style={styles.cancel}>Vazgeç</Text>
+                      <Text style={styles.cancel}>{t("common.cancel")}</Text>
                     </Pressable>
                   </View>
                 ) : a.can_appeal ? (
@@ -133,7 +127,7 @@ export default function AppealsScreen() {
                     hitSlop={6}
                   >
                     <Ionicons name="hand-left-outline" size={15} color={colors.accent} />
-                    <Text style={styles.appealText}>İtiraz et</Text>
+                    <Text style={styles.appealText}>{t("appeals.appeal")}</Text>
                   </Pressable>
                 ) : null}
               </View>

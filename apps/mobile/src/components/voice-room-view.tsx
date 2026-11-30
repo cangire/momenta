@@ -14,6 +14,7 @@ import type { Participant } from "livekit-client";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { dateLocale, t } from "@/lib/i18n";
 import { colors } from "@/constants/colors";
 
 /** Sesli oda: katılımcılar (konuşan vurgulu), sessize al, hoparlör, ayrıl. Yalnızca ses. */
@@ -75,18 +76,18 @@ function RoomBody({ onLeave }: { onLeave: () => void }) {
       <View style={styles.controls}>
         <Control
           icon={isMicrophoneEnabled ? "mic" : "mic-off"}
-          label={isMicrophoneEnabled ? "Sessize al" : "Sesi aç"}
+          label={isMicrophoneEnabled ? t("voiceRoom.mute") : t("voiceRoom.unmute")}
           onPress={() => localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled)}
           off={!isMicrophoneEnabled}
         />
         <Control
           icon={speaker ? "volume-high" : "ear-outline"}
-          label={speaker ? "Hoparlör" : "Kulaklık"}
+          label={speaker ? t("voiceRoom.speaker") : t("voiceRoom.earpiece")}
           onPress={toggleSpeaker}
         />
         <Control
           icon="call"
-          label="Ayrıl"
+          label={t("voiceRoom.leave")}
           danger
           onPress={async () => {
             await room.disconnect().catch(() => {});
@@ -106,7 +107,7 @@ function Person({ participant }: { participant: Participant }) {
   } catch {
     avatar = null;
   }
-  const name = participant.name || "Katılımcı";
+  const name = participant.name || t("voiceRoom.participant");
   return (
     <View style={styles.person}>
       <View style={[styles.avatarRing, speaking && styles.speaking]}>
@@ -114,7 +115,7 @@ function Person({ participant }: { participant: Participant }) {
           <Image source={avatar} style={styles.avatar} contentFit="cover" />
         ) : (
           <View style={[styles.avatar, styles.initials]}>
-            <Text style={styles.initialsText}>{name.slice(0, 1).toLocaleUpperCase("tr")}</Text>
+            <Text style={styles.initialsText}>{name.slice(0, 1).toLocaleUpperCase(dateLocale())}</Text>
           </View>
         )}
         {!participant.isMicrophoneEnabled ? (
@@ -124,7 +125,7 @@ function Person({ participant }: { participant: Participant }) {
         ) : null}
       </View>
       <Text style={styles.name} numberOfLines={1}>
-        {participant.isLocal ? `${name} (sen)` : name}
+        {participant.isLocal ? `${name} ${t("voiceRoom.you")}` : name}
       </Text>
     </View>
   );

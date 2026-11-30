@@ -5,6 +5,7 @@
 
 import { adminClient } from "../_shared/http.ts";
 import { authUrl, claim } from "../_shared/openxbl.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const COOKIE = "momenta_xbl";
 const UUID_RE = /^[0-9a-f-]{36}$/i;
@@ -19,25 +20,25 @@ function withStatus(returnUrl: string, status: string) {
   return u.toString();
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   const url = new URL(req.url);
   const db = adminClient();
   const cookiePath = "/functions/v1/xbox-callback";
 
   if (!Deno.env.get("OPENXBL_PUBLIC_KEY")) {
-    return new Response("Xbox bağlantısı henüz yapılandırılmadı.", { status: 503 });
+    return new Response(L("Xbox bağlantısı henüz yapılandırılmadı.", "Xbox linking isn't configured yet."), { status: 503 });
   }
 
   const start = url.searchParams.get("start");
   if (start) {
-    if (!UUID_RE.test(start)) return new Response("Geçersiz istek", { status: 400 });
+    if (!UUID_RE.test(start)) return new Response(L("Geçersiz istek", "Invalid request"), { status: 400 });
     return redirect(authUrl(), {
       "Set-Cookie": `${COOKIE}=${start}; Path=${cookiePath}; Max-Age=900; HttpOnly; Secure; SameSite=Lax`,
     });
   }
 
   const nonce = (req.headers.get("cookie") ?? "").match(new RegExp(`${COOKIE}=([0-9a-f-]{36})`))?.[1];
-  if (!nonce) return new Response("Bağlantı isteği bulunamadı. Uygulamadan tekrar dene.", { status: 400 });
+  if (!nonce) return new Response(L("Bağlantı isteği bulunamadı. Uygulamadan tekrar dene.", "Link request not found. Try again from the app."), { status: 400 });
 
   const { data: request } = await db
     .from("xbox_link_requests")
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
     .maybeSingle();
   await db.from("xbox_link_requests").delete().eq("nonce", nonce);
   const clearCookie = { "Set-Cookie": `${COOKIE}=; Path=${cookiePath}; Max-Age=0; HttpOnly; Secure; SameSite=Lax` };
-  if (!request) return new Response("Bağlantı isteğinin süresi doldu. Uygulamadan tekrar dene.", { status: 400 });
+  if (!request) return new Response(L("Bağlantı isteğinin süresi doldu. Uygulamadan tekrar dene.", "The link request has expired. Try again from the app."), { status: 400 });
 
   const code = url.searchParams.get("code");
   if (!code) return redirect(withStatus(request.return_url, "cancelled"), clearCookie);
@@ -70,4 +71,4 @@ Deno.serve(async (req) => {
     console.error(e);
     return redirect(withStatus(request.return_url, "error"), clearCookie);
   }
-});
+}));

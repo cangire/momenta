@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CREATION_KIND_LABELS_TR, CREATION_MEDIA_TYPE, libraryStatusLabel, type Creation } from "@momenta/shared";
+import { CREATION_MEDIA_TYPE, type Creation } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
@@ -19,6 +19,8 @@ import { logCreationView } from "@/lib/creator";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
+import { t } from "@/lib/i18n";
+import { creationKindLabels, libraryStatusLabel } from "@/lib/labels";
 
 /** Bağlantının sitesi: "YouTube'da izle", "itch.io'da oyna" gibi düğme metni için. */
 function linkLabel(url: string, kind: Creation["kind"]): string {
@@ -26,24 +28,31 @@ function linkLabel(url: string, kind: Creation["kind"]): string {
     .replace(/^https:\/\//, "")
     .split("/")[0]
     .replace(/^www\./, "");
-  const verb =
-    kind === "game" ? "oyna" : kind === "article" || kind === "book" ? "oku" : kind === "music" ? "dinle" : "izle";
+  const verb = t(
+    kind === "game"
+      ? "creationDetail.verbPlay"
+      : kind === "article" || kind === "book"
+        ? "creationDetail.verbRead"
+        : kind === "music"
+          ? "creationDetail.verbListen"
+          : "creationDetail.verbWatch",
+  );
   const site = /youtu/.test(host)
-    ? "YouTube'da"
+    ? t("creationDetail.siteYoutube")
     : /vimeo/.test(host)
-      ? "Vimeo'da"
+      ? t("creationDetail.siteVimeo")
       : /itch\.io/.test(host)
-        ? "itch.io'da"
+        ? t("creationDetail.siteItch")
         : /steam/.test(host)
-          ? "Steam'de"
+          ? t("creationDetail.siteSteam")
           : /soundcloud/.test(host)
-            ? "SoundCloud'da"
+            ? t("creationDetail.siteSoundcloud")
             : /spotify/.test(host)
-              ? "Spotify'da"
+              ? t("creationDetail.siteSpotify")
               : /bandcamp/.test(host)
-                ? "Bandcamp'te"
+                ? t("creationDetail.siteBandcamp")
                 : host;
-  return `${site} ${verb}`;
+  return t("creationDetail.linkTemplate", { site, verb });
 }
 
 /** Eser sayfası: kapak, üreticinin anlatımı, makale metni ya da bağlantı, beğeni, yorum ve eleştiriler. */
@@ -76,7 +85,7 @@ export default function CreationScreen() {
   );
 
   if (c === undefined) return <ActivityIndicator color={colors.accent} style={styles.spinner} />;
-  if (c === null) return <Text style={styles.empty}>Bu paylaşım kaldırılmış.</Text>;
+  if (c === null) return <Text style={styles.empty}>{t("creationDetail.removed")}</Text>;
 
   const mine = c.user.id === session?.user.id;
   const name = c.user.displayName ?? c.user.username;
@@ -105,22 +114,22 @@ export default function CreationScreen() {
       else await removeLibraryEntry(session.user.id, c.mediaId);
     } catch {
       setC(prev);
-      Alert.alert("Kaydedilemedi", "Tekrar dene.");
+      Alert.alert(t("creationDetail.saveFailed"), t("creationDetail.tryAgain"));
     }
   }
 
   function remove() {
-    Alert.alert("Paylaşımı sil", "Yorumlarıyla birlikte kalıcı olarak silinecek.", [
-      { text: "Vazgeç", style: "cancel" },
+    Alert.alert(t("creationDetail.deleteTitle"), t("creationDetail.deleteBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sil",
+        text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
           try {
             await deleteCreation(id);
             router.back();
           } catch {
-            Alert.alert("Silinemedi", "Tekrar dene.");
+            Alert.alert(t("creationDetail.deleteFailed"), t("creationDetail.tryAgain"));
           }
         },
       },
@@ -131,7 +140,7 @@ export default function CreationScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {c.coverUrl ? <Image source={c.coverUrl} style={styles.cover} contentFit="cover" /> : null}
-        <Text style={styles.kind}>{CREATION_KIND_LABELS_TR[c.kind]}</Text>
+        <Text style={styles.kind}>{creationKindLabels()[c.kind]}</Text>
         <Text style={styles.title}>{c.title}</Text>
 
         <Link href={{ pathname: "/user/[username]", params: { username: c.user.username } }} asChild>
@@ -154,7 +163,7 @@ export default function CreationScreen() {
               color={colors.accent}
             />
             <Text style={styles.releaseText}>
-              {isUpcoming(c.releaseDate) ? "Çıkış: " : "Çıktı: "}
+              {isUpcoming(c.releaseDate) ? t("creationDetail.releaseUpcoming") : t("creationDetail.releaseOut")}
               {formatTrDate(c.releaseDate)}
             </Text>
           </View>
@@ -165,20 +174,20 @@ export default function CreationScreen() {
             <Ionicons name={c.myStatus ? "checkmark" : "add"} size={18} color={colors.text} />
             <Text style={styles.listText}>
               {libraryStatusLabel(CREATION_MEDIA_TYPE[c.kind], c.myStatus ?? "planned")}
-              {!c.myStatus && isUpcoming(c.releaseDate) ? " · çıkınca haber ver" : ""}
+              {!c.myStatus && isUpcoming(c.releaseDate) ? t("creationDetail.notifyOnRelease") : ""}
             </Text>
           </Pressable>
         ) : null}
 
         <View style={styles.about}>
-          <Text style={styles.aboutLabel}>Üretici anlatıyor</Text>
+          <Text style={styles.aboutLabel}>{t("creationDetail.aboutLabel")}</Text>
           <Text style={styles.desc}>{c.description}</Text>
         </View>
 
         {hidden ? (
           <Pressable style={styles.spoiler} onPress={() => setRevealed(true)}>
             <Ionicons name="eye-off-outline" size={18} color={colors.text} />
-            <Text style={styles.spoilerText}>Spoiler içeriyor — göstermek için dokun</Text>
+            <Text style={styles.spoilerText}>{t("creationDetail.spoilerTap")}</Text>
           </Pressable>
         ) : (
           <>
@@ -206,7 +215,7 @@ export default function CreationScreen() {
           {mine ? (
             <View style={styles.ownActions}>
               <Link href={{ pathname: "/creation-new", params: { id: c.id } }} asChild>
-                <Pressable hitSlop={8} accessibilityLabel="Düzenle">
+                <Pressable hitSlop={8} accessibilityLabel={t("common.edit")}>
                   <Ionicons name="create-outline" size={21} color={colors.text} />
                 </Pressable>
               </Link>
@@ -232,7 +241,7 @@ export default function CreationScreen() {
         onClose={() => setReporting(false)}
         targetType="creation"
         targetId={c.id}
-        title="Paylaşımı şikâyet et"
+        title={t("creationDetail.reportTitle")}
       />
     </SafeAreaView>
   );

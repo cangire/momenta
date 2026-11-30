@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { t } from "@/lib/i18n";
 import { TextField } from "@/components/form";
 import { FeedCard } from "@/components/feed-card";
 import { isPickItem, PickCard, type PickItem } from "@/components/pick-card";
@@ -188,10 +189,10 @@ export default function FeedScreen() {
       >
         {(
           [
-            ["all", "Tümü"],
-            ["reviews", "Yorumlar"],
-            ["ratings", "Puanlar"],
-            ["memes", "Anlık & kesit"],
+            ["all", t("feed.all")],
+            ["reviews", t("feed.reviews")],
+            ["ratings", t("feed.ratings")],
+            ["memes", t("feed.memes")],
           ] as const
         ).map(([key, label]) => (
           <Pressable key={key} onPress={() => setFilter(key)} style={[styles.chip, filter === key && styles.chipOn]}>
@@ -207,19 +208,19 @@ export default function FeedScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.heading}>Akış</Text>
+        <Text style={styles.heading}>{t("feed.title")}</Text>
         <View style={styles.flex} />
         <Pressable
           style={styles.icon}
           hitSlop={8}
-          accessibilityLabel="Arkadaş ara"
+          accessibilityLabel={t("feed.findFriends")}
           onPress={() => {
             setSearchOpen((v) => !v);
             setQuery("");
           }}
         >
           <Ionicons name={searchOpen ? "close" : "search"} size={22} color={colors.text} />
-          <Text style={styles.iconLabel}>{searchOpen ? "Kapat" : "Kişi ara"}</Text>
+          <Text style={styles.iconLabel}>{searchOpen ? t("common.close") : t("feed.searchPeople")}</Text>
         </Pressable>
         <Link href="/reels" asChild>
           <Pressable style={styles.icon} hitSlop={8} accessibilityLabel="Reels">
@@ -228,15 +229,15 @@ export default function FeedScreen() {
           </Pressable>
         </Link>
         <Link href="/community" asChild>
-          <Pressable style={styles.icon} hitSlop={8} accessibilityLabel="Sizden gelenler">
+          <Pressable style={styles.icon} hitSlop={8} accessibilityLabel={t("feed.community")}>
             <Ionicons name="color-palette-outline" size={22} color={colors.text} />
-            <Text style={styles.iconLabel}>Sizden</Text>
+            <Text style={styles.iconLabel}>{t("home.community")}</Text>
           </Pressable>
         </Link>
         <Link href="/inbox" asChild>
-          <Pressable style={styles.icon} hitSlop={8} accessibilityLabel="Öneriler ve sohbetler">
+          <Pressable style={styles.icon} hitSlop={8} accessibilityLabel={t("profile.inbox")}>
             <Ionicons name="paper-plane-outline" size={22} color={colors.text} />
-            <Text style={styles.iconLabel}>Mesajlar</Text>
+            <Text style={styles.iconLabel}>{t("feed.messages")}</Text>
             {unread > 0 ? (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{unread > 9 ? "9+" : unread}</Text>
@@ -249,7 +250,7 @@ export default function FeedScreen() {
       {searchOpen ? (
         <View style={styles.searchBox}>
           <TextField
-            placeholder="Arkadaşlarını bul (kullanıcı adı)…"
+            placeholder={t("feed.searchPlaceholder")}
             value={query}
             onChangeText={setQuery}
             clearButtonMode="while-editing"
@@ -265,14 +266,16 @@ export default function FeedScreen() {
             <View style={styles.inboxStrip}>
               <Ionicons name="paper-plane" size={15} color={colors.text} />
               <Text style={styles.inboxStripText} numberOfLines={1}>
-                {latest.other.displayName ?? latest.other.username}
-                {latest.direction === "received" && !latest.recReadAt
-                  ? ` sana “${threadTitle(latest)}” önerdi`
-                  : latest.direction === "sent"
-                    ? `, önerdiğin “${threadTitle(latest)}” için yazdı`
-                    : ` yazdı: “${threadTitle(latest)}”`}
+                {t(
+                  latest.direction === "received" && !latest.recReadAt
+                    ? "feed.stripRecommended"
+                    : latest.direction === "sent"
+                      ? "feed.stripReplied"
+                      : "feed.stripWrote",
+                  { name: latest.other.displayName ?? latest.other.username, title: threadTitle(latest) },
+                )}
               </Text>
-              <Text style={styles.inboxStripCount}>{unread} yeni</Text>
+              <Text style={styles.inboxStripCount}>{t("incomingRecs.new", { count: unread })}</Text>
             </View>
           </Pressable>
         </Link>
@@ -282,8 +285,8 @@ export default function FeedScreen() {
         <View style={styles.tabs}>
           {(
             [
-              ["forYou", "Sana özel"],
-              ["following", "Takip ettiklerin"],
+              ["forYou", t("feed.forYou")],
+              ["following", t("feed.following")],
             ] as const
           ).map(([key, label]) => (
             <Pressable key={key} onPress={() => setTab(key)} style={styles.tab}>
@@ -304,7 +307,7 @@ export default function FeedScreen() {
             userResults === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
             ) : (
-              <Text style={styles.empty}>Bu adla kullanıcı bulunamadı.</Text>
+              <Text style={styles.empty}>{t("feed.noUser")}</Text>
             )
           }
           renderItem={({ item }) => <UserRow user={item} />}
@@ -350,15 +353,11 @@ export default function FeedScreen() {
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
             ) : (
               <View style={styles.emptyBox}>
-                <Text style={styles.empty}>
-                  {filter === "all"
-                    ? "Henüz sana özel bir şey yok. Sevdiğin birkaç film, dizi, oyun seç; öneriler ve zevkine benzeyen insanların paylaşımları burada görünsün."
-                    : "Bu filtrede henüz bir şey yok."}
-                </Text>
+                <Text style={styles.empty}>{filter === "all" ? t("feed.emptyForYou") : t("feed.emptyFilter")}</Text>
                 {filter === "all" ? (
                   <Pressable onPress={() => router.push("/taste")} style={styles.emptyButton}>
                     <Ionicons name="sparkles" size={16} color={colors.text} />
-                    <Text style={styles.emptyButtonText}>Zevkini seç</Text>
+                    <Text style={styles.emptyButtonText}>{t("feed.pickTaste")}</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -391,11 +390,7 @@ export default function FeedScreen() {
             feed === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
             ) : (
-              <Text style={styles.empty}>
-                {filter === "all"
-                  ? "Akışın boş. Yukarıdan arkadaşlarını bulup takip et; izledikleri, oynadıkları, okudukları, dinledikleri ve yorumları burada görünür."
-                  : "Bu filtrede henüz bir şey yok."}
-              </Text>
+              <Text style={styles.empty}>{filter === "all" ? t("feed.emptyFollowing") : t("feed.emptyFilter")}</Text>
             )
           }
         />

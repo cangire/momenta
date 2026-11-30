@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ListCard } from "@/components/list-card";
 import { colors } from "@/constants/colors";
 import { getUserLists } from "@/lib/lists";
+import { t } from "@/lib/i18n";
 
 const CARD = 132;
 
@@ -40,7 +41,7 @@ export function ListsShelf({ userId, own, title }: { userId: string; own?: boole
             <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
               <View style={styles.newCard}>
                 <Ionicons name="add" size={32} color={colors.accent} />
-                <Text style={styles.newText}>Yeni liste</Text>
+                <Text style={styles.newText}>{t("listsShelf.newList")}</Text>
               </View>
             </Pressable>
           </Link>
@@ -49,12 +50,7 @@ export function ListsShelf({ userId, own, title }: { userId: string; own?: boole
           <ListCard key={l.id} list={l} width={CARD} />
         ))}
       </ScrollView>
-      {own && items.length === 0 ? (
-        <Text style={styles.hint}>
-          Film, oyun, albüm, podcast… karışık listeler yap: “Yaz playlist&apos;im”, “Kış için 10 film”. Herkese açık listeler
-          profilinde ve arkadaşlarının Akış&apos;ında görünür.
-        </Text>
-      ) : null}
+      {own && items.length === 0 ? <Text style={styles.hint}>{t("listsShelf.hint")}</Text> : null}
     </View>
   );
 }

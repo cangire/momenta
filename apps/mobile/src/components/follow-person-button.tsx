@@ -5,14 +5,15 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 
 import { colors } from "@/constants/colors";
 import { followPerson, getPersonFollow, unfollowPerson } from "@/lib/person-follows";
+import { formatNumber, t } from "@/lib/i18n";
 
 /** Kişi türüne göre "neyi haber veririz" metni. */
 function promise(p: PersonDetail): string {
-  if (p.id.startsWith("dz:")) return "Yeni albüm ya da single çıkınca haber veririz.";
-  if (p.id.startsWith("igdb:")) return "Yeni oyun duyurulunca haber veririz.";
-  if (p.id.startsWith("ol:")) return "Yeni kitabı çıkınca haber veririz.";
-  if (p.id.startsWith("oa:")) return "Yeni yayınları çıkınca haber veririz.";
-  return "Yeni filmi ya da dizisi duyurulunca haber veririz.";
+  if (p.id.startsWith("dz:")) return t("followPerson.promise.music");
+  if (p.id.startsWith("igdb:")) return t("followPerson.promise.game");
+  if (p.id.startsWith("ol:")) return t("followPerson.promise.book");
+  if (p.id.startsWith("oa:")) return t("followPerson.promise.article");
+  return t("followPerson.promise.video");
 }
 
 export function FollowPersonButton({ person }: { person: PersonDetail }) {
@@ -45,7 +46,7 @@ export function FollowPersonButton({ person }: { person: PersonDetail }) {
         setState({ ...current, following: true, followers: current.followers + 1 });
       }
     } catch {
-      setError("İşlem yapılamadı, tekrar dene.");
+      setError(t("followPerson.failed"));
     } finally {
       setBusy(false);
     }
@@ -68,12 +69,14 @@ export function FollowPersonButton({ person }: { person: PersonDetail }) {
                 size={16}
                 color={colors.text}
               />
-              <Text style={styles.buttonText}>{current.following ? "Takip ediliyor" : "Takip et"}</Text>
+              <Text style={styles.buttonText}>
+                {current.following ? t("followPerson.following") : t("followPerson.follow")}
+              </Text>
             </>
           )}
         </Pressable>
         {current && current.followers > 0 ? (
-          <Text style={styles.count}>{current.followers.toLocaleString("tr-TR")} takipçi</Text>
+          <Text style={styles.count}>{t("followPerson.followers", { count: formatNumber(current.followers) })}</Text>
         ) : null}
       </View>
       <Text style={styles.hint}>{error ?? promise(person)}</Text>

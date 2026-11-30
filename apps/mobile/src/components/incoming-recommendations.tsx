@@ -3,6 +3,7 @@ import { threadPoster, threadTitle, type RecommendationThread } from "@momenta/s
 import { Link } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
@@ -80,7 +81,7 @@ function Card({ g }: { g: Group }) {
             {g.title}
           </Text>
           <Text style={styles.meta} numberOfLines={1}>
-            {senders(g)} önerdi
+            {t("incomingRecs.recommended", { name: senders(g) })}
           </Text>
         </View>
       </Pressable>
@@ -100,16 +101,18 @@ export function IncomingRecommendations() {
     <View style={styles.shelf}>
       <View style={styles.header}>
         <Ionicons name="paper-plane" size={18} color={colors.accent} />
-        <Text style={styles.heading}>Sana önerilenler</Text>
+        <Text style={styles.heading}>{t("incomingRecs.title")}</Text>
         {unreadCount > 0 ? (
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>{unreadCount} yeni</Text>
+            <Text style={styles.badgeText}>{t("incomingRecs.new", { count: unreadCount })}</Text>
           </View>
         ) : null}
         <View style={styles.flex} />
         <Link href="/inbox" asChild>
           <Pressable hitSlop={8}>
-            <Text style={styles.all}>{groups.length > MAX ? `Tümü (${groups.length})` : "Tümü"}</Text>
+            <Text style={styles.all}>
+              {groups.length > MAX ? `${t("incomingRecs.all")} (${groups.length})` : t("incomingRecs.all")}
+            </Text>
           </Pressable>
         </Link>
       </View>

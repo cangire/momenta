@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
+import { t } from "@/lib/i18n";
 import { getMemes, getStarredMemes } from "@/lib/memes";
 
 type Tab = "media" | "starred" | "recent";
@@ -47,16 +48,16 @@ export function MemePicker({
   }, [visible, tab, mediaId, key]);
 
   const tabs: [Tab, string][] = [
-    ...(mediaId ? ([["media", "Bu içerik"]] as [Tab, string][]) : []),
-    ["starred", "Yıldızlı"],
-    ["recent", "En yeni"],
+    ...(mediaId ? ([["media", t("memePicker.tabMedia")]] as [Tab, string][]) : []),
+    ["starred", t("memePicker.tabStarred")],
+    ["recent", t("memePicker.tabRecent")],
   ];
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Text style={styles.title}>Anlık / kesit gönder</Text>
+          <Text style={styles.title}>{t("memePicker.title")}</Text>
           <Pressable onPress={onClose} hitSlop={10}>
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
@@ -80,15 +81,13 @@ export function MemePicker({
             ) : (
               <View style={styles.emptyBox}>
                 <Text style={styles.empty}>
-                  {tab === "starred"
-                    ? "Henüz yıldızladığın bir şey yok. Beğendiğin bir anlığın ya da kesitin sayfasında yıldıza dokun."
-                    : "Henüz anlık ya da kesit yok."}
+                  {tab === "starred" ? t("memePicker.emptyStarred") : t("memePicker.empty")}
                 </Text>
                 {tab === "media" && mediaId ? (
                   <Link href={{ pathname: "/meme-new", params: { mediaId, title: mediaTitle ?? "" } }} asChild>
                     <Pressable onPress={onClose} style={styles.make}>
                       <Ionicons name="color-wand-outline" size={16} color={colors.text} />
-                      <Text style={styles.makeText}>Bu içerik için anlık yap</Text>
+                      <Text style={styles.makeText}>{t("memePicker.makeForTitle")}</Text>
                     </Pressable>
                   </Link>
                 ) : null}

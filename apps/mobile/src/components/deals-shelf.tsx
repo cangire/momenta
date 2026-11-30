@@ -8,6 +8,7 @@ import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
+import { t } from "@/lib/i18n";
 
 interface Deal {
   mediaId: string;
@@ -66,7 +67,7 @@ export function DealsShelf() {
     <View style={styles.shelf}>
       <View style={styles.header}>
         <Ionicons name="pricetag" size={17} color="#34D399" />
-        <Text style={styles.title}>İstek listende indirimde</Text>
+        <Text style={styles.title}>{t("dealsShelf.title")}</Text>
         <Text style={styles.count}>{deals.length}</Text>
       </View>
       <FlatList
@@ -92,7 +93,7 @@ export function DealsShelf() {
                     <FallbackCover title={item.title} type="game" width={112} height={168} />
                   )}
                   <View style={styles.badge}>
-                    <Text style={styles.badgeText}>-%{item.discountPercent}</Text>
+                    <Text style={styles.badgeText}>{t("storePrices.cut", { cut: item.discountPercent })}</Text>
                   </View>
                 </View>
                 <Text style={styles.name} numberOfLines={2}>

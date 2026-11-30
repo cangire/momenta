@@ -9,6 +9,7 @@ import { igdbRecentReleases } from "../_shared/igdb.ts";
 import { feedCorner } from "../_shared/feeds.ts";
 import { openLibraryTrending } from "../_shared/openlibrary.ts";
 import { tmdbNowPlaying, tmdbTrendingTv, type CatalogItem } from "../_shared/tmdb.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 
@@ -32,14 +33,25 @@ const SHELVES: ShelfDef[] = [
   { key: "articles_v5", title: "Okuma köşesi", source: "feeds", load: () => feedCorner() },
 ];
 
+const SHELF_TITLES_EN: Record<string, string> = {
+  movies: "Now in theaters",
+  tv: "Popular series this week",
+  anime: "This season's anime",
+  games: "New game releases",
+  music: "Most listened to in Türkiye this week",
+  podcasts: "Popular podcasts in Türkiye",
+  books: "Trending books",
+  articles_v5: "Reading corner",
+};
+
 type Shelf = { key: string; title: string; items: unknown[] };
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   // Dış API kotalarını korumak için yalnızca oturum açmış kullanıcılar (uygulama her zaman oturumla çağırır).
   const limitDb = adminClient();
   const limitUser = await getUserId(req, limitDb);
-  if (!limitUser) return json({ error: "Giriş gerekli" }, 401);
+  if (!limitUser) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
   const limited = await rateLimited(limitDb, limitUser, "home", 30, 60);
   if (limited) return limited;
   const db = adminClient();
@@ -85,5 +97,9 @@ Deno.serve(async (req) => {
     }),
   );
 
-  return json({ shelves: shelves.filter((s): s is Shelf => !!s && s.items.length > 0) });
-});
+  return json({
+    shelves: shelves
+      .filter((s): s is Shelf => !!s && s.items.length > 0)
+      .map((s) => ({ ...s, title: L(s.title, SHELF_TITLES_EN[s.key] ?? s.title) })),
+  });
+}));

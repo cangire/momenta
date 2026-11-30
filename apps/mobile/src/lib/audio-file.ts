@@ -3,6 +3,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { Alert } from "react-native";
 
 import type { VoiceTake } from "@/components/voice-recorder";
+import { t } from "@/lib/i18n";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const EXT_OK = /\.(mp3|m4a|aac|wav)$/i;
@@ -40,11 +41,11 @@ export async function pickAudioFile(maxMs: number): Promise<VoiceTake | null> {
   if (res.canceled || !res.assets?.[0]) return null;
   const a = res.assets[0];
   if (!EXT_OK.test(a.name ?? a.uri)) {
-    Alert.alert("Bu ses dosyası desteklenmiyor", "MP3, M4A, AAC ya da WAV seç.");
+    Alert.alert(t("audioFile.unsupportedTitle"), t("audioFile.unsupportedBody"));
     return null;
   }
   if ((a.size ?? 0) > MAX_BYTES) {
-    Alert.alert("Ses dosyası çok büyük", "En fazla 10 MB olabilir; kısaltıp tekrar dene.");
+    Alert.alert(t("audioFile.tooBigTitle"), t("audioFile.tooBigBody"));
     return null;
   }
   const ms = (await readDuration(a.uri)) ?? maxMs;

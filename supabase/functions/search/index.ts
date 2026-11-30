@@ -25,6 +25,7 @@ import {
   type CompanyResult,
   type PersonResult,
 } from "../_shared/tmdb.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 /** Diğer kaynaklar bittikten sonra Open Library için ek bekleme süresi. */
 const BOOK_GRACE_MS = 700;
@@ -105,12 +106,12 @@ async function searchCachedBooks(db: SupabaseClient, query: string) {
   });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   // Dış API kotalarını korumak için yalnızca oturum açmış kullanıcılar (uygulama her zaman oturumla çağırır).
   const limitDb = adminClient();
   const limitUser = await getUserId(req, limitDb);
-  if (!limitUser) return json({ error: "Giriş gerekli" }, 401);
+  if (!limitUser) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
   const limited = await rateLimited(limitDb, limitUser, "search", 60, 60);
   if (limited) return limited;
 
@@ -119,11 +120,11 @@ Deno.serve(async (req) => {
   try {
     ({ query = "", debug = false } = await req.json());
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
   query = String(query).trim();
   if (query.length < 2) return json({ results: [] });
-  if (query.length > 100) return json({ error: "Arama çok uzun" }, 400);
+  if (query.length > 100) return json({ error: L("Arama çok uzun", "Search is too long") }, 400);
 
   try {
     // Open Library bazen çok yavaş (8 sn'ye kadar). Aramayı onu beklemeden başlat;
@@ -376,6 +377,6 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.error(e);
-    return json({ error: "Arama şu an yapılamıyor" }, 500);
+    return json({ error: L("Arama şu an yapılamıyor", "Search is unavailable right now") }, 500);
   }
-});
+}));

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { formatDate, t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
 import {
@@ -15,10 +16,10 @@ import {
   type Rsvp,
 } from "@/lib/group-events";
 
-const RSVP: { key: Rsvp; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { key: "yes", label: "Katılıyorum", icon: "checkmark-circle" },
-  { key: "maybe", label: "Belki", icon: "help-circle" },
-  { key: "no", label: "Katılamam", icon: "close-circle" },
+const rsvpOptions = (): { key: Rsvp; label: string; icon: keyof typeof Ionicons.glyphMap }[] => [
+  { key: "yes", label: t("groupEvents.rsvpYes"), icon: "checkmark-circle" },
+  { key: "maybe", label: t("groupEvents.rsvpMaybe"), icon: "help-circle" },
+  { key: "no", label: t("groupEvents.rsvpNo"), icon: "close-circle" },
 ];
 
 const TIMES = ["18:00", "19:00", "20:00", "20:30", "21:00", "21:30", "22:00", "23:00"];
@@ -33,10 +34,10 @@ function nextDays(n: number) {
     const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
     const name =
       i === 0
-        ? "Bugün"
+        ? t("groupEvents.today")
         : i === 1
-          ? "Yarın"
-          : d.toLocaleDateString("tr-TR", { weekday: "short", day: "numeric", month: "short" });
+          ? t("groupEvents.tomorrow")
+          : formatDate(d, { weekday: "short", day: "numeric", month: "short" });
     out.push({ label: name, date: d });
   }
   return out;
@@ -89,7 +90,7 @@ export function GroupEvents({
     const d = days[day].date;
     const startsAt = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
     if (isPast(startsAt)) {
-      setError("Geçmiş bir saat seçtin.");
+      setError(t("groupEvents.past"));
       return;
     }
     setSaving(true);
@@ -97,7 +98,9 @@ export function GroupEvents({
     try {
       await createEvent({
         groupId,
-        title: title.trim() || (media ? `${media.title} izleme` : "Birlikte izleme"),
+        title:
+          title.trim() ||
+          (media ? t("groupEvents.defaultTitleMedia", { title: media.title }) : t("groupEvents.defaultTitle")),
         startsAt,
         note,
         mediaId: media?.id ?? null,
@@ -107,7 +110,7 @@ export function GroupEvents({
       setNote("");
       await load();
     } catch {
-      setError("Plan oluşturulamadı.");
+      setError(t("groupEvents.createFailed"));
     } finally {
       setSaving(false);
     }
@@ -146,14 +149,18 @@ export function GroupEvents({
               <Text style={styles.when}>{formatWhen(e.startsAt)}</Text>
             </View>
             {e.createdBy === myId ? (
-              <Pressable onPress={() => deleteEvent(e.id).then(load)} hitSlop={8} accessibilityLabel="Planı sil">
+              <Pressable
+                onPress={() => deleteEvent(e.id).then(load)}
+                hitSlop={8}
+                accessibilityLabel={t("groupEvents.deletePlan")}
+              >
                 <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
               </Pressable>
             ) : null}
           </View>
           {e.note ? <Text style={styles.note}>{e.note}</Text> : null}
           <View style={styles.rsvpRow}>
-            {RSVP.map((r) => (
+            {rsvpOptions().map((r) => (
               <Pressable
                 key={r.key}
                 onPress={() => answer(e, r.key)}
@@ -171,28 +178,30 @@ export function GroupEvents({
 
       <Pressable onPress={() => setOpen(true)} style={styles.planButton}>
         <Ionicons name="calendar-outline" size={15} color={colors.text} />
-        <Text style={styles.planText}>İzleme planla</Text>
+        <Text style={styles.planText}>{t("groupEvents.plan")}</Text>
       </Pressable>
 
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={styles.sheet}>
           <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>İzleme planla</Text>
+            <Text style={styles.sheetTitle}>{t("groupEvents.plan")}</Text>
             <Pressable onPress={() => setOpen(false)} hitSlop={8}>
               <Ionicons name="close" size={26} color={colors.textMuted} />
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
-            <Text style={styles.label}>Ad</Text>
+            <Text style={styles.label}>{t("groupEvents.name")}</Text>
             <TextInput
               style={styles.input}
-              placeholder={media ? `${media.title} izleme` : "Birlikte izleme"}
+              placeholder={
+                media ? t("groupEvents.defaultTitleMedia", { title: media.title }) : t("groupEvents.defaultTitle")
+              }
               placeholderTextColor={colors.textMuted}
               value={title}
               onChangeText={setTitle}
               maxLength={100}
             />
-            <Text style={styles.label}>Gün</Text>
+            <Text style={styles.label}>{t("groupEvents.day")}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {days.map((d, i) => (
                 <Pressable key={d.label} onPress={() => setDay(i)} style={[styles.chip, day === i && styles.chipOn]}>
@@ -200,31 +209,29 @@ export function GroupEvents({
                 </Pressable>
               ))}
             </ScrollView>
-            <Text style={styles.label}>Saat</Text>
+            <Text style={styles.label}>{t("groupEvents.time")}</Text>
             <View style={styles.wrapChips}>
-              {TIMES.map((t) => (
-                <Pressable key={t} onPress={() => setTime(t)} style={[styles.chip, time === t && styles.chipOn]}>
-                  <Text style={[styles.chipText, time === t && styles.chipTextOn]}>{t}</Text>
+              {TIMES.map((tm) => (
+                <Pressable key={tm} onPress={() => setTime(tm)} style={[styles.chip, time === tm && styles.chipOn]}>
+                  <Text style={[styles.chipText, time === tm && styles.chipTextOn]}>{tm}</Text>
                 </Pressable>
               ))}
             </View>
-            <Text style={styles.label}>Not (isteğe bağlı)</Text>
+            <Text style={styles.label}>{t("groupEvents.noteLabel")}</Text>
             <TextInput
               style={styles.input}
-              placeholder="ör. Discord'da buluşalım, 3. bölümden devam"
+              placeholder={t("groupEvents.notePlaceholder")}
               placeholderTextColor={colors.textMuted}
               value={note}
               onChangeText={setNote}
               maxLength={300}
             />
-            <Text style={styles.hint}>
-              Gruptakilere bildirim gider; başlamadan yaklaşık 1 saat önce katılanlara hatırlatırız.
-            </Text>
+            <Text style={styles.hint}>{t("groupEvents.hint")}</Text>
             <ErrorText>{error}</ErrorText>
             {saving ? <ActivityIndicator color={colors.accent} /> : null}
           </ScrollView>
           <View style={styles.footer}>
-            <Button title="Planı oluştur" onPress={create} loading={saving} />
+            <Button title={t("groupEvents.create")} onPress={create} loading={saving} />
           </View>
         </SafeAreaView>
       </Modal>

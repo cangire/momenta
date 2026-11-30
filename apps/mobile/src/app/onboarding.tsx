@@ -7,6 +7,7 @@ import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
+import { t } from "@/lib/i18n";
 
 const USERNAME_RE = /^[a-z0-9_]{3,24}$/;
 
@@ -37,22 +38,22 @@ export default function OnboardingScreen() {
     clean.length === 0
       ? null
       : !USERNAME_RE.test(clean)
-        ? { ok: false, text: "3-24 karakter; yalnızca küçük harf, rakam ve _" }
+        ? { ok: false, text: t("onboarding.hintFormat") }
         : current === "taken"
-          ? { ok: false, text: "Bu kullanıcı adı alınmış" }
+          ? { ok: false, text: t("onboarding.hintTaken") }
           : current === "reserved"
-            ? { ok: false, text: "Bu kullanıcı adı kullanılamaz" }
+            ? { ok: false, text: t("onboarding.hintReserved") }
             : current === "ok"
-              ? { ok: true, text: "Uygun ✓" }
+              ? { ok: true, text: t("onboarding.hintOk") }
               : null;
 
   async function save() {
     if (current === "taken" || current === "reserved") {
-      setError(current === "taken" ? "Bu kullanıcı adı alınmış." : "Bu kullanıcı adı kullanılamaz.");
+      setError(current === "taken" ? t("onboarding.errTaken") : t("onboarding.errReserved"));
       return;
     }
     if (!USERNAME_RE.test(clean)) {
-      setError("Kullanıcı adı 3-24 karakter olmalı; sadece küçük harf, rakam ve _ kullanabilirsin.");
+      setError(t("onboarding.errFormat"));
       return;
     }
     if (!session) return;
@@ -68,9 +69,9 @@ export default function OnboardingScreen() {
       // 23505 = unique ihlali (kullanıcı adı alınmış)
       setError(
         error.code === "23505"
-          ? "Bu kullanıcı adı alınmış."
+          ? t("onboarding.errTaken")
           : error.code === "23514"
-            ? "Bu kullanıcı adı kullanılamaz."
+            ? t("onboarding.errReserved")
             : error.message,
       );
       return;
@@ -80,11 +81,11 @@ export default function OnboardingScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>Profilini oluştur</Text>
-      <Text style={styles.subtitle}>Arkadaşların seni bu adla bulacak.</Text>
+      <Text style={styles.title}>{t("onboarding.title")}</Text>
+      <Text style={styles.subtitle}>{t("onboarding.subtitle")}</Text>
       <View style={styles.form}>
         <TextField
-          placeholder="kullanici_adi"
+          placeholder={t("onboarding.usernamePlaceholder")}
           value={username}
           onChangeText={setUsername}
           maxLength={25}
@@ -93,14 +94,14 @@ export default function OnboardingScreen() {
         />
         {hint ? <Text style={[styles.hint, hint.ok && styles.hintOk]}>{hint.text}</Text> : null}
         <TextField
-          placeholder="Görünen ad (isteğe bağlı)"
+          placeholder={t("onboarding.displayNamePlaceholder")}
           autoCapitalize="words"
           value={displayName}
           onChangeText={setDisplayName}
         />
         <ErrorText>{error}</ErrorText>
-        <Button title="Devam" onPress={save} loading={loading} />
-        <Button variant="ghost" title="Çıkış yap" onPress={signOut} />
+        <Button title={t("common.continue")} onPress={save} loading={loading} />
+        <Button variant="ghost" title={t("settings.signOut")} onPress={signOut} />
       </View>
     </SafeAreaView>
   );

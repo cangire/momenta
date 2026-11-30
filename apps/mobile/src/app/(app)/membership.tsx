@@ -20,29 +20,29 @@ import {
   type Plan,
 } from "@/lib/purchases";
 import { useAuth } from "@/providers/auth-provider";
+import { formatDate, t } from "@/lib/i18n";
 
-const PLANS: { id: Plan; title: string; icon: keyof typeof Ionicons.glyphMap; perks: string[] }[] = [
+const plans = (): { id: Plan; title: string; icon: keyof typeof Ionicons.glyphMap; perks: string[] }[] => [
   {
     id: "creator",
-    title: "Üretici",
+    title: t("membership.creator"),
     icon: "color-palette",
     perks: [
-      "Sizden gelenler'de kısa film, dizi, animasyon, oyun ve makale paylaş",
-      "Yorum ve eleştirilerle eserini geliştir",
-      "Profilinde eserlerin",
-      "Ayda bir öne çıkarma ücretsiz (akışta ve Öne çıkanlar şeridinde)",
+      t("membership.creatorPerk1"),
+      t("membership.creatorPerk2"),
+      t("membership.creatorPerk3"),
+      t("membership.creatorPerk4"),
     ],
   },
   {
     id: "supporter",
-    title: "Destekçi",
+    title: t("membership.supporter"),
     icon: "heart",
-    perks: ["Akışta reklam (sponsorlu kart) yok", "Profilinde destekçi rozeti", "Momenta'nın ücretsiz kalmasına katkı"],
+    perks: [t("membership.supporterPerk1"), t("membership.supporterPerk2"), t("membership.supporterPerk3")],
   },
 ];
 
-const fmt = (iso: string) =>
-  new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+const fmt = (iso: string) => formatDate(iso, { day: "numeric", month: "long", year: "numeric" });
 
 /** Üyelikler: üretici (paylaşım) ve destekçi (rozet), aylık; satın alma mağaza üzerinden. */
 export default function MembershipScreen() {
@@ -81,7 +81,7 @@ export default function MembershipScreen() {
     try {
       const done = await buy(userId, pkg);
       if (done) {
-        Alert.alert("Teşekkürler!", "Üyeliğin birkaç saniye içinde etkinleşir.");
+        Alert.alert(t("membership.thanks"), t("membership.thanksBody"));
         // Webhook sunucuyu günceller; kısa bir süre sonra durumu yeniden oku.
         setTimeout(() => {
           load();
@@ -89,7 +89,7 @@ export default function MembershipScreen() {
         }, 4000);
       }
     } catch {
-      Alert.alert("Satın alınamadı", "Tekrar dene ya da mağaza hesabını kontrol et.");
+      Alert.alert(t("membership.purchaseFailed"), t("membership.purchaseFailedBody"));
     } finally {
       setBusy(null);
     }
@@ -100,10 +100,10 @@ export default function MembershipScreen() {
     setBusy("restore");
     try {
       await restore(userId);
-      Alert.alert("Geri yüklendi", "Önceki satın alımların kontrol edildi.");
+      Alert.alert(t("membership.restored"), t("membership.restoredBody"));
       setTimeout(load, 3000);
     } catch {
-      Alert.alert("Geri yüklenemedi", "Tekrar dene.");
+      Alert.alert(t("membership.restoreFailed"), t("membership.restoreFailedBody"));
     } finally {
       setBusy(null);
     }
@@ -112,18 +112,15 @@ export default function MembershipScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.lead}>
-          Momenta herkes için ücretsiz. Üretici üyeliği eser paylaşmak için, destekçi üyeliği ise uygulamayı desteklemek
-          isteyenler için.
-        </Text>
+        <Text style={styles.lead}>{t("membership.lead")}</Text>
         {status && !status.paywallOn ? (
           <View style={styles.note}>
             <Ionicons name="gift-outline" size={16} color={colors.text} />
-            <Text style={styles.noteText}>Şu an eser paylaşmak herkese ücretsiz.</Text>
+            <Text style={styles.noteText}>{t("membership.freeForAll")}</Text>
           </View>
         ) : null}
 
-        {PLANS.map((p) => {
+        {plans().map((p) => {
           const until = p.id === "creator" ? status?.creatorUntil : status?.supporterUntil;
           const active = isActive(until ?? null);
           const pkg = packages?.[p.id];
@@ -134,14 +131,15 @@ export default function MembershipScreen() {
                 <Ionicons name={p.icon} size={22} color={colors.accent} />
                 <Text style={styles.cardTitle}>{p.title}</Text>
                 <View style={styles.flex} />
-                {pkg ? <Text style={styles.price}>{pkg.product.priceString} / ay</Text> : null}
+                {pkg ? (
+                  <Text style={styles.price}>{t("membership.perMonth", { price: pkg.product.priceString })}</Text>
+                ) : null}
               </View>
               {trial ? (
                 <View style={styles.trial}>
                   <Ionicons name="sparkles" size={14} color={colors.text} />
                   <Text style={styles.trialText}>
-                    {trial} ücretsiz dene, sonra {pkg!.product.priceString} / ay. Deneme bitmeden iptal edersen ücret
-                    alınmaz.
+                    {t("membership.trialInfo", { trial, price: pkg!.product.priceString })}
                   </Text>
                 </View>
               ) : null}
@@ -153,9 +151,9 @@ export default function MembershipScreen() {
                 </View>
               ))}
               {active && until ? (
-                <Text style={styles.active}>Etkin · {fmt(until)} tarihinde yenilenir</Text>
+                <Text style={styles.active}>{t("membership.activeRenews", { date: fmt(until) })}</Text>
               ) : !purchasesAvailable ? (
-                <Text style={styles.soon}>Yakında</Text>
+                <Text style={styles.soon}>{t("membership.soon")}</Text>
               ) : packages === null ? (
                 <ActivityIndicator color={colors.accent} />
               ) : pkg ? (
@@ -167,11 +165,13 @@ export default function MembershipScreen() {
                   {busy === p.id ? (
                     <ActivityIndicator color={colors.text} />
                   ) : (
-                    <Text style={styles.buyText}>{trial ? `${trial} ücretsiz dene` : "Abone ol"}</Text>
+                    <Text style={styles.buyText}>
+                      {trial ? t("membership.tryFree", { trial }) : t("membership.subscribe")}
+                    </Text>
                   )}
                 </Pressable>
               ) : (
-                <Text style={styles.soon}>Mağazada henüz hazır değil</Text>
+                <Text style={styles.soon}>{t("membership.notReady")}</Text>
               )}
             </View>
           );
@@ -180,15 +180,11 @@ export default function MembershipScreen() {
         {purchasesAvailable ? (
           <Pressable onPress={restorePurchases} disabled={busy !== null} style={styles.restore} hitSlop={8}>
             <Text style={styles.restoreText}>
-              {busy === "restore" ? "Kontrol ediliyor…" : "Satın alımları geri yükle"}
+              {busy === "restore" ? t("membership.checking") : t("membership.restore")}
             </Text>
           </Pressable>
         ) : null}
-        <Text style={styles.legal}>
-          Abonelik App Store / Google Play hesabından ücretlendirilir ve iptal edilmedikçe her ay yenilenir. Ücretsiz
-          deneme sunulan planlarda deneme bitince ilk ücret alınır; deneme süresinde iptal edersen ücret alınmaz. Deneme
-          her plan için bir kez kullanılabilir. İptal ve yönetim mağazanın abonelik ayarlarından yapılır.
-        </Text>
+        <Text style={styles.legal}>{t("membership.legal")}</Text>
         <LegalLinks style={styles.legal} />
       </ScrollView>
     </SafeAreaView>

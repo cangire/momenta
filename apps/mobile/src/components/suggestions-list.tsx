@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { type MediaType } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { MediaRow } from "@/components/media-row";
 import { colors } from "@/constants/colors";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
@@ -15,6 +16,7 @@ import {
   topGenres,
   type SearchFilters,
 } from "@/components/search-filters";
+import { mediaTypeLabels } from "@/lib/labels";
 
 /**
  * "Bunlar ilgini çekebilir": sevdiklerine benzeyenler ve arkadaşlarının sevdikleri.
@@ -79,8 +81,8 @@ export function SuggestionsList({
     <View style={styles.block}>
       <View style={styles.header}>
         <Ionicons name="sparkles" size={18} color={colors.accent} />
-        <Text style={styles.title}>Bunlar ilgini çekebilir</Text>
-        <Pressable onPress={refresh} disabled={refreshing} hitSlop={8} accessibilityLabel="Önerileri yenile">
+        <Text style={styles.title}>{t("suggestions.title")}</Text>
+        <Pressable onPress={refresh} disabled={refreshing} hitSlop={8} accessibilityLabel={t("suggestions.refresh")}>
           {refreshing ? (
             <ActivityIndicator size="small" color={colors.accent} />
           ) : (
@@ -88,7 +90,7 @@ export function SuggestionsList({
           )}
         </Pressable>
       </View>
-      <Text style={styles.sub}>Sevdiklerine benzeyenler ve arkadaşlarının sevdikleri.</Text>
+      <Text style={styles.sub}>{t("suggestions.sub")}</Text>
 
       {visible.length > 1 ? (
         <ScrollView
@@ -103,13 +105,14 @@ export function SuggestionsList({
           >
             <Ionicons name="options-outline" size={14} color={colors.text} />
             <Text style={[styles.chipText, filterCount > 0 && styles.chipTextOn]}>
-              Filtrele{filterCount ? ` · ${filterCount}` : ""}
+              {t("suggestions.filter")}
+              {filterCount ? ` · ${filterCount}` : ""}
             </Text>
           </Pressable>
-          {(types.length > 1 ? (["all", ...types] as (MediaType | "all")[]) : []).map((t) => (
-            <Pressable key={t} onPress={() => setType(t)} style={[styles.chip, activeType === t && styles.chipOn]}>
-              <Text style={[styles.chipText, activeType === t && styles.chipTextOn]}>
-                {t === "all" ? "Tümü" : MEDIA_TYPE_LABELS_TR[t]}
+          {(types.length > 1 ? (["all", ...types] as (MediaType | "all")[]) : []).map((ty) => (
+            <Pressable key={ty} onPress={() => setType(ty)} style={[styles.chip, activeType === ty && styles.chipOn]}>
+              <Text style={[styles.chipText, activeType === ty && styles.chipTextOn]}>
+                {ty === "all" ? t("suggestions.all") : mediaTypeLabels()[ty]}
               </Text>
             </Pressable>
           ))}
@@ -118,12 +121,12 @@ export function SuggestionsList({
 
       {visible.length > 1 ? (
         <View style={styles.sortRow}>
-          <Text style={styles.sortLabel}>Sırala:</Text>
+          <Text style={styles.sortLabel}>{t("suggestions.sort")}</Text>
           {(
             [
-              ["fit", "Sana uygun"],
-              ["newest", "En yeni"],
-              ["rating", "Puan"],
+              ["fit", t("suggestions.sortFit")],
+              ["newest", t("suggestions.sortNewest")],
+              ["rating", t("suggestions.sortRating")],
             ] as const
           ).map(([k, label]) => (
             <Pressable key={k} onPress={() => setSort(k)} hitSlop={6}>
@@ -134,10 +137,8 @@ export function SuggestionsList({
       ) : null}
 
       {items === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
-      {error ? <Text style={styles.sub}>Öneriler şu an hazırlanamadı. Yenilemeyi dene.</Text> : null}
-      {items !== null && shown.length === 0 && !error ? (
-        <Text style={styles.sub}>Kütüphanene birkaç şey ekleyip puan verdikçe öneriler kişiselleşir.</Text>
-      ) : null}
+      {error ? <Text style={styles.sub}>{t("suggestions.error")}</Text> : null}
+      {items !== null && shown.length === 0 && !error ? <Text style={styles.sub}>{t("suggestions.empty")}</Text> : null}
 
       {shown.map((item) => {
         const reason = (

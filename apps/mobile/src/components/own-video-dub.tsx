@@ -17,6 +17,7 @@ import { VOICE_EFFECTS, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
 import { pickAudioFile } from "@/lib/audio-file";
 import { safePause } from "@/lib/audio-safe";
+import { t } from "@/lib/i18n";
 import { cleanRecording } from "@/lib/voice-clean";
 import { VOICE_RECORDING } from "@/lib/voice-preset";
 
@@ -119,7 +120,11 @@ export function OwnVideoDubPlayer({ videoUrl, audioUrl, rate }: { videoUrl: stri
   return (
     <View style={StyleSheet.absoluteFill}>
       <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
-      <Pressable style={StyleSheet.absoluteFill} onPress={toggle} accessibilityLabel={paused ? "Oynat" : "Duraklat"}>
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={toggle}
+        accessibilityLabel={paused ? t("ownVideo.play") : t("ownVideo.pause")}
+      >
         {paused || !started ? (
           <View style={styles.center}>
             {paused ? (
@@ -157,11 +162,11 @@ export function OwnVideoDubEditor({
     const a = result.assets[0];
     const durationMs = a.duration ?? 0;
     if (durationMs > MAX_MS + 500) {
-      Alert.alert("Video çok uzun", "En fazla 20 saniye olabilir; seçerken kırp.");
+      Alert.alert(t("ownVideo.tooLongTitle"), t("ownVideo.tooLongBody"));
       return;
     }
     if ((a.fileSize ?? 0) > 30 * 1024 * 1024) {
-      Alert.alert("Video çok büyük", "En fazla 30 MB olabilir.");
+      Alert.alert(t("ownVideo.tooBigTitle"), t("ownVideo.tooBigBody"));
       return;
     }
     const source = a.assetId ?? `${Math.round(durationMs / 500)}-${a.width}x${a.height}`;
@@ -175,8 +180,8 @@ export function OwnVideoDubEditor({
       <View style={styles.box}>
         <Pressable onPress={pick} style={styles.pick}>
           <Ionicons name="videocam-outline" size={28} color={colors.accent} />
-          <Text style={styles.pickText}>Galeriden video seç</Text>
-          <Text style={styles.muted}>En fazla 20 saniye. Seçince kırpabilirsin.</Text>
+          <Text style={styles.pickText}>{t("ownVideo.pickFromGallery")}</Text>
+          <Text style={styles.muted}>{t("ownVideo.pickHint")}</Text>
         </Pressable>
       </View>
     );
@@ -215,9 +220,9 @@ function EditorWithVideo({
   async function record() {
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert("Mikrofon izni gerekli", "Seslendirme için Ayarlar'dan mikrofona izin ver.", [
-        { text: "Vazgeç", style: "cancel" },
-        { text: "Ayarlar", onPress: () => Linking.openSettings() },
+      Alert.alert(t("ownVideo.micTitle"), t("ownVideo.micBody"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("ownVideo.settings"), onPress: () => Linking.openSettings() },
       ]);
       return;
     }
@@ -257,26 +262,26 @@ function EditorWithVideo({
         {recording ? (
           <View style={styles.recBadge}>
             <View style={styles.recDot} />
-            <Text style={styles.recBadgeText}>Kayıt</Text>
+            <Text style={styles.recBadgeText}>{t("ownVideo.rec")}</Text>
           </View>
         ) : null}
       </View>
       <View style={styles.row}>
         <Pressable onPress={onRepick} disabled={recording} hitSlop={6}>
-          <Text style={styles.link}>Başka video seç</Text>
+          <Text style={styles.link}>{t("ownVideo.pickOther")}</Text>
         </Pressable>
         <View style={styles.flex} />
-        <Text style={styles.muted}>{(value.durationMs / 1000).toFixed(1)} sn</Text>
+        <Text style={styles.muted}>{t("ownVideo.len", { sec: (value.durationMs / 1000).toFixed(1) })}</Text>
       </View>
       {recording ? (
         <Pressable onPress={finish} style={[styles.primary, styles.stop]}>
           <View style={styles.stopSquare} />
-          <Text style={styles.primaryText}>Durdur</Text>
+          <Text style={styles.primaryText}>{t("ownVideo.stop")}</Text>
         </Pressable>
       ) : (
         <Pressable onPress={record} style={styles.primary}>
           <View style={styles.recDot} />
-          <Text style={styles.primaryText}>{take ? "Yeniden seslendir" : "Seslendir"}</Text>
+          <Text style={styles.primaryText}>{take ? t("ownVideo.redub") : t("ownVideo.dub")}</Text>
         </Pressable>
       )}
       {preset && !recording && take?.uri !== preset.take.uri ? (
@@ -291,24 +296,21 @@ function EditorWithVideo({
           style={styles.secondary}
         >
           <Ionicons name="musical-note" size={16} color={colors.accent} />
-          <Text style={styles.secondaryText}>Hazır sesi koy · {preset.label}</Text>
+          <Text style={styles.secondaryText}>{t("ownVideo.usePreset", { label: preset.label })}</Text>
         </Pressable>
       ) : null}
       {recording ? null : (
         <Pressable onPress={addFile} style={styles.secondary}>
           <Ionicons name="musical-notes-outline" size={16} color={colors.text} />
-          <Text style={styles.secondaryText}>Ses dosyası ekle (müzik, efekt)</Text>
+          <Text style={styles.secondaryText}>{t("ownVideo.addFile")}</Text>
         </Pressable>
       )}
-      <Text style={styles.muted}>
-        Kayıt video baştan başlarken başlar, video bitince durur; videoya bakarak konuş. Ya da dosyalarından bir ses
-        seç: videonun üstünde o çalar.
-      </Text>
+      <Text style={styles.muted}>{t("ownVideo.recHint")}</Text>
       {take && !recording ? (
         <View style={styles.effects}>
           {VOICE_EFFECTS.map((e) => (
             <Pressable
-              key={e.label}
+              key={e.labelKey}
               onPress={() => {
                 onChange({ ...value, take: { ...take, rate: e.rate } });
                 restartVideo(player);
@@ -317,7 +319,7 @@ function EditorWithVideo({
               style={[styles.effect, take.rate === e.rate && styles.effectOn]}
             >
               <Ionicons name={e.icon} size={15} color={colors.text} />
-              <Text style={styles.effectText}>{e.label}</Text>
+              <Text style={styles.effectText}>{t(e.labelKey)}</Text>
             </Pressable>
           ))}
         </View>

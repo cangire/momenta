@@ -7,6 +7,10 @@
     "icon": "./assets/images/icon.png",
     "scheme": "momenta",
     "userInterfaceStyle": "automatic",
+    "locales": {
+      "tr": "./native-locales/tr.json",
+      "en": "./native-locales/en.json"
+    },
     "ios": {
       "bundleIdentifier": "app.momenta.mobile",
       "infoPlist": {
@@ -65,6 +69,7 @@
       "expo-video",
       "@livekit/react-native-expo-plugin",
       "@config-plugins/react-native-webrtc",
+      "expo-localization",
       "@sentry/react-native/expo"
     ],
     "experiments": {

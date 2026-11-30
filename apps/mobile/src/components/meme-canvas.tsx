@@ -3,6 +3,7 @@ import { useRef, useState, type Ref } from "react";
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { dateLocale } from "@/lib/i18n";
 import type { ViewHandle } from "@/lib/snapshot";
 
 /** Meme editöründe serbestçe yerleştirilen katman: yazı, çıkartma (emoji) ya da fotoğraf. */
@@ -165,7 +166,7 @@ function LayerView({
           layer.boxed && styles.boxed,
         ]}
       >
-        {layer.boxed ? layer.text : (layer.text ?? "").toLocaleUpperCase("tr")}
+        {layer.boxed ? layer.text : (layer.text ?? "").toLocaleUpperCase(dateLocale())}
       </Text>
     );
   }

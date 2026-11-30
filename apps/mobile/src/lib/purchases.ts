@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import Purchases, { type PurchasesPackage, type PurchasesStoreProduct } from "react-native-purchases";
 
 import { supabase } from "@/lib/supabase";
+import { t } from "@/lib/i18n";
 
 /**
  * Mağaza içi abonelikler (RevenueCat). Anahtarlar EXPO_PUBLIC_REVENUECAT_IOS_KEY / _ANDROID_KEY ortam
@@ -25,7 +26,7 @@ let configuredFor: string | null = null;
 
 /** RevenueCat'i bu kullanıcı için hazırla (kullanıcı kimliği = Supabase kimliği; webhook bununla eşleştirir). */
 async function ensureConfigured(userId: string) {
-  if (!API_KEY) throw new Error("Satın alma henüz açık değil.");
+  if (!API_KEY) throw new Error(t("purchases.notAvailable"));
   if (configuredFor === userId) return;
   if (configuredFor === null) {
     // RevenueCat yapılandırma sorunlarını (ör. teklifte ürün yok) "error" olarak yazıyor; geliştirmede bu tam ekran
@@ -52,7 +53,20 @@ export async function getPlanPackages(userId: string): Promise<Partial<Record<Pl
   return { creator: pick("creator"), supporter: pick("supporter") };
 }
 
-const UNIT_TR: Record<string, string> = { DAY: "gün", WEEK: "hafta", MONTH: "ay", YEAR: "yıl" };
+const unitCount = (unit: string, count: number): string | null => {
+  switch (unit) {
+    case "DAY":
+      return t("purchases.days", { count });
+    case "WEEK":
+      return t("purchases.weeks", { count });
+    case "MONTH":
+      return t("purchases.months", { count });
+    case "YEAR":
+      return t("purchases.years", { count });
+    default:
+      return null;
+  }
+};
 
 /**
  * Ücretsiz deneme: ürünün tanıtım fiyatı 0 ise süresi ("1 hafta"). Deneme App Store Connect'te (ve RevenueCat Test
@@ -62,8 +76,7 @@ export function freeTrial(pkg: PurchasesPackage | undefined): string | null {
   const intro = pkg?.product.introPrice;
   if (!intro || intro.price !== 0) return null;
   const n = intro.periodNumberOfUnits * Math.max(1, intro.cycles);
-  const unit = UNIT_TR[intro.periodUnit] ?? "";
-  return unit ? `${n} ${unit}` : null;
+  return unitCount(intro.periodUnit, n);
 }
 
 /**

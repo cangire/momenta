@@ -6,6 +6,7 @@
 import { formatMoney } from "../_shared/text.ts";
 import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
 import { itadEnabled, itadLookup, itadPrices } from "../_shared/itad.ts";
+import { withLang, localesOf, pick } from "../_shared/i18n.ts";
 
 const STEAM_BATCH = 50;
 /** Bir çalışmada en fazla bu kadar oyunun ITAD kimliği aranır (geri kalanı ertesi gün). */
@@ -37,7 +38,7 @@ interface Game {
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   const db = adminClient();
   const denied = await internalOnly(req, db);
   if (denied) return denied;
@@ -137,6 +138,7 @@ Deno.serve(async (req) => {
     const byId = new Map(games.map((g) => [g.id, g]));
     const upserts = [];
     const notes = [];
+    const langs = await localesOf(db, [...new Set([...watchers.values()].flat())]);
     for (const [mediaId, q] of quotes) {
       const g = byId.get(mediaId)!;
       const before = prev.get(mediaId);
@@ -169,7 +171,11 @@ Deno.serve(async (req) => {
           actor_id: null,
           kind: "release",
           title: g.title,
-          body: `${q.shop}'da %${q.cut} indirimde: ${formatMoney(q.final, q.currency)}${allTimeLow ? " · gördüğümüz en düşük fiyat" : ""}`,
+          body: pick(
+            langs.get(user_id) ?? "tr",
+            `${q.shop}'da %${q.cut} indirimde: ${formatMoney(q.final, q.currency)}${allTimeLow ? " · gördüğümüz en düşük fiyat" : ""}`,
+            `${q.cut}% off at ${q.shop}: ${formatMoney(q.final, q.currency)}${allTimeLow ? " · lowest price we've seen" : ""}`,
+          ),
           url: `/media/${mediaId}`,
         });
       }
@@ -188,4 +194,4 @@ Deno.serve(async (req) => {
     console.error(e);
     return json({ error: String(e) }, 500);
   }
-});
+}));

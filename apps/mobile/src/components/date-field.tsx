@@ -5,7 +5,8 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native
 
 import { TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
-import { formatTrDate, isoToTr, parseTrDate } from "@/lib/community";
+import { isoToTr, parseTrDate } from "@/lib/community";
+import { dateLocale, formatDate, t } from "@/lib/i18n";
 
 const toIso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -18,7 +19,7 @@ const fromIso = (iso: string) => new Date(`${iso}T12:00:00`);
 export function DateField({
   value,
   onChange,
-  placeholder = "Tarih seç",
+  placeholder = t("dateField.pick"),
 }: {
   value: string;
   onChange: (iso: string) => void;
@@ -31,11 +32,11 @@ export function DateField({
   if (Platform.OS === "web") {
     return (
       <TextField
-        placeholder="GG.AA.YYYY"
+        placeholder={t("dateField.format")}
         value={webText}
-        onChangeText={(t) => {
-          setWebText(t);
-          const iso = parseTrDate(t);
+        onChangeText={(text) => {
+          setWebText(text);
+          const iso = parseTrDate(text);
           if (iso !== null) onChange(iso);
         }}
         maxLength={10}
@@ -64,10 +65,10 @@ export function DateField({
       <Pressable onPress={show} style={({ pressed }) => [styles.field, pressed && { opacity: 0.7 }]}>
         <Ionicons name="calendar-outline" size={18} color={value ? colors.accent : colors.textMuted} />
         <Text style={[styles.text, !value && styles.placeholder]} numberOfLines={1}>
-          {value ? formatTrDate(value) : placeholder}
+          {value ? formatDate(fromIso(value), { day: "numeric", month: "long", year: "numeric" }) : placeholder}
         </Text>
         {value ? (
-          <Pressable onPress={() => onChange("")} hitSlop={10} accessibilityLabel="Tarihi temizle">
+          <Pressable onPress={() => onChange("")} hitSlop={10} accessibilityLabel={t("dateField.clear")}>
             <Ionicons name="close-circle" size={18} color={colors.textMuted} />
           </Pressable>
         ) : null}
@@ -79,7 +80,7 @@ export function DateField({
           <Pressable style={styles.sheet} onPress={() => {}}>
             <View style={styles.sheetHeader}>
               <Pressable onPress={() => setOpen(false)} hitSlop={8}>
-                <Text style={styles.cancel}>Vazgeç</Text>
+                <Text style={styles.cancel}>{t("common.cancel")}</Text>
               </Pressable>
               <Pressable
                 onPress={() => {
@@ -88,14 +89,14 @@ export function DateField({
                 }}
                 hitSlop={8}
               >
-                <Text style={styles.done}>Tamam</Text>
+                <Text style={styles.done}>{t("common.ok")}</Text>
               </Pressable>
             </View>
             <DateTimePicker
               value={draft}
               mode="date"
               display="inline"
-              locale="tr-TR"
+              locale={dateLocale()}
               themeVariant="dark"
               accentColor={colors.accent}
               onChange={(_, date) => date && setDraft(date)}
@@ -120,7 +121,13 @@ const styles = StyleSheet.create({
   text: { flex: 1, color: colors.text, fontSize: 15 },
   placeholder: { color: colors.textMuted },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, paddingBottom: 34 },
+  sheet: {
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 16,
+    paddingBottom: 34,
+  },
   sheetHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
   cancel: { color: colors.textMuted, fontSize: 16, fontWeight: "600" },
   done: { color: colors.accent, fontSize: 16, fontWeight: "800" },

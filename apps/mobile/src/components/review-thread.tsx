@@ -4,6 +4,7 @@ import { Link } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { addReply, deleteReply, listReplies, setReviewLike, timeAgoTr } from "@/lib/reviews";
@@ -69,17 +70,17 @@ export function ReviewThread({
       setSpoiler(false);
       await load();
     } catch {
-      Alert.alert("Gönderilemedi", "Tekrar dene.");
+      Alert.alert(t("reviewThread.sendFailed"), t("reviewThread.tryAgain"));
     } finally {
       setSending(false);
     }
   }
 
   function confirmDelete(reply: ReviewReply) {
-    Alert.alert("Cevabı sil", undefined, [
-      { text: "Vazgeç", style: "cancel" },
+    Alert.alert(t("reviewThread.deleteReply"), undefined, [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sil",
+        text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
           if (!userId) return;
@@ -100,7 +101,7 @@ export function ReviewThread({
         <Pressable onPress={toggleOpen} hitSlop={8} style={styles.action}>
           <Ionicons name="chatbubble-outline" size={17} color={colors.textMuted} />
           <Text style={styles.actionText}>
-            {replyCount > 0 ? `${replyCount} cevap` : "Cevapla"}
+            {replyCount > 0 ? t("reviewThread.replies", { count: replyCount }) : t("reviewThread.reply")}
             {open ? " ▴" : ""}
           </Text>
         </Pressable>
@@ -122,7 +123,7 @@ export function ReviewThread({
             <View style={styles.composer}>
               <TextInput
                 style={styles.input}
-                placeholder="Cevap yaz…"
+                placeholder={t("reviewThread.placeholder")}
                 placeholderTextColor={colors.textMuted}
                 value={body}
                 onChangeText={setBody}
@@ -132,14 +133,14 @@ export function ReviewThread({
               <View style={styles.composerRow}>
                 <Pressable onPress={() => setSpoiler((v) => !v)} hitSlop={6}>
                   <Text style={[styles.spoilerToggle, spoiler && styles.spoilerOn]}>
-                    {spoiler ? "✓ Spoiler" : "Spoiler içeriyor"}
+                    {spoiler ? t("reviewThread.spoilerOn") : t("reviewThread.spoilerOff")}
                   </Text>
                 </Pressable>
                 <Pressable onPress={send} disabled={sending || !body.trim()} style={styles.send}>
                   {sending ? (
                     <ActivityIndicator color={colors.text} size="small" />
                   ) : (
-                    <Text style={styles.sendText}>Gönder</Text>
+                    <Text style={styles.sendText}>{t("common.send")}</Text>
                   )}
                 </Pressable>
               </View>
@@ -177,13 +178,13 @@ function ReplyItem({
         </Text>
         {reply.hasSpoiler && !revealed ? (
           <Pressable onPress={() => setRevealed(true)}>
-            <Text style={styles.spoilerCover}>⚠︎ Spoiler — göstermek için dokun</Text>
+            <Text style={styles.spoilerCover}>{t("reviewThread.spoilerCover")}</Text>
           </Pressable>
         ) : (
           <Text style={styles.replyBody}>{reply.body}</Text>
         )}
         <Pressable onPress={own ? onDelete : onReport} hitSlop={6}>
-          <Text style={styles.replyAction}>{own ? "Sil" : "Şikayet et"}</Text>
+          <Text style={styles.replyAction}>{own ? t("common.delete") : t("reviewThread.report")}</Text>
         </Pressable>
       </View>
     </View>

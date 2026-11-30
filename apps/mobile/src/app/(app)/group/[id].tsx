@@ -1,5 +1,4 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR } from "@momenta/shared";
 import { Link, router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -15,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { GroupEvents } from "@/components/group-events";
 import { MemePicker } from "@/components/meme-picker";
@@ -36,6 +36,7 @@ import {
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
+import { mediaTypeLabels } from "@/lib/labels";
 
 /** Grup sohbeti: konu kartı, üyeler, canlı mesajlar; spoiler işaretli mesajlar dokununca açılır. */
 export default function GroupChatScreen() {
@@ -95,18 +96,18 @@ export default function GroupChatScreen() {
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerTitle: group?.name ?? "Grup",
+      headerTitle: group?.name ?? t("groupChat.group"),
       headerRight: () =>
         group ? (
           <View style={styles.headerIcons}>
             {/* Grup sesli odası */}
             <Link href={{ pathname: "/voice", params: { kind: "group", id, name: group.name } }} asChild>
-              <Pressable hitSlop={8} accessibilityLabel="Sesli oda">
+              <Pressable hitSlop={8} accessibilityLabel={t("groupChat.voiceRoom")}>
                 <Ionicons name="mic-outline" size={24} color={colors.text} />
               </Pressable>
             </Link>
             <Link href={{ pathname: "/group-info", params: { id } }} asChild>
-              <Pressable hitSlop={8} accessibilityLabel="Grup bilgisi">
+              <Pressable hitSlop={8} accessibilityLabel={t("groupChat.info")}>
                 <Ionicons name="people-outline" size={24} color={colors.text} />
               </Pressable>
             </Link>
@@ -122,7 +123,7 @@ export default function GroupChatScreen() {
       refreshUnread();
       router.dismissTo({ pathname: "/inbox", params: { tab: "groups" } });
     } catch {
-      setError("Gruptan ayrılamadın, tekrar dene.");
+      setError(t("groupChat.leaveFailed"));
       setConfirmLeave(false);
     }
   }
@@ -137,7 +138,7 @@ export default function GroupChatScreen() {
       setBody("");
       setSpoiler(false);
     } catch {
-      setError("Gönderilemedi.");
+      setError(t("communityComments.sendFailed"));
     } finally {
       setSending(false);
     }
@@ -153,7 +154,7 @@ export default function GroupChatScreen() {
   if (group === null) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Bu gruba erişimin yok ya da grup silinmiş.</Text>
+        <Text style={styles.muted}>{t("groupChat.noAccess")}</Text>
       </View>
     );
   }
@@ -193,11 +194,11 @@ export default function GroupChatScreen() {
                         <View style={styles.poster} />
                       )}
                       <View style={styles.flex}>
-                        <Text style={styles.topicLabel}>Konu</Text>
+                        <Text style={styles.topicLabel}>{t("groupChat.topic")}</Text>
                         <Text style={styles.topicTitle} numberOfLines={2}>
                           {group.media.title}
                         </Text>
-                        <Text style={styles.muted}>{MEDIA_TYPE_LABELS_TR[group.media.type]}</Text>
+                        <Text style={styles.muted}>{mediaTypeLabels()[group.media.type]}</Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                     </View>
@@ -209,7 +210,7 @@ export default function GroupChatScreen() {
                     <View style={styles.topic}>
                       <Ionicons name="list" size={22} color={colors.accent} />
                       <View style={styles.flex}>
-                        <Text style={styles.topicLabel}>Konu (liste)</Text>
+                        <Text style={styles.topicLabel}>{t("groupChat.topicList")}</Text>
                         <Text style={styles.topicTitle}>{group.list.title}</Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -223,28 +224,28 @@ export default function GroupChatScreen() {
                     <PersonAvatar name={m.displayName ?? m.username} photoUrl={m.avatarUrl} size={26} />
                   </View>
                 ))}
-                <Text style={styles.muted}> {memberList.length} kişi</Text>
+                <Text style={styles.muted}> {t("groupsList.members", { count: memberList.length })}</Text>
               </View>
               <View style={styles.headerActions}>
                 <Link href={{ pathname: "/group-info", params: { id } }} asChild>
                   <Pressable style={styles.headerAction} hitSlop={4}>
                     <Ionicons name="people-outline" size={15} color={colors.text} />
-                    <Text style={styles.headerActionText}>Üyeler ve ayarlar</Text>
+                    <Text style={styles.headerActionText}>{t("groupChat.membersSettings")}</Text>
                   </Pressable>
                 </Link>
                 {confirmLeave ? (
                   <>
                     <Pressable onPress={() => setConfirmLeave(false)} style={styles.headerAction} hitSlop={4}>
-                      <Text style={styles.headerActionText}>Vazgeç</Text>
+                      <Text style={styles.headerActionText}>{t("common.cancel")}</Text>
                     </Pressable>
                     <Pressable onPress={leave} style={[styles.headerAction, styles.leaveConfirm]} hitSlop={4}>
-                      <Text style={styles.headerActionText}>Evet, ayrıl</Text>
+                      <Text style={styles.headerActionText}>{t("groupInfo.confirmLeave")}</Text>
                     </Pressable>
                   </>
                 ) : (
                   <Pressable onPress={() => setConfirmLeave(true)} style={styles.headerAction} hitSlop={4}>
                     <Ionicons name="exit-outline" size={15} color={colors.danger} />
-                    <Text style={[styles.headerActionText, styles.leaveText]}>Gruptan ayrıl</Text>
+                    <Text style={[styles.headerActionText, styles.leaveText]}>{t("groupInfo.leave")}</Text>
                   </Pressable>
                 )}
               </View>
@@ -253,17 +254,13 @@ export default function GroupChatScreen() {
                 myId={myId}
                 media={group.media ? { id: group.media.id, title: group.media.title } : null}
               />
-              {messages.length === 0 ? (
-                <Text style={styles.empty}>
-                  Sohbeti başlat! Sonunu söylemeden önce mesajını spoiler olarak işaretle (göz simgesi).
-                </Text>
-              ) : null}
+              {messages.length === 0 ? <Text style={styles.empty}>{t("groupChat.empty")}</Text> : null}
             </View>
           }
           renderItem={({ item, index }) => {
             const mine = item.senderId === myId;
             const sender = members.get(item.senderId);
-            const senderName = sender ? (sender.displayName ?? sender.username) : "Ayrılan üye";
+            const senderName = sender ? (sender.displayName ?? sender.username) : t("groupChat.formerMember");
             // Aynı kişinin art arda mesajlarında ad ve fotoğraf bir kez.
             const showSender = !mine && messages[index - 1]?.senderId !== item.senderId;
             // Spoiler herkes için (gönderen dahil) kapalı başlar; dokununca açılır / kapanır.
@@ -299,7 +296,7 @@ export default function GroupChatScreen() {
                       <View style={styles.spoilerRow}>
                         <Ionicons name={hidden ? "eye-off" : "eye"} size={14} color={colors.text} />
                         <Text style={styles.spoilerLabel}>
-                          {hidden ? "Spoiler — göstermek için dokun" : "Spoiler — gizlemek için dokun"}
+                          {hidden ? t("groupChat.spoilerShow") : t("groupChat.spoilerHide")}
                         </Text>
                       </View>
                     ) : null}
@@ -321,7 +318,7 @@ export default function GroupChatScreen() {
                                 {item.media.title}
                               </Text>
                               <Text style={styles.mediaCardMeta}>
-                                {MEDIA_TYPE_LABELS_TR[item.media.type]}
+                                {mediaTypeLabels()[item.media.type]}
                                 {item.media.year ? ` · ${item.media.year}` : ""}
                               </Text>
                             </View>
@@ -347,7 +344,7 @@ export default function GroupChatScreen() {
         {spoiler ? (
           <View style={styles.spoilerBanner}>
             <Ionicons name="eye-off" size={14} color={colors.text} />
-            <Text style={styles.spoilerBannerText}>Spoiler olarak gönderilecek: diğerleri dokununca görür.</Text>
+            <Text style={styles.spoilerBannerText}>{t("groupChat.spoilerBanner")}</Text>
           </View>
         ) : null}
         <View style={styles.composer}>
@@ -355,7 +352,7 @@ export default function GroupChatScreen() {
             onPress={() => setSpoiler((v) => !v)}
             style={[styles.spoilerToggle, spoiler && styles.spoilerOn]}
             hitSlop={6}
-            accessibilityLabel="Spoiler olarak işaretle"
+            accessibilityLabel={t("groupChat.markSpoiler")}
           >
             <Ionicons
               name={spoiler ? "eye-off" : "eye-off-outline"}
@@ -363,12 +360,17 @@ export default function GroupChatScreen() {
               color={spoiler ? colors.text : colors.textMuted}
             />
           </Pressable>
-          <Pressable onPress={() => setPicking(true)} style={styles.gifBtn} hitSlop={6} accessibilityLabel="GIF gönder">
+          <Pressable
+            onPress={() => setPicking(true)}
+            style={styles.gifBtn}
+            hitSlop={6}
+            accessibilityLabel={t("recommendationChat.sendGif")}
+          >
             <Text style={styles.gifText}>GIF</Text>
           </Pressable>
           <TextInput
             style={styles.input}
-            placeholder={spoiler ? "Spoiler mesajı…" : "Mesaj yaz…"}
+            placeholder={spoiler ? t("groupChat.spoilerPlaceholder") : t("recommendationChat.placeholder")}
             placeholderTextColor={colors.textMuted}
             value={body}
             onChangeText={setBody}

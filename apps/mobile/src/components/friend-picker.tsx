@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { UserSummary } from "@momenta/shared";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 
@@ -26,12 +27,7 @@ export function FriendPicker({
       ListHeaderComponent={header}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.list}
-      ListEmptyComponent={
-        <Text style={styles.empty}>
-          Yalnızca karşılıklı takipleştiğin arkadaşlarını ekleyebilirsin. Akış sekmesinden arkadaşlarını bul ve takip
-          et.
-        </Text>
-      }
+      ListEmptyComponent={<Text style={styles.empty}>{t("friendPicker.empty")}</Text>}
       renderItem={({ item }) => {
         const disabled = disabledIds?.has(item.id);
         const on = picked.has(item.id);
@@ -41,7 +37,7 @@ export function FriendPicker({
             <PersonAvatar name={name} photoUrl={item.avatarUrl} size={40} />
             <View style={styles.flex}>
               <Text style={styles.name}>{name}</Text>
-              <Text style={styles.username}>{disabled ? "Zaten grupta" : `@${item.username}`}</Text>
+              <Text style={styles.username}>{disabled ? t("friendPicker.alreadyInGroup") : `@${item.username}`}</Text>
             </View>
             {disabled ? null : (
               <Ionicons

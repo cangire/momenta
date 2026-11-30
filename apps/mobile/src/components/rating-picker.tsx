@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { t } from "@/lib/i18n";
 
 const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -15,7 +16,7 @@ export function RatingPicker({ value, onChange }: { value: number | null; onChan
             key={r}
             onPress={() => onChange(value === r ? null : r)}
             style={[styles.dot, filled && styles.dotFilled]}
-            accessibilityLabel={`${r} puan`}
+            accessibilityLabel={t("ratingPicker.label", { rating: r })}
           >
             <Text style={[styles.text, filled && styles.textFilled]}>{r}</Text>
           </Pressable>

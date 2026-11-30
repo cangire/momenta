@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { t } from "@/lib/i18n";
 import { CommunityTile, entryKey, mergeEntries, type CommunityEntry } from "@/components/community-tile";
 import { FeaturedStrip } from "@/components/featured-strip";
 import { TextField } from "@/components/form";
@@ -28,17 +29,17 @@ import { useDebounced } from "@/lib/use-debounced";
 
 type Filter = "all" | MemeKind | CreationKind;
 
-const FILTERS: [Filter, string][] = [
-  ["all", "Tümü"],
-  ["still", "Anlık"],
-  ["clip", "Kesit"],
-  ["film", "Kısa film"],
-  ["series", "Dizi"],
-  ["animation", "Animasyon"],
-  ["game", "Oyun"],
-  ["music", "Müzik"],
-  ["book", "Kitap"],
-  ["article", "Makale"],
+const filters = (): [Filter, string][] => [
+  ["all", t("communityScreen.all")],
+  ["still", t("communityScreen.still")],
+  ["clip", t("communityScreen.clip")],
+  ["film", t("communityScreen.film")],
+  ["series", t("communityScreen.series")],
+  ["animation", t("communityScreen.animation")],
+  ["game", t("communityScreen.game")],
+  ["music", t("communityScreen.music")],
+  ["book", t("communityScreen.book")],
+  ["article", t("communityScreen.article")],
 ];
 
 const COLUMNS = 3;
@@ -97,14 +98,14 @@ export default function CommunityScreen() {
         ListHeaderComponent={
           <View>
             <TextField
-              placeholder="Ara: eser, kişi, anlık yazısı…"
+              placeholder={t("communityScreen.search")}
               value={query}
               onChangeText={setQuery}
               clearButtonMode="while-editing"
               autoCorrect={false}
             />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              {FILTERS.map(([k, label]) => (
+              {filters().map(([k, label]) => (
                 <Pressable key={k} onPress={() => setFilter(k)} style={[styles.chip, filter === k && styles.chipOn]}>
                   <Text style={[styles.chipText, filter === k && styles.chipTextOn]}>{label}</Text>
                 </Pressable>
@@ -113,7 +114,7 @@ export default function CommunityScreen() {
             {filter === "all" && q.length < 2 ? <FeaturedStrip /> : null}
             {people.length ? (
               <View style={styles.people}>
-                <Text style={styles.peopleTitle}>Kişiler</Text>
+                <Text style={styles.peopleTitle}>{t("communityScreen.people")}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.peopleRow}>
                   {people.map((u) => {
                     const name = u.displayName ?? u.username;
@@ -149,9 +150,9 @@ export default function CommunityScreen() {
             <Text style={styles.empty}>
               {q.length >= 2
                 ? people.length
-                  ? "Bu aramayla eser yok; kişilerin profilinde yaptıklarını görebilirsin."
-                  : "Bu aramayla bir şey bulunamadı."
-                : "Burada henüz bir şey yok. İlk paylaşan sen ol!"}
+                  ? t("communityScreen.noCreationsPeople")
+                  : t("communityScreen.noResults")
+                : t("communityScreen.empty")}
             </Text>
           )
         }
@@ -160,13 +161,13 @@ export default function CommunityScreen() {
 
       <Pressable style={styles.fab} onPress={() => setChoosing(true)}>
         <Ionicons name="add" size={22} color={colors.text} />
-        <Text style={styles.fabText}>Paylaş</Text>
+        <Text style={styles.fabText}>{t("common.share")}</Text>
       </Pressable>
 
       <Modal visible={choosing} transparent animationType="fade" onRequestClose={() => setChoosing(false)}>
         <Pressable style={styles.backdrop} onPress={() => setChoosing(false)}>
           <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>Ne paylaşacaksın?</Text>
+            <Text style={styles.sheetTitle}>{t("communityScreen.whatToShare")}</Text>
             <Pressable
               style={styles.option}
               onPress={() => {
@@ -176,8 +177,8 @@ export default function CommunityScreen() {
             >
               <Ionicons name="image-outline" size={22} color={colors.accent} />
               <View style={styles.flex}>
-                <Text style={styles.optionTitle}>Anlık</Text>
-                <Text style={styles.optionSub}>Sahne karesi, resim ya da GIF; yazı, çıkartma, istersen ses</Text>
+                <Text style={styles.optionTitle}>{t("communityScreen.still")}</Text>
+                <Text style={styles.optionSub}>{t("communityScreen.stillSub")}</Text>
               </View>
             </Pressable>
             <Pressable
@@ -189,10 +190,8 @@ export default function CommunityScreen() {
             >
               <Ionicons name="film-outline" size={22} color={colors.accent} />
               <View style={styles.flex}>
-                <Text style={styles.optionTitle}>Kesit</Text>
-                <Text style={styles.optionSub}>
-                  Kendi videon ya da bir fragmandan kesit; seslendir ya da müzik ekle
-                </Text>
+                <Text style={styles.optionTitle}>{t("communityScreen.clip")}</Text>
+                <Text style={styles.optionSub}>{t("communityScreen.clipSub")}</Text>
               </View>
             </Pressable>
             <Pressable
@@ -204,8 +203,8 @@ export default function CommunityScreen() {
             >
               <Ionicons name="sparkles-outline" size={22} color={colors.accent} />
               <View style={styles.flex}>
-                <Text style={styles.optionTitle}>Kendi eserim</Text>
-                <Text style={styles.optionSub}>Kısa film, dizi, animasyon, oyun, müzik, kitap, makale</Text>
+                <Text style={styles.optionTitle}>{t("communityScreen.own")}</Text>
+                <Text style={styles.optionSub}>{t("communityScreen.ownSub")}</Text>
               </View>
             </Pressable>
           </View>

@@ -13,6 +13,7 @@ import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native"
 
 import { colors } from "@/constants/colors";
 import { safePause } from "@/lib/audio-safe";
+import { t, type TKey } from "@/lib/i18n";
 import { cleanRecording } from "@/lib/voice-clean";
 import { VOICE_RECORDING } from "@/lib/voice-preset";
 
@@ -25,11 +26,11 @@ export interface VoiceTake {
 
 const MAX_MS = 15_000;
 
-export const VOICE_EFFECTS: { label: string; rate: number; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { label: "Normal", rate: 1, icon: "mic-outline" },
-  { label: "İnce", rate: 1.45, icon: "happy-outline" },
-  { label: "Kalın", rate: 0.72, icon: "skull-outline" },
-  { label: "Hızlı", rate: 1.2, icon: "flash-outline" },
+export const VOICE_EFFECTS: { labelKey: TKey; rate: number; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { labelKey: "voiceRecorder.effectNormal", rate: 1, icon: "mic-outline" },
+  { labelKey: "voiceRecorder.effectHigh", rate: 1.45, icon: "happy-outline" },
+  { labelKey: "voiceRecorder.effectDeep", rate: 0.72, icon: "skull-outline" },
+  { labelKey: "voiceRecorder.effectFast", rate: 1.2, icon: "flash-outline" },
 ];
 
 function configure(p: AudioPlayer, rate: number) {
@@ -71,9 +72,9 @@ export function VoiceRecorder({
   async function start() {
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert("Mikrofon izni gerekli", "Seslendirme için Ayarlar'dan mikrofona izin ver.", [
-        { text: "Vazgeç", style: "cancel" },
-        { text: "Ayarlar", onPress: () => Linking.openSettings() },
+      Alert.alert(t("voiceRecorder.micTitle"), t("voiceRecorder.micBody"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("voiceRecorder.settings"), onPress: () => Linking.openSettings() },
       ]);
       return;
     }
@@ -83,7 +84,7 @@ export function VoiceRecorder({
       await recorder.prepareToRecordAsync();
       recorder.record();
     } catch {
-      Alert.alert("Kayıt başlamadı", "Tekrar dene.");
+      Alert.alert(t("voiceRecorder.startFailed"), t("voiceRecorder.tryAgain"));
     } finally {
       setBusy(false);
     }
@@ -95,7 +96,7 @@ export function VoiceRecorder({
     // Kayıttan sonra ses hoparlörden çıksın (kayıt modunda iPhone ahizeye verir).
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
     if (!recorder.uri || ms < 300) {
-      Alert.alert("Çok kısa", "Biraz daha uzun konuş.");
+      Alert.alert(t("voiceRecorder.tooShortTitle"), t("voiceRecorder.tooShortBody"));
       return;
     }
     onChange({ uri: await cleanRecording(recorder.uri), ms: Math.min(ms, MAX_MS), rate: value?.rate ?? 1 });
@@ -112,21 +113,23 @@ export function VoiceRecorder({
     <View style={styles.box}>
       <View style={styles.head}>
         <Ionicons name="mic" size={18} color={colors.accent} />
-        <Text style={styles.title}>Seslendirme</Text>
-        <Text style={styles.hint}>isteğe bağlı · en fazla 15 sn</Text>
+        <Text style={styles.title}>{t("voiceRecorder.title")}</Text>
+        <Text style={styles.hint}>{t("voiceRecorder.hint")}</Text>
       </View>
 
       {rec.isRecording ? (
         <Pressable onPress={stop} style={[styles.recButton, styles.recording]}>
           <View style={styles.stopSquare} />
-          <Text style={styles.recText}>Durdur · {(rec.durationMillis / 1000).toFixed(1)} sn</Text>
+          <Text style={styles.recText}>
+            {t("voiceRecorder.stopTimer", { sec: (rec.durationMillis / 1000).toFixed(1) })}
+          </Text>
         </Pressable>
       ) : value ? (
         <TakeControls take={value} onChange={onChange} onRetake={start} />
       ) : (
         <Pressable onPress={start} disabled={busy} style={styles.recButton}>
           <View style={styles.recDot} />
-          <Text style={styles.recText}>Kaydet</Text>
+          <Text style={styles.recText}>{t("voiceRecorder.record")}</Text>
         </Pressable>
       )}
     </View>
@@ -156,28 +159,28 @@ function TakeControls({
         <Pressable
           onPress={() => (status.playing ? safePause(player) : playFromStart(player, take.rate))}
           style={styles.play}
-          accessibilityLabel={status.playing ? "Durdur" : "Dinle"}
+          accessibilityLabel={status.playing ? t("voiceRecorder.stop") : t("voiceRecorder.listen")}
         >
           <Ionicons name={status.playing ? "pause" : "play"} size={18} color={colors.text} />
         </Pressable>
-        <Text style={styles.len}>{(take.ms / 1000).toFixed(1)} sn</Text>
+        <Text style={styles.len}>{t("voiceRecorder.len", { sec: (take.ms / 1000).toFixed(1) })}</Text>
         <View style={styles.flex} />
         <Pressable onPress={onRetake} hitSlop={8}>
-          <Text style={styles.link}>Yeniden kaydet</Text>
+          <Text style={styles.link}>{t("voiceRecorder.retake")}</Text>
         </Pressable>
-        <Pressable onPress={() => onChange(null)} hitSlop={8} accessibilityLabel="Seslendirmeyi sil">
+        <Pressable onPress={() => onChange(null)} hitSlop={8} accessibilityLabel={t("voiceRecorder.deleteVoice")}>
           <Ionicons name="trash-outline" size={18} color={colors.danger} />
         </Pressable>
       </View>
       <View style={styles.effects}>
         {VOICE_EFFECTS.map((e) => (
           <Pressable
-            key={e.label}
+            key={e.labelKey}
             onPress={() => setEffect(e.rate)}
             style={[styles.effect, take.rate === e.rate && styles.effectOn]}
           >
             <Ionicons name={e.icon} size={15} color={colors.text} />
-            <Text style={styles.effectText}>{e.label}</Text>
+            <Text style={styles.effectText}>{t(e.labelKey)}</Text>
           </Pressable>
         ))}
       </View>

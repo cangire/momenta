@@ -6,6 +6,7 @@ import { matchAlbum, matchArtist, matchTrack } from "../_shared/deezer.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { matchPodcast } from "../_shared/itunes.ts";
 import type { CatalogItem } from "../_shared/tmdb.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const MAX = { tracks: 60, albums: 40, shows: 12, artists: 40 };
 const CONCURRENCY = 6;
@@ -38,13 +39,13 @@ async function pool<I, O>(items: I[], fn: (i: I) => Promise<O | null>): Promise<
   return out;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
   // Yalnızca oturum açmış kullanıcılar (dış API kotalarını korumak için).
   const limitDb = db;
   const limitUser = await getUserId(req, limitDb);
-  if (!limitUser) return json({ error: "Giriş gerekli" }, 401);
+  if (!limitUser) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
   const limited = await rateLimited(limitDb, limitUser, "music-match", 60, 600);
   if (limited) return limited;
 
@@ -52,7 +53,7 @@ Deno.serve(async (req) => {
   try {
     body = await req.json();
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
   const tracks = (body.tracks ?? []).slice(0, MAX.tracks).map((t) => ({ title: str(t.title), artist: str(t.artist) }));
   const albums = (body.albums ?? []).slice(0, MAX.albums).map((a) => ({ title: str(a.title), artist: str(a.artist) }));
@@ -104,6 +105,6 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.error(e);
-    return json({ error: "Eşleştirme yapılamadı" }, 500);
+    return json({ error: L("Eşleştirme yapılamadı", "Couldn't match the tracks") }, 500);
   }
-});
+}));

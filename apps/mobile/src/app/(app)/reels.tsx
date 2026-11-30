@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { libraryStatusLabel, MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { type MediaType } from "@momenta/shared";
 import { setAudioModeAsync } from "expo-audio";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
@@ -25,9 +25,11 @@ import { colors } from "@/constants/colors";
 import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
 import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { lockPortrait, unlockOrientation } from "@/lib/orientation";
-import { getReels, reelKey, reportBlockedVideo, togetherQuestion, VIDEO_KIND_LABEL, type Reel } from "@/lib/reels";
+import { getReels, reelKey, reportBlockedVideo, togetherQuestion, videoKindLabel, type Reel } from "@/lib/reels";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
+import { t } from "@/lib/i18n";
+import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
 
 const SOURCE_ICON: Record<Reel["source"], keyof typeof Ionicons.glyphMap> = {
   for_you: "sparkles",
@@ -185,9 +187,7 @@ export default function ReelsScreen() {
       {reels === null ? (
         <ActivityIndicator color={colors.accent} style={styles.center} />
       ) : reels.length === 0 ? (
-        <Text style={[styles.empty, styles.center]}>
-          {error ? "Şu an yüklenemedi, birazdan tekrar dene." : "Gösterecek fragman bulunamadı."}
-        </Text>
+        <Text style={[styles.empty, styles.center]}>{error ? t("reels.loadFailed") : t("reels.noTrailers")}</Text>
       ) : landscape ? (
         // Yatay: etkin video tüm ekranı kaplar (oynatıcı aşağıda, aynı örnek); kitaplarda kapak.
         <View style={styles.landscape}>
@@ -234,7 +234,7 @@ export default function ReelsScreen() {
                     <Pressable
                       style={StyleSheet.absoluteFill}
                       onPress={togglePlay}
-                      accessibilityLabel={playing && !paused ? "Duraklat" : "Oynat"}
+                      accessibilityLabel={playing && !paused ? t("reels.pause") : t("reels.play")}
                     />
                   ) : null}
                 </View>
@@ -252,9 +252,9 @@ export default function ReelsScreen() {
                   {item.title}
                 </Text>
                 <Text style={styles.meta}>
-                  {item.type === "creation" ? "Sizden gelenler" : MEDIA_TYPE_LABELS_TR[item.type]}
+                  {item.type === "creation" ? t("reels.fromYou") : mediaTypeLabels()[item.type]}
                   {item.year ? ` · ${item.year}` : ""}
-                  {item.videoKind ? ` · ${VIDEO_KIND_LABEL[item.videoKind]}` : ""}
+                  {item.videoKind ? ` · ${videoKindLabel(item.videoKind)}` : ""}
                 </Text>
                 {item.overview ? (
                   <Text style={styles.overview} numberOfLines={item.youtubeId ? 2 : 6}>
@@ -267,19 +267,19 @@ export default function ReelsScreen() {
               <View style={[styles.actions, { bottom: insets.bottom + 28 }]}>
                 <Action
                   icon={item.myStatus ? "checkmark-circle" : "add-circle-outline"}
-                  label={item.myStatus ? "Listende" : libraryStatusLabel(mediaTypeOf(item), "planned")}
+                  label={item.myStatus ? t("reels.inList") : libraryStatusLabel(mediaTypeOf(item), "planned")}
                   onPress={() => toggleList(item)}
                   on={!!item.myStatus}
                 />
-                <Action icon="paper-plane-outline" label="Gönder" onPress={() => setSharing(item)} />
-                <Action icon="information-circle-outline" label="Ayrıntı" onPress={() => openDetail(item)} />
+                <Action icon="paper-plane-outline" label={t("reels.send")} onPress={() => setSharing(item)} />
+                <Action icon="information-circle-outline" label={t("reels.detail")} onPress={() => openDetail(item)} />
                 {item.youtubeId && Platform.OS !== "web" ? (
-                  <Action icon="expand-outline" label="Tam ekran" onPress={() => openFullscreen(item)} />
+                  <Action icon="expand-outline" label={t("reels.fullscreen")} onPress={() => openFullscreen(item)} />
                 ) : null}
                 {item.youtubeId ? (
                   <Action
                     icon={muted ? "volume-mute-outline" : "volume-high-outline"}
-                    label={muted ? "Sessiz" : "Sesli"}
+                    label={muted ? t("reels.muted") : t("reels.sound")}
                     onPress={() => setMuted((m) => !m)}
                   />
                 ) : null}
@@ -344,7 +344,7 @@ export default function ReelsScreen() {
               onPress={() => setMuted((m) => !m)}
               style={[styles.fullButton, styles.landscapeMute, { right: insets.right + 20 }]}
               hitSlop={12}
-              accessibilityLabel={muted ? "Sesi aç" : "Sesi kapat"}
+              accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
             >
               <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
             </Pressable>
@@ -396,7 +396,7 @@ export default function ReelsScreen() {
                     setFsPlaySignal((n) => n + 1);
                   }
                 }}
-                accessibilityLabel={fsPlaying && !fsPaused ? "Duraklat" : "Oynat"}
+                accessibilityLabel={fsPlaying && !fsPaused ? t("reels.pause") : t("reels.play")}
               >
                 {!fsPlaying || fsPaused ? (
                   <View style={styles.playOverlay}>
@@ -408,7 +408,7 @@ export default function ReelsScreen() {
                 onPress={() => setFullscreen(null)}
                 style={[styles.fullButton, styles.fullClose]}
                 hitSlop={12}
-                accessibilityLabel="Tam ekrandan çık"
+                accessibilityLabel={t("reels.exitFullscreen")}
               >
                 <Ionicons name="contract-outline" size={26} color={colors.text} />
               </Pressable>
@@ -416,7 +416,7 @@ export default function ReelsScreen() {
                 onPress={() => setMuted((m) => !m)}
                 style={[styles.fullButton, styles.fullMute]}
                 hitSlop={12}
-                accessibilityLabel={muted ? "Sesi aç" : "Sesi kapat"}
+                accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
               >
                 <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
               </Pressable>
@@ -472,12 +472,12 @@ function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void }) {
     try {
       await sendGroupMessage(g.id, question, false, undefined, reel.mediaId);
       onClose();
-      Alert.alert("Gönderildi", `"${g.name}" grubuna gönderildi.`, [
-        { text: "Tamam" },
-        { text: "Gruba git", onPress: () => router.push({ pathname: "/group/[id]", params: { id: g.id } }) },
+      Alert.alert(t("reels.sentTitle"), t("reels.sentBody", { name: g.name }), [
+        { text: t("common.ok") },
+        { text: t("reels.goGroup"), onPress: () => router.push({ pathname: "/group/[id]", params: { id: g.id } }) },
       ]);
     } catch {
-      Alert.alert("Gönderilemedi", "Tekrar dene.");
+      Alert.alert(t("reels.sendFailed"), t("reels.tryAgain"));
     } finally {
       setSending(null);
     }
@@ -499,17 +499,17 @@ function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void }) {
               renderTrigger={(open) => (
                 <Pressable onPress={open} style={({ pressed }) => [styles.option, pressed && { opacity: 0.7 }]}>
                   <Ionicons name="person-outline" size={22} color={colors.accent} />
-                  <Text style={styles.optionText}>Arkadaşına öner</Text>
+                  <Text style={styles.optionText}>{t("reels.recommendFriend")}</Text>
                   <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </Pressable>
               )}
             />
 
-            <Text style={styles.groupsTitle}>Gruplarına gönder</Text>
+            <Text style={styles.groupsTitle}>{t("reels.sendGroups")}</Text>
             {groups === null ? (
               <ActivityIndicator color={colors.accent} />
             ) : groups.length === 0 ? (
-              <Text style={styles.sheetSub}>Henüz bir grubun yok. Bir içeriğin sayfasından grup açabilirsin.</Text>
+              <Text style={styles.sheetSub}>{t("reels.noGroups")}</Text>
             ) : (
               groups.slice(0, 8).map((g) => (
                 <Pressable

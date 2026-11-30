@@ -1,5 +1,6 @@
 import type { LibraryStatus, MediaType } from "@momenta/shared";
 
+import { dateLocale, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 export interface CalendarEvent {
@@ -46,12 +47,12 @@ export function dayTitle(date: string, now = new Date()): string {
   const d = new Date(`${date}T12:00:00`);
   const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((start(d) - start(now)) / 86_400_000);
-  if (diff === 0) return "Bugün";
-  if (diff === 1) return "Yarın";
-  if (diff === -1) return "Dün";
-  const weekday = d.toLocaleDateString("tr-TR", { weekday: "long" });
-  if (diff > 1 && diff < 7) return weekday.charAt(0).toLocaleUpperCase("tr") + weekday.slice(1);
-  return d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" });
+  if (diff === 0) return t("calendar.today");
+  if (diff === 1) return t("calendar.tomorrow");
+  if (diff === -1) return t("calendar.yesterday");
+  const weekday = d.toLocaleDateString(dateLocale(), { weekday: "long" });
+  if (diff > 1 && diff < 7) return weekday.charAt(0).toLocaleUpperCase(dateLocale()) + weekday.slice(1);
+  return d.toLocaleDateString(dateLocale(), { day: "numeric", month: "long", weekday: "short" });
 }
 
 /**

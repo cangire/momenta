@@ -9,7 +9,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
-import { getMemes, getMemeScenes, MEME_WORDS, type MemeKind } from "@/lib/memes";
+import { t } from "@/lib/i18n";
+import { getMemes, getMemeScenes, MEME_WORDS, memeCountLabel, type MemeKind } from "@/lib/memes";
 import { timeAgoTr } from "@/lib/reviews";
 
 type Sort = "popular" | "new";
@@ -76,7 +77,9 @@ export default function MemeListScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <Stack.Screen options={{ headerTitle: scene ? "Aynı sahne" : title ? `${title} · ${w.many}` : w.many }} />
+      <Stack.Screen
+        options={{ headerTitle: scene ? t("memeList.sameScene") : title ? `${title} · ${w.many}` : w.many }}
+      />
       <FlatList
         data={memes ?? []}
         keyExtractor={(m) => m.id}
@@ -96,7 +99,7 @@ export default function MemeListScreen() {
                 <View style={styles.sceneShade} />
                 <View style={styles.sceneText}>
                   <Text style={styles.sceneTitle}>
-                    Bu sahneden {memes?.length ?? 0} {w.lower}
+                    {t("memeList.fromScene", { label: memeCountLabel(kind ?? "still", memes?.length ?? 0) })}
                   </Text>
                   {title ? <Text style={styles.sceneSub}>{title}</Text> : null}
                 </View>
@@ -107,7 +110,7 @@ export default function MemeListScreen() {
                 {(["popular", "new"] as const).map((s) => (
                   <Pressable key={s} onPress={() => setSort(s)} style={[styles.tab, sort === s && styles.tabOn]}>
                     <Text style={[styles.tabText, sort === s && styles.tabTextOn]}>
-                      {s === "popular" ? "Popüler" : "Yeni"}
+                      {s === "popular" ? t("memeList.popular") : t("memeList.new")}
                     </Text>
                   </Pressable>
                 ))}
@@ -127,7 +130,7 @@ export default function MemeListScreen() {
               >
                 <Pressable style={styles.make} hitSlop={6}>
                   <Ionicons name="color-wand-outline" size={16} color={colors.text} />
-                  <Text style={styles.makeText}>{w.one} yap</Text>
+                  <Text style={styles.makeText}>{t("memeList.make", { item: w.one })}</Text>
                 </Pressable>
               </Link>
             </View>
@@ -137,7 +140,7 @@ export default function MemeListScreen() {
           memes === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : (
-            <Text style={styles.empty}>Henüz {w.lower} yok.</Text>
+            <Text style={styles.empty}>{t("memeList.empty", { items: w.lowerMany })}</Text>
           )
         }
         ListFooterComponent={

@@ -2,6 +2,7 @@ import type { SearchResult } from "@momenta/shared";
 import { strFromU8, unzipSync } from "fflate";
 import { Platform } from "react-native";
 
+import { t as tr } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 // Spotify "Hesap verileri" (my_spotify_data.zip → YourLibrary.json, Playlist*.json) ve
@@ -182,7 +183,7 @@ export async function matchLibrary(lib: ParsedLibrary, onProgress: (p: number) =
       const { data, error } = await supabase.functions.invoke<Record<string, unknown[]>>("music-match", {
         body: { [kind]: part },
       });
-      if (error || !data) throw new Error("Eşleştirme yapılamadı, tekrar dene.");
+      if (error || !data) throw new Error(tr("musicImport.matchFailedRetry"));
       const hits = (data[kind] ?? []) as unknown[];
       for (const h of hits) {
         if (h) (result[kind] as unknown[]).push(h);

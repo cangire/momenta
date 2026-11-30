@@ -1,13 +1,15 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CREATION_KIND_LABELS_TR, type Creation, type CreationKind, type Meme } from "@momenta/shared";
+import { type Creation, type CreationKind, type Meme } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { MemeView } from "@/components/meme-view";
 import { groupByScene } from "@/components/memes-section";
 import { colors } from "@/constants/colors";
-import { MEME_WORDS, memeKind } from "@/lib/memes";
+import { MEME_WORDS, memeCountLabel, memeKind } from "@/lib/memes";
+import { creationKindLabels } from "@/lib/labels";
 
 export type CommunityEntry =
   { kind: "creation"; at: string; c: Creation } | { kind: "meme"; at: string; m: Meme; count: number; scene: string };
@@ -75,7 +77,9 @@ export function CommunityTile({ entry, width }: { entry: CommunityEntry; width: 
             <View style={styles.meta}>
               <Ionicons name={m.isClip ? "film-outline" : "image-outline"} size={11} color={colors.accent} />
               <Text style={styles.kind} numberOfLines={1}>
-                {count > 1 ? `${count} ${w.lower} · aynı sahne` : `${w.one} · ♥ ${m.likeCount}`}
+                {count > 1
+                  ? t("communityTile.sameScene", { what: memeCountLabel(memeKind(m), count) })
+                  : `${w.one} · ♥ ${m.likeCount}`}
               </Text>
             </View>
           </View>
@@ -106,7 +110,7 @@ export function CommunityTile({ entry, width }: { entry: CommunityEntry; width: 
           <View style={styles.meta}>
             <Ionicons name={KIND_ICON[c.kind]} size={11} color={colors.accent} />
             <Text style={styles.kind} numberOfLines={1}>
-              {CREATION_KIND_LABELS_TR[c.kind]}
+              {creationKindLabels()[c.kind]}
             </Text>
           </View>
         </View>
