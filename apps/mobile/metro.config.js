@@ -1,8 +1,9 @@
 // Metro ayarı: Expo varsayılanları + mağaza derlemelerinde console çıktılarını kaldır
 // (iç bilgiler loglarda sızmasın, paket küçülsün). Geliştirmede loglar aynen kalır.
-const { getDefaultConfig } = require("expo/metro-config");
+// Sentry: kaynak haritalarına hata eşlemesi için Debug ID ekler (yayındaki hatalar okunur satırlarla görünür).
+const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 
-const config = getDefaultConfig(__dirname);
+const config = getSentryExpoConfig(__dirname);
 
 config.transformer.minifierConfig = {
   ...config.transformer.minifierConfig,

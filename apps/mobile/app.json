@@ -70,7 +70,15 @@
       "@livekit/react-native-expo-plugin",
       "@config-plugins/react-native-webrtc",
       "expo-localization",
-      "@sentry/react-native/expo"
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "note": "Kaynak haritası yüklemesi için derlemede SENTRY_AUTH_TOKEN gerekir.",
+          "project": "momenta-mobile",
+          "organization": "momenta-ll"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
