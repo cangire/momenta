@@ -1,7 +1,7 @@
 {
   "updated": "30 Kasım 2026",
-  "contact": "[iletişim e-postası]",
-  "controller": "[Ad Soyad / şirket unvanı], [adres]",
+  "contact": "cangire126@gmail.com",
+  "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya / Ankara, Türkiye",
   "docs": {
     "privacy": {
       "title": "Gizlilik Politikası",
@@ -71,7 +71,9 @@
         },
         {
           "h": "Değişiklikler ve iletişim",
-          "p": ["Bu politikayı güncellediğimizde uygulamada duyururuz. Sorumlu: {controller}. İletişim: {contact}."]
+          "p": [
+            "Bu politikayı güncellediğimizde uygulamada duyururuz. Sorumlu: {controller}. İletişim: {contact}."
+          ]
         }
       ]
     },
@@ -174,8 +176,8 @@
   },
   "en": {
     "updated": "November 30, 2026",
-    "contact": "[contact email]",
-    "controller": "[Full name / company name], [address]",
+    "contact": "cangire126@gmail.com",
+    "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya, Ankara, Türkiye",
     "docs": {
       "privacy": {
         "title": "Privacy Policy",
