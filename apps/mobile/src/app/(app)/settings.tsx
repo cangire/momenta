@@ -246,6 +246,7 @@ export default function SettingsScreen() {
               { icon: "mail-unread-outline", label: t("settings.feedbacks"), href: "/admin-feedback" },
               { icon: "megaphone-outline", label: t("settings.ads"), href: "/admin-ads" },
               { icon: "hand-left-outline", label: t("settings.appeals"), href: "/admin-appeals" },
+              { icon: "pulse-outline", label: t("adminUsage.title"), href: "/admin-usage" },
             ] as Row[],
           },
         ]

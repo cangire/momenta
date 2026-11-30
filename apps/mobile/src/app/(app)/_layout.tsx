@@ -367,6 +367,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="admin-usage"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("adminUsage.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="admin-appeals"
           options={{
             headerShown: true,

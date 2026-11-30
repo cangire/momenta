@@ -1,11 +1,12 @@
 import { Stack } from "expo-router";
 import { useEffect } from "react";
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
 import { lockPortrait } from "@/lib/orientation";
 import { initSentry, Sentry, setSentryUser } from "@/lib/sentry";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { trackDailyOpen } from "@/lib/usage";
 import { t } from "@/lib/i18n";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { LocaleProvider } from "@/providers/locale-provider";
@@ -18,6 +19,16 @@ function RootNavigator() {
   useEffect(() => {
     setSentryUser(session?.user.id ?? null);
   }, [session?.user.id]);
+
+  // Kişisel veri içermeyen günlük açılış sayacı (cihaz başına günde bir; ön plana her dönüşte kontrol).
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    trackDailyOpen().catch(() => {});
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") trackDailyOpen().catch(() => {});
+    });
+    return () => sub.remove();
+  }, []);
 
   // Uygulama dik çalışır; yalnızca Reels ekranı yan çevrilebilir (orada kilit açılır).
   useEffect(() => {
