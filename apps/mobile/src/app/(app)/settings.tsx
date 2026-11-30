@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AccountSwitcher } from "@/components/account-switcher";
 import { colors } from "@/constants/colors";
 import { getLangPref, setLangPref, t, type LangPref } from "@/lib/i18n";
+import { legalDoc } from "@/lib/legal";
 import { deleteAccount } from "@/lib/profile";
 import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
@@ -59,14 +60,12 @@ export default function SettingsScreen() {
   function toggleReceipts() {
     const next = !hideReceipts;
     Alert.alert(
-      next ? "Görüldü bilgisini kapat" : "Görüldü bilgisini aç",
-      next
-        ? 'Mesajları okuduğunda karşı taraf "Görüldü" görmez; sen de başkalarının okuyup okumadığını göremezsin.'
-        : 'Mesajları okuduğunda karşı taraf "Görüldü" görür; sen de başkalarınınkini görürsün.',
+      next ? t("settings.receiptsOffTitle") : t("settings.receiptsOnTitle"),
+      next ? t("settings.receiptsOffBody") : t("settings.receiptsOnBody"),
       [
-        { text: "Vazgeç", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: next ? "Kapat" : "Aç",
+          text: next ? t("settings.turnOff") : t("settings.turnOn"),
           onPress: async () => {
             setHideReceipts(next);
             await setHideReadReceipts(next).catch(() => setHideReceipts(!next));
@@ -144,25 +143,51 @@ export default function SettingsScreen() {
     {
       title: t("settings.groupAccount"),
       rows: [
-        { icon: "person-outline", label: "Profili düzenle", href: "/profile-edit" },
-        { icon: "key-outline", label: "Şifreyi değiştir", href: "/new-password" },
+        { icon: "person-outline", label: t("settings.editProfile"), href: "/profile-edit" },
+        { icon: "key-outline", label: t("settings.changePassword"), href: "/new-password" },
         {
           icon: "eye-outline",
-          label: "Görüldü bilgisi",
-          hint: hideReceipts === null ? undefined : hideReceipts ? "Kapalı" : "Açık",
+          label: t("settings.receipts"),
+          hint: hideReceipts === null ? undefined : hideReceipts ? t("settings.off") : t("settings.on"),
           onPress: hideReceipts === null ? undefined : toggleReceipts,
         },
-        { icon: "hand-left-outline", label: "Kaldırılan paylaşımlarım", hint: "İtiraz et", href: "/appeals" },
+        {
+          icon: "hand-left-outline",
+          label: t("settings.removedPosts"),
+          hint: t("settings.appealHint"),
+          href: "/appeals",
+        },
         {
           icon: "notifications-outline",
-          label: "Bildirimler",
-          hint: "Türüne göre aç / kapat",
+          label: t("settings.notifications"),
+          hint: t("settings.notificationsHint"),
           href: "/notification-settings",
         },
-        { icon: "star-outline", label: "Üyelik", hint: "Üretici · destekçi", href: "/membership" },
-        { icon: "bar-chart-outline", label: "Üretici paneli", hint: "Eserlerin, takipçiler", href: "/creator" },
-        { icon: "sparkles-outline", label: "Zevkimi güncelle", hint: "Öneriler için", href: "/taste" },
-        { icon: "people-outline", label: "Hesap değiştir / ekle", onPress: () => setSwitching(true) },
+        {
+          icon: "star-outline",
+          label: t("settings.membership"),
+          hint: t("settings.membershipHint"),
+          href: "/membership",
+        },
+        {
+          icon: "bar-chart-outline",
+          label: t("settings.creatorPanel"),
+          hint: t("settings.creatorPanelHint"),
+          href: "/creator",
+        },
+        {
+          icon: "sparkles-outline",
+          label: t("settings.updateTaste"),
+          hint: t("settings.updateTasteHint"),
+          href: "/taste",
+        },
+        { icon: "people-outline", label: t("settings.switchAccount"), onPress: () => setSwitching(true) },
+        {
+          icon: "language-outline",
+          label: t("settings.language"),
+          hint: langLabel(getLangPref()),
+          onPress: () => setPickingLang(true),
+        },
       ],
     },
     {
@@ -189,11 +214,11 @@ export default function SettingsScreen() {
       ],
     },
     {
-      title: "Yasal",
+      title: t("settings.groupLegal"),
       rows: [
-        { icon: "shield-outline", label: "Gizlilik Politikası", href: "/legal?doc=privacy" },
-        { icon: "document-text-outline", label: "Kullanım Şartları", href: "/legal?doc=terms" },
-        { icon: "information-circle-outline", label: "KVKK Aydınlatma Metni", href: "/legal?doc=kvkk" },
+        { icon: "shield-outline", label: legalDoc("privacy").title, href: "/legal?doc=privacy" },
+        { icon: "document-text-outline", label: legalDoc("terms").title, href: "/legal?doc=terms" },
+        { icon: "information-circle-outline", label: legalDoc("kvkk").title, href: "/legal?doc=kvkk" },
       ],
     },
     ...(isAdmin
@@ -201,10 +226,15 @@ export default function SettingsScreen() {
           {
             title: t("settings.groupAdmin"),
             rows: [
-              { icon: "shield-checkmark-outline", label: "Moderasyon", hint: "Şikâyetler", href: "/admin" },
-              { icon: "mail-unread-outline", label: "Geri bildirimler", href: "/admin-feedback" },
-              { icon: "megaphone-outline", label: "Reklamlar", href: "/admin-ads" },
-              { icon: "hand-left-outline", label: "İtirazlar", href: "/admin-appeals" },
+              {
+                icon: "shield-checkmark-outline",
+                label: t("settings.moderation"),
+                hint: t("settings.moderationHint"),
+                href: "/admin",
+              },
+              { icon: "mail-unread-outline", label: t("settings.feedbacks"), href: "/admin-feedback" },
+              { icon: "megaphone-outline", label: t("settings.ads"), href: "/admin-ads" },
+              { icon: "hand-left-outline", label: t("settings.appeals"), href: "/admin-appeals" },
             ] as Row[],
           },
         ]

@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 interface Appeal {
@@ -20,7 +21,9 @@ interface Appeal {
   logged_at: string;
 }
 
-const ACTION: Record<string, string> = { removed: "Kaldırıldı", unlinked: "İçerikten ayrıldı", spoiler: "Spoiler" };
+function actionLabel(a: string): string {
+  return a === "removed" || a === "unlinked" || a === "spoiler" ? t(`adminAppeals.action.${a}`) : a;
+}
 
 /** Kaç gün önce (itirazın beklediği süre). */
 function daysSince(iso: string): number {
@@ -71,7 +74,7 @@ export default function AdminAppealsScreen() {
         {items === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />
         ) : items.length === 0 ? (
-          <Text style={styles.empty}>Bekleyen itiraz yok.</Text>
+          <Text style={styles.empty}>{t("adminAppeals.empty")}</Text>
         ) : (
           items.map((a) => {
             const days = daysSince(a.created_at);
@@ -79,27 +82,35 @@ export default function AdminAppealsScreen() {
             return (
               <View key={a.id} style={styles.card}>
                 <Text style={styles.title}>
-                  @{a.username} · {a.target_type} · {ACTION[a.action] ?? a.action}
+                  @{a.username} · {a.target_type} · {actionLabel(a.action)}
                 </Text>
                 <Text style={[styles.meta, days >= 5 && styles.late]}>
-                  {days === 0 ? "Bugün" : `${days} gün önce`} itiraz edildi{days >= 5 ? " · süre doluyor" : ""}
+                  {days === 0 ? t("adminAppeals.appealedToday") : t("adminAppeals.appealedDaysAgo", { days })}
+                  {days >= 5 ? t("adminAppeals.expiring") : ""}
                 </Text>
                 {image ? <Image source={image} style={styles.image} contentFit="contain" /> : null}
                 {snapshotText(a.snapshot) ? <Text style={styles.body}>“{snapshotText(a.snapshot)}”</Text> : null}
-                {a.ai_reason ? <Text style={styles.meta}>Yapay zekâ: {a.ai_reason}</Text> : null}
-                <Text style={styles.appeal}>İtiraz: {a.reason}</Text>
+                {a.ai_reason ? (
+                  <Text style={styles.meta}>{t("adminAppeals.aiReason", { reason: a.ai_reason })}</Text>
+                ) : null}
+                <Text style={styles.appeal}>{t("adminAppeals.appealReason", { reason: a.reason })}</Text>
                 <TextField
-                  placeholder="Kişiye not (isteğe bağlı)"
+                  placeholder={t("adminAppeals.notePlaceholder")}
                   value={notes[a.id] ?? ""}
-                  onChangeText={(t) => setNotes((n) => ({ ...n, [a.id]: t }))}
+                  onChangeText={(v) => setNotes((n) => ({ ...n, [a.id]: v }))}
                   maxLength={300}
                 />
                 <View style={styles.row}>
                   <View style={styles.flex}>
-                    <Button title="Kabul: geri yükle" onPress={() => decide(a, true)} loading={busy === a.id} />
+                    <Button title={t("adminAppeals.accept")} onPress={() => decide(a, true)} loading={busy === a.id} />
                   </View>
                   <View style={styles.flex}>
-                    <Button title="Reddet" variant="ghost" onPress={() => decide(a, false)} loading={busy === a.id} />
+                    <Button
+                      title={t("adminAppeals.reject")}
+                      variant="ghost"
+                      onPress={() => decide(a, false)}
+                      loading={busy === a.id}
+                    />
                   </View>
                 </View>
               </View>

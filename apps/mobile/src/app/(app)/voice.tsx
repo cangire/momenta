@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { dateLocale, t } from "@/lib/i18n";
+import { dateLocale, formatDate, formatTime, t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { endSystemCall, onCallEnded, reportCallConnected, startSystemCall } from "@/lib/callkit";
@@ -164,11 +164,11 @@ export default function VoiceScreen() {
             </>
           )}
           <ErrorText>{error}</ErrorText>
-          <Button title="Katıl" onPress={join} loading={joining} />
-          <Text style={styles.note}>Yalnızca ses; görüntü yok. Mikrofonunu odada istediğin zaman kapatabilirsin.</Text>
+          <Button title={t("voiceScreen.join")} onPress={join} loading={joining} />
+          <Text style={styles.note}>{t("voiceScreen.note")}</Text>
           {history.length ? (
             <View style={styles.history}>
-              <Text style={styles.historyTitle}>Son aramalar</Text>
+              <Text style={styles.historyTitle}>{t("voiceScreen.history")}</Text>
               {history.map((c) => (
                 <View key={c.id} style={styles.historyRow}>
                   <Ionicons
@@ -177,7 +177,7 @@ export default function VoiceScreen() {
                     color={c.answeredAt ? colors.textMuted : colors.danger}
                   />
                   <Text style={styles.historyText} numberOfLines={1}>
-                    {c.callerName} aradı · {callOutcome(c)}
+                    {t("voiceScreen.calledYou", { name: c.callerName, outcome: callOutcome(c) })}
                   </Text>
                   <Text style={styles.historyTime}>{callTime(c.startedAt)}</Text>
                 </View>
@@ -192,18 +192,20 @@ export default function VoiceScreen() {
 
 /** "Cevapsız", "3 dk", "1 sa 5 dk", "Sürüyor". */
 function callOutcome(c: VoiceCall): string {
-  if (!c.answeredAt) return c.endedAt ? "cevapsız" : "çalıyor / sürüyor";
-  if (!c.endedAt) return "sürüyor";
+  if (!c.answeredAt) return c.endedAt ? t("voiceScreen.missed") : t("voiceScreen.ringing");
+  if (!c.endedAt) return t("voiceScreen.ongoing");
   const min = Math.max(1, Math.round((Date.parse(c.endedAt) - Date.parse(c.answeredAt)) / 60000));
-  return min >= 60 ? `${Math.floor(min / 60)} sa ${min % 60} dk` : `${min} dk`;
+  return min >= 60
+    ? t("voiceScreen.durationHM", { h: Math.floor(min / 60), m: min % 60 })
+    : t("voiceScreen.durationM", { m: min });
 }
 
 function callTime(iso: string): string {
   const d = new Date(iso);
-  const time = d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  const time = formatTime(d, { hour: "2-digit", minute: "2-digit" });
   return d.toDateString() === new Date().toDateString()
     ? time
-    : `${d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} ${time}`;
+    : `${formatDate(d, { day: "numeric", month: "short" })} ${time}`;
 }
 
 const styles = StyleSheet.create({

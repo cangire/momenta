@@ -536,4 +536,29 @@ begin
   end if;
 end; $function$;
 
+-- Kullanıcıya dönen itiraz hata mesajları kullanıcının dilinde.
+create or replace function appeal_moderation(p_log uuid, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+declare l moderation_log; en boolean := is_en(auth.uid());
+begin
+  select * into l from moderation_log where id = p_log;
+  if l.id is null or l.target_user <> auth.uid() then
+    raise exception '%', case when en then 'You can''t appeal this action' else 'Bu işlem için itiraz edemezsin' end;
+  end if;
+  if l.by_admin then
+    raise exception '%', case when en then 'Admin decisions can''t be appealed here; send feedback instead'
+      else 'Yönetici kararlarına buradan itiraz edilemez; geri bildirim gönder' end;
+  end if;
+  if l.created_at < now() - interval '30 days' then
+    raise exception '%', case when en then 'The appeal period (30 days) has passed' else 'İtiraz süresi (30 gün) doldu' end;
+  end if;
+  if exists (select 1 from moderation_appeals where log_id = p_log) then
+    raise exception '%', case when en then 'You already appealed this action' else 'Bu işleme zaten itiraz ettin' end;
+  end if;
+  if char_length(trim(coalesce(p_reason, ''))) < 5 then
+    raise exception '%', case when en then 'Briefly explain why it''s wrong' else 'Neden hatalı olduğunu kısaca yaz' end;
+  end if;
+  insert into moderation_appeals (log_id, user_id, reason) values (p_log, auth.uid(), left(trim(p_reason), 500));
+end; $$;
+
 revoke execute on function is_en(uuid) from public, anon;

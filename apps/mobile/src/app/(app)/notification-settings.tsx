@@ -4,72 +4,58 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from "r
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
+import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 
-/** Ayar satırı → kapsadığı bildirim türleri (sunucudaki notifications.kind). */
-const GROUPS: { key: string; label: string; hint: string; icon: keyof typeof Ionicons.glyphMap; kinds: string[] }[] = [
+type GroupKey =
+  "messages" | "group" | "voice" | "social" | "follow" | "creation" | "release" | "price" | "list" | "promo";
+
+/** Ayar satırı (metinler notificationSettings.groups.<key> altında) → kapsadığı bildirim türleri (sunucudaki notifications.kind). */
+const GROUPS: { key: GroupKey; icon: keyof typeof Ionicons.glyphMap; kinds: string[] }[] = [
   {
     key: "messages",
-    label: "Mesajlar ve öneriler",
-    hint: "Birebir sohbet, sana önerilen içerikler",
     icon: "paper-plane-outline",
     kinds: ["message", "recommendation"],
   },
   {
     key: "group",
-    label: "Grup sohbetleri",
-    hint: "Gruplardaki yeni mesajlar",
     icon: "chatbubbles-outline",
     kinds: ["group"],
   },
   {
     key: "voice",
-    label: "Sesli aramalar",
-    hint: "Kapatırsan birebir arama telefonunu çaldırmaz",
     icon: "call-outline",
     kinds: ["voice"],
   },
   {
     key: "social",
-    label: "Beğeniler ve yorumlar",
-    hint: "Yorumuna, paylaşımına gelen beğeni ve cevaplar",
     icon: "heart-outline",
     kinds: ["like", "reply", "comment"],
   },
   {
     key: "follow",
-    label: "Yeni takipçiler",
-    hint: "Biri seni takip edince",
     icon: "person-add-outline",
     kinds: ["follow"],
   },
   {
     key: "creation",
-    label: "Eserler",
-    hint: "Takip ettiklerinin yeni eserleri, eser güncellemeleri",
     icon: "color-palette-outline",
     kinds: ["creation"],
   },
   {
     key: "release",
-    label: "Çıkışlar",
-    hint: "Kütüphanendekilerin çıkışı, yeni bölüm, platforma gelme",
     icon: "sparkles-outline",
     kinds: ["release"],
   },
   {
     key: "price",
-    label: "Fiyat düşüşleri",
-    hint: "İstediğin oyunlar indirime girince",
     icon: "pricetag-outline",
     kinds: ["price"],
   },
-  { key: "list", label: "Listeler", hint: "Seninle liste paylaşılınca", icon: "list-outline", kinds: ["list"] },
+  { key: "list", icon: "list-outline", kinds: ["list"] },
   {
     key: "promo",
-    label: "Öne çıkarma",
-    hint: "Başvurunun onayı, öne çıkarmanın başlaması",
     icon: "megaphone-outline",
     kinds: ["promo"],
   },
@@ -112,16 +98,14 @@ export default function NotificationSettingsScreen() {
     const { error: e } = await supabase.rpc("set_muted_push", { p_kinds: [...next] });
     if (e) {
       setMuted(prev);
-      setError("Kaydedilemedi, tekrar dene.");
+      setError(t("notificationSettings.saveFailed"));
     }
   }
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.lead}>
-          Kapattığın türler telefonuna bildirim olarak gelmez; uygulamadaki bildirimler listesinde yine görünür.
-        </Text>
+        <Text style={styles.lead}>{t("notificationSettings.lead")}</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {muted === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />
@@ -133,8 +117,8 @@ export default function NotificationSettingsScreen() {
                 <View key={g.key} style={[styles.row, i > 0 && styles.rowBorder]}>
                   <Ionicons name={g.icon} size={20} color={colors.accent} />
                   <View style={styles.flex}>
-                    <Text style={styles.label}>{g.label}</Text>
-                    <Text style={styles.hint}>{g.hint}</Text>
+                    <Text style={styles.label}>{t(`notificationSettings.groups.${g.key}.label`)}</Text>
+                    <Text style={styles.hint}>{t(`notificationSettings.groups.${g.key}.hint`)}</Text>
                   </View>
                   <Switch value={on} onValueChange={(v) => toggle(g.kinds, v)} trackColor={{ true: colors.accent }} />
                 </View>
@@ -142,9 +126,7 @@ export default function NotificationSettingsScreen() {
             })}
           </View>
         )}
-        <Text style={styles.note}>
-          Hiç bildirim almak istemiyorsan telefonun Ayarlar → Bildirimler → Momenta bölümünden tamamen kapatabilirsin.
-        </Text>
+        <Text style={styles.note}>{t("notificationSettings.note")}</Text>
       </ScrollView>
     </SafeAreaView>
   );

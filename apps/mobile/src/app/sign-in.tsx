@@ -151,7 +151,7 @@ export default function SignInScreen() {
     setInfo(null);
     const mail = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(mail)) {
-      setError("Hesabının e-posta adresini yaz.");
+      setError(t("signIn.forgotEnterEmail"));
       return;
     }
     setLoading(true);
@@ -166,13 +166,13 @@ export default function SignInScreen() {
     setCode("");
     setPassword("");
     setMode("reset");
-    setInfo("Bu adres kayıtlıysa şifre sıfırlama kodu gönderdik. Kodu ve yeni şifreni yaz.");
+    setInfo(t("signIn.resetSent"));
   }
 
   async function saveNewPassword() {
     setError(null);
     if (!/^\d{6,10}$/.test(code.trim())) {
-      setError("E-postadaki kodu eksiksiz gir.");
+      setError(t("signIn.codeIncompleteShort"));
       return;
     }
     const problem = passwordProblem(password);
@@ -188,7 +188,7 @@ export default function SignInScreen() {
     });
     if (otpError) {
       setLoading(false);
-      setError("Kod geçersiz ya da süresi dolmuş. Yeni kod iste.");
+      setError(t("signIn.codeInvalid"));
       return;
     }
     const { error } = await supabase.auth.updateUser({ password });
@@ -216,13 +216,11 @@ export default function SignInScreen() {
         {mode === "forgot" || mode === "reset" ? (
           <View style={styles.form}>
             <Text style={styles.info}>
-              {mode === "forgot"
-                ? "Hesabının e-posta adresini yaz; şifreni yenilemen için bir kod gönderelim."
-                : (info ?? "E-postadaki kodu ve yeni şifreni yaz.")}
+              {mode === "forgot" ? t("signIn.forgotLead") : (info ?? t("signIn.resetLead"))}
             </Text>
             {mode === "forgot" ? (
               <TextField
-                placeholder="E-posta"
+                placeholder={t("signIn.email")}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -235,7 +233,7 @@ export default function SignInScreen() {
             ) : (
               <>
                 <TextField
-                  placeholder="Kod"
+                  placeholder={t("signIn.code")}
                   keyboardType="number-pad"
                   textContentType="oneTimeCode"
                   autoComplete="one-time-code"
@@ -245,7 +243,7 @@ export default function SignInScreen() {
                   style={styles.code}
                 />
                 <TextField
-                  placeholder="Yeni şifre"
+                  placeholder={t("signIn.newPassword")}
                   secureTextEntry
                   autoComplete="new-password"
                   textContentType="newPassword"
@@ -266,14 +264,14 @@ export default function SignInScreen() {
             )}
             <ErrorText>{error}</ErrorText>
             {mode === "forgot" ? (
-              <Button title="Kod gönder" onPress={sendReset} loading={loading} />
+              <Button title={t("signIn.sendCode")} onPress={sendReset} loading={loading} />
             ) : (
               <>
-                <Button title="Şifreyi kaydet" onPress={saveNewPassword} loading={loading} />
-                <Button variant="ghost" title="Kodu tekrar gönder" onPress={sendReset} />
+                <Button title={t("signIn.savePassword")} onPress={saveNewPassword} loading={loading} />
+                <Button variant="ghost" title={t("signIn.resendCode")} onPress={sendReset} />
               </>
             )}
-            <Button variant="ghost" title="Giriş ekranına dön" onPress={backToSignIn} />
+            <Button variant="ghost" title={t("signIn.backToSignIn")} onPress={backToSignIn} />
           </View>
         ) : mode === "verify" ? (
           <View style={styles.form}>
@@ -338,22 +336,22 @@ export default function SignInScreen() {
             ) : null}
             <ErrorText>{error}</ErrorText>
             {info ? <Text style={styles.info}>{info}</Text> : null}
-            <Button title={isSignIn ? "Giriş yap" : "Kayıt ol"} onPress={submit} loading={loading} />
+            <Button title={isSignIn ? t("signIn.signIn") : t("signIn.signUp")} onPress={submit} loading={loading} />
             {!isSignIn ? (
               <Text style={styles.consent}>
-                {"Kayıt olarak "}
+                {t("signIn.consentA")}
                 <LegalLink doc="terms" />
-                {"'nı kabul etmiş ve "}
+                {t("signIn.consentB")}
                 <LegalLink doc="privacy" />
-                {" ile "}
+                {t("signIn.consentC")}
                 <LegalLink doc="kvkk" />
-                {"'ni okumuş olursun."}
+                {t("signIn.consentD")}
               </Text>
             ) : null}
             {isSignIn ? (
               <Button
                 variant="ghost"
-                title="Şifremi unuttum"
+                title={t("signIn.forgotPassword")}
                 onPress={() => {
                   setMode("forgot");
                   setError(null);

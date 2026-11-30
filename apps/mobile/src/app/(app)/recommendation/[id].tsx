@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { t } from "@/lib/i18n";
+import { formatDate, formatTime, t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { ListCover } from "@/components/list-card";
 import { MemePicker } from "@/components/meme-picker";
@@ -219,8 +219,8 @@ export default function RecommendationChat() {
             const status =
               mine && item.id === lastMineId && !hideReceipts
                 ? item.seenAt
-                  ? `Görüldü · ${clockTr(item.seenAt)}`
-                  : "Gönderildi"
+                  ? t("recommendationChat.seenAt", { time: clockLabel(item.seenAt) })
+                  : t("recommendationChat.sent")
                 : null;
             return (
               <View>
@@ -281,12 +281,12 @@ export default function RecommendationChat() {
 }
 
 /** "14:32" (bugünse) ya da "12 Kas 14:32". */
-function clockTr(iso: string): string {
+function clockLabel(iso: string): string {
   const d = new Date(iso);
-  const time = d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  const time = formatTime(d, { hour: "2-digit", minute: "2-digit" });
   return d.toDateString() === new Date().toDateString()
     ? time
-    : `${d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} ${time}`;
+    : `${formatDate(d, { day: "numeric", month: "short" })} ${time}`;
 }
 
 const styles = StyleSheet.create({

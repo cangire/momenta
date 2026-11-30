@@ -349,8 +349,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Bildirimler",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.notifications"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -360,8 +360,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "Kaldırılan paylaşımlarım",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.removedPosts"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}
@@ -371,8 +371,8 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: "İtirazlar",
-            headerBackTitle: "Geri",
+            headerTitle: t("appLayout.appeals"),
+            headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
           }}

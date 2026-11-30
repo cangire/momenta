@@ -203,6 +203,13 @@ const social = {
     inRoom: "Şu an odada:",
     join: "Katıl",
     note: "Yalnızca ses; görüntü yok. Mikrofonunu odada istediğin zaman kapatabilirsin.",
+    history: "Son aramalar",
+    calledYou: "{name} aradı · {outcome}",
+    missed: "cevapsız",
+    ringing: "çalıyor / sürüyor",
+    ongoing: "sürüyor",
+    durationHM: "{h} sa {m} dk",
+    durationM: "{m} dk",
   },
   inbox: {
     loadFailed: "Öneriler yüklenemedi.",
@@ -228,6 +235,8 @@ const social = {
     seen: "görüldü",
     sendGif: "GIF gönder",
     placeholder: "Mesaj yaz…",
+    seenAt: "Görüldü · {time}",
+    sent: "Gönderildi",
   },
   assistant: {
     example1: "Bu akşam 2 saatim var, kafa dağıtacak bir film",

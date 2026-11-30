@@ -205,6 +205,13 @@ const social: Shape<typeof tr> = {
     inRoom: "In the room now:",
     join: "Join",
     note: "Audio only, no video. You can mute your microphone in the room any time.",
+    history: "Recent calls",
+    calledYou: "{name} called · {outcome}",
+    missed: "missed",
+    ringing: "ringing / in progress",
+    ongoing: "in progress",
+    durationHM: "{h} h {m} min",
+    durationM: "{m} min",
   },
   inbox: {
     loadFailed: "Couldn't load recommendations.",
@@ -229,6 +236,8 @@ const social: Shape<typeof tr> = {
     seen: "seen",
     sendGif: "Send GIF",
     placeholder: "Write a message…",
+    seenAt: "Seen · {time}",
+    sent: "Sent",
   },
   assistant: {
     example1: "I have 2 hours tonight, a movie to unwind with",
