@@ -17,7 +17,8 @@
       },
       "ios": {
         "resourceClass": "m-medium"
-      }
+      },
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
@@ -28,7 +29,8 @@
         "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_LrOdRtojb6iibAneCTdeMQ_IiM9xAIR",
         "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_XupUAHeZoXMMEOFWAUZXihLHbHY",
         "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "test_hDfShxCeOzjTRUnZbIMsPtJsyvH"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
@@ -39,7 +41,8 @@
         "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_LrOdRtojb6iibAneCTdeMQ_IiM9xAIR",
         "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_XupUAHeZoXMMEOFWAUZXihLHbHY",
         "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "test_hDfShxCeOzjTRUnZbIMsPtJsyvH"
-      }
+      },
+      "channel": "production"
     }
   },
   "submit": {
