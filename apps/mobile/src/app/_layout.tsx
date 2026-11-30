@@ -4,11 +4,18 @@ import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-nativ
 
 import { colors } from "@/constants/colors";
 import { lockPortrait } from "@/lib/orientation";
+import { initSentry, Sentry, setSentryUser } from "@/lib/sentry";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 
+initSentry();
+
 function RootNavigator() {
   const { loading, session, profile, addingAccount } = useAuth();
+
+  useEffect(() => {
+    setSentryUser(session?.user.id ?? null);
+  }, [session?.user.id]);
 
   // Uygulama dik çalışır; yalnızca Reels ekranı yan çevrilebilir (orada kilit açılır).
   useEffect(() => {
@@ -48,7 +55,7 @@ function RootNavigator() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   if (!isSupabaseConfigured) {
     return (
       <View style={styles.center}>
@@ -74,3 +81,6 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 20, fontWeight: "700", marginBottom: 8 },
   body: { color: colors.textMuted, fontSize: 15, textAlign: "center", lineHeight: 22 },
 });
+
+// Sentry: yakalanmamış hatalar ve çökmeler (anahtar yoksa etkisiz).
+export default Sentry.wrap(RootLayout);
