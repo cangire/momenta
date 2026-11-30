@@ -345,6 +345,39 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="notification-settings"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Bildirimler",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="appeals"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "Kaldırılan paylaşımlarım",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="admin-appeals"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: "İtirazlar",
+            headerBackTitle: "Geri",
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="stats"
           options={{
             headerShown: true,

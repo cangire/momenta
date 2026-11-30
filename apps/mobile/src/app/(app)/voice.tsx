@@ -12,11 +12,14 @@ import { endSystemCall, onCallEnded, reportCallConnected, startSystemCall } from
 import {
   ensureVoiceGlobals,
   getActiveRoom,
+  getCallHistory,
   getVoiceStatus,
   joinVoice,
+  leaveVoice,
   roomKey,
   setActiveRoom,
   voiceAvailable,
+  type VoiceCall,
   type VoiceKind,
   type VoicePerson,
 } from "@/lib/voice";
@@ -46,10 +49,15 @@ export default function VoiceScreen() {
   const callId = useRef<string | null>(incomingCall ?? null);
   // Bu oda zaten başka bir ekranda açık: bu ekran hiçbir şey yapmadan geri döner.
   const duplicate = useRef(false);
+  const joined = useRef(false);
+  const [history, setHistory] = useState<VoiceCall[]>([]);
 
   useEffect(() => {
     if (!voiceAvailable) return;
     let cancelled = false;
+    getCallHistory(kind, id)
+      .then((h) => !cancelled && setHistory(h))
+      .catch(() => {});
     getVoiceStatus(kind, id)
       .then((p) => !cancelled && setInRoom(p))
       .catch((e) => {
@@ -79,6 +87,8 @@ export default function VoiceScreen() {
     });
     return () => {
       off();
+      // Odadan çıkıldı: sunucu kimse kalmadıysa aramayı bitirir (süre, cevapsız arama bildirimi).
+      if (joined.current) leaveVoice(kind, id);
       endSystemCall(callId.current);
       if (getActiveRoom() === roomKey(kind, id)) setActiveRoom(null);
     };
@@ -95,6 +105,7 @@ export default function VoiceScreen() {
       if (kind === "dm" && !callId.current) callId.current = startSystemCall(id, name || t("voiceScreen.voiceChat"));
       reportCallConnected(callId.current);
       setActiveRoom(roomKey(kind, id));
+      joined.current = true;
       setSession({ url: r.url, token: r.token });
     } catch (e) {
       setError(e instanceof Error ? e.message : t("voiceScreen.connectFailed"));
@@ -153,15 +164,54 @@ export default function VoiceScreen() {
             </>
           )}
           <ErrorText>{error}</ErrorText>
-          <Button title={t("voiceScreen.join")} onPress={join} loading={joining} />
-          <Text style={styles.note}>{t("voiceScreen.note")}</Text>
+          <Button title="Katıl" onPress={join} loading={joining} />
+          <Text style={styles.note}>Yalnızca ses; görüntü yok. Mikrofonunu odada istediğin zaman kapatabilirsin.</Text>
+          {history.length ? (
+            <View style={styles.history}>
+              <Text style={styles.historyTitle}>Son aramalar</Text>
+              {history.map((c) => (
+                <View key={c.id} style={styles.historyRow}>
+                  <Ionicons
+                    name={c.answeredAt ? "call-outline" : "call"}
+                    size={15}
+                    color={c.answeredAt ? colors.textMuted : colors.danger}
+                  />
+                  <Text style={styles.historyText} numberOfLines={1}>
+                    {c.callerName} aradı · {callOutcome(c)}
+                  </Text>
+                  <Text style={styles.historyTime}>{callTime(c.startedAt)}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </View>
       )}
     </SafeAreaView>
   );
 }
 
+/** "Cevapsız", "3 dk", "1 sa 5 dk", "Sürüyor". */
+function callOutcome(c: VoiceCall): string {
+  if (!c.answeredAt) return c.endedAt ? "cevapsız" : "çalıyor / sürüyor";
+  if (!c.endedAt) return "sürüyor";
+  const min = Math.max(1, Math.round((Date.parse(c.endedAt) - Date.parse(c.answeredAt)) / 60000));
+  return min >= 60 ? `${Math.floor(min / 60)} sa ${min % 60} dk` : `${min} dk`;
+}
+
+function callTime(iso: string): string {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString()
+    ? time
+    : `${d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} ${time}`;
+}
+
 const styles = StyleSheet.create({
+  history: { marginTop: 8, gap: 8, padding: 12, borderRadius: 12, backgroundColor: colors.surface },
+  historyTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
+  historyRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  historyText: { color: colors.textSoft, fontSize: 13, flex: 1 },
+  historyTime: { color: colors.textMuted, fontSize: 12 },
   container: { flex: 1, backgroundColor: colors.bg, paddingTop: 90 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 },
   spinner: { marginTop: 60 },

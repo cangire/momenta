@@ -70,3 +70,23 @@ export async function joinVoice(
 ): Promise<{ url: string; token: string; title: string | null; participants: VoicePerson[] }> {
   return call({ action: "join", kind, id });
 }
+
+/** Odadan çıkış: kimse kalmadıysa arama biter (geçmişte süre, birebirde cevapsız arama bildirimi). */
+export function leaveVoice(kind: VoiceKind, id: string) {
+  call({ action: "leave", kind, id }).catch(() => {});
+}
+
+export interface VoiceCall {
+  id: string;
+  callerId: string;
+  callerName: string;
+  startedAt: string;
+  answeredAt: string | null;
+  endedAt: string | null;
+}
+
+/** Bu kişiyle / gruptaki son aramalar. */
+export async function getCallHistory(kind: VoiceKind, id: string): Promise<VoiceCall[]> {
+  const r = await call<{ calls: VoiceCall[] }>({ action: "history", kind, id });
+  return r.calls ?? [];
+}

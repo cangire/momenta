@@ -12,17 +12,22 @@ import { t } from "@/lib/i18n";
  * Başarılıysa AuthProvider oturumu görür ve kullanıcı otomatik olarak uygulamaya yönlenir.
  */
 export default function AuthCallback() {
-  const params = useLocalSearchParams<{ code?: string; error_description?: string }>();
+  // type=recovery: şifre sıfırlama bağlantısı; oturum açılınca yeni şifre ekranına gidilir.
+  const params = useLocalSearchParams<{ code?: string; error_description?: string; type?: string }>();
   const [error, setError] = useState<string | null>(params.error_description ?? null);
 
   useEffect(() => {
     if (!params.code) return;
     supabase.auth.exchangeCodeForSession(params.code).then(({ error }) => {
+      if (!error && params.type === "recovery") {
+        router.replace("/new-password");
+        return;
+      }
       if (error) {
         setError(t("authCallback.invalidLink"));
       }
     });
-  }, [params.code]);
+  }, [params.code, params.type]);
 
   if (error || !params.code) {
     return (
