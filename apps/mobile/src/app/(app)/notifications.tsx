@@ -22,6 +22,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   group: "chatbubbles",
   comment: "chatbox-ellipses",
   price: "pricetag",
+  suggestion: "sparkles",
   moderation: "shield-checkmark",
   feedback: "mail-open",
   list: "list",

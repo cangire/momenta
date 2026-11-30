@@ -188,6 +188,12 @@ export async function markGroupRead(groupId: string, myId: string) {
   ]);
 }
 
+/** Üyelerin son okuma zamanları ("görüldü"); okundu bilgisini kapatanlar dahil değil. */
+export async function getGroupSeen(groupId: string): Promise<Map<string, string>> {
+  const { data } = await supabase.rpc("group_seen", { p_group: groupId });
+  return new Map(((data ?? []) as { user_id: string; last_read_at: string }[]).map((r) => [r.user_id, r.last_read_at]));
+}
+
 export function subscribeGroup(groupId: string, onMessage: (m: GroupMessage) => void): () => void {
   const channel = supabase
     .channel(`group:${groupId}`)

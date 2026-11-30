@@ -703,6 +703,10 @@ const account = {
         label: "Listeler",
         hint: "Seninle liste paylaşılınca",
       },
+      suggestion: {
+        label: "Öneriler",
+        hint: "Bir şeyi bitirince benzer bir öneri",
+      },
       promo: {
         label: "Öne çıkarma",
         hint: "Başvurunun onayı, öne çıkarmanın başlaması",
