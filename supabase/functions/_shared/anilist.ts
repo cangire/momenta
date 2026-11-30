@@ -636,3 +636,39 @@ export async function anilistReadRecommendations(id: number): Promise<CatalogIte
     .filter((m): m is AnilistMedia => !!m && m.type === "MANGA" && !(m as { isAdult?: boolean }).isAdult)
     .map((m) => toAnilistItem(m));
 }
+
+/** Keşif için AniList türleri (Türkçe adlarıyla). */
+export const anilistDiscoverGenres = () => Object.values(GENRES_TR);
+const GENRES_EN = Object.fromEntries(Object.entries(GENRES_TR).map(([en, tr]) => [tr, en]));
+
+const DISCOVER_QUERY = `
+query ($page: Int, $type: MediaType, $formats: [MediaFormat], $genres: [String], $from: FuzzyDateInt,
+       $to: FuzzyDateInt, $score: Int, $sort: [MediaSort]) {
+  Page(page: $page, perPage: 20) {
+    media(type: $type, format_in: $formats, genre_in: $genres, startDate_greater: $from, startDate_lesser: $to,
+          averageScore_greater: $score, sort: $sort, isAdult: false) {
+      ${READ_FIELDS} seasonYear episodes
+    }
+  }
+}`;
+
+/** Yazmadan keşif (anime / manga / novel): tür, yıl, en düşük puan, sıralama. */
+export async function anilistDiscover(
+  kind: "anime" | "manga" | "novel",
+  p: { genres: string[]; yearFrom: number | null; yearTo: number | null; minRating: number; sort: string; page: number },
+): Promise<CatalogItem[]> {
+  const genres = p.genres.map((g) => GENRES_EN[g]).filter(Boolean);
+  const data = await gql<{ Page: { media: AnilistMedia[] } }>(DISCOVER_QUERY, {
+    page: Math.min(Math.max(p.page, 1), 20),
+    type: kind === "anime" ? "ANIME" : "MANGA",
+    formats: kind === "novel" ? ["NOVEL"] : kind === "manga" ? ["MANGA", "ONE_SHOT"] : undefined,
+    genres: genres.length ? genres : undefined,
+    from: p.yearFrom ? p.yearFrom * 10000 : undefined,
+    to: p.yearTo ? (p.yearTo + 1) * 10000 : undefined,
+    // AniList 100 üzerinden; "8+" → 79'dan büyük.
+    score: p.minRating ? p.minRating * 10 - 1 : undefined,
+    sort: p.sort === "rating" ? ["SCORE_DESC"] : p.sort === "newest" ? ["START_DATE_DESC"] : ["POPULARITY_DESC"],
+  });
+  // AniList, anime sonuçlarında type alanını "ANIME" döndürür; toAnilistItem MANGA dışını anime sayar.
+  return data.Page.media.map(toAnilistItem);
+}

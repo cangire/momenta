@@ -247,6 +247,12 @@ export default function SettingsScreen() {
           href: "/appeals",
         },
         {
+          icon: "apps-outline",
+          label: t("contentTypes.title"),
+          hint: t("contentTypes.hint"),
+          href: "/content-types",
+        },
+        {
           icon: "notifications-outline",
           label: t("settings.notifications"),
           hint: t("settings.notificationsHint"),

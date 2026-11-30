@@ -295,6 +295,7 @@ const creative = {
   },
   reels: {
     loadFailed: "Şu an yüklenemedi, birazdan tekrar dene.",
+    original: "Orijinal",
     noTrailers: "Gösterecek fragman bulunamadı.",
     pause: "Duraklat",
     play: "Oynat",

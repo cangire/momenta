@@ -297,6 +297,7 @@ const creative: Shape<typeof tr> = {
   },
   reels: {
     loadFailed: "Couldn't load right now, try again in a bit.",
+    original: "Original",
     noTrailers: "No trailers to show.",
     pause: "Pause",
     play: "Play",

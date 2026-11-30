@@ -367,6 +367,28 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="content-types"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("contentTypes.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="discover"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("discover.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="admin-usage"
           options={{
             headerShown: true,

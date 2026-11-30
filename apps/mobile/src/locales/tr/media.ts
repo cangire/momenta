@@ -116,6 +116,24 @@ const media = {
     attribution:
       "Film ve dizi verileri TMDB'den, anime, manga ve novel verileri AniList'ten, oyun verileri IGDB'den, kitap verileri Open Library'den, makale verileri OpenAlex'ten, müzik verileri Deezer'dan, podcast ve sesli kitap verileri Apple'dan, çizgi roman verileri Comic Vine'dan alınmaktadır. Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamıştır.",
   },
+  discover: {
+    title: "Keşfet",
+    entry: "Filtreyle keşfet",
+    entryHint: "Yazmadan: tür, yıl, puan seç. Ör. 2020 sonrası 8+ fantastik animeler",
+    genre: "Tür",
+    sort: { popular: "Popüler", rating: "Puan", newest: "En yeni" },
+    failed: "Şu an getirilemedi, biraz sonra tekrar dene.",
+    empty: "Bu filtrelere uyan bir şey bulamadık. Birkaç filtreyi gevşetmeyi dene.",
+    more: "Daha fazla",
+  },
+  contentTypes: {
+    title: "İlgilendiğim türler",
+    hint: "İstemediklerini kapat",
+    lead: "Kapattığın türler aramada, keşifte, ana sayfa raflarında ve önerilerde gelmez. Kütüphanendekiler silinmez.",
+    note: "İstediğin zaman yeniden açabilirsin.",
+    keepOne: "En az bir tür açık kalmalı.",
+    saveFailed: "Kaydedilemedi, tekrar dene.",
+  },
   calendar: {
     today: "Bugün",
     tomorrow: "Yarın",

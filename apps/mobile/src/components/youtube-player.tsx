@@ -1,9 +1,18 @@
-import { createElement, useEffect, useRef, useState, type ComponentType, type Ref } from "react";
+import {
+  createElement,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type Ref,
+} from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { WebView, type WebViewProps } from "react-native-webview";
 
 // react-native-webview'ın sınıf bileşeni tipleri React 19 ile uyuşmuyor (props: never); tipli sarmalayıcı.
-const RNWebView = WebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebView> }>;
+const RNWebView = WebView as unknown as ComponentType<
+  WebViewProps & { ref?: Ref<WebView> }
+>;
 
 /**
  * YouTube oynatıcı (iframe API): otomatik oynar, döngüde, kontrol çubuğu gizli, sessiz başlar.
@@ -22,6 +31,7 @@ export function YouTubePlayer({
   onTime,
   seekSignal,
   cropChrome = false,
+  captionLang = null,
 }: {
   videoId: string;
   muted: boolean;
@@ -46,6 +56,11 @@ export function YouTubePlayer({
    * alttan taşacak kadar büyük çizilir, video ortada kalır (16:9 kutularda görüntü kırpılmaz).
    */
   cropChrome?: boolean;
+  /**
+   * Altyazı dili (ör. "tr"): orijinal dilli fragmanda YouTube'daki altyazıyı bu dilde açar (video o dilde altyazı
+   * sunuyorsa). null: altyazı kapalı.
+   */
+  captionLang?: string | null;
 }) {
   // Sayfa yalnızca ilk değerle kurulur (ses değişince yeniden yüklenmesin; sonrası komutla).
   const [initialMuted] = useState(muted);
@@ -55,7 +70,10 @@ export function YouTubePlayer({
   const [initialSegment] = useState(segment ?? null);
   const [reportTime] = useState(!!onTime);
   const [crop] = useState(cropChrome);
-  const segKey = segment ? `${segment.start.toFixed(2)}-${segment.end.toFixed(2)}` : "";
+  const [initialCc] = useState(captionLang);
+  const segKey = segment
+    ? `${segment.start.toFixed(2)}-${segment.end.toFixed(2)}`
+    : "";
   const loadedSegRef = useRef(segKey);
   const ref = useRef<WebView>(null);
   const startedRef = useRef(false);
@@ -135,16 +153,28 @@ export function YouTubePlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca komut değişince
   }, [seekSignal?.n]);
 
+  // Altyazı dili değişti (fragman dili seçildi): oynatıcıda aç / kapat.
+  useEffect(() => {
+    ref.current?.injectJavaScript(
+      `try{window.__cc=${captionLang ? `'${captionLang}'` : "null"};window.__ccFor=null;applyCc();}catch(e){}true;`,
+    );
+  }, [captionLang]);
+
   useEffect(() => {
     if (playSignal === 0) return;
-    ref.current?.injectJavaScript("try{window.wantPlay=true;window.player&&window.player.playVideo();}catch(e){}true;");
+    ref.current?.injectJavaScript(
+      "try{window.wantPlay=true;window.player&&window.player.playVideo();}catch(e){}true;",
+    );
   }, [playSignal]);
 
   if (Platform.OS === "web") {
     const src =
       `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=${muted ? 1 : 0}&playsinline=1&controls=0` +
       `&loop=1&playlist=${videoId}&modestbranding=1&rel=0` +
-      (segment ? `&start=${Math.floor(segment.start)}&end=${Math.ceil(segment.end)}` : "");
+      (segment
+        ? `&start=${Math.floor(segment.start)}&end=${Math.ceil(segment.end)}`
+        : "") +
+      (captionLang ? `&cc_load_policy=1&cc_lang_pref=${captionLang}` : "");
     return createElement("iframe", {
       src,
       style: { border: 0, width: "100%", height: "100%" },
@@ -158,6 +188,11 @@ export function YouTubePlayer({
 <script>
 function send(m){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(m);}}
 window.wantPlay=true;window.__muted=${initialMuted};window.__vid='${initialVideo}';
+window.__cc=${initialCc ? `'${initialCc}'` : "null"};window.__ccFor=null;
+// Altyazı: her video oynamaya başlayınca bir kez uygulanır (yeni videoda YouTube ayarı sıfırlayabiliyor).
+function applyCc(){ var p=window.player; if(!p||!p.setOption) return; try{
+  if(window.__cc){ p.loadModule('captions'); p.setOption('captions','track',{languageCode:window.__cc}); }
+  else { p.unloadModule('captions'); } window.__ccFor=window.__vid; }catch(e){} }
 window.__seg=${initialSegment ? `{s:${initialSegment.start},e:${initialSegment.end}}` : "null"};window.__segStarted=false;
 // Bölüm döngüsü ve konum bildirimi.
 setInterval(function(){ var p=window.player; if(!p||!p.getCurrentTime) return; try{ var t=p.getCurrentTime();
@@ -174,10 +209,11 @@ function onYouTubeIframeAPIReady(){
   window.player=new YT.Player('p',{
     videoId:window.__vid,
     host:'https://www.youtube-nocookie.com',
-    playerVars:{autoplay:1,mute:${initialMuted ? 1 : 0},playsinline:1,controls:0,modestbranding:1,rel:0,origin:'https://momenta.app'},
+    playerVars:{autoplay:1,mute:${initialMuted ? 1 : 0},playsinline:1,controls:0,modestbranding:1,rel:0,origin:'https://momenta.app'${initialCc ? `,cc_load_policy:1,cc_lang_pref:'${initialCc}'` : ""}},
     events:{
       onReady:function(e){if(window.__muted===false){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}if(window.__seg){e.target.seekTo(window.__seg.s,true);}e.target.playVideo();send('ready');setTimeout(kick,500);},
       onStateChange:function(e){send('state:'+e.data);
+        if(e.data===1&&window.__ccFor!==window.__vid){applyCc();}
         if(e.data===1&&window.__seg&&!window.__segStarted){window.__segStarted=true;window.__segAt=Date.now();send('seg');}
         if(e.data===0){try{e.target.seekTo(window.__seg?window.__seg.s:0,true);e.target.playVideo();if(window.__seg)send('seg');}catch(x){}}},
       onError:function(e){send('error:'+e.data);}
@@ -229,7 +265,8 @@ function onYouTubeIframeAPIReady(){
             if (st === 1) {
               startedRef.current = true;
               onPlayingChange?.(true);
-            } else if (st === 2 || st === -1 || st === 5) onPlayingChange?.(false);
+            } else if (st === 2 || st === -1 || st === 5)
+              onPlayingChange?.(false);
           }
         }}
       />

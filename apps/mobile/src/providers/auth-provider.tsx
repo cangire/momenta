@@ -1,6 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { setHiddenCache } from "@/lib/hidden-cache";
 import { supabase } from "@/lib/supabase";
 
 export interface Profile {
@@ -10,6 +11,8 @@ export interface Profile {
   avatar_url: string | null;
   country: string;
   is_supporter: boolean;
+  /** İlgilenmediği türler (arama, keşif, öneri ve raflarda gizlenir). */
+  hidden_types: string[];
 }
 
 interface AuthState {
@@ -33,10 +36,11 @@ const AuthContext = createContext<AuthState | null>(null);
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, username, display_name, avatar_url, country, is_supporter")
+    .select("id, username, display_name, avatar_url, country, is_supporter, hidden_types")
     .eq("id", userId)
     .maybeSingle();
   if (error) console.warn("Profil alınamadı:", error.message);
+  setHiddenCache(data?.hidden_types);
   return data;
 }
 

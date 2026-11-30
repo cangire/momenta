@@ -1,5 +1,6 @@
 import type { SearchResult } from "@momenta/shared";
 
+import { isHiddenType } from "@/lib/hidden-cache";
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
@@ -11,5 +12,5 @@ export async function getSuggestions(refresh = false): Promise<Suggestion[]> {
     body: { refresh },
   });
   if (error || !data) throw new Error(t("suggestionsLib.loadFailed"));
-  return data.results;
+  return data.results.filter((r) => !isHiddenType(r.type));
 }

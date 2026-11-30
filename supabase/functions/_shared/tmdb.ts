@@ -727,25 +727,39 @@ export interface TmdbVideo {
   /** trailer | clip | featurette */
   kind: "trailer" | "clip" | "featurette";
   name: string;
+  /** Videonun dili (tr, en, ja…); bilinmiyorsa null. Fragman dil seçeneği için. */
+  lang?: string | null;
 }
 
+/** Fragman dil seçeneği için istenen video dilleri (orijinal dilli fragmanlar: Japonca, Korece…). */
+const VIDEO_LANGS = "tr,en,ja,ko,zh,es,fr,de,it,null";
+
 /**
- * Reels için videolar: en iyi fragman + en fazla 2 kesit (Clip) + 1 kamera arkası / tanıtım (Featurette, BTS).
- * Türkçe olanlar önce.
+ * Reels için videolar: dil başına en iyi fragman (önce Türkçe; sonra İngilizce ve orijinal dil) + en fazla 2 kesit
+ * (Clip) + 1 kamera arkası / tanıtım (Featurette, BTS). Türkçe olanlar önce. İlk fragman varsayılan fragmandır.
  */
 export async function tmdbReelVideos(type: "movie" | "tv", id: number): Promise<TmdbVideo[]> {
   const d = await tmdbGet<{
     results?: { key: string; site: string; type: string; name?: string; official?: boolean; iso_639_1?: string }[];
-  }>(`/${type}/${id}/videos`, { include_video_language: "tr,en,null" });
+  }>(`/${type}/${id}/videos`, { include_video_language: VIDEO_LANGS });
   const yt = (d.results ?? []).filter((v) => v.site === "YouTube" && v.key);
   const score = (v: (typeof yt)[number]) => (v.official ? 0 : 1) + (v.iso_639_1 === "tr" ? -0.5 : 0);
   const byType = (types: string[]) => yt.filter((v) => types.includes(v.type)).sort((a, b) => score(a) - score(b));
   const out: TmdbVideo[] = [];
-  const trailer = byType(["Trailer"])[0] ?? byType(["Teaser"])[0];
-  if (trailer) out.push({ key: trailer.key, kind: "trailer", name: trailer.name ?? "" });
-  for (const c of byType(["Clip"]).slice(0, 2)) out.push({ key: c.key, kind: "clip", name: c.name ?? "" });
+  const lang = (v: (typeof yt)[number]) => v.iso_639_1 ?? null;
+  // Dil grubu: tr, en, orijinal (diğerleri). Her gruptan en iyi fragman (yoksa teaser).
+  const group = (v: (typeof yt)[number]) => (v.iso_639_1 === "tr" ? "tr" : v.iso_639_1 === "en" ? "en" : "orig");
+  const trailers = [...byType(["Trailer"]), ...byType(["Teaser"])];
+  const seenGroups = new Set<string>();
+  for (const v of trailers) {
+    const g = group(v);
+    if (seenGroups.has(g)) continue;
+    seenGroups.add(g);
+    out.push({ key: v.key, kind: "trailer", name: v.name ?? "", lang: lang(v) });
+  }
+  for (const c of byType(["Clip"]).slice(0, 2)) out.push({ key: c.key, kind: "clip", name: c.name ?? "", lang: lang(c) });
   const feat = byType(["Featurette", "Behind the Scenes"])[0];
-  if (feat) out.push({ key: feat.key, kind: "featurette", name: feat.name ?? "" });
+  if (feat) out.push({ key: feat.key, kind: "featurette", name: feat.name ?? "", lang: lang(feat) });
   return out;
 }
 
@@ -836,4 +850,68 @@ export async function getTmdbCompany(id: number): Promise<TmdbCompanyDetail> {
     movies: movies.results.slice(0, 20).map((r) => toCatalogItem({ ...r, media_type: "movie" })),
     shows: shows.results.slice(0, 20).map((r) => toCatalogItem({ ...r, media_type: "tv" })),
   };
+}
+
+/** Keşif: Türkçe tür adı → TMDB tür kimliği (film / dizi ayrı; dizide bazı türler birleşik). */
+const DISCOVER_TMDB_GENRES: Record<string, { movie?: number; tv?: number }> = {
+  Aksiyon: { movie: 28, tv: 10759 },
+  Macera: { movie: 12, tv: 10759 },
+  Animasyon: { movie: 16, tv: 16 },
+  Komedi: { movie: 35, tv: 35 },
+  Suç: { movie: 80, tv: 80 },
+  Belgesel: { movie: 99, tv: 99 },
+  Dram: { movie: 18, tv: 18 },
+  Aile: { movie: 10751, tv: 10751 },
+  Fantastik: { movie: 14, tv: 10765 },
+  Tarih: { movie: 36 },
+  Korku: { movie: 27 },
+  Müzik: { movie: 10402 },
+  Gizem: { movie: 9648, tv: 9648 },
+  Romantik: { movie: 10749 },
+  "Bilim Kurgu": { movie: 878, tv: 10765 },
+  Gerilim: { movie: 53 },
+  Savaş: { movie: 10752, tv: 10768 },
+  Western: { movie: 37, tv: 37 },
+  Çocuk: { tv: 10762 },
+};
+
+export const tmdbDiscoverGenres = (type: "movie" | "tv") =>
+  Object.entries(DISCOVER_TMDB_GENRES)
+    .filter(([, v]) => v[type])
+    .map(([k]) => k);
+
+export interface DiscoverParams {
+  genres: string[];
+  yearFrom: number | null;
+  yearTo: number | null;
+  minRating: number;
+  sort: "popular" | "rating" | "newest";
+  page: number;
+}
+
+/** Yazmadan keşif (film / dizi): tür, yıl aralığı, en düşük puan, sıralama. Animeler dizi sonuçlarından ayrılır. */
+export async function tmdbDiscover(type: "movie" | "tv", p: DiscoverParams): Promise<CatalogItem[]> {
+  const ids = [...new Set(p.genres.map((g) => DISCOVER_TMDB_GENRES[g]?.[type]).filter((x): x is number => !!x))];
+  const dateKey = type === "movie" ? "primary_release_date" : "first_air_date";
+  const today = isoDay(0);
+  const params: Record<string, string> = {
+    language: tmdbLanguage(),
+    include_adult: "false",
+    page: String(Math.min(Math.max(p.page, 1), 20)),
+    sort_by:
+      p.sort === "rating"
+        ? "vote_average.desc"
+        : p.sort === "newest"
+          ? `${dateKey}.desc`
+          : "popularity.desc",
+    // Az oylu 10 puanlar listeyi doldurmasın.
+    "vote_count.gte": p.sort === "rating" || p.minRating ? "200" : "20",
+    // Çıkmamışlar karışmasın: üst sınır en fazla bugün.
+    [`${dateKey}.lte`]: p.yearTo && `${p.yearTo}-12-31` < today ? `${p.yearTo}-12-31` : today,
+  };
+  if (p.yearFrom) params[`${dateKey}.gte`] = `${p.yearFrom}-01-01`;
+  if (ids.length) params.with_genres = ids.join("|");
+  if (p.minRating) params["vote_average.gte"] = String(p.minRating);
+  const d = await tmdbGet<{ results: TmdbResult[] }>(`/discover/${type}`, params);
+  return d.results.map((r) => toCatalogItem({ ...r, media_type: type })).filter((i) => i.type === type);
 }

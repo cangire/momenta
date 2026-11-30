@@ -1,0 +1,320 @@
+import type { MediaType, SearchResult } from "@momenta/shared";
+import { Link } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { MediaRow } from "@/components/media-row";
+import type { YearRange } from "@/components/search-filters";
+import { colors } from "@/constants/colors";
+import { useHiddenTypes, visibleTypes } from "@/lib/content-types";
+import { discover, type DiscoverSort } from "@/lib/discover";
+import { genreLabel } from "@/lib/genres";
+import { t } from "@/lib/i18n";
+import { mediaTypeLabels } from "@/lib/labels";
+
+const YEARS: YearRange[] = ["all", "2020", "2010", "2000", "1990", "older"];
+const RATINGS = [0, 6, 7, 8, 9];
+const SORTS: DiscoverSort[] = ["popular", "rating", "newest"];
+// Keşifte anlamlı olmayan türler (tek tek eklenen eserler, oyuncu kartları vb.).
+const SKIP = new Set<string>(["boardgame"]);
+
+type Key = string;
+
+/**
+ * Yazmadan keşif: bir tür seç, alt tür (fantastik, bilim kurgu…), yıl ve en düşük puanla süz.
+ * Örn. "2020'den sonraki 8 üstü fantastik animeler". Film / dizi TMDB'den, anime / manga / novel AniList'ten,
+ * oyun IGDB'den; diğer türler daha önce kataloğa girmiş içeriklerden.
+ */
+export default function DiscoverScreen() {
+  const hidden = useHiddenTypes();
+  const types = visibleTypes(hidden).filter((x) => !SKIP.has(x));
+  const [type, setType] = useState<MediaType>(
+    types.includes("movie") ? "movie" : types[0],
+  );
+  const [genres, setGenres] = useState<string[]>([]);
+  const [years, setYears] = useState<YearRange>("all");
+  const [minRating, setMinRating] = useState(0);
+  const [sort, setSort] = useState<DiscoverSort>("popular");
+  const [page, setPage] = useState(1);
+  // Sonuçlar hangi sorguya aitse onunla birlikte tutulur ("yükleniyor" ayrı state olmadan türetilir).
+  const key: Key = JSON.stringify([type, genres, years, minRating, sort]);
+  const [data, setData] = useState<{
+    key: Key;
+    page: number;
+    results: SearchResult[];
+    genreOptions: string[];
+    hasMore: boolean;
+    error: boolean;
+  } | null>(null);
+  const [options, setOptions] = useState<{
+    type: MediaType;
+    list: string[];
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    discover({ type, genres, years, minRating, sort, page })
+      .then((r) => {
+        if (cancelled) return;
+        setOptions({ type, list: r.genreOptions });
+        setData((prev) => ({
+          key,
+          page,
+          results:
+            page > 1 && prev?.key === key
+              ? [...prev.results, ...r.results]
+              : r.results,
+          genreOptions: r.genreOptions,
+          hasMore: r.hasMore,
+          error: false,
+        }));
+      })
+      .catch(() => {
+        if (!cancelled)
+          setData({
+            key,
+            page,
+            results: [],
+            genreOptions: [],
+            hasMore: false,
+            error: true,
+          });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, page, type, genres, years, minRating, sort]);
+
+  const current = data?.key === key ? data : null;
+  const loadingFirst = current === null || (current.page < page && page === 1);
+  const loadingMore = current !== null && current.page < page;
+  const genreOptions = options?.type === type ? options.list : [];
+
+  // Filtre değişince ilk sayfaya dön.
+  const change = (fn: () => void) => {
+    fn();
+    setPage(1);
+  };
+
+  const header = (
+    <View style={styles.filters}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+      >
+        {types.map((x) => (
+          <Chip
+            key={x}
+            label={mediaTypeLabels()[x]}
+            on={x === type}
+            onPress={() =>
+              change(() => {
+                setType(x);
+                setGenres([]);
+              })
+            }
+          />
+        ))}
+      </ScrollView>
+      {genreOptions.length ? (
+        <>
+          <Text style={styles.section}>{t("discover.genre")}</Text>
+          <View style={styles.wrap}>
+            {genreOptions.map((g) => (
+              <Chip
+                key={g}
+                small
+                label={genreLabel(g)}
+                on={genres.includes(g)}
+                onPress={() =>
+                  change(() =>
+                    setGenres((p) =>
+                      p.includes(g)
+                        ? p.filter((x) => x !== g)
+                        : [...p, g].slice(0, 6),
+                    ),
+                  )
+                }
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+      <Text style={styles.section}>{t("searchFilters.releaseYear")}</Text>
+      <View style={styles.wrap}>
+        {YEARS.map((y) => (
+          <Chip
+            key={y}
+            small
+            label={t(`searchFilters.year.${y}`)}
+            on={years === y}
+            onPress={() => change(() => setYears(y))}
+          />
+        ))}
+      </View>
+      <Text style={styles.section}>{t("searchFilters.rating")}</Text>
+      <View style={styles.wrap}>
+        {RATINGS.map((r) => (
+          <Chip
+            key={r}
+            small
+            label={r === 0 ? t("searchFilters.everything") : `${r}+ ★`}
+            on={minRating === r}
+            onPress={() => change(() => setMinRating(r))}
+          />
+        ))}
+      </View>
+      <View style={styles.sortRow}>
+        <Text style={styles.sortLabel}>{t("search.sortBy")}</Text>
+        {SORTS.map((s) => (
+          <Pressable
+            key={s}
+            onPress={() => change(() => setSort(s))}
+            hitSlop={6}
+          >
+            <Text style={[styles.sortOption, s === sort && styles.sortOn]}>
+              {t(`discover.sort.${s}`)}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {loadingFirst ? (
+        <ActivityIndicator color={colors.accent} style={styles.spinner} />
+      ) : null}
+      {current?.error ? (
+        <Text style={styles.message}>{t("discover.failed")}</Text>
+      ) : null}
+      {current && !current.error && current.results.length === 0 ? (
+        <Text style={styles.message}>{t("discover.empty")}</Text>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <FlatList
+        data={current?.results ?? []}
+        keyExtractor={(item, i) => `${item.id}-${i}`}
+        ListHeaderComponent={header}
+        renderItem={({ item }) => (
+          <Link
+            href={{ pathname: "/media/[id]", params: { id: item.id } }}
+            asChild
+          >
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+              <MediaRow item={item} />
+            </Pressable>
+          </Link>
+        )}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListFooterComponent={
+          current?.hasMore ? (
+            <Pressable
+              onPress={() => setPage((p) => p + 1)}
+              disabled={loadingMore}
+              style={styles.more}
+            >
+              {loadingMore ? (
+                <ActivityIndicator color={colors.textMuted} />
+              ) : (
+                <Text style={styles.moreText}>{t("discover.more")}</Text>
+              )}
+            </Pressable>
+          ) : undefined
+        }
+        contentContainerStyle={styles.list}
+      />
+    </SafeAreaView>
+  );
+}
+
+function Chip({
+  label,
+  on,
+  onPress,
+  small,
+}: {
+  label: string;
+  on: boolean;
+  onPress: () => void;
+  small?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[styles.chip, small && styles.chipSmall, on && styles.chipOn]}
+    >
+      <Text
+        style={[
+          styles.chipText,
+          small && styles.chipTextSmall,
+          on && styles.chipTextOn,
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.bg },
+  list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
+  filters: { gap: 10, marginBottom: 12 },
+  row: { gap: 8 },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  section: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: "800",
+    marginTop: 6,
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chipSmall: { paddingHorizontal: 11, paddingVertical: 5 },
+  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
+  chipTextSmall: { fontSize: 13, fontWeight: "600" },
+  chipTextOn: { color: colors.text },
+  sortRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginTop: 8,
+  },
+  sortLabel: { color: colors.textMuted, fontSize: 13 },
+  sortOption: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
+  sortOn: { color: colors.accent, fontWeight: "800" },
+  spinner: { marginTop: 24 },
+  message: {
+    color: colors.textMuted,
+    fontSize: 15,
+    marginTop: 24,
+    textAlign: "center",
+  },
+  separator: { height: 1, backgroundColor: colors.border },
+  more: {
+    marginTop: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+  },
+  moreText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
+});
