@@ -9,6 +9,7 @@ import { AccountSwitcher } from "@/components/account-switcher";
 import { colors } from "@/constants/colors";
 import { getLangPref, setLangPref, t, type LangPref } from "@/lib/i18n";
 import { shareInvite } from "@/lib/invite";
+import { exportMyData } from "@/lib/data-export";
 import { legalDoc } from "@/lib/legal";
 import { deleteAccount } from "@/lib/profile";
 import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
@@ -44,6 +45,18 @@ export default function SettingsScreen() {
   const [deleting, setDeleting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  async function downloadData() {
+    setExporting(true);
+    try {
+      await exportMyData();
+    } catch {
+      Alert.alert(t("settings.exportFailed"), t("settings.tryAgainBody"));
+    } finally {
+      setExporting(false);
+    }
+  }
   const [pickingLang, setPickingLang] = useState(false);
   const [hideReceipts, setHideReceipts] = useState<boolean | null>(null);
 
@@ -230,6 +243,12 @@ export default function SettingsScreen() {
         { icon: "shield-outline", label: legalDoc("privacy").title, href: "/legal?doc=privacy" },
         { icon: "document-text-outline", label: legalDoc("terms").title, href: "/legal?doc=terms" },
         { icon: "information-circle-outline", label: legalDoc("kvkk").title, href: "/legal?doc=kvkk" },
+        {
+          icon: "download-outline",
+          label: exporting ? t("settings.exporting") : t("settings.exportData"),
+          hint: t("settings.exportHint"),
+          onPress: exporting ? undefined : downloadData,
+        },
       ],
     },
     ...(isAdmin
