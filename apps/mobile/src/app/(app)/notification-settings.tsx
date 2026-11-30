@@ -9,7 +9,18 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 
 type GroupKey =
-  "messages" | "group" | "voice" | "social" | "follow" | "creation" | "release" | "price" | "list" | "suggestion" | "promo";
+  | "messages"
+  | "group"
+  | "voice"
+  | "social"
+  | "follow"
+  | "creation"
+  | "release"
+  | "video"
+  | "price"
+  | "list"
+  | "suggestion"
+  | "promo";
 
 /** Ayar satırı (metinler notificationSettings.groups.<key> altında) → kapsadığı bildirim türleri (sunucudaki notifications.kind). */
 const GROUPS: { key: GroupKey; icon: keyof typeof Ionicons.glyphMap; kinds: string[] }[] = [
@@ -48,6 +59,8 @@ const GROUPS: { key: GroupKey; icon: keyof typeof Ionicons.glyphMap; kinds: stri
     icon: "sparkles-outline",
     kinds: ["release"],
   },
+  // Takip edilen YouTube kanallarının yeni videoları (çıkışlardan ayrı kapatılabilir).
+  { key: "video", icon: "logo-youtube", kinds: ["video"] },
   {
     key: "price",
     icon: "pricetag-outline",

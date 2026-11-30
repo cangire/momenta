@@ -108,6 +108,7 @@ export const nounKey: Record<MediaType, TKey> = {
   podcast: "feedGroups.noun.podcast",
   audiobook: "feedGroups.noun.audiobook",
   comic: "feedGroups.noun.comic",
+  youtube: "feedGroups.noun.youtube",
 };
 
 type Verb = "watch" | "play" | "read" | "listen" | "finish";

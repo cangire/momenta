@@ -25,6 +25,7 @@ import { MemesSection } from "@/components/memes-section";
 import { ReviewsSection } from "@/components/reviews-section";
 import { StorePrices } from "@/components/store-prices";
 import { FallbackCover } from "@/components/fallback-cover";
+import { YoutubeSection } from "@/components/youtube-section";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels, typeLabelOf } from "@/lib/labels";
@@ -68,6 +69,20 @@ function attributionText(sources: string[]): string {
 }
 
 function formatRuntime(detail: MediaDetail): string | null {
+  if (detail.type === "youtube" && detail.youtube) {
+    const y = detail.youtube;
+    const parts =
+      y.kind === "channel"
+        ? [
+            y.subscribers
+              ? t("youtube.subscribers", { count: formatNumber(y.subscribers, { notation: "compact" }) })
+              : null,
+            y.videoCount ? t("youtube.videos", { count: formatNumber(y.videoCount) }) : null,
+          ]
+        : [y.itemCount ? t("youtube.videos", { count: formatNumber(y.itemCount) }) : null];
+    const out = parts.filter(Boolean).join(" · ");
+    return out || null;
+  }
   if (detail.type === "comic") return detail.issues ? t("mediaDetail.issues", { count: detail.issues }) : null;
   if (isReadSeries(detail.type)) {
     // Devam eden serilerde AniList sayı vermiyor: yalnızca bilinenler.
@@ -133,7 +148,11 @@ export default function MediaDetailScreen() {
 
   const d = current.detail;
   // Manga / novel: biçim (manhwa, one-shot, light novel…) ve yayın durumu.
-  const typeLabel = isReadSeries(d.type) ? typeLabelOf(d) : mediaTypeLabels()[d.type];
+  const typeLabel = isReadSeries(d.type)
+    ? typeLabelOf(d)
+    : d.youtube
+      ? typeLabelOf({ type: d.type, ytKind: d.youtube.kind })
+      : mediaTypeLabels()[d.type];
   const facts = [
     typeLabel,
     d.year,
@@ -209,13 +228,22 @@ export default function MediaDetailScreen() {
         </View>
       </View>
 
-      <LibraryControls mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} />
+      <LibraryControls mediaId={d.id} type={d.type} sub={d.youtube?.kind} syncKey={syncKey} onChange={bumpSync} />
       <EpisodeProgress
         mediaId={d.id}
         type={d.type}
         seasonEpisodes={d.seasonEpisodes}
-        readTotal={d.type === "novel" ? d.volumes : d.type === "comic" ? d.issues : d.chapters}
+        readTotal={
+          d.type === "novel"
+            ? d.volumes
+            : d.type === "comic"
+              ? d.issues
+              : d.type === "youtube"
+                ? d.youtube?.itemCount
+                : d.chapters
+        }
         ongoing={d.publishStatus === "releasing" || d.publishStatus === "hiatus"}
+        videoSeries={d.youtube?.kind === "playlist"}
         syncKey={syncKey}
         onChange={bumpSync}
       />
@@ -251,6 +279,7 @@ export default function MediaDetailScreen() {
 
       {d.type === "music" ? <MusicTracks detail={d} /> : null}
       {d.type === "podcast" ? <PodcastEpisodes detail={d} /> : null}
+      {d.type === "youtube" ? <YoutubeSection detail={d} /> : null}
 
       <WhereToWatch
         availability={d.availability}
@@ -347,8 +376,8 @@ function WhereToWatch({
   const availability = all.filter((a) => !a.global);
   const global = all.filter((a) => a.global);
 
-  // Kitapta mağazalar ve fiyat karşılaştırma ayrı bölümde (BookStores).
-  if (type === "book") return null;
+  // Kitapta mağazalar ve fiyat karşılaştırma ayrı bölümde (BookStores); YouTube'da "YouTube'da aç" (YoutubeSection).
+  if (type === "book" || type === "youtube") return null;
 
   // Manga / novel: AniList'teki resmî okuma platformları; çizgi roman: Comic Vine + dijital mağaza (bölgeden bağımsız).
   if (hasReadProgress(type)) {

@@ -1,0 +1,67 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { channelItem, handleGuess, parseChannelRss, playlistItem } from "./youtube.ts";
+import { podcastEvents } from "./episodes.ts";
+
+const RSS = `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/">
+ <title>Kanal</title>
+ <entry>
+  <id>yt:video:abc123DEF45</id>
+  <yt:videoId>abc123DEF45</yt:videoId>
+  <title>Bölüm 3 &amp; final</title>
+  <published>2026-11-28T18:00:00+00:00</published>
+  <media:group><media:thumbnail url="https://i1.ytimg.com/vi/abc123DEF45/hqdefault.jpg" width="480" height="360"/></media:group>
+ </entry>
+ <entry>
+  <yt:videoId>zzz999YYY88</yt:videoId>
+  <title>Bölüm 2</title>
+  <published>2026-11-21T18:00:00+00:00</published>
+ </entry>
+</feed>`;
+
+Deno.test("parseChannelRss: videolar, başlık çözme, yedek küçük resim", () => {
+  const v = parseChannelRss(RSS);
+  assertEquals(v.length, 2);
+  assertEquals(v[0], {
+    id: "abc123DEF45",
+    title: "Bölüm 3 & final",
+    date: "2026-11-28T18:00:00+00:00",
+    thumbUrl: "https://i1.ytimg.com/vi/abc123DEF45/hqdefault.jpg",
+  });
+  assertEquals(v[1].thumbUrl, "https://i.ytimg.com/vi/zzz999YYY88/hqdefault.jpg");
+});
+
+Deno.test("handleGuess: Türkçe ad → kullanıcı adı denemesi", () => {
+  assertEquals(handleGuess("Barış Özcan"), "barisozcan");
+  assertEquals(handleGuess("@Kurzgesagt"), "kurzgesagt");
+  assertEquals(handleGuess("ab"), null);
+});
+
+Deno.test("channelItem / playlistItem: katalog kaydı", () => {
+  const c = channelItem({
+    id: "UCsXVk37bltHxD1rDPwtNM8Q",
+    snippet: { title: "Kurzgesagt", customUrl: "@kurzgesagt", publishedAt: "2013-07-09T00:00:00Z" },
+    statistics: { subscriberCount: "24000000", videoCount: "220" },
+  });
+  assertEquals(c.external_id, "ytc:UCsXVk37bltHxD1rDPwtNM8Q");
+  assertEquals(c.metadata.url, "https://www.youtube.com/@kurzgesagt");
+  assertEquals(c.metadata.subscribers, 24000000);
+  assertEquals(c.metadata.video_count, 220);
+  const p = playlistItem({
+    id: "PL123",
+    snippet: { title: "Seri", channelId: "UCx", channelTitle: "Kanal" },
+    contentDetails: { itemCount: 12 },
+  });
+  assertEquals(p.external_id, "ytp:PL123");
+  assertEquals(p.metadata.item_count, 12);
+  assertEquals(p.metadata.url, "https://www.youtube.com/playlist?list=PL123");
+});
+
+Deno.test("podcastEvents: YouTube kanalında 'Yeni video' etiketleri", () => {
+  const vids = [0, 7, 14, 21].map((d) => ({
+    title: `V${d}`,
+    date: new Date(Date.UTC(2026, 10, 9 + d)).toISOString(),
+  }));
+  const ev = podcastEvents(vids, "2026-11-30", "video");
+  assertEquals(ev[0].label, "Yeni video: V21");
+  assertEquals(ev[1].label.startsWith("Yeni video bekleniyor · "), true);
+});

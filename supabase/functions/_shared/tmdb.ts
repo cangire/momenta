@@ -73,7 +73,8 @@ export interface CatalogItem {
     | "music"
     | "podcast"
     | "audiobook"
-    | "comic";
+    | "comic"
+    | "youtube";
   title: string;
   original_title: string | null;
   year: number | null;

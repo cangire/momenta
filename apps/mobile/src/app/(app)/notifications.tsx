@@ -14,6 +14,7 @@ import { t } from "@/lib/i18n";
 
 const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   release: "sparkles",
+  video: "logo-youtube",
   follow: "person-add",
   recommendation: "paper-plane",
   message: "chatbubble",

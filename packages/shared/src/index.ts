@@ -15,6 +15,7 @@ export const MEDIA_TYPES = [
   "podcast",
   "audiobook",
   "comic",
+  "youtube",
 ] as const;
 export type MediaType = (typeof MEDIA_TYPES)[number];
 
@@ -24,7 +25,7 @@ export type LibraryStatus = (typeof LIBRARY_STATUSES)[number];
 
 /** Dış veri kaynakları. */
 export type ExternalSource =
-  "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer" | "itunes" | "comicvine";
+  "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer" | "itunes" | "comicvine" | "youtube";
 
 export interface MediaItem {
   id: string;
@@ -53,6 +54,7 @@ export const MEDIA_TYPE_LABELS_TR: Record<MediaType, string> = {
   podcast: "Podcast",
   audiobook: "Sesli kitap",
   comic: "Çizgi roman",
+  youtube: "YouTube",
 };
 
 export const MEDIA_TYPE_LABELS_EN: Record<MediaType, string> = {
@@ -68,6 +70,7 @@ export const MEDIA_TYPE_LABELS_EN: Record<MediaType, string> = {
   podcast: "Podcast",
   audiobook: "Audiobook",
   comic: "Comic",
+  youtube: "YouTube",
 };
 
 /** Arama sonucu — `search` Edge Function'ının döndürdüğü biçim. */
@@ -86,6 +89,27 @@ export interface SearchResult {
   authors?: string[];
   /** Manga / novel alt etiketi: Manhwa (Kore), Manhua (Çin / Tayvan), One-shot, Light novel. */
   readFormat?: ReadFormat | null;
+  /** YouTube: kanal mı seri (oynatma listesi) mi. */
+  ytKind?: YoutubeKind | null;
+}
+
+export type YoutubeKind = "channel" | "playlist";
+
+/** YouTube kanalı: video değil yayıncı takip edilir ("Takip etmek istiyorum / Takip ediyorum"). */
+export function youtubeChannelStatusLabel(status: LibraryStatus, lang: UiLang = "tr"): string {
+  if (status === "dropped") return lang === "en" ? "Dropped" : "Bıraktım";
+  const tr = { completed: "Takip ettim", in_progress: "Takip ediyorum", planned: "Takip etmek istiyorum" };
+  const en = { completed: "Followed", in_progress: "Following", planned: "Want to follow" };
+  return (lang === "en" ? en : tr)[status];
+}
+
+export interface YoutubeVideo {
+  id: string;
+  title: string;
+  date: string | null;
+  thumbUrl: string | null;
+  /** Seride sıra (1'den). */
+  position?: number;
 }
 
 /** Manga ve novel AniList'ten gelir; okuma ilerlemesi mangada bölüm, novelde cilt ile tutulur. */
@@ -98,9 +122,9 @@ export const isReadType = (type: MediaType): boolean =>
 /** Dinlenen türler (durum fiili "dinledim"). */
 export const isListenType = (type: MediaType): boolean =>
   type === "music" || type === "podcast" || type === "audiobook";
-/** Kapağı kare olan türler (albüm, podcast, sesli kitap). */
+/** Kapağı kare olan türler (albüm, podcast, sesli kitap, YouTube). */
 export const isSquareCover = (type: string | null | undefined): boolean =>
-  type === "music" || type === "podcast" || type === "audiobook";
+  type === "music" || type === "podcast" || type === "audiobook" || type === "youtube";
 /** Oynanan türler (durum fiili "oynadım"). */
 export const isPlayType = (type: MediaType): boolean => type === "game";
 /** Sayı / bölüm / cilt ile ilerleyen okuma serileri: manga (bölüm), novel (cilt), çizgi roman (sayı). */
@@ -176,6 +200,19 @@ export interface MediaDetail extends SearchResult {
   /** Yönetmen / yaratıcı / yazar — kişi sayfasına bağlanır. */
   people?: { personId: string; name: string; role: string }[];
   pages?: number | null;
+  /** YouTube kanalı / serisi: istatistikler, son videolar (kanal) ya da sıralı videolar (seri), kanalın serileri. */
+  youtube?: {
+    kind: YoutubeKind;
+    url: string | null;
+    channelTitle: string | null;
+    /** Serinin kanalı katalogdaysa içerik kimliği (sayfasına bağlantı). */
+    channelMediaId: string | null;
+    subscribers: number | null;
+    videoCount: number | null;
+    itemCount: number | null;
+    videos: YoutubeVideo[];
+    playlists: { id: string; title: string; thumbUrl: string | null; count: number | null }[];
+  } | null;
   /** Çizgi roman: sayı sayısı; sesli kitap / çizgi romanda yayıncı. */
   issues?: number | null;
   publisher?: string | null;
@@ -235,6 +272,7 @@ const STATUS_VERBS: Record<MediaType, { completed: string; in_progress: string; 
   podcast: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
   audiobook: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
   comic: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
+  youtube: { completed: "İzledim", in_progress: "İzliyorum", planned: "İzleyeceğim" },
 };
 
 const STATUS_VERBS_EN: Record<MediaType, { completed: string; in_progress: string; planned: string }> = {
@@ -250,6 +288,7 @@ const STATUS_VERBS_EN: Record<MediaType, { completed: string; in_progress: strin
   podcast: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
   audiobook: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
   comic: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
+  youtube: { completed: "Watched", in_progress: "Watching", planned: "Want to watch" },
 };
 
 export function libraryStatusLabel(type: MediaType, status: LibraryStatus, lang: UiLang = "tr"): string {
