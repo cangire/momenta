@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: "Geçersiz istek" }, 400);
   }
-  const action = input.action === "status" ? "status" : "join";
+  const action = ["status", "leave", "history"].includes(String(input.action)) ? String(input.action) : "join";
   const kind = input.kind === "dm" ? "dm" : "group";
   const id = String(input.id ?? "");
   if (!UUID_RE.test(id)) return json({ error: "Geçersiz oda" }, 400);
@@ -104,6 +104,31 @@ Deno.serve(async (req) => {
     notifyIds = [id];
   }
 
+  // Arama geçmişi: bu oda için son 15 arama (kim aradı, cevaplandı mı, süre).
+  if (action === "history") {
+    const { data: calls } = await db
+      .from("voice_calls")
+      .select("id, caller_id, started_at, answered_at, ended_at")
+      .eq("room", room)
+      .order("started_at", { ascending: false })
+      .limit(15);
+    const callerIds = [...new Set((calls ?? []).map((c) => c.caller_id as string))];
+    const { data: callers } = callerIds.length
+      ? await db.from("profiles").select("id, username, display_name").in("id", callerIds)
+      : { data: [] };
+    const nameOf = new Map((callers ?? []).map((c) => [c.id as string, (c.display_name ?? c.username) as string]));
+    return json({
+      calls: (calls ?? []).map((c) => ({
+        id: c.id,
+        callerId: c.caller_id,
+        callerName: nameOf.get(c.caller_id as string) ?? "Biri",
+        startedAt: c.started_at,
+        answeredAt: c.answered_at,
+        endedAt: c.ended_at,
+      })),
+    });
+  }
+
   let livekitError: string | null = null;
   const participants = await listParticipants(room).catch((e) => {
     livekitError = String(e);
@@ -125,6 +150,38 @@ Deno.serve(async (req) => {
   });
   if (action === "status") return json({ room, participants: people, ...(livekitError ? { warning: livekitError } : {}) });
 
+  // Odadan çıkış: başka kimse kalmadıysa arama biter; birebirde cevaplanmadan bittiyse "cevapsız arama" bildirimi.
+  if (action === "leave") {
+    const others = participants.filter((p) => p.identity !== userId);
+    if (others.length === 0 && !livekitError) {
+      const { data: open } = await db
+        .from("voice_calls")
+        .select("id, caller_id, callee_id, kind, answered_at")
+        .eq("room", room)
+        .is("ended_at", null)
+        .gt("started_at", new Date(Date.now() - 6 * 3600_000).toISOString())
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (open) {
+        await db.from("voice_calls").update({ ended_at: new Date().toISOString() }).eq("id", open.id);
+        if (open.kind === "dm" && !open.answered_at && open.callee_id && open.caller_id === userId) {
+          const { data: me } = await db.from("profiles").select("display_name, username").eq("id", userId).maybeSingle();
+          await db.from("notifications").insert({
+            user_id: open.callee_id,
+            actor_id: userId,
+            kind: "voice",
+            title: `Cevapsız arama: ${me?.display_name ?? me?.username ?? "Biri"}`,
+            body: "Geri aramak için dokun.",
+            url: `/voice?kind=dm&id=${userId}`,
+          });
+          await pokeSendPush(db);
+        }
+      }
+    }
+    return json({ ok: true });
+  }
+
   const me = byId.get(userId);
   const myName = (me?.display_name as string | null) ?? (me?.username as string | null) ?? "Biri";
   const now = Math.floor(Date.now() / 1000);
@@ -144,6 +201,34 @@ Deno.serve(async (req) => {
       canPublishSources: ["microphone"],
     },
   });
+
+  // Arama geçmişi: oda boşken giren aramayı başlatır; başkası varken giren cevaplamış olur.
+  {
+    const alone = !participants.some((p) => p.identity !== userId);
+    if (alone) {
+      await db.from("voice_calls").insert({
+        room,
+        kind,
+        group_id: kind === "group" ? id : null,
+        caller_id: userId,
+        callee_id: kind === "dm" ? id : null,
+      });
+    } else {
+      const { data: open } = await db
+        .from("voice_calls")
+        .select("id, caller_id")
+        .eq("room", room)
+        .is("ended_at", null)
+        .is("answered_at", null)
+        .gt("started_at", new Date(Date.now() - 3 * 3600_000).toISOString())
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (open && open.caller_id !== userId) {
+        await db.from("voice_calls").update({ answered_at: new Date().toISOString() }).eq("id", open.id);
+      }
+    }
+  }
 
   // Oda boşsa: davet bildirimi (kişi başı 10 dakikada en fazla 6).
   const empty = !participants.some((p) => p.identity !== userId);
