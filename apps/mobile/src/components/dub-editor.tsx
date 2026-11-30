@@ -80,6 +80,8 @@ export function DubEditor({
   preset?: { take: VoiceTake; label: string } | null;
 }) {
   const videoId = value?.youtubeId ?? videos[0]?.key;
+  // Dikey video (Shorts): oynatıcı kutusu da dikey (yatay kutuda küçük kalıyordu).
+  const vertical = !!videos.find((v) => v.key === videoId)?.vertical;
   const [now, setNow] = useState(0);
   // Videoda gezme (sesli, tamamı) ya da kesiti izleme (sessiz döngü + seslendirme).
   const [browsing, setBrowsing] = useState(true);
@@ -242,7 +244,7 @@ export function DubEditor({
         ))}
       </ScrollView>
 
-      <View style={styles.player}>
+      <View style={[styles.player, vertical && styles.playerVertical]}>
         <YouTubePlayer
           videoId={videoId}
           muted={!browsing}
@@ -252,7 +254,7 @@ export function DubEditor({
           }
           seekSignal={seek}
           cropChrome
-          vertical={!!videos.find((v) => v.key === videoId)?.vertical}
+          vertical={vertical}
           onTime={setNow}
           onSegment={onSegment}
           onPlayingChange={(p) => {
@@ -431,6 +433,7 @@ const styles = StyleSheet.create({
   },
   thumbOn: { borderWidth: 3, borderColor: colors.accent },
   videoLabel: { color: colors.textMuted, fontSize: 11, fontWeight: "600" },
+  playerVertical: { width: "58%", aspectRatio: 9 / 16, alignSelf: "center" },
   player: {
     width: "100%",
     aspectRatio: 16 / 9,

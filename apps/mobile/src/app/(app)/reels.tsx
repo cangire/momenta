@@ -97,6 +97,11 @@ export default function ReelsScreen() {
       const c = chosenTrailer(r);
       return c ? { ...r, youtubeId: c.key } : r;
     }) ?? null;
+  /** Oynayacak video dikey mi (seçili fragman sürümü ya da reel'in videosu). */
+  const isVertical = (r: Reel) => {
+    const c = chosenTrailer(r);
+    return !!(c ? c.vertical : r.vertical);
+  };
   /** Fragman dilini sıradaki seçeneğe geçir (Türkçe → İngilizce → orijinal). */
   function cycleTrailerLang(r: Reel) {
     const groups = [...new Set((r.trailers ?? []).map(trailerGroup))];
@@ -128,6 +133,18 @@ export default function ReelsScreen() {
   const freeH = Math.max(0, height - freeTop - 230);
   const videoH = (width * 9) / 16;
   const videoTop = freeTop + Math.max(0, (freeH - videoH) / 2);
+  // Dikey video (Shorts): kutu da dikey, boş alanın yüksekliğini kullanır (yatay kutuda küçücük kalıyordu).
+  const verticalH = Math.min(freeH, (width * 16) / 9);
+  const verticalW = (verticalH * 9) / 16;
+  const frame = (vertical: boolean) =>
+    vertical
+      ? {
+          top: freeTop + Math.max(0, (freeH - verticalH) / 2),
+          height: verticalH,
+          left: (width - verticalW) / 2,
+          width: verticalW,
+        }
+      : { top: videoTop, height: videoH };
   const [focused, setFocused] = useState(true);
   // Kaydırılırken oynatıcı gizlenir (sayfa kayarken yerinde asılı kalmasın), yerine kapak görünür.
   const [dragging, setDragging] = useState(false);
@@ -342,7 +359,7 @@ export default function ReelsScreen() {
               ) : null}
               <View style={styles.dim} />
               {item.youtubeId ? (
-                <View style={[styles.video, { top: videoTop, height: videoH }]}>
+                <View style={[styles.video, frame(isVertical(item))]}>
                   {item.posterUrl ? (
                     <Image
                       source={item.posterUrl}
@@ -468,20 +485,13 @@ export default function ReelsScreen() {
                 pointerEvents="none"
                 style={
                   !isActive
-                    ? [
-                        styles.video,
-                        { top: videoTop, height: videoH },
-                        styles.hidden,
-                      ]
+                    ? [styles.video, frame(isVertical(item)), styles.hidden]
                     : landscape
                       ? styles.landscapePlayer
                       : [
                           styles.video,
-                          {
-                            top: videoTop,
-                            height: videoH,
-                            opacity: dragging ? 0 : 1,
-                          },
+                          frame(isVertical(item)),
+                          { opacity: dragging ? 0 : 1 },
                         ]
                 }
               >
@@ -509,7 +519,7 @@ export default function ReelsScreen() {
                     standby={!isActive}
                     // YouTube'un üst şeridi (başlık, kanal) ve logosu kutunun dışında kalsın.
                     cropChrome
-                    vertical={!!(chosen ? chosen.vertical : item.vertical)}
+                    vertical={isVertical(item)}
                     captionLang={chosen ? captionFor(chosen.lang) : null}
                     muted={muted}
                     paused={isActive && paused}
