@@ -120,6 +120,12 @@ export default function SettingsScreen() {
       rows: [
         { icon: "person-outline", label: "Profili düzenle", href: "/profile-edit" },
         { icon: "key-outline", label: "Şifreyi değiştir", href: "/new-password" },
+        {
+          icon: "notifications-outline",
+          label: "Bildirimler",
+          hint: "Türüne göre aç / kapat",
+          href: "/notification-settings",
+        },
         { icon: "star-outline", label: "Üyelik", hint: "Üretici · destekçi", href: "/membership" },
         { icon: "bar-chart-outline", label: "Üretici paneli", hint: "Eserlerin, takipçiler", href: "/creator" },
         { icon: "sparkles-outline", label: "Zevkimi güncelle", hint: "Öneriler için", href: "/taste" },
