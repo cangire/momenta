@@ -54,6 +54,14 @@ function labelEn(label: string): string {
   };
   if (fixed[label]) return fixed[label];
   let m: RegExpMatchArray | null;
+  const suffix: Record<string, string> = {
+    "her gün yeni bölüm": "new episode daily",
+    "ara öncesi son bölüm": "last before a break",
+    "aradan dönüyor": "back from break",
+  };
+  if ((m = label.match(/^(.+) · (.+)$/)) && suffix[m[2]]) return `${labelEn(m[1])} · ${suffix[m[2]]}`;
+  if ((m = label.match(/^(\d+)\. sezon finali \((\d+)\. bölüm\)$/))) return `Season ${m[1]} finale (episode ${m[2]})`;
+  if ((m = label.match(/^Final \((\d+)\. bölüm\)$/))) return `Finale (episode ${m[1]})`;
   if ((m = label.match(/^Tahmini: (.+)$/))) return `Expected: ${m[1]}`;
   if ((m = label.match(/^(\d+)\. sezon (\d+)\. bölüm$/))) return `Season ${m[1]}, episode ${m[2]}`;
   if ((m = label.match(/^(\d+)\. sezon başlıyor$/))) return `Season ${m[1]} starts`;

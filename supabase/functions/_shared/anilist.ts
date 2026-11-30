@@ -2,6 +2,7 @@
 
 import type { CatalogItem } from "./tmdb.ts";
 import { normalize, titleMatchScore } from "./text.ts";
+import { episodeKind, episodeLabel, markEpisodes } from "./episodes.ts";
 
 const ENDPOINT = "https://graphql.anilist.co";
 
@@ -323,26 +324,33 @@ export async function anilistUpcomingEpisodes(
   const data = await gql<{
     Media: {
       airingSchedule: { nodes: { airingAt: number; episode: number }[] } | null;
+      episodes: number | null;
       status: string | null;
       startDate: { year: number | null; month: number | null; day: number | null } | null;
     } | null;
   }>(
     `query ($id: Int) { Media(id: $id) {
-      airingSchedule(notYetAired: true, perPage: 14) { nodes { airingAt episode } }
-      status startDate { year month day }
+      airingSchedule(notYetAired: true, perPage: 50) { nodes { airingAt episode } }
+      episodes status startDate { year month day }
     } }`,
     { id },
   );
   const limit = Date.now() / 1000 + 90 * 86400;
-  const nodes = (data.Media?.airingSchedule?.nodes ?? []).filter((n) => n.airingAt <= limit);
+  // Türkiye saati (UTC+3) ile gün.
+  const toEp = (n: { airingAt: number; episode: number }) => ({
+    date: new Date((n.airingAt + 3 * 3600) * 1000).toISOString().slice(0, 10),
+    season: null,
+    episode: n.episode,
+  });
+  const all = data.Media?.airingSchedule?.nodes ?? [];
+  const nodes = all.filter((n) => n.airingAt <= limit);
   if (nodes.length) {
-    return nodes.map((n) => {
-      // Türkiye saati (UTC+3) ile gün.
-      const date = new Date((n.airingAt + 3 * 3600) * 1000).toISOString().slice(0, 10);
-      return n.episode === 1
-        ? { kind: "season" as const, date, label: "Yayına başlıyor" }
-        : { kind: "episode" as const, date, label: `${n.episode}. bölüm` };
-    });
+    const total = data.Media?.episodes;
+    const last = total ? all.find((n) => n.episode === total) : undefined;
+    // Günlük yayında yalnızca başlangıç / ara / dönüş / final (episodes.ts).
+    return markEpisodes(nodes.map(toEp), last ? toEp(last) : null)
+      .slice(0, 14)
+      .map((e) => ({ kind: episodeKind(e), date: e.date, label: episodeLabel(e) }));
   }
   const s = data.Media?.startDate;
   if (data.Media?.status === "NOT_YET_RELEASED" && s?.year && s.month && s.day) {

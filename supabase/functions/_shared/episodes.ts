@@ -1,0 +1,74 @@
+// Takvim: günlük (ya da çok sık) yayınlanan dizilerde her bölüm takvimi doldurmasın. Sık yayında yalnızca başlangıç,
+// ara öncesi son bölüm, aradan dönüş ve sezon finali kalır; haftalık dizilerde bütün bölümler kalır (finale işaretli).
+
+export interface Ep {
+  date: string; // YYYY-MM-DD
+  season: number | null; // anime (AniList) için null
+  episode: number;
+}
+
+export type Mark = "start" | "daily" | "normal" | "before_break" | "return" | "finale";
+export interface MarkedEp extends Ep {
+  mark: Mark;
+}
+
+const DAY = 86_400_000;
+const gapDays = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
+
+/** Ardışık bölümler arası ortanca gün farkı ≤ 3 ise "sık yayın". */
+export function isFrequent(eps: Ep[]): boolean {
+  if (eps.length < 4) return false;
+  const gaps = eps.slice(1).map((e, i) => gapDays(eps[i].date, e.date)).sort((a, b) => a - b);
+  return gaps[Math.floor(gaps.length / 2)] <= 3;
+}
+
+/**
+ * @param eps yaklaşan bölümler (pencere içinde)
+ * @param finale sezonun son bölümü (biliniyorsa; pencerenin dışında olabilir)
+ * @param breakDays bu kadar gün ya da daha uzun boşluk "ara" sayılır
+ */
+export function markEpisodes(eps: Ep[], finale: Ep | null = null, breakDays = 10): MarkedEp[] {
+  const sorted = [...eps].sort((a, b) => a.date.localeCompare(b.date) || a.episode - b.episode);
+  const isFinale = (e: Ep) => !!finale && e.episode === finale.episode && e.season === finale.season;
+  const out: MarkedEp[] = [];
+  const push = (e: Ep, mark: Mark) => {
+    if (out.some((x) => x.date === e.date && x.episode === e.episode)) return;
+    out.push({ ...e, mark: isFinale(e) ? "finale" : mark });
+  };
+
+  if (!isFrequent(sorted)) {
+    for (const e of sorted) push(e, e.episode === 1 ? "start" : "normal");
+  } else {
+    sorted.forEach((e, i) => {
+      if (i === 0) return push(e, e.episode === 1 ? "start" : "daily");
+      if (gapDays(sorted[i - 1].date, e.date) >= breakDays) {
+        push(sorted[i - 1], "before_break");
+        push(e, e.episode === 1 ? "start" : "return");
+      }
+    });
+  }
+  if (finale && sorted.length && finale.date >= sorted[0].date) push(finale, "finale");
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Takvim etiketi (Türkçe saklanır; istemci ve bildirim İngilizceye çevirir). */
+export function episodeLabel(e: MarkedEp): string {
+  const s = e.season;
+  const ep = s ? `${s}. sezon ${e.episode}. bölüm` : `${e.episode}. bölüm`;
+  switch (e.mark) {
+    case "start":
+      return s ? `${s}. sezon başlıyor` : "Yayına başlıyor";
+    case "daily":
+      return `${ep} · her gün yeni bölüm`;
+    case "before_break":
+      return `${ep} · ara öncesi son bölüm`;
+    case "return":
+      return `${ep} · aradan dönüyor`;
+    case "finale":
+      return s ? `${s}. sezon finali (${e.episode}. bölüm)` : `Final (${e.episode}. bölüm)`;
+    default:
+      return ep;
+  }
+}
+
+export const episodeKind = (e: MarkedEp): "season" | "episode" => (e.mark === "start" ? "season" : "episode");

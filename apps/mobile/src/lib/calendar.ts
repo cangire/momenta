@@ -1,6 +1,6 @@
 import type { LibraryStatus, MediaType } from "@momenta/shared";
 
-import { dateLocale, t } from "@/lib/i18n";
+import { dateLocale, getLocale, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 export interface CalendarEvent {
@@ -37,9 +37,35 @@ export async function getMyCalendar(): Promise<CalendarEvent[]> {
     status: r.status,
     kind: r.kind,
     date: r.event_date,
-    label: r.label,
+    label: calendarLabel(r.label),
     approximate: r.label.startsWith("Tahmini"),
   }));
+}
+
+/** Etiketler sunucuda Türkçe saklanır; İngilizce arayüzde çevrilir. */
+export function calendarLabel(label: string): string {
+  if (getLocale() !== "en") return label;
+  const fixed: Record<string, string> = {
+    "Çıkış": "Release",
+    "Türkiye'de vizyonda": "In theaters in Türkiye",
+    "Dijitalde": "Digital release",
+    "Yayına başlıyor": "Premieres",
+  };
+  if (fixed[label]) return fixed[label];
+  const suffix: Record<string, string> = {
+    "her gün yeni bölüm": "new episode daily",
+    "ara öncesi son bölüm": "last before a break",
+    "aradan dönüyor": "back from break",
+  };
+  let m: RegExpMatchArray | null;
+  if ((m = label.match(/^(.+) · (.+)$/)) && suffix[m[2]]) return `${calendarLabel(m[1])} · ${suffix[m[2]]}`;
+  if ((m = label.match(/^(\d+)\. sezon finali \((\d+)\. bölüm\)$/))) return `Season ${m[1]} finale (episode ${m[2]})`;
+  if ((m = label.match(/^Final \((\d+)\. bölüm\)$/))) return `Finale (episode ${m[1]})`;
+  if ((m = label.match(/^Tahmini: (.+)$/))) return `Expected: ${m[1]}`;
+  if ((m = label.match(/^(\d+)\. sezon (\d+)\. bölüm$/))) return `Season ${m[1]}, episode ${m[2]}`;
+  if ((m = label.match(/^(\d+)\. sezon başlıyor$/))) return `Season ${m[1]} starts`;
+  if ((m = label.match(/^(\d+)\. bölüm$/))) return `Episode ${m[1]}`;
+  return label;
 }
 
 /** "Bugün", "Yarın", hafta içi gün adı ya da "12 Aralık Cuma". */

@@ -1,0 +1,35 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { episodeLabel, isFrequent, markEpisodes, type Ep } from "./episodes.ts";
+
+const day = (n: number) => new Date(Date.UTC(2026, 11, 1) + n * 86_400_000).toISOString().slice(0, 10);
+const run = (from: number, count: number, step: number, firstEp: number, season = 1): Ep[] =>
+  Array.from({ length: count }, (_, i) => ({ date: day(from + i * step), season, episode: firstEp + i }));
+
+Deno.test("haftalık dizi: bütün bölümler kalır, final işaretli", () => {
+  const eps = run(0, 6, 7, 3);
+  const out = markEpisodes(eps, eps[5]);
+  assertEquals(out.length, 6);
+  assertEquals(out[5].mark, "finale");
+  assertEquals(episodeLabel(out[5]), "1. sezon finali (8. bölüm)");
+  assertEquals(isFrequent(eps), false);
+});
+
+Deno.test("günlük dizi: başlangıç, ara öncesi, dönüş ve final", () => {
+  // 20 bölüm her gün, 14 gün ara, sonra 10 bölüm her gün; final 40. bölüm pencerenin dışında.
+  const eps = [...run(0, 20, 1, 101), ...run(33, 10, 1, 121)];
+  const finale = { date: day(60), season: 1, episode: 150 };
+  const out = markEpisodes(eps, finale);
+  assertEquals(
+    out.map((e) => e.mark),
+    ["daily", "before_break", "return", "finale"],
+  );
+  assertEquals(out.map((e) => e.episode), [101, 120, 121, 150]);
+  assertEquals(episodeLabel(out[0]), "1. sezon 101. bölüm · her gün yeni bölüm");
+});
+
+Deno.test("günlük anime sezon başlangıcı", () => {
+  const eps = run(2, 12, 1, 1).map((e) => ({ ...e, season: null }));
+  const out = markEpisodes(eps, null);
+  assertEquals(out.length, 1);
+  assertEquals(episodeLabel(out[0]), "Yayına başlıyor");
+});
