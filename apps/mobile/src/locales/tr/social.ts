@@ -306,6 +306,8 @@ const social = {
     ownSub: "Kısa film, dizi, animasyon, oyun, müzik, kitap, makale",
   },
   groupChat: {
+    seenAll: "Herkes gördü",
+    seenBy: "{n} kişi gördü",
     group: "Grup",
     voiceRoom: "Sesli oda",
     info: "Grup bilgisi",

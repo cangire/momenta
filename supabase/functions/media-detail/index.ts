@@ -12,8 +12,8 @@ import { getIgdbDetail, type IgdbDetail } from "../_shared/igdb.ts";
 import { getOpenAlexWork, YOK_TEZ_URL, type ArticleDetail } from "../_shared/openalex.ts";
 import { bookStoreLinks, getOpenLibraryDetail, type BookDetail } from "../_shared/openlibrary.ts";
 import { getSteamStoreDetail, type SteamStoreDetail } from "../_shared/steam.ts";
-import { getTmdbDetail, tmdbLocalized, type TmdbDetailResult } from "../_shared/tmdb.ts";
-import { lang, withLang, L } from "../_shared/i18n.ts";
+import { getTmdbDetail, tmdbLocalized, tmdbProviders, type TmdbDetailResult } from "../_shared/tmdb.ts";
+import { lang, region, withLang, L } from "../_shared/i18n.ts";
 
 const COUNTRY = "TR";
 /** Bölgeye bağlı olmayan linkler (AniList) bu "ülke" koduyla saklanır. */
@@ -27,7 +27,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region",
 };
 
 function json(body: unknown, status = 200) {
@@ -390,9 +390,65 @@ Deno.serve(withLang(async (req) => {
         );
     }
 
+    // Türkiye dışındaki kullanıcı: film / dizi platformları kendi bölgesinden (TMDB / JustWatch, 24 saat önbellek;
+    // ülke başına ayrı satırlar, Türkiye önbelleği değişmez).
+    const userRegion = region();
+    const regional =
+      userRegion !== COUNTRY && typeof meta.tmdb_id === "number" && (meta.tmdb_type === "movie" || meta.tmdb_type === "tv");
+    if (regional) {
+      const at = (meta.region_at ?? {}) as Record<string, string>;
+      if (!at[userRegion] || Date.now() - Date.parse(at[userRegion]) > CACHE_MS) {
+        try {
+          const { providers, link } = await tmdbProviders(meta.tmdb_type as "movie" | "tv", Number(meta.tmdb_id), userRegion);
+          await replaceAvailability(
+            db,
+            id,
+            userRegion,
+            providers.map((p) => ({
+              media_id: id,
+              country: userRegion,
+              provider: p.provider,
+              kind: p.kind,
+              provider_logo_url: p.logo_url,
+              display_priority: p.display_priority,
+              url: link,
+            })),
+          );
+          meta = { ...meta, region_at: { ...at, [userRegion]: new Date().toISOString() } };
+          await db.from("media_items").update({ metadata: meta }).eq("id", id);
+        } catch (e) {
+          console.warn("Bölge platformları alınamadı", userRegion, e);
+        }
+      }
+    }
+
     // Oyun: mağazalar arası fiyatlar (IsThereAnyDeal, 6 saat önbellek). ITAD kimliği Steam appid'den ya da addan.
+    // Türkiye dışındaki kullanıcıya kendi bölgesinin fiyatları (metadata.itad_regional[ülke]).
     let storePrices: GamePrices | null = null;
-    if (media.type === "game" && itadEnabled()) {
+    if (media.type === "game" && itadEnabled() && userRegion !== COUNTRY) {
+      const all = (meta.itad_regional ?? {}) as Record<string, { at: string; prices: GamePrices | null }>;
+      const cur = all[userRegion];
+      if (cur && Date.now() - Date.parse(cur.at) < PRICE_CACHE_MS) storePrices = cur.prices;
+      else {
+        try {
+          let itadId = typeof meta.itad_id === "string" && meta.itad_id ? meta.itad_id : null;
+          if (!itadId)
+            itadId = await itadLookup({
+              appid: typeof meta.steam_appid === "number" ? meta.steam_appid : null,
+              title: media.title,
+            });
+          if (itadId) storePrices = await itadPricesForPage(itadId, userRegion);
+          meta = {
+            ...meta,
+            itad_id: itadId ?? "",
+            itad_regional: { ...all, [userRegion]: { at: new Date().toISOString(), prices: storePrices } },
+          };
+          await db.from("media_items").update({ metadata: meta }).eq("id", id);
+        } catch (e) {
+          console.warn("ITAD bölge fiyatları alınamadı", userRegion, e);
+        }
+      }
+    } else if (media.type === "game" && itadEnabled()) {
       const checked = typeof meta.itad_checked_at === "string" ? Date.parse(meta.itad_checked_at) : 0;
       if (Date.now() - checked < PRICE_CACHE_MS) storePrices = (meta.itad_prices as GamePrices | null) ?? null;
       else {
@@ -423,7 +479,7 @@ Deno.serve(withLang(async (req) => {
         .from("availability")
         .select("provider, kind, provider_logo_url, url, price, currency, country")
         .eq("media_id", id)
-        .in("country", [COUNTRY, GLOBAL])
+        .in("country", [regional ? userRegion : COUNTRY, GLOBAL])
         .order("display_priority"),
       db.from("media_items").select("title, original_title, poster_url, year").eq("id", id).single(),
     ]);

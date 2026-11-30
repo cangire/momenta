@@ -307,6 +307,8 @@ const social: Shape<typeof tr> = {
     ownSub: "Short film, series, animation, game, music, book, article",
   },
   groupChat: {
+    seenAll: "Seen by everyone",
+    seenBy: "Seen by {n}",
     group: "Group",
     voiceRoom: "Voice room",
     info: "Group info",

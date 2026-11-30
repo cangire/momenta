@@ -709,6 +709,10 @@ const account: Shape<typeof tr> = {
         label: "Lists",
         hint: "When a list is shared with you",
       },
+      suggestion: {
+        label: "Suggestions",
+        hint: "Something similar when you finish one",
+      },
       promo: {
         label: "Promotion",
         hint: "Approval of your application, when a promotion starts",

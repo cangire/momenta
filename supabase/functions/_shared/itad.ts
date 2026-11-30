@@ -110,8 +110,12 @@ export async function itadPrices(ids: string[], country = ITAD_COUNTRY): Promise
  * Oyun sayfası için: Türkiye fiyatları (çoğunlukla yalnızca Steam) + Türkiye'de listelenmeyen mağazaların küresel
  * (USD) fiyatları. Önce yerel mağazalar, sonra diğerleri; her grup ucuzdan pahalıya.
  */
-export async function itadPricesForPage(id: string): Promise<GamePrices | null> {
-  const [tr, us] = await Promise.all([itadPrices([id], ITAD_COUNTRY), itadPrices([id], "US")]);
+/** Detay sayfası: kullanıcının bölgesindeki fiyatlar + bölgede olmayan mağazalar için ABD fiyatları. */
+export async function itadPricesForPage(id: string, country = ITAD_COUNTRY): Promise<GamePrices | null> {
+  const [tr, us] = await Promise.all([
+    itadPrices([id], country),
+    country === "US" ? Promise.resolve(new Map<string, GamePrices>()) : itadPrices([id], "US"),
+  ]);
   const local = tr.get(id);
   const global = us.get(id);
   if (!local && !global) return null;
