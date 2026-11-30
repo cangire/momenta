@@ -20,7 +20,7 @@ import { StorePrices } from "@/components/store-prices";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
-import { mediaTypeLabels } from "@/lib/labels";
+import { mediaTypeLabels, typeLabelOf } from "@/lib/labels";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
 import { genreLabel } from "@/lib/genres";
 
@@ -123,8 +123,7 @@ export default function MediaDetailScreen() {
 
   const d = current.detail;
   // Manga / novel: biçim (manhwa, one-shot, light novel…) ve yayın durumu.
-  const typeLabel =
-    isReadSeries(d.type) && d.readFormat ? t(`mediaDetail.readFormat.${d.readFormat}`) : mediaTypeLabels()[d.type];
+  const typeLabel = isReadSeries(d.type) ? typeLabelOf(d) : mediaTypeLabels()[d.type];
   const facts = [
     typeLabel,
     d.year,

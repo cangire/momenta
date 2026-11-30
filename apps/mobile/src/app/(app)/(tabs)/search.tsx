@@ -1,5 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPES, isReadType, type MediaType, type PersonSummary, type SearchResult } from "@momenta/shared";
+import {
+  MEDIA_TYPES,
+  isReadType,
+  type MediaType,
+  type ReadFormat,
+  type PersonSummary,
+  type SearchResult,
+} from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
@@ -22,7 +29,7 @@ import { SuggestionsList } from "@/components/suggestions-list";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
-import { mediaTypeLabels } from "@/lib/labels";
+import { mediaTypeLabels, readFormatLabel } from "@/lib/labels";
 import { dateLocale, t } from "@/lib/i18n";
 import { genreLabel } from "@/lib/genres";
 
@@ -155,14 +162,16 @@ export default function SearchScreen() {
       ? "all"
       : filter;
   const peopleActive = isPeopleKind(activeFilter);
-  // Makalelerde ilk tür alanı konudur, müzikte Albüm / Single / EP / Şarkı (sunucu öyle doldurur).
+  // Makalelerde ilk tür alanı konudur, müzikte Albüm / Single / EP / Şarkı (sunucu öyle doldurur);
+  // mangada alt etiket: Manga / Manhwa / Manhua / One-shot.
+  const subjectOf = (r: SearchResult) => (activeFilter === "manga" ? r.readFormat : r.genres[0]) ?? null;
   const subjects =
-    activeFilter === "article" || activeFilter === "music"
-      ? [...new Set(results.filter((r) => r.type === activeFilter && r.genres[0]).map((r) => r.genres[0]))]
+    activeFilter === "article" || activeFilter === "music" || activeFilter === "manga"
+      ? [...new Set(results.filter((r) => r.type === activeFilter && subjectOf(r)).map((r) => subjectOf(r) as string))]
       : [];
   const activeSubject = subject && subjects.includes(subject) ? subject : null;
   const filtered = activeSubject
-    ? results.filter((r) => r.type !== activeFilter || r.genres[0] === activeSubject)
+    ? results.filter((r) => r.type !== activeFilter || subjectOf(r) === activeSubject)
     : results;
   // Filtre seçenekleri, seçili türdeki sonuçlardan (Kişiler'de filtre yok).
   const inType =
@@ -262,7 +271,13 @@ export default function SearchScreen() {
                 style={[styles.subjectChip, selected && styles.filterChipSelected]}
               >
                 <Text style={[styles.subjectText, selected && styles.filterTextSelected]}>
-                  {sub ? genreLabel(sub) : activeFilter === "music" ? t("search.everything") : t("search.allSubjects")}
+                  {sub
+                    ? activeFilter === "manga"
+                      ? readFormatLabel(sub as ReadFormat)
+                      : genreLabel(sub)
+                    : activeFilter === "music" || activeFilter === "manga"
+                      ? t("search.everything")
+                      : t("search.allSubjects")}
                 </Text>
               </Pressable>
             );

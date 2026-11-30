@@ -77,6 +77,8 @@ export interface SearchResult {
   voteCount?: number;
   /** Kitap ve makalede yazarlar (aramada yazar filtresi için). */
   authors?: string[];
+  /** Manga / novel alt etiketi: Manhwa (Kore), Manhua (Çin / Tayvan), One-shot, Light novel. */
+  readFormat?: ReadFormat | null;
 }
 
 /** Manga ve novel AniList'ten gelir; okuma ilerlemesi mangada bölüm, novelde cilt ile tutulur. */

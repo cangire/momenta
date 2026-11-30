@@ -377,6 +377,8 @@ Deno.serve(withLang(async (req) => {
         ...(item.type === "book" || item.type === "article" || item.type === "manga" || item.type === "novel"
           ? { authors: ((item.metadata.authors as string[] | undefined) ?? []).slice(0, 6) }
           : {}),
+        // Manhwa / manhua / one-shot alt etiketi (kartlarda ve arama alt filtresinde).
+        ...(item.type === "manga" || item.type === "novel" ? { readFormat: item.metadata.read_format ?? null } : {}),
       })),
     });
   } catch (e) {

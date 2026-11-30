@@ -130,6 +130,7 @@ Deno.serve(withLang(async (req) => {
               genres: i.genres,
               voteAverage: i.metadata.vote_average ?? null,
               voteCount: i.metadata.vote_count ?? 0,
+              ...(i.type === "manga" || i.type === "novel" ? { readFormat: i.metadata.read_format ?? null } : {}),
             })),
         };
         await db.from("home_cache").upsert({ key, payload: shelf, updated_at: new Date().toISOString() });
