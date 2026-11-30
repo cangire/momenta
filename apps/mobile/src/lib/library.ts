@@ -117,7 +117,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
   const { data, error } = await supabase
     .from("user_library")
     .select(
-      "status, rating, owned, owned_platform, source, updated_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title, original_title, year, poster_url, genres)",
+      "status, rating, owned, owned_platform, source, updated_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres)",
     )
     .eq("user_id", userId)
     .order("updated_at", { ascending: false })

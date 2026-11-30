@@ -11,6 +11,7 @@ import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels } from "@/lib/labels";
 import { formatNumber, t } from "@/lib/i18n";
+import { genreLabel } from "@/lib/genres";
 
 interface Stats {
   by_type: { type: MediaType; completed: number; in_progress: number; planned: number; avg_rating: number | null }[];
@@ -142,7 +143,7 @@ export default function StatsScreen() {
               {stats.top_genres.map((g, i) => (
                 <View key={g.genre} style={[styles.chip, i === 0 && styles.chipTop]}>
                   <Text style={styles.chipText}>
-                    {g.genre} <Text style={styles.chipCount}>{g.count}</Text>
+                    {genreLabel(g.genre)} <Text style={styles.chipCount}>{g.count}</Text>
                   </Text>
                 </View>
               ))}

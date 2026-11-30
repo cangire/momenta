@@ -45,7 +45,9 @@ export async function getList(listId: string): Promise<{ summary: ListSummary; e
     supabase.rpc("list_summaries", { p_user: null, p_list: listId }),
     supabase
       .from("list_items")
-      .select("position, note, media:media_items(id, type, title, original_title, year, poster_url, genres, metadata)")
+      .select(
+        "position, note, media:media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, metadata)",
+      )
       .eq("list_id", listId)
       .order("position"),
   ]);

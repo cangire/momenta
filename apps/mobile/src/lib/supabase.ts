@@ -2,7 +2,7 @@ import "react-native-url-polyfill/auto";
 import { createClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
 
-import { getLocale } from "@/lib/i18n";
+import { getLocale, getRegion } from "@/lib/i18n";
 import { secureStorage } from "@/lib/secure-storage";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
@@ -29,6 +29,10 @@ export const supabase = createClient(
       fetch: (input, init) => {
         const headers = new Headers(init?.headers);
         headers.set("Accept-Language", getLocale());
+        // Sunucu fonksiyonlarına bölge (podcast / müzik listeleri); REST isteklerine gerekmez.
+        if (String(input instanceof Request ? input.url : input).includes("/functions/v1/")) {
+          headers.set("X-Region", getRegion());
+        }
         return fetch(input, { ...init, headers });
       },
     },

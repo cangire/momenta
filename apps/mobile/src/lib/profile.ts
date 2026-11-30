@@ -32,7 +32,7 @@ export async function getRecentActivity(userId: string, limit = 8): Promise<Acti
   const [lib, rev] = await Promise.all([
     supabase
       .from("user_library")
-      .select("status, rating, updated_at, source, media_items(id, type, title, poster_url)")
+      .select("status, rating, updated_at, source, media_items(id, type, title:title_l, poster_url:poster_l)")
       .eq("user_id", userId)
       // Steam'den toplu gelen kayıtlar akışı doldurmasın; yalnızca kullanıcının kendi işlemleri.
       .eq("source", "manual")
@@ -41,7 +41,7 @@ export async function getRecentActivity(userId: string, limit = 8): Promise<Acti
       .returns<{ status: LibraryStatus; rating: number | null; updated_at: string; media_items: Media }[]>(),
     supabase
       .from("reviews")
-      .select("body, created_at, media_items(id, type, title, poster_url)")
+      .select("body, created_at, media_items(id, type, title:title_l, poster_url:poster_l)")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(limit)

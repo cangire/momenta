@@ -22,6 +22,7 @@ import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels } from "@/lib/labels";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
+import { genreLabel } from "@/lib/genres";
 
 const kindLabels = (): Record<AvailabilityKind, string> => ({
   stream: t("mediaDetail.kind.stream"),
@@ -200,7 +201,7 @@ export default function MediaDetailScreen() {
         <View style={styles.chips}>
           {d.genres.map((g) => (
             <View key={g} style={styles.chip}>
-              <Text style={styles.chipText}>{g}</Text>
+              <Text style={styles.chipText}>{genreLabel(g)}</Text>
             </View>
           ))}
         </View>

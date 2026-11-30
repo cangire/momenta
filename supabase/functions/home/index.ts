@@ -1,15 +1,15 @@
 // Ana sayfa vitrini: tür başına yeni ve popüler içerikler + makale köşesi.
 // Dış API'ler her açılışta çağrılmasın diye sonuçlar home_cache'te 6 saat tutulur.
 
-import { topPodcastsTR } from "../_shared/itunes.ts";
-import { deezerTopTurkey } from "../_shared/deezer.ts";
+import { topPodcasts } from "../_shared/itunes.ts";
+import { deezerHasChart, deezerTopChart } from "../_shared/deezer.ts";
 import { anilistCurrentSeason } from "../_shared/anilist.ts";
 import { adminClient, cors, json, getUserId, rateLimited } from "../_shared/http.ts";
 import { igdbRecentReleases } from "../_shared/igdb.ts";
 import { feedCorner } from "../_shared/feeds.ts";
 import { openLibraryTrending } from "../_shared/openlibrary.ts";
 import { tmdbNowPlaying, tmdbTrendingTv, type CatalogItem } from "../_shared/tmdb.ts";
-import { withLang, L } from "../_shared/i18n.ts";
+import { lang, region, withLang, L } from "../_shared/i18n.ts";
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 
@@ -18,19 +18,37 @@ interface ShelfDef {
   title: string;
   source: string; // upsert_media_batch kaynağı
   load: () => Promise<CatalogItem[]>;
+  /** Rafın içeriği dile ("lang") ya da bölgeye ("region") göre değişiyorsa ayrı önbellek. */
+  variant?: "lang" | "region";
+}
+
+/** Bölgenin adı (istek dilinde), ör. "Türkiye", "Almanya" / "Germany". */
+function regionName(r: string): string {
+  try {
+    return new Intl.DisplayNames([lang()], { type: "region" }).of(r) ?? r;
+  } catch {
+    return r;
+  }
 }
 
 const SHELVES: ShelfDef[] = [
-  { key: "movies", title: "Vizyondaki filmler", source: "tmdb", load: tmdbNowPlaying },
-  { key: "tv", title: "Bu hafta popüler diziler", source: "tmdb", load: tmdbTrendingTv },
+  { key: "movies", title: "Vizyondaki filmler", source: "tmdb", load: tmdbNowPlaying, variant: "lang" },
+  { key: "tv", title: "Bu hafta popüler diziler", source: "tmdb", load: tmdbTrendingTv, variant: "lang" },
   { key: "anime", title: "Bu sezonun animeleri", source: "anilist", load: anilistCurrentSeason },
   { key: "games", title: "Yeni çıkan oyunlar", source: "igdb", load: igdbRecentReleases },
-  { key: "music", title: "Türkiye'de bu hafta en çok dinlenenler", source: "deezer", load: deezerTopTurkey },
-  { key: "podcasts", title: "Türkiye'de popüler podcastler", source: "itunes", load: topPodcastsTR },
+  { key: "music", title: "", source: "deezer", load: () => deezerTopChart(region()), variant: "region" },
+  { key: "podcasts", title: "", source: "itunes", load: () => topPodcasts(region()), variant: "region" },
   { key: "books", title: "Gündemdeki kitaplar", source: "openlibrary", load: openLibraryTrending },
   // Anahtar değişince eski önbellek kullanılmaz. v4: akademik veri tabanı yerine seçilmiş bilim / fikir / sol
   // yayınların güncel yazıları (RSS): Evrim Ağacı, Sarkaç, bianet, Quanta, Aeon, Nautilus, The Conversation…
-  { key: "articles_v5", title: "Okuma köşesi", source: "feeds", load: () => feedCorner() },
+  {
+    key: "articles_v5",
+    title: "Okuma köşesi",
+    source: "feeds",
+    // İngilizce kullanıcıya yalnızca İngilizce yayınlar.
+    load: () => (lang() === "en" ? feedCorner(4, "en") : feedCorner()),
+    variant: "lang",
+  },
 ];
 
 const SHELF_TITLES_EN: Record<string, string> = {
@@ -38,13 +56,35 @@ const SHELF_TITLES_EN: Record<string, string> = {
   tv: "Popular series this week",
   anime: "This season's anime",
   games: "New game releases",
-  music: "Most listened to in Türkiye this week",
-  podcasts: "Popular podcasts in Türkiye",
   books: "Trending books",
   articles_v5: "Reading corner",
 };
 
 type Shelf = { key: string; title: string; items: unknown[] };
+
+/** Önbellek anahtarı: Türkçe / Türkiye için eski anahtar (önbellek korunur), diğerleri için ek. */
+function cacheKey(def: ShelfDef): string {
+  if (def.variant === "lang") return lang() === "tr" ? def.key : `${def.key}:${lang()}`;
+  if (def.variant === "region") {
+    const r = def.key === "music" && !deezerHasChart(region()) ? "WW" : region();
+    return r === "TR" ? def.key : `${def.key}:${r}`;
+  }
+  return def.key;
+}
+
+/** Bölgeye bağlı rafların başlığı. */
+function shelfTitle(def: ShelfDef): string {
+  if (def.key === "music") {
+    if (!deezerHasChart(region())) return L("Dünyada bu hafta en çok dinlenenler", "Most listened to worldwide this week");
+    const n = regionName(region());
+    return L(`Bu hafta en çok dinlenenler · ${n}`, `Most listened to in ${n} this week`);
+  }
+  if (def.key === "podcasts") {
+    const n = regionName(region());
+    return L(`Popüler podcastler · ${n}`, `Popular podcasts in ${n}`);
+  }
+  return L(def.title, SHELF_TITLES_EN[def.key] ?? def.title);
+}
 
 Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -61,7 +101,8 @@ Deno.serve(withLang(async (req) => {
 
   const shelves = await Promise.all(
     SHELVES.map(async (def): Promise<Shelf | null> => {
-      const hit = byKey.get(def.key);
+      const key = cacheKey(def);
+      const hit = byKey.get(key);
       if (hit && Date.now() - Date.parse(hit.updated_at) < TTL_MS) return hit.payload as Shelf;
 
       try {
@@ -87,7 +128,7 @@ Deno.serve(withLang(async (req) => {
               voteCount: i.metadata.vote_count ?? 0,
             })),
         };
-        await db.from("home_cache").upsert({ key: def.key, payload: shelf, updated_at: new Date().toISOString() });
+        await db.from("home_cache").upsert({ key, payload: shelf, updated_at: new Date().toISOString() });
         return shelf;
       } catch (e) {
         console.warn(`Vitrin '${def.key}' yenilenemedi:`, e);
@@ -100,6 +141,9 @@ Deno.serve(withLang(async (req) => {
   return json({
     shelves: shelves
       .filter((s): s is Shelf => !!s && s.items.length > 0)
-      .map((s) => ({ ...s, title: L(s.title, SHELF_TITLES_EN[s.key] ?? s.title) })),
+      .map((s) => {
+        const def = SHELVES.find((d) => d.key === s.key);
+        return { ...s, title: def ? shelfTitle(def) : s.title };
+      }),
   });
 }));

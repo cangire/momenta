@@ -12,8 +12,8 @@ import { getIgdbDetail, type IgdbDetail } from "../_shared/igdb.ts";
 import { getOpenAlexWork, YOK_TEZ_URL, type ArticleDetail } from "../_shared/openalex.ts";
 import { bookStoreLinks, getOpenLibraryDetail, type BookDetail } from "../_shared/openlibrary.ts";
 import { getSteamStoreDetail, type SteamStoreDetail } from "../_shared/steam.ts";
-import { getTmdbDetail, type TmdbDetailResult } from "../_shared/tmdb.ts";
-import { withLang, L } from "../_shared/i18n.ts";
+import { getTmdbDetail, tmdbLocalized, type TmdbDetailResult } from "../_shared/tmdb.ts";
+import { lang, withLang, L } from "../_shared/i18n.ts";
 
 const COUNTRY = "TR";
 /** Bölgeye bağlı olmayan linkler (AniList) bu "ülke" koduyla saklanır. */
@@ -431,6 +431,27 @@ Deno.serve(withLang(async (req) => {
 
     const num = (v: unknown) => (typeof v === "number" ? v : null);
     const str = (v: unknown) => (typeof v === "string" ? v : null);
+
+    // İngilizce kullanıcı: TMDB içeriklerinde ad, kapak, özet ve slogan İngilizce katmandan (metadata.en; yoksa ya
+    // da eskiyse TMDB'den alınıp kaydedilir). Türkçe önbellek değişmez.
+    let en: Record<string, unknown> | null = null;
+    if (lang() === "en" && typeof meta.tmdb_id === "number") {
+      const cur = (meta.en ?? null) as Record<string, unknown> | null;
+      const fresh7d = typeof cur?.fetched_at === "string" && Date.now() - Date.parse(cur.fetched_at) < 7 * 86400_000;
+      if (cur && fresh7d && "tagline" in cur) en = cur;
+      else {
+        try {
+          const loc = await tmdbLocalized(meta.tmdb_type as "movie" | "tv", Number(meta.tmdb_id));
+          en = { ...(cur ?? {}), ...loc, fetched_at: new Date().toISOString() };
+          meta = { ...meta, en };
+          await db.from("media_items").update({ metadata: meta }).eq("id", id);
+        } catch (e) {
+          console.warn("İngilizce katman alınamadı:", e);
+          en = cur;
+        }
+      }
+    }
+
     const sources = [
       ...(meta.tmdb_id ? ["tmdb", "justwatch"] : []),
       ...(meta.anilist_id ? ["anilist"] : []),
@@ -445,15 +466,19 @@ Deno.serve(withLang(async (req) => {
     return json({
       id: media.id,
       type: media.type,
-      title: fresh?.title ?? media.title,
-      originalTitle: fresh?.original_title ?? media.original_title,
+      title: str(en?.title) ?? fresh?.title ?? media.title,
+      // İngilizce adı özgün adla aynıysa ikinci satır gösterilmez.
+      originalTitle:
+        en?.title && (fresh?.original_title ?? media.original_title) === en.title
+          ? null
+          : (fresh?.original_title ?? media.original_title),
       year: fresh?.year ?? media.year,
-      posterUrl: fresh?.poster_url ?? media.poster_url,
+      posterUrl: str(en?.poster_url) ?? fresh?.poster_url ?? media.poster_url,
       genres,
-      overview: str(meta.overview),
+      overview: str(en?.overview) ?? str(meta.overview),
       // Sizden gelenler eseri: uygulamada eser sayfasına bağlantı.
       creationId: str(meta.creation_id),
-      tagline: str(meta.tagline),
+      tagline: en ? str(en.tagline) : str(meta.tagline),
       backdropUrl: str(meta.backdrop_url),
       runtimeMinutes: num(meta.runtime_minutes),
       seasons: num(meta.seasons),

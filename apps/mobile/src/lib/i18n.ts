@@ -50,6 +50,33 @@ function deviceLang(): Lang {
   return code?.toLowerCase().startsWith("en") ? "en" : "tr";
 }
 
+/**
+ * Cihazın bölgesi (iki harf, ör. TR, US, DE): podcast / müzik listeleri ve bölgeye bağlı içerik için. Bilinemezse
+ * dile göre tahmin (Türkçe → TR, İngilizce → US).
+ */
+function deviceRegion(): string | null {
+  try {
+    if (Platform.OS === "web") {
+      const tag = typeof navigator !== "undefined" ? navigator.language : "";
+      return /-([A-Za-z]{2})$/.exec(tag)?.[1]?.toUpperCase() ?? null;
+    }
+    if (requireOptionalNativeModule("ExpoLocalization")) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const Localization = require("expo-localization") as typeof import("expo-localization");
+      return Localization.getLocales()[0]?.regionCode?.toUpperCase() ?? null;
+    }
+    return /-([A-Za-z]{2})\b/.exec(Intl.DateTimeFormat().resolvedOptions().locale)?.[1]?.toUpperCase() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const region = deviceRegion();
+
+export function getRegion(): string {
+  return region && /^[A-Z]{2}$/.test(region) ? region : current === "en" ? "US" : "TR";
+}
+
 let current: Lang = deviceLang();
 let pref: LangPref = "system";
 

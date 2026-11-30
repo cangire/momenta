@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
+import { genreLabel } from "@/lib/genres";
 
 export type YearRange = "all" | "2020" | "2010" | "2000" | "1990" | "older";
 
@@ -125,7 +126,7 @@ export function SearchFilterSheet({
               <Text style={styles.section}>{t("searchFilters.genre")}</Text>
               <View style={styles.wrap}>
                 {genres.map((g) => (
-                  <Chip key={g} label={g} on={value.genres.includes(g)} onPress={() => toggleGenre(g)} />
+                  <Chip key={g} label={genreLabel(g)} on={value.genres.includes(g)} onPress={() => toggleGenre(g)} />
                 ))}
               </View>
             </>

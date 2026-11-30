@@ -250,7 +250,7 @@ export async function getInbox(myId: string): Promise<Recommendation[]> {
   const { data, error } = await supabase
     .from("recommendations")
     .select(
-      "id, note, created_at, read_at, from:profiles!recommendations_from_user_fkey(id, username, display_name, avatar_url), media:media_items(id, type, title, poster_url, year)",
+      "id, note, created_at, read_at, from:profiles!recommendations_from_user_fkey(id, username, display_name, avatar_url), media:media_items(id, type, title:title_l, poster_url:poster_l, year)",
     )
     .eq("to_user", myId)
     .order("created_at", { ascending: false })

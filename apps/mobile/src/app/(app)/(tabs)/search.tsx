@@ -24,6 +24,7 @@ import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
 import { mediaTypeLabels } from "@/lib/labels";
 import { dateLocale, t } from "@/lib/i18n";
+import { genreLabel } from "@/lib/genres";
 
 type PeopleKind = "people" | "authors" | "companies";
 type Filter = "all" | MediaType | PeopleKind;
@@ -261,7 +262,7 @@ export default function SearchScreen() {
                 style={[styles.subjectChip, selected && styles.filterChipSelected]}
               >
                 <Text style={[styles.subjectText, selected && styles.filterTextSelected]}>
-                  {sub ?? (activeFilter === "music" ? t("search.everything") : t("search.allSubjects"))}
+                  {sub ? genreLabel(sub) : activeFilter === "music" ? t("search.everything") : t("search.allSubjects")}
                 </Text>
               </Pressable>
             );
