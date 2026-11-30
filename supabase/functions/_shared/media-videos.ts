@@ -18,14 +18,13 @@ export async function embeddable(key: string): Promise<boolean> {
   }
 }
 
-/** Dikey video mu (YouTube Shorts)? Shorts adresi dikey videolarda açılır (200), diğerlerinde yönlendirir (303). */
+/**
+ * Dikey video mu (YouTube Shorts)? YouTube dikey videolar için dikey kapak resmi (oardefault) üretir; yatay
+ * videolarda 404. (Shorts sayfası sunucudan istenince çerez onayına yönlendirdiği için resim sunucusu kullanılır.)
+ */
 export async function isShort(key: string): Promise<boolean> {
   try {
-    const res = await fetch(`https://www.youtube.com/shorts/${key}`, {
-      method: "HEAD",
-      redirect: "manual",
-      headers: { "User-Agent": "Mozilla/5.0" },
-    });
+    const res = await fetch(`https://i.ytimg.com/vi/${key}/oardefault.jpg`, { method: "HEAD" });
     await res.body?.cancel();
     return res.status === 200;
   } catch {
@@ -34,7 +33,7 @@ export async function isShort(key: string): Promise<boolean> {
 }
 
 /** Önbellekteki video listesinin biçimi; değişince eski önbellek yeniden alınır (dil bilgisi eklendi). */
-export const VIDEOS_VERSION = 5;
+export const VIDEOS_VERSION = 6;
 
 /** Metadata içindeki tmdb / anilist / igdb kimliğinden videolar. */
 export async function mediaVideos(meta: Record<string, unknown>): Promise<TmdbVideo[]> {
