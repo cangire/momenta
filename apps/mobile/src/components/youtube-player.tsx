@@ -140,7 +140,9 @@ export function YouTubePlayer({
       onPlayingChange?.(false);
     } else {
       ref.current?.injectJavaScript(
-        "try{window.__standby=false;window.wantPlay=true;var p=window.player;if(p){if(window.__muted===false){p.unMute();p.setVolume(100);}p.seekTo(0,true);p.playVideo();}}catch(e){}true;",
+        // Duraklatılmış yerden devam etmek yerine yeniden yükle: YouTube'un duraklat / oynat simgesi 2-3 sn ekranda
+        // kalmasın. Video önbellekte olduğu için yine hızlı başlar.
+        "try{window.__standby=false;window.wantPlay=true;var p=window.player;if(p){if(window.__muted===false){p.unMute();p.setVolume(100);}p.loadVideoById(window.__vid);}}catch(e){}true;",
       );
       if (readyRef.current) startKicking();
     }
