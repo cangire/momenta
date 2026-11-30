@@ -21,7 +21,14 @@ import { MemePicker } from "@/components/meme-picker";
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
-import { getMessages, getThreads, markThreadRead, sendMessage, subscribeMessages } from "@/lib/social";
+import {
+  getHideReadReceipts,
+  getMessages,
+  getThreads,
+  markThreadRead,
+  sendMessage,
+  subscribeMessages,
+} from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
 
@@ -40,6 +47,16 @@ export default function RecommendationChat() {
   const listRef = useRef<FlatList<ChatMessage>>(null);
   // Kendi son mesajın: altında "Görüldü" / "Gönderildi" yazar.
   const lastMineId = messages.findLast((m) => m.senderId === myId)?.id;
+  // "Görüldü bilgisi"ni kapatan kişi başkalarınınkini de görmez (karşılıklı).
+  const [hideReceipts, setHideReceipts] = useState(false);
+  useEffect(() => {
+    if (!myId) return;
+    let active = true;
+    getHideReadReceipts(myId).then((h) => active && setHideReceipts(h));
+    return () => {
+      active = false;
+    };
+  }, [myId]);
 
   useEffect(() => {
     if (!myId) return;
@@ -62,7 +79,7 @@ export default function RecommendationChat() {
         if (m.senderId !== myId) Promise.resolve(markThreadRead(myId, id)).then(refreshUnread);
       },
       // Karşı taraf okuyunca "Görüldü" anında görünsün.
-      (m) => setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, readAt: m.readAt } : x))),
+      (m) => setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, readAt: m.readAt, seenAt: m.seenAt } : x))),
     );
     return () => {
       cancelled = true;
@@ -193,9 +210,9 @@ export default function RecommendationChat() {
             const mine = item.senderId === myId;
             // Durum yalnızca kendi son mesajının altında: "Görüldü · saat" ya da "Gönderildi".
             const status =
-              mine && item.id === lastMineId
-                ? item.readAt
-                  ? `Görüldü · ${clockTr(item.readAt)}`
+              mine && item.id === lastMineId && !hideReceipts
+                ? item.seenAt
+                  ? `Görüldü · ${clockTr(item.seenAt)}`
                   : "Gönderildi"
                 : null;
             return (

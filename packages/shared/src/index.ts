@@ -368,6 +368,8 @@ export interface ChatMessage {
   body: string;
   createdAt: string;
   readAt: string | null;
+  /** Karşı tarafın gördüğü okundu zamanı (okuyan "Görüldü bilgisi"ni kapattıysa boş). */
+  seenAt?: string | null;
   /** Mesaja eklenmiş meme / GIF (yazısız da olabilir). */
   meme: MemeImage | null;
 }

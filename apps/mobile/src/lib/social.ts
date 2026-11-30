@@ -378,13 +378,14 @@ export async function getMessages(recId: string): Promise<ChatMessage[]> {
   return ((data ?? []) as MessageRow[]).map(toChatMessage);
 }
 
-const MESSAGE_COLUMNS = "id, sender_id, body, created_at, read_at, meme";
+const MESSAGE_COLUMNS = "id, sender_id, body, created_at, read_at, seen_at, meme";
 interface MessageRow {
   id: string;
   sender_id: string;
   body: string;
   created_at: string;
   read_at: string | null;
+  seen_at?: string | null;
   meme: MemeImage | null;
 }
 const toChatMessage = (m: MessageRow): ChatMessage => ({
@@ -393,6 +394,7 @@ const toChatMessage = (m: MessageRow): ChatMessage => ({
   body: m.body,
   createdAt: m.created_at,
   readAt: m.read_at,
+  seenAt: m.seen_at ?? null,
   meme: m.meme ?? null,
 });
 
@@ -452,4 +454,15 @@ export function subscribeMessages(
   return () => {
     supabase.removeChannel(channel);
   };
+}
+
+/** "Görüldü bilgisi" kapalı mı (kapalıyken başkalarının okundu bilgisini de görmezsin). */
+export async function getHideReadReceipts(userId: string): Promise<boolean> {
+  const { data } = await supabase.from("profiles").select("hide_read_receipts").eq("id", userId).maybeSingle();
+  return data?.hide_read_receipts === true;
+}
+
+export async function setHideReadReceipts(hide: boolean) {
+  const { error } = await supabase.rpc("set_hide_read_receipts", { p_hide: hide });
+  if (error) throw error;
 }
