@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
 import { colors } from "@/constants/colors";
+import { getLangPref, setLangPref, t, type LangPref } from "@/lib/i18n";
 import { deleteAccount } from "@/lib/profile";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -20,6 +21,15 @@ type Row = {
   danger?: boolean;
 };
 
+const LANG_PREFS: LangPref[] = ["system", "tr", "en"];
+
+/** Dil adları her zaman kendi dilinde yazılır; "Sistem" seçili dilde. */
+function langLabel(p: LangPref): string {
+  if (p === "tr") return "Türkçe";
+  if (p === "en") return "English";
+  return t("settings.languageSystem");
+}
+
 /**
  * Ayarlar: hesap, bağlantılar, destek ve (yöneticiyse) yönetim. Profil sayfası içeriğe ayrıldı; buraya profilin
  * sağ üstündeki dişliden gelinir.
@@ -30,6 +40,7 @@ export default function SettingsScreen() {
   const [deleting, setDeleting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [pickingLang, setPickingLang] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -42,115 +53,137 @@ export default function SettingsScreen() {
   );
 
   function confirmSignOut() {
-    Alert.alert("Çıkış yap", "Bu cihazda oturumun kapanacak.", [
-      { text: "Vazgeç", style: "cancel" },
-      { text: "Çıkış yap", style: "destructive", onPress: signOut },
+    Alert.alert(t("settings.signOut"), t("settings.signOutBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("settings.signOut"), style: "destructive", onPress: signOut },
     ]);
   }
 
   function confirmReset() {
-    Alert.alert(
-      "Hesabı sıfırla",
-      "Kütüphanen, puanların, yorumların, anlıkların, kesitlerin, eserlerin ve listelerin silinecek; aynı hesapla baştan " +
-        "başlarsın. Takipçilerin, takip ettiklerin, grupların ve sohbetlerin kalır. Bu işlem geri alınamaz.",
-      [
-        { text: "Vazgeç", style: "cancel" },
-        {
-          text: "Devam",
-          style: "destructive",
-          onPress: () =>
-            Alert.alert("Emin misin?", "Silinenler geri getirilemez.", [
-              { text: "Vazgeç", style: "cancel" },
-              {
-                text: "Sıfırla",
-                style: "destructive",
-                onPress: async () => {
-                  setResetting(true);
-                  const { error } = await supabase.rpc("reset_my_account");
-                  setResetting(false);
-                  if (error) Alert.alert("Sıfırlanamadı", "Bir sorun oluştu, tekrar dene.");
-                  else
-                    Alert.alert("Hesabın sıfırlandı", "Temiz bir başlangıç! Zevkini yeniden seçmek ister misin?", [
-                      { text: "Sonra", style: "cancel" },
-                      { text: "Zevkimi seç", onPress: () => router.push("/taste") },
-                    ]);
-                },
+    Alert.alert(t("settings.resetAccount"), t("settings.resetBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.continue"),
+        style: "destructive",
+        onPress: () =>
+          Alert.alert(t("settings.areYouSure"), t("settings.resetConfirmBody"), [
+            { text: t("common.cancel"), style: "cancel" },
+            {
+              text: t("settings.reset"),
+              style: "destructive",
+              onPress: async () => {
+                setResetting(true);
+                const { error } = await supabase.rpc("reset_my_account");
+                setResetting(false);
+                if (error) Alert.alert(t("settings.resetFailed"), t("settings.tryAgainBody"));
+                else
+                  Alert.alert(t("settings.resetDone"), t("settings.resetDoneBody"), [
+                    { text: t("settings.later"), style: "cancel" },
+                    { text: t("settings.pickTaste"), onPress: () => router.push("/taste") },
+                  ]);
               },
-            ]),
-        },
-      ],
-    );
+            },
+          ]),
+      },
+    ]);
   }
 
   function confirmDelete() {
-    Alert.alert(
-      "Hesabını sil",
-      "Kütüphanen, puanların, yorumların ve bağlı hesapların kalıcı olarak silinecek. Bu işlem geri alınamaz.",
-      [
-        { text: "Vazgeç", style: "cancel" },
-        {
-          text: "Devam",
-          style: "destructive",
-          onPress: () =>
-            Alert.alert("Emin misin?", "Hesabın ve tüm verilerin şimdi silinecek.", [
-              { text: "Vazgeç", style: "cancel" },
-              {
-                text: "Hesabımı sil",
-                style: "destructive",
-                onPress: async () => {
-                  setDeleting(true);
-                  try {
-                    await deleteAccount();
-                    await signOut();
-                  } catch {
-                    setDeleting(false);
-                    Alert.alert("Silinemedi", "Bir sorun oluştu, tekrar dene.");
-                  }
-                },
+    Alert.alert(t("settings.deleteTitle"), t("settings.deleteBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.continue"),
+        style: "destructive",
+        onPress: () =>
+          Alert.alert(t("settings.areYouSure"), t("settings.deleteConfirmBody"), [
+            { text: t("common.cancel"), style: "cancel" },
+            {
+              text: t("settings.deleteMine"),
+              style: "destructive",
+              onPress: async () => {
+                setDeleting(true);
+                try {
+                  await deleteAccount();
+                  await signOut();
+                } catch {
+                  setDeleting(false);
+                  Alert.alert(t("settings.deleteFailed"), t("settings.tryAgainBody"));
+                }
               },
-            ]),
-        },
-      ],
-    );
+            },
+          ]),
+      },
+    ]);
   }
 
   const groups: { title: string; rows: Row[] }[] = [
     {
-      title: "Hesap",
+      title: t("settings.groupAccount"),
       rows: [
-        { icon: "person-outline", label: "Profili düzenle", href: "/profile-edit" },
-        { icon: "star-outline", label: "Üyelik", hint: "Üretici · destekçi", href: "/membership" },
-        { icon: "bar-chart-outline", label: "Üretici paneli", hint: "Eserlerin, takipçiler", href: "/creator" },
-        { icon: "sparkles-outline", label: "Zevkimi güncelle", hint: "Öneriler için", href: "/taste" },
-        { icon: "people-outline", label: "Hesap değiştir / ekle", onPress: () => setSwitching(true) },
+        { icon: "person-outline", label: t("settings.editProfile"), href: "/profile-edit" },
+        {
+          icon: "star-outline",
+          label: t("settings.membership"),
+          hint: t("settings.membershipHint"),
+          href: "/membership",
+        },
+        {
+          icon: "bar-chart-outline",
+          label: t("settings.creatorPanel"),
+          hint: t("settings.creatorPanelHint"),
+          href: "/creator",
+        },
+        {
+          icon: "sparkles-outline",
+          label: t("settings.updateTaste"),
+          hint: t("settings.updateTasteHint"),
+          href: "/taste",
+        },
+        { icon: "people-outline", label: t("settings.switchAccount"), onPress: () => setSwitching(true) },
+        {
+          icon: "language-outline",
+          label: t("settings.language"),
+          hint: langLabel(getLangPref()),
+          onPress: () => setPickingLang(true),
+        },
       ],
     },
     {
-      title: "Bağlantılar",
+      title: t("settings.groupConnections"),
       rows: [
         {
           icon: "link-outline",
-          label: "Steam, Xbox ve müzik",
-          hint: "Kütüphanendeki “Hesap bağlantıları”",
+          label: t("settings.connections"),
+          hint: t("settings.connectionsHint"),
           onPress: () => router.navigate("/library"),
         },
       ],
     },
     {
-      title: "Destek",
+      title: t("settings.groupSupport"),
       rows: [
-        { icon: "chatbubble-ellipses-outline", label: "Geri bildirim gönder", hint: "Hata, öneri", href: "/feedback" },
-        { icon: "help-circle-outline", label: "Nasıl kullanılır?", href: "/guide" },
+        {
+          icon: "chatbubble-ellipses-outline",
+          label: t("settings.sendFeedback"),
+          hint: t("settings.sendFeedbackHint"),
+          href: "/feedback",
+        },
+        { icon: "help-circle-outline", label: t("settings.howTo"), href: "/guide" },
       ],
     },
     ...(isAdmin
       ? [
           {
-            title: "Yönetim",
+            title: t("settings.groupAdmin"),
             rows: [
-              { icon: "shield-checkmark-outline", label: "Moderasyon", hint: "Şikâyetler", href: "/admin" },
-              { icon: "mail-unread-outline", label: "Geri bildirimler", href: "/admin-feedback" },
-              { icon: "megaphone-outline", label: "Reklamlar", href: "/admin-ads" },
+              {
+                icon: "shield-checkmark-outline",
+                label: t("settings.moderation"),
+                hint: t("settings.moderationHint"),
+                href: "/admin",
+              },
+              { icon: "mail-unread-outline", label: t("settings.feedbacks"), href: "/admin-feedback" },
+              { icon: "megaphone-outline", label: t("settings.ads"), href: "/admin-ads" },
             ] as Row[],
           },
         ]
@@ -158,17 +191,17 @@ export default function SettingsScreen() {
     {
       title: "",
       rows: [
-        { icon: "log-out-outline", label: "Çıkış yap", onPress: confirmSignOut },
+        { icon: "log-out-outline", label: t("settings.signOut"), onPress: confirmSignOut },
         {
           icon: "refresh-circle-outline",
-          label: resetting ? "Sıfırlanıyor…" : "Hesabı sıfırla",
-          hint: "İçeriklerin silinir; takipçiler ve takip ettiklerin kalır",
+          label: resetting ? t("settings.resetting") : t("settings.resetAccount"),
+          hint: t("settings.resetHint"),
           danger: true,
           onPress: resetting ? undefined : confirmReset,
         },
         {
           icon: "trash-outline",
-          label: deleting ? "Siliniyor…" : "Hesabımı sil",
+          label: deleting ? t("settings.deleting") : t("settings.deleteMine"),
           danger: true,
           onPress: deleting ? undefined : confirmDelete,
         },
@@ -205,8 +238,31 @@ export default function SettingsScreen() {
       <Modal visible={switching} transparent animationType="slide" onRequestClose={() => setSwitching(false)}>
         <Pressable style={styles.switchBackdrop} onPress={() => setSwitching(false)}>
           <Pressable style={styles.switchSheet} onPress={() => {}}>
-            <Text style={styles.switchTitle}>Hesaplar</Text>
+            <Text style={styles.switchTitle}>{t("settings.accounts")}</Text>
             <AccountSwitcher currentUserId={session?.user.id} onDone={() => setSwitching(false)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
+      <Modal visible={pickingLang} transparent animationType="slide" onRequestClose={() => setPickingLang(false)}>
+        <Pressable style={styles.switchBackdrop} onPress={() => setPickingLang(false)}>
+          <Pressable style={styles.switchSheet} onPress={() => {}}>
+            <Text style={styles.switchTitle}>{t("settings.language")}</Text>
+            <View style={styles.card}>
+              {LANG_PREFS.map((p, i) => (
+                <Pressable
+                  key={p}
+                  onPress={() => {
+                    setPickingLang(false);
+                    // Seçim kaydedilir ve arayüz yeni dilde yeniden kurulur.
+                    setLangPref(p);
+                  }}
+                  style={({ pressed }) => [styles.row, i > 0 && styles.rowBorder, pressed && { opacity: 0.6 }]}
+                >
+                  <Text style={[styles.label, styles.flex]}>{langLabel(p)}</Text>
+                  {getLangPref() === p ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
+                </Pressable>
+              ))}
+            </View>
           </Pressable>
         </Pressable>
       </Modal>

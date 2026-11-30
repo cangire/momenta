@@ -1,4 +1,4 @@
-import { MEDIA_TYPE_LABELS_TR, type LibraryItem, type MediaType } from "@momenta/shared";
+import { type LibraryItem, type MediaType } from "@momenta/shared";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, View, useWindowDimensions } from "react-native";
@@ -8,6 +8,7 @@ import { LibraryPoster } from "@/components/library-poster";
 import { SECTION_TITLES, sectionItems, type FriendSection } from "@/components/user-library-shelves";
 import { colors } from "@/constants/colors";
 import { listLibrary } from "@/lib/library";
+import { mediaTypeLabels } from "@/lib/labels";
 
 const COLUMNS = 3;
 const GAP = 10;
@@ -25,7 +26,7 @@ export default function UserLibraryScreen() {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
 
   useLayoutEffect(() => {
-    const parts = [name, SECTION_TITLES[section] ?? "", type && type !== "all" ? MEDIA_TYPE_LABELS_TR[type] : ""];
+    const parts = [name, SECTION_TITLES[section] ?? "", type && type !== "all" ? mediaTypeLabels()[type] : ""];
     navigation.setOptions({ headerTitle: parts.filter(Boolean).join(" · ") });
   }, [navigation, name, section, type]);
 

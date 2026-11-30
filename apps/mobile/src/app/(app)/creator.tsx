@@ -1,5 +1,4 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CREATION_KIND_LABELS_TR } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -10,6 +9,7 @@ import { Button } from "@/components/form";
 import { KIND_ICON } from "@/components/community-tile";
 import { colors } from "@/constants/colors";
 import { getCreatorStats, type CreationStats } from "@/lib/creator";
+import { creationKindLabels } from "@/lib/labels";
 
 const n = (x: number) => x.toLocaleString("tr-TR");
 const dateTr = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
@@ -110,7 +110,7 @@ function WorkCard({ w }: { w: CreationStats }) {
                   {w.title}
                 </Text>
                 <Text style={styles.meta}>
-                  {CREATION_KIND_LABELS_TR[w.kind]} · {dateTr(w.createdAt)}
+                  {creationKindLabels()[w.kind]} · {dateTr(w.createdAt)}
                   {w.releaseDate ? ` · çıkış ${dateTr(w.releaseDate)}` : ""}
                 </Text>
               </View>

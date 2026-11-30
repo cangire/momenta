@@ -1,5 +1,4 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, libraryStatusLabel } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
@@ -20,6 +19,7 @@ import { colors } from "@/constants/colors";
 import { dayTitle, getMyCalendar, refreshRecentAdds, type CalendarEvent } from "@/lib/calendar";
 import { removeLibraryEntry } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
+import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
 
 const KIND_ICON: Record<CalendarEvent["kind"], keyof typeof Ionicons.glyphMap> = {
   release: "rocket-outline",
@@ -310,7 +310,7 @@ function EventRow({
               </Text>
             </View>
             <Text style={styles.meta}>
-              {MEDIA_TYPE_LABELS_TR[e.type]} · {libraryStatusLabel(e.type, e.status)}
+              {mediaTypeLabels()[e.type]} · {libraryStatusLabel(e.type, e.status)}
             </Text>
           </View>
           <Pressable onPress={() => onRemove(e)} hitSlop={10} style={styles.remove} accessibilityLabel="Listeden çıkar">

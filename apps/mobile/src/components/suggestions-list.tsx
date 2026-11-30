@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { type MediaType } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -15,6 +15,7 @@ import {
   topGenres,
   type SearchFilters,
 } from "@/components/search-filters";
+import { mediaTypeLabels } from "@/lib/labels";
 
 /**
  * "Bunlar ilgini çekebilir": sevdiklerine benzeyenler ve arkadaşlarının sevdikleri.
@@ -109,7 +110,7 @@ export function SuggestionsList({
           {(types.length > 1 ? (["all", ...types] as (MediaType | "all")[]) : []).map((t) => (
             <Pressable key={t} onPress={() => setType(t)} style={[styles.chip, activeType === t && styles.chipOn]}>
               <Text style={[styles.chipText, activeType === t && styles.chipTextOn]}>
-                {t === "all" ? "Tümü" : MEDIA_TYPE_LABELS_TR[t]}
+                {t === "all" ? "Tümü" : mediaTypeLabels()[t]}
               </Text>
             </Pressable>
           ))}

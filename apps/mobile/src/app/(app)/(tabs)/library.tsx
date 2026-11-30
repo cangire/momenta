@@ -1,9 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
-  LIBRARY_SECTION_LABELS_TR,
   LIBRARY_SECTION_ORDER,
   MEDIA_TYPES,
-  MEDIA_TYPE_LABELS_TR,
   librarySectionOf,
   type LibraryItem,
   type LibrarySection,
@@ -31,6 +29,7 @@ import { XboxCard } from "@/components/xbox-card";
 import { colors } from "@/constants/colors";
 import { listLibrary } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
+import { librarySectionLabels, mediaTypeLabels } from "@/lib/labels";
 
 type TypeFilter = "all" | MediaType;
 type SectionFilter = "all" | LibrarySection;
@@ -111,7 +110,7 @@ export default function LibraryScreen() {
     .map((key) => {
       const matching = visible.filter((i) => librarySectionOf(i) === key);
       const shown = q ? matching.length : activeSection === "all" ? PREVIEW : limit;
-      return { key, title: LIBRARY_SECTION_LABELS_TR[key], total: matching.length, data: matching.slice(0, shown) };
+      return { key, title: librarySectionLabels()[key], total: matching.length, data: matching.slice(0, shown) };
     })
     .filter((s) => s.total > 0);
 
@@ -133,7 +132,7 @@ export default function LibraryScreen() {
         <ChipRow
           options={availableTypes.length > 1 ? (["all", ...availableTypes] as TypeFilter[]) : []}
           selected={activeType}
-          label={(f) => (f === "all" ? "Tümü" : MEDIA_TYPE_LABELS_TR[f])}
+          label={(f) => (f === "all" ? "Tümü" : mediaTypeLabels()[f])}
           count={(f) => (f === "all" ? all.length : all.filter((i) => i.media.type === f).length)}
           onSelect={setTypeFilter}
           leading={

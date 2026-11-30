@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { type MediaType } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useState } from "react";
 import {
@@ -19,6 +19,7 @@ import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
+import { mediaTypeLabels } from "@/lib/labels";
 
 interface Pick {
   id: string;
@@ -117,7 +118,7 @@ export default function AssistantScreen() {
                           {p.title}
                         </Text>
                         <Text style={styles.meta}>
-                          {[MEDIA_TYPE_LABELS_TR[p.type], p.year].filter(Boolean).join(" · ")}
+                          {[mediaTypeLabels()[p.type], p.year].filter(Boolean).join(" · ")}
                           {p.inLibrary ? " · listende" : ""}
                         </Text>
                         <Text style={styles.reason}>{p.reason}</Text>

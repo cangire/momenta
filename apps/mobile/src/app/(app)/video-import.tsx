@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { libraryStatusLabel, type LibraryStatus } from "@momenta/shared";
+import { type LibraryStatus } from "@momenta/shared";
 import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -22,6 +22,7 @@ import {
   type VideoSource,
 } from "@/lib/video-import";
 import { useAuth } from "@/providers/auth-provider";
+import { libraryStatusLabel } from "@/lib/labels";
 
 const SOURCES: { key: VideoSource; label: string }[] = [
   { key: "netflix", label: "Netflix" },

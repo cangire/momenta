@@ -1,14 +1,15 @@
-import { MEDIA_TYPE_LABELS_TR, type SearchResult } from "@momenta/shared";
+import { type SearchResult } from "@momenta/shared";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
+import { mediaTypeLabels } from "@/lib/labels";
 
 /** `footer`: satırın altına eklenecek ek bilgi (ör. kütüphane durumu ve puan). */
 export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactNode }) {
-  const meta = [MEDIA_TYPE_LABELS_TR[item.type], item.year].filter(Boolean).join(" · ");
+  const meta = [mediaTypeLabels()[item.type], item.year].filter(Boolean).join(" · ");
   const showScore = item.voteAverage && (item.voteCount ?? 0) > 0;
   return (
     <View style={styles.row}>

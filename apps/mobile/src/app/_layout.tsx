@@ -5,7 +5,9 @@ import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-nativ
 import { colors } from "@/constants/colors";
 import { lockPortrait } from "@/lib/orientation";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { t } from "@/lib/i18n";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
+import { LocaleProvider } from "@/providers/locale-provider";
 
 function RootNavigator() {
   const { loading, session, profile, addingAccount } = useAuth();
@@ -52,20 +54,18 @@ export default function RootLayout() {
   if (!isSupabaseConfigured) {
     return (
       <View style={styles.center}>
-        <Text style={styles.title}>Supabase ayarlanmamış</Text>
-        <Text style={styles.body}>
-          {
-            "apps/mobile/.env dosyasına EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY değerlerini ekleyip Expo'yu yeniden başlat."
-          }
-        </Text>
+        <Text style={styles.title}>{t("root.notConfiguredTitle")}</Text>
+        <Text style={styles.body}>{t("root.notConfiguredBody")}</Text>
       </View>
     );
   }
 
   return (
-    <AuthProvider>
-      <RootNavigator />
-    </AuthProvider>
+    <LocaleProvider>
+      <AuthProvider>
+        <RootNavigator />
+      </AuthProvider>
+    </LocaleProvider>
   );
 }
 

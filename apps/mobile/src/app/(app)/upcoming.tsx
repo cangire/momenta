@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { libraryStatusLabel, type MediaType } from "@momenta/shared";
+import { type MediaType } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -11,6 +11,7 @@ import { colors } from "@/constants/colors";
 import { saveLibraryEntry } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
+import { libraryStatusLabel } from "@/lib/labels";
 
 interface UpcomingItem {
   id: string;

@@ -1,4 +1,4 @@
-import { MEDIA_TYPE_LABELS_TR, threadPoster, threadTitle, type RecommendationThread } from "@momenta/shared";
+import { threadPoster, threadTitle, type RecommendationThread } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
@@ -13,6 +13,7 @@ import { getMyGroups, type GroupSummary } from "@/lib/groups";
 import { getThreads } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
+import { mediaTypeLabels } from "@/lib/labels";
 
 type Tab = "received" | "sent" | "groups";
 
@@ -129,7 +130,7 @@ export default function InboxScreen() {
                       </Text>
                       <Text style={styles.meta} numberOfLines={1}>
                         {name} ·{" "}
-                        {item.media ? MEDIA_TYPE_LABELS_TR[item.media.type] : `Liste · ${item.list?.count ?? 0} içerik`}
+                        {item.media ? mediaTypeLabels()[item.media.type] : `Liste · ${item.list?.count ?? 0} içerik`}
                       </Text>
                       <Text style={[styles.preview, unread > 0 && styles.previewUnread]} numberOfLines={2}>
                         {preview}

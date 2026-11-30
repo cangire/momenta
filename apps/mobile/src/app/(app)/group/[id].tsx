@@ -1,5 +1,4 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR } from "@momenta/shared";
 import { Link, router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -36,6 +35,7 @@ import {
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
+import { mediaTypeLabels } from "@/lib/labels";
 
 /** Grup sohbeti: konu kartı, üyeler, canlı mesajlar; spoiler işaretli mesajlar dokununca açılır. */
 export default function GroupChatScreen() {
@@ -197,7 +197,7 @@ export default function GroupChatScreen() {
                         <Text style={styles.topicTitle} numberOfLines={2}>
                           {group.media.title}
                         </Text>
-                        <Text style={styles.muted}>{MEDIA_TYPE_LABELS_TR[group.media.type]}</Text>
+                        <Text style={styles.muted}>{mediaTypeLabels()[group.media.type]}</Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                     </View>
@@ -321,7 +321,7 @@ export default function GroupChatScreen() {
                                 {item.media.title}
                               </Text>
                               <Text style={styles.mediaCardMeta}>
-                                {MEDIA_TYPE_LABELS_TR[item.media.type]}
+                                {mediaTypeLabels()[item.media.type]}
                                 {item.media.year ? ` · ${item.media.year}` : ""}
                               </Text>
                             </View>

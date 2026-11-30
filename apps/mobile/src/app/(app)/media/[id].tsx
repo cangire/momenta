@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type Availability, type AvailabilityKind, type MediaDetail } from "@momenta/shared";
+import { type Availability, type AvailabilityKind, type MediaDetail } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -20,6 +20,7 @@ import { StorePrices } from "@/components/store-prices";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
+import { mediaTypeLabels } from "@/lib/labels";
 
 const KIND_LABELS: Record<AvailabilityKind, string> = {
   stream: "Abonelikle izle",
@@ -110,7 +111,7 @@ export default function MediaDetailScreen() {
   }
 
   const d = current.detail;
-  const facts = [MEDIA_TYPE_LABELS_TR[d.type], d.year, formatRuntime(d)].filter(Boolean).join(" · ");
+  const facts = [mediaTypeLabels()[d.type], d.year, formatRuntime(d)].filter(Boolean).join(" · ");
   // Müzik ve podcastte kapak kare, arka plan kapağın bulanık hâli.
   const music = d.type === "music" || d.type === "podcast";
 

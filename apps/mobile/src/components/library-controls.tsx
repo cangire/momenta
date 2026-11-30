@@ -1,10 +1,4 @@
-import {
-  OWNED_PLATFORM_LABELS_TR,
-  libraryStatusLabel,
-  type LibraryEntry,
-  type LibraryStatus,
-  type MediaType,
-} from "@momenta/shared";
+import { type LibraryEntry, type LibraryStatus, type MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -13,6 +7,7 @@ import { colors } from "@/constants/colors";
 import { getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
+import { libraryStatusLabel, ownedPlatformLabels } from "@/lib/labels";
 
 const MAIN_STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned"];
 
@@ -131,7 +126,7 @@ export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props)
                   hitSlop={4}
                 >
                   <Text style={[styles.platformText, ownedPlatform === p && styles.platformTextOn]}>
-                    {OWNED_PLATFORM_LABELS_TR[p]}
+                    {ownedPlatformLabels()[p]}
                   </Text>
                 </Pressable>
               ))}

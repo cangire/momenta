@@ -1,0 +1,60 @@
+import type { Shape } from "@/lib/i18n";
+import type tr from "@/locales/tr/account";
+
+const account: Shape<typeof tr> = {
+  root: {
+    notConfiguredTitle: "Supabase is not configured",
+    notConfiguredBody:
+      "Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY to apps/mobile/.env and restart Expo.",
+  },
+  settings: {
+    signOut: "Sign out",
+    signOutBody: "You'll be signed out on this device.",
+    resetAccount: "Reset account",
+    resetBody:
+      "Your library, ratings, reviews, moments, clips, creations and lists will be deleted; you start over with the same account. Your followers, people you follow, groups and chats stay. This can't be undone.",
+    areYouSure: "Are you sure?",
+    resetConfirmBody: "Deleted items can't be recovered.",
+    reset: "Reset",
+    resetFailed: "Couldn't reset",
+    tryAgainBody: "Something went wrong, please try again.",
+    resetDone: "Your account was reset",
+    resetDoneBody: "A clean start! Would you like to pick your taste again?",
+    later: "Later",
+    pickTaste: "Pick my taste",
+    deleteTitle: "Delete your account",
+    deleteBody: "Your library, ratings, reviews and linked accounts will be permanently deleted. This can't be undone.",
+    deleteConfirmBody: "Your account and all your data will be deleted now.",
+    deleteMine: "Delete my account",
+    deleteFailed: "Couldn't delete",
+    groupAccount: "Account",
+    editProfile: "Edit profile",
+    membership: "Membership",
+    membershipHint: "Creator · supporter",
+    creatorPanel: "Creator dashboard",
+    creatorPanelHint: "Your creations, followers",
+    updateTaste: "Update my taste",
+    updateTasteHint: "For recommendations",
+    switchAccount: "Switch / add account",
+    language: "Language",
+    languageSystem: "System language",
+    groupConnections: "Connections",
+    connections: "Steam, Xbox and music",
+    connectionsHint: "“Account connections” in your library",
+    groupSupport: "Support",
+    sendFeedback: "Send feedback",
+    sendFeedbackHint: "Bugs, ideas",
+    howTo: "How to use",
+    groupAdmin: "Admin",
+    moderation: "Moderation",
+    moderationHint: "Reports",
+    feedbacks: "Feedback",
+    ads: "Ads",
+    resetting: "Resetting…",
+    resetHint: "Your content is deleted; followers and people you follow stay",
+    deleting: "Deleting…",
+    accounts: "Accounts",
+  },
+};
+
+export default account;

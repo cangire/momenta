@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { libraryStatusLabel, type MediaType } from "@momenta/shared";
+import { type MediaType } from "@momenta/shared";
 import { Link, router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -15,6 +15,7 @@ import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStat
 import { getFollowCounts } from "@/lib/social";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
+import { libraryStatusLabel } from "@/lib/labels";
 
 /** Her tür için "bitirdim" ve "devam ediyorum" sayaçlarının etiketi. */
 const STAT_CARDS: { type: MediaType; done: string; doing: string }[] = [

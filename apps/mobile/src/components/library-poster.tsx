@@ -1,11 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, libraryStatusLabel, type LibraryItem } from "@momenta/shared";
+import { type LibraryItem } from "@momenta/shared";
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
+import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
 
 function playtime(minutes: number): string {
   return minutes < 60 ? `${minutes} dk` : `${Math.round(minutes / 60)} sa`;
@@ -40,7 +41,7 @@ export function LibraryPoster({ item, width, showStatus }: { item: LibraryItem; 
     ? libraryStatusLabel(item.media.type, item.status)
     : item.media.originalTitle && square
       ? item.media.originalTitle
-      : MEDIA_TYPE_LABELS_TR[item.media.type];
+      : mediaTypeLabels()[item.media.type];
 
   return (
     <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>

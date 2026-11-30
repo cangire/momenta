@@ -1,36 +1,19 @@
-import {
-  REVIEW_MAX_LENGTH,
-  libraryStatusLabel,
-  type LibraryEntry,
-  type MediaType,
-  type Review,
-} from "@momenta/shared";
+import { REVIEW_MAX_LENGTH, type LibraryEntry, type MediaType, type Review } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  Alert,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Button, ErrorText } from "@/components/form";
 import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, saveLibraryEntry } from "@/lib/library";
-import {
-  deleteReview,
-  listReviews,
-  saveReview,
-  timeAgoTr,
-} from "@/lib/reviews";
+import { deleteReview, listReviews, saveReview, timeAgoTr } from "@/lib/reviews";
 import { ReportSheet } from "@/components/report-sheet";
 import { ReviewThread } from "@/components/review-thread";
 import { getBlockedIds } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
+import { libraryStatusLabel } from "@/lib/labels";
 
 interface Props {
   mediaId: string;
@@ -41,12 +24,7 @@ interface Props {
   onChange?: () => void;
 }
 
-export function ReviewsSection({
-  mediaId,
-  type,
-  syncKey = 0,
-  onChange,
-}: Props) {
+export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) {
   const { session } = useAuth();
   const userId = session?.user.id;
   // `version` artınca liste yeniden yüklenir (yazma/silme sonrası).
@@ -135,10 +113,7 @@ export function ReviewsSection({
   return (
     <View style={styles.container}>
       <Text style={styles.title}>
-        Yorumlar{" "}
-        {reviews.length > 0 ? (
-          <Text style={styles.count}>{reviews.length}</Text>
-        ) : null}
+        Yorumlar {reviews.length > 0 ? <Text style={styles.count}>{reviews.length}</Text> : null}
       </Text>
 
       {userId && (!mine || editing) ? (
@@ -152,10 +127,7 @@ export function ReviewsSection({
             const entry = current?.myEntry ?? null;
             if (rating !== (entry?.rating ?? null)) {
               // Yorum yazıp puan veren içeriği bitirmiş sayılır; devam ediyorsa durumu korunur.
-              const status =
-                entry && entry.status !== "planned"
-                  ? entry.status
-                  : "completed";
+              const status = entry && entry.status !== "planned" ? entry.status : "completed";
               await saveLibraryEntry(userId, mediaId, { status, rating });
               onChange?.();
             }
@@ -166,13 +138,7 @@ export function ReviewsSection({
       ) : null}
 
       {mine && !editing ? (
-        <ReviewCard
-          review={mine}
-          type={type}
-          own
-          onEdit={() => setEditing(true)}
-          onDelete={() => confirmDelete(mine)}
-        >
+        <ReviewCard review={mine} type={type} own onEdit={() => setEditing(true)} onDelete={() => confirmDelete(mine)}>
           <ReviewThread
             review={mine}
             blocked={blocked}
@@ -181,9 +147,7 @@ export function ReviewsSection({
         </ReviewCard>
       ) : null}
 
-      {current?.error ? (
-        <Text style={styles.muted}>{current.error}</Text>
-      ) : null}
+      {current?.error ? <Text style={styles.muted}>{current.error}</Text> : null}
       {current && !current.error && reviews.length === 0 ? (
         <Text style={styles.muted}>Henüz yorum yok. İlk yorumu sen yaz!</Text>
       ) : null}
@@ -209,12 +173,7 @@ export function ReviewsSection({
       ) : null}
 
       {others.map((r) => (
-        <ReviewCard
-          key={r.id}
-          review={r}
-          type={type}
-          onReport={() => setReporting({ type: "review", id: r.id })}
-        >
+        <ReviewCard key={r.id} review={r} type={type} onReport={() => setReporting({ type: "review", id: r.id })}>
           <ReviewThread
             review={r}
             blocked={blocked}
@@ -234,11 +193,7 @@ function ReviewComposer({
 }: {
   initial: Review | null;
   initialRating: number | null;
-  onSubmit: (input: {
-    body: string;
-    hasSpoiler: boolean;
-    rating: number | null;
-  }) => Promise<void>;
+  onSubmit: (input: { body: string; hasSpoiler: boolean; rating: number | null }) => Promise<void>;
   onCancel?: () => void;
 }) {
   const [body, setBody] = useState(initial?.body ?? "");
@@ -268,11 +223,7 @@ function ReviewComposer({
       }
     } catch (e) {
       const code = (e as { code?: string }).code;
-      setError(
-        code === "23505"
-          ? "Bu içeriğe zaten yorum yazmışsın."
-          : "Gönderilemedi, tekrar dene.",
-      );
+      setError(code === "23505" ? "Bu içeriğe zaten yorum yazmışsın." : "Gönderilemedi, tekrar dene.");
     } finally {
       setSaving(false);
     }
@@ -280,9 +231,7 @@ function ReviewComposer({
 
   return (
     <View style={styles.composer}>
-      <Text style={styles.ratingLabel}>
-        Puanın{rating ? `: ${rating}/10` : " (isteğe bağlı)"}
-      </Text>
+      <Text style={styles.ratingLabel}>Puanın{rating ? `: ${rating}/10` : " (isteğe bağlı)"}</Text>
       <RatingPicker value={rating} onChange={setRating} />
       <TextInput
         style={styles.input}
@@ -294,11 +243,7 @@ function ReviewComposer({
         maxLength={REVIEW_MAX_LENGTH}
         textAlignVertical="top"
       />
-      <Pressable
-        style={styles.spoilerToggle}
-        onPress={() => setHasSpoiler((v) => !v)}
-        hitSlop={6}
-      >
+      <Pressable style={styles.spoilerToggle} onPress={() => setHasSpoiler((v) => !v)} hitSlop={6}>
         <View style={[styles.checkbox, hasSpoiler && styles.checkboxOn]}>
           {hasSpoiler ? <Text style={styles.checkmark}>✓</Text> : null}
         </View>
@@ -312,11 +257,7 @@ function ReviewComposer({
           </View>
         ) : null}
         <View style={styles.flex}>
-          <Button
-            title={initial ? "Kaydet" : "Gönder"}
-            onPress={submit}
-            loading={saving}
-          />
+          <Button title={initial ? "Kaydet" : "Gönder"} onPress={submit} loading={saving} />
         </View>
       </View>
     </View>
@@ -353,9 +294,7 @@ function ReviewCard({
           <Image source={review.author.avatarUrl} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarEmpty]}>
-            <Text style={styles.avatarLetter}>
-              {name.charAt(0).toLocaleUpperCase("tr")}
-            </Text>
+            <Text style={styles.avatarLetter}>{name.charAt(0).toLocaleUpperCase("tr")}</Text>
           </View>
         )}
         <Link
@@ -380,20 +319,13 @@ function ReviewCard({
         {review.authorRating ? (
           <Text style={styles.rating}>★ {review.authorRating}/10</Text>
         ) : review.authorStatus ? (
-          <Text style={styles.statusTag}>
-            {libraryStatusLabel(type, review.authorStatus)}
-          </Text>
+          <Text style={styles.statusTag}>{libraryStatusLabel(type, review.authorStatus)}</Text>
         ) : null}
       </View>
 
       {review.hasSpoiler && !revealed ? (
-        <Pressable
-          style={styles.spoilerCover}
-          onPress={() => setRevealed(true)}
-        >
-          <Text style={styles.spoilerCoverText}>
-            ⚠︎ Spoiler içeriyor — göstermek için dokun
-          </Text>
+        <Pressable style={styles.spoilerCover} onPress={() => setRevealed(true)}>
+          <Text style={styles.spoilerCoverText}>⚠︎ Spoiler içeriyor — göstermek için dokun</Text>
         </Pressable>
       ) : (
         <Pressable onPress={() => setExpanded((v) => !v)}>

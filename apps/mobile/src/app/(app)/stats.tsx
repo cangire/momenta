@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { type MediaType } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
@@ -9,6 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
+import { mediaTypeLabels } from "@/lib/labels";
 
 interface Stats {
   by_type: { type: MediaType; completed: number; in_progress: number; planned: number; avg_rating: number | null }[];
@@ -135,7 +136,7 @@ export default function StatsScreen() {
         <Text style={styles.section}>Türe göre</Text>
         {stats.by_type.map((t) => (
           <View key={t.type} style={styles.typeRow}>
-            <Text style={styles.typeName}>{MEDIA_TYPE_LABELS_TR[t.type]}</Text>
+            <Text style={styles.typeName}>{mediaTypeLabels()[t.type]}</Text>
             <Text style={styles.typeNums}>
               {t.completed} bitti · {t.in_progress} devam · {t.planned} sırada
               {t.avg_rating ? `  ★ ${t.avg_rating}` : ""}

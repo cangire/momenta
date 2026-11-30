@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { type MediaType } from "@momenta/shared";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useFocusEffect } from "expo-router";
@@ -22,8 +22,9 @@ import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { deleteAd, getAdStats, reviewPromo, saveAd, setAdActive, uploadAdImage, type AdStat } from "@/lib/ads";
+import { mediaTypeLabels } from "@/lib/labels";
 
-const TYPES = Object.keys(MEDIA_TYPE_LABELS_TR) as MediaType[];
+const TYPES = Object.keys(mediaTypeLabels()) as MediaType[];
 
 interface Draft {
   id: string | null;
@@ -222,7 +223,7 @@ export default function AdminAdsScreen() {
                 </Text>
                 {a.targetTypes.length || a.targetGenres.length ? (
                   <Text style={styles.meta} numberOfLines={1}>
-                    Hedef: {[...a.targetTypes.map((t) => MEDIA_TYPE_LABELS_TR[t]), ...a.targetGenres].join(", ")}
+                    Hedef: {[...a.targetTypes.map((t) => mediaTypeLabels()[t]), ...a.targetGenres].join(", ")}
                   </Text>
                 ) : (
                   <Text style={styles.meta}>Hedef: herkes</Text>
@@ -329,7 +330,7 @@ export default function AdminAdsScreen() {
                       }
                       style={[styles.chip, on && styles.chipOn]}
                     >
-                      <Text style={styles.chipText}>{MEDIA_TYPE_LABELS_TR[t]}</Text>
+                      <Text style={styles.chipText}>{mediaTypeLabels()[t]}</Text>
                     </Pressable>
                   );
                 })}

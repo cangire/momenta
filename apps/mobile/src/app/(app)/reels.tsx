@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { libraryStatusLabel, MEDIA_TYPE_LABELS_TR, type MediaType } from "@momenta/shared";
+import { type MediaType } from "@momenta/shared";
 import { setAudioModeAsync } from "expo-audio";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
@@ -28,6 +28,7 @@ import { lockPortrait, unlockOrientation } from "@/lib/orientation";
 import { getReels, reelKey, reportBlockedVideo, togetherQuestion, VIDEO_KIND_LABEL, type Reel } from "@/lib/reels";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
+import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
 
 const SOURCE_ICON: Record<Reel["source"], keyof typeof Ionicons.glyphMap> = {
   for_you: "sparkles",
@@ -252,7 +253,7 @@ export default function ReelsScreen() {
                   {item.title}
                 </Text>
                 <Text style={styles.meta}>
-                  {item.type === "creation" ? "Sizden gelenler" : MEDIA_TYPE_LABELS_TR[item.type]}
+                  {item.type === "creation" ? "Sizden gelenler" : mediaTypeLabels()[item.type]}
                   {item.year ? ` · ${item.year}` : ""}
                   {item.videoKind ? ` · ${VIDEO_KIND_LABEL[item.videoKind]}` : ""}
                 </Text>

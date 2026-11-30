@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CREATION_KIND_LABELS_TR, creationLinkError, type CreationKind } from "@momenta/shared";
+import { type CreationKind } from "@momenta/shared";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -20,8 +20,9 @@ import {
   uploadCreationImage,
 } from "@/lib/community";
 import { useAuth } from "@/providers/auth-provider";
+import { creationKindLabels, creationLinkError } from "@/lib/labels";
 
-const KINDS = Object.keys(CREATION_KIND_LABELS_TR) as CreationKind[];
+const KINDS = Object.keys(creationKindLabels()) as CreationKind[];
 
 const LINK_HINT: Record<CreationKind, string> = {
   article: "Yayımlandığı dergi / blog ya da doğrudan okuma bağlantısı",
@@ -183,7 +184,7 @@ export default function CreationNewScreen() {
         <View style={styles.kinds}>
           {KINDS.map((k) => (
             <Pressable key={k} onPress={() => setKind(k)} style={[styles.kind, kind === k && styles.kindOn]}>
-              <Text style={[styles.kindText, kind === k && styles.kindTextOn]}>{CREATION_KIND_LABELS_TR[k]}</Text>
+              <Text style={[styles.kindText, kind === k && styles.kindTextOn]}>{creationKindLabels()[k]}</Text>
             </Pressable>
           ))}
         </View>

@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type ChatMessage, type RecommendationThread } from "@momenta/shared";
+import { type ChatMessage, type RecommendationThread } from "@momenta/shared";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -24,6 +24,7 @@ import { timeAgoTr } from "@/lib/reviews";
 import { getMessages, getThreads, markThreadRead, sendMessage, subscribeMessages } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
+import { mediaTypeLabels } from "@/lib/labels";
 
 /** Bir önerinin altındaki sohbet: üstte önerilen içerik, altta canlı mesajlar. */
 export default function RecommendationChat() {
@@ -155,7 +156,7 @@ export default function RecommendationChat() {
                           {thread.media.title}
                         </Text>
                         <Text style={styles.muted}>
-                          {[MEDIA_TYPE_LABELS_TR[thread.media.type], thread.media.year].filter(Boolean).join(" · ")}
+                          {[mediaTypeLabels()[thread.media.type], thread.media.year].filter(Boolean).join(" · ")}
                         </Text>
                       </View>
                       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />

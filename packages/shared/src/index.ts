@@ -19,6 +19,9 @@ export interface MediaItem {
   genres: string[];
 }
 
+/** Arayüz dilleri (Türkçe varsayılan). */
+export type UiLang = "tr" | "en";
+
 /** Türkçe etiketler — arayüzde kullanılacak. */
 export const MEDIA_TYPE_LABELS_TR: Record<MediaType, string> = {
   movie: "Film",
@@ -28,6 +31,17 @@ export const MEDIA_TYPE_LABELS_TR: Record<MediaType, string> = {
   book: "Kitap",
   article: "Makale",
   music: "Müzik",
+  podcast: "Podcast",
+};
+
+export const MEDIA_TYPE_LABELS_EN: Record<MediaType, string> = {
+  movie: "Movie",
+  tv: "TV series",
+  anime: "Anime",
+  game: "Game",
+  book: "Book",
+  article: "Article",
+  music: "Music",
   podcast: "Podcast",
 };
 
@@ -159,9 +173,20 @@ const STATUS_VERBS: Record<MediaType, { completed: string; in_progress: string; 
   podcast: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
 };
 
-export function libraryStatusLabel(type: MediaType, status: LibraryStatus): string {
-  if (status === "dropped") return "Bıraktım";
-  return STATUS_VERBS[type][status];
+const STATUS_VERBS_EN: Record<MediaType, { completed: string; in_progress: string; planned: string }> = {
+  movie: { completed: "Watched", in_progress: "Watching", planned: "Want to watch" },
+  tv: { completed: "Watched", in_progress: "Watching", planned: "Want to watch" },
+  anime: { completed: "Watched", in_progress: "Watching", planned: "Want to watch" },
+  game: { completed: "Played", in_progress: "Playing", planned: "Want to play" },
+  book: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
+  article: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
+  music: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
+  podcast: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
+};
+
+export function libraryStatusLabel(type: MediaType, status: LibraryStatus, lang: UiLang = "tr"): string {
+  if (status === "dropped") return lang === "en" ? "Dropped" : "Bıraktım";
+  return (lang === "en" ? STATUS_VERBS_EN : STATUS_VERBS)[type][status];
 }
 
 /**
@@ -176,6 +201,14 @@ export const LIBRARY_SECTION_LABELS_TR: Record<LibrarySection, string> = {
   wishlist: "İstek listesi",
   completed: "Bitirdiklerim",
   dropped: "Bıraktıklarım",
+};
+
+export const LIBRARY_SECTION_LABELS_EN: Record<LibrarySection, string> = {
+  in_progress: "In progress",
+  backlog: "Backlog",
+  wishlist: "Wishlist",
+  completed: "Finished",
+  dropped: "Dropped",
 };
 
 export const LIBRARY_SECTION_ORDER: LibrarySection[] = ["in_progress", "backlog", "wishlist", "completed", "dropped"];
@@ -206,6 +239,12 @@ export const OWNED_PLATFORM_LABELS_TR: Record<string, string> = {
   switch: "Switch",
   physical: "Fiziksel",
   other: "Diğer",
+};
+
+export const OWNED_PLATFORM_LABELS_EN: Record<string, string> = {
+  ...OWNED_PLATFORM_LABELS_TR,
+  physical: "Physical",
+  other: "Other",
 };
 
 export interface LibraryItem extends LibraryEntry {
@@ -414,6 +453,16 @@ export const CREATION_KIND_LABELS_TR: Record<CreationKind, string> = {
   music: "Müzik",
 };
 
+export const CREATION_KIND_LABELS_EN: Record<CreationKind, string> = {
+  article: "Article",
+  book: "Book",
+  film: "Short film",
+  series: "Series",
+  animation: "Animation",
+  game: "Indie game",
+  music: "Music",
+};
+
 /** Eserin kütüphanedeki içerik türü (durum adları için: İzleyeceğim, Okuyacağım…). */
 export const CREATION_MEDIA_TYPE: Record<CreationKind, MediaType> = {
   article: "article",
@@ -458,44 +507,65 @@ export interface CommunityComment {
 }
 
 /** Eser türüne göre zorunlu bağlantı (boş ve sahte paylaşımlar dolmasın): döner hata metni ya da null. */
-export function creationLinkError(kind: string, url: string): string | null {
+export function creationLinkError(kind: string, url: string, lang: UiLang = "tr"): string | null {
+  const m = CREATION_LINK_MESSAGES[lang];
   const u = url.trim();
-  if (!u) return CREATION_LINK_REQUIRED[kind] ?? "Bir bağlantı ekle.";
+  if (!u) return m.required[kind] ?? m.addLink;
   let host: string;
   try {
     const parsed = new URL(u);
-    if (parsed.protocol !== "https:") return "Bağlantı https:// ile başlamalı.";
+    if (parsed.protocol !== "https:") return m.https;
     host = parsed.hostname.toLowerCase().replace(/^www\.|^m\./, "");
   } catch {
-    return "Bağlantı geçersiz.";
+    return m.invalid;
   }
-  if (!host.includes(".") || /^[\d.]+$/.test(host)) return "Bağlantı geçersiz.";
+  if (!host.includes(".") || /^[\d.]+$/.test(host)) return m.invalid;
   const is = (...domains: string[]) => domains.some((d) => host === d || host.endsWith(`.${d}`));
   const video = is("youtube.com", "youtu.be", "vimeo.com");
   switch (kind) {
     case "film":
     case "series":
     case "animation":
-      return video ? null : "Fragman ya da video için YouTube veya Vimeo bağlantısı ekle.";
+      return video ? null : m.required.film;
     case "game":
-      return video || is("steampowered.com", "itch.io")
-        ? null
-        : "Steam (ya da itch.io) sayfası veya YouTube / Vimeo fragmanı ekle.";
+      return video || is("steampowered.com", "itch.io") ? null : m.required.game;
     case "music":
-      return is("youtube.com", "youtu.be", "spotify.com", "spotify.link")
-        ? null
-        : "YouTube ya da Spotify bağlantısı ekle.";
+      return is("youtube.com", "youtu.be", "spotify.com", "spotify.link") ? null : m.required.music;
     default:
       return null;
   }
 }
 
-const CREATION_LINK_REQUIRED: Record<string, string> = {
-  article: "Makalenin bağlantısını (dergi, blog) ekle ya da metnini yaz.",
-  book: "Kitabın satıldığı ya da okunabildiği yerin bağlantısını ekle.",
-  film: "Fragman ya da video için YouTube veya Vimeo bağlantısı ekle.",
-  series: "Fragman ya da bölümler için YouTube veya Vimeo bağlantısı ekle.",
-  animation: "YouTube ya da Vimeo bağlantısı ekle.",
-  game: "Steam (ya da itch.io) sayfası veya YouTube / Vimeo fragmanı ekle.",
-  music: "YouTube ya da Spotify bağlantısı ekle.",
+const CREATION_LINK_MESSAGES: Record<
+  UiLang,
+  { addLink: string; https: string; invalid: string; required: Record<string, string> }
+> = {
+  tr: {
+    addLink: "Bir bağlantı ekle.",
+    https: "Bağlantı https:// ile başlamalı.",
+    invalid: "Bağlantı geçersiz.",
+    required: {
+      article: "Makalenin bağlantısını (dergi, blog) ekle ya da metnini yaz.",
+      book: "Kitabın satıldığı ya da okunabildiği yerin bağlantısını ekle.",
+      film: "Fragman ya da video için YouTube veya Vimeo bağlantısı ekle.",
+      series: "Fragman ya da bölümler için YouTube veya Vimeo bağlantısı ekle.",
+      animation: "YouTube ya da Vimeo bağlantısı ekle.",
+      game: "Steam (ya da itch.io) sayfası veya YouTube / Vimeo fragmanı ekle.",
+      music: "YouTube ya da Spotify bağlantısı ekle.",
+    },
+  },
+  en: {
+    addLink: "Add a link.",
+    https: "The link must start with https://.",
+    invalid: "The link is invalid.",
+    required: {
+      article: "Add a link to the article (journal, blog) or write its text.",
+      book: "Add a link to where the book is sold or can be read.",
+      film: "Add a YouTube or Vimeo link for the trailer or video.",
+      series: "Add a YouTube or Vimeo link for the trailer or episodes.",
+      animation: "Add a YouTube or Vimeo link.",
+      game: "Add a Steam (or itch.io) page or a YouTube / Vimeo trailer.",
+      music: "Add a YouTube or Spotify link.",
+    },
+  },
 };

@@ -1,4 +1,4 @@
-import { libraryStatusLabel, type MediaType, type UserSummary } from "@momenta/shared";
+import { type MediaType, type UserSummary } from "@momenta/shared";
 import { Link, Redirect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -24,6 +24,7 @@ import {
   unfollow,
 } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
+import { libraryStatusLabel } from "@/lib/labels";
 
 const DONE_LABEL: Record<MediaType, string> = {
   movie: "film",

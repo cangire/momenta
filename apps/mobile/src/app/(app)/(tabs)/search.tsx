@@ -1,11 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import {
-  MEDIA_TYPES,
-  MEDIA_TYPE_LABELS_TR,
-  type MediaType,
-  type PersonSummary,
-  type SearchResult,
-} from "@momenta/shared";
+import { MEDIA_TYPES, type MediaType, type PersonSummary, type SearchResult } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
@@ -28,6 +22,7 @@ import { SuggestionsList } from "@/components/suggestions-list";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
+import { mediaTypeLabels } from "@/lib/labels";
 
 type PeopleKind = "people" | "authors" | "companies";
 type Filter = "all" | MediaType | PeopleKind;
@@ -86,7 +81,7 @@ function groupByType(results: SearchResult[], filter: Filter, query = "", person
     .sort((a, b) => firstIndex(a) - firstIndex(b))
     .map((type) => ({
       type,
-      title: MEDIA_TYPE_LABELS_TR[type],
+      title: mediaTypeLabels()[type],
       data: results.filter((r) => r.type === type),
     }))
     .filter((section) => section.data.length > 0);
@@ -236,7 +231,7 @@ export default function SearchScreen() {
                   style={[styles.filterChip, selected && styles.filterChipSelected]}
                 >
                   <Text style={[styles.filterText, selected && styles.filterTextSelected]}>
-                    {f === "all" ? "Tümü" : group ? group.label : MEDIA_TYPE_LABELS_TR[f as MediaType]} {count}
+                    {f === "all" ? "Tümü" : group ? group.label : mediaTypeLabels()[f as MediaType]} {count}
                   </Text>
                 </Pressable>
               );

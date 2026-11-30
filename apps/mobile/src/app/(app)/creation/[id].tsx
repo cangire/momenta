@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CREATION_KIND_LABELS_TR, CREATION_MEDIA_TYPE, libraryStatusLabel, type Creation } from "@momenta/shared";
+import { CREATION_MEDIA_TYPE, type Creation } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
@@ -19,6 +19,7 @@ import { logCreationView } from "@/lib/creator";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
+import { creationKindLabels, libraryStatusLabel } from "@/lib/labels";
 
 /** Bağlantının sitesi: "YouTube'da izle", "itch.io'da oyna" gibi düğme metni için. */
 function linkLabel(url: string, kind: Creation["kind"]): string {
@@ -131,7 +132,7 @@ export default function CreationScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {c.coverUrl ? <Image source={c.coverUrl} style={styles.cover} contentFit="cover" /> : null}
-        <Text style={styles.kind}>{CREATION_KIND_LABELS_TR[c.kind]}</Text>
+        <Text style={styles.kind}>{creationKindLabels()[c.kind]}</Text>
         <Text style={styles.title}>{c.title}</Text>
 
         <Link href={{ pathname: "/user/[username]", params: { username: c.user.username } }} asChild>

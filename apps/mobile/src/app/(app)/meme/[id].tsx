@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type Meme, type SearchResult } from "@momenta/shared";
+import { type Meme, type SearchResult } from "@momenta/shared";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
@@ -18,6 +18,7 @@ import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
+import { mediaTypeLabels } from "@/lib/labels";
 
 /** Tek meme: büyük görünüm, beğeni, "Sen de yap", şikâyet / silme. */
 export default function MemeScreen() {
@@ -213,7 +214,7 @@ export default function MemeScreen() {
                 <Text style={styles.mediaTitle} numberOfLines={1}>
                   {meme.media.title}
                 </Text>
-                <Text style={styles.time}>{MEDIA_TYPE_LABELS_TR[meme.media.type]}</Text>
+                <Text style={styles.time}>{mediaTypeLabels()[meme.media.type]}</Text>
                 <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
               </View>
             </Pressable>

@@ -2,6 +2,7 @@ import "react-native-url-polyfill/auto";
 import { createClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
 
+import { getLocale } from "@/lib/i18n";
 import { secureStorage } from "@/lib/secure-storage";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
@@ -22,6 +23,14 @@ export const supabase = createClient(
       detectSessionInUrl: false,
       // Onay e-postasındaki link uygulamaya ?code=… ile döner; oturum bu kodla açılır.
       flowType: "pkce",
+    },
+    global: {
+      // Sunucu (edge function) hata mesajlarını seçili dilde döndürsün.
+      fetch: (input, init) => {
+        const headers = new Headers(init?.headers);
+        headers.set("Accept-Language", getLocale());
+        return fetch(input, { ...init, headers });
+      },
     },
   },
 );

@@ -1,13 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import {
-  MEDIA_TYPES,
-  MEDIA_TYPE_LABELS_TR,
-  OWNED_PLATFORM_LABELS_TR,
-  libraryStatusLabel,
-  type LibraryStatus,
-  type MediaType,
-  type SearchResult,
-} from "@momenta/shared";
+import { MEDIA_TYPES, type LibraryStatus, type MediaType, type SearchResult } from "@momenta/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -21,6 +13,7 @@ import { saveLibraryEntries } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
+import { libraryStatusLabel, mediaTypeLabels, ownedPlatformLabels } from "@/lib/labels";
 
 type Filter = "all" | MediaType;
 const STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned", "dropped"];
@@ -122,7 +115,9 @@ export default function BulkAddScreen() {
 
           {ownable ? (
             <>
-              <Text style={styles.label}>Sahiplik {selectedTypes.length > 1 ? "(yalnızca oyun ve kitaplara)" : ""}</Text>
+              <Text style={styles.label}>
+                Sahiplik {selectedTypes.length > 1 ? "(yalnızca oyun ve kitaplara)" : ""}
+              </Text>
               <Pressable onPress={() => setOwned((v) => !v)} style={[styles.option, owned && styles.ownedOn]}>
                 <Text style={[styles.optionText, owned && styles.optionTextOn]}>{owned ? "✓ Sahibim" : "Sahibim"}</Text>
               </Pressable>
@@ -135,7 +130,7 @@ export default function BulkAddScreen() {
                       style={[styles.platform, platform === p && styles.ownedOn]}
                     >
                       <Text style={[styles.platformText, platform === p && styles.optionTextOn]}>
-                        {OWNED_PLATFORM_LABELS_TR[p]}
+                        {ownedPlatformLabels()[p]}
                       </Text>
                     </Pressable>
                   ))}
@@ -144,9 +139,7 @@ export default function BulkAddScreen() {
             </>
           ) : null}
 
-          <Text style={styles.note}>
-            Kütüphanende zaten olanların durumu güncellenir; verdiğin puanlar korunur.
-          </Text>
+          <Text style={styles.note}>Kütüphanende zaten olanların durumu güncellenir; verdiğin puanlar korunur.</Text>
           <ErrorText>{error}</ErrorText>
           <View style={styles.applyActions}>
             <View style={styles.flex}>
@@ -172,11 +165,20 @@ export default function BulkAddScreen() {
           clearButtonMode="while-editing"
         />
         {searching && types.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.chipScroll}
+            contentContainerStyle={styles.chips}
+          >
             {(["all", ...types] as Filter[]).map((f) => (
-              <Pressable key={f} onPress={() => setFilter(f)} style={[styles.chip, activeFilter === f && styles.optionOn]}>
+              <Pressable
+                key={f}
+                onPress={() => setFilter(f)}
+                style={[styles.chip, activeFilter === f && styles.optionOn]}
+              >
                 <Text style={[styles.chipText, activeFilter === f && styles.optionTextOn]}>
-                  {f === "all" ? "Tümü" : MEDIA_TYPE_LABELS_TR[f]}
+                  {f === "all" ? "Tümü" : mediaTypeLabels()[f]}
                 </Text>
               </Pressable>
             ))}

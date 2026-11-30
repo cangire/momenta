@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { CREATION_KIND_LABELS_TR, MEDIA_TYPE_LABELS_TR, type FeedItem } from "@momenta/shared";
+import { type FeedItem } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -13,6 +13,7 @@ import { colors } from "@/constants/colors";
 import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
 import { getMemeAudio } from "@/lib/meme-audio";
 import { timeAgoTr } from "@/lib/reviews";
+import { creationKindLabels, mediaTypeLabels } from "@/lib/labels";
 
 /** 10'luk puanı 5 yıldıza çevirip yarım yıldızla gösterir. */
 function Stars({ rating }: { rating: number }) {
@@ -101,7 +102,7 @@ export function FeedCard({ group }: { group: FeedGroup }) {
                 {single.media.title}
               </Text>
             </Link>
-            <Text style={styles.meta}>{MEDIA_TYPE_LABELS_TR[single.media.type]}</Text>
+            <Text style={styles.meta}>{mediaTypeLabels()[single.media.type]}</Text>
             {single.rating ? <Stars rating={single.rating} /> : null}
           </View>
         </View>
@@ -172,7 +173,7 @@ function MemeFeedCard({ item }: { item: FeedItem }) {
       {item.media.id ? (
         <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }}>
           <Text style={styles.meta} numberOfLines={1}>
-            {item.media.title} · {MEDIA_TYPE_LABELS_TR[item.media.type]}
+            {item.media.title} · {mediaTypeLabels()[item.media.type]}
           </Text>
         </Link>
       ) : null}
@@ -184,7 +185,7 @@ function MemeFeedCard({ item }: { item: FeedItem }) {
 function CreationFeedCard({ item }: { item: FeedItem }) {
   const c = item.creation;
   if (!c) return null;
-  const label = CREATION_KIND_LABELS_TR[c.kind].toLocaleLowerCase("tr");
+  const label = creationKindLabels()[c.kind].toLocaleLowerCase("tr");
   return (
     <View style={styles.card}>
       <Header user={item.user} text={`yeni bir ${label} paylaştı`} at={item.at} />
@@ -201,7 +202,7 @@ function CreationFeedCard({ item }: { item: FeedItem }) {
               />
             ) : null}
             <View style={styles.creationText}>
-              <Text style={styles.creationKind}>{CREATION_KIND_LABELS_TR[c.kind]}</Text>
+              <Text style={styles.creationKind}>{creationKindLabels()[c.kind]}</Text>
               <Text style={styles.mediaTitle} numberOfLines={2}>
                 {item.media.title}
               </Text>

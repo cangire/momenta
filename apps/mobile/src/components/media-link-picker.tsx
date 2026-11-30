@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPE_LABELS_TR, type SearchResult } from "@momenta/shared";
+import { type SearchResult } from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
+import { mediaTypeLabels } from "@/lib/labels";
 
 /**
  * Memeyi bir içeriğe bağla (isteğe bağlı): ör. filmden kesitse o film. Bağlanan meme içeriğin sayfasında da görünür;
@@ -157,7 +158,7 @@ export function MediaSearchSheet({
                   {item.title}
                 </Text>
                 <Text style={styles.hint}>
-                  {MEDIA_TYPE_LABELS_TR[item.type]}
+                  {mediaTypeLabels()[item.type]}
                   {item.year ? ` · ${item.year}` : ""}
                 </Text>
               </View>
