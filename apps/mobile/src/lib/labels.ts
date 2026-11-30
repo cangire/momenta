@@ -9,6 +9,7 @@ import {
   OWNED_PLATFORM_LABELS_TR,
   creationLinkError as sharedCreationLinkError,
   libraryStatusLabel as sharedLibraryStatusLabel,
+  youtubeChannelStatusLabel,
   type LibraryStatus,
   type MediaType,
   type ReadFormat,
@@ -37,6 +38,8 @@ export const typeLabelOf = (item: { type: MediaType; readFormat?: ReadFormat | n
 
 /** `sub`: alt tür ("channel" → YouTube kanalında "Takip ediyorum"). */
 export const libraryStatusLabel = (type: MediaType, status: LibraryStatus, sub?: string | null) =>
-  sharedLibraryStatusLabel(type, status, getLocale(), sub);
+  type === "youtube" && sub === "channel"
+    ? youtubeChannelStatusLabel(status, getLocale())
+    : sharedLibraryStatusLabel(type, status, getLocale());
 
 export const creationLinkError = (kind: string, url: string) => sharedCreationLinkError(kind, url, getLocale());

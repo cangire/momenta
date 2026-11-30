@@ -95,6 +95,14 @@ export interface SearchResult {
 
 export type YoutubeKind = "channel" | "playlist";
 
+/** YouTube kanalı: video değil yayıncı takip edilir ("Takip etmek istiyorum / Takip ediyorum"). */
+export function youtubeChannelStatusLabel(status: LibraryStatus, lang: UiLang = "tr"): string {
+  if (status === "dropped") return lang === "en" ? "Dropped" : "Bıraktım";
+  const tr = { completed: "Takip ettim", in_progress: "Takip ediyorum", planned: "Takip etmek istiyorum" };
+  const en = { completed: "Followed", in_progress: "Following", planned: "Want to follow" };
+  return (lang === "en" ? en : tr)[status];
+}
+
 export interface YoutubeVideo {
   id: string;
   title: string;
@@ -283,24 +291,9 @@ const STATUS_VERBS_EN: Record<MediaType, { completed: string; in_progress: strin
   youtube: { completed: "Watched", in_progress: "Watching", planned: "Want to watch" },
 };
 
-/** YouTube kanalı: video değil yayıncı takip edilir. */
-const CHANNEL_VERBS = { completed: "Takip ettim", in_progress: "Takip ediyorum", planned: "Takip etmek istiyorum" };
-const CHANNEL_VERBS_EN = { completed: "Followed", in_progress: "Following", planned: "Want to follow" };
-
-/**
- * `sub`: alt tür ("channel" → YouTube kanalında "Takip ediyorum"). Bilinmeyen tür (sunucu yeni bir tür eklediyse
- * eski derleme) çökmesin: izleme fiilleri.
- */
-export function libraryStatusLabel(
-  type: MediaType,
-  status: LibraryStatus,
-  lang: UiLang = "tr",
-  sub?: string | null,
-): string {
+export function libraryStatusLabel(type: MediaType, status: LibraryStatus, lang: UiLang = "tr"): string {
   if (status === "dropped") return lang === "en" ? "Dropped" : "Bıraktım";
-  if (type === "youtube" && sub === "channel") return (lang === "en" ? CHANNEL_VERBS_EN : CHANNEL_VERBS)[status];
-  const verbs = lang === "en" ? STATUS_VERBS_EN : STATUS_VERBS;
-  return (verbs[type] ?? verbs.movie)[status];
+  return (lang === "en" ? STATUS_VERBS_EN : STATUS_VERBS)[type][status];
 }
 
 /**
