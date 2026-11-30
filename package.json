@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "pnpm --filter mobile start",
     "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm -r --if-present lint"
+    "lint": "pnpm -r --if-present lint",
+    "test:server": "npx -y deno@2 test --config supabase/tests/deno.json --allow-env --allow-net supabase/functions/_shared/ supabase/tests/"
   },
   "engines": { "node": ">=22" }
 }

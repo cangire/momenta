@@ -17,3 +17,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      # Edge fonksiyon birim testleri + (SUPABASE_URL / SUPABASE_ANON_KEY depo değişkenleri varsa) canlı salt-okuma testleri.
+      - run: deno test --config supabase/tests/deno.json --allow-env --allow-net supabase/functions/_shared/ supabase/tests/
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
