@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { cadence, episodeLabel, isFrequent, markEpisodes, type Ep } from "./episodes.ts";
+import { cadence, episodeLabel, isFrequent, markEpisodes, podcastEvents, type Ep } from "./episodes.ts";
 
 const day = (n: number) => new Date(Date.UTC(2026, 11, 1) + n * 86_400_000).toISOString().slice(0, 10);
 const run = (from: number, count: number, step: number, firstEp: number, season = 1): Ep[] =>
@@ -43,4 +43,17 @@ Deno.test("yayın sıklığı", () => {
   assertEquals(cadence(run(0, 4, 30, 1)), "aylık");
   assertEquals(cadence(run(0, 2, 7, 1)), null);
   assertEquals(episodeLabel(markEpisodes(run(0, 4, 30, 1))[0]), "1. sezon başlıyor · aylık");
+});
+
+Deno.test("podcast: yeni bölüm ve tahmini sonraki", () => {
+  const eps = [0, 7, 14, 21].map((n) => ({ title: `Bölüm ${n}`, date: `${day(n)}T05:00:00Z` }));
+  const out = podcastEvents(eps, day(21));
+  assertEquals(out, [
+    { kind: "episode", date: day(21), label: "Yeni bölüm: Bölüm 21" },
+    { kind: "episode", date: day(28), label: "Yeni bölüm bekleniyor · haftalık" },
+  ]);
+  // Son bölüm eskiyse yalnızca tahmin; gecikmişse bir sonraki adıma kayar.
+  assertEquals(podcastEvents(eps, day(30)), [
+    { kind: "episode", date: day(35), label: "Yeni bölüm bekleniyor · haftalık" },
+  ]);
 });
