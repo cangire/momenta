@@ -17,7 +17,7 @@
         "UIBackgroundModes": ["remote-notification", "audio", "voip"],
         "ITSAppUsesNonExemptEncryption": false
       },
-      "associatedDomains": ["applinks:momenta.expo.app"]
+      "associatedDomains": ["applinks:cangires-team-momenta.expo.app"]
     },
     "android": {
       "adaptiveIcon": {
@@ -43,7 +43,7 @@
           "data": [
             {
               "scheme": "https",
-              "host": "momenta.expo.app",
+              "host": "cangires-team-momenta.expo.app",
               "pathPrefix": "/s/"
             }
           ],
