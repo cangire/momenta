@@ -14,6 +14,35 @@ export interface CalendarEvent {
   label: string;
   /** IGDB'nin yıl / çeyrek sonu tarihi: kesin değil. */
   approximate: boolean;
+  /** Dizinin yayın sıklığı (sunucu yalnızca ilk olayın etiketine yazar). */
+  cadence: Cadence | null;
+}
+
+export type Cadence =
+  "günlük" | "haftada birkaç bölüm" | "haftalık" | "iki haftada bir" | "aylık";
+const CADENCES: Cadence[] = [
+  "günlük",
+  "haftada birkaç bölüm",
+  "haftalık",
+  "iki haftada bir",
+  "aylık",
+];
+
+/**
+ * Takvim gününde posteri gösterilecek olayın önceliği (küçük önce): film / oyun çıkışı > aylık > iki haftada bir >
+ * haftalık (ya da bilinmeyen) > haftada birkaç > günlük dizi.
+ */
+export function posterRank(
+  e: CalendarEvent,
+  cadenceOf: Map<string, Cadence>,
+): number {
+  if (e.type !== "tv" && e.type !== "anime") return 0;
+  const c = cadenceOf.get(e.mediaId) ?? e.cadence;
+  if (c === "aylık") return 1;
+  if (c === "iki haftada bir") return 2;
+  if (c === "haftada birkaç bölüm") return 4;
+  if (c === "günlük") return 5;
+  return 3;
 }
 
 export async function getMyCalendar(): Promise<CalendarEvent[]> {
@@ -39,6 +68,9 @@ export async function getMyCalendar(): Promise<CalendarEvent[]> {
     date: r.event_date,
     label: calendarLabel(r.label),
     approximate: r.label.startsWith("Tahmini"),
+    cadence:
+      CADENCES.find((c) => r.label.endsWith(` · ${c}`)) ??
+      (r.label.includes("her gün yeni bölüm") ? "günlük" : null),
   }));
 }
 
@@ -46,9 +78,9 @@ export async function getMyCalendar(): Promise<CalendarEvent[]> {
 export function calendarLabel(label: string): string {
   if (getLocale() !== "en") return label;
   const fixed: Record<string, string> = {
-    "Çıkış": "Release",
+    Çıkış: "Release",
     "Türkiye'de vizyonda": "In theaters in Türkiye",
-    "Dijitalde": "Digital release",
+    Dijitalde: "Digital release",
     "Yayına başlıyor": "Premieres",
   };
   if (fixed[label]) return fixed[label];
@@ -56,19 +88,24 @@ export function calendarLabel(label: string): string {
     "her gün yeni bölüm": "new episode daily",
     "ara öncesi son bölüm": "last before a break",
     "aradan dönüyor": "back from break",
-    "günlük": "daily",
+    günlük: "daily",
     "haftada birkaç bölüm": "several a week",
-    "haftalık": "weekly",
+    haftalık: "weekly",
     "iki haftada bir": "every two weeks",
-    "aylık": "monthly",
+    aylık: "monthly",
   };
   let m: RegExpMatchArray | null;
-  if ((m = label.match(/^(.+) · (.+)$/)) && suffix[m[2]]) return `${calendarLabel(m[1])} · ${suffix[m[2]]}`;
-  if ((m = label.match(/^(\d+)\. sezon finali \((\d+)\. bölüm\)$/))) return `Season ${m[1]} finale (episode ${m[2]})`;
-  if ((m = label.match(/^Final \((\d+)\. bölüm\)$/))) return `Finale (episode ${m[1]})`;
+  if ((m = label.match(/^(.+) · (.+)$/)) && suffix[m[2]])
+    return `${calendarLabel(m[1])} · ${suffix[m[2]]}`;
+  if ((m = label.match(/^(\d+)\. sezon finali \((\d+)\. bölüm\)$/)))
+    return `Season ${m[1]} finale (episode ${m[2]})`;
+  if ((m = label.match(/^Final \((\d+)\. bölüm\)$/)))
+    return `Finale (episode ${m[1]})`;
   if ((m = label.match(/^Tahmini: (.+)$/))) return `Expected: ${m[1]}`;
-  if ((m = label.match(/^(\d+)\. sezon (\d+)\. bölüm$/))) return `Season ${m[1]}, episode ${m[2]}`;
-  if ((m = label.match(/^(\d+)\. sezon başlıyor$/))) return `Season ${m[1]} starts`;
+  if ((m = label.match(/^(\d+)\. sezon (\d+)\. bölüm$/)))
+    return `Season ${m[1]}, episode ${m[2]}`;
+  if ((m = label.match(/^(\d+)\. sezon başlıyor$/)))
+    return `Season ${m[1]} starts`;
   if ((m = label.match(/^(\d+)\. bölüm$/))) return `Episode ${m[1]}`;
   return label;
 }
@@ -76,14 +113,20 @@ export function calendarLabel(label: string): string {
 /** "Bugün", "Yarın", hafta içi gün adı ya da "12 Aralık Cuma". */
 export function dayTitle(date: string, now = new Date()): string {
   const d = new Date(`${date}T12:00:00`);
-  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const start = (x: Date) =>
+    new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((start(d) - start(now)) / 86_400_000);
   if (diff === 0) return t("calendar.today");
   if (diff === 1) return t("calendar.tomorrow");
   if (diff === -1) return t("calendar.yesterday");
   const weekday = d.toLocaleDateString(dateLocale(), { weekday: "long" });
-  if (diff > 1 && diff < 7) return weekday.charAt(0).toLocaleUpperCase(dateLocale()) + weekday.slice(1);
-  return d.toLocaleDateString(dateLocale(), { day: "numeric", month: "long", weekday: "short" });
+  if (diff > 1 && diff < 7)
+    return weekday.charAt(0).toLocaleUpperCase(dateLocale()) + weekday.slice(1);
+  return d.toLocaleDateString(dateLocale(), {
+    day: "numeric",
+    month: "long",
+    weekday: "short",
+  });
 }
 
 /**
@@ -92,9 +135,12 @@ export function dayTitle(date: string, now = new Date()): string {
  */
 export async function refreshCalendarFor(mediaIds: string[]): Promise<number> {
   if (mediaIds.length === 0) return 0;
-  const { data } = await supabase.functions.invoke<{ checked: number }>("release-calendar", {
-    body: { mediaIds: mediaIds.slice(0, 20) },
-  });
+  const { data } = await supabase.functions.invoke<{ checked: number }>(
+    "release-calendar",
+    {
+      body: { mediaIds: mediaIds.slice(0, 20) },
+    },
+  );
   return data?.checked ?? 0;
 }
 

@@ -19,7 +19,9 @@ import { colors } from "@/constants/colors";
 import {
   dayTitle,
   getMyCalendar,
+  posterRank,
   refreshRecentAdds,
+  type Cadence,
   type CalendarEvent,
 } from "@/lib/calendar";
 import { getMyGroupEvents, type MyGroupEvent } from "@/lib/group-events";
@@ -109,6 +111,11 @@ export default function CalendarScreen() {
   const approx = (events ?? []).filter((e) => e.approximate);
   const byDay = new Map<string, CalendarEvent[]>();
   for (const e of exact) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
+  // Bir günde birden çok olay varsa posteri görünen: film > aylık > haftalık > günlük dizi.
+  const cadenceOf = new Map<string, Cadence>();
+  for (const e of exact) if (e.cadence) cadenceOf.set(e.mediaId, e.cadence);
+  for (const list of byDay.values())
+    list.sort((a, b) => posterRank(a, cadenceOf) - posterRank(b, cadenceOf));
 
   const groupByDay = new Map<string, MyGroupEvent[]>();
   for (const g of groupEvents) {
