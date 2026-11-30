@@ -1,4 +1,4 @@
-import type { FeedItem, LibraryStatus, MediaType } from "@momenta/shared";
+import { isReadType, type FeedItem, type LibraryStatus, type MediaType } from "@momenta/shared";
 
 import { formatDate, t, type TKey } from "@/lib/i18n";
 
@@ -92,6 +92,8 @@ export const nounKey: Record<MediaType, TKey> = {
   movie: "feedGroups.noun.movie",
   tv: "feedGroups.noun.tv",
   anime: "feedGroups.noun.anime",
+  manga: "feedGroups.noun.manga",
+  novel: "feedGroups.noun.novel",
   game: "feedGroups.noun.game",
   book: "feedGroups.noun.book",
   article: "feedGroups.noun.article",
@@ -102,13 +104,7 @@ export const nounKey: Record<MediaType, TKey> = {
 type Verb = "watch" | "play" | "read" | "listen" | "finish";
 
 const verbOf = (t: MediaType): Exclude<Verb, "finish"> =>
-  t === "game"
-    ? "play"
-    : t === "book" || t === "article"
-      ? "read"
-      : t === "music" || t === "podcast"
-        ? "listen"
-        : "watch";
+  t === "game" ? "play" : isReadType(t) ? "read" : t === "music" || t === "podcast" ? "listen" : "watch";
 
 /** "3 film izledi", "okumaya başladı" gibi doğal cümle. */
 export function libraryActionText(items: FeedItem[], status: LibraryStatus): string {

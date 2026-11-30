@@ -10,6 +10,8 @@ const ICONS: Partial<Record<MediaType, keyof typeof Ionicons.glyphMap>> = {
   movie: "film",
   tv: "tv",
   anime: "sparkles",
+  manga: "albums",
+  novel: "library",
   game: "game-controller",
   book: "book",
   article: "document-text",

@@ -29,7 +29,18 @@ import { libraryStatusLabel } from "@/lib/labels";
 import { nounKey } from "@/lib/feed-groups";
 import { shareLink } from "@/lib/share";
 
-const DONE_TYPES: MediaType[] = ["movie", "tv", "anime", "game", "book", "article", "music", "podcast"];
+const DONE_TYPES: MediaType[] = [
+  "movie",
+  "tv",
+  "anime",
+  "manga",
+  "novel",
+  "game",
+  "book",
+  "article",
+  "music",
+  "podcast",
+];
 
 interface State {
   user: UserSummary;

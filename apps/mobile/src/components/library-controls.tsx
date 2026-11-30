@@ -15,7 +15,7 @@ const MAIN_STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned"];
 type Entry = Pick<LibraryEntry, "status" | "rating" | "owned" | "ownedPlatform"> | null;
 
 /** Sahiplik seçeneği gösterilen türler (satın alınan şeyler). */
-const OWNABLE: MediaType[] = ["game", "book"];
+const OWNABLE: MediaType[] = ["game", "book", "manga", "novel"];
 const GAME_PLATFORMS = ["steam", "epic", "gog", "playstation", "xbox", "switch", "physical", "other"];
 
 interface Props {
@@ -118,7 +118,9 @@ export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props)
                 ? `✓ ${t("libraryControls.iOwnIt")}`
                 : type === "book"
                   ? t("libraryControls.boughtBook")
-                  : t("libraryControls.boughtGame")}
+                  : type === "manga" || type === "novel"
+                    ? t("libraryControls.boughtVolumes")
+                    : t("libraryControls.boughtGame")}
             </Text>
           </Pressable>
           {owned && type === "game" ? (

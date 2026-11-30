@@ -1,5 +1,19 @@
-/** Momenta'daki beş içerik türü. */
-export const MEDIA_TYPES = ["movie", "tv", "anime", "game", "book", "article", "music", "podcast"] as const;
+/**
+ * Momenta'daki içerik türleri. Manga (manhwa / manhua / one-shot dahil) ve novel (light novel / web novel) ayrı
+ * türler: ikisi de AniList'ten gelir ve bölüm / cilt ile ilerler; kitap (Open Library) sayfa ile.
+ */
+export const MEDIA_TYPES = [
+  "movie",
+  "tv",
+  "anime",
+  "manga",
+  "novel",
+  "game",
+  "book",
+  "article",
+  "music",
+  "podcast",
+] as const;
 export type MediaType = (typeof MEDIA_TYPES)[number];
 
 /** Kullanıcının bir içerikle ilişkisi (izledim / oynuyorum / istek listesi ...). */
@@ -27,6 +41,8 @@ export const MEDIA_TYPE_LABELS_TR: Record<MediaType, string> = {
   movie: "Film",
   tv: "Dizi",
   anime: "Anime",
+  manga: "Manga",
+  novel: "Novel",
   game: "Oyun",
   book: "Kitap",
   article: "Makale",
@@ -38,6 +54,8 @@ export const MEDIA_TYPE_LABELS_EN: Record<MediaType, string> = {
   movie: "Movie",
   tv: "TV series",
   anime: "Anime",
+  manga: "Manga",
+  novel: "Novel",
   game: "Game",
   book: "Book",
   article: "Article",
@@ -59,7 +77,21 @@ export interface SearchResult {
   voteCount?: number;
   /** Kitap ve makalede yazarlar (aramada yazar filtresi için). */
   authors?: string[];
+  /** Manga / novel alt etiketi: Manhwa (Kore), Manhua (Çin / Tayvan), One-shot, Light novel. */
+  readFormat?: ReadFormat | null;
 }
+
+/** Manga ve novel AniList'ten gelir; okuma ilerlemesi mangada bölüm, novelde cilt ile tutulur. */
+export const READ_SERIES_TYPES = ["manga", "novel"] as const satisfies readonly MediaType[];
+export type ReadSeriesType = (typeof READ_SERIES_TYPES)[number];
+export const isReadSeries = (type: MediaType): type is ReadSeriesType => type === "manga" || type === "novel";
+/** Okunan türler (durum fiili "okudum"). */
+export const isReadType = (type: MediaType): boolean => type === "book" || type === "article" || isReadSeries(type);
+
+/** AniList biçimi: manga (manhwa / manhua dahil), one-shot, novel. */
+export type ReadFormat = "manga" | "manhwa" | "manhua" | "one_shot" | "novel";
+/** AniList yayın durumu. */
+export type PublishStatus = "releasing" | "finished" | "hiatus" | "cancelled" | "not_yet_released";
 
 export type AvailabilityKind = "stream" | "free" | "rent" | "buy" | "store";
 
@@ -126,6 +158,13 @@ export interface MediaDetail extends SearchResult {
   /** Yönetmen / yaratıcı / yazar — kişi sayfasına bağlanır. */
   people?: { personId: string; name: string; role: string }[];
   pages?: number | null;
+  /** Manga / novel: yazar, çizer (rol istek dilinde; kişi sayfası yok). */
+  staff?: { name: string; role: string }[];
+  /** Manga / novel: AniList biçimi, yayın durumu, bölüm ve cilt sayısı (devam edenlerde çoğu zaman boş). */
+  readFormat?: ReadFormat | null;
+  publishStatus?: PublishStatus | null;
+  chapters?: number | null;
+  volumes?: number | null;
   /** Ülke bazlı "nerede izlenir" listesi (şimdilik yalnızca TR). */
   availability: Availability[];
   /** Kaynak atfı gösterilecek veri sağlayıcıları. */
@@ -166,6 +205,8 @@ const STATUS_VERBS: Record<MediaType, { completed: string; in_progress: string; 
   movie: { completed: "İzledim", in_progress: "İzliyorum", planned: "İzleyeceğim" },
   tv: { completed: "İzledim", in_progress: "İzliyorum", planned: "İzleyeceğim" },
   anime: { completed: "İzledim", in_progress: "İzliyorum", planned: "İzleyeceğim" },
+  manga: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
+  novel: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
   game: { completed: "Oynadım", in_progress: "Oynuyorum", planned: "Oynayacağım" },
   book: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
   article: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
@@ -177,6 +218,8 @@ const STATUS_VERBS_EN: Record<MediaType, { completed: string; in_progress: strin
   movie: { completed: "Watched", in_progress: "Watching", planned: "Want to watch" },
   tv: { completed: "Watched", in_progress: "Watching", planned: "Want to watch" },
   anime: { completed: "Watched", in_progress: "Watching", planned: "Want to watch" },
+  manga: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
+  novel: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
   game: { completed: "Played", in_progress: "Playing", planned: "Want to play" },
   book: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
   article: { completed: "Read", in_progress: "Reading", planned: "Want to read" },

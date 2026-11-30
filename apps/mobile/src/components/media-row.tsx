@@ -5,12 +5,12 @@ import { StyleSheet, Text, View } from "react-native";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
-import { mediaTypeLabels } from "@/lib/labels";
+import { typeLabelOf } from "@/lib/labels";
 import { genreLabel } from "@/lib/genres";
 
 /** `footer`: satırın altına eklenecek ek bilgi (ör. kütüphane durumu ve puan). */
 export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactNode }) {
-  const meta = [mediaTypeLabels()[item.type], item.year].filter(Boolean).join(" · ");
+  const meta = [typeLabelOf(item), item.year].filter(Boolean).join(" · ");
   const showScore = item.voteAverage && (item.voteCount ?? 0) > 0;
   return (
     <View style={styles.row}>

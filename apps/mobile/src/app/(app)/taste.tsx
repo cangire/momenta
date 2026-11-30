@@ -23,6 +23,8 @@ const titles = (): Record<string, string> => ({
   movies: t("taste.movies"),
   tv: t("taste.tv"),
   anime: t("taste.anime"),
+  manga: t("taste.manga"),
+  novels: t("taste.novels"),
   games: t("taste.games"),
   books: t("taste.books"),
   music: t("taste.music"),

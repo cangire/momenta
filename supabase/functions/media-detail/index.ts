@@ -1,6 +1,6 @@
 // İçerik detayı + "nerede izlenir".
 // Kaynaklar: TMDB (film/dizi/anime, TR platformları) ve AniList (anime: açıklama, karakterler,
-// uluslararası yayın linkleri). Veri 24 saat önbellekte tutulur.
+// uluslararası yayın linkleri; manga / novel: özet, yazar / çizer, bölüm / cilt, yayın durumu, okuma linkleri). Veri 24 saat önbellekte tutulur.
 
 import { itadEnabled, itadLookup, itadPricesForPage, type GamePrices } from "../_shared/itad.ts";
 import { adminClient, getUserId, rateLimited } from "../_shared/http.ts";
@@ -86,7 +86,23 @@ async function resolveAnilistId(
   return found;
 }
 
-const ROLE_EN: Record<string, string> = { Sanatçı: "Artist", Yaratıcı: "Creator", Yönetmen: "Director", Yazar: "Author" };
+const ROLE_EN: Record<string, string> = {
+  Sanatçı: "Artist",
+  Yaratıcı: "Creator",
+  Yönetmen: "Director",
+  Yazar: "Author",
+  "Yazar ve çizer": "Story & art",
+  Çizer: "Art",
+  "Orijinal eser": "Original creator",
+  İllüstratör: "Illustration",
+};
+/** Karakter satırları önbelleğe Türkçe yazılır (AniList); yanıtta istek diline çevrilir. */
+function characterLine(c: string | null): string | null {
+  if (!c) return c;
+  if (c === "Ana karakter") return L(c, "Main character");
+  if (c === "Yan karakter") return L(c, "Supporting character");
+  return c.startsWith("Seslendiren: ") ? L(c, `Voiced by ${c.slice("Seslendiren: ".length)}`) : c;
+}
 const PROVIDER_EN: Record<string, string> = {
   "Açık erişim": "Open access",
   "Yayıncı sayfası": "Publisher page",
@@ -149,7 +165,14 @@ Deno.serve(withLang(async (req) => {
 
       let anilist: AnilistDetail | null = null;
       let anilistId: number | null = null;
-      if (media.type === "anime") {
+      const readSeries = media.type === "manga" || media.type === "novel";
+      if (readSeries && typeof meta.anilist_id === "number") {
+        anilistId = meta.anilist_id;
+        anilist = await getAnilistDetail(anilistId, "read").catch((e) => {
+          console.warn("AniList manga / novel detayı alınamadı:", e);
+          return null;
+        });
+      } else if (media.type === "anime") {
         try {
           const titles = [media.title, media.original_title].filter((t): t is string => !!t);
           anilistId = await resolveAnilistId(db, id, meta, titles, media.year);
@@ -220,6 +243,17 @@ Deno.serve(withLang(async (req) => {
         // Bölüm takibi: sezon başına bölüm sayısı (animede AniList'in toplam bölümü tek sezon sayılır).
         season_episodes: tmdb?.season_episodes ?? (anilist?.episodes ? [anilist.episodes] : null),
         episodes: tmdb?.episodes ?? anilist?.episodes ?? null,
+        // Manga / novel: AniList'in en güncel bölüm, cilt ve yayın durumu bilgisi (devam eden serilerde sayı boş).
+        ...(readSeries && anilist
+          ? {
+              read_format: anilist.readFormat,
+              publish_status: anilist.publishStatus,
+              chapters: anilist.chapters,
+              volumes: anilist.volumes,
+              staff: anilist.staff,
+              authors: anilist.staff.map((s) => s.name),
+            }
+          : {}),
         vote_average:
           tmdb?.vote_average ??
           anilist?.voteAverage ??
@@ -540,7 +574,10 @@ Deno.serve(withLang(async (req) => {
       seasons: num(meta.seasons),
       episodes: num(meta.episodes),
       voteAverage: num(meta.vote_average),
-      cast: Array.isArray(meta.cast) ? meta.cast : [],
+      cast: (Array.isArray(meta.cast) ? (meta.cast as { character: string | null }[]) : []).map((c) => ({
+        ...c,
+        character: characterLine(c.character),
+      })),
       castKind: meta.cast_kind === "characters" ? "characters" : "actors",
       platforms: Array.isArray(meta.platforms) ? meta.platforms : [],
       developer: str(meta.developer),
@@ -565,6 +602,15 @@ Deno.serve(withLang(async (req) => {
             }))
           : []),
       ].map((p) => ({ ...p, role: L(String(p.role), ROLE_EN[String(p.role)] ?? String(p.role)) })),
+      // Manga / novel: yazar, çizer (AniList'te kişi sayfası yok; bağlantısız satır).
+      staff: (Array.isArray(meta.staff) ? (meta.staff as { name: string; role: string }[]) : []).map((s) => ({
+        name: s.name,
+        role: L(s.role, ROLE_EN[s.role] ?? s.role),
+      })),
+      readFormat: str(meta.read_format),
+      publishStatus: str(meta.publish_status),
+      chapters: num(meta.chapters),
+      volumes: num(meta.volumes),
       pages: num(meta.pages),
       venue: str(meta.venue),
       citations: num(meta.citations),

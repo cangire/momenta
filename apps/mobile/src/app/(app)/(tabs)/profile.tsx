@@ -24,6 +24,8 @@ const statCards = (): { type: MediaType; done: string; doing: string }[] => [
   { type: "movie", done: t("profile.movieDone"), doing: t("profile.watching") },
   { type: "tv", done: t("profile.tvDone"), doing: t("profile.watching") },
   { type: "anime", done: t("profile.animeDone"), doing: t("profile.watching") },
+  { type: "manga", done: t("profile.mangaDone"), doing: t("profile.reading") },
+  { type: "novel", done: t("profile.novelDone"), doing: t("profile.reading") },
   { type: "game", done: t("profile.gameDone"), doing: t("profile.playing") },
   { type: "book", done: t("profile.bookDone"), doing: t("profile.reading") },
   { type: "article", done: t("profile.articleDone"), doing: t("profile.reading") },

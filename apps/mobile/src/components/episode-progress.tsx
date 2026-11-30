@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { MediaType } from "@momenta/shared";
+import { isReadSeries, type MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
@@ -11,17 +11,26 @@ import { t } from "@/lib/i18n";
 /**
  * Dizi / anime bölüm takibi: "2. sezon · 5. bölüm". "Sonraki bölüm" ile ilerler; sezon sonunda bir sonraki
  * sezona geçer, son bölümde içeriği "izledim" yapar. Sezon başına bölüm sayısı bilinmiyorsa sınırsız ilerler.
+ *
+ * Manga / novel okuma ilerlemesi de aynı kayıtta (progress_episode): mangada bölüm, novelde cilt; tek "sezon".
+ * Uzun serilerde sayıya dokunup doğrudan numara yazılabilir.
  */
 export function EpisodeProgress({
   mediaId,
   type,
   seasonEpisodes,
+  readTotal,
+  ongoing = false,
   syncKey = 0,
   onChange,
 }: {
   mediaId: string;
   type: MediaType;
   seasonEpisodes: number[] | null | undefined;
+  /** Manga: toplam bölüm, novel: toplam cilt (devam eden serilerde çoğu zaman bilinmez). */
+  readTotal?: number | null;
+  /** Seri devam ediyor: toplam sayı eski olabilir, sona gelince otomatik "okudum" yapılmaz. */
+  ongoing?: boolean;
   syncKey?: number;
   onChange?: () => void;
 }) {
@@ -32,6 +41,7 @@ export function EpisodeProgress({
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [typed, setTyped] = useState<string | null>(null);
   const key = `${mediaId}:${syncKey}`;
 
   useEffect(() => {
@@ -53,11 +63,15 @@ export function EpisodeProgress({
     };
   }, [userId, mediaId, key]);
 
-  if (type !== "tv" && type !== "anime") return null;
+  const read = isReadSeries(type);
+  if (type !== "tv" && type !== "anime" && !read) return null;
   const current = state?.key === key ? state : null;
   if (!current) return null;
 
-  const seasons = seasonEpisodes?.length ? seasonEpisodes : null;
+  const volumes = type === "novel";
+  const seasons = read ? (readTotal && !ongoing ? [readTotal] : null) : seasonEpisodes?.length ? seasonEpisodes : null;
+  // Okuma serisinde bilinen toplam (devam ediyorsa yalnızca bilgi; sınır değil).
+  const readKnown = read && readTotal ? readTotal : null;
   const seasonCount = seasons?.length ?? null;
   const inSeason = seasons ? (seasons[current.season - 1] ?? null) : null;
   const finished = current.status === "completed";
@@ -91,6 +105,38 @@ export function EpisodeProgress({
     return save(current!.season, current!.episode + 1);
   }
 
+  function submitTyped() {
+    const n = Number.parseInt(typed ?? "", 10);
+    setTyped(null);
+    if (!Number.isFinite(n) || n < 0 || n === current!.episode) return;
+    void save(1, seasons ? Math.min(n, seasons[0]) : n);
+  }
+
+  const unitN = (n: number) =>
+    !read
+      ? t("episodeProgress.episodeN", { n })
+      : volumes
+        ? t("episodeProgress.volumeN", { n })
+        : t("episodeProgress.chapterN", { n });
+  const ofText = (count: number) =>
+    !read
+      ? t("episodeProgress.ofEpisodes", { count })
+      : volumes
+        ? t("episodeProgress.ofVolumes", { count })
+        : t("episodeProgress.ofChapters", { count });
+  const nextText =
+    current.episode === 0
+      ? !read
+        ? t("episodeProgress.watchedFirst")
+        : volumes
+          ? t("episodeProgress.readFirstVolume")
+          : t("episodeProgress.readFirstChapter")
+      : !read
+        ? t("episodeProgress.watchedNext")
+        : volumes
+          ? t("episodeProgress.readNextVolume")
+          : t("episodeProgress.readNextChapter");
+
   const atEnd = !!seasons && current.season === seasons.length && current.episode >= (inSeason ?? Infinity);
   const percent =
     seasons && seasons.length
@@ -104,8 +150,8 @@ export function EpisodeProgress({
   return (
     <View style={styles.card}>
       <View style={styles.head}>
-        <Ionicons name="tv-outline" size={18} color={colors.accent} />
-        <Text style={styles.title}>{t("episodeProgress.title")}</Text>
+        <Ionicons name={read ? "book-outline" : "tv-outline"} size={18} color={colors.accent} />
+        <Text style={styles.title}>{read ? t("episodeProgress.readTitle") : t("episodeProgress.title")}</Text>
         {percent !== null ? (
           <Text style={styles.percent}>{t("episodeProgress.percent", { percent: Math.min(100, percent) })}</Text>
         ) : null}
@@ -143,15 +189,38 @@ export function EpisodeProgress({
         >
           <Ionicons name="remove" size={20} color={current.episode === 0 ? colors.border : colors.text} />
         </Pressable>
-        <View style={styles.position}>
-          <Text style={styles.positionText}>
-            {seasonCount && seasonCount > 1 ? `${t("episodeProgress.seasonN", { n: current.season })} · ` : ""}
-            {current.episode === 0
-              ? t("episodeProgress.notStarted")
-              : t("episodeProgress.episodeN", { n: current.episode })}
-          </Text>
-          {inSeason ? <Text style={styles.of}>{t("episodeProgress.ofEpisodes", { count: inSeason })}</Text> : null}
-        </View>
+        {read && typed !== null ? (
+          <View style={styles.position}>
+            <TextInput
+              value={typed}
+              onChangeText={(v) => setTyped(v.replace(/[^0-9]/g, ""))}
+              onBlur={submitTyped}
+              keyboardType="number-pad"
+              returnKeyType="done"
+              autoFocus
+              selectTextOnFocus
+              maxLength={5}
+              style={[styles.positionText, styles.input]}
+            />
+          </View>
+        ) : (
+          <Pressable
+            style={styles.position}
+            disabled={!read || saving}
+            onPress={() => setTyped(String(current.episode))}
+            hitSlop={6}
+          >
+            <Text style={styles.positionText}>
+              {seasonCount && seasonCount > 1 ? `${t("episodeProgress.seasonN", { n: current.season })} · ` : ""}
+              {current.episode === 0 ? t("episodeProgress.notStarted") : unitN(current.episode)}
+            </Text>
+            {inSeason ? (
+              <Text style={styles.of}>{ofText(inSeason)}</Text>
+            ) : readKnown ? (
+              <Text style={styles.of}>{ofText(readKnown)}</Text>
+            ) : null}
+          </Pressable>
+        )}
         <Pressable
           onPress={() => save(current.season, current.episode + 1)}
           disabled={saving || (inSeason !== null && current.episode >= inSeason)}
@@ -167,7 +236,7 @@ export function EpisodeProgress({
       </View>
 
       {finished && atEnd ? (
-        <Text style={styles.done}>{t("episodeProgress.finished")}</Text>
+        <Text style={styles.done}>{read ? t("episodeProgress.readFinished") : t("episodeProgress.finished")}</Text>
       ) : (
         <Pressable onPress={next} disabled={saving || atEnd} style={[styles.next, atEnd && styles.nextOff]}>
           {saving ? (
@@ -175,13 +244,12 @@ export function EpisodeProgress({
           ) : (
             <>
               <Ionicons name="checkmark" size={18} color={colors.text} />
-              <Text style={styles.nextText}>
-                {current.episode === 0 ? t("episodeProgress.watchedFirst") : t("episodeProgress.watchedNext")}
-              </Text>
+              <Text style={styles.nextText}>{nextText}</Text>
             </>
           )}
         </Pressable>
       )}
+      {read && ongoing ? <Text style={styles.of}>{t("episodeProgress.ongoing")}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
   );
@@ -218,6 +286,13 @@ const styles = StyleSheet.create({
   position: { flex: 1, alignItems: "center" },
   positionText: { color: colors.text, fontSize: 17, fontWeight: "800" },
   of: { color: colors.textMuted, fontSize: 12 },
+  input: {
+    minWidth: 80,
+    textAlign: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: colors.accent,
+    paddingVertical: 2,
+  },
   next: {
     flexDirection: "row",
     alignItems: "center",
