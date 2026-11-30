@@ -142,6 +142,16 @@ const account: Shape<typeof tr> = {
     channelMessages: "Messages",
     channelCalls: "Voice calls",
   },
+  restore: {
+    fromBackup: "Restore from backup",
+    change: "Choose another backup",
+    hint: "Download my data file",
+    selected: "Backup selected: {library} titles, {lists} lists, {follows} follows. It'll be restored once your profile is created.",
+    badFile: "This isn't a Momenta backup. Choose the file from Settings > Download my data.",
+    doneTitle: "Backup restored",
+    doneBody: "Added {library} titles, {reviews} reviews, {lists} lists, {follows} follows, {people} people. Existing items were kept as is.",
+    failed: "Couldn't restore the backup",
+  },
   authCallback: {
     invalidLink:
       "This confirmation link is invalid or has expired. Make sure you open the link on the phone you signed up with, or try signing in.",

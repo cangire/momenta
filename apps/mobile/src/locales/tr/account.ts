@@ -141,6 +141,16 @@ const account = {
     channelMessages: "Mesajlar",
     channelCalls: "Sesli aramalar",
   },
+  restore: {
+    fromBackup: "Yedekten yükle",
+    change: "Başka yedek seç",
+    hint: "Verilerimi indir dosyası",
+    selected: "Yedek seçildi: {library} içerik, {lists} liste, {follows} takip. Profil oluşunca yüklenecek.",
+    badFile: "Bu bir Momenta yedeği değil. Ayarlar > Verilerimi indir ile aldığın dosyayı seç.",
+    doneTitle: "Yedek yüklendi",
+    doneBody: "{library} içerik, {reviews} yorum, {lists} liste, {follows} takip, {people} kişi eklendi. Zaten olanlar değişmedi.",
+    failed: "Yedek yüklenemedi",
+  },
   authCallback: {
     invalidLink:
       "Bu onay linki geçersiz ya da süresi dolmuş. Linki kayıt olduğun telefonda açtığından emin ol veya giriş yapmayı dene.",
