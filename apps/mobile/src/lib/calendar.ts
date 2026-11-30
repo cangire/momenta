@@ -28,15 +28,16 @@ const CADENCES: Cadence[] = [
   "aylık",
 ];
 
+/** Bölüm bölüm yayınlananlar (sıklığa göre sıralanır). */
+const EPISODIC = new Set(["tv", "anime", "podcast"]);
+
 /**
- * Takvim gününde posteri gösterilecek olayın önceliği (küçük önce): film / oyun çıkışı > aylık > iki haftada bir >
- * haftalık (ya da bilinmeyen) > haftada birkaç > günlük dizi.
+ * Takvim gününde posteri gösterilecek olayın önceliği (küçük önce): film, oyun, kitap, albüm çıkışı > aylık >
+ * iki haftada bir > haftalık (ya da bilinmeyen) > haftada birkaç > günlük dizi / anime / podcast > makale.
  */
-export function posterRank(
-  e: CalendarEvent,
-  cadenceOf: Map<string, Cadence>,
-): number {
-  if (e.type !== "tv" && e.type !== "anime") return 0;
+export function posterRank(e: CalendarEvent, cadenceOf: Map<string, Cadence>): number {
+  if (e.type === "article") return 9;
+  if (!EPISODIC.has(e.type)) return 0;
   const c = cadenceOf.get(e.mediaId) ?? e.cadence;
   if (c === "aylık") return 1;
   if (c === "iki haftada bir") return 2;

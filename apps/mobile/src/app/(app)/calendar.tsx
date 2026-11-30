@@ -219,7 +219,8 @@ export default function CalendarScreen() {
                   );
                 const date = iso(cursor.y, cursor.m, d);
                 const list = byDay.get(date) ?? [];
-                const top = list[0];
+                // Makalelerin çoğunun kapağı yok: hücrede poster olmaz, gün listesinde görünür (nokta işareti).
+                const top = list.find((e) => e.type !== "article");
                 const meet = groupByDay.get(date)?.[0];
                 const isToday = date === today;
                 const isSel = date === day;
@@ -259,7 +260,7 @@ export default function CalendarScreen() {
                     >
                       {d}
                     </Text>
-                    {top && !top.posterUrl ? <View style={styles.dot} /> : null}
+                    {list.length > 0 && !top?.posterUrl ? <View style={styles.dot} /> : null}
                     {meet ? (
                       <View style={styles.meetBadge}>
                         <Ionicons
@@ -269,7 +270,7 @@ export default function CalendarScreen() {
                         />
                       </View>
                     ) : null}
-                    {list.length > 1 ? (
+                    {top && list.length > 1 ? (
                       <View style={styles.more}>
                         <Text style={styles.moreText}>+{list.length - 1}</Text>
                       </View>
