@@ -110,6 +110,12 @@
         "projectId": "0c513ec7-f22e-4107-9e12-a8b14589e850"
       }
     },
-    "owner": "cangires-team"
+    "owner": "cangires-team",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/0c513ec7-f22e-4107-9e12-a8b14589e850"
+    }
   }
 }
