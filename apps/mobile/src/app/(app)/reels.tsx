@@ -529,7 +529,7 @@ export default function ReelsScreen() {
                       contentFit="cover"
                       cachePolicy="memory-disk"
                     />
-                    <View style={[StyleSheet.absoluteFill, styles.dim]} />
+                    <View style={[StyleSheet.absoluteFill, styles.pauseDim]} />
                   </>
                 ) : null}
                 {isActive && Platform.OS !== "web" && (!playing || paused) ? (
@@ -863,7 +863,7 @@ const styles = StyleSheet.create({
   },
   playIcon: { alignSelf: "center" },
   playOverlay: { flex: 1, alignItems: "center", justifyContent: "center" },
-  dim: { backgroundColor: "rgba(0,0,0,0.35)" },
+  pauseDim: { backgroundColor: "rgba(0,0,0,0.35)" },
   info: { position: "absolute", left: 16, right: 96, gap: 6 },
   reason: {
     flexDirection: "row",
