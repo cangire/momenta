@@ -15,9 +15,10 @@
       "bundleIdentifier": "app.momenta.mobile",
       "infoPlist": {
         "UIBackgroundModes": ["remote-notification", "audio", "voip"],
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMicrophoneUsageDescription": "Sesli odalarda konuşabilmen ve anlıklarına ses kaydedebilmen için Momenta mikrofona erişmek istiyor."
       },
-      "associatedDomains": ["applinks:momenta.expo.app"]
+      "associatedDomains": ["applinks:cangires-team-momenta.expo.app"]
     },
     "android": {
       "adaptiveIcon": {
@@ -43,7 +44,7 @@
           "data": [
             {
               "scheme": "https",
-              "host": "momenta.expo.app",
+              "host": "cangires-team-momenta.expo.app",
               "pathPrefix": "/s/"
             }
           ],
@@ -69,7 +70,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Profil fotoğrafını seçebilmen için Momenta fotoğraflarına erişmek istiyor.",
-          "cameraPermission": false
+          "cameraPermission": "Momenta kamerayı kullanmaz; sesli odalarda kullanılan iletişim kütüphanesi bu izni gerektirir."
         }
       ],
       [

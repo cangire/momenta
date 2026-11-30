@@ -5,7 +5,7 @@ import { Share } from "react-native";
  * sayfasına gider (EAS Hosting, `src/app/s/[kind]/[id].tsx`). Uygulama yüklüyse iOS bağlantıyı doğrudan uygulamada
  * açar (Universal Links); değilse önizleme ve App Store düğmesi görünür.
  */
-export const SHARE_BASE_URL = (process.env.EXPO_PUBLIC_SHARE_URL ?? "https://momenta.expo.app").replace(/\/$/, "");
+export const SHARE_BASE_URL = (process.env.EXPO_PUBLIC_SHARE_URL ?? "https://cangires-team-momenta.expo.app").replace(/\/$/, "");
 export const APP_STORE_URL = process.env.EXPO_PUBLIC_APP_STORE_URL ?? null;
 
 export type ShareKind = "user" | "list" | "creation" | "meme";
