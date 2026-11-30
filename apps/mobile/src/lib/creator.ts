@@ -82,3 +82,43 @@ export function logCreationView(creationId: string) {
     () => {},
   );
 }
+
+/** Edge function hata mesajını (günlük sınır vb.) okunur biçimde döndürür. */
+async function invokeAi<T>(body: Record<string, unknown>, fallback: string): Promise<T> {
+  const { data, error } = await supabase.functions.invoke<T>("creator-ai", { body });
+  if (error) {
+    let message = fallback;
+    try {
+      const ctx = (error as { context?: Response }).context;
+      const parsed = ctx ? await ctx.json() : null;
+      if (parsed?.error) message = parsed.error;
+    } catch {
+      // varsayılan mesaj
+    }
+    throw new Error(message);
+  }
+  return data as T;
+}
+
+export interface PolishResult {
+  fixedTitle: string;
+  titles: string[];
+  description: string;
+  kind: CreationKind;
+  tips: string[];
+}
+
+export function polishCreation(input: { kind: CreationKind; title: string; description: string }, fallback: string) {
+  return invokeAi<PolishResult>({ action: "polish", ...input }, fallback);
+}
+
+export interface InsightsResult {
+  summary: string;
+  suggestions: string[];
+  sentiment: "positive" | "mixed" | "negative" | "none";
+  sentimentNote: string;
+}
+
+export function creatorInsights(fallback: string) {
+  return invokeAi<InsightsResult>({ action: "insights" }, fallback);
+}

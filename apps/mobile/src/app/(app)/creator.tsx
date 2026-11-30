@@ -8,7 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/form";
 import { KIND_ICON } from "@/components/community-tile";
 import { colors } from "@/constants/colors";
-import { getCreatorStats, type CreationStats } from "@/lib/creator";
+import { creatorInsights, getCreatorStats, type CreationStats, type InsightsResult } from "@/lib/creator";
 import { formatDate, formatNumber, t, type TKey } from "@/lib/i18n";
 import { creationKindLabels } from "@/lib/labels";
 
@@ -66,6 +66,7 @@ export default function CreatorScreen() {
           ))}
         </View>
         <Text style={styles.note}>{t("creator.note")}</Text>
+        {data.works.length ? <AiInsights /> : null}
 
         <Text style={styles.section}>
           {t("creator.works")} {data.works.length ? `(${data.works.length})` : ""}
@@ -80,6 +81,55 @@ export default function CreatorScreen() {
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+const SENTIMENT_LABEL = {
+  positive: "creator.aiPositive",
+  mixed: "creator.aiMixed",
+  negative: "creator.aiNegative",
+  none: "creator.aiNone",
+} as const;
+
+/** Yapay zekâ: sayılardan haftalık özet, "ne paylaşmalı" önerileri ve yorumların duygu özeti (düğmeyle istenir). */
+function AiInsights() {
+  const [res, setRes] = useState<InsightsResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function load() {
+    setLoading(true);
+    setError(null);
+    try {
+      setRes(await creatorInsights(t("creator.aiFailed")));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("creator.aiFailed"));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <View style={styles.ai}>
+      {res ? (
+        <>
+          <Text style={styles.aiHead}>{t("creator.aiTitle")}</Text>
+          <Text style={styles.aiBody}>{res.summary}</Text>
+          {res.suggestions.length ? <Text style={styles.aiHead}>{t("creator.aiSuggest")}</Text> : null}
+          {res.suggestions.map((x) => (
+            <Text key={x} style={styles.aiBody}>
+              • {x}
+            </Text>
+          ))}
+          <Text style={styles.aiHead}>
+            {t("creator.aiSentiment")} · {t(SENTIMENT_LABEL[res.sentiment])}
+          </Text>
+          {res.sentimentNote ? <Text style={styles.aiBody}>{res.sentimentNote}</Text> : null}
+        </>
+      ) : null}
+      {error ? <Text style={styles.aiError}>{error}</Text> : null}
+      <Button title={t("creator.aiButton")} variant="ghost" onPress={load} loading={loading} />
+    </View>
   );
 }
 
@@ -160,6 +210,10 @@ function Metric({ icon, value, hint }: { icon: keyof typeof Ionicons.glyphMap; v
 }
 
 const styles = StyleSheet.create({
+  ai: { gap: 8, padding: 12, borderRadius: 12, backgroundColor: colors.surface },
+  aiHead: { color: colors.accent, fontSize: 13, fontWeight: "800", marginTop: 4 },
+  aiBody: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
+  aiError: { color: colors.textMuted, fontSize: 13 },
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 12 },
   spinner: { marginTop: 140 },

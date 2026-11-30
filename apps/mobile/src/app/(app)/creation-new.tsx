@@ -19,6 +19,7 @@ import {
   updateCreation,
   uploadCreationImage,
 } from "@/lib/community";
+import { polishCreation, type PolishResult } from "@/lib/creator";
 import { useAuth } from "@/providers/auth-provider";
 import { t, type TKey } from "@/lib/i18n";
 import { creationKindLabels, creationLinkError } from "@/lib/labels";
@@ -57,6 +58,8 @@ export default function CreationNewScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [extras, setExtras] = useState<ExtrasDraft>(EMPTY_EXTRAS);
+  const [ai, setAi] = useState<PolishResult | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
     if (!editId) return;
@@ -104,6 +107,18 @@ export default function CreationNewScreen() {
     }
     setError(null);
     setCover({ uri: a.uri, mimeType: a.mimeType ?? "image/jpeg" });
+  }
+
+  async function askAi() {
+    setAiLoading(true);
+    setError(null);
+    try {
+      setAi(await polishCreation({ kind, title, description }, t("creationNew.aiFailed")));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("creationNew.aiFailed"));
+    } finally {
+      setAiLoading(false);
+    }
   }
 
   async function publish() {
@@ -209,6 +224,41 @@ export default function CreationNewScreen() {
           maxLength={2000}
         />
 
+        <Button title={t("creationNew.aiButton")} variant="ghost" onPress={askAi} loading={aiLoading} />
+        {ai ? (
+          <View style={styles.aiBox}>
+            <Text style={styles.aiHead}>{t("creationNew.aiTitle")}</Text>
+            {ai.fixedTitle && ai.fixedTitle !== title ? (
+              <AiRow label={t("creationNew.aiFixedTitle")} text={ai.fixedTitle} onUse={() => setTitle(ai.fixedTitle)} />
+            ) : null}
+            {ai.titles.map((x) => (
+              <AiRow key={x} label={t("creationNew.aiAltTitles")} text={x} onUse={() => setTitle(x)} />
+            ))}
+            {ai.description && ai.description !== description ? (
+              <AiRow
+                label={t("creationNew.aiDesc")}
+                text={ai.description}
+                onUse={() => setDescription(ai.description)}
+              />
+            ) : null}
+            {ai.kind !== kind ? (
+              <AiRow
+                label={t("creationNew.aiKind", { kind: creationKindLabels()[ai.kind] })}
+                text=""
+                onUse={() => setKind(ai.kind)}
+              />
+            ) : null}
+            {ai.tips.map((x) => (
+              <Text key={x} style={styles.muted}>
+                • {x}
+              </Text>
+            ))}
+            <Pressable onPress={() => setAi(null)}>
+              <Text style={styles.aiClose}>{t("creationNew.aiClose")}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {kind === "article" ? (
           <>
             <Text style={styles.label}>{t("creationNew.article")}</Text>
@@ -279,7 +329,29 @@ export default function CreationNewScreen() {
   );
 }
 
+function AiRow({ label, text, onUse }: { label: string; text: string; onUse: () => void }) {
+  return (
+    <View style={styles.aiRow}>
+      <View style={styles.flex}>
+        <Text style={styles.aiLabel}>{label}</Text>
+        {text ? <Text style={styles.aiText}>{text}</Text> : null}
+      </View>
+      <Pressable onPress={onUse} style={styles.aiUse}>
+        <Text style={styles.aiUseText}>{t("creationNew.aiUse")}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  aiBox: { gap: 10, padding: 12, borderRadius: 12, backgroundColor: colors.surface },
+  aiHead: { color: colors.accent, fontSize: 13, fontWeight: "800" },
+  aiRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  aiLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
+  aiText: { color: colors.text, fontSize: 14, marginTop: 2 },
+  aiUse: { borderRadius: 999, borderWidth: 1, borderColor: colors.accent, paddingHorizontal: 12, paddingVertical: 6 },
+  aiUseText: { color: colors.accent, fontSize: 12, fontWeight: "800" },
+  aiClose: { color: colors.textMuted, fontSize: 12, textAlign: "right" },
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, paddingTop: 100, paddingBottom: 30, gap: 8 },
   label: { color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 10 },
