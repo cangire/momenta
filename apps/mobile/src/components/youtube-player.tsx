@@ -32,6 +32,7 @@ export function YouTubePlayer({
   seekSignal,
   cropChrome = false,
   captionLang = null,
+  standby = false,
 }: {
   videoId: string;
   muted: boolean;
@@ -61,6 +62,11 @@ export function YouTubePlayer({
    * sunuyorsa). null: altyazı kapalı.
    */
   captionLang?: string | null;
+  /**
+   * Bekleme: video sessizce yüklenir, ilk kare oynayınca başa sarıp duraklar (Reels'te sıradaki video önceden
+   * hazırlanır). false olunca hemen baştan oynar. Beklerken oynuyor / duraklatıldı bildirilmez.
+   */
+  standby?: boolean;
 }) {
   // Sayfa yalnızca ilk değerle kurulur (ses değişince yeniden yüklenmesin; sonrası komutla).
   const [initialMuted] = useState(muted);
@@ -71,6 +77,8 @@ export function YouTubePlayer({
   const [reportTime] = useState(!!onTime);
   const [crop] = useState(cropChrome);
   const [initialCc] = useState(captionLang);
+  const [initialStandby] = useState(standby);
+  const standbyRef = useRef(standby);
   const segKey = segment
     ? `${segment.start.toFixed(2)}-${segment.end.toFixed(2)}`
     : "";
@@ -84,6 +92,7 @@ export function YouTubePlayer({
   // iOS sayfanın kendi "oynat" çağrısını yutabiliyor; uygulamadan gönderilen komut ise kabul ediliyor.
   // Oynayana kadar kısa aralıklarla uygulamadan oynat komutu gönder.
   function startKicking() {
+    if (standbyRef.current) return;
     if (timerRef.current) clearTimeout(timerRef.current);
     startedRef.current = false;
     let n = 0;
@@ -112,23 +121,48 @@ export function YouTubePlayer({
     [],
   );
 
+  // Bekleme ↔ etkin: etkin olunca baştan, istenen sesle oynat; beklemeye geçince duraklat ve sessize al.
+  useEffect(() => {
+    if (Platform.OS === "web" || standbyRef.current === standby) return;
+    standbyRef.current = standby;
+    if (standby) {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      ref.current?.injectJavaScript(
+        "try{window.__standby=true;window.wantPlay=false;var p=window.player;if(p){p.mute();p.pauseVideo();}}catch(e){}true;",
+      );
+      onPlayingChange?.(false);
+    } else {
+      ref.current?.injectJavaScript(
+        "try{window.__standby=false;window.wantPlay=true;var p=window.player;if(p){if(window.__muted===false){p.unMute();p.setVolume(100);}p.seekTo(0,true);p.playVideo();}}catch(e){}true;",
+      );
+      if (readyRef.current) startKicking();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca bekleme değişince
+  }, [standby]);
+
   useEffect(() => {
     if (Platform.OS === "web" || loadedRef.current === videoId) return;
     loadedRef.current = videoId;
     ref.current?.injectJavaScript(
-      `try{window.__vid='${videoId}';window.wantPlay=true;tries=0;if(window.player&&window.player.loadVideoById){window.player.loadVideoById('${videoId}');}}catch(e){}true;`,
+      `try{window.__vid='${videoId}';window.wantPlay=${!standbyRef.current};tries=0;if(window.player&&window.player.loadVideoById){window.player.loadVideoById('${videoId}');}}catch(e){}true;`,
     );
     if (readyRef.current) startKicking();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca video değişince
   }, [videoId]);
 
   useEffect(() => {
+    // Beklemedeki oynatıcı sessiz kalır; istenen ses etkin olunca uygulanır.
+    if (standbyRef.current) {
+      ref.current?.injectJavaScript(`window.__muted=${muted};true;`);
+      return;
+    }
     ref.current?.injectJavaScript(
       `window.__muted=${muted};try{var p=window.player;if(p){${muted ? "p.mute();" : "p.unMute();p.setVolume(100);"}setTimeout(function(){try{send('log:sound muted='+p.isMuted()+' vol='+p.getVolume()+' state='+p.getPlayerState());}catch(e){}},600);}}catch(e){}true;`,
     );
   }, [muted]);
 
   useEffect(() => {
+    if (standbyRef.current) return;
     ref.current?.injectJavaScript(
       `try{window.wantPlay=${paused ? "false" : "true"};window.player&&window.player.${paused ? "pauseVideo" : "playVideo"}();}catch(e){}true;`,
     );
@@ -161,13 +195,15 @@ export function YouTubePlayer({
   }, [captionLang]);
 
   useEffect(() => {
-    if (playSignal === 0) return;
+    if (playSignal === 0 || standbyRef.current) return;
     ref.current?.injectJavaScript(
       "try{window.wantPlay=true;window.player&&window.player.playVideo();}catch(e){}true;",
     );
   }, [playSignal]);
 
   if (Platform.OS === "web") {
+    // Web'de önceden yükleme yok (tarayıcı otomatik oynatmayı zaten hızlı başlatıyor).
+    if (standby) return null;
     const src =
       `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=${muted ? 1 : 0}&playsinline=1&controls=0` +
       `&loop=1&playlist=${videoId}&modestbranding=1&rel=0` +
@@ -189,6 +225,7 @@ export function YouTubePlayer({
 function send(m){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(m);}}
 window.wantPlay=true;window.__muted=${initialMuted};window.__vid='${initialVideo}';
 window.__cc=${initialCc ? `'${initialCc}'` : "null"};window.__ccFor=null;
+window.__standby=${initialStandby};
 // Altyazı: her video oynamaya başlayınca bir kez uygulanır (yeni videoda YouTube ayarı sıfırlayabiliyor).
 function applyCc(){ var p=window.player; if(!p||!p.setOption) return; try{
   if(window.__cc){ p.loadModule('captions'); p.setOption('captions','track',{languageCode:window.__cc}); }
@@ -202,7 +239,7 @@ setInterval(function(){ var p=window.player; if(!p||!p.getCurrentTime) return; t
 }catch(e){} },250);
 var tries=0;
 // iOS bazen ilk otomatik oynatmayı yutuyor: başlamadıysa birkaç kez daha dene.
-function kick(){ if(!window.player||!window.wantPlay||tries>15) return; tries++;
+function kick(){ if(window.__standby||!window.player||!window.wantPlay||tries>15) return; tries++;
   try{ var s=window.player.getPlayerState(); send('log:kick '+tries+' state '+s);
     if(s!==1&&s!==3){ if(window.__muted!==false) window.player.mute(); window.player.playVideo(); setTimeout(kick,800);} }catch(e){} }
 function onYouTubeIframeAPIReady(){
@@ -211,8 +248,11 @@ function onYouTubeIframeAPIReady(){
     host:'https://www.youtube-nocookie.com',
     playerVars:{autoplay:1,mute:${initialMuted ? 1 : 0},playsinline:1,controls:0,modestbranding:1,rel:0,origin:'https://momenta.app'${initialCc ? `,cc_load_policy:1,cc_lang_pref:'${initialCc}'` : ""}},
     events:{
-      onReady:function(e){if(window.__muted===false){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}if(window.__seg){e.target.seekTo(window.__seg.s,true);}e.target.playVideo();send('ready');setTimeout(kick,500);},
-      onStateChange:function(e){send('state:'+e.data);
+      onReady:function(e){if(window.__muted===false&&!window.__standby){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}if(window.__seg){e.target.seekTo(window.__seg.s,true);}e.target.playVideo();send('ready');setTimeout(kick,500);},
+      onStateChange:function(e){
+        // Beklemede: ilk kare geldiyse (arabelleğe alındı) başa sar ve duraklat.
+        if(window.__standby){ if(e.data===1){ try{e.target.pauseVideo();e.target.seekTo(0,true);}catch(x){} send('log:preloaded'); } return; }
+        send('state:'+e.data);
         if(e.data===1&&window.__ccFor!==window.__vid){applyCc();}
         if(e.data===1&&window.__seg&&!window.__segStarted){window.__segStarted=true;window.__segAt=Date.now();send('seg');}
         if(e.data===0){try{e.target.seekTo(window.__seg?window.__seg.s:0,true);e.target.playVideo();if(window.__seg)send('seg');}catch(x){}}},
@@ -259,7 +299,7 @@ function onYouTubeIframeAPIReady(){
             startKicking();
             return;
           }
-          if (msg.startsWith("state:")) {
+          if (msg.startsWith("state:") && !standbyRef.current) {
             // 1 = oynuyor, 2 = duraklatıldı, -1 / 5 = başlamadı
             const st = Number(msg.slice(6));
             if (st === 1) {

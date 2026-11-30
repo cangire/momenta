@@ -118,7 +118,8 @@ export default function ReelsScreen() {
   // Duraklatma videoya bağlı: başka videoya geçince kendiliğinden kalkar (ayrıca sıfırlamaya gerek yok).
   const [pausedId, setPausedId] = useState<string | null>(null);
   // Gerçekten oynuyor mu: oynatıcının bildirdiği durum (yeni video yüklenince oynatıcı "başlamadı" bildirir).
-  const [playing, setPlaying] = useState(false);
+  // Hangi video gerçekten oynuyor (oynatıcı bildirir). Videoya bağlı: başka videoya geçince kendiliğinden "oynamıyor".
+  const [playingId, setPlayingId] = useState<string | null>(null);
   const [playSignal, setPlaySignal] = useState(0);
   // Video kırpılmadan tam genişlikte (fragmanlar yatay); başlık ile alt bilgiler arasındaki boşluğun ortasında.
   const freeTop = insets.top + 52;
@@ -130,6 +131,7 @@ export default function ReelsScreen() {
   const [dragging, setDragging] = useState(false);
   const current = reels?.[active] ?? null;
   const paused = !!current?.youtubeId && pausedId === current.youtubeId;
+  const playing = !!current?.youtubeId && playingId === current.youtubeId;
 
   function togglePlay() {
     if (playing) setPausedId(paused ? null : (current?.youtubeId ?? null));
@@ -245,6 +247,37 @@ export default function ReelsScreen() {
     } catch {
       update(r.myStatus);
     }
+  }
+
+  // Oynatıcı yuvaları: videolu reels'lerin sırası çift / tek olarak iki oynatıcıya dağılır. Ekrandaki (ya da
+  // sıradaki) video bir yuvada, ondan sonraki video diğer yuvada beklemede.
+  const videoIdx = (reels ?? []).flatMap((r, i) => (r.youtubeId ? [i] : []));
+  const k = videoIdx.findIndex((i) => i >= active);
+  const slotVideo: [number | undefined, number | undefined] = [
+    undefined,
+    undefined,
+  ];
+  if (k >= 0) {
+    slotVideo[k % 2] = videoIdx[k];
+    slotVideo[(k + 1) % 2] = videoIdx[k + 1] ?? videoIdx[k - 1];
+  }
+  const activeSlot = current?.youtubeId && k >= 0 ? k % 2 : -1;
+
+  /** Video oynatılamıyor: listeden çıkar (fragmanın bir dil sürümüyse yalnızca o sürüm). YouTube'un kendi hatasıysa
+   * (ülkede yasak, gömmeye kapalı) sunucuya da bildir; yalnızca yavaş yüklendiyse bildirme. */
+  function videoFailed(mediaId: string, vid: string, code: string) {
+    setReels((prev) =>
+      (prev ?? []).flatMap((x) => {
+        if (x.trailers?.some((tr) => tr.key === vid)) {
+          const rest = x.trailers.filter((tr) => tr.key !== vid);
+          return rest.length
+            ? [{ ...x, youtubeId: rest[0].key, trailers: rest }]
+            : [];
+        }
+        return x.youtubeId === vid ? [] : [x];
+      }),
+    );
+    if (code === "embed") reportBlockedVideo(mediaId, vid);
   }
 
   function openDetail(r: Reel) {
@@ -417,75 +450,87 @@ export default function ReelsScreen() {
         />
       )}
 
-      {/* Tek oynatıcı: dikeyde etkin videonun yerinde, yatayda tam ekran. Yan çevirince yeniden yüklenmez. */}
-      {current?.youtubeId && focused && !fullscreen ? (
-        <View
-          key="player"
-          pointerEvents="none"
-          style={
-            landscape
-              ? styles.landscapePlayer
-              : [
-                  styles.video,
-                  { top: videoTop, height: videoH, opacity: dragging ? 0 : 1 },
-                ]
-          }
-        >
-          {/* Video yüklenene kadar (1-2 sn) YouTube kapak resmi: ekran siyah kalmasın. */}
-          <Image
-            source={ytThumb(current.youtubeId)}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-          />
-          <View
-            style={[
-              StyleSheet.absoluteFill,
-              Platform.OS !== "web" && !playing && !paused && styles.hidden,
-            ]}
-          >
-            <YouTubePlayer
-              videoId={current.youtubeId}
-              captionLang={(() => {
-                const c = chosenTrailer(current);
-                return c ? captionFor(c.lang) : null;
-              })()}
-              muted={muted}
-              paused={paused}
-              playSignal={playSignal}
-              onPlayingChange={setPlaying}
-              onAutoMuted={() => setMuted(true)}
-              onError={(code) => {
-                // Oynatılamıyor: listeden çıkar. YouTube'un kendi hatasıysa (ülkede yasak, gömmeye kapalı)
-                // sunucuya da bildir; yalnızca yavaş yüklendiyse bildirme.
-                const vid = current.youtubeId!;
-                // Fragmanın bir dil sürümü oynatılamıyorsa yalnızca o sürüm çıkar; başka sürüm yoksa video da çıkar.
-                setReels((prev) =>
-                  (prev ?? []).flatMap((x) => {
-                    if (x.trailers?.some((tr) => tr.key === vid)) {
-                      const rest = x.trailers.filter((tr) => tr.key !== vid);
-                      return rest.length
-                        ? [{ ...x, youtubeId: rest[0].key, trailers: rest }]
-                        : [];
+      {/* İki oynatıcı: biri ekrandaki videoyu oynatır (dikeyde videonun yerinde, yatayda tam ekran), diğeri
+          sıradaki videoyu görünmeden önceden yükler. Kaydırınca yer değiştirirler; WebView'ler yeniden kurulmaz. */}
+      {focused && !fullscreen && reels
+        ? ([0, 1] as const).map((slot) => {
+            const idx = slotVideo[slot];
+            if (idx === undefined) return null;
+            const item = reels[idx];
+            const vid = item.youtubeId!;
+            const isActive = slot === activeSlot;
+            const chosen = chosenTrailer(item);
+            return (
+              <View
+                key={`player-${slot}`}
+                pointerEvents="none"
+                style={
+                  !isActive
+                    ? [
+                        styles.video,
+                        { top: videoTop, height: videoH },
+                        styles.hidden,
+                      ]
+                    : landscape
+                      ? styles.landscapePlayer
+                      : [
+                          styles.video,
+                          {
+                            top: videoTop,
+                            height: videoH,
+                            opacity: dragging ? 0 : 1,
+                          },
+                        ]
+                }
+              >
+                {/* Video başlayana kadar YouTube kapak resmi: ekran siyah kalmasın. */}
+                {isActive ? (
+                  <Image
+                    source={ytThumb(vid)}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                  />
+                ) : null}
+                <View
+                  style={[
+                    StyleSheet.absoluteFill,
+                    Platform.OS !== "web" &&
+                      isActive &&
+                      !playing &&
+                      !paused &&
+                      styles.hidden,
+                  ]}
+                >
+                  <YouTubePlayer
+                    videoId={vid}
+                    standby={!isActive}
+                    captionLang={chosen ? captionFor(chosen.lang) : null}
+                    muted={muted}
+                    paused={isActive && paused}
+                    playSignal={playSignal}
+                    onPlayingChange={(p) =>
+                      setPlayingId((cur) =>
+                        p ? vid : cur === vid ? null : cur,
+                      )
                     }
-                    return x.youtubeId === vid ? [] : [x];
-                  }),
-                );
-                if (code === "embed") reportBlockedVideo(current.mediaId, vid);
-              }}
-            />
-          </View>
-          {Platform.OS !== "web" && (!playing || paused) ? (
-            <View style={[StyleSheet.absoluteFill, styles.playOverlay]}>
-              <Ionicons
-                name="play-circle"
-                size={landscape ? 72 : 64}
-                color="rgba(255,255,255,0.9)"
-              />
-            </View>
-          ) : null}
-        </View>
-      ) : null}
+                    onAutoMuted={() => setMuted(true)}
+                    onError={(code) => videoFailed(item.mediaId, vid, code)}
+                  />
+                </View>
+                {isActive && Platform.OS !== "web" && (!playing || paused) ? (
+                  <View style={[StyleSheet.absoluteFill, styles.playOverlay]}>
+                    <Ionicons
+                      name="play-circle"
+                      size={landscape ? 72 : 64}
+                      color="rgba(255,255,255,0.9)"
+                    />
+                  </View>
+                ) : null}
+              </View>
+            );
+          })
+        : null}
 
       {landscape && current ? (
         // Yatay denetimler: dokun = oynat / duraklat, yukarı / sola kaydır = sonraki, aşağı / sağa = önceki.
