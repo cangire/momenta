@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
+import { rememberInviter } from "@/lib/invite";
 import { APP_STORE_URL, inAppPath, type ShareKind } from "@/lib/share";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -23,7 +24,7 @@ const num = (v: unknown) => (typeof v === "number" ? v : 0);
  * oturumsuz ziyaretçiye önizleme, "Uygulamada aç" ve App Store düğmesi gösterir.
  */
 export default function SharePage() {
-  const { kind: kindParam, id } = useLocalSearchParams<{ kind: string; id: string }>();
+  const { kind: kindParam, id, invite } = useLocalSearchParams<{ kind: string; id: string; invite?: string }>();
   const kind = KINDS.includes(kindParam as ShareKind) ? (kindParam as ShareKind) : null;
   const { session } = useAuth();
   const [data, setData] = useState<Preview | null | undefined>(undefined);
@@ -32,6 +33,11 @@ export default function SharePage() {
   useEffect(() => {
     if (session && kind && id) router.replace(inAppPath(kind, id));
   }, [session, kind, id]);
+
+  // Davet bağlantısı oturumsuz açıldı: kayıt olursa profil oluştururken davet eden önceden dolu gelir.
+  useEffect(() => {
+    if (!session && kind === "user" && id && invite) rememberInviter(id);
+  }, [session, kind, id, invite]);
 
   useEffect(() => {
     if (!kind || !id || session) return;
@@ -53,7 +59,13 @@ export default function SharePage() {
     );
   }
 
-  const deepLink = kind && id ? Linking.createURL(`/s/${kind}/${encodeURIComponent(id)}`, { scheme: "momenta" }) : null;
+  const deepLink =
+    kind && id
+      ? Linking.createURL(`/s/${kind}/${encodeURIComponent(id)}`, {
+          scheme: "momenta",
+          queryParams: invite ? { invite: "1" } : undefined,
+        })
+      : null;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -64,6 +76,9 @@ export default function SharePage() {
           <Text style={styles.brandName}>Momenta</Text>
         </View>
 
+        {invite && data?.kind === "user" ? (
+          <Text style={styles.body}>{t("invite.landing", { name: str(data.name) ?? "" })}</Text>
+        ) : null}
         {data === null ? <Text style={styles.muted}>{t("share.notFound")}</Text> : <Body d={data} />}
 
         <View style={styles.actions}>

@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AccountSwitcher } from "@/components/account-switcher";
 import { colors } from "@/constants/colors";
 import { getLangPref, setLangPref, t, type LangPref } from "@/lib/i18n";
+import { shareInvite } from "@/lib/invite";
 import { legalDoc } from "@/lib/legal";
 import { deleteAccount } from "@/lib/profile";
 import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
@@ -37,7 +38,7 @@ function langLabel(p: LangPref): string {
  * sağ üstündeki dişliden gelinir.
  */
 export default function SettingsScreen() {
-  const { session, signOut } = useAuth();
+  const { session, profile, signOut } = useAuth();
   const userId = session?.user.id;
   const [switching, setSwitching] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -145,6 +146,16 @@ export default function SettingsScreen() {
       rows: [
         { icon: "person-outline", label: t("settings.editProfile"), href: "/profile-edit" },
         { icon: "key-outline", label: t("settings.changePassword"), href: "/new-password" },
+        ...(profile
+          ? [
+              {
+                icon: "gift-outline",
+                label: t("invite.action"),
+                hint: t("invite.hint"),
+                onPress: () => shareInvite(profile.username),
+              } as Row,
+            ]
+          : []),
         {
           icon: "eye-outline",
           label: t("settings.receipts"),
