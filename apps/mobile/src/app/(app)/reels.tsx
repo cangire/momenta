@@ -505,6 +505,8 @@ export default function ReelsScreen() {
                   <YouTubePlayer
                     videoId={vid}
                     standby={!isActive}
+                    // YouTube'un üst şeridi (başlık, kanal) ve logosu kutunun dışında kalsın.
+                    cropChrome
                     captionLang={chosen ? captionFor(chosen.lang) : null}
                     muted={muted}
                     paused={isActive && paused}
@@ -518,6 +520,18 @@ export default function ReelsScreen() {
                     onError={(code) => videoFailed(item.mediaId, vid, code)}
                   />
                 </View>
+                {/* Duraklatınca YouTube'un "Diğer videolar" paneli görünmesin: kapak resmi ve karartma. */}
+                {isActive && Platform.OS !== "web" && paused ? (
+                  <>
+                    <Image
+                      source={ytThumb(vid)}
+                      style={StyleSheet.absoluteFill}
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
+                    />
+                    <View style={[StyleSheet.absoluteFill, styles.dim]} />
+                  </>
+                ) : null}
                 {isActive && Platform.OS !== "web" && (!playing || paused) ? (
                   <View style={[StyleSheet.absoluteFill, styles.playOverlay]}>
                     <Ionicons
@@ -849,6 +863,7 @@ const styles = StyleSheet.create({
   },
   playIcon: { alignSelf: "center" },
   playOverlay: { flex: 1, alignItems: "center", justifyContent: "center" },
+  dim: { backgroundColor: "rgba(0,0,0,0.35)" },
   info: { position: "absolute", left: 16, right: 96, gap: 6 },
   reason: {
     flexDirection: "row",
