@@ -5,6 +5,7 @@ import { AndroidImportance } from "expo-notifications";
 import { router } from "expo-router";
 import { Platform } from "react-native";
 
+import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 // Uygulama açıkken gelen bildirimler de üstte görünsün.
@@ -29,10 +30,22 @@ export async function registerForPush(userId: string): Promise<PushStatus> {
   if (Constants.executionEnvironment === "storeClient") return "unsupported"; // Expo Go
 
   if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("default", {
-      name: "Momenta",
-      importance: AndroidImportance.DEFAULT,
-    });
+    // Sunucu (send-push) bildirim türüne göre kanal seçer: mesajlar ve aramalar yüksek öncelikli (ekranda belirir).
+    await Promise.all([
+      Notifications.setNotificationChannelAsync("default", {
+        name: "Momenta",
+        importance: AndroidImportance.DEFAULT,
+      }),
+      Notifications.setNotificationChannelAsync("messages", {
+        name: t("push.channelMessages"),
+        importance: AndroidImportance.HIGH,
+      }),
+      Notifications.setNotificationChannelAsync("calls", {
+        name: t("push.channelCalls"),
+        importance: AndroidImportance.MAX,
+        vibrationPattern: [0, 400, 300, 400],
+      }),
+    ]);
   }
 
   let { status } = await Notifications.getPermissionsAsync();

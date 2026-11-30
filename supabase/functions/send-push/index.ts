@@ -54,6 +54,7 @@ Deno.serve(withLang(async (req) => {
     badges.set(u, count ?? 0);
   }
 
+  const CHANNEL: Record<string, string> = { message: "messages", recommendation: "messages", group: "messages", voice: "calls" };
   const messages = (pending as Pending[]).filter((p) => !muted.get(p.user_id)?.has(p.kind)).flatMap((p) =>
     (tokensByUser.get(p.user_id) ?? []).map((to) => ({
       to,
@@ -62,6 +63,9 @@ Deno.serve(withLang(async (req) => {
       sound: "default",
       badge: badges.get(p.user_id) ?? 1,
       data: { url: p.url, kind: p.kind, notificationId: p.id },
+      // Android: mesajlar ve sesli aramalar yüksek öncelikli kanaldan (istemcide push.ts tanımlar).
+      channelId: CHANNEL[p.kind] ?? "default",
+      priority: CHANNEL[p.kind] ? "high" : "default",
       // Sohbet mesajları aynı konuşmada üst üste binsin.
       ...(p.kind === "message" && p.url ? { threadId: p.url } : {}),
     })),
