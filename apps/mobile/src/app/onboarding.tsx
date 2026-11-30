@@ -1,5 +1,6 @@
+import { MEDIA_TYPES } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
@@ -15,6 +16,7 @@ import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
 import { t } from "@/lib/i18n";
+import { mediaTypeLabels } from "@/lib/labels";
 
 const USERNAME_RE = /^[a-z0-9_]{3,24}$/;
 
@@ -25,6 +27,16 @@ export default function OnboardingScreen() {
   const [inviter, setInviter] = useState("");
   // Hızlı kurulum: önceki hesabın "Verilerimi indir" dosyası. Ad önceden dolar; profil oluşunca veriler yüklenir.
   const [backup, setBackup] = useState<MomentaBackup | null>(null);
+  // "Neyle ilgileniyorsun?": hepsi açık başlar; kapatılanlar arama, keşif ve önerilerde gelmez.
+  // Sonradan Ayarlar → İlgilendiğim türler'den değiştirilebilir.
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const toggleType = (type: string) =>
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (next.has(type)) next.delete(type);
+      else if (next.size < MEDIA_TYPES.length - 1) next.add(type); // en az bir tür açık kalır
+      return next;
+    });
 
   async function chooseBackup() {
     setError(null);
@@ -35,6 +47,9 @@ export default function OnboardingScreen() {
       if (!username && b.profile?.username) setUsername(b.profile.username);
       if (!displayName && b.profile?.display_name)
         setDisplayName(b.profile.display_name);
+      const prevHidden = (b.profile as { hidden_types?: string[] } | null)
+        ?.hidden_types;
+      if (prevHidden?.length) setHidden(new Set(prevHidden));
     } catch {
       setError(t("restore.badFile"));
     }
@@ -102,6 +117,7 @@ export default function OnboardingScreen() {
       id: session.user.id,
       username: clean,
       display_name: displayName.trim() || null,
+      hidden_types: [...hidden],
     });
     setLoading(false);
     if (error) {
@@ -122,66 +138,106 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>{t("onboarding.title")}</Text>
-      <Text style={styles.subtitle}>{t("onboarding.subtitle")}</Text>
-      <View style={styles.form}>
-        <TextField
-          placeholder={t("onboarding.usernamePlaceholder")}
-          value={username}
-          onChangeText={setUsername}
-          maxLength={25}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        {hint ? (
-          <Text style={[styles.hint, hint.ok && styles.hintOk]}>
-            {hint.text}
-          </Text>
-        ) : null}
-        <TextField
-          placeholder={t("onboarding.displayNamePlaceholder")}
-          autoCapitalize="words"
-          value={displayName}
-          onChangeText={setDisplayName}
-        />
-        <TextField
-          placeholder={t("onboarding.inviterPlaceholder")}
-          value={inviter}
-          onChangeText={setInviter}
-          maxLength={25}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        {backup ? (
-          <Text style={styles.backupNote}>
-            {t("restore.selected", backupSize(backup))}
-          </Text>
-        ) : null}
-        <ErrorText>{error}</ErrorText>
-        <Button title={t("common.continue")} onPress={save} loading={loading} />
-        <Button
-          variant="ghost"
-          title={backup ? t("restore.change") : t("restore.fromBackup")}
-          onPress={chooseBackup}
-        />
-        <Button
-          variant="ghost"
-          title={t("settings.signOut")}
-          onPress={signOut}
-        />
-      </View>
+    <SafeAreaView style={styles.safe}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.title}>{t("onboarding.title")}</Text>
+        <Text style={styles.subtitle}>{t("onboarding.subtitle")}</Text>
+        <View style={styles.form}>
+          <TextField
+            placeholder={t("onboarding.usernamePlaceholder")}
+            value={username}
+            onChangeText={setUsername}
+            maxLength={25}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          {hint ? (
+            <Text style={[styles.hint, hint.ok && styles.hintOk]}>
+              {hint.text}
+            </Text>
+          ) : null}
+          <TextField
+            placeholder={t("onboarding.displayNamePlaceholder")}
+            autoCapitalize="words"
+            value={displayName}
+            onChangeText={setDisplayName}
+          />
+          <TextField
+            placeholder={t("onboarding.inviterPlaceholder")}
+            value={inviter}
+            onChangeText={setInviter}
+            maxLength={25}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <Text style={styles.section}>{t("onboarding.interestsTitle")}</Text>
+          <View style={styles.chips}>
+            {MEDIA_TYPES.map((type) => {
+              const on = !hidden.has(type);
+              return (
+                <Pressable
+                  key={type}
+                  onPress={() => toggleType(type)}
+                  style={[styles.chip, on && styles.chipOn]}
+                >
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                    {mediaTypeLabels()[type]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={styles.backupNote}>{t("onboarding.interestsHint")}</Text>
+          {backup ? (
+            <Text style={styles.backupNote}>
+              {t("restore.selected", backupSize(backup))}
+            </Text>
+          ) : null}
+          <ErrorText>{error}</ErrorText>
+          <Button
+            title={t("common.continue")}
+            onPress={save}
+            loading={loading}
+          />
+          <Button
+            variant="ghost"
+            title={backup ? t("restore.change") : t("restore.fromBackup")}
+            onPress={chooseBackup}
+          />
+          <Button
+            variant="ghost"
+            title={t("settings.signOut")}
+            onPress={signOut}
+          />
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    padding: 24,
-    justifyContent: "center",
+  safe: { flex: 1, backgroundColor: colors.bg },
+  container: { flexGrow: 1, padding: 24, justifyContent: "center" },
+  section: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "800",
+    marginTop: 8,
   },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
+  chipTextOn: { color: colors.text },
   title: { color: colors.text, fontSize: 28, fontWeight: "800" },
   subtitle: { color: colors.textMuted, fontSize: 16, marginTop: 8 },
   form: { gap: 12, marginTop: 32 },

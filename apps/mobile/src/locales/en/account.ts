@@ -130,6 +130,8 @@ const account: Shape<typeof tr> = {
     subtitle: "Your friends will find you by this name.",
     usernamePlaceholder: "username",
     displayNamePlaceholder: "Display name (optional)",
+    interestsTitle: "What are you into?",
+    interestsHint: "Tap the ones you're not into to turn them off; they won't show up in search, discover or suggestions. You can change this later in Settings → Content I'm into.",
     inviterPlaceholder: "Who invited you? (username, optional)",
   },
   invite: {

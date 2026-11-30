@@ -129,6 +129,8 @@ const account = {
     subtitle: "Arkadaşların seni bu adla bulacak.",
     usernamePlaceholder: "kullanici_adi",
     displayNamePlaceholder: "Görünen ad (isteğe bağlı)",
+    interestsTitle: "Neyle ilgileniyorsun?",
+    interestsHint: "İlgilenmediklerine dokunup kapat; arama, keşif ve önerilerde gelmezler. Sonradan Ayarlar → İlgilendiğim türler'den değiştirebilirsin.",
     inviterPlaceholder: "Seni kim davet etti? (kullanıcı adı, isteğe bağlı)",
   },
   invite: {
