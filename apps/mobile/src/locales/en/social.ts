@@ -409,6 +409,25 @@ const social: Shape<typeof tr> = {
     emptyFollowing:
       "Your feed is empty. Find friends above and follow them; what they watch, play, read, listen to and their reviews will show up here.",
   },
+  share: {
+    profileText: "{name} on Momenta",
+    listText: '"{title}" list ({owner})',
+    creationText: '"{title}" · {author}',
+    memeText: "Shared by {author} on Momenta",
+    action: "Share",
+    loading: "Loading…",
+    notFound: "This link is no longer valid or the post is private.",
+    openInApp: "Open in the app",
+    getApp: "Get Momenta",
+    comingSoon: "Momenta is coming to the App Store soon.",
+    tagline: "Everything you watch, play, read and listen to, in one place.",
+    followers: "{n} followers",
+    libraryCount: "{n} titles in their library",
+    items: "{n} titles",
+    likes: "{n} likes",
+    by: "Shared by {name}",
+    spoiler: "Contains spoilers",
+  },
 };
 
 export default social;

@@ -17,6 +17,7 @@ import { getFollowCounts } from "@/lib/social";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel } from "@/lib/labels";
+import { shareLink } from "@/lib/share";
 
 /** Her tür için "bitirdim" ve "devam ediyorum" sayaçlarının etiketi. */
 const statCards = (): { type: MediaType; done: string; doing: string }[] => [
@@ -74,6 +75,14 @@ export default function ProfileScreen() {
         <View style={styles.topBar}>
           <TopIcon icon="chatbubbles-outline" label={t("profile.inbox")} href="/inbox" />
           <TopIcon icon="stats-chart-outline" label={t("profile.stats")} href="/stats" />
+          <Pressable
+            onPress={() => shareLink("user", profile.username, t("share.profileText", { name }))}
+            style={({ pressed }) => [styles.topIcon, pressed && { opacity: 0.6 }]}
+            hitSlop={6}
+            accessibilityLabel={t("share.action")}
+          >
+            <Ionicons name="share-outline" size={22} color={colors.text} />
+          </Pressable>
           <TopIcon icon="settings-outline" label={t("profile.settings")} href="/settings" />
         </View>
         <View style={styles.identity}>

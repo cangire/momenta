@@ -408,6 +408,25 @@ const social = {
     emptyFollowing:
       "Akışın boş. Yukarıdan arkadaşlarını bulup takip et; izledikleri, oynadıkları, okudukları, dinledikleri ve yorumları burada görünür.",
   },
+  share: {
+    profileText: "{name} Momenta'da",
+    listText: '"{title}" listesi ({owner})',
+    creationText: '"{title}" · {author}',
+    memeText: "{author} Momenta'da paylaştı",
+    action: "Paylaş",
+    loading: "Yükleniyor…",
+    notFound: "Bu bağlantı artık geçerli değil ya da paylaşım gizli.",
+    openInApp: "Uygulamada aç",
+    getApp: "Momenta'yı indir",
+    comingSoon: "Momenta yakında App Store'da.",
+    tagline: "İzlediğin, oynadığın, okuduğun ve dinlediğin her şey tek yerde.",
+    followers: "{n} takipçi",
+    libraryCount: "Kütüphanesinde {n} içerik",
+    items: "{n} içerik",
+    likes: "{n} beğeni",
+    by: "{name} paylaştı",
+    spoiler: "Spoiler içeriyor",
+  },
 };
 
 export default social;

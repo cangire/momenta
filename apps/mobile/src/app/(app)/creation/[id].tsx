@@ -21,6 +21,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { creationKindLabels, libraryStatusLabel } from "@/lib/labels";
+import { shareLink } from "@/lib/share";
 
 /** Bağlantının sitesi: "YouTube'da izle", "itch.io'da oyna" gibi düğme metni için. */
 function linkLabel(url: string, kind: Creation["kind"]): string {
@@ -210,6 +211,14 @@ export default function CreationScreen() {
               color={c.likedByMe ? colors.danger : colors.text}
             />
             <Text style={styles.actionText}>{c.likeCount}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => shareLink("creation", c.id, t("share.creationText", { title: c.title, author: name }))}
+            style={styles.action}
+            hitSlop={8}
+            accessibilityLabel={t("share.action")}
+          >
+            <Ionicons name="share-outline" size={21} color={colors.text} />
           </Pressable>
           <View style={styles.flex} />
           {mine ? (

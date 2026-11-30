@@ -1,6 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ListEntry, ListSummary } from "@momenta/shared";
-import * as Linking from "expo-linking";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
@@ -16,6 +15,7 @@ import { ShareListSheet } from "@/components/share-list-sheet";
 import { addToList, getList, removeFromList, saveOrder, setItemNote, setLiked } from "@/lib/lists";
 import { useAuth } from "@/providers/auth-provider";
 import { t } from "@/lib/i18n";
+import { shareUrl } from "@/lib/share";
 
 /** Liste sayfası: kolaj, sahibi, açıklama, beğen/paylaş; sahibi için sıralama, not ve çıkarma. */
 export default function ListScreen() {
@@ -78,7 +78,7 @@ export default function ListScreen() {
   }
 
   async function share() {
-    const url = Linking.createURL(`/list/${l.id}`);
+    const url = shareUrl("list", l.id);
     const preview = entries
       .slice(0, 5)
       .map((e, i) => `${i + 1}. ${e.media.title}`)

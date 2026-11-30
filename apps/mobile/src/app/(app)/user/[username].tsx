@@ -27,6 +27,7 @@ import {
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel } from "@/lib/labels";
 import { nounKey } from "@/lib/feed-groups";
+import { shareLink } from "@/lib/share";
 
 const DONE_TYPES: MediaType[] = ["movie", "tv", "anime", "game", "book", "article", "music", "podcast"];
 
@@ -121,6 +122,7 @@ export default function UserScreen() {
       ]);
     };
     Alert.alert(name, undefined, [
+      { text: t("share.action"), onPress: () => shareLink("user", user.username, t("share.profileText", { name })) },
       {
         text: relation.blocked ? t("userScreen.unblock") : t("userScreen.block"),
         style: "destructive",
