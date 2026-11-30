@@ -9,7 +9,8 @@
       "distribution": "internal",
       "env": {
         "APP_VARIANT": "development",
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://ea98a1ceee66cb0ff52d059456141116@o4512520576565248.ingest.de.sentry.io/4512520585478224"
       },
       "ios": {
         "resourceClass": "m-medium"
@@ -19,14 +20,16 @@
       "distribution": "internal",
       "env": {
         "APP_VARIANT": "preview",
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://ea98a1ceee66cb0ff52d059456141116@o4512520576565248.ingest.de.sentry.io/4512520585478224"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "APP_VARIANT": "production",
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://ea98a1ceee66cb0ff52d059456141116@o4512520576565248.ingest.de.sentry.io/4512520585478224"
       }
     }
   },
