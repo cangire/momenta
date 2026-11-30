@@ -6,6 +6,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { anilistReadEvents, anilistUpcomingEpisodes } from "../_shared/anilist.ts";
 import { podcastEvents } from "../_shared/episodes.ts";
 import { comicUpcomingIssues, comicVineEnabled } from "../_shared/comicvine.ts";
+import { channelRecentVideos } from "../_shared/youtube.ts";
 import { upcomingBookDate } from "../_shared/googlebooks.ts";
 import { getPodcastDetail } from "../_shared/itunes.ts";
 import { adminClient, cors, getUserId, internalOnly, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
@@ -46,6 +47,8 @@ const WATCH_STATUSES: Record<string, string[]> = {
   // Sesli kitap: gelecek tarihli olanların çıkışı; çizgi roman: takip edilen serinin yeni sayıları.
   audiobook: ["planned"],
   comic: ["planned", "in_progress"],
+  // YouTube: takip edilen kanalların yeni videoları (yalnızca "Takip ediyorum").
+  youtube: ["in_progress"],
 };
 
 /** IGDB saniyede ~4 istek kabul ediyor: oyun isteklerini 300 ms aralıkla sıraya koy. */
@@ -83,6 +86,8 @@ function labelEn(label: string): string {
   if ((m = label.match(/^Final \((\d+)\. bölüm\)$/))) return `Finale (episode ${m[1]})`;
   if ((m = label.match(/^Yeni bölüm bekleniyor · (.+)$/))) return `New episode expected · ${suffix[m[1]] ?? m[1]}`;
   if ((m = label.match(/^Yeni bölüm: (.+)$/))) return `New episode: ${m[1]}`;
+  if ((m = label.match(/^Yeni video bekleniyor · (.+)$/))) return `New video expected · ${suffix[m[1]] ?? m[1]}`;
+  if ((m = label.match(/^Yeni video: (.+)$/))) return `New video: ${m[1]}`;
   if ((m = label.match(/^Tahmini: (.+)$/))) return `Expected: ${m[1]}`;
   if ((m = label.match(/^(\d+)\. sezon (\d+)\. bölüm$/))) return `Season ${m[1]}, episode ${m[2]}`;
   if ((m = label.match(/^(\d+)\. sezon başlıyor$/))) return `Season ${m[1]} starts`;
@@ -128,6 +133,11 @@ async function eventsFor(m: Media): Promise<UpcomingEvent[]> {
     // Bitmiş serilerde Comic Vine'a sorma (saatte 200 istek sınırı).
     if (!comicVineEnabled() || meta.publish_status === "finished") return [];
     return comicUpcomingIssues(meta.comicvine_id, todayTr());
+  }
+  if (m.type === "youtube" && meta.yt_kind === "channel" && typeof meta.yt_channel_id === "string") {
+    // Kanalın RSS'i (anahtarsız, kota yok): son video ve yayın sıklığına göre sıradaki.
+    const videos = await channelRecentVideos(meta.yt_channel_id);
+    return podcastEvents(videos, todayTr(), "video");
   }
   if (m.type === "podcast" && typeof meta.itunes_id === "number") {
     const d = await getPodcastDetail(meta.itunes_id).catch(() => null);
@@ -310,7 +320,8 @@ Deno.serve(withLang(async (req) => {
         return {
           user_id: o.user_id,
           actor_id: null,
-          kind: "release",
+          // YouTube videoları ayrı tür: bildirim ayarlarında ayrıca kapatılabilir.
+          kind: e.media?.type === "youtube" ? "video" : "release",
           title: e.media?.title ?? pick(l, "Takvim", "Calendar"),
           body: pick(l, `Bugün: ${e.label}`, `Today: ${labelEn(e.label)}`),
           url: `/media/${e.media_id}`,

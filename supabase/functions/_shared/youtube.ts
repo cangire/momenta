@@ -1,0 +1,293 @@
+// YouTube kanalları ve serileri (oynatma listeleri). Tek tek videolar takip edilmez: amaç yayıncıyı ve serilerini
+// takip etmek, puanlamak, önermek.
+//
+// Kaynaklar:
+// - YouTube Data API v3 (`YOUTUBE_API_KEY` secret'ı; yoksa arama sessizce boş döner, detay aramadaki bilgilerle açılır).
+//   Kota günde 10.000 birim: `search.list` 100 birim, `channels.list` / `playlists.list` / `playlistItems.list` 1 birim.
+//   Bu yüzden her aramada yalnızca @kullanıcıadı eşleşmesi (1 birim); tam YouTube araması kullanıcı isteyince ve
+//   24 saat önbellekli.
+// - Kanalın ücretsiz RSS'i (anahtarsız): son videolar ve takvim.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import type { CatalogItem } from "./tmdb.ts";
+import { normalize, titleMatchScore } from "./text.ts";
+
+const API = "https://www.googleapis.com/youtube/v3";
+const TIMEOUT_MS = 6000;
+const SEARCH_CACHE_MS = 24 * 60 * 60 * 1000;
+
+export const youtubeEnabled = () => !!Deno.env.get("YOUTUBE_API_KEY");
+
+async function yt<T>(path: string, params: Record<string, string>): Promise<T> {
+  const key = Deno.env.get("YOUTUBE_API_KEY");
+  if (!key) throw new Error("YOUTUBE_API_KEY tanımlı değil");
+  const qs = new URLSearchParams({ ...params, key });
+  const res = await fetch(`${API}/${path}?${qs}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`YouTube hatası: ${res.status} ${(await res.text()).slice(0, 160)}`);
+  return (await res.json()) as T;
+}
+
+type Thumbs = Partial<Record<"default" | "medium" | "high" | "standard" | "maxres", { url: string }>>;
+const thumb = (t: Thumbs | undefined) => t?.high?.url ?? t?.medium?.url ?? t?.default?.url ?? null;
+
+export interface YtChannel {
+  id: string;
+  snippet: {
+    title: string;
+    description?: string;
+    customUrl?: string;
+    publishedAt?: string;
+    thumbnails?: Thumbs;
+    country?: string;
+  };
+  statistics?: { subscriberCount?: string; videoCount?: string; hiddenSubscriberCount?: boolean };
+}
+
+export interface YtPlaylist {
+  id: string;
+  snippet: {
+    title: string;
+    description?: string;
+    channelId: string;
+    channelTitle: string;
+    publishedAt?: string;
+    thumbnails?: Thumbs;
+  };
+  contentDetails?: { itemCount?: number };
+}
+
+const yearOf = (iso?: string) => (iso ? Number(iso.slice(0, 4)) || null : null);
+const n = (v: string | undefined) => (v != null && v !== "" ? Number(v) : null);
+
+export function channelItem(c: YtChannel): CatalogItem {
+  const subs = c.statistics?.hiddenSubscriberCount ? null : n(c.statistics?.subscriberCount);
+  const handle = c.snippet.customUrl ?? null;
+  return {
+    external_id: `ytc:${c.id}`,
+    type: "youtube",
+    title: c.snippet.title,
+    original_title: handle,
+    year: yearOf(c.snippet.publishedAt),
+    poster_url: thumb(c.snippet.thumbnails),
+    genres: [],
+    metadata: {
+      yt_kind: "channel",
+      yt_channel_id: c.id,
+      handle,
+      subscribers: subs,
+      video_count: n(c.statistics?.videoCount),
+      overview: c.snippet.description?.trim() || null,
+      url: handle ? `https://www.youtube.com/${handle}` : `https://www.youtube.com/channel/${c.id}`,
+      // Sıralama için popülerlik (abone sayısı ölçeği TMDB oylarından çok büyük).
+      vote_count: subs ? Math.round(subs / 1000) : 0,
+    },
+  };
+}
+
+export function playlistItem(p: YtPlaylist): CatalogItem {
+  return {
+    external_id: `ytp:${p.id}`,
+    type: "youtube",
+    title: p.snippet.title,
+    original_title: p.snippet.channelTitle,
+    year: yearOf(p.snippet.publishedAt),
+    poster_url: thumb(p.snippet.thumbnails),
+    genres: [],
+    metadata: {
+      yt_kind: "playlist",
+      yt_playlist_id: p.id,
+      yt_channel_id: p.snippet.channelId,
+      channel_title: p.snippet.channelTitle,
+      item_count: p.contentDetails?.itemCount ?? null,
+      overview: p.snippet.description?.trim() || null,
+      url: `https://www.youtube.com/playlist?list=${p.id}`,
+      vote_count: 0,
+    },
+  };
+}
+
+export async function getChannels(ids: string[]): Promise<YtChannel[]> {
+  if (!ids.length) return [];
+  const d = await yt<{ items?: YtChannel[] }>("channels", { part: "snippet,statistics", id: ids.join(","), maxResults: "50" });
+  return d.items ?? [];
+}
+
+export async function getPlaylists(ids: string[]): Promise<YtPlaylist[]> {
+  if (!ids.length) return [];
+  const d = await yt<{ items?: YtPlaylist[] }>("playlists", {
+    part: "snippet,contentDetails",
+    id: ids.join(","),
+    maxResults: "50",
+  });
+  return d.items ?? [];
+}
+
+/** "Barış Özcan" → "barisozcan": @kullanıcıadı denemesi için. */
+export function handleGuess(query: string): string | null {
+  const h = normalize(query).replace(/ı/g, "i").replace(/[^a-z0-9._-]/g, "");
+  return h.length >= 3 && h.length <= 30 ? h : null;
+}
+
+export interface YoutubeSearchItem {
+  item: CatalogItem;
+  score: number;
+}
+
+const scoreOf = (item: CatalogItem, query: string, i = 0) =>
+  titleMatchScore([item.title, item.original_title], query) +
+  0.3 * Math.log10(((item.metadata.subscribers as number | null) ?? 0) / 1000 + 1) -
+  i * 0.1 -
+  // Yan tür: film / dizi / kitabın önüne geçmesin.
+  0.5;
+
+/** Her aramada: @kullanıcıadı ile kanal (1 birim). Bulunamazsa boş. */
+export async function youtubeHandleLookup(query: string): Promise<YoutubeSearchItem[]> {
+  const handle = handleGuess(query);
+  if (!youtubeEnabled() || !handle) return [];
+  const d = await yt<{ items?: YtChannel[] }>("channels", { part: "snippet,statistics", forHandle: `@${handle}` });
+  return (d.items ?? []).map((c) => {
+    const item = channelItem(c);
+    // Kullanıcı adı birebir tuttu: güçlü eşleşme.
+    return { item, score: Math.max(scoreOf(item, query), 2) };
+  });
+}
+
+/**
+ * Tam YouTube araması (kanallar + oynatma listeleri; 100 + 2 birim). Kullanıcı "YouTube'da ara" deyince çağrılır;
+ * aynı sorgu 24 saat önbellekten döner.
+ */
+export async function searchYoutube(db: SupabaseClient, query: string): Promise<YoutubeSearchItem[]> {
+  if (!youtubeEnabled()) return [];
+  const key = `yt_search:${query.toLocaleLowerCase("tr").trim()}`.slice(0, 200);
+  const { data: hit } = await db.from("home_cache").select("payload, updated_at").eq("key", key).maybeSingle();
+  let items: CatalogItem[];
+  if (hit && Date.now() - Date.parse(hit.updated_at) < SEARCH_CACHE_MS) {
+    items = (hit.payload as { items: CatalogItem[] }).items;
+  } else {
+    const s = await yt<{ items?: { id: { kind: string; channelId?: string; playlistId?: string } }[] }>("search", {
+      part: "id",
+      q: query,
+      type: "channel,playlist",
+      maxResults: "12",
+      safeSearch: "moderate",
+    });
+    const ids = s.items ?? [];
+    const order = ids.map((r) => r.id.channelId ?? r.id.playlistId ?? "");
+    const [channels, playlists] = await Promise.all([
+      getChannels(ids.flatMap((r) => (r.id.channelId ? [r.id.channelId] : []))),
+      getPlaylists(ids.flatMap((r) => (r.id.playlistId ? [r.id.playlistId] : []))),
+    ]);
+    const byId = new Map<string, CatalogItem>([
+      ...channels.map((c) => [c.id, channelItem(c)] as const),
+      ...playlists.map((p) => [p.id, playlistItem(p)] as const),
+    ]);
+    items = order.map((id) => byId.get(id)).filter((x): x is CatalogItem => !!x);
+    await db.from("home_cache").upsert({ key, payload: { items }, updated_at: new Date().toISOString() });
+  }
+  return items.map((item, i) => ({ item, score: scoreOf(item, query, i) + 0.5 }));
+}
+
+// ---------------------------------------------------------------------------
+// RSS (anahtarsız): son videolar
+
+export interface YtVideo {
+  id: string;
+  title: string;
+  date: string | null;
+  thumbUrl: string | null;
+  position?: number;
+}
+
+const xmlDecode = (s: string) =>
+  s
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+
+export function parseChannelRss(xml: string): YtVideo[] {
+  return xml
+    .split("<entry>")
+    .slice(1)
+    .map((e) => {
+      const id = e.match(/<yt:videoId>([^<]+)<\/yt:videoId>/)?.[1] ?? "";
+      return {
+        id,
+        title: xmlDecode(e.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? ""),
+        date: e.match(/<published>([^<]+)<\/published>/)?.[1] ?? null,
+        thumbUrl: e.match(/<media:thumbnail url="([^"]+)"/)?.[1] ?? (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null),
+      };
+    })
+    .filter((v) => v.id);
+}
+
+/** Kanalın son 15 videosu (RSS). */
+export async function channelRecentVideos(channelId: string): Promise<YtVideo[]> {
+  if (!/^UC[\w-]{22}$/.test(channelId)) throw new Error("Geçersiz kanal kimliği");
+  const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`YouTube RSS hatası: ${res.status}`);
+  return parseChannelRss(await res.text());
+}
+
+// ---------------------------------------------------------------------------
+// Detay
+
+export interface ChannelDetail {
+  channel: YtChannel | null;
+  playlists: YtPlaylist[];
+  videos: YtVideo[];
+}
+
+/** Kanal: bilgiler + seriler (2 birim) + son videolar (RSS). Anahtar yoksa yalnızca RSS. */
+export async function getChannelDetail(channelId: string): Promise<ChannelDetail> {
+  const [channel, playlists, videos] = await Promise.all([
+    youtubeEnabled() ? getChannels([channelId]).then((c) => c[0] ?? null) : Promise.resolve(null),
+    youtubeEnabled()
+      ? yt<{ items?: YtPlaylist[] }>("playlists", {
+          part: "snippet,contentDetails",
+          channelId,
+          maxResults: "12",
+        }).then((d) => (d.items ?? []).filter((p) => (p.contentDetails?.itemCount ?? 0) > 1))
+      : Promise.resolve([] as YtPlaylist[]),
+    channelRecentVideos(channelId).catch((e) => {
+      console.warn("YouTube RSS alınamadı:", e);
+      return [] as YtVideo[];
+    }),
+  ]);
+  return { channel, playlists, videos: videos.slice(0, 12) };
+}
+
+export interface PlaylistDetail {
+  playlist: YtPlaylist | null;
+  channel: YtChannel | null;
+  videos: YtVideo[];
+}
+
+/** Seri: bilgiler, kanal ve ilk 50 video sırasıyla (3 birim). */
+export async function getPlaylistDetail(playlistId: string, channelId: string | null): Promise<PlaylistDetail> {
+  if (!youtubeEnabled()) return { playlist: null, channel: null, videos: [] };
+  const [playlist, items, channel] = await Promise.all([
+    getPlaylists([playlistId]).then((p) => p[0] ?? null),
+    yt<{
+      items?: {
+        snippet: { title: string; position: number; publishedAt?: string; thumbnails?: Thumbs; resourceId: { videoId: string } };
+        contentDetails?: { videoPublishedAt?: string };
+      }[];
+    }>("playlistItems", { part: "snippet,contentDetails", playlistId, maxResults: "50" }),
+    channelId ? getChannels([channelId]).then((c) => c[0] ?? null) : Promise.resolve(null),
+  ]);
+  const videos = (items.items ?? [])
+    // Silinmiş / gizli videolar listede yer tutar ama açılamaz.
+    .filter((i) => i.snippet.title !== "Deleted video" && i.snippet.title !== "Private video")
+    .map((i) => ({
+      id: i.snippet.resourceId.videoId,
+      title: i.snippet.title,
+      date: i.contentDetails?.videoPublishedAt ?? i.snippet.publishedAt ?? null,
+      thumbUrl: thumb(i.snippet.thumbnails),
+      position: i.snippet.position + 1,
+    }));
+  return { playlist, channel, videos };
+}

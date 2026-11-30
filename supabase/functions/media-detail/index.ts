@@ -14,6 +14,8 @@ import {
   type PodcastDetail,
 } from "../_shared/itunes.ts";
 import { comicLinks, comicVineEnabled, getComicDetail, type ComicDetail } from "../_shared/comicvine.ts";
+import { channelItem, getChannelDetail, getPlaylistDetail, playlistItem } from "../_shared/youtube.ts";
+import type { CatalogItem } from "../_shared/tmdb.ts";
 import { getDeezerDetail, type MusicDetail } from "../_shared/deezer.ts";
 import { findAnilistMatch, getAnilistDetail, type AnilistDetail } from "../_shared/anilist.ts";
 import { getIgdbDetail, type IgdbDetail } from "../_shared/igdb.ts";
@@ -63,6 +65,14 @@ async function replaceAvailability(db: SupabaseClient, mediaId: string, country:
     const { error } = await db.from("availability").insert(rows);
     if (error) throw error;
   }
+}
+
+/** Kataloğa yazar, dış kimlik → içerik kimliği. */
+async function upsertBatch(db: SupabaseClient, source: string, items: CatalogItem[]): Promise<Map<string, string>> {
+  if (!items.length) return new Map();
+  const { data, error } = await db.rpc("upsert_media_batch", { p_source: source, p_items: items });
+  if (error) throw error;
+  return new Map((data as { external_id: string; media_id: string }[]).map((r) => [r.external_id, r.media_id]));
 }
 
 /** Bu kayda bağlı AniList kimliği; yoksa TMDB başlıklarıyla bulup bağlar. */
@@ -239,8 +249,47 @@ Deno.serve(withLang(async (req) => {
               return null;
             })
           : null;
-      // Bu iki türün temel bilgisi aramada kataloğa yazılır: detay kaynağı düşse de sayfa açılır.
-      const searchFilled = media.type === "audiobook" || media.type === "comic";
+      // YouTube: kanal (bilgiler, seriler, RSS'ten son videolar) ya da seri (sıralı videolar, kanal).
+      let ytDetail: Record<string, unknown> | null = null;
+      let ytFresh: CatalogItem | null = null;
+      if (media.type === "youtube") {
+        try {
+          if (meta.yt_kind === "channel" && typeof meta.yt_channel_id === "string") {
+            const d = await getChannelDetail(meta.yt_channel_id);
+            // Kanalın serileri de kataloğa: sayfalarına bağlanır.
+            const lists = d.playlists.map(playlistItem);
+            const ids = await upsertBatch(db, "youtube", lists);
+            ytFresh = d.channel ? channelItem(d.channel) : null;
+            ytDetail = {
+              ...(ytFresh?.metadata ?? {}),
+              yt_videos: d.videos,
+              yt_playlists: lists
+                .filter((p) => ids.has(p.external_id))
+                .map((p) => ({
+                  id: ids.get(p.external_id),
+                  title: p.title,
+                  thumbUrl: p.poster_url,
+                  count: p.metadata.item_count ?? null,
+                })),
+            };
+          } else if (meta.yt_kind === "playlist" && typeof meta.yt_playlist_id === "string") {
+            const d = await getPlaylistDetail(meta.yt_playlist_id, str0(meta.yt_channel_id));
+            const ch = d.channel ? channelItem(d.channel) : null;
+            const chIds = ch ? await upsertBatch(db, "youtube", [ch]) : new Map<string, string>();
+            ytFresh = d.playlist ? playlistItem(d.playlist) : null;
+            ytDetail = {
+              ...(ytFresh?.metadata ?? {}),
+              ...(d.videos.length ? { yt_videos: d.videos } : {}),
+              yt_channel_media_id: ch ? (chIds.get(ch.external_id) ?? null) : (meta.yt_channel_media_id ?? null),
+            };
+          }
+        } catch (e) {
+          console.warn("YouTube detayı alınamadı:", e);
+        }
+      }
+
+      // Bu türlerin temel bilgisi aramada kataloğa yazılır: detay kaynağı düşse de sayfa açılır.
+      const searchFilled = media.type === "audiobook" || media.type === "comic" || media.type === "youtube";
 
       if (!tmdb && !anilist && !steam && !igdbDetail && !book && !article && !music && !podcast && !searchFilled) {
         throw new Error("Hiçbir kaynaktan detay alınamadı");
@@ -323,6 +372,8 @@ Deno.serve(withLang(async (req) => {
               publisher: audiobook?.publisher ?? meta.publisher ?? null,
             }
           : {}),
+        // YouTube: istatistikler, videolar, seriler (anahtar yoksa kanalın RSS videoları yine gelir).
+        ...(ytDetail ?? {}),
         // Çizgi roman: yayıncı, sayı sayısı, yazar / çizer, yayın durumu.
         ...(comic
           ? {
@@ -361,6 +412,9 @@ Deno.serve(withLang(async (req) => {
                 poster_url: anilist?.posterUrl ?? media.poster_url,
                 year: anilist?.year ?? steam?.year ?? music?.year ?? comic?.year ?? media.year,
                 ...(comic ? { title: comic.title, poster_url: comic.posterUrl ?? media.poster_url } : {}),
+                ...(ytFresh
+                  ? { title: ytFresh.title, original_title: ytFresh.original_title, poster_url: ytFresh.poster_url ?? media.poster_url }
+                  : {}),
               }),
           updated_at: new Date().toISOString(),
         })
@@ -422,6 +476,19 @@ Deno.serve(withLang(async (req) => {
             url: l.url,
           })),
         );
+      }
+      if (media.type === "youtube" && typeof meta.url === "string") {
+        await replaceAvailability(db, id, GLOBAL, [
+          {
+            media_id: id,
+            country: GLOBAL,
+            provider: "YouTube",
+            kind: "free",
+            provider_logo_url: null,
+            display_priority: 0,
+            url: meta.url,
+          },
+        ]);
       }
       if (media.type === "comic") {
         await replaceAvailability(
@@ -647,6 +714,7 @@ Deno.serve(withLang(async (req) => {
       ...(meta.deezer_id ? ["deezer"] : []),
       ...(meta.itunes_id ? [media.type === "audiobook" ? "applebooks" : "itunes"] : []),
       ...(meta.comicvine_id ? ["comicvine"] : []),
+      ...(media.type === "youtube" ? ["youtube"] : []),
     ];
 
     return json({
@@ -707,6 +775,20 @@ Deno.serve(withLang(async (req) => {
       publishStatus: str(meta.publish_status),
       chapters: num(meta.chapters),
       issues: num(meta.issues),
+      youtube:
+        media.type === "youtube"
+          ? {
+              kind: meta.yt_kind === "playlist" ? "playlist" : "channel",
+              url: str(meta.url),
+              channelTitle: str(meta.channel_title),
+              channelMediaId: str(meta.yt_channel_media_id),
+              subscribers: num(meta.subscribers),
+              videoCount: num(meta.video_count),
+              itemCount: num(meta.item_count),
+              videos: Array.isArray(meta.yt_videos) ? meta.yt_videos : [],
+              playlists: Array.isArray(meta.yt_playlists) ? meta.yt_playlists : [],
+            }
+          : null,
       publisher: str(meta.publisher),
       volumes: num(meta.volumes),
       pages: num(meta.pages),

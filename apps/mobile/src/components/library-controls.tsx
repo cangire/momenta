@@ -11,6 +11,7 @@ import { libraryStatusLabel, ownedPlatformLabels } from "@/lib/labels";
 import { t } from "@/lib/i18n";
 
 const MAIN_STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned"];
+const CHANNEL_STATUSES: LibraryStatus[] = ["in_progress", "planned"];
 
 type Entry = Pick<LibraryEntry, "status" | "rating" | "owned" | "ownedPlatform"> | null;
 
@@ -21,13 +22,15 @@ const GAME_PLATFORMS = ["steam", "epic", "gog", "playstation", "xbox", "switch",
 interface Props {
   mediaId: string;
   type: MediaType;
+  /** Alt tür: YouTube kanalında durumlar "Takip etmek istiyorum / Takip ediyorum" (bitirme yok). */
+  sub?: string | null;
   /** Değişince kayıt yeniden okunur (ör. yorumdan puan verildiğinde). */
   syncKey?: number;
   /** Kayıt değiştikten sonra çağrılır — yorumlar bölümü puanı tazelesin. */
   onChange?: () => void;
 }
 
-export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props) {
+export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange }: Props) {
   const { session } = useAuth();
   const userId = session?.user.id;
   // `loadedFor`: kaydın hangi içerik için yüklendiği — başka içeriğe geçince eski veri görünmesin.
@@ -101,10 +104,10 @@ export function LibraryControls({ mediaId, type, syncKey = 0, onChange }: Props)
   return (
     <View style={[styles.container, !loaded && styles.loading]} pointerEvents={loaded ? "auto" : "none"}>
       <View style={styles.statusRow}>
-        {MAIN_STATUSES.map((s) => (
+        {(sub === "channel" ? CHANNEL_STATUSES : MAIN_STATUSES).map((s) => (
           <StatusButton
             key={s}
-            label={libraryStatusLabel(type, s)}
+            label={libraryStatusLabel(type, s, sub)}
             selected={entry?.status === s}
             onPress={() => toggleStatus(s)}
           />

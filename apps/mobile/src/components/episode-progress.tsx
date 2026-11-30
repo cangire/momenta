@@ -21,6 +21,7 @@ export function EpisodeProgress({
   seasonEpisodes,
   readTotal,
   ongoing = false,
+  videoSeries = false,
   syncKey = 0,
   onChange,
 }: {
@@ -31,6 +32,8 @@ export function EpisodeProgress({
   readTotal?: number | null;
   /** Seri devam ediyor: toplam sayı eski olabilir, sona gelince otomatik "okudum" yapılmaz. */
   ongoing?: boolean;
+  /** YouTube serisi (oynatma listesi): video sırasıyla ilerler. */
+  videoSeries?: boolean;
   syncKey?: number;
   onChange?: () => void;
 }) {
@@ -63,8 +66,10 @@ export function EpisodeProgress({
     };
   }, [userId, mediaId, key]);
 
-  const read = hasReadProgress(type);
+  // "read": tek sezonlu sayaç (manga bölüm, novel cilt, çizgi roman sayı, YouTube serisinde video).
+  const read = hasReadProgress(type) || (type === "youtube" && videoSeries);
   if (type !== "tv" && type !== "anime" && !read) return null;
+  const videos = type === "youtube";
   const current = state?.key === key ? state : null;
   if (!current) return null;
 
@@ -114,23 +119,30 @@ export function EpisodeProgress({
   }
 
   const unitN = (n: number) =>
-    !read
-      ? t("episodeProgress.episodeN", { n })
+    !read || videos
+      ? videos
+        ? t("episodeProgress.videoN", { n })
+        : t("episodeProgress.episodeN", { n })
       : issues
         ? t("episodeProgress.issueN", { n })
         : volumes
           ? t("episodeProgress.volumeN", { n })
           : t("episodeProgress.chapterN", { n });
   const ofText = (count: number) =>
-    !read
-      ? t("episodeProgress.ofEpisodes", { count })
+    !read || videos
+      ? videos
+        ? t("episodeProgress.ofVideos", { count })
+        : t("episodeProgress.ofEpisodes", { count })
       : issues
         ? t("episodeProgress.ofIssues", { count })
         : volumes
           ? t("episodeProgress.ofVolumes", { count })
           : t("episodeProgress.ofChapters", { count });
-  const nextText =
-    current.episode === 0
+  const nextText = videos
+    ? current.episode === 0
+      ? t("episodeProgress.watchedFirstVideo")
+      : t("episodeProgress.watchedNextVideo")
+    : current.episode === 0
       ? !read
         ? t("episodeProgress.watchedFirst")
         : issues
@@ -159,8 +171,14 @@ export function EpisodeProgress({
   return (
     <View style={styles.card}>
       <View style={styles.head}>
-        <Ionicons name={read ? "book-outline" : "tv-outline"} size={18} color={colors.accent} />
-        <Text style={styles.title}>{read ? t("episodeProgress.readTitle") : t("episodeProgress.title")}</Text>
+        <Ionicons
+          name={videos ? "logo-youtube" : read ? "book-outline" : "tv-outline"}
+          size={18}
+          color={colors.accent}
+        />
+        <Text style={styles.title}>
+          {read && !videos ? t("episodeProgress.readTitle") : t("episodeProgress.title")}
+        </Text>
         {percent !== null ? (
           <Text style={styles.percent}>{t("episodeProgress.percent", { percent: Math.min(100, percent) })}</Text>
         ) : null}

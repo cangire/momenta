@@ -33,6 +33,7 @@ const statCards = (): { type: MediaType; done: string; doing: string }[] => [
   { type: "podcast", done: t("profile.podcastDone"), doing: t("profile.listening") },
   { type: "audiobook", done: t("profile.audiobookDone"), doing: t("profile.listening") },
   { type: "comic", done: t("profile.comicDone"), doing: t("profile.reading") },
+  { type: "youtube", done: t("profile.youtubeDone"), doing: t("profile.watching") },
 ];
 
 const RECENT = 2;

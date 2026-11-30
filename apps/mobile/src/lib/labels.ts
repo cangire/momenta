@@ -12,6 +12,7 @@ import {
   type LibraryStatus,
   type MediaType,
   type ReadFormat,
+  type YoutubeKind,
 } from "@momenta/shared";
 
 import { getLocale, t } from "@/lib/i18n";
@@ -26,11 +27,16 @@ export const creationKindLabels = () => (getLocale() === "en" ? CREATION_KIND_LA
 /** Manga / novel alt etiketi: "Manhwa", "Manhua", "One-shot", "Light novel". */
 export const readFormatLabel = (f: ReadFormat) => t(`mediaDetail.readFormat.${f}`);
 
-/** Kartlarda tür etiketi: manhwa / manhua gibi alt etiket varsa o, yoksa tür adı. */
-export const typeLabelOf = (item: { type: MediaType; readFormat?: ReadFormat | null }) =>
-  item.readFormat ? readFormatLabel(item.readFormat) : mediaTypeLabels()[item.type];
+/** Kartlarda tür etiketi: manhwa / manhua, YouTube kanalı / serisi gibi alt etiket varsa o, yoksa tür adı. */
+export const typeLabelOf = (item: { type: MediaType; readFormat?: ReadFormat | null; ytKind?: YoutubeKind | null }) =>
+  item.readFormat
+    ? readFormatLabel(item.readFormat)
+    : item.ytKind
+      ? t(`youtube.kind.${item.ytKind}`)
+      : (mediaTypeLabels()[item.type] ?? item.type);
 
-export const libraryStatusLabel = (type: MediaType, status: LibraryStatus) =>
-  sharedLibraryStatusLabel(type, status, getLocale());
+/** `sub`: alt tür ("channel" → YouTube kanalında "Takip ediyorum"). */
+export const libraryStatusLabel = (type: MediaType, status: LibraryStatus, sub?: string | null) =>
+  sharedLibraryStatusLabel(type, status, getLocale(), sub);
 
 export const creationLinkError = (kind: string, url: string) => sharedCreationLinkError(kind, url, getLocale());
