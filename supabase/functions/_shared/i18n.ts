@@ -4,6 +4,8 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { withErrors } from "./sentry.ts";
+
 export type Lang = "tr" | "en";
 
 const store = new AsyncLocalStorage<{ lang: Lang; region: string }>();
@@ -18,11 +20,12 @@ export function regionOf(req: Request, l: Lang): string {
   return /^[A-Z]{2}$/.test(r) ? r : l === "en" ? "US" : "TR";
 }
 
+/** Her fonksiyonun sarmalayıcısı: istek dili / bölgesi + sunucu hata takibi (_shared/sentry.ts). */
 export function withLang(handler: (req: Request) => Response | Promise<Response>) {
-  return (req: Request) => {
+  return withErrors((req: Request) => {
     const l = langOf(req);
     return store.run({ lang: l, region: regionOf(req, l) }, () => handler(req));
-  };
+  });
 }
 
 /** Geçerli isteğin dili (sarılmamış çağrılarda Türkçe). */
