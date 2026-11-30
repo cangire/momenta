@@ -17,6 +17,9 @@ const ICONS: Partial<Record<MediaType, keyof typeof Ionicons.glyphMap>> = {
   article: "document-text",
   music: "musical-notes",
   podcast: "mic",
+  audiobook: "headset",
+  boardgame: "dice",
+  comic: "flash",
 };
 
 const STEAM_POSTER = /\/apps\/(\d+)\/library_600x900(?:_2x)?\.jpg/;

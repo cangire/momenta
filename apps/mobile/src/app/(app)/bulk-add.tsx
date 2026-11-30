@@ -31,6 +31,9 @@ const PLATFORMS = ["steam", "epic", "gog", "playstation", "xbox", "switch", "phy
  * Toplu ekleme: ara, birden çok içerik seç (seçim aramalar arasında korunur),
  * hepsine tek seferde durum ve isteğe bağlı sahiplik ver.
  */
+/** Sahiplik işaretlenebilen türler (kütüphane kontrolleriyle aynı). */
+const OWNABLE_TYPES = new Set<MediaType>(["game", "book", "manga", "novel", "boardgame", "comic", "audiobook"]);
+
 export default function BulkAddScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
@@ -77,7 +80,7 @@ export default function BulkAddScreen() {
 
   const selectedTypes = [...new Set([...selected.values()].map((s) => s.type))];
   const singleType = selectedTypes.length === 1 ? selectedTypes[0] : null;
-  const ownable = selectedTypes.some((mt) => mt === "game" || mt === "book" || mt === "manga" || mt === "novel");
+  const ownable = selectedTypes.some((mt) => OWNABLE_TYPES.has(mt));
   const hasGames = selectedTypes.includes("game");
 
   async function save() {

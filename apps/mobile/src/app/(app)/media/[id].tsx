@@ -1,5 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { isReadSeries, type Availability, type AvailabilityKind, type MediaDetail } from "@momenta/shared";
+import {
+  hasReadProgress,
+  isReadSeries,
+  type Availability,
+  type AvailabilityKind,
+  type MediaDetail,
+  isSquareCover,
+} from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -50,6 +57,9 @@ function attributionText(sources: string[]): string {
   if (sources.includes("openalex")) parts.push(t("mediaDetail.attribution.openalex"));
   if (sources.includes("itunes")) parts.push(t("mediaDetail.attribution.itunes"));
   if (sources.includes("deezer")) parts.push(t("mediaDetail.attribution.deezer"));
+  if (sources.includes("applebooks")) parts.push(t("mediaDetail.attribution.applebooks"));
+  if (sources.includes("bgg")) parts.push(t("mediaDetail.attribution.bgg"));
+  if (sources.includes("comicvine")) parts.push(t("mediaDetail.attribution.comicvine"));
   let text = t("mediaDetail.attribution.sentence", { parts: parts.join(", ") });
   text = text.charAt(0).toLocaleUpperCase(dateLocale()) + text.slice(1);
   if (sources.includes("tmdb")) {
@@ -58,7 +68,34 @@ function attributionText(sources: string[]): string {
   return text;
 }
 
+/** Kutu oyunu: "2–4 oyuncu · 60–120 dk · 10+ yaş · Zorluk 2.3/5". */
+function boardgameFacts(detail: MediaDetail): string | null {
+  const b = detail.boardgame;
+  if (!b) return null;
+  const range = (min: number | null, max: number | null) =>
+    min && max && min !== max ? { min, max } : (min ?? max ?? null);
+  const players = range(b.minPlayers, b.maxPlayers);
+  const minutes = range(b.minMinutes, b.maxMinutes);
+  const parts = [
+    players == null
+      ? null
+      : typeof players === "number"
+        ? t("mediaDetail.playersExact", { n: players })
+        : t("mediaDetail.players", players),
+    minutes == null
+      ? null
+      : typeof minutes === "number"
+        ? t("mediaDetail.minutes", { count: minutes })
+        : t("mediaDetail.playMinutes", minutes),
+    b.minAge ? t("mediaDetail.age", { n: b.minAge }) : null,
+    b.weight ? t("mediaDetail.weight", { weight: b.weight.toFixed(1) }) : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
+
 function formatRuntime(detail: MediaDetail): string | null {
+  if (detail.type === "boardgame") return boardgameFacts(detail);
+  if (detail.type === "comic") return detail.issues ? t("mediaDetail.issues", { count: detail.issues }) : null;
   if (isReadSeries(detail.type)) {
     // Devam eden serilerde AniList sayı vermiyor: yalnızca bilinenler.
     const parts = [
@@ -133,7 +170,7 @@ export default function MediaDetailScreen() {
     .filter(Boolean)
     .join(" · ");
   // Müzik ve podcastte kapak kare, arka plan kapağın bulanık hâli.
-  const music = d.type === "music" || d.type === "podcast";
+  const music = isSquareCover(d.type);
 
   return (
     <ScrollView
@@ -175,6 +212,10 @@ export default function MediaDetailScreen() {
           {d.originalTitle && d.originalTitle !== d.title ? <Text style={styles.muted}>{d.originalTitle}</Text> : null}
           <Text style={styles.facts}>{facts}</Text>
           {d.developer ? <Text style={styles.muted}>{d.developer}</Text> : null}
+          {d.publisher ? <Text style={styles.muted}>{d.publisher}</Text> : null}
+          {d.boardgame?.rank ? (
+            <Text style={styles.muted}>{t("mediaDetail.bggRank", { rank: formatNumber(d.boardgame.rank) })}</Text>
+          ) : null}
           {d.venue && d.venue !== d.originalTitle ? (
             <Text style={styles.muted} numberOfLines={2}>
               {d.venue}
@@ -203,7 +244,7 @@ export default function MediaDetailScreen() {
         mediaId={d.id}
         type={d.type}
         seasonEpisodes={d.seasonEpisodes}
-        readTotal={d.type === "novel" ? d.volumes : d.chapters}
+        readTotal={d.type === "novel" ? d.volumes : d.type === "comic" ? d.issues : d.chapters}
         ongoing={d.publishStatus === "releasing" || d.publishStatus === "hiatus"}
         syncKey={syncKey}
         onChange={bumpSync}
@@ -326,7 +367,7 @@ function WhereToWatch({
   year: number | null;
   hasPrices: boolean;
 }) {
-  const purchasable = type === "game" || type === "book";
+  const purchasable = type === "game" || type === "book" || type === "boardgame";
   const heading =
     type === "article"
       ? t("mediaDetail.whereRead")
@@ -339,8 +380,8 @@ function WhereToWatch({
   // Kitapta mağazalar ve fiyat karşılaştırma ayrı bölümde (BookStores).
   if (type === "book") return null;
 
-  // Manga / novel: AniList'teki resmî okuma platformları (bölgeden bağımsız).
-  if (isReadSeries(type)) {
+  // Manga / novel: AniList'teki resmî okuma platformları; çizgi roman: Comic Vine + dijital mağaza (bölgeden bağımsız).
+  if (hasReadProgress(type)) {
     return (
       <>
         <Text style={styles.sectionTitle}>{t("mediaDetail.whereRead")}</Text>
@@ -349,7 +390,9 @@ function WhereToWatch({
             <Text style={styles.muted}>{t("mediaDetail.noReadLink")}</Text>
           ) : (
             <>
-              <Text style={styles.kindLabel}>{t("mediaDetail.readLinks")}</Text>
+              <Text style={styles.kindLabel}>
+                {type === "comic" ? t("mediaDetail.links") : t("mediaDetail.readLinks")}
+              </Text>
               <View style={styles.providers}>
                 {global.map((a) => (
                   <ProviderChip key={a.provider} availability={a} />
@@ -363,7 +406,7 @@ function WhereToWatch({
     );
   }
 
-  if (type === "music" || type === "podcast") {
+  if (type === "music" || type === "podcast" || type === "audiobook") {
     if (global.length === 0) return null;
     return (
       <>
@@ -440,13 +483,15 @@ function WhereToWatch({
       })}
       {global.length > 0 ? (
         <View style={styles.kindBlock}>
-          <Text style={styles.kindLabel}>{t("mediaDetail.intlLinks")}</Text>
+          <Text style={styles.kindLabel}>
+            {type === "boardgame" ? t("mediaDetail.links") : t("mediaDetail.intlLinks")}
+          </Text>
           <View style={styles.providers}>
             {global.map((a) => (
               <ProviderChip key={a.provider} availability={a} />
             ))}
           </View>
-          <Text style={styles.note}>{t("mediaDetail.intlNote")}</Text>
+          {type === "boardgame" ? null : <Text style={styles.note}>{t("mediaDetail.intlNote")}</Text>}
         </View>
       ) : null}
     </>

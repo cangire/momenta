@@ -27,6 +27,9 @@ const TYPE_TR: Record<string, string> = {
   article: "makale",
   music: "müzik",
   podcast: "podcast",
+  audiobook: "sesli kitap",
+  boardgame: "kutu oyunu",
+  comic: "çizgi roman",
 };
 
 // Sabit yönergeler (önbelleğe alınır): kişiye ve soruya özel her şey kullanıcı mesajında.

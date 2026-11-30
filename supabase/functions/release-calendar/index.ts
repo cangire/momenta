@@ -5,6 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { anilistReadEvents, anilistUpcomingEpisodes } from "../_shared/anilist.ts";
 import { podcastEvents } from "../_shared/episodes.ts";
+import { comicUpcomingIssues, comicVineEnabled } from "../_shared/comicvine.ts";
 import { upcomingBookDate } from "../_shared/googlebooks.ts";
 import { getPodcastDetail } from "../_shared/itunes.ts";
 import { adminClient, cors, getUserId, internalOnly, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
@@ -42,6 +43,9 @@ const WATCH_STATUSES: Record<string, string[]> = {
   // Çıkmamış kitaplar (Google Books ön sipariş tarihi) ve takip edilen podcastlerin yeni bölümleri.
   book: ["planned"],
   podcast: ["planned", "in_progress"],
+  // Sesli kitap: gelecek tarihli olanların çıkışı; çizgi roman: takip edilen serinin yeni sayıları.
+  audiobook: ["planned"],
+  comic: ["planned", "in_progress"],
 };
 
 /** IGDB saniyede ~4 istek kabul ediyor: oyun isteklerini 300 ms aralıkla sıraya koy. */
@@ -83,6 +87,7 @@ function labelEn(label: string): string {
   if ((m = label.match(/^(\d+)\. sezon (\d+)\. bölüm$/))) return `Season ${m[1]}, episode ${m[2]}`;
   if ((m = label.match(/^(\d+)\. sezon başlıyor$/))) return `Season ${m[1]} starts`;
   if ((m = label.match(/^(\d+)\. bölüm$/))) return `Episode ${m[1]}`;
+  if ((m = label.match(/^(.+)\. sayı$/))) return `Issue #${m[1]}`;
   return label;
 }
 
@@ -113,6 +118,16 @@ async function eventsFor(m: Media): Promise<UpcomingEvent[]> {
     const author = Array.isArray(meta.authors) ? String(meta.authors[0] ?? "") || null : null;
     const date = await upcomingBookDate(m.title, author, todayTr()).catch(() => null);
     return date ? [{ kind: "release", date, label: "Çıkış" }] : [];
+  }
+  if (m.type === "audiobook") {
+    // Tarih aramada yazılır (iTunes); yalnızca gelecek tarihliler, API çağrısı yok.
+    const d = typeof meta.release_date === "string" ? meta.release_date : null;
+    return d && d > todayTr() ? [{ kind: "release", date: d, label: "Çıkış" }] : [];
+  }
+  if (m.type === "comic" && typeof meta.comicvine_id === "number") {
+    // Bitmiş serilerde Comic Vine'a sorma (saatte 200 istek sınırı).
+    if (!comicVineEnabled() || meta.publish_status === "finished") return [];
+    return comicUpcomingIssues(meta.comicvine_id, todayTr());
   }
   if (m.type === "podcast" && typeof meta.itunes_id === "number") {
     const d = await getPodcastDetail(meta.itunes_id).catch(() => null);

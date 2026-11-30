@@ -79,7 +79,7 @@ function sortResults(results: SearchResult[], sort: Sort): SearchResult[] {
  */
 // Yan türler (podcast, makale, müzik): adı birebir tutmadıkça film / dizi / oyunun önüne geçmesin
 // ("nolan" → önce podcastler değil, Nolan'ın filmleri).
-const SIDE_TYPES = new Set<MediaType>(["podcast", "article", "music"]);
+const SIDE_TYPES = new Set<MediaType>(["podcast", "article", "music", "audiobook", "comic"]);
 
 function groupByType(results: SearchResult[], filter: Filter, query = "", personMatch = false) {
   const q = query.trim().toLocaleLowerCase(dateLocale());

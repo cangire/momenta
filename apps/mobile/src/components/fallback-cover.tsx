@@ -13,6 +13,9 @@ const ICONS: Record<MediaType, keyof typeof Ionicons.glyphMap> = {
   article: "document-text",
   music: "musical-notes",
   podcast: "mic",
+  audiobook: "headset",
+  boardgame: "dice",
+  comic: "flash",
 };
 
 /** Koyu temaya uyan, birbirinden ayrışan renk çiftleri (üst / alt). */

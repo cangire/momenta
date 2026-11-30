@@ -110,6 +110,7 @@ export function calendarLabel(label: string): string {
   if ((m = label.match(/^(\d+)\. sezon başlıyor$/)))
     return `Season ${m[1]} starts`;
   if ((m = label.match(/^(\d+)\. bölüm$/))) return `Episode ${m[1]}`;
+  if ((m = label.match(/^(.+)\. sayı$/))) return `Issue #${m[1]}`;
   return label;
 }
 
@@ -155,7 +156,7 @@ export async function refreshRecentAdds(userId: string): Promise<number> {
     .select("media_id, media:media_items!inner(type)")
     .eq("user_id", userId)
     .in("status", ["planned", "in_progress", "completed"])
-    .in("media.type", ["movie", "tv", "anime", "manga", "novel", "game", "book", "podcast"])
+    .in("media.type", ["movie", "tv", "anime", "manga", "novel", "game", "book", "podcast", "audiobook", "comic"])
     .gte("updated_at", since)
     .order("updated_at", { ascending: false })
     .limit(20);

@@ -21,6 +21,7 @@ interface Stats {
   /** Okunan manga bölümü / novel cildi (eski sunucuda yok). */
   chapters?: number;
   volumes?: number;
+  issues?: number;
   top_genres: { genre: string; count: number }[];
   ratings: Record<string, number>;
   top_rated: { id: string; type: MediaType; title: string; poster_url: string | null; rating: number }[];
@@ -134,6 +135,12 @@ export default function StatsScreen() {
             <View style={styles.big}>
               <Text style={styles.bigNumber}>{formatNumber(stats.volumes)}</Text>
               <Text style={styles.bigLabel}>{t("stats.volumes")}</Text>
+            </View>
+          ) : null}
+          {stats.issues ? (
+            <View style={styles.big}>
+              <Text style={styles.bigNumber}>{formatNumber(stats.issues)}</Text>
+              <Text style={styles.bigLabel}>{t("stats.issues")}</Text>
             </View>
           ) : null}
         </View>

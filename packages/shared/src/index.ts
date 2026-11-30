@@ -13,6 +13,9 @@ export const MEDIA_TYPES = [
   "article",
   "music",
   "podcast",
+  "audiobook",
+  "boardgame",
+  "comic",
 ] as const;
 export type MediaType = (typeof MEDIA_TYPES)[number];
 
@@ -21,7 +24,8 @@ export const LIBRARY_STATUSES = ["planned", "in_progress", "completed", "dropped
 export type LibraryStatus = (typeof LIBRARY_STATUSES)[number];
 
 /** Dış veri kaynakları. */
-export type ExternalSource = "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer" | "itunes";
+export type ExternalSource =
+  "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer" | "itunes" | "bgg" | "comicvine";
 
 export interface MediaItem {
   id: string;
@@ -48,6 +52,9 @@ export const MEDIA_TYPE_LABELS_TR: Record<MediaType, string> = {
   article: "Makale",
   music: "Müzik",
   podcast: "Podcast",
+  audiobook: "Sesli kitap",
+  boardgame: "Kutu oyunu",
+  comic: "Çizgi roman",
 };
 
 export const MEDIA_TYPE_LABELS_EN: Record<MediaType, string> = {
@@ -61,6 +68,9 @@ export const MEDIA_TYPE_LABELS_EN: Record<MediaType, string> = {
   article: "Article",
   music: "Music",
   podcast: "Podcast",
+  audiobook: "Audiobook",
+  boardgame: "Board game",
+  comic: "Comic",
 };
 
 /** Arama sonucu — `search` Edge Function'ının döndürdüğü biçim. */
@@ -86,7 +96,18 @@ export const READ_SERIES_TYPES = ["manga", "novel"] as const satisfies readonly 
 export type ReadSeriesType = (typeof READ_SERIES_TYPES)[number];
 export const isReadSeries = (type: MediaType): type is ReadSeriesType => type === "manga" || type === "novel";
 /** Okunan türler (durum fiili "okudum"). */
-export const isReadType = (type: MediaType): boolean => type === "book" || type === "article" || isReadSeries(type);
+export const isReadType = (type: MediaType): boolean =>
+  type === "book" || type === "article" || type === "comic" || isReadSeries(type);
+/** Dinlenen türler (durum fiili "dinledim"). */
+export const isListenType = (type: MediaType): boolean =>
+  type === "music" || type === "podcast" || type === "audiobook";
+/** Kapağı kare olan türler (albüm, podcast, sesli kitap). */
+export const isSquareCover = (type: string | null | undefined): boolean =>
+  type === "music" || type === "podcast" || type === "audiobook";
+/** Oynanan türler (durum fiili "oynadım"). */
+export const isPlayType = (type: MediaType): boolean => type === "game" || type === "boardgame";
+/** Sayı / bölüm / cilt ile ilerleyen okuma serileri: manga (bölüm), novel (cilt), çizgi roman (sayı). */
+export const hasReadProgress = (type: MediaType): boolean => isReadSeries(type) || type === "comic";
 
 /** AniList biçimi: manga (manhwa / manhua dahil), one-shot, novel. */
 export type ReadFormat = "manga" | "manhwa" | "manhua" | "one_shot" | "novel";
@@ -158,7 +179,20 @@ export interface MediaDetail extends SearchResult {
   /** Yönetmen / yaratıcı / yazar — kişi sayfasına bağlanır. */
   people?: { personId: string; name: string; role: string }[];
   pages?: number | null;
-  /** Manga / novel: yazar, çizer (rol istek dilinde; kişi sayfası yok). */
+  /** Kutu oyunu: oyuncu sayısı, süre (dk), yaş ve ağırlık (1-5 zorluk). */
+  boardgame?: {
+    minPlayers: number | null;
+    maxPlayers: number | null;
+    minMinutes: number | null;
+    maxMinutes: number | null;
+    minAge: number | null;
+    weight: number | null;
+    rank: number | null;
+  } | null;
+  /** Çizgi roman: sayı sayısı; sesli kitap / çizgi romanda yayıncı. */
+  issues?: number | null;
+  publisher?: string | null;
+  /** Manga / novel / çizgi roman / kutu oyunu / sesli kitap: yazar, çizer, tasarımcı, okuyan (rol istek dilinde). */
   staff?: { name: string; role: string }[];
   /** Manga / novel: AniList biçimi, yayın durumu, bölüm ve cilt sayısı (devam edenlerde çoğu zaman boş). */
   readFormat?: ReadFormat | null;
@@ -212,6 +246,9 @@ const STATUS_VERBS: Record<MediaType, { completed: string; in_progress: string; 
   article: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
   music: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
   podcast: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
+  audiobook: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
+  boardgame: { completed: "Oynadım", in_progress: "Oynuyorum", planned: "Oynayacağım" },
+  comic: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
 };
 
 const STATUS_VERBS_EN: Record<MediaType, { completed: string; in_progress: string; planned: string }> = {
@@ -225,6 +262,9 @@ const STATUS_VERBS_EN: Record<MediaType, { completed: string; in_progress: strin
   article: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
   music: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
   podcast: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
+  audiobook: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
+  boardgame: { completed: "Played", in_progress: "Playing", planned: "Want to play" },
+  comic: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
 };
 
 export function libraryStatusLabel(type: MediaType, status: LibraryStatus, lang: UiLang = "tr"): string {

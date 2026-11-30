@@ -40,6 +40,9 @@ const DONE_TYPES: MediaType[] = [
   "article",
   "music",
   "podcast",
+  "audiobook",
+  "boardgame",
+  "comic",
 ];
 
 interface State {
