@@ -126,6 +126,13 @@ const account: Shape<typeof tr> = {
     subtitle: "Your friends will find you by this name.",
     usernamePlaceholder: "username",
     displayNamePlaceholder: "Display name (optional)",
+    inviterPlaceholder: "Who invited you? (username, optional)",
+  },
+  invite: {
+    action: "Invite a friend",
+    hint: "You'll follow each other when they join",
+    shareText: "I share what I watch, read and play on Momenta. Join me:",
+    landing: "{name} is inviting you to Momenta. You'll follow each other automatically when you join.",
   },
   authCallback: {
     invalidLink:

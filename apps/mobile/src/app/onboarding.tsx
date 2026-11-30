@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { acceptInvite, pendingInviter } from "@/lib/invite";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
@@ -15,12 +16,18 @@ export default function OnboardingScreen() {
   const { session, refreshProfile, signOut } = useAuth();
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [inviter, setInviter] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Anlık denetim: biçim, ayrılmış adlar, alınmış mı.
   const clean = username.trim().replace(/^@/, "").toLowerCase();
   const debounced = useDebounced(clean, 350);
   const [status, setStatus] = useState<{ name: string; value: string } | null>(null);
+
+  // Davet bağlantısıyla gelindiyse davet eden önceden dolu.
+  useEffect(() => {
+    pendingInviter().then((u) => u && setInviter((cur) => cur || u));
+  }, []);
 
   useEffect(() => {
     if (debounced.length < 3) return;
@@ -76,6 +83,8 @@ export default function OnboardingScreen() {
       );
       return;
     }
+    const by = inviter.trim().replace(/^@/, "");
+    if (by) await acceptInvite(by).catch(() => null);
     await refreshProfile();
   }
 
@@ -98,6 +107,14 @@ export default function OnboardingScreen() {
           autoCapitalize="words"
           value={displayName}
           onChangeText={setDisplayName}
+        />
+        <TextField
+          placeholder={t("onboarding.inviterPlaceholder")}
+          value={inviter}
+          onChangeText={setInviter}
+          maxLength={25}
+          autoCapitalize="none"
+          autoCorrect={false}
         />
         <ErrorText>{error}</ErrorText>
         <Button title={t("common.continue")} onPress={save} loading={loading} />

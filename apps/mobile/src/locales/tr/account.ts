@@ -125,6 +125,13 @@ const account = {
     subtitle: "Arkadaşların seni bu adla bulacak.",
     usernamePlaceholder: "kullanici_adi",
     displayNamePlaceholder: "Görünen ad (isteğe bağlı)",
+    inviterPlaceholder: "Seni kim davet etti? (kullanıcı adı, isteğe bağlı)",
+  },
+  invite: {
+    action: "Arkadaşını davet et",
+    hint: "Katılınca birbirinizi takip edersiniz",
+    shareText: "Momenta'da izlediklerimi, okuduklarımı, oynadıklarımı paylaşıyorum. Sen de gel:",
+    landing: "{name} seni Momenta'ya davet ediyor. Katılınca birbirinizi otomatik takip edersiniz.",
   },
   authCallback: {
     invalidLink:
