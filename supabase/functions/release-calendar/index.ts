@@ -3,7 +3,7 @@
 // Gövdeye güvenmez; bir içerik 20 saatte bir taranır, tekrar çağrılması zararsızdır.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { anilistUpcomingEpisodes } from "../_shared/anilist.ts";
+import { anilistReadEvents, anilistUpcomingEpisodes } from "../_shared/anilist.ts";
 import { podcastEvents } from "../_shared/episodes.ts";
 import { upcomingBookDate } from "../_shared/googlebooks.ts";
 import { getPodcastDetail } from "../_shared/itunes.ts";
@@ -32,6 +32,9 @@ const WATCH_STATUSES: Record<string, string[]> = {
   movie: ["planned", "in_progress"],
   tv: ["planned", "in_progress", "completed"],
   anime: ["planned", "in_progress", "completed"],
+  // Manga / novel: AniList yalnızca henüz başlamamış serilerin başlangıç gününü veriyor.
+  manga: ["planned", "in_progress"],
+  novel: ["planned", "in_progress"],
   game: ["planned", "in_progress"],
   // Sizden gelenler'deki makale ve müzikler (çıkış tarihi varsa).
   article: ["planned", "in_progress"],
@@ -92,6 +95,12 @@ async function eventsFor(m: Media): Promise<UpcomingEvent[]> {
   if (m.type === "anime" && typeof meta.anilist_id === "number") {
     const eps = await anilistUpcomingEpisodes(meta.anilist_id);
     if (eps.length) return eps;
+  }
+  if ((m.type === "manga" || m.type === "novel") && typeof meta.anilist_id === "number") {
+    // Yayında / bitmiş seriler için AniList'e sorma (takvim verisi yok; hız limitini koru).
+    const st = meta.publish_status;
+    if (typeof st === "string" && st !== "not_yet_released") return [];
+    return anilistReadEvents(meta.anilist_id);
   }
   if ((m.type === "movie" || m.type === "tv" || m.type === "anime") && typeof meta.tmdb_id === "number") {
     const t = meta.tmdb_type === "movie" ? "movie" : "tv";

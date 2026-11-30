@@ -3,7 +3,7 @@
 
 import { topPodcasts } from "../_shared/itunes.ts";
 import { deezerHasChart, deezerTopChart } from "../_shared/deezer.ts";
-import { anilistCurrentSeason } from "../_shared/anilist.ts";
+import { anilistCurrentSeason, anilistTrendingReads } from "../_shared/anilist.ts";
 import { adminClient, cors, json, getUserId, rateLimited } from "../_shared/http.ts";
 import { igdbRecentReleases } from "../_shared/igdb.ts";
 import { feedCorner } from "../_shared/feeds.ts";
@@ -35,6 +35,8 @@ const SHELVES: ShelfDef[] = [
   { key: "movies", title: "Vizyondaki filmler", source: "tmdb", load: tmdbNowPlaying, variant: "lang" },
   { key: "tv", title: "Bu hafta popüler diziler", source: "tmdb", load: tmdbTrendingTv, variant: "lang" },
   { key: "anime", title: "Bu sezonun animeleri", source: "anilist", load: anilistCurrentSeason },
+  { key: "manga", title: "Gündemdeki mangalar", source: "anilist", load: () => anilistTrendingReads("manga") },
+  { key: "novels", title: "Gündemdeki noveller", source: "anilist", load: () => anilistTrendingReads("novel") },
   { key: "games", title: "Yeni çıkan oyunlar", source: "igdb", load: igdbRecentReleases },
   { key: "music", title: "", source: "deezer", load: () => deezerTopChart(region()), variant: "region" },
   { key: "podcasts", title: "", source: "itunes", load: () => topPodcasts(region()), variant: "region" },
@@ -55,6 +57,8 @@ const SHELF_TITLES_EN: Record<string, string> = {
   movies: "Now in theaters",
   tv: "Popular series this week",
   anime: "This season's anime",
+  manga: "Trending manga",
+  novels: "Trending light novels",
   games: "New game releases",
   books: "Trending books",
   articles_v5: "Reading corner",

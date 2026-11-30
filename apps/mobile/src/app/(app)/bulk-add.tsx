@@ -77,7 +77,7 @@ export default function BulkAddScreen() {
 
   const selectedTypes = [...new Set([...selected.values()].map((s) => s.type))];
   const singleType = selectedTypes.length === 1 ? selectedTypes[0] : null;
-  const ownable = selectedTypes.some((mt) => mt === "game" || mt === "book");
+  const ownable = selectedTypes.some((mt) => mt === "game" || mt === "book" || mt === "manga" || mt === "novel");
   const hasGames = selectedTypes.includes("game");
 
   async function save() {

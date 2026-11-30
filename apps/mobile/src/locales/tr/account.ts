@@ -219,7 +219,7 @@ const account = {
     lead: "Merak ettiğin başlığa dokun.",
     library: {
       title: "Kütüphane ve durumlar",
-      intro: "Film, dizi, anime, oyun, kitap, makale, müzik ve podcast tek yerde.",
+      intro: "Film, dizi, anime, manga, novel, oyun, kitap, makale, müzik ve podcast tek yerde.",
       step1:
         "Ara sekmesinden bir şey bul, sayfasında İzledim / İzliyorum / İzleyeceğim (oyunda Oynadım…, kitapta Okudum…) seç.",
       step2:
@@ -529,6 +529,8 @@ const account = {
     movies: "Filmler",
     tv: "Diziler",
     anime: "Animeler",
+    manga: "Mangalar",
+    novels: "Noveller",
     games: "Oyunlar",
     books: "Kitaplar",
     music: "Müzik",

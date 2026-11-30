@@ -1,4 +1,4 @@
-import type { LibraryStatus, MediaType } from "@momenta/shared";
+import { isReadType, type LibraryStatus, type MediaType } from "@momenta/shared";
 
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
@@ -49,7 +49,7 @@ export const videoKindLabel = (kind: NonNullable<Reel["videoKind"]>): string =>
 /** Gruba / arkadaşa gönderirken soru: "bunu izleyelim mi?" */
 export function togetherQuestion(type: Reel["type"]): string {
   if (type === "game") return t("reels.togetherPlay");
-  if (type === "book" || type === "article") return t("reels.togetherRead");
+  if (type !== "creation" && isReadType(type)) return t("reels.togetherRead");
   if (type === "music" || type === "podcast") return t("reels.togetherListen");
   return t("reels.togetherWatch");
 }

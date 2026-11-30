@@ -47,7 +47,7 @@ export async function saveLibraryEntry(
 }
 
 /**
- * Dizi / anime ilerlemesini yazar. Kayıt yoksa "izliyorum" olarak oluşturur; varsa durum yalnızca
+ * Dizi / anime ilerlemesini (manga / novelde bölüm / cilt) yazar. Kayıt yoksa "izliyorum" olarak oluşturur; varsa durum yalnızca
  * verildiğinde değişir. updated_at'e dokunulmaz: her bölüm Akış'a yeni hareket olarak düşmesin.
  */
 export async function saveProgress(

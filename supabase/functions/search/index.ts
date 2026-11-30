@@ -1,4 +1,4 @@
-// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime) + IGDB (oyun) + Open Library (kitap)
+// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime, manga, novel) + IGDB (oyun) + Open Library (kitap)
 // + OpenAlex (makale) + Deezer (müzik).
 // Aynı anime iki kaynakta da varsa tek kayıt olarak birleştirilir (TMDB kaydına AniList kimliği bağlanır).
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
@@ -7,7 +7,7 @@ import { adminClient, getUserId, rateLimited } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { searchPodcasts, type PodcastSearchItem } from "../_shared/itunes.ts";
 import { searchDeezer, searchDeezerArtists, type ArtistResult, type MusicSearchItem } from "../_shared/deezer.ts";
-import { isSameAnime, searchAnilist, type AnilistSearchItem } from "../_shared/anilist.ts";
+import { isSameAnime, searchAnilistAll, type AnilistSearchItem } from "../_shared/anilist.ts";
 import { searchIgdb, searchIgdbCompanies, type IgdbSearchItem, type StudioResult } from "../_shared/igdb.ts";
 import {
   searchOpenAlex,
@@ -142,9 +142,9 @@ Deno.serve(withLang(async (req) => {
     const [tmdb, anilist, games, tmdbPeople, studios, articles, scholars, music, artists, podcasts, companies] =
       await Promise.all([
         searchTmdb(query),
-        searchAnilist(query).catch((e) => {
+        searchAnilistAll(query).catch((e) => {
           console.warn("AniList araması başarısız:", e);
-          return [] as AnilistSearchItem[];
+          return { anime: [] as AnilistSearchItem[], reads: [] as AnilistSearchItem[] };
         }),
         searchIgdb(query).catch((e) => {
           console.warn("IGDB araması başarısız:", e);
@@ -252,7 +252,7 @@ Deno.serve(withLang(async (req) => {
     // AniList sonucunu TMDB'deki aynı animeyle eşleştir; eşleşmeyenler ayrı kayıt olur.
     const links: { tmdbExternalId: string; anilistId: number }[] = [];
     const anilistOnly: AnilistSearchItem[] = [];
-    for (const a of anilist) {
+    for (const a of anilist.anime) {
       const match = tmdb.find((t) => t.item.type === "anime" && isSameAnime(t, a));
       if (match) {
         links.push({ tmdbExternalId: match.item.external_id, anilistId: a.anilistId });
@@ -278,7 +278,7 @@ Deno.serve(withLang(async (req) => {
       upsert(
         db,
         "anilist",
-        anilistOnly.map((a) => a.item),
+        [...anilistOnly, ...anilist.reads].map((a) => a.item),
       ),
       upsert(
         db,
@@ -336,7 +336,11 @@ Deno.serve(withLang(async (req) => {
 
     const combined = [
       ...tmdb.map((t) => ({ item: t.item, score: t.score, id: tmdbIds.get(t.item.external_id) })),
-      ...anilistOnly.map((a) => ({ item: a.item, score: a.score, id: anilistIds.get(a.item.external_id) })),
+      ...[...anilistOnly, ...anilist.reads].map((a) => ({
+        item: a.item,
+        score: a.score,
+        id: anilistIds.get(a.item.external_id),
+      })),
       ...games.map((g) => ({ item: g.item, score: g.score, id: gameIds.get(g.item.external_id) })),
       ...freshBooks.map((b) => ({ item: b.item, score: b.score, id: bookIds.get(b.item.external_id) })),
       ...cachedBooks,
@@ -369,8 +373,8 @@ Deno.serve(withLang(async (req) => {
         genres: item.genres,
         voteAverage: item.metadata.vote_average ?? null,
         voteCount: item.metadata.vote_count ?? 0,
-        // Kitap ve makalede yazarlar (yazar filtresi için).
-        ...(item.type === "book" || item.type === "article"
+        // Kitap, makale, manga ve novelde yazarlar (yazar filtresi için).
+        ...(item.type === "book" || item.type === "article" || item.type === "manga" || item.type === "novel"
           ? { authors: ((item.metadata.authors as string[] | undefined) ?? []).slice(0, 6) }
           : {}),
       })),

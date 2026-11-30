@@ -20,6 +20,8 @@ const TYPE_TR: Record<string, string> = {
   movie: "film",
   tv: "dizi",
   anime: "anime",
+  manga: "manga",
+  novel: "light novel",
   game: "oyun",
   book: "kitap",
   article: "makale",

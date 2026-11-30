@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { MEDIA_TYPES, type MediaType, type PersonSummary, type SearchResult } from "@momenta/shared";
+import { MEDIA_TYPES, isReadType, type MediaType, type PersonSummary, type SearchResult } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
@@ -319,9 +319,7 @@ export default function SearchScreen() {
         visible={filtersOpen}
         genres={genreOptions}
         authors={topAuthors(
-          activeFilter === "all" || peopleActive
-            ? filtered.filter((r) => r.type === "book" || r.type === "article")
-            : inType,
+          activeFilter === "all" || peopleActive ? filtered.filter((r) => isReadType(r.type)) : inType,
         )}
         value={filters}
         onChange={setFilters}
