@@ -24,6 +24,7 @@ import { colors } from "@/constants/colors";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
+import { genreLabel } from "@/lib/genres";
 
 interface Shelf {
   key: string;
@@ -295,7 +296,7 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
             onPress={() => setSubject(s)}
             style={[styles.subjectChip, s === active && styles.subjectChipOn]}
           >
-            <Text style={[styles.subjectText, s === active && styles.subjectTextOn]}>{s}</Text>
+            <Text style={[styles.subjectText, s === active && styles.subjectTextOn]}>{genreLabel(s)}</Text>
           </Pressable>
         ))}
       </ScrollView>

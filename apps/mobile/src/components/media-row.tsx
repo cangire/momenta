@@ -6,6 +6,7 @@ import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { mediaTypeLabels } from "@/lib/labels";
+import { genreLabel } from "@/lib/genres";
 
 /** `footer`: satırın altına eklenecek ek bilgi (ör. kütüphane durumu ve puan). */
 export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactNode }) {
@@ -46,7 +47,7 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
         </Text>
         {item.genres.length > 0 ? (
           <Text style={styles.genres} numberOfLines={1}>
-            {item.genres.slice(0, 3).join(", ")}
+            {item.genres.slice(0, 3).map(genreLabel).join(", ")}
           </Text>
         ) : null}
         {footer}
