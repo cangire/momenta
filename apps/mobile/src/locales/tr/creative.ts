@@ -295,6 +295,11 @@ const creative = {
   },
   reels: {
     loadFailed: "Şu an yüklenemedi, birazdan tekrar dene.",
+    original: "Orijinal",
+    dubbed: "Dublaj",
+    subtitled: "Altyazılı",
+    turkish: "Türkçe",
+    english: "İngilizce",
     noTrailers: "Gösterecek fragman bulunamadı.",
     pause: "Duraklat",
     play: "Oynat",

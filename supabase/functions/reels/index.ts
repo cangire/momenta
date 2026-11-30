@@ -3,7 +3,7 @@
 // yakında çıkacaklar ve popülerler. Fragman anahtarları media_items.metadata'da önbelleğe alınır (30 gün).
 
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
-import { mediaVideos } from "../_shared/media-videos.ts";
+import { mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import type { TmdbVideo } from "../_shared/tmdb.ts";
 import { withLang, L } from "../_shared/i18n.ts";
 
@@ -21,6 +21,8 @@ interface Reel {
   youtubeId: string | null;
   /** trailer = fragman, clip = kesit, featurette = kamera arkası / tanıtım */
   videoKind: "trailer" | "clip" | "featurette" | null;
+  /** Fragmanın diğer dillerdeki sürümleri (dil seçeneği): ilk eleman varsayılan (youtubeId). */
+  trailers?: { key: string; lang: string | null; variant?: "dub" | "sub" | null }[];
   source: Source;
   reason: string;
   overview: string | null;
@@ -182,7 +184,7 @@ Deno.serve(withLang(async (req) => {
     if (!m || p.source === "book") continue;
     const meta = m.metadata ?? {};
     const checked = typeof meta.reel_checked_at === "string" ? Date.parse(meta.reel_checked_at) : 0;
-    if (Date.now() - checked < TRAILER_TTL_MS) vidsById.set(m.id, (meta.reel_videos as TmdbVideo[] | undefined) ?? []);
+    if (Date.now() - checked < TRAILER_TTL_MS && meta.reel_v === VIDEOS_VERSION) vidsById.set(m.id, (meta.reel_videos as TmdbVideo[] | undefined) ?? []);
     else toFetch.push(m);
   }
   const started = Date.now();
@@ -194,7 +196,7 @@ Deno.serve(withLang(async (req) => {
       vidsById.set(m.id, vids);
       await db
         .from("media_items")
-        .update({ metadata: { ...(m.metadata ?? {}), reel_videos: vids, reel_checked_at: new Date().toISOString() } })
+        .update({ metadata: { ...(m.metadata ?? {}), reel_videos: vids, reel_v: VIDEOS_VERSION, reel_checked_at: new Date().toISOString() } })
         .eq("id", m.id);
     } catch (e) {
       console.warn("Fragman alınamadı:", m.title, String(e).slice(0, 100));
@@ -226,7 +228,14 @@ Deno.serve(withLang(async (req) => {
     }
     const vids = vidsById.get(m.id) ?? [];
     const trailer = vids.find((v) => v.kind === "trailer");
-    if (trailer) mediaReels.push({ ...base, youtubeId: trailer.key, videoKind: "trailer" });
+    const trailers = vids.filter((v) => v.kind === "trailer").map((v) => ({ key: v.key, lang: v.lang ?? null, variant: v.variant ?? null }));
+    if (trailer)
+      mediaReels.push({
+        ...base,
+        youtubeId: trailer.key,
+        videoKind: "trailer",
+        ...(trailers.length > 1 ? { trailers } : {}),
+      });
     // Kesitler ve kamera arkası: içeriğin fragmanından sonra, akışa serpiştirilir.
     for (const v of vids.filter((x) => x.kind !== "trailer").slice(0, 2)) {
       clipReels.push({ ...base, youtubeId: v.key, videoKind: v.kind, reason: v.kind === "clip" ? L("Kesit", "Clip") : L("Kamera arkası", "Behind the scenes") });

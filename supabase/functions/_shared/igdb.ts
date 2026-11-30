@@ -320,3 +320,75 @@ export async function igdbTrailerKey(id: number): Promise<string | null> {
   const vids = g?.videos ?? [];
   return (vids.find((v) => /trailer/i.test(v.name ?? "")) ?? vids[0])?.video_id ?? null;
 }
+
+/** Keşif: Türkçe tür / tema adı → IGDB tür (genres) ya da tema (themes) kimliği. */
+const DISCOVER_IGDB: Record<string, { genre?: number; theme?: number }> = {
+  Aksiyon: { theme: 1 },
+  Macera: { genre: 31 },
+  "Rol Yapma": { genre: 12 },
+  Nişancı: { genre: 5 },
+  Strateji: { genre: 15 },
+  Simülasyon: { genre: 13 },
+  Spor: { genre: 14 },
+  Yarış: { genre: 10 },
+  Bulmaca: { genre: 9 },
+  Platform: { genre: 8 },
+  Dövüş: { genre: 4 },
+  Bağımsız: { genre: 32 },
+  Taktik: { genre: 24 },
+  "Hack and Slash": { genre: 25 },
+  "Görsel Roman": { genre: 34 },
+  "Kart & Masa": { genre: 35 },
+  Fantastik: { theme: 17 },
+  "Bilim Kurgu": { theme: 18 },
+  Korku: { theme: 19 },
+  Gerilim: { theme: 20 },
+  "Hayatta Kalma": { theme: 21 },
+  Tarih: { theme: 22 },
+  Gizlilik: { theme: 23 },
+  Komedi: { theme: 27 },
+  Savaş: { theme: 39 },
+  "Açık Dünya": { theme: 38 },
+  Gizem: { theme: 43 },
+};
+
+export const igdbDiscoverGenres = () => Object.keys(DISCOVER_IGDB);
+
+/** Yazmadan keşif (oyun): tür / tema, yıl, en düşük puan, sıralama. */
+export async function igdbDiscover(p: {
+  genres: string[];
+  yearFrom: number | null;
+  yearTo: number | null;
+  minRating: number;
+  sort: string;
+  page: number;
+}): Promise<CatalogItem[]> {
+  const now = Math.floor(Date.now() / 1000);
+  const g = p.genres.map((x) => DISCOVER_IGDB[x]).filter(Boolean);
+  const genreIds = g.map((x) => x.genre).filter((x): x is number => !!x);
+  const themeIds = g.map((x) => x.theme).filter((x): x is number => !!x);
+  const or = [
+    genreIds.length ? `genres = (${genreIds.join(",")})` : "",
+    themeIds.length ? `themes = (${themeIds.join(",")})` : "",
+  ].filter(Boolean);
+  const where = [
+    `version_parent = null`,
+    `game_type = ${GAME_TYPES}`,
+    `themes != (${EROTIC_THEME})`,
+    `first_release_date < ${now}`,
+    or.length ? `(${or.join(" | ")})` : "",
+    p.yearFrom ? `first_release_date >= ${Math.floor(Date.UTC(p.yearFrom, 0, 1) / 1000)}` : "",
+    p.yearTo ? `first_release_date < ${Math.floor(Date.UTC(p.yearTo + 1, 0, 1) / 1000)}` : "",
+    p.minRating ? `total_rating >= ${p.minRating * 10}` : "",
+    // Az oylu puanlar listeyi doldurmasın.
+    p.sort === "rating" || p.minRating ? `total_rating_count >= 20` : `total_rating_count >= 3`,
+  ].filter(Boolean);
+  const sort =
+    p.sort === "rating" ? "total_rating desc" : p.sort === "newest" ? "first_release_date desc" : "total_rating_count desc";
+  const page = Math.min(Math.max(p.page, 1), 20);
+  const games = await igdb<IgdbGame[]>(
+    "games",
+    `fields ${GAME_FIELDS}; where ${where.join(" & ")}; sort ${sort}; limit 20; offset ${(page - 1) * 20};`,
+  );
+  return games.map((x) => toGameItem(x).item);
+}

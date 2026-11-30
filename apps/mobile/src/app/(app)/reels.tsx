@@ -3,7 +3,7 @@ import { type MediaType } from "@momenta/shared";
 import { setAudioModeAsync } from "expo-audio";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -17,7 +17,10 @@ import {
   View,
   type FlatListProps,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { RecommendButton } from "@/components/recommend-button";
 import { YouTubePlayer } from "@/components/youtube-player";
@@ -25,11 +28,28 @@ import { colors } from "@/constants/colors";
 import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
 import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { lockPortrait, unlockOrientation } from "@/lib/orientation";
-import { getReels, reelKey, reportBlockedVideo, togetherQuestion, videoKindLabel, type Reel } from "@/lib/reels";
+import {
+  getReels,
+  reelKey,
+  reportBlockedVideo,
+  togetherQuestion,
+  videoKindLabel,
+  type Reel,
+} from "@/lib/reels";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
+import {
+  captionFor,
+  defaultTrailerPrefs,
+  trailerGroup,
+  loadTrailerPrefs,
+  pickTrailer,
+  saveTrailerPrefs,
+  trailerLangLabel,
+  type TrailerPrefs,
+} from "@/lib/trailer-lang";
 
 const SOURCE_ICON: Record<Reel["source"], keyof typeof Ionicons.glyphMap> = {
   for_you: "sparkles",
@@ -41,7 +61,11 @@ const SOURCE_ICON: Record<Reel["source"], keyof typeof Ionicons.glyphMap> = {
 
 type OnViewable = NonNullable<FlatListProps<Reel>["onViewableItemsChanged"]>;
 
-const mediaTypeOf = (r: Reel): MediaType => (r.type === "creation" ? "movie" : r.type);
+/** YouTube kapak resmi (video yüklenirken gösterilir). */
+const ytThumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+
+const mediaTypeOf = (r: Reel): MediaType =>
+  r.type === "creation" ? "movie" : r.type;
 
 /**
  * Reels: dikey kaydırılan fragmanlar ve tanıtımlar. Yalnızca ekrandaki video oynar (sessiz başlar).
@@ -57,7 +81,34 @@ export default function ReelsScreen() {
   const landscape = width > windowHeight;
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
-  const [reels, setReels] = useState<Reel[] | null>(null);
+  const [rawReels, setReels] = useState<Reel[] | null>(null);
+  // Fragman dili tercihi (film / dizi ve anime ayrı): fragmanın o dildeki sürümü oynar.
+  const [prefs, setPrefs] = useState<TrailerPrefs>(defaultTrailerPrefs);
+  useEffect(() => {
+    loadTrailerPrefs().then(setPrefs);
+  }, []);
+  const prefKey = (r: Reel): keyof TrailerPrefs =>
+    r.type === "anime" ? "anime" : "default";
+  const chosenTrailer = (r: Reel) =>
+    r.trailers?.length ? pickTrailer(r.trailers, prefs[prefKey(r)]) : null;
+  // Ekranda oynayacak video: fragmanın seçili dildeki sürümü.
+  const reels =
+    rawReels?.map((r) => {
+      const c = chosenTrailer(r);
+      return c ? { ...r, youtubeId: c.key } : r;
+    }) ?? null;
+  /** Fragman dilini sıradaki seçeneğe geçir (Türkçe → İngilizce → orijinal). */
+  function cycleTrailerLang(r: Reel) {
+    const groups = [...new Set((r.trailers ?? []).map(trailerGroup))];
+    if (groups.length < 2) return;
+    const chosen = chosenTrailer(r);
+    const cur = chosen ? trailerGroup(chosen) : groups[0];
+    const next = groups[(groups.indexOf(cur) + 1) % groups.length];
+    const updated = { ...prefs, [prefKey(r)]: next };
+    setPrefs(updated);
+    saveTrailerPrefs(updated);
+    tap();
+  }
   const [error, setError] = useState(false);
   const [active, setActive] = useState(0);
   // Sesli başlar; kullanıcı kapatabilir (iPhone izin vermezse oynatıcı sessize geçer).
@@ -67,7 +118,10 @@ export default function ReelsScreen() {
   // Duraklatma videoya bağlı: başka videoya geçince kendiliğinden kalkar (ayrıca sıfırlamaya gerek yok).
   const [pausedId, setPausedId] = useState<string | null>(null);
   // Gerçekten oynuyor mu: oynatıcının bildirdiği durum (yeni video yüklenince oynatıcı "başlamadı" bildirir).
-  const [playing, setPlaying] = useState(false);
+  // Hangi video gerçekten oynuyor (oynatıcı bildirir). Videoya bağlı: başka videoya geçince kendiliğinden "oynamıyor".
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  // Otomatik oynatma engellenen video: yalnızca o zaman "oynat" simgesi (yüklenirken simge gösterilmez).
+  const [blockedId, setBlockedId] = useState<string | null>(null);
   const [playSignal, setPlaySignal] = useState(0);
   // Video kırpılmadan tam genişlikte (fragmanlar yatay); başlık ile alt bilgiler arasındaki boşluğun ortasında.
   const freeTop = insets.top + 52;
@@ -79,6 +133,7 @@ export default function ReelsScreen() {
   const [dragging, setDragging] = useState(false);
   const current = reels?.[active] ?? null;
   const paused = !!current?.youtubeId && pausedId === current.youtubeId;
+  const playing = !!current?.youtubeId && playingId === current.youtubeId;
 
   function togglePlay() {
     if (playing) setPausedId(paused ? null : (current?.youtubeId ?? null));
@@ -121,7 +176,8 @@ export default function ReelsScreen() {
       setFocused(true);
       if (Platform.OS !== "web") unlockOrientation();
       // iPhone sessize alınmışken de sesi açılabilsin (videolar uygulama içi web oynatıcıyla çalıyor).
-      if (Platform.OS !== "web") setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+      if (Platform.OS !== "web")
+        setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
       return () => {
         setFocused(false);
         // Reels'ten çıkınca uygulama yine dik.
@@ -134,7 +190,7 @@ export default function ReelsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (reels !== null) return;
+      if (rawReels !== null) return;
       let cancelled = false;
       getReels()
         .then((r) => !cancelled && setReels(r))
@@ -146,8 +202,18 @@ export default function ReelsScreen() {
       return () => {
         cancelled = true;
       };
-    }, [reels]),
+    }, [rawReels]),
   );
+
+  // Sonraki iki videonun kapak resmini önceden indir (kaydırınca hemen görünsün).
+  const upcomingThumbs = (reels ?? [])
+    .slice(active + 1, active + 3)
+    .map((r) => (r.youtubeId ? ytThumb(r.youtubeId) : null))
+    .filter((u): u is string => !!u)
+    .join("|");
+  useEffect(() => {
+    if (upcomingThumbs) Image.prefetch(upcomingThumbs.split("|"));
+  }, [upcomingThumbs]);
 
   // FlatList bu işleyicinin değişmemesini ister: bir kez oluşturulur (setActive kararlı).
   const [onViewable] = useState(() => {
@@ -167,18 +233,58 @@ export default function ReelsScreen() {
     if (!session) return;
     const adding = !r.myStatus;
     const update = (status: Reel["myStatus"]) =>
-      setReels((prev) => (prev ?? []).map((x) => (x.mediaId === r.mediaId ? { ...x, myStatus: status } : x)));
+      setReels((prev) =>
+        (prev ?? []).map((x) =>
+          x.mediaId === r.mediaId ? { ...x, myStatus: status } : x,
+        ),
+      );
     update(adding ? "planned" : null);
     try {
-      if (adding) await saveLibraryEntry(session.user.id, r.mediaId, { status: "planned", rating: null });
+      if (adding)
+        await saveLibraryEntry(session.user.id, r.mediaId, {
+          status: "planned",
+          rating: null,
+        });
       else await removeLibraryEntry(session.user.id, r.mediaId);
     } catch {
       update(r.myStatus);
     }
   }
 
+  // Oynatıcı yuvaları: videolu reels'lerin sırası çift / tek olarak iki oynatıcıya dağılır. Ekrandaki (ya da
+  // sıradaki) video bir yuvada, ondan sonraki video diğer yuvada beklemede.
+  const videoIdx = (reels ?? []).flatMap((r, i) => (r.youtubeId ? [i] : []));
+  const k = videoIdx.findIndex((i) => i >= active);
+  const slotVideo: [number | undefined, number | undefined] = [
+    undefined,
+    undefined,
+  ];
+  if (k >= 0) {
+    slotVideo[k % 2] = videoIdx[k];
+    slotVideo[(k + 1) % 2] = videoIdx[k + 1] ?? videoIdx[k - 1];
+  }
+  const activeSlot = current?.youtubeId && k >= 0 ? k % 2 : -1;
+
+  /** Video oynatılamıyor: listeden çıkar (fragmanın bir dil sürümüyse yalnızca o sürüm). YouTube'un kendi hatasıysa
+   * (ülkede yasak, gömmeye kapalı) sunucuya da bildir; yalnızca yavaş yüklendiyse bildirme. */
+  function videoFailed(mediaId: string, vid: string, code: string) {
+    setReels((prev) =>
+      (prev ?? []).flatMap((x) => {
+        if (x.trailers?.some((tr) => tr.key === vid)) {
+          const rest = x.trailers.filter((tr) => tr.key !== vid);
+          return rest.length
+            ? [{ ...x, youtubeId: rest[0].key, trailers: rest }]
+            : [];
+        }
+        return x.youtubeId === vid ? [] : [x];
+      }),
+    );
+    if (code === "embed") reportBlockedVideo(mediaId, vid);
+  }
+
   function openDetail(r: Reel) {
-    if (r.creationId) router.push({ pathname: "/creation/[id]", params: { id: r.creationId } });
+    if (r.creationId)
+      router.push({ pathname: "/creation/[id]", params: { id: r.creationId } });
     else router.push({ pathname: "/media/[id]", params: { id: r.mediaId } });
   }
 
@@ -187,12 +293,18 @@ export default function ReelsScreen() {
       {reels === null ? (
         <ActivityIndicator color={colors.accent} style={styles.center} />
       ) : reels.length === 0 ? (
-        <Text style={[styles.empty, styles.center]}>{error ? t("reels.loadFailed") : t("reels.noTrailers")}</Text>
+        <Text style={[styles.empty, styles.center]}>
+          {error ? t("reels.loadFailed") : t("reels.noTrailers")}
+        </Text>
       ) : landscape ? (
         // Yatay: etkin video tüm ekranı kaplar (oynatıcı aşağıda, aynı örnek); kitaplarda kapak.
         <View style={styles.landscape}>
           {current && !current.youtubeId && current.posterUrl ? (
-            <Image source={current.posterUrl} style={StyleSheet.absoluteFill} contentFit="contain" />
+            <Image
+              source={current.posterUrl}
+              style={StyleSheet.absoluteFill}
+              contentFit="contain"
+            />
           ) : null}
         </View>
       ) : (
@@ -203,9 +315,15 @@ export default function ReelsScreen() {
           pagingEnabled
           showsVerticalScrollIndicator={false}
           decelerationRate="fast"
-          onLayout={(e) => setListHeight(Math.round(e.nativeEvent.layout.height))}
+          onLayout={(e) =>
+            setListHeight(Math.round(e.nativeEvent.layout.height))
+          }
           snapToInterval={height}
-          getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
+          getItemLayout={(_, index) => ({
+            length: height,
+            offset: height * index,
+            index,
+          })}
           onViewableItemsChanged={onViewable}
           onScrollBeginDrag={() => setDragging(true)}
           onMomentumScrollEnd={() => setDragging(false)}
@@ -226,15 +344,26 @@ export default function ReelsScreen() {
               {item.youtubeId ? (
                 <View style={[styles.video, { top: videoTop, height: videoH }]}>
                   {item.posterUrl ? (
-                    <Image source={item.posterUrl} style={StyleSheet.absoluteFill} contentFit="cover" />
+                    <Image
+                      source={item.posterUrl}
+                      style={StyleSheet.absoluteFill}
+                      contentFit="cover"
+                    />
                   ) : null}
-                  <Ionicons name="play-circle" size={56} color="rgba(255,255,255,0.85)" style={styles.playIcon} />
+                  <Ionicons
+                    name="play-circle"
+                    size={56}
+                    color="rgba(255,255,255,0.85)"
+                    style={styles.playIcon}
+                  />
                   {index === active && Platform.OS !== "web" ? (
                     // Dokun: oynat / duraklat. Oynatıcı bu alanın üstünde durur ama dokunmaları buraya geçirir.
                     <Pressable
                       style={StyleSheet.absoluteFill}
                       onPress={togglePlay}
-                      accessibilityLabel={playing && !paused ? t("reels.pause") : t("reels.play")}
+                      accessibilityLabel={
+                        playing && !paused ? t("reels.pause") : t("reels.play")
+                      }
                     />
                   ) : null}
                 </View>
@@ -243,7 +372,11 @@ export default function ReelsScreen() {
               {/* Alt bilgi */}
               <View style={[styles.info, { bottom: insets.bottom + 24 }]}>
                 <View style={styles.reason}>
-                  <Ionicons name={SOURCE_ICON[item.source]} size={12} color={colors.text} />
+                  <Ionicons
+                    name={SOURCE_ICON[item.source]}
+                    size={12}
+                    color={colors.text}
+                  />
                   <Text style={styles.reasonText} numberOfLines={1}>
                     {item.reason}
                   </Text>
@@ -252,12 +385,17 @@ export default function ReelsScreen() {
                   {item.title}
                 </Text>
                 <Text style={styles.meta}>
-                  {item.type === "creation" ? t("reels.fromYou") : mediaTypeLabels()[item.type]}
+                  {item.type === "creation"
+                    ? t("reels.fromYou")
+                    : mediaTypeLabels()[item.type]}
                   {item.year ? ` · ${item.year}` : ""}
                   {item.videoKind ? ` · ${videoKindLabel(item.videoKind)}` : ""}
                 </Text>
                 {item.overview ? (
-                  <Text style={styles.overview} numberOfLines={item.youtubeId ? 2 : 6}>
+                  <Text
+                    style={styles.overview}
+                    numberOfLines={item.youtubeId ? 2 : 6}
+                  >
                     {item.overview}
                   </Text>
                 ) : null}
@@ -266,15 +404,40 @@ export default function ReelsScreen() {
               {/* Sağdaki düğmeler */}
               <View style={[styles.actions, { bottom: insets.bottom + 28 }]}>
                 <Action
-                  icon={item.myStatus ? "checkmark-circle" : "add-circle-outline"}
-                  label={item.myStatus ? t("reels.inList") : libraryStatusLabel(mediaTypeOf(item), "planned")}
+                  icon={
+                    item.myStatus ? "checkmark-circle" : "add-circle-outline"
+                  }
+                  label={
+                    item.myStatus
+                      ? t("reels.inList")
+                      : libraryStatusLabel(mediaTypeOf(item), "planned")
+                  }
                   onPress={() => toggleList(item)}
                   on={!!item.myStatus}
                 />
-                <Action icon="paper-plane-outline" label={t("reels.send")} onPress={() => setSharing(item)} />
-                <Action icon="information-circle-outline" label={t("reels.detail")} onPress={() => openDetail(item)} />
+                <Action
+                  icon="paper-plane-outline"
+                  label={t("reels.send")}
+                  onPress={() => setSharing(item)}
+                />
+                <Action
+                  icon="information-circle-outline"
+                  label={t("reels.detail")}
+                  onPress={() => openDetail(item)}
+                />
                 {item.youtubeId && Platform.OS !== "web" ? (
-                  <Action icon="expand-outline" label={t("reels.fullscreen")} onPress={() => openFullscreen(item)} />
+                  <Action
+                    icon="expand-outline"
+                    label={t("reels.fullscreen")}
+                    onPress={() => openFullscreen(item)}
+                  />
+                ) : null}
+                {(item.trailers?.length ?? 0) > 1 ? (
+                  <Action
+                    icon="language-outline"
+                    label={trailerLangLabel(chosenTrailer(item))}
+                    onPress={() => cycleTrailerLang(item)}
+                  />
                 ) : null}
                 {item.youtubeId ? (
                   <Action
@@ -289,39 +452,104 @@ export default function ReelsScreen() {
         />
       )}
 
-      {/* Tek oynatıcı: dikeyde etkin videonun yerinde, yatayda tam ekran. Yan çevirince yeniden yüklenmez. */}
-      {current?.youtubeId && focused && !fullscreen ? (
-        <View
-          key="player"
-          pointerEvents="none"
-          style={
-            landscape
-              ? styles.landscapePlayer
-              : [styles.video, { top: videoTop, height: videoH, opacity: dragging ? 0 : 1 }]
-          }
-        >
-          <YouTubePlayer
-            videoId={current.youtubeId}
-            muted={muted}
-            paused={paused}
-            playSignal={playSignal}
-            onPlayingChange={setPlaying}
-            onAutoMuted={() => setMuted(true)}
-            onError={(code) => {
-              // Oynatılamıyor: listeden çıkar. YouTube'un kendi hatasıysa (ülkede yasak, gömmeye kapalı)
-              // sunucuya da bildir; yalnızca yavaş yüklendiyse bildirme.
-              const vid = current.youtubeId!;
-              setReels((prev) => (prev ?? []).filter((x) => x.youtubeId !== vid));
-              if (code === "embed") reportBlockedVideo(current.mediaId, vid);
-            }}
-          />
-          {Platform.OS !== "web" && (!playing || paused) ? (
-            <View style={[StyleSheet.absoluteFill, styles.playOverlay]}>
-              <Ionicons name="play-circle" size={landscape ? 72 : 64} color="rgba(255,255,255,0.9)" />
-            </View>
-          ) : null}
-        </View>
-      ) : null}
+      {/* İki oynatıcı: biri ekrandaki videoyu oynatır (dikeyde videonun yerinde, yatayda tam ekran), diğeri
+          sıradaki videoyu görünmeden önceden yükler. Kaydırınca yer değiştirirler; WebView'ler yeniden kurulmaz. */}
+      {focused && !fullscreen && reels
+        ? ([0, 1] as const).map((slot) => {
+            const idx = slotVideo[slot];
+            if (idx === undefined) return null;
+            const item = reels[idx];
+            const vid = item.youtubeId!;
+            const isActive = slot === activeSlot;
+            const chosen = chosenTrailer(item);
+            return (
+              <View
+                key={`player-${slot}`}
+                pointerEvents="none"
+                style={
+                  !isActive
+                    ? [
+                        styles.video,
+                        { top: videoTop, height: videoH },
+                        styles.hidden,
+                      ]
+                    : landscape
+                      ? styles.landscapePlayer
+                      : [
+                          styles.video,
+                          {
+                            top: videoTop,
+                            height: videoH,
+                            opacity: dragging ? 0 : 1,
+                          },
+                        ]
+                }
+              >
+                {/* Video başlayana kadar YouTube kapak resmi: ekran siyah kalmasın. */}
+                {isActive ? (
+                  <Image
+                    source={ytThumb(vid)}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                  />
+                ) : null}
+                <View
+                  style={[
+                    StyleSheet.absoluteFill,
+                    Platform.OS !== "web" &&
+                      isActive &&
+                      !playing &&
+                      !paused &&
+                      styles.hidden,
+                  ]}
+                >
+                  <YouTubePlayer
+                    videoId={vid}
+                    standby={!isActive}
+                    // YouTube'un üst şeridi (başlık, kanal) ve logosu kutunun dışında kalsın.
+                    cropChrome
+                    captionLang={chosen ? captionFor(chosen.lang) : null}
+                    muted={muted}
+                    paused={isActive && paused}
+                    playSignal={playSignal}
+                    onPlayingChange={(p) =>
+                      setPlayingId((cur) =>
+                        p ? vid : cur === vid ? null : cur,
+                      )
+                    }
+                    onAutoMuted={() => setMuted(true)}
+                    onAutoplayBlocked={() => setBlockedId(vid)}
+                    onError={(code) => videoFailed(item.mediaId, vid, code)}
+                  />
+                </View>
+                {/* Duraklatınca YouTube'un "Diğer videolar" paneli görünmesin: kapak resmi ve karartma. */}
+                {isActive && Platform.OS !== "web" && paused ? (
+                  <>
+                    <Image
+                      source={ytThumb(vid)}
+                      style={StyleSheet.absoluteFill}
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
+                    />
+                    <View style={[StyleSheet.absoluteFill, styles.pauseDim]} />
+                  </>
+                ) : null}
+                {isActive &&
+                Platform.OS !== "web" &&
+                (paused || (!playing && blockedId === vid)) ? (
+                  <View style={[StyleSheet.absoluteFill, styles.playOverlay]}>
+                    <Ionicons
+                      name="play-circle"
+                      size={landscape ? 72 : 64}
+                      color="rgba(255,255,255,0.9)"
+                    />
+                  </View>
+                ) : null}
+              </View>
+            );
+          })
+        : null}
 
       {landscape && current ? (
         // Yatay denetimler: dokun = oynat / duraklat, yukarı / sola kaydır = sonraki, aşağı / sağa = önceki.
@@ -329,11 +557,19 @@ export default function ReelsScreen() {
           style={StyleSheet.absoluteFill}
           onStartShouldSetResponder={() => true}
           onResponderGrant={(e) => {
-            touchStart.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+            touchStart.current = {
+              x: e.nativeEvent.pageX,
+              y: e.nativeEvent.pageY,
+            };
           }}
-          onResponderRelease={(e) => onTouchEndLandscape(e.nativeEvent.pageX, e.nativeEvent.pageY)}
+          onResponderRelease={(e) =>
+            onTouchEndLandscape(e.nativeEvent.pageX, e.nativeEvent.pageY)
+          }
         >
-          <Text style={[styles.landscapeTitle, { left: insets.left + 56 }]} numberOfLines={1}>
+          <Text
+            style={[styles.landscapeTitle, { left: insets.left + 56 }]}
+            numberOfLines={1}
+          >
             {current.title}
           </Text>
           <Text style={[styles.landscapeCount, { right: insets.right + 20 }]}>
@@ -342,22 +578,40 @@ export default function ReelsScreen() {
           {current.youtubeId ? (
             <Pressable
               onPress={() => setMuted((m) => !m)}
-              style={[styles.fullButton, styles.landscapeMute, { right: insets.right + 20 }]}
+              style={[
+                styles.fullButton,
+                styles.landscapeMute,
+                { right: insets.right + 20 },
+              ]}
               hitSlop={12}
-              accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
+              accessibilityLabel={
+                muted ? t("reels.soundOn") : t("reels.soundOff")
+              }
             >
-              <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
+              <Ionicons
+                name={muted ? "volume-mute" : "volume-high"}
+                size={24}
+                color={colors.text}
+              />
             </Pressable>
           ) : null}
         </View>
       ) : null}
 
-      <Pressable onPress={() => router.back()} style={[styles.back, { top: insets.top + 8 }]} hitSlop={10}>
+      <Pressable
+        onPress={() => router.back()}
+        style={[styles.back, { top: insets.top + 8 }]}
+        hitSlop={10}
+      >
         <Ionicons name="chevron-back" size={26} color={colors.text} />
       </Pressable>
-      {landscape ? null : <Text style={[styles.heading, { top: insets.top + 12 }]}>Reels</Text>}
+      {landscape ? null : (
+        <Text style={[styles.heading, { top: insets.top + 12 }]}>Reels</Text>
+      )}
 
-      {sharing ? <ShareSheet reel={sharing} onClose={() => setSharing(null)} /> : null}
+      {sharing ? (
+        <ShareSheet reel={sharing} onClose={() => setSharing(null)} />
+      ) : null}
 
       <Modal
         visible={fullscreen !== null}
@@ -396,11 +650,17 @@ export default function ReelsScreen() {
                     setFsPlaySignal((n) => n + 1);
                   }
                 }}
-                accessibilityLabel={fsPlaying && !fsPaused ? t("reels.pause") : t("reels.play")}
+                accessibilityLabel={
+                  fsPlaying && !fsPaused ? t("reels.pause") : t("reels.play")
+                }
               >
                 {!fsPlaying || fsPaused ? (
                   <View style={styles.playOverlay}>
-                    <Ionicons name="play-circle" size={72} color="rgba(255,255,255,0.9)" />
+                    <Ionicons
+                      name="play-circle"
+                      size={72}
+                      color="rgba(255,255,255,0.9)"
+                    />
                   </View>
                 ) : null}
               </Pressable>
@@ -410,15 +670,25 @@ export default function ReelsScreen() {
                 hitSlop={12}
                 accessibilityLabel={t("reels.exitFullscreen")}
               >
-                <Ionicons name="contract-outline" size={26} color={colors.text} />
+                <Ionicons
+                  name="contract-outline"
+                  size={26}
+                  color={colors.text}
+                />
               </Pressable>
               <Pressable
                 onPress={() => setMuted((m) => !m)}
                 style={[styles.fullButton, styles.fullMute]}
                 hitSlop={12}
-                accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
+                accessibilityLabel={
+                  muted ? t("reels.soundOn") : t("reels.soundOff")
+                }
               >
-                <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
+                <Ionicons
+                  name={muted ? "volume-mute" : "volume-high"}
+                  size={24}
+                  color={colors.text}
+                />
               </Pressable>
             </View>
           ) : null}
@@ -440,8 +710,16 @@ function Action({
   on?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]} hitSlop={6}>
-      <Ionicons name={icon} size={32} color={on ? colors.accent : colors.text} />
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
+      hitSlop={6}
+    >
+      <Ionicons
+        name={icon}
+        size={32}
+        color={on ? colors.accent : colors.text}
+      />
       <Text style={styles.actionText} numberOfLines={1}>
         {label}
       </Text>
@@ -474,7 +752,11 @@ function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void }) {
       onClose();
       Alert.alert(t("reels.sentTitle"), t("reels.sentBody", { name: g.name }), [
         { text: t("common.ok") },
-        { text: t("reels.goGroup"), onPress: () => router.push({ pathname: "/group/[id]", params: { id: g.id } }) },
+        {
+          text: t("reels.goGroup"),
+          onPress: () =>
+            router.push({ pathname: "/group/[id]", params: { id: g.id } }),
+        },
       ]);
     } catch {
       Alert.alert(t("reels.sendFailed"), t("reels.tryAgain"));
@@ -497,10 +779,26 @@ function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void }) {
               mediaId={reel.mediaId}
               title={reel.title}
               renderTrigger={(open) => (
-                <Pressable onPress={open} style={({ pressed }) => [styles.option, pressed && { opacity: 0.7 }]}>
-                  <Ionicons name="person-outline" size={22} color={colors.accent} />
-                  <Text style={styles.optionText}>{t("reels.recommendFriend")}</Text>
-                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                <Pressable
+                  onPress={open}
+                  style={({ pressed }) => [
+                    styles.option,
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <Ionicons
+                    name="person-outline"
+                    size={22}
+                    color={colors.accent}
+                  />
+                  <Text style={styles.optionText}>
+                    {t("reels.recommendFriend")}
+                  </Text>
+                  <Ionicons
+                    name="chevron-forward"
+                    size={18}
+                    color={colors.textMuted}
+                  />
                 </Pressable>
               )}
             />
@@ -516,9 +814,16 @@ function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void }) {
                   key={g.id}
                   onPress={() => sendToGroup(g)}
                   disabled={sending !== null}
-                  style={({ pressed }) => [styles.option, pressed && { opacity: 0.7 }]}
+                  style={({ pressed }) => [
+                    styles.option,
+                    pressed && { opacity: 0.7 },
+                  ]}
                 >
-                  <Ionicons name="people-outline" size={22} color={colors.accent} />
+                  <Ionicons
+                    name="people-outline"
+                    size={22}
+                    color={colors.accent}
+                  />
                   <Text style={styles.optionText} numberOfLines={1}>
                     {g.name}
                   </Text>
@@ -538,9 +843,20 @@ function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  hidden: { opacity: 0 },
   container: { flex: 1, backgroundColor: "#000" },
-  center: { flex: 1, textAlignVertical: "center", alignSelf: "center", marginTop: "60%" },
-  empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", paddingHorizontal: 30 },
+  center: {
+    flex: 1,
+    textAlignVertical: "center",
+    alignSelf: "center",
+    marginTop: "60%",
+  },
+  empty: {
+    color: colors.textMuted,
+    fontSize: 15,
+    textAlign: "center",
+    paddingHorizontal: 30,
+  },
   dim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.55)" },
   video: {
     position: "absolute",
@@ -552,6 +868,7 @@ const styles = StyleSheet.create({
   },
   playIcon: { alignSelf: "center" },
   playOverlay: { flex: 1, alignItems: "center", justifyContent: "center" },
+  pauseDim: { backgroundColor: "rgba(0,0,0,0.35)" },
   info: { position: "absolute", left: 16, right: 96, gap: 6 },
   reason: {
     flexDirection: "row",
@@ -567,11 +884,31 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 24, fontWeight: "900" },
   meta: { color: "rgba(255,255,255,0.75)", fontSize: 13, fontWeight: "600" },
   overview: { color: "rgba(255,255,255,0.85)", fontSize: 14, lineHeight: 20 },
-  actions: { position: "absolute", right: 10, alignItems: "center", gap: 18, width: 78 },
+  actions: {
+    position: "absolute",
+    right: 10,
+    alignItems: "center",
+    gap: 18,
+    width: 78,
+  },
   full: { flex: 1, backgroundColor: "#000" },
   landscape: { flex: 1, backgroundColor: "#000" },
-  landscapePlayer: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#000" },
-  landscapeCount: { position: "absolute", top: 20, color: colors.text, fontSize: 13, fontWeight: "600", opacity: 0.8 },
+  landscapePlayer: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "#000",
+  },
+  landscapeCount: {
+    position: "absolute",
+    top: 20,
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "600",
+    opacity: 0.8,
+  },
   landscapeTitle: {
     position: "absolute",
     top: 16,
@@ -584,17 +921,42 @@ const styles = StyleSheet.create({
   },
   landscapeMute: { bottom: 20 },
   fullRotated: { position: "absolute", transform: [{ rotate: "90deg" }] },
-  fullButton: { position: "absolute", padding: 8, backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 22 },
+  fullButton: {
+    position: "absolute",
+    padding: 8,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    borderRadius: 22,
+  },
   fullClose: { top: 16, right: 24 },
   fullMute: { bottom: 16, right: 24 },
   action: { alignItems: "center", gap: 3 },
   actionText: { color: colors.text, fontSize: 11, fontWeight: "700" },
   back: { position: "absolute", left: 12, padding: 4 },
-  heading: { position: "absolute", alignSelf: "center", color: colors.text, fontSize: 17, fontWeight: "800" },
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 },
+  heading: {
+    position: "absolute",
+    alignSelf: "center",
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: "800",
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "flex-end",
+  },
+  sheet: {
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+  },
   sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
-  sheetSub: { color: colors.textMuted, fontSize: 14, marginTop: 4, marginBottom: 12 },
+  sheetSub: {
+    color: colors.textMuted,
+    fontSize: 14,
+    marginTop: 4,
+    marginBottom: 12,
+  },
   option: {
     flexDirection: "row",
     alignItems: "center",
@@ -605,5 +967,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   optionText: { flex: 1, color: colors.text, fontSize: 15, fontWeight: "700" },
-  groupsTitle: { color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 10, marginBottom: 8 },
+  groupsTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "800",
+    marginTop: 10,
+    marginBottom: 8,
+  },
 });

@@ -1,4 +1,10 @@
-import { isListenType, isPlayType, isReadType, type LibraryStatus, type MediaType } from "@momenta/shared";
+import {
+  isListenType,
+  isPlayType,
+  isReadType,
+  type LibraryStatus,
+  type MediaType,
+} from "@momenta/shared";
 
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
@@ -13,6 +19,8 @@ export interface Reel {
   youtubeId: string | null;
   /** trailer = fragman, clip = kesit, featurette = kamera arkası */
   videoKind: "trailer" | "clip" | "featurette" | null;
+  /** Fragmanın dil sürümleri (ilk eleman varsayılan); dil seçeneği için. */
+  trailers?: { key: string; lang: string | null; variant?: "dub" | "sub" | null }[];
   source: "for_you" | "upcoming" | "popular" | "creation" | "book";
   reason: string;
   overview: string | null;
@@ -22,7 +30,10 @@ export interface Reel {
 }
 
 export async function getReels(): Promise<Reel[]> {
-  const { data, error } = await supabase.functions.invoke<{ reels: Reel[] }>("reels", { body: {} });
+  const { data, error } = await supabase.functions.invoke<{ reels: Reel[] }>(
+    "reels",
+    { body: {} },
+  );
   if (error || !data) throw new Error(t("reels.loadFailedErr"));
   // Liste anahtarları benzersiz olsun: aynı video ikinci kez gelirse at.
   const seen = new Set<string>();
@@ -40,16 +51,25 @@ export function reelKey(r: Reel): string {
 
 /** Oynatılamayan video (ülkede yasaklı, gömmeye kapalı): sunucu bir daha göstermesin. */
 export async function reportBlockedVideo(mediaId: string, youtubeId: string) {
-  await supabase.functions.invoke("reels", { body: { action: "blocked", mediaId, youtubeId } }).catch(() => {});
+  await supabase.functions
+    .invoke("reels", { body: { action: "blocked", mediaId, youtubeId } })
+    .catch(() => {});
 }
 
 export const videoKindLabel = (kind: NonNullable<Reel["videoKind"]>): string =>
-  t(kind === "trailer" ? "reels.kindTrailer" : kind === "clip" ? "reels.kindClip" : "reels.kindFeaturette");
+  t(
+    kind === "trailer"
+      ? "reels.kindTrailer"
+      : kind === "clip"
+        ? "reels.kindClip"
+        : "reels.kindFeaturette",
+  );
 
 /** Gruba / arkadaşa gönderirken soru: "bunu izleyelim mi?" */
 export function togetherQuestion(type: Reel["type"]): string {
   if (type !== "creation" && isPlayType(type)) return t("reels.togetherPlay");
   if (type !== "creation" && isReadType(type)) return t("reels.togetherRead");
-  if (type !== "creation" && isListenType(type)) return t("reels.togetherListen");
+  if (type !== "creation" && isListenType(type))
+    return t("reels.togetherListen");
   return t("reels.togetherWatch");
 }

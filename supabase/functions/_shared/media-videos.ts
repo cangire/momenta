@@ -18,6 +18,9 @@ export async function embeddable(key: string): Promise<boolean> {
   }
 }
 
+/** Önbellekteki video listesinin biçimi; değişince eski önbellek yeniden alınır (dil bilgisi eklendi). */
+export const VIDEOS_VERSION = 4;
+
 /** Metadata içindeki tmdb / anilist / igdb kimliğinden videolar. */
 export async function mediaVideos(meta: Record<string, unknown>): Promise<TmdbVideo[]> {
   let vids: TmdbVideo[] = [];
@@ -26,7 +29,8 @@ export async function mediaVideos(meta: Record<string, unknown>): Promise<TmdbVi
     vids = await tmdbReelVideos(meta.tmdb_type === "movie" ? "movie" : "tv", tmdbId);
   } else if (typeof meta.anilist_id === "number") {
     const k = await anilistTrailerKey(meta.anilist_id);
-    if (k) vids = [{ key: k, kind: "trailer", name: "" }];
+    // AniList fragmanları genelde Japonca tanıtım videoları (PV): orijinal dil.
+    if (k) vids = [{ key: k, kind: "trailer", name: "", lang: "ja" }];
   } else if (typeof meta.igdb_id === "number") {
     const k = await igdbTrailerKey(meta.igdb_id);
     if (k) vids = [{ key: k, kind: "trailer", name: "" }];

@@ -2,7 +2,7 @@
 // yoksa içeriğin kendi arka planı ve posteri. Ayrıca sahne dublajı için YouTube videoları (kesit / fragman). Görseller veritabanındaki meme kuralıyla uyumlu adreslerdir.
 
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
-import { mediaVideos } from "../_shared/media-videos.ts";
+import { mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import { tmdbBackdrops, type TmdbImage, type TmdbVideo } from "../_shared/tmdb.ts";
 import { withLang, L } from "../_shared/i18n.ts";
 
@@ -49,19 +49,22 @@ Deno.serve(withLang(async (req) => {
   // Sahne dublajı için videolar: önce sahne kesitleri (diyalog), sonra fragman ve tanıtım.
   let videos: TmdbVideo[] = [];
   const checked = typeof meta.reel_checked_at === "string" ? Date.parse(meta.reel_checked_at) : 0;
-  if (Date.now() - checked < VIDEO_TTL_MS) videos = (meta.reel_videos as TmdbVideo[] | undefined) ?? [];
+  if (Date.now() - checked < VIDEO_TTL_MS && meta.reel_v === VIDEOS_VERSION) videos = (meta.reel_videos as TmdbVideo[] | undefined) ?? [];
   else {
     try {
       const blocked = new Set((meta.reel_blocked as string[] | undefined) ?? []);
       videos = (await mediaVideos(meta)).filter((v) => !blocked.has(v.key));
       await db
         .from("media_items")
-        .update({ metadata: { ...meta, reel_videos: videos, reel_checked_at: new Date().toISOString() } })
+        .update({ metadata: { ...meta, reel_videos: videos, reel_v: VIDEOS_VERSION, reel_checked_at: new Date().toISOString() } })
         .eq("id", mediaId);
     } catch (e) {
       console.warn("Videolar alınamadı", e);
     }
   }
+  // Dublaj editöründe fragmanın yalnızca varsayılan (ilk) sürümü; diğer dil sürümleri tekrar sayılmasın.
+  const firstTrailer = videos.find((v) => v.kind === "trailer");
+  videos = videos.filter((v) => v.kind !== "trailer" || v === firstTrailer);
   const order = { clip: 0, trailer: 1, featurette: 2 } as const;
   videos = [...videos].sort((a, b) => order[a.kind] - order[b.kind]);
   return json({ images, videos });

@@ -113,6 +113,24 @@ const media: Shape<typeof tr> = {
     attribution:
       "Movie and TV data comes from TMDB, anime, manga and novel data from AniList, game data from IGDB, book data from Open Library, article data from OpenAlex, music data from Deezer, and podcast and audiobook data from Apple, comic data from Comic Vine. This product uses the TMDB API but is not endorsed or certified by TMDB.",
   },
+  discover: {
+    title: "Discover",
+    entry: "Discover with filters",
+    entryHint: "No typing: pick type, year, rating. E.g. 8+ fantasy anime since 2020",
+    genre: "Genre",
+    sort: { popular: "Popular", rating: "Rating", newest: "Newest" },
+    failed: "Couldn't load right now, try again in a bit.",
+    empty: "Nothing matches these filters. Try loosening a few.",
+    more: "Load more",
+  },
+  contentTypes: {
+    title: "Content I'm into",
+    hint: "Turn off what you don't want",
+    lead: "Types you turn off won't show up in search, discover, home shelves or suggestions. Your library stays as is.",
+    note: "You can turn them back on anytime.",
+    keepOne: "Keep at least one type on.",
+    saveFailed: "Couldn't save, try again.",
+  },
   calendar: {
     today: "Today",
     tomorrow: "Tomorrow",

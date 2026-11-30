@@ -22,6 +22,7 @@ import { IncomingRecommendations } from "@/components/incoming-recommendations";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { unreadNotificationCount } from "@/lib/notifications";
+import { useHiddenTypes } from "@/lib/content-types";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { genreLabel } from "@/lib/genres";
@@ -77,7 +78,9 @@ export default function HomeScreen() {
   }, []);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.functions.invoke<{ shelves: Shelf[] }>("home");
+    const { data, error } = await supabase.functions.invoke<{
+      shelves: Shelf[];
+    }>("home");
     apply(error ? null : data);
   }, [apply]);
 
@@ -97,30 +100,66 @@ export default function HomeScreen() {
     setRefreshing(false);
   }
 
+  // Kapatılan türler (Ayarlar → İlgilendiğim türler) raflarda görünmez; boş kalan raf da kalkar.
+  const hidden = useHiddenTypes();
+  const visibleShelves = (shelves ?? [])
+    .map((sh) => ({
+      ...sh,
+      items: sh.items.filter((i) => !hidden.has(i.type)),
+    }))
+    .filter((sh) => sh.items.length > 0);
+
   // Selamlamada yalnızca ilk ad (uzun adlar kesilmesin).
-  const name = (profile?.display_name ?? profile?.username ?? "").trim().split(/\s+/)[0];
+  const name = (profile?.display_name ?? profile?.username ?? "")
+    .trim()
+    .split(/\s+/)[0];
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            tintColor={colors.accent}
+          />
+        }
       >
         <View style={styles.topRow}>
-          <Text style={[styles.greeting, styles.flex]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+          <Text
+            style={[styles.greeting, styles.flex]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
             {name ? t("home.greetingName", { name }) : t("home.greeting")}
           </Text>
           <Link href="/calendar" asChild>
-            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel={t("home.calendar")}>
+            <Pressable
+              style={styles.bell}
+              hitSlop={8}
+              accessibilityLabel={t("home.calendar")}
+            >
               <Ionicons name="calendar-outline" size={25} color={colors.text} />
             </Pressable>
           </Link>
           <Link href="/notifications" asChild>
-            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel={t("home.notifications")}>
-              <Ionicons name="notifications-outline" size={26} color={colors.text} />
+            <Pressable
+              style={styles.bell}
+              hitSlop={8}
+              accessibilityLabel={t("home.notifications")}
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={26}
+                color={colors.text}
+              />
               {unread > 0 ? (
                 <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{unread > 9 ? "9+" : unread}</Text>
+                  <Text style={styles.badgeText}>
+                    {unread > 9 ? "9+" : unread}
+                  </Text>
                 </View>
               ) : null}
             </Pressable>
@@ -144,7 +183,11 @@ export default function HomeScreen() {
                   <Text style={styles.tasteTitle}>{t("home.tasteTitle")}</Text>
                   <Text style={styles.tasteSub}>{t("home.tasteSub")}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.text} />
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
+                  color={colors.text}
+                />
               </View>
             </Pressable>
           </Link>
@@ -152,8 +195,19 @@ export default function HomeScreen() {
         <IncomingRecommendations />
         {/* Keşfet: üç kısa yol tek satırda (eskiden üç büyük kart ekranın yarısını kaplıyordu). */}
         <View style={styles.tiles}>
-          <Tile href="/reels" icon="play-circle" title={t("home.reels")} sub={t("home.reelsSub")} primary />
-          <Tile href="/upcoming" icon="rocket-outline" title={t("home.upcoming")} sub={t("home.upcomingSub")} />
+          <Tile
+            href="/reels"
+            icon="play-circle"
+            title={t("home.reels")}
+            sub={t("home.reelsSub")}
+            primary
+          />
+          <Tile
+            href="/upcoming"
+            icon="rocket-outline"
+            title={t("home.upcoming")}
+            sub={t("home.upcomingSub")}
+          />
           <Tile
             href="/community"
             icon="color-palette-outline"
@@ -163,14 +217,16 @@ export default function HomeScreen() {
         </View>
         <DealsShelf />
 
-        {shelves === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
+        {shelves === null && !error ? (
+          <ActivityIndicator color={colors.accent} style={styles.spinner} />
+        ) : null}
         {error ? (
           <Pressable onPress={load} style={styles.errorBox}>
             <Text style={styles.muted}>{t("home.loadFailed")}</Text>
           </Pressable>
         ) : null}
 
-        {(shelves ?? []).map((shelf) =>
+        {visibleShelves.map((shelf) =>
           shelf.key.startsWith("articles") ? (
             <ArticleCorner key={shelf.key} shelf={shelf} />
           ) : (
@@ -201,11 +257,18 @@ function Tile({
       <Link href={href} asChild>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
           <View style={[styles.tile, primary && styles.tilePrimary]}>
-            <Ionicons name={icon} size={24} color={primary ? colors.text : colors.accent} />
+            <Ionicons
+              name={icon}
+              size={24}
+              color={primary ? colors.text : colors.accent}
+            />
             <Text style={styles.tileTitle} numberOfLines={1}>
               {title}
             </Text>
-            <Text style={[styles.tileSub, primary && styles.tileSubPrimary]} numberOfLines={1}>
+            <Text
+              style={[styles.tileSub, primary && styles.tileSubPrimary]}
+              numberOfLines={1}
+            >
               {sub}
             </Text>
           </View>
@@ -228,7 +291,10 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.shelfRow}
         renderItem={({ item }) => (
-          <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
+          <Link
+            href={{ pathname: "/media/[id]", params: { id: item.id } }}
+            asChild
+          >
             {/* Genişlik iç View'da: Link asChild ile Pressable'ın fonksiyon stili uygulanmıyor,
                 uzun başlık kartı genişletip yanına boşluk açıyordu. */}
             <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
@@ -257,7 +323,12 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
                 <Text style={styles.cardMeta} numberOfLines={1}>
                   {square
                     ? item.originalTitle
-                    : [item.year, item.voteAverage ? `★ ${item.voteAverage.toFixed(1)}` : null]
+                    : [
+                        item.year,
+                        item.voteAverage
+                          ? `★ ${item.voteAverage.toFixed(1)}`
+                          : null,
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                 </Text>
@@ -272,9 +343,12 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
 
 /** Makale köşesi: konu çipleri + seçili konudan 3 güncel makale (atıf sırasına göre değil). */
 function ArticleCorner({ shelf }: { shelf: Shelf }) {
-  const subjects = [...new Set(shelf.items.map((a) => a.genres[0]).filter(Boolean))];
+  const subjects = [
+    ...new Set(shelf.items.map((a) => a.genres[0]).filter(Boolean)),
+  ];
   const [subject, setSubject] = useState<string | null>(null);
-  const active = subject && subjects.includes(subject) ? subject : (subjects[0] ?? null);
+  const active =
+    subject && subjects.includes(subject) ? subject : (subjects[0] ?? null);
   const items = shelf.items.filter((a) => a.genres[0] === active).slice(0, 5);
 
   return (
@@ -296,12 +370,20 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
             onPress={() => setSubject(s)}
             style={[styles.subjectChip, s === active && styles.subjectChipOn]}
           >
-            <Text style={[styles.subjectText, s === active && styles.subjectTextOn]}>{genreLabel(s)}</Text>
+            <Text
+              style={[styles.subjectText, s === active && styles.subjectTextOn]}
+            >
+              {genreLabel(s)}
+            </Text>
           </Pressable>
         ))}
       </ScrollView>
       {items.map((a) => (
-        <Link key={a.id} href={{ pathname: "/media/[id]", params: { id: a.id } }} asChild>
+        <Link
+          key={a.id}
+          href={{ pathname: "/media/[id]", params: { id: a.id } }}
+          asChild
+        >
           <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
             <View style={[styles.article, styles.articleRow]}>
               <View style={styles.flex}>
@@ -330,11 +412,27 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
 }
 
 const styles = StyleSheet.create({
-  tiles: { flexDirection: "row", gap: 10, paddingHorizontal: 20, marginTop: 16 },
+  tiles: {
+    flexDirection: "row",
+    gap: 10,
+    paddingHorizontal: 20,
+    marginTop: 16,
+  },
   tileWrap: { flex: 1 },
-  tile: { gap: 4, padding: 12, borderRadius: 14, backgroundColor: colors.surface, minHeight: 92 },
+  tile: {
+    gap: 4,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    minHeight: 92,
+  },
   tilePrimary: { backgroundColor: colors.accent },
-  tileTitle: { color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 4 },
+  tileTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "800",
+    marginTop: 4,
+  },
   tileSub: { color: colors.textMuted, fontSize: 12 },
   tileSubPrimary: { color: colors.text, opacity: 0.85 },
   upcomingCard: {
@@ -380,7 +478,12 @@ const styles = StyleSheet.create({
   },
   tasteTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
   tasteSub: { color: "rgba(255,255,255,0.85)", fontSize: 12, marginTop: 2 },
-  topRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingRight: 16 },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingRight: 16,
+  },
   flex: { flex: 1 },
   bell: { padding: 4 },
   badge: {
@@ -396,23 +499,70 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
-  greeting: { color: colors.text, fontSize: 28, fontWeight: "800", paddingHorizontal: 20 },
-  subtitle: { color: colors.textMuted, fontSize: 15, marginTop: 4, paddingHorizontal: 20 },
+  greeting: {
+    color: colors.text,
+    fontSize: 28,
+    fontWeight: "800",
+    paddingHorizontal: 20,
+  },
+  subtitle: {
+    color: colors.textMuted,
+    fontSize: 15,
+    marginTop: 4,
+    paddingHorizontal: 20,
+  },
   spinner: { marginTop: 40 },
-  errorBox: { margin: 20, padding: 16, backgroundColor: colors.surface, borderRadius: 12 },
+  errorBox: {
+    margin: 20,
+    padding: 16,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+  },
   muted: { color: colors.textMuted, fontSize: 14, textAlign: "center" },
   shelf: { marginTop: 26 },
-  shelfTitle: { color: colors.text, fontSize: 19, fontWeight: "800", paddingHorizontal: 20, marginBottom: 10 },
+  shelfTitle: {
+    color: colors.text,
+    fontSize: 19,
+    fontWeight: "800",
+    paddingHorizontal: 20,
+    marginBottom: 10,
+  },
   shelfRow: { paddingHorizontal: 20, gap: 12 },
   card: { width: 112 },
-  poster: { width: 112, height: 168, borderRadius: 10, backgroundColor: colors.surface },
+  poster: {
+    width: 112,
+    height: 168,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+  },
   posterSquare: { height: 112 },
-  posterEmpty: { borderWidth: 1, borderColor: colors.border, padding: 8, justifyContent: "flex-end" },
+  posterEmpty: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 8,
+    justifyContent: "flex-end",
+  },
   posterFallback: { color: colors.textSoft, fontSize: 12, fontWeight: "700" },
-  cardTitle: { color: colors.text, fontSize: 13, fontWeight: "600", marginTop: 6 },
+  cardTitle: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "600",
+    marginTop: 6,
+  },
   cardMeta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
-  cornerHeader: { flexDirection: "row", alignItems: "center", paddingLeft: 20, gap: 0 },
-  cornerNote: { color: colors.textMuted, fontSize: 12, paddingHorizontal: 20, marginTop: -6, marginBottom: 10 },
+  cornerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: 20,
+    gap: 0,
+  },
+  cornerNote: {
+    color: colors.textMuted,
+    fontSize: 12,
+    paddingHorizontal: 20,
+    marginTop: -6,
+    marginBottom: 10,
+  },
   article: {
     marginHorizontal: 20,
     marginBottom: 10,
@@ -434,6 +584,16 @@ const styles = StyleSheet.create({
   subjectText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
   subjectTextOn: { color: colors.text },
   articleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  articleImage: { width: 72, height: 72, borderRadius: 10, backgroundColor: colors.border },
-  articleTitle: { color: colors.text, fontSize: 15, fontWeight: "700", lineHeight: 21 },
+  articleImage: {
+    width: 72,
+    height: 72,
+    borderRadius: 10,
+    backgroundColor: colors.border,
+  },
+  articleTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+    lineHeight: 21,
+  },
 });
