@@ -38,6 +38,8 @@ export default function RecommendationChat() {
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<FlatList<ChatMessage>>(null);
+  // Kendi son mesajın: altında "Görüldü" / "Gönderildi" yazar.
+  const lastMineId = messages.findLast((m) => m.senderId === myId)?.id;
 
   useEffect(() => {
     if (!myId) return;
@@ -53,10 +55,15 @@ export default function RecommendationChat() {
       .catch(() => !cancelled && setThread(null));
 
     // Karşı tarafın yeni mesajları anında gelsin; kendi gönderdiğimiz zaten listede.
-    const unsubscribe = subscribeMessages(id, (m) => {
-      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-      if (m.senderId !== myId) Promise.resolve(markThreadRead(myId, id)).then(refreshUnread);
-    });
+    const unsubscribe = subscribeMessages(
+      id,
+      (m) => {
+        setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+        if (m.senderId !== myId) Promise.resolve(markThreadRead(myId, id)).then(refreshUnread);
+      },
+      // Karşı taraf okuyunca "Görüldü" anında görünsün.
+      (m) => setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, readAt: m.readAt } : x))),
+    );
     return () => {
       cancelled = true;
       unsubscribe();
@@ -184,20 +191,27 @@ export default function RecommendationChat() {
           }
           renderItem={({ item }) => {
             const mine = item.senderId === myId;
+            // Durum yalnızca kendi son mesajının altında: "Görüldü · saat" ya da "Gönderildi".
+            const status =
+              mine && item.id === lastMineId
+                ? item.readAt
+                  ? `Görüldü · ${clockTr(item.readAt)}`
+                  : "Gönderildi"
+                : null;
             return (
-              <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
-                <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
-                  {item.meme ? (
-                    <View style={styles.memeBubble}>
-                      <MemeView meme={item.meme} radius={10} />
-                    </View>
-                  ) : null}
-                  {item.body ? <Text style={styles.bubbleText}>{item.body}</Text> : null}
-                  <Text style={styles.bubbleTime}>
-                    {timeAgoTr(item.createdAt)}
-                    {mine && item.readAt ? " · görüldü" : ""}
-                  </Text>
+              <View>
+                <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
+                  <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
+                    {item.meme ? (
+                      <View style={styles.memeBubble}>
+                        <MemeView meme={item.meme} radius={10} />
+                      </View>
+                    ) : null}
+                    {item.body ? <Text style={styles.bubbleText}>{item.body}</Text> : null}
+                    <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
+                  </View>
                 </View>
+                {status ? <Text style={styles.status}>{status}</Text> : null}
               </View>
             );
           }}
@@ -237,7 +251,17 @@ export default function RecommendationChat() {
   );
 }
 
+/** "14:32" (bugünse) ya da "12 Kas 14:32". */
+function clockTr(iso: string): string {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString()
+    ? time
+    : `${d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })} ${time}`;
+}
+
 const styles = StyleSheet.create({
+  status: { color: colors.textMuted, fontSize: 11, textAlign: "right", marginTop: 2, marginRight: 4 },
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
