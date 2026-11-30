@@ -1,13 +1,11 @@
 // Birleşik arama: TMDB (film, dizi, anime) + AniList (anime, manga, novel) + IGDB (oyun) + Open Library (kitap)
-// + OpenAlex (makale) + Deezer (müzik) + iTunes (podcast, sesli kitap) + BoardGameGeek (kutu oyunu)
-// + Comic Vine (çizgi roman).
+// + OpenAlex (makale) + Deezer (müzik) + iTunes (podcast, sesli kitap) + Comic Vine (çizgi roman).
 // Aynı anime iki kaynakta da varsa tek kayıt olarak birleştirilir (TMDB kaydına AniList kimliği bağlanır).
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
 
 import { adminClient, getUserId, rateLimited } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { searchAudiobooks, searchPodcasts, type PodcastSearchItem } from "../_shared/itunes.ts";
-import { searchBoardgames, type BoardgameSearchItem } from "../_shared/bgg.ts";
 import { searchComics, type ComicSearchItem } from "../_shared/comicvine.ts";
 import { searchDeezer, searchDeezerArtists, type ArtistResult, type MusicSearchItem } from "../_shared/deezer.ts";
 import { isSameAnime, searchAnilistAll, type AnilistSearchItem } from "../_shared/anilist.ts";
@@ -155,7 +153,6 @@ Deno.serve(withLang(async (req) => {
       podcasts,
       companies,
       audiobooks,
-      boardgames,
       comics,
     ] = await Promise.all([
         searchTmdb(query),
@@ -192,12 +189,7 @@ Deno.serve(withLang(async (req) => {
           failed.push(`audiobook: ${String(e).slice(0, 160)}`);
           return [] as PodcastSearchItem[];
         }),
-        // BGG ve Comic Vine anahtarı yoksa boş döner.
-        searchBoardgames(query).catch((e) => {
-          console.warn("BGG araması başarısız:", e);
-          failed.push(`bgg: ${String(e).slice(0, 160)}`);
-          return [] as BoardgameSearchItem[];
-        }),
+        // Comic Vine anahtarı yoksa boş döner.
         searchComics(limitDb, query).catch((e) => {
           console.warn("Comic Vine araması başarısız:", e);
           failed.push(`comicvine: ${String(e).slice(0, 160)}`);
@@ -302,7 +294,7 @@ Deno.serve(withLang(async (req) => {
     // böylece aynı oyun iki kez görünmez.
     await linkGamesToSteam(db, games);
 
-    const [tmdbIds, anilistIds, gameIds, bookIds, articleIds, musicIds, podcastIds, boardgameIds, comicIds] =
+    const [tmdbIds, anilistIds, gameIds, bookIds, articleIds, musicIds, podcastIds, comicIds] =
       await Promise.all([
       upsert(
         db,
@@ -338,11 +330,6 @@ Deno.serve(withLang(async (req) => {
         db,
         "itunes",
         [...podcasts, ...audiobooks].map((p) => p.item),
-      ),
-      upsert(
-        db,
-        "bgg",
-        boardgames.map((b) => b.item),
       ),
       upsert(
         db,
@@ -392,7 +379,6 @@ Deno.serve(withLang(async (req) => {
       ...music.map((m) => ({ item: m.item, score: m.score, id: musicIds.get(m.item.external_id) })),
       ...podcasts.map((p) => ({ item: p.item, score: p.score, id: podcastIds.get(p.item.external_id) })),
       ...audiobooks.map((a) => ({ item: a.item, score: a.score, id: podcastIds.get(a.item.external_id) })),
-      ...boardgames.map((b) => ({ item: b.item, score: b.score, id: boardgameIds.get(b.item.external_id) })),
       ...comics.map((c) => ({ item: c.item, score: c.score, id: comicIds.get(c.item.external_id) })),
     ]
       .filter((x) => x.id)

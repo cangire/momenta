@@ -63,7 +63,6 @@ const VERB: Record<string, string> = {
   book: "okuduğun",
   article: "okuduğun",
   audiobook: "dinlediğin",
-  boardgame: "oynadığın",
   comic: "okuduğun",
 };
 
@@ -79,7 +78,6 @@ const VERB_EN: Record<string, string> = {
   book: "read",
   article: "read",
   audiobook: "listened to",
-  boardgame: "played",
   comic: "read",
 };
 

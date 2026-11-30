@@ -18,7 +18,6 @@ const ICONS: Partial<Record<MediaType, keyof typeof Ionicons.glyphMap>> = {
   music: "musical-notes",
   podcast: "mic",
   audiobook: "headset",
-  boardgame: "dice",
   comic: "flash",
 };
 

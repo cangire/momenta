@@ -28,7 +28,6 @@ const TYPE_TR: Record<string, string> = {
   music: "müzik",
   podcast: "podcast",
   audiobook: "sesli kitap",
-  boardgame: "kutu oyunu",
   comic: "çizgi roman",
 };
 

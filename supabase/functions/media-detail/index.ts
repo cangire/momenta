@@ -13,7 +13,6 @@ import {
   type AudiobookDetail,
   type PodcastDetail,
 } from "../_shared/itunes.ts";
-import { bggEnabled, boardgameItem, boardgameLinks, getBggThings, type BggThing } from "../_shared/bgg.ts";
 import { comicLinks, comicVineEnabled, getComicDetail, type ComicDetail } from "../_shared/comicvine.ts";
 import { getDeezerDetail, type MusicDetail } from "../_shared/deezer.ts";
 import { findAnilistMatch, getAnilistDetail, type AnilistDetail } from "../_shared/anilist.ts";
@@ -105,7 +104,6 @@ const ROLE_EN: Record<string, string> = {
   "Orijinal eser": "Original creator",
   İllüstratör: "Illustration",
   Okuyan: "Narrator",
-  Tasarımcı: "Designer",
   Mürekkep: "Inks",
   Renklendirme: "Colors",
   Kapak: "Cover",
@@ -233,16 +231,6 @@ Deno.serve(withLang(async (req) => {
               return null;
             })
           : null;
-      // Kutu oyunu: BGG (anahtar yoksa aramadaki bilgilerle).
-      const boardgame: BggThing | null =
-        media.type === "boardgame" && typeof meta.bgg_id === "number" && bggEnabled()
-          ? ((
-              await getBggThings([meta.bgg_id]).catch((e) => {
-                console.warn("BGG detayı alınamadı:", e);
-                return [] as BggThing[];
-              })
-            )[0] ?? null)
-          : null;
       // Çizgi roman: Comic Vine (seri, künye, karakterler).
       const comic: ComicDetail | null =
         media.type === "comic" && typeof meta.comicvine_id === "number" && comicVineEnabled()
@@ -251,13 +239,12 @@ Deno.serve(withLang(async (req) => {
               return null;
             })
           : null;
-      // Bu üç türün temel bilgisi aramada kataloğa yazılır: detay kaynağı düşse de sayfa açılır.
-      const searchFilled = media.type === "audiobook" || media.type === "boardgame" || media.type === "comic";
+      // Bu iki türün temel bilgisi aramada kataloğa yazılır: detay kaynağı düşse de sayfa açılır.
+      const searchFilled = media.type === "audiobook" || media.type === "comic";
 
       if (!tmdb && !anilist && !steam && !igdbDetail && !book && !article && !music && !podcast && !searchFilled) {
         throw new Error("Hiçbir kaynaktan detay alınamadı");
       }
-      const bggMeta = boardgame ? boardgameItem(boardgame).metadata : null;
 
       meta = {
         ...meta,
@@ -272,7 +259,6 @@ Deno.serve(withLang(async (req) => {
           music?.overview ??
           podcast?.overview ??
           comic?.overview ??
-          (bggMeta?.overview as string | null | undefined) ??
           audiobook?.overview ??
           (typeof meta.overview === "string" ? meta.overview : null) ??
           null,
@@ -310,7 +296,6 @@ Deno.serve(withLang(async (req) => {
           igdbDetail?.voteAverage ??
           steam?.score ??
           book?.voteAverage ??
-          (bggMeta?.vote_average as number | null | undefined) ??
           (typeof meta.vote_average === "number" ? meta.vote_average : null),
         platforms: igdbDetail?.platforms ?? (steam ? ["PC"] : []),
         developer: igdbDetail?.developer ?? null,
@@ -328,18 +313,6 @@ Deno.serve(withLang(async (req) => {
               ...d,
               role: meta.tmdb_type === "tv" ? "Yaratıcı" : "Yönetmen",
             })),
-        // Kutu oyunu: oyuncu sayısı, süre, ağırlık, sıra (BGG); künye.
-        ...(bggMeta ? { ...bggMeta, overview: bggMeta.overview ?? meta.overview ?? null } : {}),
-        ...(media.type === "boardgame"
-          ? {
-              staff: [
-                ...((bggMeta?.designers ?? meta.designers ?? []) as string[]).map((n) => ({ name: n, role: "Tasarımcı" })),
-                ...((bggMeta?.artists ?? meta.artists ?? []) as string[])
-                  .slice(0, 2)
-                  .map((n) => ({ name: n, role: "İllüstratör" })),
-              ],
-            }
-          : {}),
         // Sesli kitap: yazar ve okuyan(lar), yayıncı.
         ...(media.type === "audiobook"
           ? {
@@ -373,7 +346,6 @@ Deno.serve(withLang(async (req) => {
       else if (article?.topics.length) genres = article.topics;
       else if (music?.genres.length) genres = music.genres;
       else if (podcast?.genres.length) genres = podcast.genres;
-      else if (boardgame?.genres.length) genres = boardgame.genres;
 
       const { error: upErr } = await db
         .from("media_items")
@@ -387,9 +359,8 @@ Deno.serve(withLang(async (req) => {
             ? {}
             : {
                 poster_url: anilist?.posterUrl ?? media.poster_url,
-                year: anilist?.year ?? steam?.year ?? music?.year ?? boardgame?.year ?? comic?.year ?? media.year,
+                year: anilist?.year ?? steam?.year ?? music?.year ?? comic?.year ?? media.year,
                 ...(comic ? { title: comic.title, poster_url: comic.posterUrl ?? media.poster_url } : {}),
-                ...(boardgame?.image ? { poster_url: boardgame.image } : {}),
               }),
           updated_at: new Date().toISOString(),
         })
@@ -451,34 +422,6 @@ Deno.serve(withLang(async (req) => {
             url: l.url,
           })),
         );
-      }
-      if (media.type === "boardgame" && typeof meta.bgg_id === "number") {
-        const links = boardgameLinks(media.title, meta.bgg_id);
-        await replaceAvailability(
-          db,
-          id,
-          COUNTRY,
-          links.stores.map((l, i) => ({
-            media_id: id,
-            country: COUNTRY,
-            provider: l.provider,
-            kind: "store",
-            provider_logo_url: null,
-            display_priority: i,
-            url: l.url,
-          })),
-        );
-        await replaceAvailability(db, id, GLOBAL, [
-          {
-            media_id: id,
-            country: GLOBAL,
-            provider: links.bgg.provider,
-            kind: "store",
-            provider_logo_url: null,
-            display_priority: 0,
-            url: links.bgg.url,
-          },
-        ]);
       }
       if (media.type === "comic") {
         await replaceAvailability(
@@ -703,7 +646,6 @@ Deno.serve(withLang(async (req) => {
       ...(meta.openalex_id ? ["openalex"] : []),
       ...(meta.deezer_id ? ["deezer"] : []),
       ...(meta.itunes_id ? [media.type === "audiobook" ? "applebooks" : "itunes"] : []),
-      ...(meta.bgg_id ? ["bgg"] : []),
       ...(meta.comicvine_id ? ["comicvine"] : []),
     ];
 
@@ -766,18 +708,6 @@ Deno.serve(withLang(async (req) => {
       chapters: num(meta.chapters),
       issues: num(meta.issues),
       publisher: str(meta.publisher),
-      boardgame:
-        media.type === "boardgame"
-          ? {
-              minPlayers: num(meta.min_players),
-              maxPlayers: num(meta.max_players),
-              minMinutes: num(meta.min_minutes),
-              maxMinutes: num(meta.max_minutes),
-              minAge: num(meta.min_age),
-              weight: num(meta.weight),
-              rank: num(meta.bgg_rank),
-            }
-          : null,
       volumes: num(meta.volumes),
       pages: num(meta.pages),
       venue: str(meta.venue),

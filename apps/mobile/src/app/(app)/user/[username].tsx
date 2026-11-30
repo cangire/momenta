@@ -41,7 +41,6 @@ const DONE_TYPES: MediaType[] = [
   "music",
   "podcast",
   "audiobook",
-  "boardgame",
   "comic",
 ];
 

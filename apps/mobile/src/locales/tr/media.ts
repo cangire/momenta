@@ -20,7 +20,6 @@ const media = {
       itunes: "podcast bilgileri ve bölümler Apple Podcasts'ten",
       deezer: "müzik bilgileri ve önizlemeler Deezer'dan",
       applebooks: "sesli kitap bilgileri Apple Books'tan",
-      bgg: "kutu oyunu bilgileri BoardGameGeek'ten",
       comicvine: "çizgi roman bilgileri Comic Vine'dan",
       sentence: "{parts} alınmaktadır.",
       tmdbNotice: "Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamıştır.",
@@ -31,12 +30,6 @@ const media = {
     chapters: "{count} bölüm",
     volumes: "{count} cilt",
     issues: "{count} sayı",
-    players: "{min}–{max} oyuncu",
-    playersExact: "{n} oyuncu",
-    playMinutes: "{min}–{max} dk",
-    age: "{n}+ yaş",
-    weight: "Zorluk {weight}/5",
-    bggRank: "BGG #{rank}",
     links: "Bağlantılar",
     readFormat: {
       manga: "Manga",
@@ -120,7 +113,7 @@ const media = {
     sortBy: "Sırala:",
     noFilterResults: "Bu filtrelerle sonuç yok.",
     attribution:
-      "Film ve dizi verileri TMDB'den, anime, manga ve novel verileri AniList'ten, oyun verileri IGDB'den, kitap verileri Open Library'den, makale verileri OpenAlex'ten, müzik verileri Deezer'dan, podcast ve sesli kitap verileri Apple'dan, kutu oyunu verileri BoardGameGeek'ten, çizgi roman verileri Comic Vine'dan alınmaktadır. Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamıştır.",
+      "Film ve dizi verileri TMDB'den, anime, manga ve novel verileri AniList'ten, oyun verileri IGDB'den, kitap verileri Open Library'den, makale verileri OpenAlex'ten, müzik verileri Deezer'dan, podcast ve sesli kitap verileri Apple'dan, çizgi roman verileri Comic Vine'dan alınmaktadır. Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamıştır.",
   },
   calendar: {
     today: "Bugün",
@@ -151,7 +144,6 @@ const media = {
       manga: "manga okudun",
       novel: "novel okudun",
       audiobook: "sesli kitap dinledin",
-      boardgame: "kutu oyunu oynadın",
       comic: "çizgi roman okudun",
       game: "oyun oynadın",
       book: "kitap okudun",
@@ -376,7 +368,7 @@ const media = {
     releaseYear: "Çıkış yılı",
     rating: "Puan",
     ratingHint:
-      "Film ve dizide TMDB, oyunda IGDB, anime, manga ve novelde AniList, kitapta Open Library, kutu oyununda BoardGameGeek puanı (10 üzerinden).",
+      "Film ve dizide TMDB, oyunda IGDB, anime, manga ve novelde AniList, kitapta Open Library puanı (10 üzerinden).",
     everything: "Hepsi",
     showResults: "{count} sonucu göster",
   },

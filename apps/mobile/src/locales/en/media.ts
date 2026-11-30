@@ -22,7 +22,6 @@ const media: Shape<typeof tr> = {
       itunes: "podcast info and episodes from Apple Podcasts",
       deezer: "music info and previews from Deezer",
       applebooks: "audiobook info from Apple Books",
-      bgg: "board game info from BoardGameGeek",
       comicvine: "comic info from Comic Vine",
       sentence: "{parts}.",
       tmdbNotice: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
@@ -33,12 +32,6 @@ const media: Shape<typeof tr> = {
     chapters: { one: "{count} chapter", other: "{count} chapters" },
     volumes: { one: "{count} volume", other: "{count} volumes" },
     issues: { one: "{count} issue", other: "{count} issues" },
-    players: "{min}–{max} players",
-    playersExact: { one: "{n} player", other: "{n} players" },
-    playMinutes: "{min}–{max} min",
-    age: "Ages {n}+",
-    weight: "Weight {weight}/5",
-    bggRank: "BGG #{rank}",
     links: "Links",
     readFormat: {
       manga: "Manga",
@@ -117,7 +110,7 @@ const media: Shape<typeof tr> = {
     sortBy: "Sort:",
     noFilterResults: "No results with these filters.",
     attribution:
-      "Movie and TV data comes from TMDB, anime, manga and novel data from AniList, game data from IGDB, book data from Open Library, article data from OpenAlex, music data from Deezer, and podcast and audiobook data from Apple, board game data from BoardGameGeek, comic data from Comic Vine. This product uses the TMDB API but is not endorsed or certified by TMDB.",
+      "Movie and TV data comes from TMDB, anime, manga and novel data from AniList, game data from IGDB, book data from Open Library, article data from OpenAlex, music data from Deezer, and podcast and audiobook data from Apple, comic data from Comic Vine. This product uses the TMDB API but is not endorsed or certified by TMDB.",
   },
   calendar: {
     today: "Today",
@@ -148,7 +141,6 @@ const media: Shape<typeof tr> = {
       manga: "manga read",
       novel: "novels read",
       audiobook: "audiobooks listened to",
-      boardgame: "board games played",
       comic: "comics read",
       game: "games played",
       book: "books read",
@@ -377,7 +369,7 @@ const media: Shape<typeof tr> = {
     releaseYear: "Release year",
     rating: "Rating",
     ratingHint:
-      "TMDB rating for movies and shows, IGDB for games, AniList for anime, manga and novels, Open Library for books, BoardGameGeek for board games (out of 10).",
+      "TMDB rating for movies and shows, IGDB for games, AniList for anime, manga and novels, Open Library for books (out of 10).",
     everything: "Everything",
     showResults: { one: "Show {count} result", other: "Show {count} results" },
   },

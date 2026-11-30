@@ -15,7 +15,7 @@ const MAIN_STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned"];
 type Entry = Pick<LibraryEntry, "status" | "rating" | "owned" | "ownedPlatform"> | null;
 
 /** Sahiplik seçeneği gösterilen türler (satın alınan şeyler). */
-const OWNABLE: MediaType[] = ["game", "book", "manga", "novel", "boardgame", "comic", "audiobook"];
+const OWNABLE: MediaType[] = ["game", "book", "manga", "novel", "comic", "audiobook"];
 const GAME_PLATFORMS = ["steam", "epic", "gog", "playstation", "xbox", "switch", "physical", "other"];
 
 interface Props {

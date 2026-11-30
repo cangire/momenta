@@ -58,7 +58,6 @@ function attributionText(sources: string[]): string {
   if (sources.includes("itunes")) parts.push(t("mediaDetail.attribution.itunes"));
   if (sources.includes("deezer")) parts.push(t("mediaDetail.attribution.deezer"));
   if (sources.includes("applebooks")) parts.push(t("mediaDetail.attribution.applebooks"));
-  if (sources.includes("bgg")) parts.push(t("mediaDetail.attribution.bgg"));
   if (sources.includes("comicvine")) parts.push(t("mediaDetail.attribution.comicvine"));
   let text = t("mediaDetail.attribution.sentence", { parts: parts.join(", ") });
   text = text.charAt(0).toLocaleUpperCase(dateLocale()) + text.slice(1);
@@ -68,33 +67,7 @@ function attributionText(sources: string[]): string {
   return text;
 }
 
-/** Kutu oyunu: "2–4 oyuncu · 60–120 dk · 10+ yaş · Zorluk 2.3/5". */
-function boardgameFacts(detail: MediaDetail): string | null {
-  const b = detail.boardgame;
-  if (!b) return null;
-  const range = (min: number | null, max: number | null) =>
-    min && max && min !== max ? { min, max } : (min ?? max ?? null);
-  const players = range(b.minPlayers, b.maxPlayers);
-  const minutes = range(b.minMinutes, b.maxMinutes);
-  const parts = [
-    players == null
-      ? null
-      : typeof players === "number"
-        ? t("mediaDetail.playersExact", { n: players })
-        : t("mediaDetail.players", players),
-    minutes == null
-      ? null
-      : typeof minutes === "number"
-        ? t("mediaDetail.minutes", { count: minutes })
-        : t("mediaDetail.playMinutes", minutes),
-    b.minAge ? t("mediaDetail.age", { n: b.minAge }) : null,
-    b.weight ? t("mediaDetail.weight", { weight: b.weight.toFixed(1) }) : null,
-  ].filter(Boolean);
-  return parts.length ? parts.join(" · ") : null;
-}
-
 function formatRuntime(detail: MediaDetail): string | null {
-  if (detail.type === "boardgame") return boardgameFacts(detail);
   if (detail.type === "comic") return detail.issues ? t("mediaDetail.issues", { count: detail.issues }) : null;
   if (isReadSeries(detail.type)) {
     // Devam eden serilerde AniList sayı vermiyor: yalnızca bilinenler.
@@ -213,9 +186,6 @@ export default function MediaDetailScreen() {
           <Text style={styles.facts}>{facts}</Text>
           {d.developer ? <Text style={styles.muted}>{d.developer}</Text> : null}
           {d.publisher ? <Text style={styles.muted}>{d.publisher}</Text> : null}
-          {d.boardgame?.rank ? (
-            <Text style={styles.muted}>{t("mediaDetail.bggRank", { rank: formatNumber(d.boardgame.rank) })}</Text>
-          ) : null}
           {d.venue && d.venue !== d.originalTitle ? (
             <Text style={styles.muted} numberOfLines={2}>
               {d.venue}
@@ -367,7 +337,7 @@ function WhereToWatch({
   year: number | null;
   hasPrices: boolean;
 }) {
-  const purchasable = type === "game" || type === "book" || type === "boardgame";
+  const purchasable = type === "game" || type === "book";
   const heading =
     type === "article"
       ? t("mediaDetail.whereRead")
@@ -483,15 +453,13 @@ function WhereToWatch({
       })}
       {global.length > 0 ? (
         <View style={styles.kindBlock}>
-          <Text style={styles.kindLabel}>
-            {type === "boardgame" ? t("mediaDetail.links") : t("mediaDetail.intlLinks")}
-          </Text>
+          <Text style={styles.kindLabel}>{t("mediaDetail.intlLinks")}</Text>
           <View style={styles.providers}>
             {global.map((a) => (
               <ProviderChip key={a.provider} availability={a} />
             ))}
           </View>
-          {type === "boardgame" ? null : <Text style={styles.note}>{t("mediaDetail.intlNote")}</Text>}
+          <Text style={styles.note}>{t("mediaDetail.intlNote")}</Text>
         </View>
       ) : null}
     </>

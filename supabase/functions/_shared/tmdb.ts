@@ -73,7 +73,6 @@ export interface CatalogItem {
     | "music"
     | "podcast"
     | "audiobook"
-    | "boardgame"
     | "comic";
   title: string;
   original_title: string | null;

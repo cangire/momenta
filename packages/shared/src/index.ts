@@ -14,7 +14,6 @@ export const MEDIA_TYPES = [
   "music",
   "podcast",
   "audiobook",
-  "boardgame",
   "comic",
 ] as const;
 export type MediaType = (typeof MEDIA_TYPES)[number];
@@ -25,7 +24,7 @@ export type LibraryStatus = (typeof LIBRARY_STATUSES)[number];
 
 /** Dış veri kaynakları. */
 export type ExternalSource =
-  "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer" | "itunes" | "bgg" | "comicvine";
+  "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer" | "itunes" | "comicvine";
 
 export interface MediaItem {
   id: string;
@@ -53,7 +52,6 @@ export const MEDIA_TYPE_LABELS_TR: Record<MediaType, string> = {
   music: "Müzik",
   podcast: "Podcast",
   audiobook: "Sesli kitap",
-  boardgame: "Kutu oyunu",
   comic: "Çizgi roman",
 };
 
@@ -69,7 +67,6 @@ export const MEDIA_TYPE_LABELS_EN: Record<MediaType, string> = {
   music: "Music",
   podcast: "Podcast",
   audiobook: "Audiobook",
-  boardgame: "Board game",
   comic: "Comic",
 };
 
@@ -105,7 +102,7 @@ export const isListenType = (type: MediaType): boolean =>
 export const isSquareCover = (type: string | null | undefined): boolean =>
   type === "music" || type === "podcast" || type === "audiobook";
 /** Oynanan türler (durum fiili "oynadım"). */
-export const isPlayType = (type: MediaType): boolean => type === "game" || type === "boardgame";
+export const isPlayType = (type: MediaType): boolean => type === "game";
 /** Sayı / bölüm / cilt ile ilerleyen okuma serileri: manga (bölüm), novel (cilt), çizgi roman (sayı). */
 export const hasReadProgress = (type: MediaType): boolean => isReadSeries(type) || type === "comic";
 
@@ -179,20 +176,10 @@ export interface MediaDetail extends SearchResult {
   /** Yönetmen / yaratıcı / yazar — kişi sayfasına bağlanır. */
   people?: { personId: string; name: string; role: string }[];
   pages?: number | null;
-  /** Kutu oyunu: oyuncu sayısı, süre (dk), yaş ve ağırlık (1-5 zorluk). */
-  boardgame?: {
-    minPlayers: number | null;
-    maxPlayers: number | null;
-    minMinutes: number | null;
-    maxMinutes: number | null;
-    minAge: number | null;
-    weight: number | null;
-    rank: number | null;
-  } | null;
   /** Çizgi roman: sayı sayısı; sesli kitap / çizgi romanda yayıncı. */
   issues?: number | null;
   publisher?: string | null;
-  /** Manga / novel / çizgi roman / kutu oyunu / sesli kitap: yazar, çizer, tasarımcı, okuyan (rol istek dilinde). */
+  /** Manga / novel / çizgi roman / sesli kitap: yazar, çizer, okuyan (rol istek dilinde). */
   staff?: { name: string; role: string }[];
   /** Manga / novel: AniList biçimi, yayın durumu, bölüm ve cilt sayısı (devam edenlerde çoğu zaman boş). */
   readFormat?: ReadFormat | null;
@@ -247,7 +234,6 @@ const STATUS_VERBS: Record<MediaType, { completed: string; in_progress: string; 
   music: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
   podcast: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
   audiobook: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
-  boardgame: { completed: "Oynadım", in_progress: "Oynuyorum", planned: "Oynayacağım" },
   comic: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
 };
 
@@ -263,7 +249,6 @@ const STATUS_VERBS_EN: Record<MediaType, { completed: string; in_progress: strin
   music: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
   podcast: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
   audiobook: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
-  boardgame: { completed: "Played", in_progress: "Playing", planned: "Want to play" },
   comic: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
 };
 

@@ -107,7 +107,6 @@ export const nounKey: Record<MediaType, TKey> = {
   music: "feedGroups.noun.music",
   podcast: "feedGroups.noun.podcast",
   audiobook: "feedGroups.noun.audiobook",
-  boardgame: "feedGroups.noun.boardgame",
   comic: "feedGroups.noun.comic",
 };
 

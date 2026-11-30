@@ -32,7 +32,7 @@ const PLATFORMS = ["steam", "epic", "gog", "playstation", "xbox", "switch", "phy
  * hepsine tek seferde durum ve isteğe bağlı sahiplik ver.
  */
 /** Sahiplik işaretlenebilen türler (kütüphane kontrolleriyle aynı). */
-const OWNABLE_TYPES = new Set<MediaType>(["game", "book", "manga", "novel", "boardgame", "comic", "audiobook"]);
+const OWNABLE_TYPES = new Set<MediaType>(["game", "book", "manga", "novel", "comic", "audiobook"]);
 
 export default function BulkAddScreen() {
   const { session } = useAuth();
