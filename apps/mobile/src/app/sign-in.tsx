@@ -11,7 +11,8 @@ import { authErrorTr } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 
-type Mode = "signIn" | "signUp" | "verify";
+/** forgot: e-posta gir, kod iste; reset: koddan sonra yeni şifre. */
+type Mode = "signIn" | "signUp" | "verify" | "forgot" | "reset";
 
 /** Şifre kuralları (kayıt): en az 8 karakter, harf ve rakam; çok yaygın şifreler olmaz. */
 const PASSWORD_RULES: { label: string; ok: (p: string) => boolean }[] = [
@@ -150,6 +151,64 @@ export default function SignInScreen() {
     // Oturum açıldıysa AuthProvider bunu yakalar ve yönlendirme otomatik olur.
   }
 
+  // Şifremi unuttum: e-postaya kod (ve bağlantı) gider; kodla doğrulanınca yeni şifre kaydedilir.
+  async function sendReset() {
+    setError(null);
+    setInfo(null);
+    const mail = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(mail)) {
+      setError("Hesabının e-posta adresini yaz.");
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(mail, {
+      redirectTo: Linking.createURL("auth-callback", { queryParams: { type: "recovery" } }),
+    });
+    setLoading(false);
+    if (error) {
+      setError(authErrorTr(error.message));
+      return;
+    }
+    setCode("");
+    setPassword("");
+    setMode("reset");
+    setInfo("Bu adres kayıtlıysa şifre sıfırlama kodu gönderdik. Kodu ve yeni şifreni yaz.");
+  }
+
+  async function saveNewPassword() {
+    setError(null);
+    if (!/^\d{6,10}$/.test(code.trim())) {
+      setError("E-postadaki kodu eksiksiz gir.");
+      return;
+    }
+    const problem = passwordProblem(password);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setLoading(true);
+    const { error: otpError } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: code.trim(),
+      type: "recovery",
+    });
+    if (otpError) {
+      setLoading(false);
+      setError("Kod geçersiz ya da süresi dolmuş. Yeni kod iste.");
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ password });
+    setLoading(false);
+    if (error) setError(authErrorTr(error.message));
+    // Başarılıysa oturum açık: AuthProvider uygulamaya yönlendirir.
+  }
+
+  const backToSignIn = () => {
+    setMode("signIn");
+    setError(null);
+    setInfo(null);
+  };
+
   const isSignIn = mode === "signIn";
 
   return (
@@ -162,7 +221,69 @@ export default function SignInScreen() {
           {isSignIn ? "Tekrar hoş geldin." : "İzlediğin, oynadığın, okuduğun her şey tek yerde."}
         </Text>
 
-        {mode === "verify" ? (
+        {mode === "forgot" || mode === "reset" ? (
+          <View style={styles.form}>
+            <Text style={styles.info}>
+              {mode === "forgot"
+                ? "Hesabının e-posta adresini yaz; şifreni yenilemen için bir kod gönderelim."
+                : (info ?? "E-postadaki kodu ve yeni şifreni yaz.")}
+            </Text>
+            {mode === "forgot" ? (
+              <TextField
+                placeholder="E-posta"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                value={email}
+                onChangeText={setEmail}
+                onSubmitEditing={sendReset}
+              />
+            ) : (
+              <>
+                <TextField
+                  placeholder="Kod"
+                  keyboardType="number-pad"
+                  textContentType="oneTimeCode"
+                  autoComplete="one-time-code"
+                  maxLength={10}
+                  value={code}
+                  onChangeText={setCode}
+                  style={styles.code}
+                />
+                <TextField
+                  placeholder="Yeni şifre"
+                  secureTextEntry
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  value={password}
+                  onChangeText={setPassword}
+                  onSubmitEditing={saveNewPassword}
+                />
+                {password ? (
+                  <View style={styles.rules}>
+                    {PASSWORD_RULES.map((r) => (
+                      <Text key={r.label} style={[styles.rule, r.ok(password) && styles.ruleOk]}>
+                        {r.ok(password) ? "✓" : "•"} {r.label}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+              </>
+            )}
+            <ErrorText>{error}</ErrorText>
+            {mode === "forgot" ? (
+              <Button title="Kod gönder" onPress={sendReset} loading={loading} />
+            ) : (
+              <>
+                <Button title="Şifreyi kaydet" onPress={saveNewPassword} loading={loading} />
+                <Button variant="ghost" title="Kodu tekrar gönder" onPress={sendReset} />
+              </>
+            )}
+            <Button variant="ghost" title="Giriş ekranına dön" onPress={backToSignIn} />
+          </View>
+        ) : mode === "verify" ? (
           <View style={styles.form}>
             {info ? <Text style={styles.info}>{info}</Text> : null}
             <TextField
@@ -226,6 +347,18 @@ export default function SignInScreen() {
             <ErrorText>{error}</ErrorText>
             {info ? <Text style={styles.info}>{info}</Text> : null}
             <Button title={isSignIn ? "Giriş yap" : "Kayıt ol"} onPress={submit} loading={loading} />
+            {isSignIn ? (
+              <Button
+                variant="ghost"
+                title="Şifremi unuttum"
+                onPress={() => {
+                  setMode("forgot");
+                  setError(null);
+                  setInfo(null);
+                  if (!email.includes("@")) setEmail("");
+                }}
+              />
+            ) : null}
             <Button
               variant="ghost"
               title={isSignIn ? "Hesabın yok mu? Kayıt ol" : "Zaten hesabın var mı? Giriş yap"}
