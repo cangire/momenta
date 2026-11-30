@@ -20,11 +20,15 @@ const TYPE_TR: Record<string, string> = {
   movie: "film",
   tv: "dizi",
   anime: "anime",
+  manga: "manga",
+  novel: "light novel",
   game: "oyun",
   book: "kitap",
   article: "makale",
   music: "müzik",
   podcast: "podcast",
+  audiobook: "sesli kitap",
+  comic: "çizgi roman",
 };
 
 // Sabit yönergeler (önbelleğe alınır): kişiye ve soruya özel her şey kullanıcı mesajında.

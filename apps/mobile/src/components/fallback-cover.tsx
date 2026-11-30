@@ -6,11 +6,15 @@ const ICONS: Record<MediaType, keyof typeof Ionicons.glyphMap> = {
   movie: "film",
   tv: "tv",
   anime: "sparkles",
+  manga: "albums",
+  novel: "library",
   game: "game-controller",
   book: "book",
   article: "document-text",
   music: "musical-notes",
   podcast: "mic",
+  audiobook: "headset",
+  comic: "flash",
 };
 
 /** Koyu temaya uyan, birbirinden ayrışan renk çiftleri (üst / alt). */

@@ -285,3 +285,155 @@ export async function matchPodcast(name: string, publisher: string | null): Prom
     ) ?? results.find((p) => titleMatchScore([p.collectionName], name) === 2);
   return hit ? podcastItem(hit) : null;
 }
+
+// ---------------------------------------------------------------------------
+// Sesli kitaplar (Apple Books). Türkiye mağazasında sesli kitap yok: bölge mağazası boşsa ABD mağazası.
+
+interface ItAudiobook {
+  wrapperType: string;
+  collectionId: number;
+  collectionName: string;
+  artistName: string;
+  artworkUrl100?: string;
+  collectionViewUrl?: string;
+  collectionPrice?: number;
+  currency?: string;
+  releaseDate?: string;
+  primaryGenreName?: string;
+  previewUrl?: string;
+  description?: string;
+}
+
+const AUDIOBOOK_GENRES_TR: Record<string, string> = {
+  "Sci-Fi & Fantasy": "Bilim Kurgu",
+  Fiction: "Kurgu",
+  "Mysteries & Thrillers": "Gerilim",
+  Biography: "Biyografi",
+  "Biographies & Memoirs": "Biyografi",
+  History: "Tarih",
+  Romance: "Romantik",
+  "Self-Development": "Kişisel Gelişim",
+  Business: "İş",
+  Science: "Bilim",
+  "Kids & Young Adults": "Çocuk ve Genç",
+  Comedy: "Komedi",
+  "Religion & Spirituality": "Din ve Maneviyat",
+  Nonfiction: "Kurgu Dışı",
+  "Health, Mind & Body": "Sağlık",
+  Classics: "Klasikler",
+  "Arts & Entertainment": "Sanat",
+};
+
+/** Apple kapak bağlantısında boyutu büyüt (100x100 → 600x600). */
+const bigArtwork = (u?: string) => (u ? u.replace(/\/\d+x\d+bb\./, "/600x600bb.") : null);
+
+export function audiobookItem(a: ItAudiobook, store: string): CatalogItem {
+  const date = a.releaseDate?.slice(0, 10) ?? null;
+  return {
+    external_id: `audiobook:${a.collectionId}`,
+    type: "audiobook",
+    title: a.collectionName,
+    original_title: null,
+    year: date ? Number(date.slice(0, 4)) : null,
+    poster_url: bigArtwork(a.artworkUrl100),
+    genres: a.primaryGenreName ? [AUDIOBOOK_GENRES_TR[a.primaryGenreName] ?? a.primaryGenreName] : [],
+    metadata: {
+      itunes_id: a.collectionId,
+      itunes_store: store,
+      authors: [a.artistName],
+      apple_url: a.collectionViewUrl ?? null,
+      preview_url: a.previewUrl ?? null,
+      // Gelecek tarihliyse takvime "Çıkış" olarak girer.
+      release_date: date,
+      price: a.collectionPrice ?? null,
+      currency: a.currency ?? null,
+      overview: a.description ? stripHtml(a.description).slice(0, 1500) : null,
+    },
+  };
+}
+
+/** Sesli kitap mağazası: istek bölgesi, yoksa ABD. */
+async function audiobookSearch(query: string, store: string, limit: number) {
+  const url = `https://itunes.apple.com/search?media=audiobook&entity=audiobook&country=${store}&limit=${limit}&term=${encodeURIComponent(query)}`;
+  const { results } = await get<{ results: ItAudiobook[] }>(url);
+  return results.filter((r) => r.wrapperType === "audiobook");
+}
+
+/** Sesli kitap araması: başlık / yazar eşleşmesi olmayanlar elenir. */
+export async function searchAudiobooks(query: string): Promise<PodcastSearchItem[]> {
+  let store = country();
+  let results = await audiobookSearch(query, store, 8);
+  if (results.length === 0 && store !== "us") {
+    store = "us";
+    results = await audiobookSearch(query, store, 8);
+  }
+  // Aynı kitabın farklı baskıları (kısaltılmış / tam) aynı adla gelebilir: ad + yazar ilk kayıt.
+  const seen = new Set<string>();
+  return results
+    .filter((a) => {
+      const k = `${a.collectionName.toLowerCase()}|${a.artistName.toLowerCase()}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .map((a, i) => {
+      const match =
+        titleMatchScore([a.collectionName], query) + nameMatchScore(a.artistName, query) + wordOverlap(a.collectionName, query);
+      // Sesli kitap yan tür: kitaplardan biraz geride.
+      return { item: audiobookItem(a, store), match, score: match + 1 - i * 0.25 };
+    })
+    .filter((r) => r.match > 0)
+    .slice(0, 4)
+    .map(({ item, score }) => ({ item, score }));
+}
+
+export interface AudiobookDetail {
+  narrators: string[];
+  durationMinutes: number | null;
+  publisher: string | null;
+  overview: string | null;
+}
+
+/** ISO 8601 süre ("PT21H2M4S") → dakika. */
+export function isoDurationMinutes(v: string | null | undefined): number | null {
+  const m = v?.match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/);
+  if (!m) return null;
+  const min = Number(m[1] ?? 0) * 1440 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) + Math.round(Number(m[4] ?? 0) / 60);
+  return min || null;
+}
+
+/**
+ * Okuyan kişi, süre ve yayıncı: iTunes API'si vermiyor; Apple Books sayfasındaki schema.org verisinden
+ * (readBy, duration, provider). Sayfa değişirse alanlar boş kalır.
+ */
+export async function getAudiobookDetail(appleUrl: string): Promise<AudiobookDetail> {
+  const url = new URL(appleUrl);
+  if (url.hostname !== "books.apple.com") throw new Error("Beklenmeyen Apple Books adresi");
+  url.search = "";
+  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`Apple Books hatası: ${res.status}`);
+  const html = await res.text();
+  const m = html.match(/<script[^>]*name="schema:audiobook"[^>]*>([\s\S]*?)<\/script>/);
+  const ld = m ? (JSON.parse(m[1]) as Record<string, unknown>) : {};
+  const names = (v: unknown) =>
+    (Array.isArray(v) ? v : typeof v === "string" ? v.split(/,| & /) : [])
+      .map((s) => (typeof s === "string" ? s : String((s as { name?: string }).name ?? "")).trim())
+      .filter(Boolean);
+  return {
+    narrators: names(ld.readBy).slice(0, 4),
+    durationMinutes: isoDurationMinutes(typeof ld.duration === "string" ? ld.duration : null),
+    publisher: typeof ld.provider === "string" ? ld.provider : null,
+    overview: typeof ld.description === "string" ? stripHtml(ld.description.replace(/&lt;/g, "<").replace(/&gt;/g, ">")) : null,
+  };
+}
+
+/** Dinleme / satın alma: Apple Books + diğer sesli kitap mağazalarında arama. */
+export function audiobookLinks(title: string, author: string | null, appleUrl: string | null) {
+  const q = encodeURIComponent([title, author].filter(Boolean).join(" "));
+  return [
+    ...(appleUrl ? [{ provider: "Apple Books", url: appleUrl }] : []),
+    { provider: "Storytel", url: `https://www.storytel.com/tr/search?query=${q}` },
+    { provider: "Audible", url: `https://www.audible.com/search?keywords=${q}` },
+    { provider: "Spotify", url: `https://open.spotify.com/search/${q}/audiobooks` },
+  ];
+}

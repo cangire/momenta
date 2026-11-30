@@ -1,5 +1,21 @@
-/** Momenta'daki beş içerik türü. */
-export const MEDIA_TYPES = ["movie", "tv", "anime", "game", "book", "article", "music", "podcast"] as const;
+/**
+ * Momenta'daki içerik türleri. Manga (manhwa / manhua / one-shot dahil) ve novel (light novel / web novel) ayrı
+ * türler: ikisi de AniList'ten gelir ve bölüm / cilt ile ilerler; kitap (Open Library) sayfa ile.
+ */
+export const MEDIA_TYPES = [
+  "movie",
+  "tv",
+  "anime",
+  "manga",
+  "novel",
+  "game",
+  "book",
+  "article",
+  "music",
+  "podcast",
+  "audiobook",
+  "comic",
+] as const;
 export type MediaType = (typeof MEDIA_TYPES)[number];
 
 /** Kullanıcının bir içerikle ilişkisi (izledim / oynuyorum / istek listesi ...). */
@@ -7,7 +23,8 @@ export const LIBRARY_STATUSES = ["planned", "in_progress", "completed", "dropped
 export type LibraryStatus = (typeof LIBRARY_STATUSES)[number];
 
 /** Dış veri kaynakları. */
-export type ExternalSource = "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer" | "itunes";
+export type ExternalSource =
+  "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer" | "itunes" | "comicvine";
 
 export interface MediaItem {
   id: string;
@@ -27,22 +44,30 @@ export const MEDIA_TYPE_LABELS_TR: Record<MediaType, string> = {
   movie: "Film",
   tv: "Dizi",
   anime: "Anime",
+  manga: "Manga",
+  novel: "Novel",
   game: "Oyun",
   book: "Kitap",
   article: "Makale",
   music: "Müzik",
   podcast: "Podcast",
+  audiobook: "Sesli kitap",
+  comic: "Çizgi roman",
 };
 
 export const MEDIA_TYPE_LABELS_EN: Record<MediaType, string> = {
   movie: "Movie",
   tv: "TV series",
   anime: "Anime",
+  manga: "Manga",
+  novel: "Novel",
   game: "Game",
   book: "Book",
   article: "Article",
   music: "Music",
   podcast: "Podcast",
+  audiobook: "Audiobook",
+  comic: "Comic",
 };
 
 /** Arama sonucu — `search` Edge Function'ının döndürdüğü biçim. */
@@ -59,7 +84,32 @@ export interface SearchResult {
   voteCount?: number;
   /** Kitap ve makalede yazarlar (aramada yazar filtresi için). */
   authors?: string[];
+  /** Manga / novel alt etiketi: Manhwa (Kore), Manhua (Çin / Tayvan), One-shot, Light novel. */
+  readFormat?: ReadFormat | null;
 }
+
+/** Manga ve novel AniList'ten gelir; okuma ilerlemesi mangada bölüm, novelde cilt ile tutulur. */
+export const READ_SERIES_TYPES = ["manga", "novel"] as const satisfies readonly MediaType[];
+export type ReadSeriesType = (typeof READ_SERIES_TYPES)[number];
+export const isReadSeries = (type: MediaType): type is ReadSeriesType => type === "manga" || type === "novel";
+/** Okunan türler (durum fiili "okudum"). */
+export const isReadType = (type: MediaType): boolean =>
+  type === "book" || type === "article" || type === "comic" || isReadSeries(type);
+/** Dinlenen türler (durum fiili "dinledim"). */
+export const isListenType = (type: MediaType): boolean =>
+  type === "music" || type === "podcast" || type === "audiobook";
+/** Kapağı kare olan türler (albüm, podcast, sesli kitap). */
+export const isSquareCover = (type: string | null | undefined): boolean =>
+  type === "music" || type === "podcast" || type === "audiobook";
+/** Oynanan türler (durum fiili "oynadım"). */
+export const isPlayType = (type: MediaType): boolean => type === "game";
+/** Sayı / bölüm / cilt ile ilerleyen okuma serileri: manga (bölüm), novel (cilt), çizgi roman (sayı). */
+export const hasReadProgress = (type: MediaType): boolean => isReadSeries(type) || type === "comic";
+
+/** AniList biçimi: manga (manhwa / manhua dahil), one-shot, novel. */
+export type ReadFormat = "manga" | "manhwa" | "manhua" | "one_shot" | "novel";
+/** AniList yayın durumu. */
+export type PublishStatus = "releasing" | "finished" | "hiatus" | "cancelled" | "not_yet_released";
 
 export type AvailabilityKind = "stream" | "free" | "rent" | "buy" | "store";
 
@@ -126,6 +176,16 @@ export interface MediaDetail extends SearchResult {
   /** Yönetmen / yaratıcı / yazar — kişi sayfasına bağlanır. */
   people?: { personId: string; name: string; role: string }[];
   pages?: number | null;
+  /** Çizgi roman: sayı sayısı; sesli kitap / çizgi romanda yayıncı. */
+  issues?: number | null;
+  publisher?: string | null;
+  /** Manga / novel / çizgi roman / sesli kitap: yazar, çizer, okuyan (rol istek dilinde). */
+  staff?: { name: string; role: string }[];
+  /** Manga / novel: AniList biçimi, yayın durumu, bölüm ve cilt sayısı (devam edenlerde çoğu zaman boş). */
+  readFormat?: ReadFormat | null;
+  publishStatus?: PublishStatus | null;
+  chapters?: number | null;
+  volumes?: number | null;
   /** Ülke bazlı "nerede izlenir" listesi (şimdilik yalnızca TR). */
   availability: Availability[];
   /** Kaynak atfı gösterilecek veri sağlayıcıları. */
@@ -166,22 +226,30 @@ const STATUS_VERBS: Record<MediaType, { completed: string; in_progress: string; 
   movie: { completed: "İzledim", in_progress: "İzliyorum", planned: "İzleyeceğim" },
   tv: { completed: "İzledim", in_progress: "İzliyorum", planned: "İzleyeceğim" },
   anime: { completed: "İzledim", in_progress: "İzliyorum", planned: "İzleyeceğim" },
+  manga: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
+  novel: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
   game: { completed: "Oynadım", in_progress: "Oynuyorum", planned: "Oynayacağım" },
   book: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
   article: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
   music: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
   podcast: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
+  audiobook: { completed: "Dinledim", in_progress: "Dinliyorum", planned: "Dinleyeceğim" },
+  comic: { completed: "Okudum", in_progress: "Okuyorum", planned: "Okuyacağım" },
 };
 
 const STATUS_VERBS_EN: Record<MediaType, { completed: string; in_progress: string; planned: string }> = {
   movie: { completed: "Watched", in_progress: "Watching", planned: "Want to watch" },
   tv: { completed: "Watched", in_progress: "Watching", planned: "Want to watch" },
   anime: { completed: "Watched", in_progress: "Watching", planned: "Want to watch" },
+  manga: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
+  novel: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
   game: { completed: "Played", in_progress: "Playing", planned: "Want to play" },
   book: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
   article: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
   music: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
   podcast: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
+  audiobook: { completed: "Listened", in_progress: "Listening", planned: "Want to listen" },
+  comic: { completed: "Read", in_progress: "Reading", planned: "Want to read" },
 };
 
 export function libraryStatusLabel(type: MediaType, status: LibraryStatus, lang: UiLang = "tr"): string {

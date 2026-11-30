@@ -1,13 +1,14 @@
-// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime) + IGDB (oyun) + Open Library (kitap)
-// + OpenAlex (makale) + Deezer (müzik).
+// Birleşik arama: TMDB (film, dizi, anime) + AniList (anime, manga, novel) + IGDB (oyun) + Open Library (kitap)
+// + OpenAlex (makale) + Deezer (müzik) + iTunes (podcast, sesli kitap) + Comic Vine (çizgi roman).
 // Aynı anime iki kaynakta da varsa tek kayıt olarak birleştirilir (TMDB kaydına AniList kimliği bağlanır).
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
 
 import { adminClient, getUserId, rateLimited } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { searchPodcasts, type PodcastSearchItem } from "../_shared/itunes.ts";
+import { searchAudiobooks, searchPodcasts, type PodcastSearchItem } from "../_shared/itunes.ts";
+import { searchComics, type ComicSearchItem } from "../_shared/comicvine.ts";
 import { searchDeezer, searchDeezerArtists, type ArtistResult, type MusicSearchItem } from "../_shared/deezer.ts";
-import { isSameAnime, searchAnilist, type AnilistSearchItem } from "../_shared/anilist.ts";
+import { isSameAnime, searchAnilistAll, type AnilistSearchItem } from "../_shared/anilist.ts";
 import { searchIgdb, searchIgdbCompanies, type IgdbSearchItem, type StudioResult } from "../_shared/igdb.ts";
 import {
   searchOpenAlex,
@@ -139,12 +140,25 @@ Deno.serve(withLang(async (req) => {
     const authorsPromise = searchOpenLibraryAuthors(query).catch(() => []);
 
     // Yardımcı kaynaklardan biri düşerse (ör. AniList hız limiti) arama diğerleriyle devam eder.
-    const [tmdb, anilist, games, tmdbPeople, studios, articles, scholars, music, artists, podcasts, companies] =
-      await Promise.all([
+    const [
+      tmdb,
+      anilist,
+      games,
+      tmdbPeople,
+      studios,
+      articles,
+      scholars,
+      music,
+      artists,
+      podcasts,
+      companies,
+      audiobooks,
+      comics,
+    ] = await Promise.all([
         searchTmdb(query),
-        searchAnilist(query).catch((e) => {
+        searchAnilistAll(query).catch((e) => {
           console.warn("AniList araması başarısız:", e);
-          return [] as AnilistSearchItem[];
+          return { anime: [] as AnilistSearchItem[], reads: [] as AnilistSearchItem[] };
         }),
         searchIgdb(query).catch((e) => {
           console.warn("IGDB araması başarısız:", e);
@@ -170,6 +184,17 @@ Deno.serve(withLang(async (req) => {
           return [] as PodcastSearchItem[];
         }),
         searchTmdbCompanies(query).catch(() => [] as CompanyResult[]),
+        searchAudiobooks(query).catch((e) => {
+          console.warn("Sesli kitap araması başarısız:", e);
+          failed.push(`audiobook: ${String(e).slice(0, 160)}`);
+          return [] as PodcastSearchItem[];
+        }),
+        // Comic Vine anahtarı yoksa boş döner.
+        searchComics(limitDb, query).catch((e) => {
+          console.warn("Comic Vine araması başarısız:", e);
+          failed.push(`comicvine: ${String(e).slice(0, 160)}`);
+          return [] as ComicSearchItem[];
+        }),
       ]);
 
     const LATE = Symbol("late");
@@ -252,7 +277,7 @@ Deno.serve(withLang(async (req) => {
     // AniList sonucunu TMDB'deki aynı animeyle eşleştir; eşleşmeyenler ayrı kayıt olur.
     const links: { tmdbExternalId: string; anilistId: number }[] = [];
     const anilistOnly: AnilistSearchItem[] = [];
-    for (const a of anilist) {
+    for (const a of anilist.anime) {
       const match = tmdb.find((t) => t.item.type === "anime" && isSameAnime(t, a));
       if (match) {
         links.push({ tmdbExternalId: match.item.external_id, anilistId: a.anilistId });
@@ -269,7 +294,8 @@ Deno.serve(withLang(async (req) => {
     // böylece aynı oyun iki kez görünmez.
     await linkGamesToSteam(db, games);
 
-    const [tmdbIds, anilistIds, gameIds, bookIds, articleIds, musicIds, podcastIds] = await Promise.all([
+    const [tmdbIds, anilistIds, gameIds, bookIds, articleIds, musicIds, podcastIds, comicIds] =
+      await Promise.all([
       upsert(
         db,
         "tmdb",
@@ -278,7 +304,7 @@ Deno.serve(withLang(async (req) => {
       upsert(
         db,
         "anilist",
-        anilistOnly.map((a) => a.item),
+        [...anilistOnly, ...anilist.reads].map((a) => a.item),
       ),
       upsert(
         db,
@@ -303,7 +329,12 @@ Deno.serve(withLang(async (req) => {
       upsert(
         db,
         "itunes",
-        podcasts.map((p) => p.item),
+        [...podcasts, ...audiobooks].map((p) => p.item),
+      ),
+      upsert(
+        db,
+        "comicvine",
+        comics.map((c) => c.item),
       ),
     ]);
 
@@ -336,13 +367,19 @@ Deno.serve(withLang(async (req) => {
 
     const combined = [
       ...tmdb.map((t) => ({ item: t.item, score: t.score, id: tmdbIds.get(t.item.external_id) })),
-      ...anilistOnly.map((a) => ({ item: a.item, score: a.score, id: anilistIds.get(a.item.external_id) })),
+      ...[...anilistOnly, ...anilist.reads].map((a) => ({
+        item: a.item,
+        score: a.score,
+        id: anilistIds.get(a.item.external_id),
+      })),
       ...games.map((g) => ({ item: g.item, score: g.score, id: gameIds.get(g.item.external_id) })),
       ...freshBooks.map((b) => ({ item: b.item, score: b.score, id: bookIds.get(b.item.external_id) })),
       ...cachedBooks,
       ...articles.map((a) => ({ item: a.item, score: a.score, id: articleIds.get(a.item.external_id) })),
       ...music.map((m) => ({ item: m.item, score: m.score, id: musicIds.get(m.item.external_id) })),
       ...podcasts.map((p) => ({ item: p.item, score: p.score, id: podcastIds.get(p.item.external_id) })),
+      ...audiobooks.map((a) => ({ item: a.item, score: a.score, id: podcastIds.get(a.item.external_id) })),
+      ...comics.map((c) => ({ item: c.item, score: c.score, id: comicIds.get(c.item.external_id) })),
     ]
       .filter((x) => x.id)
       .sort((a, b) => b.score - a.score);
@@ -369,10 +406,16 @@ Deno.serve(withLang(async (req) => {
         genres: item.genres,
         voteAverage: item.metadata.vote_average ?? null,
         voteCount: item.metadata.vote_count ?? 0,
-        // Kitap ve makalede yazarlar (yazar filtresi için).
-        ...(item.type === "book" || item.type === "article"
+        // Kitap, makale, manga ve novelde yazarlar (yazar filtresi için).
+        ...(item.type === "book" ||
+        item.type === "article" ||
+        item.type === "manga" ||
+        item.type === "novel" ||
+        item.type === "audiobook"
           ? { authors: ((item.metadata.authors as string[] | undefined) ?? []).slice(0, 6) }
           : {}),
+        // Manhwa / manhua / one-shot alt etiketi (kartlarda ve arama alt filtresinde).
+        ...(item.type === "manga" || item.type === "novel" ? { readFormat: item.metadata.read_format ?? null } : {}),
       })),
     });
   } catch (e) {

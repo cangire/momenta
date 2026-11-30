@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { SearchResult } from "@momenta/shared";
+import { isSquareCover, type SearchResult } from "@momenta/shared";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -217,7 +217,7 @@ function Tile({
 
 function PosterShelf({ shelf }: { shelf: Shelf }) {
   // Müzikte kapaklar kare; alt satırda yıl yerine sanatçı.
-  const square = shelf.items[0]?.type === "music" || shelf.items[0]?.type === "podcast";
+  const square = isSquareCover(shelf.items[0]?.type);
   return (
     <View style={styles.shelf}>
       <Text style={styles.shelfTitle}>{shelf.title}</Text>

@@ -1,16 +1,16 @@
-import { type SearchResult } from "@momenta/shared";
+import { type SearchResult, isSquareCover } from "@momenta/shared";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
-import { mediaTypeLabels } from "@/lib/labels";
+import { typeLabelOf } from "@/lib/labels";
 import { genreLabel } from "@/lib/genres";
 
 /** `footer`: satırın altına eklenecek ek bilgi (ör. kütüphane durumu ve puan). */
 export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactNode }) {
-  const meta = [mediaTypeLabels()[item.type], item.year].filter(Boolean).join(" · ");
+  const meta = [typeLabelOf(item), item.year].filter(Boolean).join(" · ");
   const showScore = item.voteAverage && (item.voteCount ?? 0) > 0;
   return (
     <View style={styles.row}>
@@ -19,7 +19,7 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
           source={item.posterUrl}
           title={item.title}
           type={item.type}
-          style={[styles.poster, (item.type === "music" || item.type === "podcast") && styles.square]}
+          style={[styles.poster, isSquareCover(item.type) && styles.square]}
           contentFit="cover"
           transition={150}
         />
@@ -28,7 +28,7 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
           title={item.title}
           type={item.type}
           width={64}
-          height={item.type === "music" || item.type === "podcast" ? 64 : 96}
+          height={isSquareCover(item.type) ? 64 : 96}
           radius={8}
         />
       )}

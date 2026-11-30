@@ -220,7 +220,7 @@ const account: Shape<typeof tr> = {
     lead: "Tap a topic you're curious about.",
     library: {
       title: "Library and statuses",
-      intro: "Movies, shows, anime, games, books, articles, music and podcasts in one place.",
+      intro: "Movies, shows, anime, manga, novels, games, books, articles, music and podcasts in one place.",
       step1:
         "Find something in the Search tab and pick Watched / Watching / Want to watch on its page (Played… for games, Read… for books).",
       step2:
@@ -535,6 +535,8 @@ const account: Shape<typeof tr> = {
     movies: "Movies",
     tv: "Shows",
     anime: "Anime",
+    manga: "Manga",
+    novels: "Light novels",
     games: "Games",
     books: "Books",
     music: "Music",

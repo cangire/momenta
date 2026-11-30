@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { SearchResult } from "@momenta/shared";
+import { isSquareCover, type SearchResult } from "@momenta/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -23,6 +23,8 @@ const titles = (): Record<string, string> => ({
   movies: t("taste.movies"),
   tv: t("taste.tv"),
   anime: t("taste.anime"),
+  manga: t("taste.manga"),
+  novels: t("taste.novels"),
   games: t("taste.games"),
   books: t("taste.books"),
   music: t("taste.music"),
@@ -81,7 +83,7 @@ export default function TasteScreen() {
             <View style={styles.grid}>
               {s.items.slice(0, 9).map((item) => {
                 const on = picked.has(item.id);
-                const square = item.type === "music" || item.type === "podcast";
+                const square = isSquareCover(item.type);
                 return (
                   <Pressable key={item.id} onPress={() => toggle(item.id)} style={styles.cell}>
                     <View>

@@ -8,6 +8,7 @@
 // Sonuç birkaç saat önbellekte; kütüphanedeki "tohumlar" değişince yeniden hesaplanır.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { anilistReadRecommendations } from "../_shared/anilist.ts";
 import { deezerRelated } from "../_shared/deezer.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { igdbIdForSteam, igdbSimilar } from "../_shared/igdb.ts";
@@ -54,22 +55,30 @@ const VERB: Record<string, string> = {
   movie: "izlediğin",
   tv: "izlediğin",
   anime: "izlediğin",
+  manga: "okuduğun",
+  novel: "okuduğun",
   game: "oynadığın",
   music: "dinlediğin",
   podcast: "dinlediğin",
   book: "okuduğun",
   article: "okuduğun",
+  audiobook: "dinlediğin",
+  comic: "okuduğun",
 };
 
 const VERB_EN: Record<string, string> = {
   movie: "watched",
   tv: "watched",
   anime: "watched",
+  manga: "read",
+  novel: "read",
   game: "played",
   music: "listened to",
   podcast: "listened to",
   book: "read",
   article: "read",
+  audiobook: "listened to",
+  comic: "read",
 };
 
 /** Bir tohumdan benzer içerikler (kaynağına göre). */
@@ -85,6 +94,9 @@ async function similarTo(seed: Seed): Promise<{ source: string; items: CatalogIt
     if (igdbId) return { source: "igdb", items: await igdbSimilar(igdbId) };
   }
   if (typeof m.artist_id === "number") return { source: "deezer", items: await deezerRelated(m.artist_id) };
+  if ((seed.media!.type === "manga" || seed.media!.type === "novel") && typeof m.anilist_id === "number") {
+    return { source: "anilist", items: await anilistReadRecommendations(m.anilist_id) };
+  }
   return { source: "", items: [] };
 }
 
@@ -298,6 +310,8 @@ const DISCOVER: { type: string; shelf: string; reason: string; reasonEn: string 
   { type: "podcast", shelf: "podcasts", reason: "Keşfet · popüler podcastler", reasonEn: "Discover · popular podcasts" },
   { type: "game", shelf: "games", reason: "Keşfet · yeni oyunlar", reasonEn: "Discover · new games" },
   { type: "anime", shelf: "anime", reason: "Keşfet · bu sezonun animeleri", reasonEn: "Discover · this season's anime" },
+  { type: "manga", shelf: "manga", reason: "Keşfet · gündemdeki mangalar", reasonEn: "Discover · trending manga" },
+  { type: "novel", shelf: "novels", reason: "Keşfet · gündemdeki noveller", reasonEn: "Discover · trending light novels" },
   { type: "movie", shelf: "movies", reason: "Keşfet · vizyondaki filmler", reasonEn: "Discover · movies in theaters" },
   { type: "tv", shelf: "tv", reason: "Keşfet · popüler diziler", reasonEn: "Discover · popular series" },
 ];

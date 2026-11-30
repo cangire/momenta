@@ -110,6 +110,7 @@ export function calendarLabel(label: string): string {
   if ((m = label.match(/^(\d+)\. sezon başlıyor$/)))
     return `Season ${m[1]} starts`;
   if ((m = label.match(/^(\d+)\. bölüm$/))) return `Episode ${m[1]}`;
+  if ((m = label.match(/^(.+)\. sayı$/))) return `Issue #${m[1]}`;
   return label;
 }
 
@@ -147,7 +148,7 @@ export async function refreshCalendarFor(mediaIds: string[]): Promise<number> {
   return data?.checked ?? 0;
 }
 
-/** Takvim ekranı: son 3 günde eklenen / değiştirilen film, dizi, anime ve oyunları tazele. */
+/** Takvim ekranı: son 3 günde eklenen / değiştirilen film, dizi, anime, manga, novel ve oyunları tazele. */
 export async function refreshRecentAdds(userId: string): Promise<number> {
   const since = new Date(Date.now() - 3 * 86400_000).toISOString();
   const { data } = await supabase
@@ -155,7 +156,7 @@ export async function refreshRecentAdds(userId: string): Promise<number> {
     .select("media_id, media:media_items!inner(type)")
     .eq("user_id", userId)
     .in("status", ["planned", "in_progress", "completed"])
-    .in("media.type", ["movie", "tv", "anime", "game", "book", "podcast"])
+    .in("media.type", ["movie", "tv", "anime", "manga", "novel", "game", "book", "podcast", "audiobook", "comic"])
     .gte("updated_at", since)
     .order("updated_at", { ascending: false })
     .limit(20);

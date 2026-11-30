@@ -36,10 +36,17 @@ interface AnilistTitle {
   native: string | null;
 }
 
-interface AnilistMedia {
+export interface AnilistMedia {
   id: number;
+  /** ANIME | MANGA (MANGA türünde biçim MANGA / ONE_SHOT / NOVEL). */
+  type?: string | null;
   title: AnilistTitle;
   format: string | null;
+  status?: string | null;
+  chapters?: number | null;
+  volumes?: number | null;
+  countryOfOrigin?: string | null;
+  staff?: { edges: { role: string; node: { name: { full: string } } }[] } | null;
   seasonYear: number | null;
   startDate: { year: number | null; month?: number | null; day?: number | null } | null;
   coverImage: { large: string | null } | null;
@@ -71,6 +78,24 @@ query ($q: String) {
   }
 }`;
 
+/** Manga ve novel alanları (arama, vitrin, takvim için ortak). */
+const READ_FIELDS = `id type title { romaji english native } format status chapters volumes countryOfOrigin
+  startDate { year month day } coverImage { large } genres averageScore popularity
+  staff(perPage: 4, sort: [RELEVANCE]) { edges { role node { name { full } } } }`;
+
+const SEARCH_ALL_QUERY = `
+query ($q: String) {
+  anime: Page(perPage: 12) {
+    media(search: $q, type: ANIME, isAdult: false, sort: [SEARCH_MATCH, POPULARITY_DESC]) {
+      id title { romaji english native } format seasonYear startDate { year }
+      coverImage { large } genres averageScore popularity episodes
+    }
+  }
+  reads: Page(perPage: 12) {
+    media(search: $q, type: MANGA, isAdult: false, sort: [SEARCH_MATCH, POPULARITY_DESC]) { ${READ_FIELDS} }
+  }
+}`;
+
 export interface AnilistSearchItem {
   anilistId: number;
   titles: string[];
@@ -90,7 +115,108 @@ export async function searchAnilist(query: string): Promise<AnilistSearchItem[]>
   });
 }
 
-function toAnilistItem(m: AnilistMedia): CatalogItem {
+function toSearchItem(m: AnilistMedia, index: number, query: string): AnilistSearchItem {
+  const year = m.seasonYear ?? m.startDate?.year ?? null;
+  const titles = [m.title.english, m.title.romaji, m.title.native].filter((t): t is string => !!t);
+  const item = toAnilistItem(m);
+  const score = titleMatchScore(titles, query) + Math.log10((m.popularity ?? 0) / 25 + 1) - index * 0.05;
+  return { anilistId: m.id, titles, year, item, score };
+}
+
+/**
+ * Anime + manga / novel araması tek istekte (AniList IP başına dakikada ~30 istek kabul ediyor).
+ * Okunan seriler biraz geri çekilir: "one piece" → önce anime, sonra manga.
+ */
+export async function searchAnilistAll(
+  query: string,
+): Promise<{ anime: AnilistSearchItem[]; reads: AnilistSearchItem[] }> {
+  const data = await gql<{ anime: { media: AnilistMedia[] }; reads: { media: AnilistMedia[] } }>(SEARCH_ALL_QUERY, {
+    q: query,
+  });
+  return {
+    anime: data.anime.media.map((m, i) => toSearchItem(m, i, query)),
+    reads: data.reads.media
+      .map((m, i) => toSearchItem(m, i, query))
+      .map((r) => ({ ...r, score: r.score - 0.3 })),
+  };
+}
+
+/** AniList biçimi → Momenta türü: NOVEL novel, diğer MANGA biçimleri manga. */
+export function readTypeOf(format: string | null | undefined): "manga" | "novel" {
+  return format === "NOVEL" ? "novel" : "manga";
+}
+
+/** Manga biçimi: Kore → manhwa, Çin / Tayvan → manhua. */
+function readFormatOf(m: AnilistMedia): string {
+  if (m.format === "NOVEL") return "novel";
+  if (m.format === "ONE_SHOT") return "one_shot";
+  if (m.countryOfOrigin === "KR") return "manhwa";
+  if (m.countryOfOrigin === "CN" || m.countryOfOrigin === "TW") return "manhua";
+  return "manga";
+}
+
+const PUBLISH_STATUS: Record<string, string> = {
+  RELEASING: "releasing",
+  FINISHED: "finished",
+  HIATUS: "hiatus",
+  CANCELLED: "cancelled",
+  NOT_YET_RELEASED: "not_yet_released",
+};
+
+/** AniList yapım ekibi rolü → Türkçe rol (yanıtta istek diline çevrilir); okuma serileri için. */
+function staffRole(role: string): string | null {
+  const r = role.replace(/\s*\(.*\)\s*$/, "").trim();
+  if (r === "Story & Art") return "Yazar ve çizer";
+  if (r === "Story") return "Yazar";
+  if (r === "Art") return "Çizer";
+  if (r === "Original Creator" || r === "Original Story") return "Orijinal eser";
+  if (r === "Illustration") return "İllüstratör";
+  return null;
+}
+
+function staffOf(m: AnilistMedia): { name: string; role: string }[] {
+  const out: { name: string; role: string }[] = [];
+  for (const e of m.staff?.edges ?? []) {
+    const role = staffRole(e.role);
+    if (!role || out.some((o) => o.name === e.node.name.full)) continue;
+    out.push({ name: e.node.name.full, role });
+  }
+  return out.slice(0, 4);
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export function toAnilistItem(m: AnilistMedia): CatalogItem {
+  if (m.type === "MANGA") {
+    const type = readTypeOf(m.format);
+    const staff = staffOf(m);
+    const d = m.startDate;
+    return {
+      external_id: `${type}:${m.id}`,
+      type,
+      title: m.title.english ?? m.title.romaji ?? m.title.native ?? "",
+      original_title: m.title.native ?? m.title.romaji,
+      year: d?.year ?? null,
+      poster_url: m.coverImage?.large ?? null,
+      genres: m.genres.map((g) => GENRES_TR[g]).filter(Boolean),
+      metadata: {
+        anilist_id: m.id,
+        anilist_format: m.format,
+        read_format: readFormatOf(m),
+        publish_status: PUBLISH_STATUS[m.status ?? ""] ?? null,
+        chapters: m.chapters ?? null,
+        volumes: m.volumes ?? null,
+        // Yazar filtresi ve kapak alt yazısı için (kitaplardaki gibi).
+        authors: staff.map((s) => s.name),
+        staff,
+        vote_average: m.averageScore ? m.averageScore / 10 : null,
+        vote_count: Math.round((m.popularity ?? 0) / 25),
+        ...(m.status === "NOT_YET_RELEASED" && d?.year && d.month && d.day
+          ? { release_date: `${d.year}-${pad(d.month)}-${pad(d.day)}` }
+          : {}),
+      },
+    };
+  }
   const year = m.seasonYear ?? m.startDate?.year ?? null;
   const item: CatalogItem = {
     external_id: `anime:${m.id}`,
@@ -144,12 +270,14 @@ export async function findAnilistMatch(titles: string[], year: number | null): P
 // Detay
 
 const DETAIL_QUERY = `
-query ($id: Int) {
-  Media(id: $id, type: ANIME) {
+query ($id: Int, $type: MediaType) {
+  Media(id: $id, type: $type) {
     id title { romaji english native } format seasonYear startDate { year }
     coverImage { large } bannerImage genres averageScore popularity episodes duration
     description(asHtml: false)
-    externalLinks { site url type isDisabled icon }
+    status chapters volumes countryOfOrigin
+    staff(perPage: 8, sort: [RELEVANCE]) { edges { role node { name { full } } } }
+    externalLinks { site url type isDisabled icon language }
     characters(sort: [ROLE, RELEVANCE], perPage: 10) {
       edges {
         role
@@ -164,7 +292,14 @@ interface AnilistDetailRaw extends AnilistMedia {
   bannerImage: string | null;
   duration: number | null;
   description: string | null;
-  externalLinks: { site: string; url: string; type: string; isDisabled: boolean | null; icon: string | null }[];
+  externalLinks: {
+    site: string;
+    url: string;
+    type: string;
+    isDisabled: boolean | null;
+    icon: string | null;
+    language: string | null;
+  }[];
   characters: {
     edges: {
       role: string;
@@ -187,6 +322,12 @@ export interface AnilistDetail {
   voteAverage: number | null;
   characters: { name: string; character: string | null; photoUrl: string | null }[];
   streaming: { site: string; url: string; iconUrl: string | null }[];
+  /** Manga / novel alanları. */
+  readFormat: string | null;
+  publishStatus: string | null;
+  chapters: number | null;
+  volumes: number | null;
+  staff: { name: string; role: string }[];
 }
 
 /** AniList açıklamalarındaki <br>, <i> vb. etiketleri temizler. */
@@ -201,12 +342,22 @@ function stripHtml(s: string): string {
     .trim();
 }
 
-export async function getAnilistDetail(id: number): Promise<AnilistDetail> {
-  const { Media: m } = await gql<{ Media: AnilistDetailRaw }>(DETAIL_QUERY, { id });
+/** Okuma linklerinde öncelik: dil belirtilmemiş, İngilizce, Türkçe; diğer diller (Tayca MANGA Plus vb.) atlanır. */
+const READ_LANGS = [null, "English", "Turkish"];
+
+export async function getAnilistDetail(id: number, kind: "anime" | "read" = "anime"): Promise<AnilistDetail> {
+  const read = kind === "read";
+  const { Media: m } = await gql<{ Media: AnilistDetailRaw }>(DETAIL_QUERY, { id, type: read ? "MANGA" : "ANIME" });
 
   // Aynı site birden çok kez gelebiliyor (ör. iki Crunchyroll linki) — ilkini al.
+  // Mangada aynı site her dil için ayrı link verir (MANGA Plus İngilizce / Tayca…): uygun dildekini al.
+  const links = read
+    ? m.externalLinks
+        .filter((l) => READ_LANGS.includes(l.language))
+        .sort((a, b) => READ_LANGS.indexOf(a.language) - READ_LANGS.indexOf(b.language))
+    : m.externalLinks;
   const streaming: AnilistDetail["streaming"] = [];
-  for (const l of m.externalLinks) {
+  for (const l of links) {
     if (l.type !== "STREAMING" || l.isDisabled) continue;
     if (streaming.some((s) => s.site === l.site)) continue;
     streaming.push({ site: l.site, url: l.url, iconUrl: l.icon });
@@ -225,10 +376,22 @@ export async function getAnilistDetail(id: number): Promise<AnilistDetail> {
     voteAverage: m.averageScore ? m.averageScore / 10 : null,
     characters: m.characters.edges.map((e) => ({
       name: e.node.name.full,
-      character: e.voiceActors[0]?.name.full ? `Seslendiren: ${e.voiceActors[0].name.full}` : null,
+      // Okuma serilerinde seslendiren yok: rolü (yanıtta istek diline çevrilir).
+      character: read
+        ? e.role === "MAIN"
+          ? "Ana karakter"
+          : "Yan karakter"
+        : e.voiceActors[0]?.name.full
+          ? `Seslendiren: ${e.voiceActors[0].name.full}`
+          : null,
       photoUrl: e.node.image?.medium ?? null,
     })),
     streaming,
+    readFormat: read ? readFormatOf(m) : null,
+    publishStatus: read ? (PUBLISH_STATUS[m.status ?? ""] ?? null) : null,
+    chapters: m.chapters ?? null,
+    volumes: m.volumes ?? null,
+    staff: read ? staffOf(m) : [],
   };
 }
 
@@ -423,4 +586,53 @@ export async function anilistTrailerKey(id: number): Promise<string | null> {
   );
   const t = data.Media?.trailer;
   return t && t.site === "youtube" ? t.id : null;
+}
+
+// ---------------------------------------------------------------------------
+// Manga ve novel: vitrin ve takvim
+
+/** Vitrin: AniList'te şu an popülerleşen mangalar (manhwa / manhua dahil) ya da noveller. */
+export async function anilistTrendingReads(kind: "manga" | "novel"): Promise<CatalogItem[]> {
+  const data = await gql<{ Page: { media: AnilistMedia[] } }>(
+    `query ($formats: [MediaFormat]) {
+      Page(perPage: 15) {
+        media(type: MANGA, format_in: $formats, isAdult: false, sort: [TRENDING_DESC, POPULARITY_DESC]) {
+          ${READ_FIELDS}
+        }
+      }
+    }`,
+    { formats: kind === "novel" ? ["NOVEL"] : ["MANGA", "ONE_SHOT"] },
+  );
+  return data.Page.media.map((m) => toAnilistItem(m));
+}
+
+/**
+ * Takvim: manga / novel. AniList okuma serilerinde bölüm ya da cilt takvimi vermiyor; yalnızca henüz başlamamış
+ * serilerin başlangıç günü (tam tarih biliniyorsa) takvime girer.
+ */
+export async function anilistReadEvents(id: number): Promise<{ kind: "release"; date: string; label: string }[]> {
+  const data = await gql<{
+    Media: { status: string | null; startDate: { year: number | null; month: number | null; day: number | null } | null } | null;
+  }>(`query ($id: Int) { Media(id: $id, type: MANGA) { status startDate { year month day } } }`, { id });
+  const s = data.Media?.startDate;
+  if (data.Media?.status !== "NOT_YET_RELEASED" || !s?.year || !s.month || !s.day) return [];
+  return [{ kind: "release", date: `${s.year}-${pad(s.month)}-${pad(s.day)}`, label: "Yayına başlıyor" }];
+}
+
+/** Öneriler: bir manga / novel için AniList kullanıcı önerileri (yalnızca okuma serileri). */
+export async function anilistReadRecommendations(id: number): Promise<CatalogItem[]> {
+  const data = await gql<{
+    Media: { recommendations: { nodes: { mediaRecommendation: AnilistMedia | null }[] } } | null;
+  }>(
+    `query ($id: Int) {
+      Media(id: $id, type: MANGA) {
+        recommendations(perPage: 12, sort: [RATING_DESC]) { nodes { mediaRecommendation { ${READ_FIELDS} isAdult } } }
+      }
+    }`,
+    { id },
+  );
+  return (data.Media?.recommendations.nodes ?? [])
+    .map((n) => n.mediaRecommendation)
+    .filter((m): m is AnilistMedia => !!m && m.type === "MANGA" && !(m as { isAdult?: boolean }).isAdult)
+    .map((m) => toAnilistItem(m));
 }

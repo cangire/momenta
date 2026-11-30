@@ -1,5 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { type Availability, type AvailabilityKind, type MediaDetail } from "@momenta/shared";
+import {
+  hasReadProgress,
+  isReadSeries,
+  type Availability,
+  type AvailabilityKind,
+  type MediaDetail,
+  isSquareCover,
+} from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -20,7 +27,7 @@ import { StorePrices } from "@/components/store-prices";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { supabase } from "@/lib/supabase";
-import { mediaTypeLabels } from "@/lib/labels";
+import { mediaTypeLabels, typeLabelOf } from "@/lib/labels";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
 import { genreLabel } from "@/lib/genres";
 
@@ -50,6 +57,8 @@ function attributionText(sources: string[]): string {
   if (sources.includes("openalex")) parts.push(t("mediaDetail.attribution.openalex"));
   if (sources.includes("itunes")) parts.push(t("mediaDetail.attribution.itunes"));
   if (sources.includes("deezer")) parts.push(t("mediaDetail.attribution.deezer"));
+  if (sources.includes("applebooks")) parts.push(t("mediaDetail.attribution.applebooks"));
+  if (sources.includes("comicvine")) parts.push(t("mediaDetail.attribution.comicvine"));
   let text = t("mediaDetail.attribution.sentence", { parts: parts.join(", ") });
   text = text.charAt(0).toLocaleUpperCase(dateLocale()) + text.slice(1);
   if (sources.includes("tmdb")) {
@@ -59,6 +68,15 @@ function attributionText(sources: string[]): string {
 }
 
 function formatRuntime(detail: MediaDetail): string | null {
+  if (detail.type === "comic") return detail.issues ? t("mediaDetail.issues", { count: detail.issues }) : null;
+  if (isReadSeries(detail.type)) {
+    // Devam eden serilerde AniList sayı vermiyor: yalnızca bilinenler.
+    const parts = [
+      detail.chapters ? t("mediaDetail.chapters", { count: detail.chapters }) : null,
+      detail.volumes ? t("mediaDetail.volumes", { count: detail.volumes }) : null,
+    ].filter(Boolean);
+    return parts.length ? parts.join(" · ") : null;
+  }
   if (detail.type === "article") {
     return detail.citations ? t("mediaDetail.citations", { count: formatNumber(detail.citations) }) : null;
   }
@@ -114,9 +132,18 @@ export default function MediaDetailScreen() {
   }
 
   const d = current.detail;
-  const facts = [mediaTypeLabels()[d.type], d.year, formatRuntime(d)].filter(Boolean).join(" · ");
+  // Manga / novel: biçim (manhwa, one-shot, light novel…) ve yayın durumu.
+  const typeLabel = isReadSeries(d.type) ? typeLabelOf(d) : mediaTypeLabels()[d.type];
+  const facts = [
+    typeLabel,
+    d.year,
+    d.publishStatus ? t(`mediaDetail.publishStatus.${d.publishStatus}`) : null,
+    formatRuntime(d),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   // Müzik ve podcastte kapak kare, arka plan kapağın bulanık hâli.
-  const music = d.type === "music" || d.type === "podcast";
+  const music = isSquareCover(d.type);
 
   return (
     <ScrollView
@@ -158,6 +185,7 @@ export default function MediaDetailScreen() {
           {d.originalTitle && d.originalTitle !== d.title ? <Text style={styles.muted}>{d.originalTitle}</Text> : null}
           <Text style={styles.facts}>{facts}</Text>
           {d.developer ? <Text style={styles.muted}>{d.developer}</Text> : null}
+          {d.publisher ? <Text style={styles.muted}>{d.publisher}</Text> : null}
           {d.venue && d.venue !== d.originalTitle ? (
             <Text style={styles.muted} numberOfLines={2}>
               {d.venue}
@@ -172,6 +200,11 @@ export default function MediaDetailScreen() {
               </Pressable>
             </Link>
           ))}
+          {(d.staff ?? []).map((s) => (
+            <Text key={`${s.role}:${s.name}`} style={styles.muted}>
+              {s.role}: <Text style={styles.staffName}>{s.name}</Text>
+            </Text>
+          ))}
           {d.voteAverage ? <Text style={styles.score}>★ {d.voteAverage.toFixed(1)}</Text> : null}
         </View>
       </View>
@@ -181,6 +214,8 @@ export default function MediaDetailScreen() {
         mediaId={d.id}
         type={d.type}
         seasonEpisodes={d.seasonEpisodes}
+        readTotal={d.type === "novel" ? d.volumes : d.type === "comic" ? d.issues : d.chapters}
+        ongoing={d.publishStatus === "releasing" || d.publishStatus === "hiatus"}
         syncKey={syncKey}
         onChange={bumpSync}
       />
@@ -226,6 +261,8 @@ export default function MediaDetailScreen() {
       />
       {d.type === "game" ? <StorePrices prices={d.storePrices ?? []} low={d.priceLow} /> : null}
       {d.type === "book" ? <BookStores title={d.title} author={d.authors?.[0]} /> : null}
+      {/* Manga / novel ciltleri Türkiye'deki kitapçılarda da satılıyor (yazarın romaji adı aramayı bozar: yalnızca ad). */}
+      {isReadSeries(d.type) ? <BookStores title={d.title} /> : null}
 
       {d.cast.length > 0 ? (
         <>
@@ -313,7 +350,33 @@ function WhereToWatch({
   // Kitapta mağazalar ve fiyat karşılaştırma ayrı bölümde (BookStores).
   if (type === "book") return null;
 
-  if (type === "music" || type === "podcast") {
+  // Manga / novel: AniList'teki resmî okuma platformları; çizgi roman: Comic Vine + dijital mağaza (bölgeden bağımsız).
+  if (hasReadProgress(type)) {
+    return (
+      <>
+        <Text style={styles.sectionTitle}>{t("mediaDetail.whereRead")}</Text>
+        <View style={styles.kindBlock}>
+          {global.length === 0 ? (
+            <Text style={styles.muted}>{t("mediaDetail.noReadLink")}</Text>
+          ) : (
+            <>
+              <Text style={styles.kindLabel}>
+                {type === "comic" ? t("mediaDetail.links") : t("mediaDetail.readLinks")}
+              </Text>
+              <View style={styles.providers}>
+                {global.map((a) => (
+                  <ProviderChip key={a.provider} availability={a} />
+                ))}
+              </View>
+              <Text style={styles.note}>{t("mediaDetail.intlNote")}</Text>
+            </>
+          )}
+        </View>
+      </>
+    );
+  }
+
+  if (type === "music" || type === "podcast" || type === "audiobook") {
     if (global.length === 0) return null;
     return (
       <>
@@ -453,6 +516,7 @@ const styles = StyleSheet.create({
   recommend: { paddingHorizontal: 20, marginTop: 10, flexDirection: "row", flexWrap: "wrap", columnGap: 18, rowGap: 4 },
   groupLink: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 },
   groupLinkText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
+  staffName: { color: colors.textSoft, fontWeight: "600" },
   personLink: { color: colors.accent, fontWeight: "700" },
   platforms: { color: colors.textMuted, fontSize: 13, paddingHorizontal: 20, marginTop: 12 },
   tagline: { color: colors.textMuted, fontStyle: "italic", fontSize: 15, paddingHorizontal: 20, marginTop: 16 },
