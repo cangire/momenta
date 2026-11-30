@@ -12,6 +12,7 @@ import { deezerRelated } from "../_shared/deezer.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { igdbIdForSteam, igdbSimilar } from "../_shared/igdb.ts";
 import { tmdbRecommendations, type CatalogItem } from "../_shared/tmdb.ts";
+import { withLang, L, lang } from "../_shared/i18n.ts";
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_SEEDS = 10;
@@ -58,6 +59,17 @@ const VERB: Record<string, string> = {
   podcast: "dinlediğin",
   book: "okuduğun",
   article: "okuduğun",
+};
+
+const VERB_EN: Record<string, string> = {
+  movie: "watched",
+  tv: "watched",
+  anime: "watched",
+  game: "played",
+  music: "listened to",
+  podcast: "listened to",
+  book: "read",
+  article: "read",
 };
 
 /** Bir tohumdan benzer içerikler (kaynağına göre). */
@@ -198,7 +210,10 @@ async function compute(
           genres: item.genres,
           voteAverage: (item.metadata.vote_average as number | null) ?? null,
           voteCount: (item.metadata.vote_count as number) ?? 0,
-          reason: `“${seedTitle}” ${r.seed.rating && r.seed.rating >= 8 ? "sevdiğin" : verb} için`,
+          reason: L(
+            `“${seedTitle}” ${r.seed.rating && r.seed.rating >= 8 ? "sevdiğin" : verb} için`,
+            `Because you ${r.seed.rating && r.seed.rating >= 8 ? "loved" : (VERB_EN[r.seed.media!.type] ?? "liked")} “${seedTitle}”`,
+          ),
         },
         (weight * fit) / Math.sqrt(rank + 1),
       );
@@ -236,7 +251,7 @@ async function compute(
     for (const r of (liked ?? []) as unknown as Row[]) {
       if (!r.media || owned.has(r.media.id)) continue;
       const e = byMedia.get(r.media.id) ?? { row: r, names: [], score: 0 };
-      e.names.push(r.profile?.display_name ?? r.profile?.username ?? "Arkadaşın");
+      e.names.push(r.profile?.display_name ?? r.profile?.username ?? L("Arkadaşın", "Your friend"));
       e.score += r.rating / 10;
       byMedia.set(r.media.id, e);
     }
@@ -253,7 +268,10 @@ async function compute(
           genres: m.genres ?? [],
           voteAverage: (m.metadata?.vote_average as number | null) ?? null,
           voteCount: (m.metadata?.vote_count as number) ?? 0,
-          reason: names.length === 1 ? `${names[0]} sevdi` : `${names[0]} ve ${names.length - 1} arkadaşın sevdi`,
+          reason: L(
+            names.length === 1 ? `${names[0]} sevdi` : `${names[0]} ve ${names.length - 1} arkadaşın sevdi`,
+            names.length === 1 ? `${names[0]} loved this` : `${names[0]} and ${names.length - 1} other friends loved this`,
+          ),
         },
         // Arkadaş beğenisi güçlü bir işaret: benzerlerden biraz önde.
         0.8 + score,
@@ -273,15 +291,15 @@ async function compute(
 /** Hiç veri yoksa: vitrindeki popülerler. */
 // Keşfet: önerilerde hiç olmayan türlerden (kitap, makale, müzik, podcast…) birkaç popüler içerik. İlk açılışta
 // liste yalnızca dizi / anime / oyundan oluşunca uygulama sadece bunlar içinmiş gibi görünüyordu.
-const DISCOVER: { type: string; shelf: string; reason: string }[] = [
-  { type: "book", shelf: "books", reason: "Keşfet · popüler kitaplar" },
-  { type: "article", shelf: "articles_v5", reason: "Keşfet · okunası yazılar" },
-  { type: "music", shelf: "music", reason: "Keşfet · bu hafta dinlenenler" },
-  { type: "podcast", shelf: "podcasts", reason: "Keşfet · popüler podcastler" },
-  { type: "game", shelf: "games", reason: "Keşfet · yeni oyunlar" },
-  { type: "anime", shelf: "anime", reason: "Keşfet · bu sezonun animeleri" },
-  { type: "movie", shelf: "movies", reason: "Keşfet · vizyondaki filmler" },
-  { type: "tv", shelf: "tv", reason: "Keşfet · popüler diziler" },
+const DISCOVER: { type: string; shelf: string; reason: string; reasonEn: string }[] = [
+  { type: "book", shelf: "books", reason: "Keşfet · popüler kitaplar", reasonEn: "Discover · popular books" },
+  { type: "article", shelf: "articles_v5", reason: "Keşfet · okunası yazılar", reasonEn: "Discover · articles worth reading" },
+  { type: "music", shelf: "music", reason: "Keşfet · bu hafta dinlenenler", reasonEn: "Discover · most listened to this week" },
+  { type: "podcast", shelf: "podcasts", reason: "Keşfet · popüler podcastler", reasonEn: "Discover · popular podcasts" },
+  { type: "game", shelf: "games", reason: "Keşfet · yeni oyunlar", reasonEn: "Discover · new games" },
+  { type: "anime", shelf: "anime", reason: "Keşfet · bu sezonun animeleri", reasonEn: "Discover · this season's anime" },
+  { type: "movie", shelf: "movies", reason: "Keşfet · vizyondaki filmler", reasonEn: "Discover · movies in theaters" },
+  { type: "tv", shelf: "tv", reason: "Keşfet · popüler diziler", reasonEn: "Discover · popular series" },
 ];
 
 async function discover(db: SupabaseClient, present: Set<string>, owned: Set<string>): Promise<Suggestion[]> {
@@ -300,7 +318,7 @@ async function discover(db: SupabaseClient, present: Set<string>, owned: Set<str
     (byKey.get(d.shelf)?.items ?? [])
       .filter((i) => !owned.has(i.id))
       .slice(0, 2)
-      .map((i) => ({ ...i, reason: d.reason })),
+      .map((i) => ({ ...i, reason: L(d.reason, d.reasonEn) })),
   );
   const out: Suggestion[] = [];
   while (lanes.some((l) => l.length)) for (const l of lanes) if (l.length) out.push(l.shift()!);
@@ -326,16 +344,16 @@ async function popular(db: SupabaseClient): Promise<Suggestion[]> {
     // Makaleler ve henüz çıkmamış (yakında) içerikler popüler öneri değil.
     if (String(row.key).startsWith("articles") || String(row.key).startsWith("upcoming")) continue;
     const shelf = row.payload as { items: Omit<Suggestion, "reason">[] };
-    for (const i of shelf.items.slice(0, 5)) items.push({ ...i, reason: "Bu hafta popüler" });
+    for (const i of shelf.items.slice(0, 5)) items.push({ ...i, reason: L("Bu hafta popüler", "Popular this week") });
   }
   return interleave(items.map((i, n) => ({ ...i, score: -n })));
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
   const userId = await getUserId(req, db);
-  if (!userId) return json({ error: "Giriş gerekli" }, 401);
+  if (!userId) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
   const limited = await rateLimited(db, userId, "suggestions", 30, 3600);
   if (limited) return limited;
 
@@ -395,7 +413,7 @@ Deno.serve(async (req) => {
       if (seeds.length >= MAX_SEEDS) break;
     }
     // "v2": öneri kuralları değişince eski önbellek kullanılmasın.
-    const seedKey = "v6|" + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
+    const seedKey = `v6|${lang()}|` + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
 
     if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
       return json({ results: cached.payload, cached: true });
@@ -419,6 +437,6 @@ Deno.serve(async (req) => {
     return json({ results, ...(debug ? { debug: debugLog } : {}) });
   } catch (e) {
     console.error(e);
-    return json({ error: "Öneriler şu an hazırlanamıyor" }, 500);
+    return json({ error: L("Öneriler şu an hazırlanamıyor", "Suggestions can't be prepared right now") }, 500);
   }
-});
+}));

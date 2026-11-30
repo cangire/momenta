@@ -13,6 +13,7 @@ import { getOpenAlexWork, YOK_TEZ_URL, type ArticleDetail } from "../_shared/ope
 import { bookStoreLinks, getOpenLibraryDetail, type BookDetail } from "../_shared/openlibrary.ts";
 import { getSteamStoreDetail, type SteamStoreDetail } from "../_shared/steam.ts";
 import { getTmdbDetail, type TmdbDetailResult } from "../_shared/tmdb.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const COUNTRY = "TR";
 /** Bölgeye bağlı olmayan linkler (AniList) bu "ülke" koduyla saklanır. */
@@ -85,12 +86,19 @@ async function resolveAnilistId(
   return found;
 }
 
-Deno.serve(async (req) => {
+const ROLE_EN: Record<string, string> = { Sanatçı: "Artist", Yaratıcı: "Creator", Yönetmen: "Director", Yazar: "Author" };
+const PROVIDER_EN: Record<string, string> = {
+  "Açık erişim": "Open access",
+  "Yayıncı sayfası": "Publisher page",
+  Yayın: "Broadcast",
+};
+
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   // Dış API kotalarını korumak için yalnızca oturum açmış kullanıcılar (uygulama her zaman oturumla çağırır).
   const limitDb = adminClient();
   const limitUser = await getUserId(req, limitDb);
-  if (!limitUser) return json({ error: "Giriş gerekli" }, 401);
+  if (!limitUser) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
   const limited = await rateLimited(limitDb, limitUser, "detail", 120, 60);
   if (limited) return limited;
 
@@ -98,9 +106,9 @@ Deno.serve(async (req) => {
   try {
     ({ id = "" } = await req.json());
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
-  if (!UUID_RE.test(id)) return json({ error: "Geçersiz içerik kimliği" }, 400);
+  if (!UUID_RE.test(id)) return json({ error: L("Geçersiz içerik kimliği", "Invalid content ID") }, 400);
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -111,7 +119,7 @@ Deno.serve(async (req) => {
       .eq("id", id)
       .maybeSingle();
     if (error) throw error;
-    if (!media) return json({ error: "İçerik bulunamadı" }, 404);
+    if (!media) return json({ error: L("İçerik bulunamadı", "Content not found") }, 404);
 
     let meta = (media.metadata ?? {}) as Record<string, unknown>;
     let genres = media.genres as string[];
@@ -456,6 +464,7 @@ Deno.serve(async (req) => {
       platforms: Array.isArray(meta.platforms) ? meta.platforms : [],
       developer: str(meta.developer),
       authors: Array.isArray(meta.authors) ? meta.authors : [],
+      // Roller ve sağlayıcı adları önbelleğe Türkçe yazılır; yanıtta istek diline çevrilir.
       people: [
         ...(Array.isArray(meta.people) ? meta.people : []),
         // Makalelerde yazarlar (OpenAlex).
@@ -474,7 +483,7 @@ Deno.serve(async (req) => {
               role: "Yazar",
             }))
           : []),
-      ],
+      ].map((p) => ({ ...p, role: L(String(p.role), ROLE_EN[String(p.role)] ?? String(p.role)) })),
       pages: num(meta.pages),
       venue: str(meta.venue),
       citations: num(meta.citations),
@@ -487,7 +496,7 @@ Deno.serve(async (req) => {
       episodeCount: num(meta.episode_count),
       seasonEpisodes: Array.isArray(meta.season_episodes) ? meta.season_episodes : null,
       availability: (avail ?? []).map((a) => ({
-        provider: a.provider,
+        provider: L(a.provider, PROVIDER_EN[a.provider] ?? a.provider),
         kind: a.kind,
         logoUrl: a.provider_logo_url,
         url: a.url,
@@ -502,6 +511,6 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.error(e);
-    return json({ error: "Detay şu an alınamıyor" }, 500);
+    return json({ error: L("Detay şu an alınamıyor", "Details are unavailable right now") }, 500);
   }
-});
+}));

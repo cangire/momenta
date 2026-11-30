@@ -3,6 +3,7 @@
 
 import { adminClient } from "../_shared/http.ts";
 import { getSteamProfile, verifyOpenId } from "../_shared/steam.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 function redirect(url: string, params: Record<string, string>) {
   const u = new URL(url);
@@ -10,7 +11,7 @@ function redirect(url: string, params: Record<string, string>) {
   return new Response(null, { status: 302, headers: { Location: u.toString() } });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   const url = new URL(req.url);
   const nonce = url.searchParams.get("state") ?? "";
   const db = adminClient();
@@ -21,7 +22,7 @@ Deno.serve(async (req) => {
     .select("user_id, return_url, created_at")
     .eq("nonce", nonce)
     .maybeSingle();
-  if (!request) return new Response("Bağlantı isteği bulunamadı veya süresi doldu.", { status: 400 });
+  if (!request) return new Response(L("Bağlantı isteği bulunamadı veya süresi doldu.", "Link request not found or expired."), { status: 400 });
   await db.from("steam_link_requests").delete().eq("nonce", nonce);
 
   if (Date.now() - Date.parse(request.created_at) > 15 * 60_000) {
@@ -53,4 +54,4 @@ Deno.serve(async (req) => {
     console.error(e);
     return redirect(request.return_url, { status: "error" });
   }
-});
+}));

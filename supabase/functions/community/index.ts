@@ -4,6 +4,7 @@
 import { adminClient, cors, getUserId, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
 import { creationLinkError } from "../_shared/creation-link.ts";
 import { moderate } from "../_shared/moderation.ts";
+import { withLang, L, localesOf, pick } from "../_shared/i18n.ts";
 
 const KINDS = ["article", "book", "film", "series", "animation", "game", "music"];
 const UUID_RE = /^[0-9a-f-]{36}$/i;
@@ -27,9 +28,9 @@ function parseExtras(input: Record<string, unknown>, ownPrefix: string) {
     .map((x) => str(x, 500))
     .filter(Boolean)
     .slice(0, 6);
-  if (gallery.some((u) => !u.startsWith(ownPrefix))) return { error: "Galeri görseli kullanılamaz." };
+  if (gallery.some((u) => !u.startsWith(ownPrefix))) return { error: L("Galeri görseli kullanılamaz.", "A gallery image can't be used.") };
   const videoUrl = str(input.videoUrl, 500);
-  if (videoUrl && !isVideo(videoUrl)) return { error: "Fragman için YouTube ya da Vimeo bağlantısı ekle." };
+  if (videoUrl && !isVideo(videoUrl)) return { error: L("Fragman için YouTube ya da Vimeo bağlantısı ekle.", "Add a YouTube or Vimeo link for the trailer.") };
   const credits = (Array.isArray(input.credits) ? input.credits : [])
     .map((c) => ({ name: str((c as { name?: unknown })?.name, 60), role: str((c as { role?: unknown })?.role, 40) }))
     .filter((c) => c.name)
@@ -40,9 +41,9 @@ function parseExtras(input: Record<string, unknown>, ownPrefix: string) {
     .slice(0, 5);
   for (const l of links) {
     try {
-      if (new URL(l.url).protocol !== "https:") return { error: "Bağlantılar https:// ile başlamalı." };
+      if (new URL(l.url).protocol !== "https:") return { error: L("Bağlantılar https:// ile başlamalı.", "Links must start with https://.") };
     } catch {
-      return { error: "Bağlantılardan biri geçersiz." };
+      return { error: L("Bağlantılardan biri geçersiz.", "One of the links is invalid.") };
     }
   }
   return {
@@ -56,24 +57,24 @@ function parseExtras(input: Record<string, unknown>, ownPrefix: string) {
   };
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
   const userId = await getUserId(req, db);
-  if (!userId) return json({ error: "Giriş gerekli" }, 401);
+  if (!userId) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
 
   let input: Record<string, unknown>;
   try {
     input = await req.json();
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
 
   if (input.action === "publish") {
     // Üretici üyeliği: app_config.creator_paywall açıksa yalnızca aboneler paylaşabilir (kapalıyken herkes).
     const { data: canPublish } = await db.rpc("is_creator", { p_user: userId });
     if (canPublish === false) {
-      return json({ error: "Eser paylaşmak için üretici üyeliği gerekiyor.", needsMembership: true }, 402);
+      return json({ error: L("Eser paylaşmak için üretici üyeliği gerekiyor.", "Sharing a creation requires a creator membership."), needsMembership: true }, 402);
     }
     const limited = await rateLimited(db, userId, "creation", 10, 86400);
     if (limited) return limited;
@@ -86,18 +87,18 @@ Deno.serve(async (req) => {
     // İsteğe bağlı çıkış tarihi (YYYY-AA-GG): gelecekteyse takvime düşer.
     const releaseDate = str(input.releaseDate, 10);
     if (releaseDate && (!/^\d{4}-\d{2}-\d{2}$/.test(releaseDate) || Number.isNaN(Date.parse(releaseDate))))
-      return json({ error: "Çıkış tarihi geçersiz." }, 400);
-    if (!KINDS.includes(kind)) return json({ error: "Tür seç." }, 400);
-    if (title.length < 2) return json({ error: "Bir başlık yaz." }, 400);
-    if (description.length < 10) return json({ error: "Ne yaptığını biraz anlat (en az 10 karakter)." }, 400);
+      return json({ error: L("Çıkış tarihi geçersiz.", "The release date is invalid.") }, 400);
+    if (!KINDS.includes(kind)) return json({ error: L("Tür seç.", "Pick a type.") }, 400);
+    if (title.length < 2) return json({ error: L("Bir başlık yaz.", "Write a title.") }, 400);
+    if (description.length < 10) return json({ error: L("Ne yaptığını biraz anlat (en az 10 karakter).", "Tell us a bit about what you made (at least 10 characters).") }, 400);
     // Makale: bağlantı ya da metin yeter. Bağlantı yoksa metin makalenin kendisi olur: en az 100 karakter.
     if (kind === "article" && !linkUrl && body && body.length < 100)
-      return json({ error: "Bağlantı vermeyeceksen makalenin metni en az 100 karakter olmalı." }, 400);
+      return json({ error: L("Bağlantı vermeyeceksen makalenin metni en az 100 karakter olmalı.", "If you don't add a link, the article text must be at least 100 characters.") }, 400);
     const textOnlyArticle = kind === "article" && !linkUrl && body.length >= 100;
     const linkError = textOnlyArticle ? null : creationLinkError(kind, linkUrl);
     if (linkError) return json({ error: linkError }, 400);
     const ownPrefix = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/creations/${userId}/`;
-    if (coverUrl && !coverUrl.startsWith(ownPrefix)) return json({ error: "Görsel kullanılamaz." }, 400);
+    if (coverUrl && !coverUrl.startsWith(ownPrefix)) return json({ error: L("Görsel kullanılamaz.", "The image can't be used.") }, 400);
     const extras = parseExtras(input, ownPrefix);
     if ("error" in extras) return json({ error: extras.error }, 400);
 
@@ -124,7 +125,7 @@ Deno.serve(async (req) => {
       .single();
     if (error) {
       console.error(error);
-      return json({ error: "Paylaşılamadı." }, 500);
+      return json({ error: L("Paylaşılamadı.", "Couldn't share.") }, 500);
     }
     return json({ id: data.id });
   }
@@ -134,9 +135,9 @@ Deno.serve(async (req) => {
     const limited = await rateLimited(db, userId, "creation-edit", 30, 3600);
     if (limited) return limited;
     const id = String(input.id);
-    if (!UUID_RE.test(id)) return json({ error: "Geçersiz eser" }, 400);
+    if (!UUID_RE.test(id)) return json({ error: L("Geçersiz eser", "Invalid creation") }, 400);
     const { data: existing } = await db.from("creations").select("user_id").eq("id", id).maybeSingle();
-    if (!existing || existing.user_id !== userId) return json({ error: "Bu eseri düzenleyemezsin." }, 403);
+    if (!existing || existing.user_id !== userId) return json({ error: L("Bu eseri düzenleyemezsin.", "You can't edit this creation.") }, 403);
     const kind = String(input.kind);
     const title = str(input.title, 120);
     const description = str(input.description, 2000);
@@ -144,19 +145,19 @@ Deno.serve(async (req) => {
     const coverUrl = str(input.coverUrl, 500);
     const linkUrl = str(input.linkUrl, 500);
     const releaseDate = str(input.releaseDate, 10);
-    if (!KINDS.includes(kind)) return json({ error: "Tür seç." }, 400);
-    if (title.length < 2) return json({ error: "Bir başlık yaz." }, 400);
-    if (description.length < 10) return json({ error: "Ne yaptığını biraz anlat (en az 10 karakter)." }, 400);
+    if (!KINDS.includes(kind)) return json({ error: L("Tür seç.", "Pick a type.") }, 400);
+    if (title.length < 2) return json({ error: L("Bir başlık yaz.", "Write a title.") }, 400);
+    if (description.length < 10) return json({ error: L("Ne yaptığını biraz anlat (en az 10 karakter).", "Tell us a bit about what you made (at least 10 characters).") }, 400);
     // Makale: bağlantı ya da metin yeter. Bağlantı yoksa metin makalenin kendisi olur: en az 100 karakter.
     if (kind === "article" && !linkUrl && body && body.length < 100)
-      return json({ error: "Bağlantı vermeyeceksen makalenin metni en az 100 karakter olmalı." }, 400);
+      return json({ error: L("Bağlantı vermeyeceksen makalenin metni en az 100 karakter olmalı.", "If you don't add a link, the article text must be at least 100 characters.") }, 400);
     const textOnlyArticle = kind === "article" && !linkUrl && body.length >= 100;
     const linkError = textOnlyArticle ? null : creationLinkError(kind, linkUrl);
     if (linkError) return json({ error: linkError }, 400);
     if (releaseDate && (!/^\d{4}-\d{2}-\d{2}$/.test(releaseDate) || Number.isNaN(Date.parse(releaseDate))))
-      return json({ error: "Çıkış tarihi geçersiz." }, 400);
+      return json({ error: L("Çıkış tarihi geçersiz.", "The release date is invalid.") }, 400);
     const ownPrefix = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/creations/${userId}/`;
-    if (coverUrl && !coverUrl.startsWith(ownPrefix)) return json({ error: "Görsel kullanılamaz." }, 400);
+    if (coverUrl && !coverUrl.startsWith(ownPrefix)) return json({ error: L("Görsel kullanılamaz.", "The image can't be used.") }, 400);
     const extras = parseExtras(input, ownPrefix);
     if ("error" in extras) return json({ error: extras.error }, 400);
     const verdict = await moderate(
@@ -179,7 +180,7 @@ Deno.serve(async (req) => {
       .eq("id", id);
     if (error) {
       console.error(error);
-      return json({ error: "Kaydedilemedi." }, 500);
+      return json({ error: L("Kaydedilemedi.", "Couldn't save.") }, 500);
     }
     return json({ id });
   }
@@ -189,13 +190,13 @@ Deno.serve(async (req) => {
     const limited = await rateLimited(db, userId, "creation-update", 10, 86400);
     if (limited) return limited;
     const creationId = String(input.creationId);
-    if (!UUID_RE.test(creationId)) return json({ error: "Geçersiz eser" }, 400);
+    if (!UUID_RE.test(creationId)) return json({ error: L("Geçersiz eser", "Invalid creation") }, 400);
     const { data: c } = await db.from("creations").select("user_id, title, media_id").eq("id", creationId).maybeSingle();
-    if (!c || c.user_id !== userId) return json({ error: "Yalnızca kendi eserine güncelleme ekleyebilirsin." }, 403);
+    if (!c || c.user_id !== userId) return json({ error: L("Yalnızca kendi eserine güncelleme ekleyebilirsin.", "You can only add updates to your own creation.") }, 403);
     const body = str(input.body, 500);
     const linkUrl = str(input.linkUrl, 500);
-    if (body.length < 2) return json({ error: "Bir şey yaz." }, 400);
-    if (linkUrl && !linkUrl.startsWith("https://")) return json({ error: "Bağlantı https:// ile başlamalı." }, 400);
+    if (body.length < 2) return json({ error: L("Bir şey yaz.", "Write something.") }, 400);
+    if (linkUrl && !linkUrl.startsWith("https://")) return json({ error: L("Bağlantı https:// ile başlamalı.", "The link must start with https://.") }, 400);
     const verdict = await moderate(`ESER GÜNCELLEMESİ: ${body}`);
     if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
     const { data: row, error } = await db
@@ -205,7 +206,7 @@ Deno.serve(async (req) => {
       .single();
     if (error) {
       console.error(error);
-      return json({ error: "Paylaşılamadı." }, 500);
+      return json({ error: L("Paylaşılamadı.", "Couldn't share.") }, 500);
     }
     // Bildirim: kütüphanesinde olanlar ve beğenenler (sahibi hariç, engelliler hariç).
     const [{ data: lib }, { data: likes }] = await Promise.all([
@@ -219,13 +220,14 @@ Deno.serve(async (req) => {
       ? await db.from("blocks").select("blocker_id, blocked_id").or(`blocker_id.eq.${userId},blocked_id.eq.${userId}`)
       : { data: [] };
     const skip = new Set((blocked ?? []).flatMap((b) => [b.blocker_id as string, b.blocked_id as string]));
+    const langs = await localesOf(db, ids);
     const rows = ids
       .filter((u) => !skip.has(u))
       .map((u) => ({
         user_id: u,
         actor_id: userId,
         kind: "creation",
-        title: `${c.title}: yeni güncelleme`,
+        title: pick(langs.get(u) ?? "tr", `${c.title}: yeni güncelleme`, `${c.title}: new update`),
         body: body.slice(0, 180),
         url: `/creation/${creationId}`,
       }));
@@ -239,23 +241,23 @@ Deno.serve(async (req) => {
     const limited = await rateLimited(db, userId, "creation-edit", 30, 3600);
     if (limited) return limited;
     const id = String(input.id);
-    if (!UUID_RE.test(id)) return json({ error: "Geçersiz paylaşım" }, 400);
+    if (!UUID_RE.test(id)) return json({ error: L("Geçersiz paylaşım", "Invalid post") }, 400);
     const { data: existing } = await db
       .from("memes")
       .select("user_id, media_id, clip_youtube_id")
       .eq("id", id)
       .maybeSingle();
-    if (!existing || existing.user_id !== userId) return json({ error: "Bunu düzenleyemezsin." }, 403);
+    if (!existing || existing.user_id !== userId) return json({ error: L("Bunu düzenleyemezsin.", "You can't edit this.") }, 403);
     // İçeriğe bağla / bağlantıyı kaldır (verilmezse değişmez). Sahne dublajı kendi içeriğine bağlı kalır.
     const link: { media_id?: string | null } = {};
     if (input.mediaId !== undefined) {
       const mediaId = input.mediaId === null ? null : String(input.mediaId);
       if (mediaId !== existing.media_id) {
-        if (existing.clip_youtube_id) return json({ error: "Sahne dublajının bağlı içeriği değiştirilemez." }, 400);
+        if (existing.clip_youtube_id) return json({ error: L("Sahne dublajının bağlı içeriği değiştirilemez.", "The linked content of a scene dub can't be changed.") }, 400);
         if (mediaId !== null) {
-          if (!UUID_RE.test(mediaId)) return json({ error: "Geçersiz içerik" }, 400);
+          if (!UUID_RE.test(mediaId)) return json({ error: L("Geçersiz içerik", "Invalid content") }, 400);
           const { data: m } = await db.from("media_items").select("id").eq("id", mediaId).maybeSingle();
-          if (!m) return json({ error: "İçerik bulunamadı" }, 404);
+          if (!m) return json({ error: L("İçerik bulunamadı", "Content not found") }, 404);
         }
         link.media_id = mediaId;
       }
@@ -275,7 +277,7 @@ Deno.serve(async (req) => {
       .eq("id", id);
     if (error) {
       console.error(error);
-      return json({ error: "Kaydedilemedi." }, 500);
+      return json({ error: L("Kaydedilemedi.", "Couldn't save.") }, 500);
     }
     return json({ id });
   }
@@ -287,8 +289,8 @@ Deno.serve(async (req) => {
     const targetId = String(input.targetId);
     const body = str(input.body, 2000);
     if (!["creation", "meme"].includes(targetType) || !UUID_RE.test(targetId))
-      return json({ error: "Geçersiz hedef" }, 400);
-    if (!body) return json({ error: "Bir şey yaz." }, 400);
+      return json({ error: L("Geçersiz hedef", "Invalid target") }, 400);
+    if (!body) return json({ error: L("Bir şey yaz.", "Write something.") }, 400);
 
     // Hedef var mı ve sahibiyle aranızda engel yok mu?
     const { data: target } = await db
@@ -296,7 +298,7 @@ Deno.serve(async (req) => {
       .select("user_id")
       .eq("id", targetId)
       .maybeSingle();
-    if (!target) return json({ error: "Bulunamadı" }, 404);
+    if (!target) return json({ error: L("Bulunamadı", "Not found") }, 404);
     const { data: blocked } = await db
       .from("blocks")
       .select("blocker_id")
@@ -304,7 +306,7 @@ Deno.serve(async (req) => {
         `and(blocker_id.eq.${userId},blocked_id.eq.${target.user_id}),and(blocker_id.eq.${target.user_id},blocked_id.eq.${userId})`,
       )
       .limit(1);
-    if (blocked?.length) return json({ error: "Bu kişiyle etkileşimin kapalı." }, 403);
+    if (blocked?.length) return json({ error: L("Bu kişiyle etkileşimin kapalı.", "Interaction with this person is turned off.") }, 403);
 
     const verdict = await moderate(body);
     if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
@@ -322,10 +324,10 @@ Deno.serve(async (req) => {
       .single();
     if (error) {
       console.error(error);
-      return json({ error: "Gönderilemedi." }, 500);
+      return json({ error: L("Gönderilemedi.", "Couldn't send.") }, 500);
     }
     return json({ id: data.id, createdAt: data.created_at });
   }
 
-  return json({ error: "Bilinmeyen işlem" }, 400);
-});
+  return json({ error: L("Bilinmeyen işlem", "Unknown action") }, 400);
+}));

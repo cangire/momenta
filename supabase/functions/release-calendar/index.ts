@@ -7,6 +7,7 @@ import { anilistUpcomingEpisodes } from "../_shared/anilist.ts";
 import { adminClient, cors, getUserId, internalOnly, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
 import { igdbIdForSteam, igdbReleaseDate } from "../_shared/igdb.ts";
 import { tmdbUpcoming, type UpcomingEvent } from "../_shared/tmdb.ts";
+import { withLang, L, localesOf, pick } from "../_shared/i18n.ts";
 
 const RECHECK_MS = 20 * 60 * 60 * 1000;
 const BUDGET_MS = 100_000;
@@ -41,6 +42,23 @@ async function igdbSlot<T>(fn: () => Promise<T>): Promise<T> {
   nextIgdb = Math.max(now, nextIgdb) + 300;
   if (wait) await new Promise((r) => setTimeout(r, wait));
   return fn();
+}
+
+/** media_events.label Türkçe saklanır; İngilizce bildirim için çevirir. */
+function labelEn(label: string): string {
+  const fixed: Record<string, string> = {
+    "Çıkış": "Release",
+    "Türkiye'de vizyonda": "In theaters in Türkiye",
+    "Dijitalde": "Digital release",
+    "Yayına başlıyor": "Premieres",
+  };
+  if (fixed[label]) return fixed[label];
+  let m: RegExpMatchArray | null;
+  if ((m = label.match(/^Tahmini: (.+)$/))) return `Expected: ${m[1]}`;
+  if ((m = label.match(/^(\d+)\. sezon (\d+)\. bölüm$/))) return `Season ${m[1]}, episode ${m[2]}`;
+  if ((m = label.match(/^(\d+)\. sezon başlıyor$/))) return `Season ${m[1]} starts`;
+  if ((m = label.match(/^(\d+)\. bölüm$/))) return `Episode ${m[1]}`;
+  return label;
 }
 
 async function eventsFor(m: Media): Promise<UpcomingEvent[]> {
@@ -132,14 +150,14 @@ async function refreshMedia(db: SupabaseClient, m: Media, today: string): Promis
  */
 async function refreshForUser(req: Request, db: SupabaseClient): Promise<Response> {
   const userId = await getUserId(req, db);
-  if (!userId) return json({ error: "Yetkisiz" }, 403);
+  if (!userId) return json({ error: L("Yetkisiz", "Unauthorized") }, 403);
   const limited = await rateLimited(db, userId, "calendar-refresh", 30, 600);
   if (limited) return limited;
   let mediaIds: string[] = [];
   try {
     ({ mediaIds = [] } = await req.json());
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
   const ids = (Array.isArray(mediaIds) ? mediaIds : []).filter((x) => /^[0-9a-f-]{36}$/i.test(String(x))).slice(0, 20);
   if (ids.length === 0) return json({ checked: 0 });
@@ -169,7 +187,7 @@ async function refreshForUser(req: Request, db: SupabaseClient): Promise<Respons
   return json({ checked });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const started = Date.now();
   const db = adminClient();
@@ -228,14 +246,18 @@ Deno.serve(async (req) => {
         .select("user_id")
         .eq("media_id", e.media_id)
         .in("status", statuses);
-      const rows = (owners ?? []).map((o) => ({
-        user_id: o.user_id,
-        actor_id: null,
-        kind: "release",
-        title: e.media?.title ?? "Takvim",
-        body: `Bugün: ${e.label}`,
-        url: `/media/${e.media_id}`,
-      }));
+      const langs = await localesOf(db, (owners ?? []).map((o) => o.user_id as string));
+      const rows = (owners ?? []).map((o) => {
+        const l = langs.get(o.user_id as string) ?? "tr";
+        return {
+          user_id: o.user_id,
+          actor_id: null,
+          kind: "release",
+          title: e.media?.title ?? pick(l, "Takvim", "Calendar"),
+          body: pick(l, `Bugün: ${e.label}`, `Today: ${labelEn(e.label)}`),
+          url: `/media/${e.media_id}`,
+        };
+      });
       if (rows.length) {
         const { error } = await db.from("notifications").insert(rows);
         if (error) throw error;
@@ -264,4 +286,4 @@ Deno.serve(async (req) => {
     console.error(e);
     return json({ error: String(e) }, 500);
   }
-});
+}));

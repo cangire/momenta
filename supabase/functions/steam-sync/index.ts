@@ -13,6 +13,7 @@ import {
   steamGameToCatalogItem,
   type SteamOwnedGame,
 } from "../_shared/steam.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const CHUNK = 500;
 
@@ -97,12 +98,12 @@ async function syncWishlist(
   return mediaIds.size;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
   const db = adminClient();
   const userId = await getUserId(req, db);
-  if (!userId) return json({ error: "Giriş yapmalısın" }, 401);
+  if (!userId) return json({ error: L("Giriş yapmalısın", "You need to sign in") }, 401);
   const limited = await rateLimited(db, userId, "sync", 10, 600);
   if (limited) return limited;
 
@@ -112,7 +113,7 @@ Deno.serve(async (req) => {
     .eq("user_id", userId)
     .eq("platform", "steam")
     .maybeSingle();
-  if (!link) return json({ error: "Steam hesabı bağlı değil" }, 400);
+  if (!link) return json({ error: L("Steam hesabı bağlı değil", "No Steam account is linked") }, 400);
 
   try {
     const games = await getOwnedGames(link.external_user_id);
@@ -203,6 +204,6 @@ Deno.serve(async (req) => {
     return json({ total: games.length, imported, updated, wishlisted });
   } catch (e) {
     console.error(e);
-    return json({ error: "Steam kütüphanesi aktarılamadı" }, 500);
+    return json({ error: L("Steam kütüphanesi aktarılamadı", "Couldn't import the Steam library") }, 500);
   }
-});
+}));

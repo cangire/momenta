@@ -6,6 +6,7 @@
 
 import { sendVoipCall } from "../_shared/apns.ts";
 import { adminClient, cors, getUserId, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
+import { withLang, L, localesOf, pick } from "../_shared/i18n.ts";
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 const TOKEN_TTL_S = 2 * 60 * 60;
@@ -51,24 +52,24 @@ async function listParticipants(room: string): Promise<{ identity: string; name:
   return (data.participants ?? []).map((p) => ({ identity: p.identity, name: p.name ?? "" }));
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
   const userId = await getUserId(req, db);
-  if (!userId) return json({ error: "Giriş gerekli" }, 401);
+  if (!userId) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
   if (!Deno.env.get("LIVEKIT_URL") || !Deno.env.get("LIVEKIT_API_KEY") || !Deno.env.get("LIVEKIT_API_SECRET"))
-    return json({ error: "Sesli sohbet henüz yapılandırılmadı" }, 503);
+    return json({ error: L("Sesli sohbet henüz yapılandırılmadı", "Voice chat isn't set up yet") }, 503);
 
   let input: { action?: string; kind?: string; id?: string };
   try {
     input = await req.json();
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
   const action = ["status", "leave", "history"].includes(String(input.action)) ? String(input.action) : "join";
   const kind = input.kind === "dm" ? "dm" : "group";
   const id = String(input.id ?? "");
-  if (!UUID_RE.test(id)) return json({ error: "Geçersiz oda" }, 400);
+  if (!UUID_RE.test(id)) return json({ error: L("Geçersiz oda", "Invalid room") }, 400);
   const limited = await rateLimited(db, userId, "voice", 60, 600);
   if (limited) return limited;
 
@@ -79,15 +80,15 @@ Deno.serve(async (req) => {
   if (kind === "group") {
     const { data: members } = await db.from("chat_group_members").select("user_id").eq("group_id", id);
     const ids = (members ?? []).map((m) => m.user_id as string);
-    if (!ids.includes(userId)) return json({ error: "Bu grubun üyesi değilsin" }, 403);
+    if (!ids.includes(userId)) return json({ error: L("Bu grubun üyesi değilsin", "You're not a member of this group") }, 403);
     const { data: g } = await db.from("chat_groups").select("name").eq("id", id).maybeSingle();
     room = `group:${id}`;
     notifyIds = ids.filter((u) => u !== userId);
     title = g?.name ?? "Grup";
   } else {
-    if (id === userId) return json({ error: "Kendinle sesli sohbet olmaz" }, 400);
+    if (id === userId) return json({ error: L("Kendinle sesli sohbet olmaz", "You can't start a voice chat with yourself") }, 400);
     const { data: blocked } = await db.rpc("is_blocked_between", { a: userId, b: id });
-    if (blocked === true) return json({ error: "Bu kişiyle sesli sohbet yapamazsın" }, 403);
+    if (blocked === true) return json({ error: L("Bu kişiyle sesli sohbet yapamazsın", "You can't start a voice chat with this person") }, 403);
     const [{ count: recs }, { count: fol }] = await Promise.all([
       db
         .from("recommendations")
@@ -99,7 +100,7 @@ Deno.serve(async (req) => {
         .or(`and(follower_id.eq.${userId},following_id.eq.${id}),and(follower_id.eq.${id},following_id.eq.${userId})`),
     ]);
     if (!recs && !fol)
-      return json({ error: "Sesli sohbet için birbirinizi takip etmeli ya da sohbetiniz olmalı" }, 403);
+      return json({ error: L("Sesli sohbet için birbirinizi takip etmeli ya da sohbetiniz olmalı", "To voice chat, you need to follow each other or have a conversation") }, 403);
     room = `dm:${[userId, id].sort().join("_")}`;
     notifyIds = [id];
   }
@@ -121,7 +122,7 @@ Deno.serve(async (req) => {
       calls: (calls ?? []).map((c) => ({
         id: c.id,
         callerId: c.caller_id,
-        callerName: nameOf.get(c.caller_id as string) ?? "Biri",
+        callerName: nameOf.get(c.caller_id as string) ?? L("Biri", "Someone"),
         startedAt: c.started_at,
         answeredAt: c.answered_at,
         endedAt: c.ended_at,
@@ -167,12 +168,17 @@ Deno.serve(async (req) => {
         await db.from("voice_calls").update({ ended_at: new Date().toISOString() }).eq("id", open.id);
         if (open.kind === "dm" && !open.answered_at && open.callee_id && open.caller_id === userId) {
           const { data: me } = await db.from("profiles").select("display_name, username").eq("id", userId).maybeSingle();
+          const calleeLang = (await localesOf(db, [open.callee_id as string])).get(open.callee_id as string) ?? "tr";
           await db.from("notifications").insert({
             user_id: open.callee_id,
             actor_id: userId,
             kind: "voice",
-            title: `Cevapsız arama: ${me?.display_name ?? me?.username ?? "Biri"}`,
-            body: "Geri aramak için dokun.",
+            title: pick(
+              calleeLang,
+              `Cevapsız arama: ${me?.display_name ?? me?.username ?? "Biri"}`,
+              `Missed call: ${me?.display_name ?? me?.username ?? "Someone"}`,
+            ),
+            body: pick(calleeLang, "Geri aramak için dokun.", "Tap to call back."),
             url: `/voice?kind=dm&id=${userId}`,
           });
           await pokeSendPush(db);
@@ -183,7 +189,8 @@ Deno.serve(async (req) => {
   }
 
   const me = byId.get(userId);
-  const myName = (me?.display_name as string | null) ?? (me?.username as string | null) ?? "Biri";
+  const myNameRaw = (me?.display_name as string | null) ?? (me?.username as string | null) ?? null;
+  const myName = myNameRaw ?? L("Biri", "Someone");
   const now = Math.floor(Date.now() / 1000);
   const token = await signToken({
     sub: userId,
@@ -248,15 +255,26 @@ Deno.serve(async (req) => {
             id: userId,
           })
         : 0;
-    const rows = notifyIds.slice(0, 50).map((u) => ({
+    const langs = await localesOf(db, notifyIds.slice(0, 50));
+    const rows = notifyIds.slice(0, 50).map((u) => {
+      const l = langs.get(u) ?? "tr";
+      const name = myNameRaw ?? pick(l, "Biri", "Someone");
+      return {
       ...(rang > 0 ? { sent_at: new Date().toISOString() } : {}),
       user_id: u,
       actor_id: userId,
       kind: "voice",
-      title: kind === "group" ? `${title}: sesli sohbet başladı` : `${myName} seni sesli sohbete çağırıyor`,
-      body: kind === "group" ? `${myName} grupta sesli sohbet başlattı. Katılmak için dokun.` : "Katılmak için dokun.",
+      title:
+        kind === "group"
+          ? pick(l, `${title}: sesli sohbet başladı`, `${title}: voice chat started`)
+          : pick(l, `${name} seni sesli sohbete çağırıyor`, `${name} is calling you to a voice chat`),
+      body:
+        kind === "group"
+          ? pick(l, `${name} grupta sesli sohbet başlattı. Katılmak için dokun.`, `${name} started a voice chat in the group. Tap to join.`)
+          : pick(l, "Katılmak için dokun.", "Tap to join."),
       url,
-    }));
+      };
+    });
     const { error } = await db.from("notifications").insert(rows);
     if (!error && rang === 0) await pokeSendPush(db);
   }
@@ -268,4 +286,4 @@ Deno.serve(async (req) => {
     title: kind === "group" ? title : null,
     participants: people,
   });
-});
+}));

@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { L } from "./i18n.ts";
 
 export const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -44,7 +45,7 @@ export async function rateLimited(
     p_window_seconds: windowSeconds,
   });
   if (error || data !== false) return null;
-  return json({ error: "Çok hızlı istek gönderiyorsun, biraz bekleyip tekrar dene." }, 429);
+  return json({ error: L("Çok hızlı istek gönderiyorsun, biraz bekleyip tekrar dene.", "You're sending requests too fast; wait a moment and try again.") }, 429);
 }
 
 /**
@@ -54,9 +55,9 @@ export async function rateLimited(
 // deno-lint-ignore no-explicit-any
 export async function internalOnly(req: Request, db: any): Promise<Response | null> {
   const given = req.headers.get("x-internal-secret");
-  if (!given) return json({ error: "Yetkisiz" }, 403);
+  if (!given) return json({ error: L("Yetkisiz", "Unauthorized") }, 403);
   const { data } = await db.rpc("internal_secret_ok", { p: given });
-  return data === true ? null : json({ error: "Yetkisiz" }, 403);
+  return data === true ? null : json({ error: L("Yetkisiz", "Unauthorized") }, 403);
 }
 
 /** send-push'u dürt (gizli başlıkla). Hata olursa sessizce geç: bildirimler uygulama içinde de görünür. */

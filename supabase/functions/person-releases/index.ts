@@ -7,6 +7,7 @@
 
 import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
 import { loadPerson, type PersonWork } from "../_shared/person-works.ts";
+import { withLang, localesOf, pick, type Lang } from "../_shared/i18n.ts";
 
 const RECHECK_MS = 20 * 60 * 60 * 1000;
 /** Fonksiyonun duvar saati sınırına takılmamak için tur bütçesi. */
@@ -17,7 +18,27 @@ const MAX_PER_PERSON = 3;
 /** Sık değişen, "yeni eser" sayılmayan gruplar. */
 const SKIP_GROUPS = new Set(["Popüler şarkılar", "En çok atıf alan yayınlar"]);
 
-function noun(w: PersonWork): string {
+function noun(w: PersonWork, l: Lang): string {
+  if (l === "en") {
+    switch (w.type) {
+      case "music":
+        return w.genres[0] === "Single" ? "single" : w.genres[0] === "EP" ? "EP" : "album";
+      case "podcast":
+        return "podcast";
+      case "movie":
+        return "movie";
+      case "tv":
+        return "series";
+      case "anime":
+        return "anime";
+      case "game":
+        return "game";
+      case "book":
+        return "book";
+      default:
+        return "release";
+    }
+  }
   switch (w.type) {
     case "music":
       return w.genres[0] === "Single" ? "single" : w.genres[0] === "EP" ? "EP" : "albüm";
@@ -38,7 +59,7 @@ function noun(w: PersonWork): string {
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   const started = Date.now();
   const db = adminClient();
   const denied = await internalOnly(req, db);
@@ -87,15 +108,20 @@ Deno.serve(async (req) => {
         ).values(),
       ].slice(0, MAX_PER_PERSON);
       const f = followers.get(personId)!;
+      const langs = fresh.length ? await localesOf(db, f.users) : new Map<string, Lang>();
       const rows = fresh.flatMap((w) =>
-        f.users.map((user_id) => ({
+        f.users.map((user_id) => {
+          const l = langs.get(user_id) ?? "tr";
+          const when = w.year && w.year > thisYear ? ` (${w.year})` : "";
+          return {
           user_id,
           actor_id: null,
           kind: "release",
           title: person.name,
-          body: `Yeni ${noun(w)}: ${w.title}${w.year && w.year > thisYear ? ` (${w.year})` : ""}`.slice(0, 180),
+          body: pick(l, `Yeni ${noun(w, l)}: ${w.title}${when}`, `New ${noun(w, l)}: ${w.title}${when}`).slice(0, 180),
           url: `/media/${w.id}`,
-        })),
+          };
+        }),
       );
       if (rows.length) {
         const { error: insErr } = await db.from("notifications").insert(rows);
@@ -134,4 +160,4 @@ Deno.serve(async (req) => {
   }
 
   return json({ due: due.length, checked, notified, failed, remaining: queue.length });
-});
+}));

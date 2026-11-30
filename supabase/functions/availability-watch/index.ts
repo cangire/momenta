@@ -5,6 +5,7 @@
 
 import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
 import { tmdbProviders } from "../_shared/tmdb.ts";
+import { withLang, localesOf, pick } from "../_shared/i18n.ts";
 
 const RECHECK_MS = 20 * 60 * 60 * 1000;
 const BUDGET_MS = 100_000;
@@ -17,7 +18,7 @@ interface Media {
   metadata: Record<string, unknown> | null;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   const started = Date.now();
   const db = adminClient();
   const denied = await internalOnly(req, db);
@@ -75,12 +76,17 @@ Deno.serve(async (req) => {
                 .select("user_id")
                 .eq("media_id", m.id)
                 .in("status", ["planned", "in_progress"]);
+              const langs = await localesOf(db, (owners ?? []).map((o) => o.user_id as string));
               const rows = (owners ?? []).map((o) => ({
                 user_id: o.user_id,
                 actor_id: null,
                 kind: "release",
                 title: m.title,
-                body: `Şimdi izlenebilir: ${added.join(", ")}`,
+                body: pick(
+                  langs.get(o.user_id as string) ?? "tr",
+                  `Şimdi izlenebilir: ${added.join(", ")}`,
+                  `Now available on: ${added.join(", ")}`,
+                ),
                 url: `/media/${m.id}`,
               }));
               if (rows.length) {
@@ -130,4 +136,4 @@ Deno.serve(async (req) => {
     console.error(e);
     return json({ error: String(e) }, 500);
   }
-});
+}));

@@ -4,14 +4,15 @@
 
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { account } from "../_shared/openxbl.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
   const userId = await getUserId(req, db);
-  if (!userId) return json({ error: "Giriş yapmalısın" }, 401);
+  if (!userId) return json({ error: L("Giriş yapmalısın", "You need to sign in") }, 401);
   const limited = await rateLimited(db, userId, "link", 10, 600);
   if (limited) return limited;
 
@@ -19,7 +20,7 @@ Deno.serve(async (req) => {
   try {
     ({ key = "" } = await req.json());
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
   key = String(key).trim();
   if (!KEY_RE.test(key)) return json({ error: "invalid_format" }, 400);
@@ -41,4 +42,4 @@ Deno.serve(async (req) => {
     .upsert({ user_id: userId, app_key: key, key_type: "personal", updated_at: new Date().toISOString() });
 
   return json({ ok: true, gamertag: who.gamertag });
-});
+}));

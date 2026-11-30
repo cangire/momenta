@@ -5,6 +5,7 @@
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { titleHistory, type XboxTitle } from "../_shared/openxbl.ts";
 import type { CatalogItem } from "../_shared/tmdb.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const ACTIVE_WINDOW_MS = 60 * 24 * 60 * 60 * 1000;
 
@@ -25,11 +26,11 @@ function toItem(t: XboxTitle): CatalogItem {
   };
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
   const userId = await getUserId(req, db);
-  if (!userId) return json({ error: "Giriş yapmalısın" }, 401);
+  if (!userId) return json({ error: L("Giriş yapmalısın", "You need to sign in") }, 401);
   const limited = await rateLimited(db, userId, "sync", 10, 600);
   if (limited) return limited;
 
@@ -50,7 +51,7 @@ Deno.serve(async (req) => {
     .select("app_key, key_type")
     .eq("user_id", userId)
     .maybeSingle();
-  if (!token) return json({ error: "Xbox hesabı bağlı değil" }, 400);
+  if (!token) return json({ error: L("Xbox hesabı bağlı değil", "No Xbox account is linked") }, 400);
 
   try {
     const titles = await titleHistory(token.app_key, token.key_type);
@@ -102,6 +103,6 @@ Deno.serve(async (req) => {
     return json({ total: titles.length, imported: fresh.length, updated });
   } catch (e) {
     console.error(e);
-    return json({ error: "Xbox oyunları aktarılamadı", detail: String(e).slice(0, 200) }, 500);
+    return json({ error: L("Xbox oyunları aktarılamadı", "Couldn't import Xbox games"), detail: String(e).slice(0, 200) }, 500);
   }
-});
+}));

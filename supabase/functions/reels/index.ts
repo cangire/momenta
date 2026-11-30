@@ -5,6 +5,7 @@
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { mediaVideos } from "../_shared/media-videos.ts";
 import type { TmdbVideo } from "../_shared/tmdb.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const TRAILER_TTL_MS = 30 * 86400_000;
 const MAX = 50;
@@ -58,11 +59,11 @@ async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
   );
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
   const userId = await getUserId(req, db);
-  if (!userId) return json({ error: "Giriş gerekli" }, 401);
+  if (!userId) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
   let input: { action?: string; mediaId?: string; youtubeId?: string } = {};
   try {
     input = await req.json();
@@ -115,17 +116,17 @@ Deno.serve(async (req) => {
   };
 
   for (const s of ((sugg?.payload ?? []) as { id: string; reason: string }[]).slice(0, 40)) {
-    add(s.id, "for_you", s.reason || "Sana özel");
+    add(s.id, "for_you", s.reason || L("Sana özel", "Just for you"));
   }
   const shelf = (key: string) =>
     ((shelves ?? []).find((s) => s.key === key)?.payload as { items: { id: string }[] } | undefined)?.items ?? [];
   for (const key of ["upcoming_movies", "upcoming_games", "upcoming_tv", "upcoming_anime"]) {
-    for (const i of shelf(key).slice(0, 6)) add(i.id, "upcoming", "Yakında");
+    for (const i of shelf(key).slice(0, 6)) add(i.id, "upcoming", L("Yakında", "Coming soon"));
   }
   for (const key of ["movies", "tv", "games", "anime"]) {
-    for (const i of shelf(key).slice(0, 5)) add(i.id, "popular", "Popüler");
+    for (const i of shelf(key).slice(0, 5)) add(i.id, "popular", L("Popüler", "Popular"));
   }
-  for (const i of shelf("books").slice(0, 4)) add(i.id, "book", "Gündemdeki kitap");
+  for (const i of shelf("books").slice(0, 4)) add(i.id, "book", L("Gündemdeki kitap", "Trending book"));
 
   // Sizden gelenler: YouTube bağlantılı eserler (engellenenler hariç).
   const { data: blocks } = await db
@@ -145,7 +146,7 @@ Deno.serve(async (req) => {
       youtubeId: youtubeId(c.link_url),
       videoKind: null,
       source: "creation",
-      reason: "Sizden gelenler",
+      reason: L("Sizden gelenler", "From creators"),
       overview: c.description,
       creationId: c.id,
       releaseDate: c.release_date,
@@ -228,7 +229,7 @@ Deno.serve(async (req) => {
     if (trailer) mediaReels.push({ ...base, youtubeId: trailer.key, videoKind: "trailer" });
     // Kesitler ve kamera arkası: içeriğin fragmanından sonra, akışa serpiştirilir.
     for (const v of vids.filter((x) => x.kind !== "trailer").slice(0, 2)) {
-      clipReels.push({ ...base, youtubeId: v.key, videoKind: v.kind, reason: v.kind === "clip" ? "Kesit" : "Kamera arkası" });
+      clipReels.push({ ...base, youtubeId: v.key, videoKind: v.kind, reason: v.kind === "clip" ? L("Kesit", "Clip") : L("Kamera arkası", "Behind the scenes") });
     }
     // Fragmanı yoksa ilk kesit fragman yerine (kesitler listesinde tekrar etmez).
     if (!trailer && vids[0]) {
@@ -261,4 +262,4 @@ Deno.serve(async (req) => {
     return true;
   });
   return json({ reels: unique.slice(0, MAX) });
-});
+}));

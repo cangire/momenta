@@ -4,6 +4,7 @@
 // Uygulama RevenueCat'e kullanıcıyı Supabase kimliğiyle tanıtır (app_user_id = profiles.id).
 
 import { adminClient, json } from "../_shared/http.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const ENTITLEMENT_COLUMN: Record<string, "creator_until" | "supporter_until"> = {
   creator: "creator_until",
@@ -53,18 +54,18 @@ const PRODUCT_COLUMN: Record<string, "creator_until" | "supporter_until"> = {
   momenta_supporter_monthly: "supporter_until",
 };
 
-Deno.serve(async (req) => {
+Deno.serve(withLang(async (req) => {
   const expected = Deno.env.get("REVENUECAT_WEBHOOK_AUTH");
-  if (!expected) return json({ error: "Webhook yapılandırılmadı" }, 503);
-  if (!safeEqual(req.headers.get("authorization") ?? "", expected)) return json({ error: "Yetkisiz" }, 401);
+  if (!expected) return json({ error: L("Webhook yapılandırılmadı", "Webhook isn't configured") }, 503);
+  if (!safeEqual(req.headers.get("authorization") ?? "", expected)) return json({ error: L("Yetkisiz", "Unauthorized") }, 401);
 
   let event: RcEvent;
   try {
     ({ event } = await req.json());
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
-  if (!event?.id || !event.type) return json({ error: "Geçersiz olay" }, 400);
+  if (!event?.id || !event.type) return json({ error: L("Geçersiz olay", "Invalid event") }, 400);
   if (event.type === "TEST") return json({ ok: true });
 
   const db = adminClient();
@@ -92,7 +93,7 @@ Deno.serve(async (req) => {
     if (error) {
       console.error(error);
       await db.from("revenuecat_events").delete().eq("id", event.id);
-      return json({ error: "Kaydedilemedi" }, 500);
+      return json({ error: L("Kaydedilemedi", "Couldn't save") }, 500);
     }
     console.log(`RevenueCat öne çıkarma ${event.type} (${event.environment}) → ${userId}: ${refund ? "iade" : data}`);
     return json({ ok: true });
@@ -121,11 +122,11 @@ Deno.serve(async (req) => {
     console.error(error);
     // Tekrar denensin diye olay kaydını geri al.
     await db.from("revenuecat_events").delete().eq("id", event.id);
-    return json({ error: "Kaydedilemedi" }, 500);
+    return json({ error: L("Kaydedilemedi", "Couldn't save") }, 500);
   }
   if (columns.includes("supporter_until")) {
     await db.from("profiles").update({ is_supporter: Date.parse(until) > Date.now() }).eq("id", userId);
   }
   console.log(`RevenueCat ${event.type} (${event.environment}) → ${userId}: ${columns.join(",")} = ${until}`);
   return json({ ok: true });
-});
+}));

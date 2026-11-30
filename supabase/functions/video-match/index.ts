@@ -4,6 +4,7 @@
 import { anilistByMalIds, anilistUserList } from "../_shared/anilist.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { tmdbFindImdb, tmdbMatch, type CatalogItem } from "../_shared/tmdb.ts";
+import { withLang, L } from "../_shared/i18n.ts";
 
 const MAX_ITEMS = 40;
 const MAX_MAL = 100;
@@ -49,12 +50,14 @@ const toResult = (item: CatalogItem | null, id: string | undefined) =>
       }
     : null;
 
-Deno.serve(async (req) => {
+const ANILIST_USER_NOT_FOUND = "anilist_user_not_found";
+
+Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const db = adminClient();
   const limitDb = db;
   const limitUser = await getUserId(req, limitDb);
-  if (!limitUser) return json({ error: "Giriş gerekli" }, 401);
+  if (!limitUser) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
   const limited = await rateLimited(limitDb, limitUser, "video-match", 60, 600);
   if (limited) return limited;
 
@@ -62,7 +65,7 @@ Deno.serve(async (req) => {
   try {
     body = await req.json();
   } catch {
-    return json({ error: "Geçersiz istek" }, 400);
+    return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
 
   const upsert = async (source: string, items: CatalogItem[]) => {
@@ -77,9 +80,9 @@ Deno.serve(async (req) => {
     // AniList kullanıcı listesi: durum ve puan listeden gelir.
     if (body.anilistUser) {
       const user = String(body.anilistUser).trim().slice(0, 50);
-      if (!/^[\w-]{2,50}$/.test(user)) return json({ error: "Geçersiz AniList kullanıcı adı" }, 400);
+      if (!/^[\w-]{2,50}$/.test(user)) return json({ error: L("Geçersiz AniList kullanıcı adı", "Invalid AniList username") }, 400);
       const entries = await anilistUserList(user).catch((e) => {
-        throw new Error(/not found/i.test(String(e)) ? "AniList kullanıcısı bulunamadı" : String(e));
+        throw new Error(/not found/i.test(String(e)) ? ANILIST_USER_NOT_FOUND : String(e));
       });
       // Çok büyük listelerde ilk 1000 kayıt.
       entries.splice(1000);
@@ -125,7 +128,7 @@ Deno.serve(async (req) => {
     return json({ items: hits.map((h) => toResult(h, h ? ids.get(h.external_id) : undefined)) });
   } catch (e) {
     console.error(e);
-    const msg = e instanceof Error && e.message.includes("AniList kullanıcısı") ? e.message : "Eşleştirme yapılamadı";
+    const msg = e instanceof Error && e.message === ANILIST_USER_NOT_FOUND ? L("AniList kullanıcısı bulunamadı", "AniList user not found") : L("Eşleştirme yapılamadı", "Couldn't match the titles");
     return json({ error: msg }, 500);
   }
-});
+}));
