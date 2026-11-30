@@ -1,5 +1,6 @@
 // TMDB istemcisi — yalnızca Edge Function'larda çalışır, token telefona gitmez.
 
+import { episodeKind, episodeLabel, markEpisodes } from "./episodes.ts";
 import { lang, region, tmdbLanguage } from "./i18n.ts";
 import { nameMatchScore, titleMatchScore } from "./text.ts";
 
@@ -609,7 +610,7 @@ export async function tmdbUpcoming(type: "movie" | "tv", id: number): Promise<Up
     // Bölüm takvimi henüz yok ama ilk yayın günü belli olan yeni diziler.
     return d.first_air_date ? [{ kind: "season", date: d.first_air_date, label: "Yayına başlıyor" }] : [];
   }
-  // Sezonun önümüzdeki 90 gündeki bütün bölümleri (yalnızca sıradaki değil).
+  // Sezonun önümüzdeki 90 gündeki bölümleri; günlük dizilerde yalnızca başlangıç / ara / dönüş / final (episodes.ts).
   try {
     const season = await tmdbGet<{ episodes?: { air_date?: string | null; episode_number: number }[] }>(
       `/tv/${id}/season/${n.season_number}`,
@@ -617,19 +618,19 @@ export async function tmdbUpcoming(type: "movie" | "tv", id: number): Promise<Up
     );
     const from = n.air_date;
     const to = new Date(Date.now() + 90 * 86400_000).toISOString().slice(0, 10);
-    const eps = (season.episodes ?? [])
-      .filter((e) => e.air_date && e.air_date >= from && e.air_date <= to)
-      .slice(0, 14);
+    const dated = (season.episodes ?? []).filter((e) => e.air_date);
+    const eps = dated
+      .filter((e) => e.air_date! >= from && e.air_date! <= to)
+      .map((e) => ({ date: e.air_date!, season: n.season_number, episode: e.episode_number }));
+    const last = dated[dated.length - 1];
+    const finale =
+      last && (season.episodes ?? []).at(-1)?.episode_number === last.episode_number && last.air_date! <= isoDay(180)
+        ? { date: last.air_date!, season: n.season_number, episode: last.episode_number }
+        : null;
     if (eps.length) {
-      return eps.map((e) =>
-        e.episode_number === 1
-          ? { kind: "season" as const, date: e.air_date!, label: `${n.season_number}. sezon başlıyor` }
-          : {
-              kind: "episode" as const,
-              date: e.air_date!,
-              label: `${n.season_number}. sezon ${e.episode_number}. bölüm`,
-            },
-      );
+      return markEpisodes(eps, finale)
+        .slice(0, 14)
+        .map((e) => ({ kind: episodeKind(e), date: e.date, label: episodeLabel(e) }));
     }
   } catch {
     // sezon ayrıntısı alınamadı: yalnızca sıradaki bölüm

@@ -4,6 +4,9 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { anilistUpcomingEpisodes } from "../_shared/anilist.ts";
+import { podcastEvents } from "../_shared/episodes.ts";
+import { upcomingBookDate } from "../_shared/googlebooks.ts";
+import { getPodcastDetail } from "../_shared/itunes.ts";
 import { adminClient, cors, getUserId, internalOnly, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
 import { igdbIdForSteam, igdbReleaseDate } from "../_shared/igdb.ts";
 import { tmdbUpcoming, type UpcomingEvent } from "../_shared/tmdb.ts";
@@ -20,6 +23,7 @@ interface Media {
   id: string;
   type: string;
   title: string;
+  year?: number | null;
   metadata: Record<string, unknown> | null;
 }
 
@@ -32,6 +36,9 @@ const WATCH_STATUSES: Record<string, string[]> = {
   // Sizden gelenler'deki makale ve müzikler (çıkış tarihi varsa).
   article: ["planned", "in_progress"],
   music: ["planned", "in_progress"],
+  // Çıkmamış kitaplar (Google Books ön sipariş tarihi) ve takip edilen podcastlerin yeni bölümleri.
+  book: ["planned"],
+  podcast: ["planned", "in_progress"],
 };
 
 /** IGDB saniyede ~4 istek kabul ediyor: oyun isteklerini 300 ms aralıkla sıraya koy. */
@@ -54,6 +61,21 @@ function labelEn(label: string): string {
   };
   if (fixed[label]) return fixed[label];
   let m: RegExpMatchArray | null;
+  const suffix: Record<string, string> = {
+    "her gün yeni bölüm": "new episode daily",
+    "ara öncesi son bölüm": "last before a break",
+    "aradan dönüyor": "back from break",
+    "günlük": "daily",
+    "haftada birkaç bölüm": "several a week",
+    "haftalık": "weekly",
+    "iki haftada bir": "every two weeks",
+    "aylık": "monthly",
+  };
+  if ((m = label.match(/^(.+) · (.+)$/)) && suffix[m[2]]) return `${labelEn(m[1])} · ${suffix[m[2]]}`;
+  if ((m = label.match(/^(\d+)\. sezon finali \((\d+)\. bölüm\)$/))) return `Season ${m[1]} finale (episode ${m[2]})`;
+  if ((m = label.match(/^Final \((\d+)\. bölüm\)$/))) return `Finale (episode ${m[1]})`;
+  if ((m = label.match(/^Yeni bölüm bekleniyor · (.+)$/))) return `New episode expected · ${suffix[m[1]] ?? m[1]}`;
+  if ((m = label.match(/^Yeni bölüm: (.+)$/))) return `New episode: ${m[1]}`;
   if ((m = label.match(/^Tahmini: (.+)$/))) return `Expected: ${m[1]}`;
   if ((m = label.match(/^(\d+)\. sezon (\d+)\. bölüm$/))) return `Season ${m[1]}, episode ${m[2]}`;
   if ((m = label.match(/^(\d+)\. sezon başlıyor$/))) return `Season ${m[1]} starts`;
@@ -74,6 +96,18 @@ async function eventsFor(m: Media): Promise<UpcomingEvent[]> {
   if ((m.type === "movie" || m.type === "tv" || m.type === "anime") && typeof meta.tmdb_id === "number") {
     const t = meta.tmdb_type === "movie" ? "movie" : "tv";
     return tmdbUpcoming(t, meta.tmdb_id);
+  }
+  if (m.type === "book") {
+    // Yalnızca yeni (ya da yayım yılı bilinmeyen) kitaplar: eski kitabın yeni baskısı "çıkış" sayılmasın.
+    const year = m.year ?? null;
+    if (year && year < new Date().getFullYear()) return [];
+    const author = Array.isArray(meta.authors) ? String(meta.authors[0] ?? "") || null : null;
+    const date = await upcomingBookDate(m.title, author, todayTr()).catch(() => null);
+    return date ? [{ kind: "release", date, label: "Çıkış" }] : [];
+  }
+  if (m.type === "podcast" && typeof meta.itunes_id === "number") {
+    const d = await getPodcastDetail(meta.itunes_id).catch(() => null);
+    return d ? podcastEvents(d.episodes, todayTr()) : [];
   }
   if (m.type === "game") {
     let igdbId = typeof meta.igdb_id === "number" ? meta.igdb_id : null;
@@ -110,7 +144,7 @@ async function candidates(db: SupabaseClient): Promise<Media[]> {
   for (let i = 0; i < ids.length; i += 300) {
     const { data } = await db
       .from("media_items")
-      .select("id, type, title, metadata")
+      .select("id, type, title, year, metadata")
       .in("id", ids.slice(i, i + 300))
       .in("type", Object.keys(WATCH_STATUSES));
     for (const m of (data ?? []) as Media[]) {
@@ -136,7 +170,7 @@ async function refreshMedia(db: SupabaseClient, m: Media, today: string): Promis
         event_date: e.date,
         label: e.label,
         // Tahmini tarihlerde o gün bildirim gönderme.
-        notified: e.label.startsWith("Tahmini"),
+        notified: e.label.startsWith("Tahmini") || e.label.startsWith("Yeni bölüm bekleniyor"),
       })),
       { onConflict: "media_id,kind,event_date", ignoreDuplicates: true },
     );
@@ -163,7 +197,7 @@ async function refreshForUser(req: Request, db: SupabaseClient): Promise<Respons
   if (ids.length === 0) return json({ checked: 0 });
   const { data: rows } = await db
     .from("user_library")
-    .select("media:media_items(id, type, title, metadata)")
+    .select("media:media_items(id, type, title, year, metadata)")
     .eq("user_id", userId)
     .in("media_id", ids);
   // Son 6 saatte taranmış olanları atla (takvim ekranı her açılışta sorabilir).

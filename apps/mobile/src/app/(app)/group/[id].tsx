@@ -385,6 +385,7 @@ export default function GroupChatScreen() {
               </View>
               <GroupEvents
                 groupId={id}
+                groupName={group.name}
                 myId={myId}
                 media={
                   group.media

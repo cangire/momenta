@@ -11,7 +11,7 @@ const TABLES: [string, string, string?][] = [
   ["reviews", "user_id", "*, media:media_items(title, type)"],
   ["review_replies", "user_id"],
   ["review_likes", "user_id"],
-  ["lists", "user_id"],
+  ["lists", "user_id", "*, items:list_items(media_id, position, note)"],
   ["list_likes", "user_id"],
   ["list_shares", "user_id"],
   ["memes", "user_id"],
