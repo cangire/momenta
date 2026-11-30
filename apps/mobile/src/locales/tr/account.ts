@@ -319,6 +319,7 @@ const account = {
         "Yeni mesajlar anında gelir; zilde grup başına tek satırda toplanır. İstediğin zaman gruptan ayrılabilirsin.",
       step5:
         "“İzleme planla” ile gün ve saat seç: gruptakilere bildirim gider, katılım (katılıyorum / belki / katılamam) toplanır, başlamadan ~1 saat önce hatırlatırız.",
+      step6: "“Sesli tartışma planla”: gün ve saat seç, konuyu (kitap, film, makale…) aramadan bul. Gruptakilere bildirim gider, plan herkesin takviminde “Toplantı” olarak görünür; saati gelince kartta “Sesli odaya katıl” çıkar.",
       go: "Gruplarımı aç",
     },
     lists: {
@@ -350,6 +351,8 @@ const account = {
       step2:
         "İzleyeceğin filmlerin Türkiye vizyon / dijital çıkış tarihleri, izlediğin dizilerin sıradaki bölümü ve yeni sezonu, animelerin yayın günü ve beklediğin oyunların çıkışı burada.",
       step3: "Günü gelince bildirim gönderiyoruz. Tarihi kesin olmayan oyunlar (yalnızca yıl) en altta ayrı durur.",
+      step4: "Günlük diziler takvimi doldurmaz: yalnızca başlangıç, ara öncesi son bölüm, aradan dönüş ve sezon finali görünür. Dizinin yayın sıklığı (haftalık, aylık…) ilk tarihin yanında yazar.",
+      step5: "Okuyacağın yeni kitapların çıkış tarihi, takip ettiğin podcastlerin ve YouTube kanallarının yeni bölümleri de burada. Gruplarının izleme planları ve sesli tartışmaları “Grup planları”nda.",
       go: "Takvimi aç",
     },
     listen: {
@@ -371,6 +374,7 @@ const account = {
       step2:
         "Telefonu yan çevirince video tam ekran olur; yan dururken yukarı / aşağı kaydırarak sonrakine geçebilirsin.",
       step3: "Her videoda listene ekle, arkadaşına ya da grubuna “bunu izleyelim mi?” diye gönder.",
+      step4: "Fragmanın birden çok dili varsa sağdaki dil düğmesiyle değiştir: Dublaj, Altyazılı, İngilizce ya da orijinal dil (JA, KO…). Orijinal ve İngilizce fragmanlarda YouTube'da varsa Türkçe altyazı açılır. Seçimin hatırlanır; animede varsayılan orijinal.",
       go: "Reels'i aç",
     },
     memes: {
@@ -384,6 +388,7 @@ const account = {
         "Sesler: sesli bir anlığın ya da kesitin sayfasında “Bu sesi kullan”a bas; aynı sesi başka bir sahnede, fragman kesitinde ya da kendi videonda kullan.",
       step5:
         "Aynı sahneye (ya da aynı videoya) yapılanlar tek kartta toplanır. İçerikle ilgisiz olanların bağlantısı kaldırılır, sende kalır; kurallara aykırı olanlar kaldırılır.",
+      step6: "Fragman kesitinde video şeridinde fragmanın dil sürümleri ayrı görünür (Fragman · Dublaj, Fragman · İngilizce…); kesiti hangi sesle yapacaksan onu seç.",
       go: "Sizden gelenler",
     },
     community: {
@@ -413,6 +418,31 @@ const account = {
         "Konuya göre süz (Bilim, Fikir, Toplum…); yazıyı açınca özet, “Nereden okunur?” altında yayının bağlantısı.",
       step3: "Okuyacaklarına ekleyebilir, puan verip yorum yazabilirsin.",
       go: "Ana sayfaya git",
+    },
+    discover: {
+      title: "Filtreyle keşif ve ilgilendiğim türler",
+      step1: "Ara sekmesinde, arama kutusu boşken “Filtreyle keşfet”e dokun: yazmadan tür, alt tür, yıl ve en düşük puan seç. Ör. 2020 sonrası, fantastik, 8+ animeler.",
+      step2: "Sonuçları popülerliğe, puana ya da yeniliğe göre sırala; “Daha fazla” ile devamı gelir.",
+      step3: "İlgilenmediğin türleri (ör. manga, müzik) Ayarlar → İlgilendiğim türler'den kapat: aramada, keşifte, ana sayfa raflarında ve önerilerde gelmezler. Kütüphanendekiler silinmez.",
+      go: "Aramayı aç",
+    },
+    types: {
+      title: "Manga, novel, sesli kitap, çizgi roman, YouTube",
+      step1: "Manga, manhwa, manhua ve light novel'ları ara; okuma ilerlemeni bölüm bölüm tut. Yeni cilt ve bölümler takvime gelir.",
+      step2: "Sesli kitaplarda okuyan kişiyi ve süreyi görürsün; çizgi romanlarda seriyi sayı sayı takip edersin.",
+      step3: "YouTube kanallarını ve serilerini (oynatma listeleri) takip et: yeni videolar takvimine ve istersen bildirimlerine düşer (Ayarlar → Bildirimler → YouTube videoları). Aramada çıkmazsa “YouTube'da ara”ya dokun.",
+    },
+    invite: {
+      title: "Arkadaşını davet et ve paylaş",
+      step1: "Ayarlar → Arkadaşını davet et: bağlantını gönder. Arkadaşın katılınca birbirinizi otomatik takip edersiniz.",
+      step2: "Profil, liste, eser ve anlık / kesit sayfalarında “Paylaş”: bağlantıyı açan herkes önizlemeyi görür; uygulama yüklüyse doğrudan uygulamada açılır.",
+      go: "Ayarları aç",
+    },
+    data: {
+      title: "Verilerini indir, yedekten yükle",
+      step1: "Ayarlar → Verilerimi indir: kütüphanen, puanların, yorumların, listelerin ve takiplerin tek dosyada (JSON).",
+      step2: "Yeni hesap açarken profil ekranında “Yedekten yükle” ile bu dosyayı seç: kullanıcı adın dolar, profil oluşunca hepsi geri gelir. Var olan hesaba Ayarlar → Yedekten yükle.",
+      step3: "Mesajlar, anlıklar ve eserler yedekten geri gelmez.",
     },
     feedback: {
       title: "Geri bildirim",

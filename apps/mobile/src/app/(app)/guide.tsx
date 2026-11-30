@@ -36,6 +36,19 @@ const topics = (): Topic[] => [
     go: { label: t("guide.library.go"), href: "/library" },
   },
   {
+    key: "discover",
+    icon: "options",
+    title: t("guide.discover.title"),
+    steps: [t("guide.discover.step1"), t("guide.discover.step2"), t("guide.discover.step3")],
+    go: { label: t("guide.discover.go"), href: "/search" },
+  },
+  {
+    key: "types",
+    icon: "book",
+    title: t("guide.types.title"),
+    steps: [t("guide.types.step1"), t("guide.types.step2"), t("guide.types.step3")],
+  },
+  {
     key: "steam",
     icon: "logo-steam",
     iconColor: "#C7D5E0",
@@ -125,6 +138,7 @@ const topics = (): Topic[] => [
       t("guide.groups.step3"),
       t("guide.groups.step4"),
       t("guide.groups.step5"),
+      t("guide.groups.step6"),
     ],
     go: { label: t("guide.groups.go"), href: "/inbox?tab=groups" },
   },
@@ -141,6 +155,13 @@ const topics = (): Topic[] => [
     steps: [t("guide.social.step1"), t("guide.social.step2"), t("guide.social.step3")],
   },
   {
+    key: "invite",
+    icon: "gift",
+    title: t("guide.invite.title"),
+    steps: [t("guide.invite.step1"), t("guide.invite.step2")],
+    go: { label: t("guide.invite.go"), href: "/settings" },
+  },
+  {
     key: "people",
     icon: "notifications",
     title: t("guide.people.title"),
@@ -151,7 +172,7 @@ const topics = (): Topic[] => [
     key: "calendar",
     icon: "calendar",
     title: t("guide.calendar.title"),
-    steps: [t("guide.calendar.step1"), t("guide.calendar.step2"), t("guide.calendar.step3")],
+    steps: [t("guide.calendar.step1"), t("guide.calendar.step2"), t("guide.calendar.step3"), t("guide.calendar.step4"), t("guide.calendar.step5")],
     go: { label: t("guide.calendar.go"), href: "/calendar" },
   },
   {
@@ -170,7 +191,7 @@ const topics = (): Topic[] => [
     key: "reels",
     icon: "play-circle",
     title: t("guide.reels.title"),
-    steps: [t("guide.reels.step1"), t("guide.reels.step2"), t("guide.reels.step3")],
+    steps: [t("guide.reels.step1"), t("guide.reels.step2"), t("guide.reels.step3"), t("guide.reels.step4")],
     go: { label: t("guide.reels.go"), href: "/reels" },
   },
   {
@@ -183,6 +204,7 @@ const topics = (): Topic[] => [
       t("guide.memes.step3"),
       t("guide.memes.step4"),
       t("guide.memes.step5"),
+      t("guide.memes.step6"),
     ],
     go: { label: t("guide.memes.go"), href: "/community" },
   },
@@ -210,6 +232,12 @@ const topics = (): Topic[] => [
     title: t("guide.reading.title"),
     steps: [t("guide.reading.step1"), t("guide.reading.step2"), t("guide.reading.step3")],
     go: { label: t("guide.reading.go"), href: "/" },
+  },
+  {
+    key: "data",
+    icon: "cloud-download",
+    title: t("guide.data.title"),
+    steps: [t("guide.data.step1"), t("guide.data.step2"), t("guide.data.step3")],
   },
   {
     key: "feedback",
