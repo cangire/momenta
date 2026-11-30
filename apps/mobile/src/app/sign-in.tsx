@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
 import { Button, ErrorText, TextField } from "@/components/form";
+import { LegalLink } from "@/components/legal-links";
 import { colors } from "@/constants/colors";
 import { authErrorTr } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
@@ -347,6 +348,17 @@ export default function SignInScreen() {
             <ErrorText>{error}</ErrorText>
             {info ? <Text style={styles.info}>{info}</Text> : null}
             <Button title={isSignIn ? "Giriş yap" : "Kayıt ol"} onPress={submit} loading={loading} />
+            {!isSignIn ? (
+              <Text style={styles.consent}>
+                {"Kayıt olarak "}
+                <LegalLink doc="terms" />
+                {"'nı kabul etmiş ve "}
+                <LegalLink doc="privacy" />
+                {" ile "}
+                <LegalLink doc="kvkk" />
+                {"'ni okumuş olursun."}
+              </Text>
+            ) : null}
             {isSignIn ? (
               <Button
                 variant="ghost"
@@ -386,5 +398,6 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.textMuted, fontSize: 16, marginTop: 8 },
   form: { gap: 12, marginTop: 32 },
   info: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
+  consent: { color: colors.textMuted, fontSize: 12, lineHeight: 18, textAlign: "center" },
   code: { fontSize: 24, letterSpacing: 8, textAlign: "center" },
 });
