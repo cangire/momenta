@@ -62,9 +62,7 @@ Deno.serve(withLang(async (req) => {
       console.warn("Videolar alınamadı", e);
     }
   }
-  // Dublaj editöründe fragmanın yalnızca varsayılan (ilk) sürümü; diğer dil sürümleri tekrar sayılmasın.
-  const firstTrailer = videos.find((v) => v.kind === "trailer");
-  videos = videos.filter((v) => v.kind !== "trailer" || v === firstTrailer);
+  // Fragmanın dil sürümleri (dublaj, altyazılı, İngilizce, orijinal) ayrı seçenek olarak gelir; istemci etiketler.
   const order = { clip: 0, trailer: 1, featurette: 2 } as const;
   videos = [...videos].sort((a, b) => order[a.kind] - order[b.kind]);
   return json({ images, videos });

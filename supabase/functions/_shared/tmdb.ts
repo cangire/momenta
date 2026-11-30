@@ -731,6 +731,8 @@ export interface TmdbVideo {
   lang?: string | null;
   /** Türkçe fragmanda adından anlaşılan tür: dublaj ya da altyazılı (bilinmiyorsa null). */
   variant?: "dub" | "sub" | null;
+  /** Dikey video (YouTube Shorts): oynatıcı kırpmasın, yazılar kesilmesin. */
+  vertical?: boolean;
 }
 
 /** Fragman adından dublaj / altyazı ("Dublajlı Fragman", "Türkçe Alt Yazılı Resmi Fragman"). */

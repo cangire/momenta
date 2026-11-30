@@ -106,6 +106,11 @@ export interface MemeVideoChoice {
   key: string;
   kind: "clip" | "trailer" | "featurette";
   name: string;
+  /** Fragmanın dili ve Türkçede dublaj / altyazılı (dil seçeneği etiketi için). */
+  lang?: string | null;
+  variant?: "dub" | "sub" | null;
+  /** Dikey video (Shorts): editörde kırpılmaz. */
+  vertical?: boolean;
 }
 
 /** Meme yapıcı için içeriğin sahne kareleri, arka planı ve posteri. */

@@ -8,12 +8,21 @@ import {
 } from "expo-audio";
 import { Image } from "expo-image";
 import { useRef, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import type { VoiceTake } from "@/components/voice-recorder";
 import { VOICE_EFFECTS } from "@/components/voice-recorder";
 import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
+import { trailerLangLabel } from "@/lib/trailer-lang";
 import { t, type TKey } from "@/lib/i18n";
 import type { MemeVideoChoice } from "@/lib/memes";
 import { pickAudioFile } from "@/lib/audio-file";
@@ -71,6 +80,8 @@ export function DubEditor({
   preset?: { take: VoiceTake; label: string } | null;
 }) {
   const videoId = value?.youtubeId ?? videos[0]?.key;
+  // Dikey video (Shorts): oynatıcı kutusu da dikey (yatay kutuda küçük kalıyordu).
+  const vertical = !!videos.find((v) => v.key === videoId)?.vertical;
   const [now, setNow] = useState(0);
   // Videoda gezme (sesli, tamamı) ya da kesiti izleme (sessiz döngü + seslendirme).
   const [browsing, setBrowsing] = useState(true);
@@ -89,7 +100,12 @@ export function DubEditor({
 
   function update(patch: Partial<Dub>) {
     if (!videoId) return;
-    const base: Dub = value ?? { youtubeId: videoId, start: 0, end: 0, take: null };
+    const base: Dub = value ?? {
+      youtubeId: videoId,
+      start: 0,
+      end: 0,
+      take: null,
+    };
     onChange({ ...base, ...patch });
   }
 
@@ -116,7 +132,10 @@ export function DubEditor({
       Alert.alert(t("dubEditor.markStartFirst"), t("dubEditor.markEndAfter"));
       return;
     }
-    update({ end: Math.min(Math.round(now * 10) / 10, start + MAX_LEN), take: null });
+    update({
+      end: Math.min(Math.round(now * 10) / 10, start + MAX_LEN),
+      take: null,
+    });
   }
 
   function watchSegment() {
@@ -132,7 +151,10 @@ export function DubEditor({
     if (!perm.granted) {
       Alert.alert(t("dubEditor.micTitle"), t("dubEditor.micBody"), [
         { text: t("common.cancel"), style: "cancel" },
-        { text: t("dubEditor.settings"), onPress: () => Linking.openSettings() },
+        {
+          text: t("dubEditor.settings"),
+          onPress: () => Linking.openSettings(),
+        },
       ]);
       return;
     }
@@ -153,10 +175,19 @@ export function DubEditor({
     armed.current = false;
     const ms = recorder.currentTime * 1000;
     await recorder.stop();
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+    await setAudioModeAsync({
+      allowsRecording: false,
+      playsInSilentMode: true,
+    }).catch(() => {});
     setRecording(false);
     if (!recorder.uri || ms < 300) return;
-    update({ take: { uri: await cleanRecording(recorder.uri), ms, rate: take?.rate ?? 1 } });
+    update({
+      take: {
+        uri: await cleanRecording(recorder.uri),
+        ms,
+        rate: take?.rate ?? 1,
+      },
+    });
   }
 
   async function addFile() {
@@ -185,30 +216,45 @@ export function DubEditor({
 
   return (
     <View style={styles.box}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.videos}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.videos}
+      >
         {videos.map((v) => (
-          <Pressable key={v.key} onPress={() => pickVideo(v.key)} style={styles.video}>
+          <Pressable
+            key={v.key}
+            onPress={() => pickVideo(v.key)}
+            style={styles.video}
+          >
             <Image
               source={`https://i.ytimg.com/vi/${v.key}/mqdefault.jpg`}
               style={[styles.thumb, v.key === videoId && styles.thumbOn]}
               contentFit="cover"
             />
-            <Text style={styles.videoLabel} numberOfLines={1}>
+            <Text style={styles.videoLabel} numberOfLines={2}>
               {t(KIND_LABEL[v.kind])}
+              {/* Fragmanın dil sürümleri: Dublaj / Altyazılı / İngilizce / JA… */}
+              {v.kind === "trailer" && v.lang !== undefined
+                ? ` · ${trailerLangLabel({ key: v.key, lang: v.lang ?? null, variant: v.variant })}`
+                : ""}
               {v.name ? ` · ${v.name}` : ""}
             </Text>
           </Pressable>
         ))}
       </ScrollView>
 
-      <View style={styles.player}>
+      <View style={[styles.player, vertical && styles.playerVertical]}>
         <YouTubePlayer
           videoId={videoId}
           muted={!browsing}
           paused={paused}
-          segment={!browsing && hasSegment ? { start: start!, end: end! } : null}
+          segment={
+            !browsing && hasSegment ? { start: start!, end: end! } : null
+          }
           seekSignal={seek}
           cropChrome
+          vertical={vertical}
           onTime={setNow}
           onSegment={onSegment}
           onPlayingChange={(p) => {
@@ -218,11 +264,17 @@ export function DubEditor({
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => !recording && setPaused((p) => !p)}
-          accessibilityLabel={paused ? t("dubEditor.play") : t("dubEditor.pause")}
+          accessibilityLabel={
+            paused ? t("dubEditor.play") : t("dubEditor.pause")
+          }
         >
           {paused ? (
             <View style={styles.center}>
-              <Ionicons name="play-circle" size={52} color="rgba(255,255,255,0.9)" />
+              <Ionicons
+                name="play-circle"
+                size={52}
+                color="rgba(255,255,255,0.9)"
+              />
             </View>
           ) : null}
         </Pressable>
@@ -237,7 +289,11 @@ export function DubEditor({
       {browsing ? (
         <>
           <View style={styles.timeRow}>
-            <Pressable onPress={() => jump(-5)} style={styles.small} hitSlop={6}>
+            <Pressable
+              onPress={() => jump(-5)}
+              style={styles.small}
+              hitSlop={6}
+            >
               <Ionicons name="play-back" size={16} color={colors.text} />
               <Text style={styles.smallText}>{t("dubEditor.sec5")}</Text>
             </Pressable>
@@ -250,25 +306,37 @@ export function DubEditor({
           <View style={styles.markRow}>
             <Pressable onPress={markStart} style={styles.mark}>
               <Text style={styles.markLabel}>{t("dubEditor.start")}</Text>
-              <Text style={styles.markValue}>{start != null && hasSegment ? fmt(start) : t("dubEditor.mark")}</Text>
+              <Text style={styles.markValue}>
+                {start != null && hasSegment ? fmt(start) : t("dubEditor.mark")}
+              </Text>
             </Pressable>
             <Pressable onPress={markEnd} style={styles.mark}>
               <Text style={styles.markLabel}>{t("dubEditor.end")}</Text>
-              <Text style={styles.markValue}>{end != null && hasSegment ? fmt(end) : t("dubEditor.mark")}</Text>
+              <Text style={styles.markValue}>
+                {end != null && hasSegment ? fmt(end) : t("dubEditor.mark")}
+              </Text>
             </Pressable>
           </View>
-          <Text style={styles.muted}>{t("dubEditor.markHint", { max: MAX_LEN })}</Text>
+          <Text style={styles.muted}>
+            {t("dubEditor.markHint", { max: MAX_LEN })}
+          </Text>
           {hasSegment ? (
             <Pressable onPress={watchSegment} style={styles.primary}>
               <Ionicons name="repeat" size={18} color={colors.text} />
-              <Text style={styles.primaryText}>{t("dubEditor.goClip", { sec: (end! - start!).toFixed(1) })}</Text>
+              <Text style={styles.primaryText}>
+                {t("dubEditor.goClip", { sec: (end! - start!).toFixed(1) })}
+              </Text>
             </Pressable>
           ) : null}
         </>
       ) : (
         <>
           <View style={styles.row}>
-            <Pressable onPress={() => setBrowsing(true)} disabled={recording} hitSlop={6}>
+            <Pressable
+              onPress={() => setBrowsing(true)}
+              disabled={recording}
+              hitSlop={6}
+            >
               <Text style={styles.link}>{t("dubEditor.changeClip")}</Text>
             </Pressable>
             <View style={styles.flex} />
@@ -277,20 +345,33 @@ export function DubEditor({
             </Text>
           </View>
           {recording ? (
-            <Pressable onPress={finishRecording} style={[styles.primary, styles.stop]}>
+            <Pressable
+              onPress={finishRecording}
+              style={[styles.primary, styles.stop]}
+            >
               <View style={styles.stopSquare} />
               <Text style={styles.primaryText}>{t("dubEditor.stop")}</Text>
             </Pressable>
           ) : (
             <Pressable onPress={record} style={styles.primary}>
               <View style={styles.recDot} />
-              <Text style={styles.primaryText}>{take ? t("dubEditor.redub") : t("dubEditor.dub")}</Text>
+              <Text style={styles.primaryText}>
+                {take ? t("dubEditor.redub") : t("dubEditor.dub")}
+              </Text>
             </Pressable>
           )}
           {preset && !recording && take?.uri !== preset.take.uri ? (
             <Pressable
               onPress={() => {
-                update({ take: { ...preset.take, ms: Math.min(preset.take.ms || 20000, (end! - start!) * 1000) } });
+                update({
+                  take: {
+                    ...preset.take,
+                    ms: Math.min(
+                      preset.take.ms || 20000,
+                      (end! - start!) * 1000,
+                    ),
+                  },
+                });
                 setBrowsing(false);
                 setPaused(false);
                 setSeek((s) => ({ t: start!, n: (s?.n ?? 0) + 1 }));
@@ -298,12 +379,18 @@ export function DubEditor({
               style={styles.secondary}
             >
               <Ionicons name="musical-note" size={16} color={colors.accent} />
-              <Text style={styles.secondaryText}>{t("dubEditor.usePreset", { label: preset.label })}</Text>
+              <Text style={styles.secondaryText}>
+                {t("dubEditor.usePreset", { label: preset.label })}
+              </Text>
             </Pressable>
           ) : null}
           {recording ? null : (
             <Pressable onPress={addFile} style={styles.secondary}>
-              <Ionicons name="musical-notes-outline" size={16} color={colors.text} />
+              <Ionicons
+                name="musical-notes-outline"
+                size={16}
+                color={colors.text}
+              />
               <Text style={styles.secondaryText}>{t("dubEditor.addFile")}</Text>
             </Pressable>
           )}
@@ -317,7 +404,10 @@ export function DubEditor({
                     update({ take: { ...take, rate: e.rate } });
                     setSeek((s) => ({ t: start!, n: (s?.n ?? 0) + 1 }));
                   }}
-                  style={[styles.effect, take.rate === e.rate && styles.effectOn]}
+                  style={[
+                    styles.effect,
+                    take.rate === e.rate && styles.effectOn,
+                  ]}
                 >
                   <Ionicons name={e.icon} size={15} color={colors.text} />
                   <Text style={styles.effectText}>{t(e.labelKey)}</Text>
@@ -335,11 +425,28 @@ const styles = StyleSheet.create({
   box: { gap: 12 },
   videos: { gap: 8 },
   video: { width: 132, gap: 4 },
-  thumb: { width: 132, height: 74, borderRadius: 8, backgroundColor: colors.surface },
+  thumb: {
+    width: 132,
+    height: 74,
+    borderRadius: 8,
+    backgroundColor: colors.surface,
+  },
   thumbOn: { borderWidth: 3, borderColor: colors.accent },
   videoLabel: { color: colors.textMuted, fontSize: 11, fontWeight: "600" },
-  player: { width: "100%", aspectRatio: 16 / 9, borderRadius: 12, overflow: "hidden", backgroundColor: "#000" },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.25)" },
+  playerVertical: { width: "58%", aspectRatio: 9 / 16, alignSelf: "center" },
+  player: {
+    width: "100%",
+    aspectRatio: 16 / 9,
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: "#000",
+  },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.25)",
+  },
   recBadge: {
     position: "absolute",
     top: 8,
@@ -353,8 +460,17 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(127,29,29,0.9)",
   },
   recBadgeText: { color: "#fff", fontSize: 12, fontWeight: "800" },
-  timeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  now: { color: colors.text, fontSize: 18, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  timeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  now: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
+  },
   small: {
     flexDirection: "row",
     alignItems: "center",
@@ -375,7 +491,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   markLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
-  markValue: { color: colors.text, fontSize: 16, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  markValue: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
+  },
   primary: {
     flexDirection: "row",
     alignItems: "center",
@@ -398,8 +519,18 @@ const styles = StyleSheet.create({
   },
   secondaryText: { color: colors.text, fontSize: 14, fontWeight: "700" },
   primaryText: { color: colors.text, fontSize: 15, fontWeight: "800" },
-  recDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#ef4444" },
-  stopSquare: { width: 12, height: 12, borderRadius: 2, backgroundColor: "#fff" },
+  recDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: "#ef4444",
+  },
+  stopSquare: {
+    width: 12,
+    height: 12,
+    borderRadius: 2,
+    backgroundColor: "#fff",
+  },
   row: { flexDirection: "row", alignItems: "center" },
   flex: { flex: 1 },
   link: { color: colors.accent, fontSize: 13, fontWeight: "700" },

@@ -20,7 +20,9 @@ export interface Reel {
   /** trailer = fragman, clip = kesit, featurette = kamera arkası */
   videoKind: "trailer" | "clip" | "featurette" | null;
   /** Fragmanın dil sürümleri (ilk eleman varsayılan); dil seçeneği için. */
-  trailers?: { key: string; lang: string | null; variant?: "dub" | "sub" | null }[];
+  trailers?: { key: string; lang: string | null; variant?: "dub" | "sub" | null; vertical?: boolean }[];
+  /** Dikey video (YouTube Shorts): oynatıcı kırpmaz. */
+  vertical?: boolean;
   source: "for_you" | "upcoming" | "popular" | "creation" | "book";
   reason: string;
   overview: string | null;
