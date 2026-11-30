@@ -3,6 +3,16 @@ import type tr from "@/locales/tr/creative";
 
 const creative: Shape<typeof tr> = {
   creationNew: {
+    aiButton: "Fix and suggest with AI",
+    aiTitle: "AI suggestion",
+    aiFixedTitle: "Corrected title",
+    aiAltTitles: "Title alternatives",
+    aiDesc: "Corrected description",
+    aiKind: "Suggested kind: {kind}",
+    aiUse: "Use",
+    aiUseAll: "Use corrected description",
+    aiClose: "Close",
+    aiFailed: "Couldn't get suggestions, try again.",
     hintArticle: "Magazine / blog it was published in, or a direct reading link",
     hintBook: "Where the book is sold or can be read",
     hintFilm: "Trailer or film: YouTube or Vimeo",
@@ -61,6 +71,15 @@ const creative: Shape<typeof tr> = {
     reportTitle: "Report post",
   },
   creator: {
+    aiButton: "Weekly summary with AI",
+    aiTitle: "Weekly summary",
+    aiSuggest: "What to share next?",
+    aiSentiment: "Comments",
+    aiPositive: "Positive",
+    aiMixed: "Mixed",
+    aiNegative: "Negative",
+    aiNone: "No comments yet",
+    aiFailed: "Couldn't get the summary, try again.",
     promoPending: "Promotion under review",
     promoUnpaid: "Promotion approved · awaiting payment",
     promoRejected: "Promotion not approved",

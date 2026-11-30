@@ -1,6 +1,16 @@
 /** Bu dosyadaki üst düzey anahtarlar ekran / bileşen adlarıdır (ör. settings, signIn). */
 const creative = {
   creationNew: {
+    aiButton: "Yapay zekâ ile düzelt ve öner",
+    aiTitle: "Yapay zekâ önerisi",
+    aiFixedTitle: "Düzeltilmiş başlık",
+    aiAltTitles: "Başlık alternatifleri",
+    aiDesc: "Düzeltilmiş açıklama",
+    aiKind: "Önerilen tür: {kind}",
+    aiUse: "Kullan",
+    aiUseAll: "Düzeltilmiş açıklamayı kullan",
+    aiClose: "Kapat",
+    aiFailed: "Öneri alınamadı, tekrar dene.",
     hintArticle: "Yayımlandığı dergi / blog ya da doğrudan okuma bağlantısı",
     hintBook: "Kitabın satıldığı ya da okunabildiği yer",
     hintFilm: "Fragman ya da film: YouTube veya Vimeo",
@@ -59,6 +69,15 @@ const creative = {
     reportTitle: "Paylaşımı şikâyet et",
   },
   creator: {
+    aiButton: "Yapay zekâ ile haftalık özet",
+    aiTitle: "Haftalık özet",
+    aiSuggest: "Ne paylaşmalı?",
+    aiSentiment: "Yorumlar",
+    aiPositive: "Olumlu",
+    aiMixed: "Karışık",
+    aiNegative: "Olumsuz",
+    aiNone: "Henüz yorum yok",
+    aiFailed: "Özet alınamadı, tekrar dene.",
     promoPending: "Öne çıkarma inceleniyor",
     promoUnpaid: "Öne çıkarma onaylandı · ödeme bekliyor",
     promoRejected: "Öne çıkarma onaylanmadı",
