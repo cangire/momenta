@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AccountSwitcher } from "@/components/account-switcher";
 import { colors } from "@/constants/colors";
 import { deleteAccount } from "@/lib/profile";
+import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -26,20 +27,43 @@ type Row = {
  */
 export default function SettingsScreen() {
   const { session, signOut } = useAuth();
+  const userId = session?.user.id;
   const [switching, setSwitching] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [hideReceipts, setHideReceipts] = useState<boolean | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
       supabase.rpc("is_admin").then((r) => !cancelled && setIsAdmin(r.data === true));
+      if (userId) getHideReadReceipts(userId).then((h) => !cancelled && setHideReceipts(h));
       return () => {
         cancelled = true;
       };
-    }, []),
+    }, [userId]),
   );
+
+  function toggleReceipts() {
+    const next = !hideReceipts;
+    Alert.alert(
+      next ? "Görüldü bilgisini kapat" : "Görüldü bilgisini aç",
+      next
+        ? 'Mesajları okuduğunda karşı taraf "Görüldü" görmez; sen de başkalarının okuyup okumadığını göremezsin.'
+        : 'Mesajları okuduğunda karşı taraf "Görüldü" görür; sen de başkalarınınkini görürsün.',
+      [
+        { text: "Vazgeç", style: "cancel" },
+        {
+          text: next ? "Kapat" : "Aç",
+          onPress: async () => {
+            setHideReceipts(next);
+            await setHideReadReceipts(next).catch(() => setHideReceipts(!next));
+          },
+        },
+      ],
+    );
+  }
 
   function confirmSignOut() {
     Alert.alert("Çıkış yap", "Bu cihazda oturumun kapanacak.", [
@@ -121,6 +145,13 @@ export default function SettingsScreen() {
         { icon: "person-outline", label: "Profili düzenle", href: "/profile-edit" },
         { icon: "key-outline", label: "Şifreyi değiştir", href: "/new-password" },
         {
+          icon: "eye-outline",
+          label: "Görüldü bilgisi",
+          hint: hideReceipts === null ? undefined : hideReceipts ? "Kapalı" : "Açık",
+          onPress: hideReceipts === null ? undefined : toggleReceipts,
+        },
+        { icon: "hand-left-outline", label: "Kaldırılan paylaşımlarım", hint: "İtiraz et", href: "/appeals" },
+        {
           icon: "notifications-outline",
           label: "Bildirimler",
           hint: "Türüne göre aç / kapat",
@@ -166,6 +197,7 @@ export default function SettingsScreen() {
               { icon: "shield-checkmark-outline", label: "Moderasyon", hint: "Şikâyetler", href: "/admin" },
               { icon: "mail-unread-outline", label: "Geri bildirimler", href: "/admin-feedback" },
               { icon: "megaphone-outline", label: "Reklamlar", href: "/admin-ads" },
+              { icon: "hand-left-outline", label: "İtirazlar", href: "/admin-appeals" },
             ] as Row[],
           },
         ]
