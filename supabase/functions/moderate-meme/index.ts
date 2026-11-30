@@ -47,6 +47,9 @@ Deno.serve(withLang(async (req) => {
   }
   const { data: meme } = await db.from("memes").select("*").eq("id", memeId).maybeSingle();
   if (!meme) return json({ ok: true, skipped: true });
+  // İtirazı kabul edilip geri yüklenmiş meme: yapay zekâ bir daha dokunmaz.
+  const { data: exempt } = await db.rpc("ai_exempt", { p_target: meme.id });
+  if (exempt === true) return json({ ok: true, skipped: "itirazla geri yüklendi" });
 
   const content: Block[] = [];
   if (meme.media_id) {

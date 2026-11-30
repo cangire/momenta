@@ -137,6 +137,19 @@ Deno.serve(withLang(async (req) => {
     return json({ ok: true, verdict: verdict.verdict });
   }
 
+  // İtirazı kabul edilip geri yüklenmiş içerik: yapay zekâ işlem yapmaz, şikâyet yöneticiye kalır.
+  if (verdict.verdict === "violation" || verdict.spoiler) {
+    const { data: exempt } = await db.rpc("ai_exempt", { p_target: report.target_id });
+    if (exempt === true) {
+      await setReport({
+        ai_status: verdict.verdict,
+        ai_reason: `${reason} (İtirazla geri yüklenmiş içerik: otomatik işlem yapılmadı, yönetici karar verecek.)`.slice(0, 500),
+        auto_action: "none",
+      });
+      return json({ ok: true, skipped: "itirazla geri yüklendi" });
+    }
+  }
+
   const now = new Date().toISOString();
   const closeAll = (action: "removed" | "spoiler") =>
     db
