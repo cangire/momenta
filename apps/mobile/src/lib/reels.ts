@@ -23,6 +23,8 @@ export interface Reel {
   trailers?: { key: string; lang: string | null; variant?: "dub" | "sub" | null; vertical?: boolean }[];
   /** Dikey video (YouTube Shorts): oynatıcı kırpmaz. */
   vertical?: boolean;
+  /** Spoiler içerebilir (sahne): dokunulana kadar gizli. */
+  spoiler?: boolean;
   source: "for_you" | "upcoming" | "popular" | "creation" | "book";
   reason: string;
   overview: string | null;

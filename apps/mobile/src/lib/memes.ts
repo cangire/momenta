@@ -99,6 +99,8 @@ export async function getMeme(id: string): Promise<Meme | null> {
 export interface MemeImageChoice {
   url: string;
   aspect: number;
+  /** Spoiler olabilecek sahnenin karesi (Reels sahneleri). */
+  spoiler?: boolean;
 }
 
 /** Sahne dublajı için içeriğin YouTube videoları (önce sahne kesitleri). */
@@ -111,6 +113,8 @@ export interface MemeVideoChoice {
   variant?: "dub" | "sub" | null;
   /** Dikey video (Shorts): editörde kırpılmaz. */
   vertical?: boolean;
+  /** Spoiler içerebilecek sahne (Reels sahneleri): paylaşırken spoiler işareti açılır. */
+  spoiler?: boolean;
 }
 
 /** Meme yapıcı için içeriğin sahne kareleri, arka planı ve posteri. */

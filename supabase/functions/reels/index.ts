@@ -5,10 +5,15 @@
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import type { TmdbVideo } from "../_shared/tmdb.ts";
-import { withLang, L } from "../_shared/i18n.ts";
+import { lang, region, withLang, L } from "../_shared/i18n.ts";
+import { isSpoilerTitle, isTrailerTitle, searchScenes, youtubeEnabled, type SceneVideo } from "../_shared/youtube.ts";
 
 const TRAILER_TTL_MS = 30 * 86400_000;
-const MAX = 50;
+const MAX = 60;
+/** Sahneler (YouTube araması) 30 gün önbellekte; bir açılışta en fazla bu kadar yeni arama (kota: arama 100 birim). */
+const SCENE_TTL_MS = 30 * 86400_000;
+const SCENE_SEARCHES_PER_REQUEST = 3;
+const SCENE_V = 1;
 
 type Source = "for_you" | "upcoming" | "popular" | "creation" | "book";
 
@@ -25,6 +30,8 @@ interface Reel {
   trailers?: { key: string; lang: string | null; variant?: "dub" | "sub" | null; vertical?: boolean }[];
   /** Dikey video (YouTube Shorts): oynatıcı kırpmasın. */
   vertical?: boolean;
+  /** Spoiler içerebilir (sahne başlığından): uygulama dokunulana kadar gizler. */
+  spoiler?: boolean;
   source: Source;
   reason: string;
   overview: string | null;
@@ -205,6 +212,89 @@ Deno.serve(withLang(async (req) => {
     }
   });
 
+  // 2b) Sahneler: izlediğin / izlemekte olduğun (ve sevdiğin) dizi, anime ve filmlerin, bir de popüler dizilerin
+  // YouTube'daki sahneleri. Yenilik şartı yok (Gibi gibi sevilen eski diziler de gelir).
+  const { data: watched } = await db
+    .from("user_library")
+    .select("media_id, rating")
+    .eq("user_id", userId)
+    .in("status", ["completed", "in_progress"])
+    .order("rating", { ascending: false, nullsFirst: false })
+    .order("updated_at", { ascending: false })
+    .limit(25);
+  const sceneCands: { id: string; source: Source; reason: string }[] = [];
+  const sceneSeen = new Set<string>();
+  const addScene = (id: string | undefined, source: Source, reason: string) => {
+    if (!id || sceneSeen.has(id)) return;
+    sceneSeen.add(id);
+    sceneCands.push({ id, source, reason });
+  };
+  for (const w of watched ?? []) {
+    if (w.rating == null || Number(w.rating) >= 7) addScene(w.media_id as string, "for_you", L("İzlediğin yapımdan", "From something you watched"));
+  }
+  for (const i of [...shelf("tv").slice(0, 8), ...shelf("movies").slice(0, 4)]) addScene(i.id, "popular", L("Sevilen sahne", "Popular scene"));
+  const sceneReels: Reel[] = [];
+  if (sceneCands.length) {
+    // Fragman önbelleği yazıldıktan sonra güncel metadata ile oku (aynı kayıt üstüne yazılmasın).
+    const { data: sm } = await db
+      .from("media_items")
+      .select("id, type, title, original_title, poster_url, year, metadata")
+      .in("id", sceneCands.map((c) => c.id))
+      .in("type", ["tv", "anime", "movie"]);
+    const sceneMedia = new Map((sm ?? []).map((m) => [m.id as string, m as MediaRow & { original_title: string | null }]));
+    let searches = 0;
+    const perTitle: { cand: (typeof sceneCands)[number]; m: MediaRow; vids: SceneVideo[] }[] = [];
+    for (const c of sceneCands) {
+      const m = sceneMedia.get(c.id);
+      if (!m) continue;
+      const meta = m.metadata ?? {};
+      const cache = meta.scene_videos as { at?: string; v?: number; vids?: SceneVideo[] } | undefined;
+      let vids = cache?.v === SCENE_V && cache.at && Date.now() - Date.parse(cache.at) < SCENE_TTL_MS ? cache.vids ?? [] : null;
+      if (vids === null && youtubeEnabled() && searches < SCENE_SEARCHES_PER_REQUEST && Date.now() - started < 20_000) {
+        searches++;
+        try {
+          const titles = [m.title, m.original_title].filter((t): t is string => !!t && t.length >= 2);
+          vids = await searchScenes(titles, { lang: lang(), region: region() });
+          await db
+            .from("media_items")
+            .update({ metadata: { ...meta, scene_videos: { v: SCENE_V, at: new Date().toISOString(), vids } } })
+            .eq("id", m.id);
+        } catch (e) {
+          console.warn("Sahne aranamadı:", m.title, String(e).slice(0, 120));
+          vids = null;
+        }
+      }
+      if (!vids?.length) continue;
+      const blockedKeys = new Set((meta.reel_blocked as string[] | undefined) ?? []);
+      perTitle.push({ cand: c, m, vids: vids.filter((v) => !blockedKeys.has(v.key) && !isTrailerTitle(v.name)) });
+    }
+    // Yapım başına en fazla 2 sahne, yapımlar arasında sırayla.
+    for (let round = 0; round < 2; round++) {
+      for (const { cand, m, vids } of perTitle) {
+        const v = vids[round];
+        if (!v) continue;
+        const meta = m.metadata ?? {};
+        sceneReels.push({
+          mediaId: m.id,
+          type: m.type,
+          title: m.title,
+          posterUrl: m.poster_url,
+          year: m.year,
+          // Eski sürümler de gösterebilsin diye "kesit" olarak gider; üstteki etiket sahne olduğunu söyler.
+          youtubeId: v.key,
+          videoKind: "clip",
+          source: cand.source,
+          reason: cand.reason,
+          overview: v.name,
+          ...(isSpoilerTitle(v.name) ? { spoiler: true } : {}),
+          creationId: null,
+          releaseDate: typeof meta.release_date === "string" ? meta.release_date : null,
+          myStatus: myStatus.get(m.id) ?? null,
+        });
+      }
+    }
+  }
+
   const mediaReels: Reel[] = [];
   const clipReels: Reel[] = [];
   for (const p of picks) {
@@ -253,10 +343,13 @@ Deno.serve(withLang(async (req) => {
 
   // 3) Karıştır: her 4 videodan sonra bir eser ya da kitap; kaynak sırası korunur.
   // Fragmanlar arasına her 3 videoda bir kesit.
+  // Fragmanlar arasına: her 2 fragmandan sonra bir sahne, her 3 videoda bir kesit.
   const trailers = mediaReels.filter((r) => r.source !== "book");
   const videos: Reel[] = [];
-  while (trailers.length || clipReels.length) {
-    videos.push(...trailers.splice(0, 3));
+  while (trailers.length || clipReels.length || sceneReels.length) {
+    videos.push(...trailers.splice(0, 2));
+    if (sceneReels.length) videos.push(sceneReels.shift()!);
+    videos.push(...trailers.splice(0, 1));
     if (clipReels.length) videos.push(clipReels.shift()!);
   }
   const extras = [...creationReels, ...mediaReels.filter((r) => r.source === "book")];

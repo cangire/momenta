@@ -291,3 +291,78 @@ export async function getPlaylistDetail(playlistId: string, channelId: string | 
     }));
   return { playlist, channel, videos };
 }
+
+// ---------------------------------------------------------------------------
+// Reels için dizi / film sahneleri ("Gibi sahne", "Breaking Bad scene"): yalnızca gömülebilir, 20 sn – 6 dk
+// arası ve başlığında yapımın adı geçen videolar, izlenmeye göre. Arama 100 birim: çağıran önbelleğe almalı.
+
+/** Fragman / tanıtım başlıkları sahne sayılmaz (fragmanlar Reels'te zaten ayrı). */
+export const isTrailerTitle = (name: string) => /fragman|trailer|teaser|tanıtım|promo/i.test(name);
+
+/**
+ * Başlığından spoiler olabileceği anlaşılan sahne (ölüm, final, sonu, ifşa…). Kesin değil: kullanıcıya "spoiler
+ * içerebilir" diye gösterilir, dokununca açılır.
+ */
+export const isSpoilerTitle = (name: string) =>
+  /spoiler|ending|finale|\bfinal\b|death|\bdies\b|\bdied\b|killed|\bkills?\b|reveal|twist|ölüm|ölüyor|öldü|öldür|son sahne|sonu\b|finali|ifşa|son bölüm/i.test(
+    name,
+  );
+
+export interface SceneVideo {
+  key: string;
+  name: string;
+  views: number;
+}
+
+/** ISO 8601 süre (PT1M30S) → saniye. */
+export function isoSeconds(d: string): number {
+  const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(d);
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0;
+}
+
+export async function searchScenes(
+  titles: string[],
+  opts: { lang: "tr" | "en"; region: string },
+): Promise<SceneVideo[]> {
+  const main = titles[0];
+  const q = opts.lang === "tr" ? `${main} sahne` : `${titles[titles.length - 1]} scene`;
+  const s = await yt<{ items?: { id: { videoId?: string }; snippet?: { title?: string } }[] }>("search", {
+    part: "snippet",
+    type: "video",
+    q,
+    maxResults: "15",
+    videoEmbeddable: "true",
+    safeSearch: "moderate",
+    regionCode: opts.region,
+    relevanceLanguage: opts.lang,
+  });
+  const names = titles.map((t) => normalize(t)).filter((t) => t.length >= 2);
+  const cand = (s.items ?? [])
+    .map((i) => ({ key: i.id.videoId ?? "", name: i.snippet?.title ?? "" }))
+    .filter((c) => c.key && names.some((n) => normalize(c.name).includes(n)) && !isTrailerTitle(c.name));
+  if (!cand.length) return [];
+  const v = await yt<{
+    items?: { id: string; contentDetails?: { duration?: string }; statistics?: { viewCount?: string } }[];
+  }>("videos", { part: "contentDetails,statistics", id: cand.map((c) => c.key).join(",") });
+  const info = new Map((v.items ?? []).map((i) => [i.id, i]));
+  return cand
+    .map((c) => {
+      const i = info.get(c.key);
+      const sec = isoSeconds(i?.contentDetails?.duration ?? "");
+      return { ...c, sec, views: Number(i?.statistics?.viewCount ?? 0) };
+    })
+    .filter((c) => c.sec >= 20 && c.sec <= 360)
+    .sort((a, b) => b.views - a.views)
+    .slice(0, 4)
+    .map(({ key, name, views }) => ({ key, name: decodeEntities(name), views }));
+}
+
+/** YouTube başlıklarındaki HTML varlıkları (&#39; &amp; …). */
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
