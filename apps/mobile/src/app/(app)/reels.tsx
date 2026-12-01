@@ -188,6 +188,26 @@ export default function ReelsScreen() {
   const [fsPlaySignal, setFsPlaySignal] = useState(0);
   // Telefon yan çevrilince elle açılan tam ekran penceresi kapanır (yatay görünüm kendisi tam ekran).
   if (landscape && fullscreen) setFullscreen(null);
+  const listRef = useRef<FlatList<Reel>>(null);
+  // Tam ekranda dokunmanın başladığı yer (döndürülmüş katmanın kendi koordinatlarında).
+  const fsTouch = useRef({ x: 0, y: 0 });
+  /** Tam ekrandan çıkmadan sonraki / önceki videoya geç (videosuz ve spoiler'ı gizli olanlar atlanır). */
+  function fsGo(delta: 1 | -1) {
+    if (!reels || !fullscreen) return;
+    const cur = reels.findIndex((r) => r.mediaId === fullscreen.mediaId && r.youtubeId === fullscreen.youtubeId);
+    let i = cur + delta;
+    while (i >= 0 && i < reels.length && (!reels[i].youtubeId || spoilerHidden(reels[i]))) i += delta;
+    if (cur < 0 || i < 0 || i >= reels.length) return;
+    setFsPaused(false);
+    setFsPlaying(false);
+    setFullscreen(reels[i]);
+    setActive(i);
+  }
+  /** Tam ekrandan çık: liste o an izlenen videoda dursun. */
+  function closeFullscreen() {
+    setFullscreen(null);
+    listRef.current?.scrollToIndex({ index: active, animated: false });
+  }
   function openFullscreen(r: Reel) {
     setFsPaused(false);
     setFsPlaying(false);
@@ -332,6 +352,7 @@ export default function ReelsScreen() {
         </View>
       ) : (
         <FlatList
+          ref={listRef}
           data={reels}
           initialScrollIndex={active < reels.length ? active : 0}
           keyExtractor={reelKey}
@@ -678,7 +699,7 @@ export default function ReelsScreen() {
         visible={fullscreen !== null}
         animationType="fade"
         supportedOrientations={["portrait"]}
-        onRequestClose={() => setFullscreen(null)}
+        onRequestClose={closeFullscreen}
       >
         <View style={styles.full}>
           {fullscreen?.youtubeId ? (
@@ -702,31 +723,49 @@ export default function ReelsScreen() {
                 onPlayingChange={setFsPlaying}
                 onAutoMuted={() => setMuted(true)}
               />
-              <Pressable
+              {/* Duraklatınca YouTube'un "Diğer videolar" paneli görünmesin: kapak resmi ve karartma. */}
+              {fsPaused ? (
+                <>
+                  <Image
+                    source={ytThumb(fullscreen.youtubeId)}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                  />
+                  <View style={[StyleSheet.absoluteFill, styles.pauseDim]} />
+                </>
+              ) : null}
+              {/* Dokun: oynat / duraklat. Yukarı ya da sola kaydır: sonraki video, aşağı ya da sağa: önceki. */}
+              <View
                 style={StyleSheet.absoluteFill}
-                onPress={() => {
-                  if (fsPlaying) setFsPaused((p) => !p);
-                  else {
-                    setFsPaused(false);
-                    setFsPlaySignal((n) => n + 1);
+                accessibilityRole="button"
+                accessibilityLabel={fsPlaying && !fsPaused ? t("reels.pause") : t("reels.play")}
+                onStartShouldSetResponder={() => true}
+                onResponderGrant={(e) => {
+                  fsTouch.current = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY };
+                }}
+                onResponderRelease={(e) => {
+                  const dx = e.nativeEvent.locationX - fsTouch.current.x;
+                  const dy = e.nativeEvent.locationY - fsTouch.current.y;
+                  if (Math.abs(dy) > 40 && Math.abs(dy) >= Math.abs(dx)) fsGo(dy < 0 ? 1 : -1);
+                  else if (Math.abs(dx) > 40) fsGo(dx < 0 ? 1 : -1);
+                  else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+                    if (fsPlaying) setFsPaused((p) => !p);
+                    else {
+                      setFsPaused(false);
+                      setFsPlaySignal((n) => n + 1);
+                    }
                   }
                 }}
-                accessibilityLabel={
-                  fsPlaying && !fsPaused ? t("reels.pause") : t("reels.play")
-                }
               >
                 {!fsPlaying || fsPaused ? (
                   <View style={styles.playOverlay}>
-                    <Ionicons
-                      name="play-circle"
-                      size={72}
-                      color="rgba(255,255,255,0.9)"
-                    />
+                    <Ionicons name="play-circle" size={72} color="rgba(255,255,255,0.9)" />
                   </View>
                 ) : null}
-              </Pressable>
+              </View>
               <Pressable
-                onPress={() => setFullscreen(null)}
+                onPress={closeFullscreen}
                 style={[styles.fullButton, styles.fullClose]}
                 hitSlop={12}
                 accessibilityLabel={t("reels.exitFullscreen")}
