@@ -63,6 +63,8 @@ type OnViewable = NonNullable<FlatListProps<Reel>["onViewableItemsChanged"]>;
 
 /** YouTube kapak resmi (video yüklenirken gösterilir). */
 const ytThumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+/** Büyük (16:9) kapak: tam ekranda duraklatınca. */
+const ytMaxThumb = (id: string) => `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
 
 const mediaTypeOf = (r: Reel): MediaType =>
   r.type === "creation" ? "movie" : r.type;
@@ -203,6 +205,13 @@ export default function ReelsScreen() {
     setFullscreen(reels[i]);
     setActive(i);
   }
+  // Tam ekrandaki videonun büyük kapağını önceden indir: duraklatınca beklemeden, tek seferde görünsün.
+  const fsVideo = fullscreen?.youtubeId ?? null;
+  // Büyük kapağı olmayan video: küçük kapağa düş.
+  const [noMaxThumb, setNoMaxThumb] = useState<string | null>(null);
+  useEffect(() => {
+    if (fsVideo) Image.prefetch(ytMaxThumb(fsVideo));
+  }, [fsVideo]);
   /** Tam ekrandan çık: liste o an izlenen videoda dursun. */
   function closeFullscreen() {
     setFullscreen(null);
@@ -729,12 +738,17 @@ export default function ReelsScreen() {
                   {/* Video ekrana sığdırılarak oynar: kapak da 16:9 yüksek çözünürlüklü sürümüyle, kırpılmadan
                       (4:3 küçük kapak geniş ekranda kırpılıp altı kesiliyordu). Büyük sürüm yoksa küçüğü. */}
                   <Image
-                    source={`https://i.ytimg.com/vi/${fullscreen.youtubeId}/maxresdefault.jpg`}
-                    placeholder={ytThumb(fullscreen.youtubeId)}
-                    placeholderContentFit="contain"
+                    source={
+                      noMaxThumb === fullscreen.youtubeId
+                        ? ytThumb(fullscreen.youtubeId)
+                        : ytMaxThumb(fullscreen.youtubeId)
+                    }
+                    onError={() => setNoMaxThumb(fullscreen.youtubeId)}
                     style={[StyleSheet.absoluteFill, styles.fullCover]}
                     contentFit="contain"
                     cachePolicy="memory-disk"
+                    // Tek seferde, yumuşak geçişle (önceden indirildiği için beklemeden; küçük → büyük zıplaması yok).
+                    transition={180}
                   />
                   <View style={[StyleSheet.absoluteFill, styles.pauseDim]} />
                 </>
