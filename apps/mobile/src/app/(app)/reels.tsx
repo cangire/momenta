@@ -137,14 +137,17 @@ export default function ReelsScreen() {
   const videoH = (width * 9) / 16;
   const videoTop = freeTop + Math.max(0, (freeH - videoH) / 2);
   // Dikey video (Shorts): kutu da dikey, boş alanın yüksekliğini kullanır (yatay kutuda küçücük kalıyordu).
-  const verticalH = Math.min(freeH, (width * 16) / 9);
+  // Dikey kutu sağdaki düğme sütununa (≈96 pt) binmesin: soldaki 16 pt ile sütun arasındaki alana sığar, o alanın
+  // ortasında durur.
+  const verticalAreaW = Math.max(0, width - 16 - 96);
+  const verticalH = Math.min(freeH, (width * 16) / 9, (verticalAreaW * 16) / 9);
   const verticalW = (verticalH * 9) / 16;
   const frame = (vertical: boolean) =>
     vertical
       ? {
           top: freeTop + Math.max(0, (freeH - verticalH) / 2),
           height: verticalH,
-          left: (width - verticalW) / 2,
+          left: 16 + (verticalAreaW - verticalW) / 2,
           width: verticalW,
         }
       : { top: videoTop, height: videoH };
