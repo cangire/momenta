@@ -2,7 +2,7 @@
 // yoksa içeriğin kendi arka planı ve posteri. Ayrıca sahne dublajı için YouTube videoları (kesit / fragman). Görseller veritabanındaki meme kuralıyla uyumlu adreslerdir.
 
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
-import { mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
+import { isShort, mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import { isSpoilerTitle, isTrailerTitle, type SceneVideo } from "../_shared/youtube.ts";
 import { tmdbBackdrops, type TmdbImage, type TmdbVideo } from "../_shared/tmdb.ts";
 import { withLang, L } from "../_shared/i18n.ts";
@@ -70,6 +70,20 @@ Deno.serve(withLang(async (req) => {
   const blockedScenes = new Set((meta.reel_blocked as string[] | undefined) ?? []);
   const scenes = (((meta.scene_videos as { vids?: SceneVideo[] } | undefined)?.vids) ?? [])
     .filter((v) => !blockedScenes.has(v.key) && !isTrailerTitle(v.name) && !videos.some((x) => x.key === v.key))
+    .slice(0, 4)
     .map((v) => ({ key: v.key, kind: "clip" as const, name: v.name, ...(isSpoilerTitle(v.name) ? { spoiler: true } : {}) }));
-  return json({ images, videos: [...videos, ...scenes] });
+  // Sahnelerin kareleri (YouTube'un videonun %25 / %50 / %75'inden aldığı kareler): anlık yapılabilsin. 4:3 kareler
+  // 16:9 oranla kırpılarak siyah şeritler kesilir; dikey videoların kareleri bozuk olduğu için atlanır.
+  const vertical = await Promise.all(scenes.map((v) => isShort(v.key)));
+  const sceneScenes = scenes.map((v, i) => (vertical[i] ? { ...v, vertical: true } : v));
+  const frames = sceneScenes
+    .filter((v) => !("vertical" in v))
+    .flatMap((v) =>
+      [1, 2, 3].map((n) => ({
+        url: `https://i.ytimg.com/vi/${v.key}/hq${n}.jpg`,
+        aspect: 16 / 9,
+        ...(v.spoiler ? { spoiler: true } : {}),
+      })),
+    );
+  return json({ images: [...images, ...frames], videos: [...videos, ...sceneScenes] });
 }));

@@ -547,12 +547,24 @@ export default function MemeNewScreen() {
               <Text style={styles.galleryText}>{t("memeNew.galleryGif")}</Text>
             </Pressable>
             {(images ?? []).map((img) => (
-              <Pressable key={img.url} onPress={() => setPicked(img)}>
+              <Pressable
+                key={img.url}
+                onPress={() => {
+                  setPicked(img);
+                  // Spoiler olabilecek sahnenin karesi: paylaşımda spoiler işareti açık (kapatılabilir).
+                  if (img.spoiler) setSpoiler(true);
+                }}
+              >
                 <Image
                   source={img.url}
                   style={[styles.thumb, picked?.url === img.url && styles.thumbOn]}
                   contentFit="cover"
                 />
+                {img.spoiler ? (
+                  <View style={styles.thumbBadge}>
+                    <Ionicons name="eye-off" size={12} color="#fff" />
+                  </View>
+                ) : null}
               </Pressable>
             ))}
           </ScrollView>
@@ -599,6 +611,14 @@ function Tool({
 const THUMB = 96;
 
 const styles = StyleSheet.create({
+  thumbBadge: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    padding: 3,
+    borderRadius: 8,
+    backgroundColor: "rgba(0,0,0,0.6)",
+  },
   soundNote: {
     flexDirection: "row",
     alignItems: "center",
