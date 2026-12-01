@@ -76,6 +76,7 @@ export function QuickReviewSheet({
               {userId ? (
                 <ReviewComposer
                   initial={null}
+                  mediaTitle={title}
                   initialRating={initialRating}
                   onCancel={close}
                   onSubmit={async ({ rating, ...input }) => {

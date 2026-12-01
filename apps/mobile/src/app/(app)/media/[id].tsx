@@ -353,7 +353,7 @@ export default function MediaDetailScreen() {
       <MemesSection mediaId={d.id} title={d.title} kind="still" />
       <MemesSection mediaId={d.id} title={d.title} kind="clip" />
 
-      <ReviewsSection mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} />
+      <ReviewsSection mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} title={d.title} />
 
       {d.sources.length > 0 ? <Text style={styles.attribution}>{attributionText(d.sources)}</Text> : null}
     </ScrollView>
