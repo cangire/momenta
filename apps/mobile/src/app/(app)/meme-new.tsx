@@ -73,7 +73,10 @@ export default function MemeNewScreen() {
     soundBy,
     mode: modeParam,
     video: videoParam,
+    soundSpoiler,
   } = useLocalSearchParams<{
+    /** Kullanılan ses spoiler işaretli bir memeden. */
+    soundSpoiler?: string;
     /** Reels'teki sahneden "Kesit yap": bu video seçili açılır. */
     video?: string;
     mode?: string;
@@ -107,6 +110,14 @@ export default function MemeNewScreen() {
   const [dub, setDub] = useState<Dub | null>(null);
   // Kendi videon: galeriden video + seslendirme.
   const [own, setOwn] = useState<OwnDub | null>(null);
+  // Kaynak spoiler'lıysa (spoiler olabilecek sahne / kare, spoiler işaretli memenin sesi) işaret zorunlu; sunucu da
+  // aynı kuralla kaydeder.
+  const dubVideo = videos.find((v) => v.key === (dub?.youtubeId ?? videos[0]?.key));
+  const forcedSpoiler =
+    soundSpoiler === "1" ||
+    (mode === "image" && !!picked?.spoiler) ||
+    (mode === "dub" && !!dubVideo?.spoiler);
+
   // İçerik sayfasından gelinmediyse (Sizden gelenler) kullanıcı memeyi bir içeriğe bağlayabilir.
   const [linked, setLinked] = useState<SearchResult | null>(null);
   const linkedMediaId = mediaId ?? linked?.id ?? null;
@@ -252,7 +263,7 @@ export default function MemeNewScreen() {
         aspect: picked.aspect,
         topText: "",
         bottomText: "",
-        hasSpoiler: spoiler,
+        hasSpoiler: spoiler || forcedSpoiler,
         audio,
       });
       primeMemeAudio(id, audio ? { url: audio.url, rate: audio.rate } : null);
@@ -289,7 +300,7 @@ export default function MemeNewScreen() {
         aspect: 16 / 9,
         topText: "",
         bottomText: "",
-        hasSpoiler: spoiler,
+        hasSpoiler: spoiler || forcedSpoiler,
         audio,
         clip,
       });
@@ -331,7 +342,7 @@ export default function MemeNewScreen() {
         aspect: own.width / own.height,
         topText: "",
         bottomText: "",
-        hasSpoiler: spoiler,
+        hasSpoiler: spoiler || forcedSpoiler,
         audio,
         video: { url: videoUrl, frames },
         // Aynı videodan yapılan memeler tek sahne (dosya her seçişte yeniden kodlandığı için adresler farklı).
@@ -374,7 +385,7 @@ export default function MemeNewScreen() {
         aspect: picked.aspect,
         topText: top,
         bottomText: bottom,
-        hasSpoiler: spoiler,
+        hasSpoiler: spoiler || forcedSpoiler,
         audio,
       });
       primeMemeAudio(id, audio ? { url: audio.url, rate: audio.rate } : null);
@@ -577,8 +588,14 @@ export default function MemeNewScreen() {
             <Text style={styles.rowTitle}>{t("memeNew.spoiler")}</Text>
             <Text style={styles.muted}>{t("memeNew.spoilerHint")}</Text>
           </View>
-          <Switch value={spoiler} onValueChange={setSpoiler} trackColor={{ true: colors.accent }} />
+          <Switch
+            value={spoiler || forcedSpoiler}
+            onValueChange={setSpoiler}
+            disabled={forcedSpoiler}
+            trackColor={{ true: colors.accent }}
+          />
         </View>
+        {forcedSpoiler ? <Text style={styles.muted}>{t("memeNew.spoilerForced")}</Text> : null}
         <Text style={styles.rules}>{t("memeNew.rules")}</Text>
       </ScrollView>
       <View style={styles.footer}>

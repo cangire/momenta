@@ -100,6 +100,7 @@ const creative = {
     library: "kütüphane",
   },
   memeNew: {
+    spoilerForced: "Spoiler içeren bir sahneden ya da sesten yapıldığı için spoiler olarak işaretlenir.",
     modeImage: "Anlık",
     modeDub: "Fragman kesiti",
     modeOwn: "Kendi videon",

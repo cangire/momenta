@@ -102,6 +102,7 @@ const creative: Shape<typeof tr> = {
     library: "library",
   },
   memeNew: {
+    spoilerForced: "Made from a scene or sound that contains spoilers, so it's marked as a spoiler.",
     modeImage: "Moment",
     modeDub: "Trailer clip",
     modeOwn: "Your video",
