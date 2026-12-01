@@ -445,69 +445,6 @@ export default function ReelsScreen() {
                 ) : null}
               </View>
 
-              {/* Sağdaki düğmeler */}
-              <View style={[styles.actions, { bottom: insets.bottom + 28 }]}>
-                <Action
-                  icon={
-                    item.myStatus ? "checkmark-circle" : "add-circle-outline"
-                  }
-                  label={
-                    item.myStatus
-                      ? t("reels.inList")
-                      : libraryStatusLabel(mediaTypeOf(item), "planned")
-                  }
-                  onPress={() => toggleList(item)}
-                  on={!!item.myStatus}
-                />
-                <Action
-                  icon="paper-plane-outline"
-                  label={t("reels.send")}
-                  onPress={() => setSharing(item)}
-                />
-                <Action
-                  icon="information-circle-outline"
-                  label={t("reels.detail")}
-                  onPress={() => openDetail(item)}
-                />
-                {item.youtubeId && item.type !== "creation" ? (
-                  <Action
-                    icon="cut-outline"
-                    label={t("reels.makeClip")}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/meme-new",
-                        params: {
-                          mediaId: item.mediaId,
-                          title: item.title,
-                          mode: "dub",
-                          video: item.youtubeId!,
-                        },
-                      })
-                    }
-                  />
-                ) : null}
-                {item.youtubeId && Platform.OS !== "web" ? (
-                  <Action
-                    icon="expand-outline"
-                    label={t("reels.fullscreen")}
-                    onPress={() => openFullscreen(item)}
-                  />
-                ) : null}
-                {(item.trailers?.length ?? 0) > 1 ? (
-                  <Action
-                    icon="language-outline"
-                    label={trailerLangLabel(chosenTrailer(item))}
-                    onPress={() => cycleTrailerLang(item)}
-                  />
-                ) : null}
-                {item.youtubeId ? (
-                  <Action
-                    icon={muted ? "volume-mute-outline" : "volume-high-outline"}
-                    label={muted ? t("reels.muted") : t("reels.sound")}
-                    onPress={() => setMuted((m) => !m)}
-                  />
-                ) : null}
-              </View>
             </View>
           )}
         />
@@ -606,6 +543,74 @@ export default function ReelsScreen() {
             );
           })
         : null}
+
+      {!landscape && current && !fullscreen ? (
+        <>
+        {/* Sağdaki düğmeler: oynatıcının üstünde ayrı katman (video düğmeleri örtmesin); ekrandaki videoya ait. */}
+        <View style={[styles.actions, { bottom: insets.bottom + 28 }]}>
+          <Action
+            icon={
+              current.myStatus ? "checkmark-circle" : "add-circle-outline"
+            }
+            label={
+              current.myStatus
+                ? t("reels.inList")
+                : libraryStatusLabel(mediaTypeOf(current), "planned")
+            }
+            onPress={() => toggleList(current)}
+            on={!!current.myStatus}
+          />
+          <Action
+            icon="paper-plane-outline"
+            label={t("reels.send")}
+            onPress={() => setSharing(current)}
+          />
+          <Action
+            icon="information-circle-outline"
+            label={t("reels.detail")}
+            onPress={() => openDetail(current)}
+          />
+          {current.youtubeId && current.type !== "creation" ? (
+            <Action
+              icon="cut-outline"
+              label={t("reels.makeClip")}
+              onPress={() =>
+                router.push({
+                  pathname: "/meme-new",
+                  params: {
+                    mediaId: current.mediaId,
+                    title: current.title,
+                    mode: "dub",
+                    video: current.youtubeId!,
+                  },
+                })
+              }
+            />
+          ) : null}
+          {current.youtubeId && Platform.OS !== "web" ? (
+            <Action
+              icon="expand-outline"
+              label={t("reels.fullscreen")}
+              onPress={() => openFullscreen(current)}
+            />
+          ) : null}
+          {(current.trailers?.length ?? 0) > 1 ? (
+            <Action
+              icon="language-outline"
+              label={trailerLangLabel(chosenTrailer(current))}
+              onPress={() => cycleTrailerLang(current)}
+            />
+          ) : null}
+          {current.youtubeId ? (
+            <Action
+              icon={muted ? "volume-mute-outline" : "volume-high-outline"}
+              label={muted ? t("reels.muted") : t("reels.sound")}
+              onPress={() => setMuted((m) => !m)}
+            />
+          ) : null}
+        </View>
+        </>
+      ) : null}
 
       {landscape && current ? (
         // Yatay denetimler: dokun = oynat / duraklat, yukarı / sola kaydır = sonraki, aşağı / sağa = önceki.
