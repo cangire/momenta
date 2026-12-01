@@ -466,6 +466,8 @@ export interface FeedItem {
   meme?: MemeImage | null;
   /** Akış > Sana özel: neden gösterildiği ("Kütüphanende de var" vb.). */
   reason?: string | null;
+  /** kind = "library" iken: aynı kişinin bu içeriğe yorumu ("izledi" kartında yorumla birlikte gösterilir). */
+  review?: { body: string; hasSpoiler: boolean } | null;
 }
 
 // ---------------------------------------------------------------------------

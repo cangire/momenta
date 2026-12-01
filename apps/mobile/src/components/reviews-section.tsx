@@ -15,6 +15,7 @@ import { ReviewThread } from "@/components/review-thread";
 import { getBlockedIds } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel } from "@/lib/labels";
+import { looksLikeSpoiler } from "@/lib/spoiler";
 
 interface Props {
   mediaId: string;
@@ -186,7 +187,7 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
   );
 }
 
-function ReviewComposer({
+export function ReviewComposer({
   initial,
   initialRating,
   onSubmit,
@@ -252,6 +253,15 @@ function ReviewComposer({
         </View>
         <Text style={styles.spoilerLabel}>{t("reviewThread.spoilerOff")}</Text>
       </Pressable>
+      {/* Spoiler kararı kullanıcının; işaretlemediyse ve metin spoiler gibi duruyorsa uyar. */}
+      {!hasSpoiler && looksLikeSpoiler(body) ? (
+        <View style={styles.spoilerWarn}>
+          <Text style={styles.spoilerWarnText}>{t("reviewsSection.spoilerWarn")}</Text>
+          <Pressable onPress={() => setHasSpoiler(true)} hitSlop={6}>
+            <Text style={styles.spoilerWarnAction}>{t("reviewsSection.spoilerMark")}</Text>
+          </Pressable>
+        </View>
+      ) : null}
       <ErrorText>{error}</ErrorText>
       <View style={styles.composerActions}>
         {onCancel ? (
@@ -359,6 +369,16 @@ function ReviewCard({
 }
 
 const styles = StyleSheet.create({
+  spoilerWarn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: "rgba(245,158,11,0.12)",
+  },
+  spoilerWarnText: { flex: 1, color: "#F59E0B", fontSize: 13, lineHeight: 18 },
+  spoilerWarnAction: { color: "#F59E0B", fontSize: 13, fontWeight: "800" },
   container: { paddingHorizontal: 20, marginTop: 28, gap: 12 },
   title: { color: colors.text, fontSize: 19, fontWeight: "800" },
   count: { color: colors.textMuted, fontSize: 16, fontWeight: "600" },

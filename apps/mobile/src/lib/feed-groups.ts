@@ -13,7 +13,7 @@ import { formatDate, t, type TKey } from "@/lib/i18n";
  * Akış öğelerini okunaklı hale getirir:
  * - Aynı kişinin art arda, aynı durumla yaptığı kütüphane hareketleri (ör. 4 film "izledim")
  *   6 saat içindeyse tek kartta toplanır.
- * - Yorumlar her zaman tek başına kart.
+ * - Yorumlar tek başına kart; aynı kişinin aynı içeriği bitirme kaydı varsa o kartın içinde gösterilir.
  * - Kartlar güne göre bölümlenir: Bugün, Dün, Bu hafta, sonra tarih.
  */
 
@@ -34,9 +34,22 @@ export type FeedGroup =
 const GROUP_WINDOW_MS = 6 * 60 * 60 * 1000;
 
 export function groupFeed(items: FeedItem[]): FeedGroup[] {
+  // "İzledi / okudu…" kartında yorum da görünsün: aynı kişinin aynı içeriğe yorumu varsa kütüphane kartına eklenir,
+  // ayrı yorum kartı gösterilmez.
+  const reviewOf = new Map<string, FeedItem>();
+  for (const i of items) if (i.kind === "review" && i.body) reviewOf.set(`${i.user.id}:${i.media.id}`, i);
+  const attached = new Set<FeedItem>();
+  items = items.map((i) => {
+    if (i.kind !== "library" || i.status === "planned") return i;
+    const r = reviewOf.get(`${i.user.id}:${i.media.id}`);
+    if (!r || attached.has(r)) return i;
+    attached.add(r);
+    return { ...i, rating: i.rating ?? r.rating, review: { body: r.body!, hasSpoiler: r.hasSpoiler } };
+  });
   const groups: FeedGroup[] = [];
   for (const item of items) {
     if (item.kind === "review") {
+      if (attached.has(item)) continue;
       groups.push({ kind: "review", key: `r-${item.user.id}-${item.media.id}-${item.at}`, item });
       continue;
     }
@@ -54,7 +67,10 @@ export function groupFeed(items: FeedItem[]): FeedGroup[] {
     }
     const last = groups[groups.length - 1];
     if (
+      // Yorumlu içerik tek başına kart olur (yorum görünsün).
+      !item.review &&
       last?.kind === "library" &&
+      !last.items.some((x) => x.review) &&
       last.user.id === item.user.id &&
       last.status === item.status &&
       Date.parse(last.items[last.items.length - 1].at) - Date.parse(item.at) < GROUP_WINDOW_MS
