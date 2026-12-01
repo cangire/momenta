@@ -726,10 +726,14 @@ export default function ReelsScreen() {
               {/* Duraklatınca YouTube'un "Diğer videolar" paneli görünmesin: kapak resmi ve karartma. */}
               {fsPaused ? (
                 <>
+                  {/* Video ekrana sığdırılarak oynar: kapak da 16:9 yüksek çözünürlüklü sürümüyle, kırpılmadan
+                      (4:3 küçük kapak geniş ekranda kırpılıp altı kesiliyordu). Büyük sürüm yoksa küçüğü. */}
                   <Image
-                    source={ytThumb(fullscreen.youtubeId)}
-                    style={StyleSheet.absoluteFill}
-                    contentFit="cover"
+                    source={`https://i.ytimg.com/vi/${fullscreen.youtubeId}/maxresdefault.jpg`}
+                    placeholder={ytThumb(fullscreen.youtubeId)}
+                    placeholderContentFit="contain"
+                    style={[StyleSheet.absoluteFill, styles.fullCover]}
+                    contentFit="contain"
                     cachePolicy="memory-disk"
                   />
                   <View style={[StyleSheet.absoluteFill, styles.pauseDim]} />
@@ -943,6 +947,7 @@ function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  fullCover: { backgroundColor: "#000" },
   spoilerCover: { alignItems: "center", justifyContent: "center", gap: 10, overflow: "hidden" },
   spoilerText: { color: "#fff", fontSize: 15, fontWeight: "700", textAlign: "center", paddingHorizontal: 24 },
   spoilerButton: { paddingHorizontal: 18, paddingVertical: 9, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.22)" },
