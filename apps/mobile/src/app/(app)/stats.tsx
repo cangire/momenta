@@ -224,7 +224,8 @@ export default function StatsScreen() {
                 </View>
                 {timeRows.slice(0, timeAll ? undefined : TOP_SHOWN).map((r) => (
                   <Link key={r.id} href={{ pathname: "/media/[id]", params: { id: r.id } }} asChild>
-                    <Pressable style={({ pressed }) => [styles.timeRow, pressed && { opacity: 0.6 }]}>
+                    <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                      <View style={styles.timeRow}>
                       {r.poster_url ? (
                         <Image source={r.poster_url} style={styles.timeThumb} contentFit="cover" />
                       ) : (
@@ -239,6 +240,7 @@ export default function StatsScreen() {
                         </Text>
                       </View>
                       <Text style={styles.timeValue}>{duration(r.minutes)}</Text>
+                      </View>
                     </Pressable>
                   </Link>
                 ))}
