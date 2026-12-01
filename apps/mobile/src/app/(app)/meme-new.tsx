@@ -72,7 +72,10 @@ export default function MemeNewScreen() {
     soundMs,
     soundBy,
     mode: modeParam,
+    video: videoParam,
   } = useLocalSearchParams<{
+    /** Reels'teki sahneden "Kesit yap": bu video seçili açılır. */
+    video?: string;
     mode?: string;
     mediaId?: string;
     title?: string;
@@ -124,13 +127,17 @@ export default function MemeNewScreen() {
         if (cancelled) return;
         setImages(list);
         setVideos(vids);
+        // Reels'ten bir sahneyle gelindiyse o video seçili; spoiler olabilecek sahnede spoiler işareti açık.
+        const start = (videoParam && vids.find((v) => v.key === videoParam)) || vids[0];
+        if (videoParam && start?.key === videoParam) setDub((d) => d ?? { youtubeId: videoParam, start: 0, end: 0, take: null });
+        if (start?.spoiler && modeParam === "dub") setSpoiler(true);
         setPicked((p) => p ?? list.find((i) => i.url === image) ?? list[0] ?? null);
       })
       .catch(() => !cancelled && setImages([]));
     return () => {
       cancelled = true;
     };
-  }, [mediaId, image]);
+  }, [mediaId, image, videoParam, modeParam]);
 
   async function pickFromGallery() {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -410,7 +417,16 @@ export default function MemeNewScreen() {
         {mode === "own" ? (
           <LazyOwnVideoEditor value={own} onChange={setOwn} preset={preset} />
         ) : mode === "dub" ? (
-          <DubEditor videos={videos} value={dub} onChange={setDub} preset={preset} />
+          <DubEditor
+            videos={videos}
+            value={dub}
+            onChange={(d) => {
+              setDub(d);
+              // Spoiler olabilecek sahne seçildi: paylaşımda spoiler işareti açık (kapatılabilir).
+              if (d && videos.find((v) => v.key === d.youtubeId)?.spoiler) setSpoiler(true);
+            }}
+            preset={preset}
+          />
         ) : picked && !isGif ? (
           <MemeCanvas
             imageUrl={picked.url}

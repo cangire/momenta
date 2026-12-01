@@ -302,6 +302,9 @@ const creative: Shape<typeof tr> = {
     subtitled: "Subtitled",
     turkish: "Turkish",
     english: "English",
+    spoilerWarning: "This scene may contain spoilers",
+    spoilerShow: "Show",
+    makeClip: "Make clip",
     noTrailers: "No trailers to show.",
     pause: "Pause",
     play: "Play",
@@ -394,6 +397,7 @@ const creative: Shape<typeof tr> = {
     crew: "Crew and contributors",
   },
   dubEditor: {
+    spoiler: "May contain spoilers",
     kindClip: "Scene",
     kindTrailer: "Trailer",
     kindFeaturette: "Featurette",

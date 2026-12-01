@@ -127,6 +127,9 @@ export default function ReelsScreen() {
   const [playingId, setPlayingId] = useState<string | null>(null);
   // Otomatik oynatma engellenen video: yalnızca o zaman "oynat" simgesi (yüklenirken simge gösterilmez).
   const [blockedId, setBlockedId] = useState<string | null>(null);
+  // Spoiler içerebilecek sahneler dokunulana kadar oynamaz; açılanlar (video anahtarı).
+  const [revealed, setRevealed] = useState<Set<string>>(new Set());
+  const spoilerHidden = (r: Reel) => !!r.spoiler && !!r.youtubeId && !revealed.has(r.youtubeId);
   const [playSignal, setPlaySignal] = useState(0);
   // Video kırpılmadan tam genişlikte (fragmanlar yatay); başlık ile alt bilgiler arasındaki boşluğun ortasında.
   const freeTop = insets.top + 52;
@@ -383,6 +386,27 @@ export default function ReelsScreen() {
                       }
                     />
                   ) : null}
+                  {spoilerHidden(item) ? (
+                    <View style={[StyleSheet.absoluteFill, styles.spoilerCover]}>
+                      <Image
+                        source={ytThumb(item.youtubeId)}
+                        style={StyleSheet.absoluteFill}
+                        contentFit="cover"
+                        blurRadius={40}
+                      />
+                      <View style={[StyleSheet.absoluteFill, styles.pauseDim]} />
+                      <Ionicons name="eye-off" size={26} color="#fff" />
+                      <Text style={styles.spoilerText}>{t("reels.spoilerWarning")}</Text>
+                      <Pressable
+                        style={styles.spoilerButton}
+                        onPress={() =>
+                          setRevealed((prev) => new Set(prev).add(item.youtubeId!))
+                        }
+                      >
+                        <Text style={styles.spoilerButtonText}>{t("reels.spoilerShow")}</Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
 
@@ -442,6 +466,23 @@ export default function ReelsScreen() {
                   label={t("reels.detail")}
                   onPress={() => openDetail(item)}
                 />
+                {item.youtubeId && item.type !== "creation" ? (
+                  <Action
+                    icon="cut-outline"
+                    label={t("reels.makeClip")}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/meme-new",
+                        params: {
+                          mediaId: item.mediaId,
+                          title: item.title,
+                          mode: "dub",
+                          video: item.youtubeId!,
+                        },
+                      })
+                    }
+                  />
+                ) : null}
                 {item.youtubeId && Platform.OS !== "web" ? (
                   <Action
                     icon="expand-outline"
@@ -477,7 +518,8 @@ export default function ReelsScreen() {
             if (idx === undefined) return null;
             const item = reels[idx];
             const vid = item.youtubeId!;
-            const isActive = slot === activeSlot;
+            // Spoiler gizliyse oynatıcı beklemede kalır (gösterilene kadar oynamaz).
+            const isActive = slot === activeSlot && !spoilerHidden(item);
             const chosen = chosenTrailer(item);
             return (
               <View
@@ -854,6 +896,10 @@ function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  spoilerCover: { alignItems: "center", justifyContent: "center", gap: 10, overflow: "hidden" },
+  spoilerText: { color: "#fff", fontSize: 15, fontWeight: "700", textAlign: "center", paddingHorizontal: 24 },
+  spoilerButton: { paddingHorizontal: 18, paddingVertical: 9, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.22)" },
+  spoilerButtonText: { color: "#fff", fontWeight: "800" },
   hidden: { opacity: 0 },
   container: { flex: 1, backgroundColor: "#000" },
   center: {

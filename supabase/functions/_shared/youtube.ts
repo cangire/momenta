@@ -299,6 +299,15 @@ export async function getPlaylistDetail(playlistId: string, channelId: string | 
 /** Fragman / tanıtım başlıkları sahne sayılmaz (fragmanlar Reels'te zaten ayrı). */
 export const isTrailerTitle = (name: string) => /fragman|trailer|teaser|tanıtım|promo/i.test(name);
 
+/**
+ * Başlığından spoiler olabileceği anlaşılan sahne (ölüm, final, sonu, ifşa…). Kesin değil: kullanıcıya "spoiler
+ * içerebilir" diye gösterilir, dokununca açılır.
+ */
+export const isSpoilerTitle = (name: string) =>
+  /spoiler|ending|finale|\bfinal\b|death|\bdies\b|\bdied\b|killed|\bkills?\b|reveal|twist|ölüm|ölüyor|öldü|öldür|son sahne|sonu\b|finali|ifşa|son bölüm/i.test(
+    name,
+  );
+
 export interface SceneVideo {
   key: string;
   name: string;

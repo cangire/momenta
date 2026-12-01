@@ -6,7 +6,7 @@ import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http
 import { mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import type { TmdbVideo } from "../_shared/tmdb.ts";
 import { lang, region, withLang, L } from "../_shared/i18n.ts";
-import { isTrailerTitle, searchScenes, youtubeEnabled, type SceneVideo } from "../_shared/youtube.ts";
+import { isSpoilerTitle, isTrailerTitle, searchScenes, youtubeEnabled, type SceneVideo } from "../_shared/youtube.ts";
 
 const TRAILER_TTL_MS = 30 * 86400_000;
 const MAX = 60;
@@ -30,6 +30,8 @@ interface Reel {
   trailers?: { key: string; lang: string | null; variant?: "dub" | "sub" | null; vertical?: boolean }[];
   /** Dikey video (YouTube Shorts): oynatıcı kırpmasın. */
   vertical?: boolean;
+  /** Spoiler içerebilir (sahne başlığından): uygulama dokunulana kadar gizler. */
+  spoiler?: boolean;
   source: Source;
   reason: string;
   overview: string | null;
@@ -284,6 +286,7 @@ Deno.serve(withLang(async (req) => {
           source: cand.source,
           reason: cand.reason,
           overview: v.name,
+          ...(isSpoilerTitle(v.name) ? { spoiler: true } : {}),
           creationId: null,
           releaseDate: typeof meta.release_date === "string" ? meta.release_date : null,
           myStatus: myStatus.get(m.id) ?? null,

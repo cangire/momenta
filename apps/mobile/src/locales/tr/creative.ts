@@ -300,6 +300,9 @@ const creative = {
     subtitled: "Altyazılı",
     turkish: "Türkçe",
     english: "İngilizce",
+    spoilerWarning: "Bu sahne spoiler içerebilir",
+    spoilerShow: "Göster",
+    makeClip: "Kesit yap",
     noTrailers: "Gösterecek fragman bulunamadı.",
     pause: "Duraklat",
     play: "Oynat",
@@ -391,6 +394,7 @@ const creative = {
     crew: "Ekip ve emeği geçenler",
   },
   dubEditor: {
+    spoiler: "Spoiler olabilir",
     kindClip: "Sahne",
     kindTrailer: "Fragman",
     kindFeaturette: "Tanıtım",

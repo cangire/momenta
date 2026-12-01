@@ -111,6 +111,8 @@ export interface MemeVideoChoice {
   variant?: "dub" | "sub" | null;
   /** Dikey video (Shorts): editörde kırpılmaz. */
   vertical?: boolean;
+  /** Spoiler içerebilecek sahne (Reels sahneleri): paylaşırken spoiler işareti açılır. */
+  spoiler?: boolean;
 }
 
 /** Meme yapıcı için içeriğin sahne kareleri, arka planı ve posteri. */

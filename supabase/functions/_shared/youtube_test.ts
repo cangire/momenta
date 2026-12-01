@@ -74,3 +74,13 @@ Deno.test("isoSeconds: YouTube süreleri", async () => {
   assertEquals(isoSeconds("PT1H2M3S"), 3723);
   assertEquals(isoSeconds("P1D"), 0);
 });
+
+Deno.test("isSpoilerTitle: spoiler olabilecek sahne başlıkları", async () => {
+  const { isSpoilerTitle } = await import("./youtube.ts");
+  const { assertEquals } = await import("jsr:@std/assert@1");
+  assertEquals(isSpoilerTitle("The Rings of Power Episode 8 Ending"), true);
+  assertEquals(isSpoilerTitle("Ned Stark'ın ölümü"), true);
+  assertEquals(isSpoilerTitle("Season Finale Scene"), true);
+  assertEquals(isSpoilerTitle("Game of Thrones - Khaleesi'nin Karizması"), false);
+  assertEquals(isSpoilerTitle("Aemond taunts his nephews"), false);
+});

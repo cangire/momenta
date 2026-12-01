@@ -238,6 +238,7 @@ export function DubEditor({
               {v.kind === "trailer" && v.lang !== undefined
                 ? ` · ${trailerLangLabel({ key: v.key, lang: v.lang ?? null, variant: v.variant })}`
                 : ""}
+              {v.spoiler ? ` · ${t("dubEditor.spoiler")}` : ""}
               {v.name ? ` · ${v.name}` : ""}
             </Text>
           </Pressable>
