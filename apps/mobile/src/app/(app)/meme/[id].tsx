@@ -202,6 +202,8 @@ export default function MemeScreen() {
                 soundRate: String(sound.rate),
                 soundMs: String(sound.ms ?? 0),
                 soundBy: name,
+                // Spoiler işaretli memenin sesi: yeni anlık / kesit de spoiler işaretli olur.
+                ...(meme.hasSpoiler ? { soundSpoiler: "1" } : {}),
               },
             }}
             asChild
