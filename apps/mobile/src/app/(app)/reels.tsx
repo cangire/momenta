@@ -507,25 +507,9 @@ export default function ReelsScreen() {
                         ]
                 }
               >
-                {/* Video başlayana kadar YouTube kapak resmi: ekran siyah kalmasın. */}
-                {isActive ? (
-                  <Image
-                    source={ytThumb(vid)}
-                    style={StyleSheet.absoluteFill}
-                    contentFit="cover"
-                    cachePolicy="memory-disk"
-                  />
-                ) : null}
-                <View
-                  style={[
-                    StyleSheet.absoluteFill,
-                    Platform.OS !== "web" &&
-                      isActive &&
-                      !playing &&
-                      !paused &&
-                      styles.hidden,
-                  ]}
-                >
+                {/* Başta kapak yok: sıradaki video önceden yüklendiği için oynatıcı hemen görünür (kapak bir an görünüp
+                    kayboluyordu). Kapak yalnızca duraklatınca (aşağıda). */}
+                <View style={StyleSheet.absoluteFill}>
                   <YouTubePlayer
                     videoId={vid}
                     standby={!isActive}
