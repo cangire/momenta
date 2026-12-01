@@ -2,9 +2,11 @@ import { type LibraryEntry, type LibraryStatus, type MediaType } from "@momenta/
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { QuickReviewSheet } from "@/components/quick-review-sheet";
 import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
+import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
 import { libraryStatusLabel, ownedPlatformLabels } from "@/lib/labels";
@@ -28,14 +30,18 @@ interface Props {
   syncKey?: number;
   /** Kayıt değiştikten sonra çağrılır — yorumlar bölümü puanı tazelesin. */
   onChange?: () => void;
+  /** İçeriğin adı: "Bitirdim" deyince açılan "Nasıldı?" penceresinde. */
+  title?: string;
 }
 
-export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange }: Props) {
+export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange, title }: Props) {
   const { session } = useAuth();
   const userId = session?.user.id;
   // `loadedFor`: kaydın hangi içerik için yüklendiği — başka içeriğe geçince eski veri görünmesin.
   const [state, setState] = useState<{ loadedFor: string; entry: Entry } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // "Bitirdim" deyince (yorumu yoksa) "Nasıldı?" penceresi.
+  const [askReview, setAskReview] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
@@ -79,6 +85,18 @@ export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange }: P
     }
     // "İstek listesi"nde puan anlamsız; diğerlerinde mevcut puanı koru.
     apply({ status, rating: status === "planned" ? null : (entry?.rating ?? null), owned, ownedPlatform });
+    // Yeni bitirildiyse ve henüz yorum yoksa: "Nasıldı?" diye sor (takipçilerin Akış'ına düşer).
+    if (status === "completed" && userId && title) {
+      supabase
+        .from("reviews")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("media_id", mediaId)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (!data) setAskReview(true);
+        });
+    }
   }
 
   function toggleOwned() {
@@ -165,6 +183,16 @@ export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange }: P
       ) : null}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {title ? (
+        <QuickReviewSheet
+          visible={askReview}
+          mediaId={mediaId}
+          title={title}
+          initialRating={entry?.rating ?? null}
+          onClose={() => setAskReview(false)}
+          onSaved={() => onChange?.()}
+        />
+      ) : null}
     </View>
   );
 }

@@ -105,6 +105,7 @@ export function FeedCard({ group }: { group: FeedGroup }) {
             </Link>
             <Text style={styles.meta}>{mediaTypeLabels()[single.media.type]}</Text>
             {single.rating ? <Stars rating={single.rating} /> : null}
+            {single.review ? <ReviewQuote body={single.review.body} hasSpoiler={single.review.hasSpoiler} /> : null}
           </View>
         </View>
       ) : (
@@ -220,9 +221,25 @@ function CreationFeedCard({ item }: { item: FeedItem }) {
   );
 }
 
-function ReviewCard({ item }: { item: FeedItem }) {
+/** Yorum metni: spoiler'lıysa dokununca açılır; uzunsa dokununca tamamı. */
+function ReviewQuote({ body, hasSpoiler }: { body: string; hasSpoiler: boolean }) {
   const [revealed, setRevealed] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  return hasSpoiler && !revealed ? (
+    <Pressable onPress={() => setRevealed(true)} style={styles.spoiler}>
+      <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
+      <Text style={styles.spoilerText}>{t("feedCard.spoiler")}</Text>
+    </Pressable>
+  ) : (
+    <Pressable onPress={() => setExpanded((v) => !v)} style={styles.quote}>
+      <Text style={styles.quoteText} numberOfLines={expanded ? undefined : 5}>
+        {body}
+      </Text>
+    </Pressable>
+  );
+}
+
+function ReviewCard({ item }: { item: FeedItem }) {
   return (
     <View style={styles.card}>
       <Header user={item.user} text={t("feedCard.reviewed")} at={item.at} />
@@ -235,20 +252,7 @@ function ReviewCard({ item }: { item: FeedItem }) {
             </Text>
           </Link>
           {item.rating ? <Stars rating={item.rating} /> : null}
-          {item.body ? (
-            item.hasSpoiler && !revealed ? (
-              <Pressable onPress={() => setRevealed(true)} style={styles.spoiler}>
-                <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
-                <Text style={styles.spoilerText}>{t("feedCard.spoiler")}</Text>
-              </Pressable>
-            ) : (
-              <Pressable onPress={() => setExpanded((v) => !v)} style={styles.quote}>
-                <Text style={styles.quoteText} numberOfLines={expanded ? undefined : 5}>
-                  {item.body}
-                </Text>
-              </Pressable>
-            )
-          ) : null}
+          {item.body ? <ReviewQuote body={item.body} hasSpoiler={item.hasSpoiler} /> : null}
         </View>
       </View>
     </View>

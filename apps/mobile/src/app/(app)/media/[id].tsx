@@ -228,7 +228,14 @@ export default function MediaDetailScreen() {
         </View>
       </View>
 
-      <LibraryControls mediaId={d.id} type={d.type} sub={d.youtube?.kind} syncKey={syncKey} onChange={bumpSync} />
+      <LibraryControls
+        mediaId={d.id}
+        type={d.type}
+        sub={d.youtube?.kind}
+        syncKey={syncKey}
+        onChange={bumpSync}
+        title={d.title}
+      />
       <EpisodeProgress
         mediaId={d.id}
         type={d.type}
