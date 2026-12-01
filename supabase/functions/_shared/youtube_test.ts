@@ -65,3 +65,12 @@ Deno.test("podcastEvents: YouTube kanalında 'Yeni video' etiketleri", () => {
   assertEquals(ev[0].label, "Yeni video: V21");
   assertEquals(ev[1].label.startsWith("Yeni video bekleniyor · "), true);
 });
+
+Deno.test("isoSeconds: YouTube süreleri", async () => {
+  const { isoSeconds } = await import("./youtube.ts");
+  const { assertEquals } = await import("jsr:@std/assert@1");
+  assertEquals(isoSeconds("PT1M30S"), 90);
+  assertEquals(isoSeconds("PT45S"), 45);
+  assertEquals(isoSeconds("PT1H2M3S"), 3723);
+  assertEquals(isoSeconds("P1D"), 0);
+});
