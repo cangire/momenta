@@ -379,6 +379,13 @@ export interface LibraryItem extends LibraryEntry {
    */
   mergedSources?: string[];
   mergedMediaIds?: string[];
+  /** Kütüphane kartında ilerleme (+/−) için: sezon başına bölüm, toplam bölüm/cilt/sayı, seri sürüyor mu. */
+  track?: {
+    seasonEpisodes: number[] | null;
+    readTotal: number | null;
+    ongoing: boolean;
+    videoSeries: boolean;
+  } | null;
 }
 
 // ---------------------------------------------------------------------------

@@ -109,7 +109,32 @@ interface LibraryRow {
     year: number | null;
     poster_url: string | null;
     genres: string[];
+    season_episodes?: unknown;
+    chapters?: string | null;
+    volumes?: string | null;
+    issues?: string | null;
+    item_count?: string | null;
+    publish_status?: string | null;
+    yt_kind?: string | null;
   } | null;
+}
+
+const numOrNull = (v: unknown) => {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number.parseInt(v, 10) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/** İlerleme takibi bilgisi (yalnızca dizi, anime, manga, novel, çizgi roman, YouTube serisi için anlamlı). */
+function trackOf(m: NonNullable<LibraryRow["media_items"]>): LibraryItem["track"] {
+  const se = Array.isArray(m.season_episodes) ? (m.season_episodes as unknown[]).map((x) => numOrNull(x) ?? 0) : null;
+  return {
+    seasonEpisodes: se?.length ? se : null,
+    readTotal: numOrNull(
+      m.type === "novel" ? m.volumes : m.type === "comic" ? m.issues : m.type === "youtube" ? m.item_count : m.chapters,
+    ),
+    ongoing: m.publish_status === "releasing" || m.publish_status === "hiatus",
+    videoSeries: m.yt_kind === "playlist",
+  };
 }
 
 /** Kullanıcının tüm kütüphanesi, en son güncellenen önce. */
@@ -117,7 +142,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
   const { data, error } = await supabase
     .from("user_library")
     .select(
-      "status, rating, owned, owned_platform, source, updated_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres)",
+      "status, rating, owned, owned_platform, source, updated_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, season_episodes:metadata->season_episodes, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind)",
     )
     .eq("user_id", userId)
     .order("updated_at", { ascending: false })
@@ -144,6 +169,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
         posterUrl: r.media_items!.poster_url,
         genres: r.media_items!.genres,
       },
+      track: r.status === "in_progress" ? trackOf(r.media_items!) : null,
     }));
   return mergeDuplicates(items);
 }
@@ -224,6 +250,8 @@ export function mergeDuplicates(items: LibraryItem[]): LibraryItem[] {
     if ((item.rating ?? 0) > (first.rating ?? 0)) first.rating = item.rating;
     if (item.playtimeMinutes) first.playtimeMinutes = (first.playtimeMinutes ?? 0) + item.playtimeMinutes;
     first.owned = first.owned || item.owned;
+    if (!first.track && item.track) first.track = item.track;
+    if (!first.progress && item.progress) first.progress = item.progress;
     first.mergedSources = [...new Set([...(first.mergedSources ?? []), item.ownedPlatform ?? item.source])];
     first.mergedMediaIds = [...(first.mergedMediaIds ?? []), item.media.id];
     if (!first.media.posterUrl && item.media.posterUrl)

@@ -27,7 +27,18 @@ interface Stats {
   top_rated: { id: string; type: MediaType; title: string; poster_url: string | null; rating: number }[];
   year: { type: MediaType; count: number }[];
   total: number;
+  /** Türe göre tahmini süre, dakika (eski sunucuda yok). */
+  minutes?: Partial<Record<MediaType, number>>;
 }
+
+/** Süre grupları: izleme, okuma, oyun, dinleme. */
+const TIME_GROUPS: { key: "watch" | "read" | "play" | "listen"; icon: keyof typeof Ionicons.glyphMap; types: MediaType[] }[] =
+  [
+    { key: "watch", icon: "tv-outline", types: ["movie", "tv", "anime", "youtube"] },
+    { key: "read", icon: "book-outline", types: ["book", "manga", "novel", "comic", "article"] },
+    { key: "play", icon: "game-controller-outline", types: ["game"] },
+    { key: "listen", icon: "headset-outline", types: ["audiobook", "music", "podcast"] },
+  ];
 
 const doneLabel = (type: MediaType) => t(`stats.done.${type}`);
 
@@ -64,11 +75,24 @@ export default function StatsScreen() {
   }
 
   const maxRating = Math.max(1, ...Object.values(stats.ratings));
+  // Eski sunucu: yalnızca film ve oyun dakikaları.
+  const minutes: Partial<Record<MediaType, number>> = stats.minutes ?? {
+    movie: stats.movie_minutes,
+    game: stats.game_minutes,
+  };
+  const groups = TIME_GROUPS.map((g) => ({
+    ...g,
+    total: g.types.reduce((n, type) => n + (minutes[type] ?? 0), 0),
+  })).filter((g) => g.total >= 60);
   const yearTotal = stats.year.reduce((n, y) => n + y.count, 0);
 
   async function shareYear() {
     const lines = stats!.year.map((y) => `• ${y.count} ${doneLabel(y.type)}`);
-    if (stats!.game_minutes) lines.push(`• ${t("stats.gameHoursLine", { hours: hours(stats!.game_minutes) })}`);
+    for (const g of groups) {
+      if (g.key === "watch") lines.push(`• ${t("stats.watchHoursLine", { hours: hours(g.total) })}`);
+      if (g.key === "read") lines.push(`• ${t("stats.readHoursLine", { hours: hours(g.total) })}`);
+      if (g.key === "play") lines.push(`• ${t("stats.gameHoursLine", { hours: hours(g.total) })}`);
+    }
     const genres = stats!.top_genres.slice(0, 3).map((g) => g.genre);
     await Share.share({
       message: `${t("stats.shareTitle", { year })}\n\n${lines.join("\n")}${genres.length ? `\n\n${t("stats.shareGenres", { genres: genres.join(", ") })}` : ""}`,
@@ -107,18 +131,6 @@ export default function StatsScreen() {
             <Text style={styles.bigNumber}>{formatNumber(stats.total)}</Text>
             <Text style={styles.bigLabel}>{t("stats.inLibrary")}</Text>
           </View>
-          {stats.game_minutes ? (
-            <View style={styles.big}>
-              <Text style={styles.bigNumber}>{hours(stats.game_minutes)}</Text>
-              <Text style={styles.bigLabel}>{t("stats.gameHours")}</Text>
-            </View>
-          ) : null}
-          {stats.movie_minutes ? (
-            <View style={styles.big}>
-              <Text style={styles.bigNumber}>{hours(stats.movie_minutes)}</Text>
-              <Text style={styles.bigLabel}>{t("stats.movieHours")}</Text>
-            </View>
-          ) : null}
           {stats.episodes ? (
             <View style={styles.big}>
               <Text style={styles.bigNumber}>{formatNumber(stats.episodes)}</Text>
@@ -145,6 +157,29 @@ export default function StatsScreen() {
           ) : null}
         </View>
 
+        {/* Zaman: izleme / okuma / oyun / dinleme saatleri */}
+        {groups.length ? (
+          <>
+            <Text style={styles.section}>{t("stats.timeTitle")}</Text>
+            <View style={styles.bigRow}>
+              {groups.map((g) => (
+                <View key={g.key} style={styles.big}>
+                  <Ionicons name={g.icon} size={16} color={colors.accent} />
+                  <Text style={styles.bigNumber}>{hours(g.total)}</Text>
+                  <Text style={styles.bigLabel}>{t(`stats.${g.key}Hours`)}</Text>
+                  <Text style={styles.timeSplit} numberOfLines={2}>
+                    {g.types
+                      .filter((type) => (minutes[type] ?? 0) >= 60)
+                      .map((type) => `${mediaTypeLabels()[type]} ${t("stats.hoursShort", { hours: hours(minutes[type]!) })}`)
+                      .join(" · ")}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <Text style={styles.hint}>{t("stats.timeHint")}</Text>
+          </>
+        ) : null}
+
         {/* Türler */}
         <Text style={styles.section}>{t("stats.byType")}</Text>
         {stats.by_type.map((row) => (
@@ -153,6 +188,9 @@ export default function StatsScreen() {
             <Text style={styles.typeNums}>
               {t("stats.typeNums", { done: row.completed, ongoing: row.in_progress, planned: row.planned })}
               {row.avg_rating ? `  ★ ${row.avg_rating}` : ""}
+              {(minutes[row.type] ?? 0) >= 60
+                ? `  · ${t("stats.hoursShort", { hours: hours(minutes[row.type]!) })}`
+                : ""}
             </Text>
           </View>
         ))}
@@ -248,6 +286,8 @@ const styles = StyleSheet.create({
   big: { flexGrow: 1, minWidth: "45%", backgroundColor: colors.surface, borderRadius: 12, padding: 14 },
   bigNumber: { color: colors.text, fontSize: 24, fontWeight: "900" },
   bigLabel: { color: colors.textMuted, fontSize: 12 },
+  timeSplit: { color: colors.textSoft, fontSize: 11, marginTop: 4 },
+  hint: { color: colors.textSoft, fontSize: 11, lineHeight: 15 },
   section: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 16 },
   typeRow: { paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   typeName: { color: colors.text, fontSize: 15, fontWeight: "700" },

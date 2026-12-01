@@ -23,11 +23,13 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TextField } from "@/components/form";
-import { LibraryPoster } from "@/components/library-poster";
+import { LibraryPoster, type ProgressHandler } from "@/components/library-poster";
+import { QuickReviewSheet } from "@/components/quick-review-sheet";
 import { SteamCard } from "@/components/steam-card";
 import { XboxCard } from "@/components/xbox-card";
 import { colors } from "@/constants/colors";
 import { listLibrary } from "@/lib/library";
+import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { librarySectionLabels, mediaTypeLabels } from "@/lib/labels";
 import { dateLocale, t } from "@/lib/i18n";
@@ -66,6 +68,32 @@ export default function LibraryScreen() {
   const [limit, setLimit] = useState(PAGE);
   const [showLinks, setShowLinks] = useState<boolean | null>(null);
   const { width } = useWindowDimensions();
+  // Karttaki + ile son bölüme gelinip bitirildiyse ve yorum yoksa: "Nasıldı?"
+  const [askReview, setAskReview] = useState<LibraryItem | null>(null);
+
+  // Kart üzerindeki − / + : listeyi yerinde günceller; bitince içerik "Bitti" rafına geçer.
+  const onProgress: ProgressHandler = (item, progress, done) => {
+    setItems((prev) =>
+      prev
+        ? prev.map((i) =>
+            i.media.id === item.media.id
+              ? { ...i, progress, ...(done ? { status: "completed" as const, updatedAt: new Date().toISOString() } : {}) }
+              : i,
+          )
+        : prev,
+    );
+    if (done && userId) {
+      supabase
+        .from("reviews")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("media_id", item.media.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (!data) setAskReview(item);
+        });
+    }
+  };
 
   // Yükler; dönen fonksiyon bekleyen isteğin sonucunu yok sayar.
   const load = useCallback(() => {
@@ -287,7 +315,9 @@ export default function LibraryScreen() {
             if (!q && gridItems.length < gridTotal) setLimit((l) => l + PAGE);
           }}
           onEndReachedThreshold={0.5}
-          renderItem={({ item }) => <LibraryPoster item={item} width={cell} showStatus={!!q} />}
+          renderItem={({ item }) => (
+            <LibraryPoster item={item} width={cell} showStatus={!!q} onProgress={onProgress} />
+          )}
         />
       ) : (
         <FlatList
@@ -319,12 +349,22 @@ export default function LibraryScreen() {
                 keyExtractor={(i) => i.media.id}
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.shelfRow}
-                renderItem={({ item }) => <LibraryPoster item={item} width={SHELF_CARD} />}
+                renderItem={({ item }) => <LibraryPoster item={item} width={SHELF_CARD} onProgress={onProgress} />}
               />
             </View>
           )}
         />
       )}
+      {askReview ? (
+        <QuickReviewSheet
+          visible
+          mediaId={askReview.media.id}
+          title={askReview.media.title}
+          initialRating={askReview.rating}
+          onClose={() => setAskReview(null)}
+          onSaved={load}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

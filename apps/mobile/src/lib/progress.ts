@@ -1,0 +1,73 @@
+import { hasReadProgress, type LibraryItem, type MediaType } from "@momenta/shared";
+
+import { t } from "@/lib/i18n";
+
+/** Kütüphane kartında ilerleme takibi için gereken bilgiler (media_items.metadata'dan). */
+export interface ProgressInfo {
+  /** Dizi / anime: sezon başına bölüm sayısı. */
+  seasonEpisodes: number[] | null;
+  /** Manga bölüm, novel cilt, çizgi roman sayı, YouTube oynatma listesinde video sayısı. */
+  readTotal: number | null;
+  /** Seri sürüyor: toplam eski olabilir, sona gelince otomatik "bitti" yapılmaz. */
+  ongoing: boolean;
+  videoSeries: boolean;
+}
+
+/** Bu tür kütüphane kartında artırılıp azaltılabilir mi? */
+export function isSteppable(type: MediaType, info: ProgressInfo | null | undefined): boolean {
+  return type === "tv" || type === "anime" || hasReadProgress(type) || (type === "youtube" && !!info?.videoSeries);
+}
+
+/** Sezonlar (okuma serisinde toplam bilinip bitmişse tek "sezon"). */
+function seasonsOf(type: MediaType, info: ProgressInfo | null | undefined): number[] | null {
+  const read = type !== "tv" && type !== "anime";
+  if (read) return info?.readTotal && !info.ongoing ? [info.readTotal] : null;
+  return info?.seasonEpisodes?.length ? info.seasonEpisodes : null;
+}
+
+/**
+ * Bir ileri / bir geri: sezon sonunda sonraki sezona geçer, sezon başında öncekinin son bölümüne döner.
+ * Son sezonun son bölümüne gelince `done` (içerik bitti) döner. Başlangıçtan geri gidilmez (null).
+ */
+export function stepProgress(
+  type: MediaType,
+  info: ProgressInfo | null | undefined,
+  cur: { season: number; episode: number },
+  dir: 1 | -1,
+): { season: number; episode: number; done: boolean } | null {
+  const seasons = seasonsOf(type, info);
+  const inSeason = seasons ? (seasons[cur.season - 1] ?? null) : null;
+  if (dir === 1) {
+    if (seasons && cur.season >= seasons.length && cur.episode >= (inSeason ?? Infinity)) return null;
+    const next =
+      inSeason !== null && cur.episode >= inSeason && cur.season < seasons!.length
+        ? { season: cur.season + 1, episode: 1 }
+        : { season: cur.season, episode: cur.episode + 1 };
+    const done = !!seasons && next.season === seasons.length && next.episode >= (seasons[next.season - 1] ?? Infinity);
+    return { ...next, done };
+  }
+  if (cur.episode > 1) return { season: cur.season, episode: cur.episode - 1, done: false };
+  if (cur.season > 1) {
+    const prev = seasons?.[cur.season - 2];
+    // Önceki sezonun bölüm sayısı bilinmiyorsa sezon içinde 0'a iner.
+    return prev ? { season: cur.season - 1, episode: prev, done: false } : { ...cur, episode: 0, done: false };
+  }
+  if (cur.episode === 1) return { season: 1, episode: 0, done: false };
+  return null;
+}
+
+/** Kısa ilerleme etiketi: "S2 · B5", "Böl. 120", "Cilt 3", "#12", "Video 4". */
+export function progressLabel(type: MediaType, info: ProgressInfo | null | undefined, p: LibraryItem["progress"]) {
+  const episode = p?.episode ?? 0;
+  const season = p?.season ?? 1;
+  if (type === "tv" || type === "anime") {
+    if (episode === 0) return t("libraryPoster.notStarted");
+    const multi = (info?.seasonEpisodes?.length ?? 0) > 1 || season > 1;
+    return multi ? t("libraryPoster.progress", { season, episode }) : t("libraryPoster.episode", { n: episode });
+  }
+  if (episode === 0) return t("libraryPoster.notStarted");
+  const key =
+    type === "novel" ? "volume" : type === "comic" ? "issue" : type === "youtube" ? "video" : "chapter";
+  const total = info?.readTotal ? `/${info.readTotal}` : "";
+  return `${t(`libraryPoster.${key}`, { n: episode })}${total}`;
+}

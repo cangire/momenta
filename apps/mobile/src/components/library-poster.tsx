@@ -1,13 +1,23 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { type LibraryItem, isSquareCover } from "@momenta/shared";
 import { Link } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
 import { t } from "@/lib/i18n";
+import { saveProgress } from "@/lib/library";
+import { isSteppable, progressLabel, stepProgress } from "@/lib/progress";
+import { useAuth } from "@/providers/auth-provider";
+
+export type ProgressHandler = (
+  item: LibraryItem,
+  progress: { season: number; episode: number },
+  done: boolean,
+) => void;
 
 function playtime(minutes: number): string {
   return minutes < 60
@@ -37,7 +47,22 @@ function SourceBadge({ item }: { item: LibraryItem }) {
  * Kütüphane kartı: poster, üstünde puan / kaynak / oynama süresi rozetleri, altında başlık ve durum.
  * `showStatus`: bölüm başlığı durumu zaten söylüyorsa gizlenebilir.
  */
-export function LibraryPoster({ item, width, showStatus }: { item: LibraryItem; width: number; showStatus?: boolean }) {
+export function LibraryPoster({
+  item,
+  width,
+  showStatus,
+  onProgress,
+}: {
+  item: LibraryItem;
+  width: number;
+  showStatus?: boolean;
+  /**
+   * Verilirse "devam ediyorum" kartlarında − / + ile ilerleme (bölüm, cilt…) sayfaya gitmeden değişir.
+   * `done`: son bölüme gelindi, içerik "bitti" yapıldı.
+   */
+  onProgress?: ProgressHandler;
+}) {
+  const stepper = !!onProgress && item.status === "in_progress" && isSteppable(item.media.type, item.track);
   const square = isSquareCover(item.media.type);
   const height = square ? width : Math.round(width * 1.5);
   const meta = showStatus
@@ -46,62 +71,145 @@ export function LibraryPoster({ item, width, showStatus }: { item: LibraryItem; 
       ? item.media.originalTitle
       : mediaTypeLabels()[item.media.type];
 
+  // − / + bağlantının dışında: dokununca içerik sayfası açılmasın (web'de tıklama üst bağlantıya da gidiyordu).
   return (
-    <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
-      <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
-        <View style={{ width }}>
-          <View>
-            {item.media.posterUrl ? (
-              <PosterImage
-                source={item.media.posterUrl}
-                title={item.media.title}
-                type={item.media.type}
-                style={[styles.poster, { width, height }]}
-                contentFit="cover"
-                transition={150}
-                recyclingKey={item.media.id}
-              />
-            ) : (
-              <FallbackCover
-                title={item.media.title}
-                type={item.media.type}
-                subtitle={item.media.originalTitle}
-                width={width}
-                height={height}
-              />
+    <View style={{ width }}>
+      <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+          <View style={{ width }}>
+            <View>
+              {item.media.posterUrl ? (
+                <PosterImage
+                  source={item.media.posterUrl}
+                  title={item.media.title}
+                  type={item.media.type}
+                  style={[styles.poster, { width, height }]}
+                  contentFit="cover"
+                  transition={150}
+                  recyclingKey={item.media.id}
+                />
+              ) : (
+                <FallbackCover
+                  title={item.media.title}
+                  type={item.media.type}
+                  subtitle={item.media.originalTitle}
+                  width={width}
+                  height={height}
+                />
+              )}
+              {item.rating ? (
+                <View style={[styles.badge, styles.ratingBadge]}>
+                  <Ionicons name="star" size={10} color="#FBBF24" />
+                  <Text style={styles.badgeText}>{item.rating}</Text>
+                </View>
+              ) : null}
+              {stepper ? null : item.progress && item.progress.episode > 0 && item.status === "in_progress" ? (
+                <View style={[styles.badge, styles.timeBadge]}>
+                  <Text style={styles.badgeText}>
+                    {t("libraryPoster.progress", { season: item.progress.season, episode: item.progress.episode })}
+                  </Text>
+                </View>
+              ) : item.playtimeMinutes ? (
+                <View style={[styles.badge, styles.timeBadge]}>
+                  <Text style={styles.badgeText}>{playtime(item.playtimeMinutes)}</Text>
+                </View>
+              ) : null}
+              <SourceBadge item={item} />
+            </View>
+            <Text style={styles.title} numberOfLines={2}>
+              {item.media.title}
+            </Text>
+            {stepper ? null : (
+              <Text style={styles.meta} numberOfLines={1}>
+                {meta}
+              </Text>
             )}
-            {item.rating ? (
-              <View style={[styles.badge, styles.ratingBadge]}>
-                <Ionicons name="star" size={10} color="#FBBF24" />
-                <Text style={styles.badgeText}>{item.rating}</Text>
-              </View>
-            ) : null}
-            {item.progress && item.progress.episode > 0 && item.status === "in_progress" ? (
-              <View style={[styles.badge, styles.timeBadge]}>
-                <Text style={styles.badgeText}>
-                  {t("libraryPoster.progress", { season: item.progress.season, episode: item.progress.episode })}
-                </Text>
-              </View>
-            ) : item.playtimeMinutes ? (
-              <View style={[styles.badge, styles.timeBadge]}>
-                <Text style={styles.badgeText}>{playtime(item.playtimeMinutes)}</Text>
-              </View>
-            ) : null}
-            <SourceBadge item={item} />
           </View>
-          <Text style={styles.title} numberOfLines={2}>
-            {item.media.title}
-          </Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {meta}
-          </Text>
-        </View>
+        </Pressable>
+      </Link>
+      {stepper ? <ProgressStepper item={item} onProgress={onProgress!} /> : null}
+    </View>
+  );
+}
+
+/** Kart altında "−  S2 · B5  +": dokununca hemen kaydeder, sona gelince içeriği bitirir. */
+function ProgressStepper({
+  item,
+  onProgress,
+}: {
+  item: LibraryItem;
+  onProgress: ProgressHandler;
+}) {
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  const [cur, setCur] = useState({ season: item.progress?.season ?? 1, episode: item.progress?.episode ?? 0 });
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const type = item.media.type;
+  const next = stepProgress(type, item.track, cur, 1);
+  const prev = stepProgress(type, item.track, cur, -1);
+
+  async function go(step: typeof next) {
+    if (!userId || !step || saving) return;
+    const before = cur;
+    setCur({ season: step.season, episode: step.episode });
+    setSaving(true);
+    setFailed(false);
+    try {
+      await saveProgress(userId, item.media.id, step, step.done ? "completed" : undefined);
+      onProgress(item, { season: step.season, episode: step.episode }, step.done);
+    } catch {
+      setCur(before);
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <View style={styles.stepper}>
+      <Pressable
+        onPress={() => go(prev)}
+        disabled={!prev || saving}
+        hitSlop={6}
+        style={[styles.stepBtn, !prev && styles.stepOff]}
+        accessibilityLabel={t("libraryPoster.stepBack")}
+      >
+        <Ionicons name="remove" size={14} color={colors.text} />
       </Pressable>
-    </Link>
+      {saving ? (
+        <ActivityIndicator size="small" color={colors.textMuted} style={styles.stepText} />
+      ) : (
+        <Text style={[styles.stepText, failed && { color: colors.danger }]} numberOfLines={1}>
+          {progressLabel(type, item.track, { season: cur.season, episode: cur.episode })}
+        </Text>
+      )}
+      <Pressable
+        onPress={() => go(next)}
+        disabled={!next || saving}
+        hitSlop={6}
+        style={[styles.stepBtn, styles.stepPlus, !next && styles.stepOff]}
+        accessibilityLabel={t("libraryPoster.stepForward")}
+      >
+        <Ionicons name="add" size={14} color={colors.text} />
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  stepper: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+  stepBtn: {
+    width: 24,
+    height: 22,
+    borderRadius: 6,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepPlus: { backgroundColor: colors.accent },
+  stepOff: { opacity: 0.35 },
+  stepText: { flex: 1, color: colors.textMuted, fontSize: 11, fontWeight: "700", textAlign: "center" },
   poster: { borderRadius: 10, backgroundColor: colors.surface },
   empty: { borderWidth: 1, borderColor: colors.border, padding: 8, justifyContent: "flex-end" },
   fallback: { color: colors.textSoft, fontSize: 12, fontWeight: "700" },
