@@ -113,10 +113,14 @@ export default function MemeNewScreen() {
   // Kaynak spoiler'lıysa (spoiler olabilecek sahne / kare, spoiler işaretli memenin sesi) işaret zorunlu; sunucu da
   // aynı kuralla kaydeder.
   const dubVideo = videos.find((v) => v.key === (dub?.youtubeId ?? videos[0]?.key));
-  const forcedSpoiler =
-    soundSpoiler === "1" ||
-    (mode === "image" && !!picked?.spoiler) ||
-    (mode === "dub" && !!dubVideo?.spoiler);
+  // Nedeni kullanıcıya açıkça söylenir: Reels'teki spoiler'lı sahne mi, spoiler işaretli paylaşımın sesi mi.
+  const spoilerReason: "scene" | "sound" | null =
+    (mode === "image" && picked?.spoiler) || (mode === "dub" && dubVideo?.spoiler)
+      ? "scene"
+      : soundSpoiler === "1"
+        ? "sound"
+        : null;
+  const forcedSpoiler = spoilerReason !== null;
 
   // İçerik sayfasından gelinmediyse (Sizden gelenler) kullanıcı memeyi bir içeriğe bağlayabilir.
   const [linked, setLinked] = useState<SearchResult | null>(null);
@@ -595,7 +599,11 @@ export default function MemeNewScreen() {
             trackColor={{ true: colors.accent }}
           />
         </View>
-        {forcedSpoiler ? <Text style={styles.muted}>{t("memeNew.spoilerForced")}</Text> : null}
+        {spoilerReason ? (
+          <Text style={styles.muted}>
+            {spoilerReason === "scene" ? t("memeNew.spoilerForcedScene") : t("memeNew.spoilerForcedSound")}
+          </Text>
+        ) : null}
         <Text style={styles.rules}>{t("memeNew.rules")}</Text>
       </ScrollView>
       <View style={styles.footer}>

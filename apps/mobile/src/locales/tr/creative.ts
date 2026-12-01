@@ -100,7 +100,8 @@ const creative = {
     library: "kütüphane",
   },
   memeNew: {
-    spoilerForced: "Spoiler içeren bir sahneden ya da sesten yapıldığı için spoiler olarak işaretlenir.",
+    spoilerForcedScene: "Reels'te spoiler içerebilir diye işaretli bir sahneden yapıldığı için spoiler olarak paylaşılır; bu işaret kapatılamaz.",
+    spoilerForcedSound: "Spoiler işaretli bir anlığın / kesitin sesini kullandığı için spoiler olarak paylaşılır; bu işaret kapatılamaz.",
     modeImage: "Anlık",
     modeDub: "Fragman kesiti",
     modeOwn: "Kendi videon",
