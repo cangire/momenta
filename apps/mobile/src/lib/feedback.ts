@@ -26,6 +26,19 @@ export interface Feedback {
   /** Yalnızca yönetici listesinde. */
   username?: string;
   displayName?: string | null;
+  /** Geri bildirim ajanının değerlendirmesi (yalnızca yönetici listesinde). */
+  ai?: FeedbackAi | null;
+  aiStatus?: "pending" | "done" | "error";
+}
+
+export interface FeedbackAi {
+  category: "bug" | "suggestion" | "complaint" | "praise" | "question" | "other";
+  priority: "low" | "normal" | "high" | "urgent";
+  summary: string;
+  action: string;
+  duplicate_of: string;
+  spam: boolean;
+  reply: string;
 }
 
 type Row = {
@@ -39,6 +52,8 @@ type Row = {
   replied_at: string | null;
   username?: string;
   display_name?: string | null;
+  ai?: FeedbackAi | null;
+  ai_status?: "pending" | "done" | "error";
 };
 
 const toFeedback = (r: Row): Feedback => ({
@@ -52,6 +67,8 @@ const toFeedback = (r: Row): Feedback => ({
   repliedAt: r.replied_at,
   username: r.username,
   displayName: r.display_name,
+  ai: r.ai ?? null,
+  aiStatus: r.ai_status,
 });
 
 /** Cihaz ve sürüm bilgisi (hataları ayıklamak için; kişisel veri yok). */

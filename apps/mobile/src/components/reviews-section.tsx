@@ -15,7 +15,8 @@ import { ReviewThread } from "@/components/review-thread";
 import { getBlockedIds } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel } from "@/lib/labels";
-import { looksLikeSpoiler } from "@/lib/spoiler";
+import { checkSpoiler } from "@/lib/spoiler";
+import { useDebounced } from "@/lib/use-debounced";
 
 interface Props {
   mediaId: string;
@@ -24,9 +25,11 @@ interface Props {
   syncKey?: number;
   /** Yorumla birlikte puan kaydedilince çağrılır — üstteki kütüphane butonları tazelensin. */
   onChange?: () => void;
+  /** Eserin adı (spoiler kontrolü için). */
+  title?: string;
 }
 
-export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) {
+export function ReviewsSection({ mediaId, type, syncKey = 0, onChange, title }: Props) {
   const { session } = useAuth();
   const userId = session?.user.id;
   // `version` artınca liste yeniden yüklenir (yazma/silme sonrası).
@@ -121,6 +124,7 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange }: Props) 
       {userId && (!mine || editing) ? (
         <ReviewComposer
           key={mine?.id ?? "new"}
+          mediaTitle={title}
           initial={mine}
           initialRating={current?.myEntry?.rating ?? null}
           onCancel={mine ? () => setEditing(false) : undefined}
@@ -192,9 +196,12 @@ export function ReviewComposer({
   initialRating,
   onSubmit,
   onCancel,
+  mediaTitle,
 }: {
   initial: Review | null;
   initialRating: number | null;
+  /** Eserin adı: spoiler kontrolü neyin açık edildiğini bilsin. */
+  mediaTitle?: string;
   onSubmit: (input: { body: string; hasSpoiler: boolean; rating: number | null }) => Promise<void>;
   onCancel?: () => void;
 }) {
@@ -207,6 +214,20 @@ export function ReviewComposer({
     setRating(initialRating);
   }
   const [hasSpoiler, setHasSpoiler] = useState(initial?.hasSpoiler ?? false);
+  // Yazmayı bırakınca (1,2 sn) yapay zekâ spoiler kontrolü; sonuç hangi metne aitse onunla tutulur.
+  const settled = useDebounced(body.trim(), 1200);
+  const [check, setCheck] = useState<{ text: string; spoiler: boolean; reason: string } | null>(null);
+  useEffect(() => {
+    if (hasSpoiler || settled.length < 12) return;
+    let cancelled = false;
+    checkSpoiler(settled, mediaTitle).then((r) => {
+      if (!cancelled) setCheck({ text: settled, spoiler: r.spoiler, reason: r.reason });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [settled, hasSpoiler, mediaTitle]);
+  const spoilerWarn = !hasSpoiler && check?.text === body.trim() && check.spoiler ? check : null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -254,9 +275,12 @@ export function ReviewComposer({
         <Text style={styles.spoilerLabel}>{t("reviewThread.spoilerOff")}</Text>
       </Pressable>
       {/* Spoiler kararı kullanıcının; işaretlemediyse ve metin spoiler gibi duruyorsa uyar. */}
-      {!hasSpoiler && looksLikeSpoiler(body) ? (
+      {spoilerWarn ? (
         <View style={styles.spoilerWarn}>
-          <Text style={styles.spoilerWarnText}>{t("reviewsSection.spoilerWarn")}</Text>
+          <Text style={styles.spoilerWarnText}>
+            {t("reviewsSection.spoilerWarn")}
+            {spoilerWarn.reason ? ` ${spoilerWarn.reason}` : ""}
+          </Text>
           <Pressable onPress={() => setHasSpoiler(true)} hitSlop={6}>
             <Text style={styles.spoilerWarnAction}>{t("reviewsSection.spoilerMark")}</Text>
           </Pressable>

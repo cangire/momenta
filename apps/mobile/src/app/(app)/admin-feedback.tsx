@@ -67,7 +67,8 @@ export default function AdminFeedbackScreen() {
 }
 
 function FeedbackCard({ f, onChanged }: { f: Feedback; onChanged: () => void }) {
-  const [reply, setReply] = useState("");
+  // Ajanın yanıt taslağı hazırsa (ve henüz yanıtlanmadıysa) kutuya hazır gelir; düzenleyip onaylarsın.
+  const [reply, setReply] = useState(f.ai?.reply && !f.reply ? f.ai.reply : "");
   const [busy, setBusy] = useState(false);
 
   async function set(status: FeedbackStatus, withReply = false) {
@@ -97,6 +98,7 @@ function FeedbackCard({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
       </View>
       <Text style={styles.body}>{f.body}</Text>
       {ctx ? <Text style={styles.meta}>{ctx}</Text> : null}
+      <AiBox f={f} />
       {f.reply ? (
         <Text style={styles.replied}>
           {t("adminFeedback.reply")} <Text style={styles.body}>{f.reply}</Text>
@@ -140,7 +142,41 @@ function FeedbackCard({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
   );
 }
 
+/** Geri bildirim ajanının değerlendirmesi: tür, öncelik, özet, yapılacak iş, benzer bildirim. */
+function AiBox({ f }: { f: Feedback }) {
+  if (f.aiStatus === "pending") return <Text style={styles.aiPending}>{t("adminFeedback.aiPending")}</Text>;
+  if (f.aiStatus === "error" || !f.ai) return <Text style={styles.aiPending}>{t("adminFeedback.aiError")}</Text>;
+  const a = f.ai;
+  return (
+    <View style={styles.ai}>
+      <View style={styles.aiRow}>
+        <Text style={styles.aiLabel}>✦ {t("adminFeedback.aiTitle")}</Text>
+        <Text style={[styles.aiChip, (a.priority === "urgent" || a.priority === "high") && styles.aiChipHot]}>
+          {t(`adminFeedback.category.${a.category}`)} · {t(`adminFeedback.priority.${a.priority}`)}
+        </Text>
+        {a.spam ? <Text style={[styles.aiChip, styles.aiChipHot]}>{t("adminFeedback.spam")}</Text> : null}
+      </View>
+      <Text style={styles.aiText}>{a.summary}</Text>
+      {a.action ? (
+        <Text style={styles.aiText}>
+          <Text style={styles.aiLabel}>{t("adminFeedback.aiAction")} </Text>
+          {a.action}
+        </Text>
+      ) : null}
+      {a.duplicate_of ? <Text style={styles.aiMeta}>{t("adminFeedback.aiDuplicate")}</Text> : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  ai: { gap: 6, padding: 10, borderRadius: 10, backgroundColor: "rgba(139,92,246,0.10)" },
+  aiRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  aiLabel: { color: colors.accent, fontSize: 12, fontWeight: "800" },
+  aiChip: { color: colors.textSoft, fontSize: 11, fontWeight: "700", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.surface, overflow: "hidden" },
+  aiChipHot: { color: "#fff", backgroundColor: colors.danger },
+  aiText: { color: colors.textSoft, fontSize: 13, lineHeight: 18 },
+  aiMeta: { color: colors.textMuted, fontSize: 12 },
+  aiPending: { color: colors.textMuted, fontSize: 12, fontStyle: "italic" },
   container: { flex: 1, backgroundColor: colors.bg },
   list: { padding: 16, paddingTop: 100, gap: 12, paddingBottom: 40 },
   tabs: { flexDirection: "row", gap: 8, marginBottom: 4, flexWrap: "wrap" },
