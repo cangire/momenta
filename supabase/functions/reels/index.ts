@@ -6,7 +6,7 @@ import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http
 import { mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import type { TmdbVideo } from "../_shared/tmdb.ts";
 import { lang, region, withLang, L } from "../_shared/i18n.ts";
-import { searchScenes, youtubeEnabled, type SceneVideo } from "../_shared/youtube.ts";
+import { isTrailerTitle, searchScenes, youtubeEnabled, type SceneVideo } from "../_shared/youtube.ts";
 
 const TRAILER_TTL_MS = 30 * 86400_000;
 const MAX = 60;
@@ -264,7 +264,7 @@ Deno.serve(withLang(async (req) => {
       }
       if (!vids?.length) continue;
       const blockedKeys = new Set((meta.reel_blocked as string[] | undefined) ?? []);
-      perTitle.push({ cand: c, m, vids: vids.filter((v) => !blockedKeys.has(v.key)) });
+      perTitle.push({ cand: c, m, vids: vids.filter((v) => !blockedKeys.has(v.key) && !isTrailerTitle(v.name)) });
     }
     // Yapım başına en fazla 2 sahne, yapımlar arasında sırayla.
     for (let round = 0; round < 2; round++) {

@@ -296,6 +296,9 @@ export async function getPlaylistDetail(playlistId: string, channelId: string | 
 // Reels için dizi / film sahneleri ("Gibi sahne", "Breaking Bad scene"): yalnızca gömülebilir, 20 sn – 6 dk
 // arası ve başlığında yapımın adı geçen videolar, izlenmeye göre. Arama 100 birim: çağıran önbelleğe almalı.
 
+/** Fragman / tanıtım başlıkları sahne sayılmaz (fragmanlar Reels'te zaten ayrı). */
+export const isTrailerTitle = (name: string) => /fragman|trailer|teaser|tanıtım|promo/i.test(name);
+
 export interface SceneVideo {
   key: string;
   name: string;
@@ -327,7 +330,7 @@ export async function searchScenes(
   const names = titles.map((t) => normalize(t)).filter((t) => t.length >= 2);
   const cand = (s.items ?? [])
     .map((i) => ({ key: i.id.videoId ?? "", name: i.snippet?.title ?? "" }))
-    .filter((c) => c.key && names.some((n) => normalize(c.name).includes(n)));
+    .filter((c) => c.key && names.some((n) => normalize(c.name).includes(n)) && !isTrailerTitle(c.name));
   if (!cand.length) return [];
   const v = await yt<{
     items?: { id: string; contentDetails?: { duration?: string }; statistics?: { viewCount?: string } }[];
