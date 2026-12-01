@@ -131,6 +131,18 @@ as $$
         select type, sum(est_minutes(type, status, progress_season, progress_episode, playtime_minutes, metadata))::int as m
         from lib group by type
       ) t where m > 0), '{}'::jsonb),
+    -- Eser bazında süre: "şu dizi şu kadar, şu oyun şu kadar" (en çok zaman ayrılanlar).
+    'top_time', coalesce((
+      select jsonb_agg(jsonb_build_object('id', media_id, 'type', type, 'title', title, 'poster_url', poster_url,
+                                          'minutes', m, 'units', u) order by m desc)
+      from (
+        select media_id, type, title, poster_url,
+               est_minutes(type, status, progress_season, progress_episode, playtime_minutes, metadata)::int as m,
+               progress_units(type, status, progress_season, progress_episode, metadata) as u
+        from lib
+        order by 5 desc
+        limit 60
+      ) t where m >= 30), '[]'::jsonb),
     -- Manga ilerlemesi bölüm, novel ilerlemesi cilt olarak tutulur (progress_episode).
     'chapters', coalesce((
       select sum(progress_episode) from lib where type = 'manga' and progress_episode > 0), 0),

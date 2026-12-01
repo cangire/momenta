@@ -313,10 +313,12 @@ export function libraryStatusLabel(type: MediaType, status: LibraryStatus, lang:
  * Kütüphane ekranındaki bölümler. "planned" ikiye ayrılır:
  * sahip olunanlar "Sırada bekleyenler" (aldım, başlamadım), olmayanlar "İstek listesi".
  */
-export type LibrarySection = "in_progress" | "backlog" | "wishlist" | "completed" | "dropped";
+export type LibrarySection = "in_progress" | "playing" | "backlog" | "wishlist" | "completed" | "dropped";
 
 export const LIBRARY_SECTION_LABELS_TR: Record<LibrarySection, string> = {
   in_progress: "Devam edenler",
+  // Oyun pek "biten" bir şey değil (tekrar oynanır, rekabetçiler hiç bitmez): oynananlar ayrı rafta.
+  playing: "Oynadıklarım",
   backlog: "Sırada bekleyenler",
   wishlist: "İstek listesi",
   completed: "Bitirdiklerim",
@@ -325,16 +327,27 @@ export const LIBRARY_SECTION_LABELS_TR: Record<LibrarySection, string> = {
 
 export const LIBRARY_SECTION_LABELS_EN: Record<LibrarySection, string> = {
   in_progress: "In progress",
+  playing: "Playing",
   backlog: "Backlog",
   wishlist: "Wishlist",
   completed: "Finished",
   dropped: "Dropped",
 };
 
-export const LIBRARY_SECTION_ORDER: LibrarySection[] = ["in_progress", "backlog", "wishlist", "completed", "dropped"];
+export const LIBRARY_SECTION_ORDER: LibrarySection[] = [
+  "in_progress",
+  "playing",
+  "backlog",
+  "wishlist",
+  "completed",
+  "dropped",
+];
 
-export function librarySectionOf(entry: Pick<LibraryEntry, "status" | "owned">): LibrarySection {
+export function librarySectionOf(
+  entry: Pick<LibraryEntry, "status" | "owned"> & { media?: { type: MediaType } },
+): LibrarySection {
   if (entry.status === "planned") return entry.owned ? "backlog" : "wishlist";
+  if (entry.status === "in_progress" && entry.media?.type === "game") return "playing";
   return entry.status;
 }
 

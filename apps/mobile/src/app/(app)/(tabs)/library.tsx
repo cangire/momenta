@@ -50,6 +50,7 @@ const normalize = (s: string) => s.toLocaleLowerCase(dateLocale()).normalize("NF
 /** Bölüm çipleri için kısa adlar. */
 const sectionShort = (): Record<LibrarySection, string> => ({
   in_progress: t("library.short.in_progress"),
+  playing: t("library.short.playing"),
   backlog: t("library.short.backlog"),
   wishlist: t("library.short.wishlist"),
   completed: t("library.short.completed"),
@@ -138,6 +139,8 @@ export default function LibraryScreen() {
   const sections = LIBRARY_SECTION_ORDER.filter((key) => activeSection === "all" || key === activeSection)
     .map((key) => {
       const matching = visible.filter((i) => librarySectionOf(i) === key);
+      // Oynadıklarım: en çok oynanan önce.
+      if (key === "playing") matching.sort((x, y) => (y.playtimeMinutes ?? 0) - (x.playtimeMinutes ?? 0));
       const shown = q ? matching.length : activeSection === "all" ? PREVIEW : limit;
       return { key, title: librarySectionLabels()[key], total: matching.length, data: matching.slice(0, shown) };
     })

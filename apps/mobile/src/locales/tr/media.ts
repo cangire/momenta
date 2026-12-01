@@ -76,6 +76,7 @@ const media = {
   library: {
     short: {
       in_progress: "Devam",
+      playing: "Oynuyorum",
       backlog: "Sırada",
       wishlist: "İstek listesi",
       completed: "Bitti",
@@ -186,6 +187,12 @@ const media = {
     readHours: "saat okuma",
     playHours: "saat oyun",
     listenHours: "saat dinleme",
+    unitEpisodes: "{n} bölüm",
+    unitVolumes: "{n} cilt",
+    unitIssues: "{n} sayı",
+    showAll: "Tümünü göster",
+    showLess: "Daha az göster",
+    tab: { watch: "İzleme", read: "Okuma", play: "Oyun", listen: "Dinleme" },
     hoursShort: "{hours} sa",
     watchHoursLine: "{hours} saat izleme",
     readHoursLine: "{hours} saat okuma",

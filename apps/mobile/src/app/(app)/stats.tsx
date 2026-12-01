@@ -29,10 +29,21 @@ interface Stats {
   total: number;
   /** Türe göre tahmini süre, dakika (eski sunucuda yok). */
   minutes?: Partial<Record<MediaType, number>>;
+  /** Eser bazında süre, çoktan aza (eski sunucuda yok). units: izlenen bölüm / okunan bölüm, cilt, sayı. */
+  top_time?: {
+    id: string;
+    type: MediaType;
+    title: string;
+    poster_url: string | null;
+    minutes: number;
+    units: number;
+  }[];
 }
 
+type TimeGroup = "watch" | "read" | "play" | "listen";
+
 /** Süre grupları: izleme, okuma, oyun, dinleme. */
-const TIME_GROUPS: { key: "watch" | "read" | "play" | "listen"; icon: keyof typeof Ionicons.glyphMap; types: MediaType[] }[] =
+const TIME_GROUPS: { key: TimeGroup; icon: keyof typeof Ionicons.glyphMap; types: MediaType[] }[] =
   [
     { key: "watch", icon: "tv-outline", types: ["movie", "tv", "anime", "youtube"] },
     { key: "read", icon: "book-outline", types: ["book", "manga", "novel", "comic", "article"] },
@@ -43,10 +54,26 @@ const TIME_GROUPS: { key: "watch" | "read" | "play" | "listen"; icon: keyof type
 const doneLabel = (type: MediaType) => t(`stats.done.${type}`);
 
 const hours = (min: number) => formatNumber(Math.round(min / 60));
+/** "45 dk" / "12 sa". */
+const duration = (min: number) =>
+  min < 60 ? t("libraryPoster.minutes", { count: min }) : t("stats.hoursShort", { hours: hours(min) });
+const unitsLabel = (type: MediaType, n: number) =>
+  !n
+    ? null
+    : type === "novel"
+      ? t("stats.unitVolumes", { n })
+      : type === "comic"
+        ? t("stats.unitIssues", { n })
+        : type === "tv" || type === "anime" || type === "manga"
+          ? t("stats.unitEpisodes", { n })
+          : null;
+const TOP_SHOWN = 8;
 
 /** İstatistiklerim: tür bazında sayılar, saatler, sevdiğin türler, puan dağılımı ve yıl özeti. */
 export default function StatsScreen() {
   const [stats, setStats] = useState<Stats | null | undefined>(undefined);
+  const [timeTab, setTimeTab] = useState<TimeGroup | null>(null);
+  const [timeAll, setTimeAll] = useState(false);
   const year = new Date().getFullYear();
 
   useEffect(() => {
@@ -84,6 +111,8 @@ export default function StatsScreen() {
     ...g,
     total: g.types.reduce((n, type) => n + (minutes[type] ?? 0), 0),
   })).filter((g) => g.total >= 60);
+  const activeTab = groups.find((g) => g.key === timeTab) ?? groups[0];
+  const timeRows = (stats.top_time ?? []).filter((r) => activeTab?.types.includes(r.type));
   const yearTotal = stats.year.reduce((n, y) => n + y.count, 0);
 
   async function shareYear() {
@@ -176,6 +205,50 @@ export default function StatsScreen() {
                 </View>
               ))}
             </View>
+            {/* Eser bazında: şu dizi şu kadar, şu oyun şu kadar */}
+            {stats.top_time?.length && activeTab ? (
+              <>
+                <View style={styles.chips}>
+                  {groups.map((g) => (
+                    <Pressable
+                      key={g.key}
+                      onPress={() => {
+                        setTimeTab(g.key);
+                        setTimeAll(false);
+                      }}
+                      style={[styles.chip, g.key === activeTab.key && styles.chipTop]}
+                    >
+                      <Text style={styles.chipText}>{t(`stats.tab.${g.key}`)}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {timeRows.slice(0, timeAll ? undefined : TOP_SHOWN).map((r) => (
+                  <Link key={r.id} href={{ pathname: "/media/[id]", params: { id: r.id } }} asChild>
+                    <Pressable style={({ pressed }) => [styles.timeRow, pressed && { opacity: 0.6 }]}>
+                      {r.poster_url ? (
+                        <Image source={r.poster_url} style={styles.timeThumb} contentFit="cover" />
+                      ) : (
+                        <FallbackCover title={r.title} type={r.type} width={34} height={50} />
+                      )}
+                      <View style={styles.timeInfo}>
+                        <Text style={styles.timeTitle} numberOfLines={1}>
+                          {r.title}
+                        </Text>
+                        <Text style={styles.timeMeta} numberOfLines={1}>
+                          {[mediaTypeLabels()[r.type], unitsLabel(r.type, r.units)].filter(Boolean).join(" · ")}
+                        </Text>
+                      </View>
+                      <Text style={styles.timeValue}>{duration(r.minutes)}</Text>
+                    </Pressable>
+                  </Link>
+                ))}
+                {timeRows.length > TOP_SHOWN ? (
+                  <Pressable onPress={() => setTimeAll(!timeAll)} hitSlop={8}>
+                    <Text style={styles.more}>{timeAll ? t("stats.showLess") : t("stats.showAll")}</Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : null}
             <Text style={styles.hint}>{t("stats.timeHint")}</Text>
           </>
         ) : null}
@@ -288,6 +361,13 @@ const styles = StyleSheet.create({
   bigLabel: { color: colors.textMuted, fontSize: 12 },
   timeSplit: { color: colors.textSoft, fontSize: 11, marginTop: 4 },
   hint: { color: colors.textSoft, fontSize: 11, lineHeight: 15 },
+  timeRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 },
+  timeThumb: { width: 34, height: 50, borderRadius: 5, backgroundColor: colors.surface },
+  timeInfo: { flex: 1 },
+  timeTitle: { color: colors.text, fontSize: 14, fontWeight: "700" },
+  timeMeta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  timeValue: { color: colors.text, fontSize: 14, fontWeight: "800" },
+  more: { color: colors.accent, fontSize: 13, fontWeight: "700", paddingVertical: 4 },
   section: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 16 },
   typeRow: { paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   typeName: { color: colors.text, fontSize: 15, fontWeight: "700" },
