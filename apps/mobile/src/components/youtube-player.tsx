@@ -65,8 +65,9 @@ export function YouTubePlayer({
    */
   captionLang?: string | null;
   /**
-   * Bekleme: video sessizce yüklenir, ilk kare oynayınca başa sarıp duraklar (Reels'te sıradaki video önceden
-   * hazırlanır). false olunca hemen baştan oynar. Beklerken oynuyor / duraklatıldı bildirilmez.
+   * Bekleme: video sessizce yüklenir ve ilk saniyesinde döner (Reels'te sıradaki video önceden hazırlanır; duraklatılmaz,
+   * çünkü duraklatılan YouTube videosu oynarken ortada simge kalıyor). false olunca başa sarıp sesle oynar.
+   * Beklerken oynuyor / duraklatıldı bildirilmez.
    */
   standby?: boolean;
   /** Bütün denemelere rağmen video kendiliğinden başlamadı (dokunarak başlatılmalı). */
@@ -132,21 +133,22 @@ export function YouTubePlayer({
     [],
   );
 
-  // Bekleme ↔ etkin: etkin olunca baştan, istenen sesle oynat; beklemeye geçince duraklat ve sessize al.
+  // Bekleme ↔ etkin: etkin olunca baştan, istenen sesle oynat (yeniden yüklemeden; oynuyor durumu ve altyazı ayrıca
+  // bildirilir, çünkü video beklemede zaten oynuyordu); beklemeye geçince sessize al, ilk saniyede dönsün.
   useEffect(() => {
     if (Platform.OS === "web" || standbyRef.current === standby) return;
     standbyRef.current = standby;
     if (standby) {
       if (timerRef.current) clearTimeout(timerRef.current);
       ref.current?.injectJavaScript(
-        "try{window.__standby=true;window.wantPlay=false;var p=window.player;if(p){p.mute();p.pauseVideo();}}catch(e){}true;",
+        "try{window.__standby=true;window.wantPlay=false;var p=window.player;if(p){p.mute();p.seekTo(0,true);p.playVideo();}}catch(e){}true;",
       );
       onPlayingChange?.(false);
     } else {
       ref.current?.injectJavaScript(
         // Duraklatılmış yerden devam etmek yerine yeniden yükle: YouTube'un duraklat / oynat simgesi 2-3 sn ekranda
         // kalmasın. Video önbellekte olduğu için yine hızlı başlar.
-        "try{window.__standby=false;window.wantPlay=true;var p=window.player;if(p){if(window.__muted===false){p.unMute();p.setVolume(100);}p.loadVideoById(window.__vid);}}catch(e){}true;",
+        "try{window.__standby=false;window.wantPlay=true;var p=window.player;if(p){if(window.__muted===false){p.unMute();p.setVolume(100);}p.seekTo(0,true);p.playVideo();window.__ccFor=null;applyCc();setTimeout(function(){try{send('state:'+window.player.getPlayerState());}catch(x){}},250);}}catch(e){}true;",
       );
       if (readyRef.current) startKicking();
     }
@@ -256,6 +258,7 @@ window.__seg=${initialSegment ? `{s:${initialSegment.start},e:${initialSegment.e
 setInterval(function(){ var p=window.player; if(!p||!p.getCurrentTime) return; try{ var t=p.getCurrentTime();
   ${reportTime ? "send('time:'+t.toFixed(2));" : ""}
   // Başa sardıktan sonra konum birkaç tur eski kalabiliyor: 800 ms bekle (yoksa ses art arda baştan başlıyor, cızırtı).
+  if(window.__standby && t>1.2){ p.seekTo(0,true); return; }
   if(window.__seg && p.getPlayerState()===1 && Date.now()-(window.__segAt||0)>800 && (t>=window.__seg.e || t<window.__seg.s-1)){ window.__segAt=Date.now(); p.seekTo(window.__seg.s,true); send('seg'); }
 }catch(e){} },250);
 var tries=0;
@@ -272,7 +275,9 @@ function onYouTubeIframeAPIReady(){
       onReady:function(e){if(window.__muted===false&&!window.__standby){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}if(window.__seg){e.target.seekTo(window.__seg.s,true);}e.target.playVideo();send('ready');setTimeout(kick,500);},
       onStateChange:function(e){
         // Beklemede: ilk kare geldiyse (arabelleğe alındı) başa sar ve duraklat.
-        if(window.__standby){ if(e.data===1){ try{e.target.pauseVideo();e.target.seekTo(0,true);}catch(x){} send('log:preloaded'); } return; }
+        // Beklemede: duraklatılmaz (duraklatılan YouTube videosu oynarken ortada simge kalıyor); sessizce ilk saniyede
+        // döner. Durursa ya da biterse baştan oynat.
+        if(window.__standby){ if(e.data===0||e.data===2||e.data===5){ try{e.target.seekTo(0,true);e.target.playVideo();}catch(x){} } return; }
         send('state:'+e.data);
         if(e.data===1&&window.__ccFor!==window.__vid){applyCc();}
         if(e.data===1&&window.__seg&&!window.__segStarted){window.__segStarted=true;window.__segAt=Date.now();send('seg');}
