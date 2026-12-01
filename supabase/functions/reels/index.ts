@@ -3,7 +3,7 @@
 // yakında çıkacaklar ve popülerler. Fragman anahtarları media_items.metadata'da önbelleğe alınır (30 gün).
 
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
-import { mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
+import { isShort, mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import type { TmdbVideo } from "../_shared/tmdb.ts";
 import { lang, region, withLang, L } from "../_shared/i18n.ts";
 import { isSpoilerTitle, isTrailerTitle, searchScenes, youtubeEnabled, type SceneVideo } from "../_shared/youtube.ts";
@@ -268,6 +268,10 @@ Deno.serve(withLang(async (req) => {
       const blockedKeys = new Set((meta.reel_blocked as string[] | undefined) ?? []);
       perTitle.push({ cand: c, m, vids: vids.filter((v) => !blockedKeys.has(v.key) && !isTrailerTitle(v.name)) });
     }
+    // Dikey sahneler (YouTube Shorts; Gibi'nin sahnelerinin çoğu): dikey kutuda gösterilsin, yatay kutuda küçük kalmasın.
+    const shownKeys = perTitle.flatMap((p) => p.vids.slice(0, 2).map((v) => v.key));
+    const verticalFlags = await Promise.all(shownKeys.map((k) => isShort(k)));
+    const verticalKeys = new Set(shownKeys.filter((_, i) => verticalFlags[i]));
     // Yapım başına en fazla 2 sahne, yapımlar arasında sırayla.
     for (let round = 0; round < 2; round++) {
       for (const { cand, m, vids } of perTitle) {
@@ -283,6 +287,7 @@ Deno.serve(withLang(async (req) => {
           // Eski sürümler de gösterebilsin diye "kesit" olarak gider; üstteki etiket sahne olduğunu söyler.
           youtubeId: v.key,
           videoKind: "clip",
+          ...(verticalKeys.has(v.key) ? { vertical: true } : {}),
           source: cand.source,
           reason: cand.reason,
           overview: v.name,
