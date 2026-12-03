@@ -192,6 +192,14 @@
           ]
         },
         {
+          "h": "Hesabını silmeden verilerini sil",
+          "p": [
+            "Hesabı sıfırla: Ayarlar → Hesap → \"Hesabı sıfırla\" ve onayla. Kütüphanen, puanların, yorumların, eleştirilerin, anlıkların, kesitlerin, eserlerin ve listelerin silinir; aynı hesapla baştan başlarsın. Takipçilerin, takip ettiklerin, grupların ve sohbetlerin kalır.",
+            "Tek tek silme: bir paylaşımı, yorumu, eleştiriyi, listeyi ya da kütüphanendeki bir içeriği kendi sayfasındaki sil / kaldır seçeneğiyle silebilirsin. Profil fotoğrafını ve bilgilerini profil düzenleme ekranından değiştirip kaldırabilirsin.",
+            "Silinen veriler hemen kaldırılır; topluluk kuralları gereği kaldırılan içeriklerin kopyaları inceleme için en fazla 30 gün tutulur. Başka bir verinin silinmesini istiyorsan {contact} adresine yaz."
+          ]
+        },
+        {
           "h": "Neler silinir",
           "p": [
             "Profilin, kullanıcı adın, kütüphanen, puanların, yorumların, eleştirilerin, listelerin, paylaşımların (eserler, anlıklar, kesitler), mesajların ve grup sohbetlerin, yüklediğin dosyalar, bağladığın hesaplar (Steam, Xbox) ve cihazının bildirim anahtarları."
@@ -397,6 +405,14 @@
             "h": "If you can't access the app",
             "p": [
               "Email {contact} from the address registered to your account with the subject \"Account deletion\". Once we confirm the account is yours, we delete your account and data within 30 days."
+            ]
+          },
+          {
+            "h": "Delete your data without deleting your account",
+            "p": [
+              "Reset account: Settings → Account → \"Reset account\" and confirm. Your library, ratings, reviews, critiques, moments, clips, creations and lists are deleted; you start over with the same account. Your followers, people you follow, groups and chats stay.",
+              "One by one: delete a post, review, critique, list or library item with the delete / remove option on its page. You can change or remove your profile photo and details in Edit profile.",
+              "Deleted data is removed right away; copies of content removed under the community rules are kept for up to 30 days for review. To ask for other data to be deleted, email {contact}."
             ]
           },
           {
