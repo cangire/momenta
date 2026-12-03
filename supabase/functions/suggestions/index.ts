@@ -14,6 +14,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { logAi } from "../_shared/ai-log.ts";
+import { seriesKey } from "../_shared/series.ts";
 import { anilistReadRecommendations } from "../_shared/anilist.ts";
 import { artistTopTracks } from "../_shared/applemusic.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
@@ -337,13 +338,15 @@ const SYSTEM = `Sen Momenta'nın kişisel öneri editörüsün. Sana kullanıcı
 
 Görevin:
 - Adayları bu kullanıcıya uygunluğuna göre sırala (en uygun önce). Yalnızca ADAYLAR listesindeki "id"leri aynen kullan; listede olmayan hiçbir şey ekleme, uydurma.
-- Seçici ol: her aday için kendine "bu kullanıcı bunu gerçekten sever mi?" diye sor. Bağlantı yalnızca geniş bir türe dayanıyorsa ("bilim kurgu", "aksiyon", "fantastik", "macera") ya da ton / hedef kitle farklıysa (ör. karanlık bir yapımı sevene neşeli aile filmi, komedi sevene korku) o adayı listeye alma. Somut ortak nokta (aynı evren / seri, benzer tema, ton, anlatım, oynanış, yaratıcı) yoksa alma. Kararsızsan alma.
+- Seçici ol: her aday için kendine "bu kullanıcı bunu gerçekten sever mi?" diye sor. Bağlantı yalnızca geniş bir türe dayanıyorsa ("bilim kurgu", "aksiyon", "fantastik", "macera") ya da ton / hedef kitle farklıysa (ör. karanlık bir yapımı sevene neşeli aile filmi, komedi sevene korku) o adayı listeye alma. Somut ortak nokta (aynı evren / seri, benzer tema, ton, mizah tarzı, anlatım, oynanış, yaratıcı) varsa tut; aynı tarz mizah ya da aynı ton güçlü bir bağdır.
 - Aynı seriden en fazla 2 öğe seç (ör. bir filmin 3 devam filmi varsa en uygun ikisi).
+- Doğruluk: iki içerik arasında olgusal bağ (aynı evren, aynı yaratıcı, devam / önceki, aynı stüdyo) yalnızca kesinlikle biliyorsan yaz. Emin değilsen olgu iddia etme; yalnızca ton / tema benzerliğini söyle. Farklı seriler aynı evren değildir (ör. Boruto, Naruto'nun devamıdır; Dragon Ball ile ilgisi yoktur).
 - Bağlantıyı zorlama: gerekçeyi yazarken iki içeriği ancak gerçekten benziyorlarsa karşılaştır; benzerlik zayıfsa o aday zaten listede olmamalı.
 - Türleri karıştır: aynı türden (film, oyun, şarkı…) art arda en fazla 2 öğe gelsin.
 - Her seçim için gerekçe: Türkçe, en fazla 12 kelime, samimi ve somut. Kaynaktaki bağlantıyı (hangi sevdiği içerik ya da hangi arkadaşı) koru ama neden benzediğini söyle (ton, tema, oynanış, tür). Arkadaş kaynaklıysa arkadaşın adını an.
 - Spoiler verme. Abartılı övgü ve ünlem kullanma.`;
 
+const MAX_PER_SERIES = 2;
 const Ranked = z.object({ picks: z.array(z.object({ id: z.string(), reason: z.string() })) });
 
 async function aiRank(seeds: Seed[], list: Suggestion[], userId: string): Promise<Suggestion[] | null> {
@@ -381,11 +384,16 @@ async function aiRank(seeds: Seed[], list: Suggestion[], userId: string): Promis
   const picks = response.parsed_output?.picks;
   if (!picks?.length) return null;
   const seen = new Set<string>();
+  const perSeries = new Map<string, number>();
   const out: Suggestion[] = [];
   for (const p of picks) {
     const c = byKey.get(p.id);
     if (!c || seen.has(p.id)) continue;
     seen.add(p.id);
+    // Aynı seriden en fazla 2 (model bu kurala her zaman uymuyor).
+    const sk = seriesKey(c.type, c.title);
+    if ((perSeries.get(sk) ?? 0) >= MAX_PER_SERIES) continue;
+    perSeries.set(sk, (perSeries.get(sk) ?? 0) + 1);
     const reason = p.reason.trim();
     out.push({ ...c, reason: reason && reason.length <= 120 ? reason : c.reason });
   }
@@ -520,7 +528,7 @@ Deno.serve(withLang(async (req) => {
       if (seeds.length >= MAX_SEEDS) break;
     }
     // "v2": öneri kuralları değişince eski önbellek kullanılmasın.
-    const seedKey = `v8|${lang()}|` + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
+    const seedKey = `v9|${lang()}|` + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
 
     if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
       return json({ results: cached.payload, cached: true });
