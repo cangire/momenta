@@ -3,7 +3,7 @@
 // uluslararası yayın linkleri; manga / novel: özet, yazar / çizer, bölüm / cilt, yayın durumu, okuma linkleri). Veri 24 saat önbellekte tutulur.
 
 import { itadEnabled, itadLookup, itadPricesForPage, type GamePrices } from "../_shared/itad.ts";
-import { adminClient, getUserId, rateLimited } from "../_shared/http.ts";
+import { adminClient, getUserId, internalOnly, rateLimited } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
   audiobookLinks,
@@ -137,8 +137,10 @@ Deno.serve(withLang(async (req) => {
   // Dış API kotalarını korumak için yalnızca oturum açmış kullanıcılar (uygulama her zaman oturumla çağırır).
   const limitDb = adminClient();
   const limitUser = await getUserId(req, limitDb);
-  if (!limitUser) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
-  const limited = await rateLimited(limitDb, limitUser, "detail", 120, 60);
+  // Sunucu işleri (tmdb-refresh, toplu tazeleme) gizli başlıkla çağırır: oturum ve istek sınırı yok.
+  const internal = !limitUser && req.headers.has("x-internal-secret") && !(await internalOnly(req, limitDb));
+  if (!limitUser && !internal) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
+  const limited = internal ? null : await rateLimited(limitDb, limitUser!, "detail", 120, 60);
   if (limited) return limited;
 
   let id = "";
