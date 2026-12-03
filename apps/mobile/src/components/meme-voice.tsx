@@ -111,8 +111,12 @@ function VoiceButton({ audio }: { audio: MemeAudio }) {
 /** Dublajlı sahne: kapakta "Dublajı izle"; dokununca kesit sessiz ve döngüde oynar, seslendirme üstünde çalar. */
 function DubOverlay({ audio }: { audio: MemeAudio }) {
   const [open, setOpen] = useState(false);
-  if (open && audio.clip) return <DubPlayer clip={audio.clip} audioUrl={audio.url} rate={audio.rate} />;
-  if (open && audio.video) return <LazyOwnVideoPlayer videoUrl={audio.video} audioUrl={audio.url} rate={audio.rate} />;
+  if (open && audio.clip)
+    return <DubPlayer clip={audio.clip} audioUrl={audio.url} rate={audio.rate} overlays={audio.overlays} />;
+  if (open && audio.video)
+    return (
+      <LazyOwnVideoPlayer videoUrl={audio.video} audioUrl={audio.url} rate={audio.rate} overlays={audio.overlays} />
+    );
   return (
     <Pressable style={styles.dubCover} onPress={() => setOpen(true)} accessibilityLabel={t("memeVoice.watchDub")}>
       <View style={styles.dubPill}>

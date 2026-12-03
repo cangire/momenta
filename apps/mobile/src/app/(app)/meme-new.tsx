@@ -4,11 +4,24 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MemeCanvas, TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
+import { TimedOverlayEditor } from "@/components/timed-overlay-editor";
+import type { TimedOverlay } from "@/components/timed-overlays";
+import {
+  BADGES,
+  CROPS,
+  FILTERS,
+  FONT_KEYS,
+  FRAMES,
+  TEMPLATES,
+  type EditorTemplate,
+  type FilterKey,
+} from "@/lib/editor-presets";
+import { getMembershipStatus, isActive } from "@/lib/purchases";
 import { DubEditor, type Dub } from "@/components/dub-editor";
 import { MediaLinkPicker } from "@/components/media-link-picker";
 import { LazyOwnVideoEditor } from "@/components/own-video-lazy";
@@ -50,9 +63,13 @@ type Mode = "image" | "dub" | "own";
 const MODE_LABEL: Record<Mode, TKey> = { image: "memeNew.modeImage", dub: "memeNew.modeDub", own: "memeNew.modeOwn" };
 const MODE_ICON = { image: "image-outline", dub: "film-outline", own: "videocam-outline" } as const;
 let layerSeq = 0;
+/** Kesit kapağı: YouTube'un hazır kareleri (varsayılan + videonun üç noktası). */
+const YT_COVERS = ["hqdefault", "hq1", "hq2", "hq3"];
+/** Kendi videonda kapak: baş / orta / son kare. */
+const OWN_COVERS = [0, 0.5, 1];
 const newId = () => `l${++layerSeq}`;
 
-type Picked = MemeImageChoice & { local?: { uri: string; mimeType: string } };
+type Picked = MemeImageChoice & { local?: { uri: string; mimeType: string }; blank?: string };
 
 /**
  * Meme yapıcı: içeriğin sahne karelerinden birini (ya da galeriden kendi resmini / GIF'ini) seç; üstüne istediğin
@@ -132,6 +149,21 @@ export default function MemeNewScreen() {
   ];
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Gelişmiş editör (Üretici): filtre, çerçeve, kırpma oranı; seçili yazıda yazı tipi / hizalama / saydamlık.
+  const [filter, setFilter] = useState<FilterKey>("none");
+  const [frame, setFrame] = useState<string | null>(null);
+  const [crop, setCrop] = useState<number | null>(null);
+  const [pro, setPro] = useState(false);
+  // Videolu memede (kesit / kendi videon): zamanlı yazılar ve kapak seçimi.
+  const [overlays, setOverlays] = useState<TimedOverlay[]>([]);
+  const [cover, setCover] = useState(0);
+  useEffect(() => {
+    if (!session) return;
+    getMembershipStatus(session.user.id)
+      .then((m) => setPro(isActive(m.creatorUntil)))
+      .catch(() => {});
+  }, [session]);
+  const canvasAspect = crop ?? picked?.aspect ?? 1;
 
   useEffect(() => {
     // İçeriğe bağlı olmayan (Sizden gelenler) meme: yalnızca galeriden.
@@ -219,6 +251,45 @@ export default function MemeNewScreen() {
     setSelected(a.id);
   }
 
+  function applyTemplate(tpl: EditorTemplate) {
+    if (tpl.key !== "classic" && !pro) {
+      setError(t("editor.locked"));
+      return;
+    }
+    if (tpl.background) {
+      setPicked({ url: "", aspect: tpl.aspect ?? 1, blank: tpl.background });
+      setCrop(null);
+    } else if (!picked || picked.blank) {
+      setError(t("memeNew.pickFromGallery"));
+      return;
+    }
+    setError(null);
+    const made = tpl.layers((k) => t(k)).map((l) => ({ ...l, id: newId() }));
+    setLayers(tpl.background ? made : (prev) => [...prev, ...made]);
+    setSelected(made[0]?.id ?? null);
+  }
+
+  function addBadge(label: string, color: string) {
+    if (!pro) {
+      setError(t("editor.locked"));
+      return;
+    }
+    addLayer({ kind: "text", text: label, boxed: true, color, size: 0.06, y: 0.15 });
+  }
+
+  /** Hikâye: 9:16 görsel olarak paylaş (iOS paylaşım sayfası; Instagram / WhatsApp hikâyesine gönderilebilir). */
+  async function shareStory() {
+    if (!canvasRef.current) return;
+    setSelected(null);
+    try {
+      await new Promise((r) => setTimeout(r, 80));
+      const uri = await captureView(canvasRef.current);
+      await Share.share({ url: uri });
+    } catch {
+      setError(t("editor.shareStoryFailed"));
+    }
+  }
+
   async function addPhoto() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
@@ -261,10 +332,10 @@ export default function MemeNewScreen() {
       const audio = await uploadVoice(session.user.id);
       const id = await createMeme({
         // Kaynak sahne: içeriğin karesi (galeriden seçildiyse yerel dosya; o zaman gruplanmaz).
-        scene: picked.local ? null : picked.url,
+        scene: picked.local || picked.blank ? null : picked.url,
         mediaId: linkedMediaId,
         imageUrl,
-        aspect: picked.aspect,
+        aspect: canvasAspect,
         topText: "",
         bottomText: "",
         hasSpoiler: spoiler || forcedSpoiler,
@@ -300,13 +371,14 @@ export default function MemeNewScreen() {
         scene: `yt:${dub.youtubeId}:${Math.round(dub.start)}`,
         mediaId: linkedMediaId,
         // Kapak: videonun küçük resmi (16:9 kutuda kırpılınca siyah şeritler kalkar).
-        imageUrl: `https://i.ytimg.com/vi/${dub.youtubeId}/hqdefault.jpg`,
+        imageUrl: `https://i.ytimg.com/vi/${dub.youtubeId}/${YT_COVERS[cover] ?? "hqdefault"}.jpg`,
         aspect: 16 / 9,
         topText: "",
         bottomText: "",
         hasSpoiler: spoiler || forcedSpoiler,
         audio,
         clip,
+        overlays: pro ? overlays : null,
       });
       primeMemeAudio(id, { url, rate: audio.rate, clip });
       success();
@@ -342,13 +414,14 @@ export default function MemeNewScreen() {
       const audio = { url: audioUrl, rate: own.take.rate, ms: own.take.ms };
       const id = await createMeme({
         mediaId: linkedMediaId,
-        imageUrl: frames[0],
+        imageUrl: frames[Math.round((OWN_COVERS[cover] ?? 0) * (frames.length - 1))] ?? frames[0],
         aspect: own.width / own.height,
         topText: "",
         bottomText: "",
         hasSpoiler: spoiler || forcedSpoiler,
         audio,
         video: { url: videoUrl, frames },
+        overlays: pro ? overlays : null,
         // Aynı videodan yapılan memeler tek sahne (dosya her seçişte yeniden kodlandığı için adresler farklı).
         scene: `own:${uid}:${own.source}`,
       });
@@ -444,8 +517,11 @@ export default function MemeNewScreen() {
           />
         ) : picked && !isGif ? (
           <MemeCanvas
-            imageUrl={picked.url}
-            aspect={picked.aspect}
+            imageUrl={picked.blank ? null : picked.url}
+            background={picked.blank}
+            filter={filter}
+            frame={frame}
+            aspect={canvasAspect}
             layers={layers}
             selected={selected}
             onSelect={setSelected}
@@ -463,6 +539,73 @@ export default function MemeNewScreen() {
             )}
           </View>
         )}
+
+        {mode !== "image" ? (
+          <>
+            <View style={styles.proHead}>
+              <Text style={styles.section}>{t("editor.advanced")}</Text>
+              {!pro ? <ProLock /> : null}
+            </View>
+            {pro ? (
+              <>
+                <TimedOverlayEditor
+                  value={overlays}
+                  onChange={setOverlays}
+                  duration={
+                    mode === "dub" ? Math.max(1, (dub?.end ?? 0) - (dub?.start ?? 0)) : (own?.durationMs ?? 20_000) / 1000
+                  }
+                />
+                {mode === "own" || dub ? <Text style={styles.rowTitle}>{t("timedOverlay.cover")}</Text> : null}
+                {mode === "dub" && dub ? (
+                  <View style={styles.colors}>
+                    {YT_COVERS.map((c, i) => (
+                      <Pressable key={c} onPress={() => setCover(i)}>
+                        <Image
+                          source={`https://i.ytimg.com/vi/${dub.youtubeId}/${c}.jpg`}
+                          style={[styles.coverThumb, cover === i && styles.thumbOn]}
+                          contentFit="cover"
+                        />
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : mode === "own" ? (
+                  <View style={styles.colors}>
+                    {OWN_COVERS.map((f, i) => (
+                      <Pressable key={f} onPress={() => setCover(i)} style={styles.chip}>
+                        <Text style={[styles.chipText, cover === i && { color: colors.accent }]}>
+                          {t(i === 0 ? "timedOverlay.coverStart" : i === 1 ? "timedOverlay.coverMiddle" : "timedOverlay.coverEnd")}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <Text style={styles.muted}>{t("editor.locked")}</Text>
+            )}
+          </>
+        ) : null}
+
+        {mode === "image" && !isGif ? (
+          <>
+            <View style={styles.proHead}>
+              <Text style={styles.section}>{t("editor.templates")}</Text>
+              {!pro ? <ProLock /> : null}
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+              {TEMPLATES.map((tpl) => (
+                <Pressable
+                  key={tpl.key}
+                  onPress={() => applyTemplate(tpl)}
+                  style={[styles.tplChip, tpl.key !== "classic" && !pro && styles.dim]}
+                >
+                  <Ionicons name={tpl.icon as keyof typeof Ionicons.glyphMap} size={16} color={colors.accent} />
+                  <Text style={styles.chipText}>{t(tpl.label)}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </>
+        ) : null}
 
         {mode !== "image" ? null : isGif || !picked ? (
           <View style={styles.fields}>
@@ -484,6 +627,19 @@ export default function MemeNewScreen() {
               {STICKERS.map((e) => (
                 <Pressable key={e} onPress={() => addLayer({ kind: "sticker", text: e, size: 0.16 })} hitSlop={4}>
                   <Text style={styles.sticker}>{e}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+              {BADGES.map((b) => (
+                <Pressable
+                  key={b.label}
+                  onPress={() => addBadge(t(b.label), b.color)}
+                  style={[styles.badge, { backgroundColor: b.color }, !pro && styles.dim]}
+                >
+                  <Text style={[styles.badgeText, { color: b.color === "#ffffff" || b.color === "#facc15" ? "#000" : "#fff" }]}>
+                    {t(b.label)}
+                  </Text>
                 </Pressable>
               ))}
             </ScrollView>
@@ -517,6 +673,40 @@ export default function MemeNewScreen() {
                         </Text>
                       </Pressable>
                     </View>
+                    {pro ? (
+                      <>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
+                          {FONT_KEYS.map((f) => (
+                            <Pressable key={f} onPress={() => update({ font: f })} style={styles.chip}>
+                              <Text style={[styles.chipText, (current.font ?? "default") === f && { color: colors.accent }]}>
+                                {t(`editor.fonts.${f}`)}
+                              </Text>
+                            </Pressable>
+                          ))}
+                        </ScrollView>
+                        <View style={styles.colors}>
+                          {(["left", "center", "right"] as const).map((a) => (
+                            <Pressable key={a} onPress={() => update({ align: a })} style={styles.chip} hitSlop={4}>
+                              <Text style={[styles.chipText, (current.align ?? "center") === a && { color: colors.accent }]}>
+                                {a === "left" ? "⇤" : a === "right" ? "⇥" : "↔"}
+                              </Text>
+                            </Pressable>
+                          ))}
+                          {[1, 0.75, 0.5].map((o) => (
+                            <Pressable key={o} onPress={() => update({ opacity: o })} style={styles.chip}>
+                              <Text style={[styles.chipText, (current.opacity ?? 1) === o && { color: colors.accent }]}>
+                                %{Math.round(o * 100)}
+                              </Text>
+                            </Pressable>
+                          ))}
+                          <Pressable onPress={() => update({ outline: current.outline === false })} style={styles.chip}>
+                            <Text style={[styles.chipText, current.outline !== false && { color: colors.accent }]}>
+                              {t("editor.outline")}
+                            </Text>
+                          </Pressable>
+                        </View>
+                      </>
+                    ) : null}
                   </>
                 ) : null}
                 {current.kind === "image" ? (
@@ -549,6 +739,61 @@ export default function MemeNewScreen() {
             ) : (
               <Text style={styles.muted}>{t("memeNew.hint")}</Text>
             )}
+
+            <View style={styles.proHead}>
+              <Text style={styles.section}>{t("editor.advanced")}</Text>
+              {!pro ? <ProLock /> : null}
+            </View>
+            {pro ? (
+              <View style={styles.panel}>
+                {!picked.blank ? (
+                  <>
+                    <Text style={styles.rowTitle}>{t("editor.filter")}</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
+                      {FILTERS.map((f) => (
+                        <Pressable key={f.key} onPress={() => setFilter(f.key)} style={styles.chip}>
+                          <Text style={[styles.chipText, filter === f.key && { color: colors.accent }]}>
+                            {t(`editor.filters.${f.key}`)}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </ScrollView>
+                    <Text style={styles.rowTitle}>{t("editor.crop")}</Text>
+                    <View style={styles.colors}>
+                      {CROPS.map((c) => (
+                        <Pressable key={c.key} onPress={() => setCrop(c.ratio)} style={styles.chip}>
+                          <Text style={[styles.chipText, crop === c.ratio && { color: colors.accent }]}>
+                            {c.ratio === null ? "↺" : c.label}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </>
+                ) : null}
+                <Text style={styles.rowTitle}>{t("editor.frame")}</Text>
+                <View style={styles.colors}>
+                  {FRAMES.map((f) => (
+                    <Pressable
+                      key={String(f)}
+                      onPress={() => setFrame(f)}
+                      style={[
+                        styles.swatch,
+                        { backgroundColor: f ?? "transparent", borderColor: colors.border },
+                        frame === f && styles.swatchOn,
+                      ]}
+                    >
+                      {f === null ? <Ionicons name="close" size={16} color={colors.textMuted} /> : null}
+                    </Pressable>
+                  ))}
+                </View>
+                {Platform.OS === "ios" ? (
+                  <>
+                    <Button variant="ghost" title={t("editor.shareStory")} onPress={shareStory} />
+                    <Text style={styles.muted}>{t("editor.shareStoryHint")}</Text>
+                  </>
+                ) : null}
+              </View>
+            ) : null}
           </>
         )}
 
@@ -611,6 +856,16 @@ export default function MemeNewScreen() {
         <Button title={t("common.share")} onPress={share} loading={saving} />
       </View>
     </SafeAreaView>
+  );
+}
+
+/** Gelişmiş editör kilidi: Üretici üyeliğine yönlendirir. */
+function ProLock() {
+  return (
+    <Pressable onPress={() => router.push("/membership")} style={styles.lock} hitSlop={6}>
+      <Ionicons name="lock-closed" size={12} color={colors.accent} />
+      <Text style={styles.lockText}>{t("editor.pro")}</Text>
+    </Pressable>
   );
 }
 
@@ -694,7 +949,41 @@ const styles = StyleSheet.create({
   sticker: { fontSize: 30 },
   panel: { gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
   colors: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
-  swatch: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: colors.border },
+  swatch: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  proHead: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
+  lock: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  lockText: { color: colors.accent, fontSize: 11, fontWeight: "800" },
+  tplChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  badge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
+  badgeText: { fontSize: 11, fontWeight: "900" },
+  dim: { opacity: 0.45 },
+  coverThumb: { width: 72, height: 40, borderRadius: 6, backgroundColor: colors.surface },
   swatchOn: { borderWidth: 3, borderColor: colors.accent },
   chip: {
     alignSelf: "flex-start",

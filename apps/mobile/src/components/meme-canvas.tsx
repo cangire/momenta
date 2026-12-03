@@ -3,6 +3,7 @@ import { useRef, useState, type Ref } from "react";
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { filterOverlay, fontFamily, type FilterKey, type FontKey } from "@/lib/editor-presets";
 import { dateLocale } from "@/lib/i18n";
 import type { ViewHandle } from "@/lib/snapshot";
 
@@ -26,6 +27,11 @@ export interface MemeLayer {
   size: number;
   /** Derece. */
   rotation: number;
+  /** Gelişmiş editör (Üretici): yazı tipi, hizalama, saydamlık (0–1), kontur / gölge (varsayılan açık). */
+  font?: FontKey;
+  align?: "left" | "center" | "right";
+  opacity?: number;
+  outline?: boolean;
 }
 
 export const TEXT_COLORS = ["#ffffff", "#000000", "#facc15", "#ef4444", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"];
@@ -44,9 +50,18 @@ export function MemeCanvas({
   onSelect,
   onChange,
   canvasRef,
+  background,
+  filter,
+  frame,
 }: {
-  imageUrl: string;
+  /** Boşsa düz arka plan (şablon). */
+  imageUrl?: string | null;
   aspect: number;
+  /** Görselsiz şablonun arka plan rengi. */
+  background?: string;
+  filter?: FilterKey;
+  /** Çerçeve rengi (görüntünün kenarında; paylaşılan resme dahil). */
+  frame?: string | null;
   layers: MemeLayer[];
   selected: string | null;
   onSelect: (id: string | null) => void;
@@ -58,10 +73,17 @@ export function MemeCanvas({
     <View
       ref={canvasRef}
       collapsable={false}
-      style={[styles.canvas, { aspectRatio: aspect }]}
+      style={[
+        styles.canvas,
+        { aspectRatio: aspect, backgroundColor: background ?? colors.surface },
+        frame ? { borderWidth: 10, borderColor: frame, borderRadius: 0 } : null,
+      ]}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
-      <Image source={imageUrl} style={StyleSheet.absoluteFill} contentFit="cover" />
+      {imageUrl ? <Image source={imageUrl} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      {filterOverlay(filter) ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: filterOverlay(filter)! }]} />
+      ) : null}
       <Pressable style={StyleSheet.absoluteFill} onPress={() => onSelect(null)} />
       {size.w > 0
         ? layers.map((l) => (
@@ -155,18 +177,25 @@ function LayerView({
     body = <Text style={{ fontSize: px, lineHeight: px * 1.15 }}>{layer.text}</Text>;
   } else {
     const color = layer.color ?? "#ffffff";
+    const family = fontFamily(layer.font);
+    // Klasik meme yazısı büyük harf; yazı tipi seçildiyse olduğu gibi.
+    const upper = !layer.boxed && !family;
     body = (
       <Text
         style={[
           styles.text,
-          { fontSize: px, lineHeight: px * 1.15, maxWidth: w * 0.94 },
+          { fontSize: px, lineHeight: px * 1.15, maxWidth: w * 0.94, textAlign: layer.align ?? "center" },
+          family ? { fontFamily: family } : null,
           layer.boxed
             ? { color: color === "#ffffff" ? "#000" : "#fff", backgroundColor: color, paddingHorizontal: px * 0.3 }
-            : { color, textShadowColor: color === "#000000" ? "#fff" : "#000" },
+            : {
+                color,
+                textShadowColor: layer.outline === false ? "transparent" : color === "#000000" ? "#fff" : "#000",
+              },
           layer.boxed && styles.boxed,
         ]}
       >
-        {layer.boxed ? layer.text : (layer.text ?? "").toLocaleUpperCase(dateLocale())}
+        {upper ? (layer.text ?? "").toLocaleUpperCase(dateLocale()) : layer.text}
       </Text>
     );
   }
@@ -178,7 +207,10 @@ function LayerView({
       style={[styles.anchor, { left: layer.x * w - w, top: layer.y * h - h, width: w * 2, height: h * 2 }]}
     >
       <View
-        style={[{ transform: [{ rotate: `${layer.rotation}deg` }] }, selected && styles.selected]}
+        style={[
+          { transform: [{ rotate: `${layer.rotation}deg` }], opacity: layer.opacity ?? 1 },
+          selected && styles.selected,
+        ]}
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
         onResponderTerminationRequest={() => false}

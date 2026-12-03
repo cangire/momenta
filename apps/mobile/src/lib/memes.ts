@@ -1,3 +1,4 @@
+import type { TimedOverlay } from "@/components/timed-overlays";
 import type { MediaType, Meme } from "@momenta/shared";
 
 import { t } from "@/lib/i18n";
@@ -156,6 +157,8 @@ export async function createMeme(input: {
   clip?: { youtubeId: string; start: number; end: number } | null;
   /** Kendi videonu dublajla: yüklenmiş video ve denetim kareleri. */
   video?: { url: string; frames: string[] } | null;
+  /** Zamanlı yazı / çıkartmalar (videolu memede, Üretici). */
+  overlays?: TimedOverlay[] | null;
   /** Kaynak sahne (gruplamak için): TMDB karesinin adresi, "yt:<id>:<sn>" ya da yüklenen görselin adresi. */
   scene?: string | null;
 }): Promise<string> {
@@ -166,6 +169,7 @@ export async function createMeme(input: {
       scene: input.scene ?? null,
       clip_youtube_id: input.clip?.youtubeId ?? null,
       video_url: input.video?.url ?? null,
+      ...(input.overlays?.length ? { overlays: input.overlays } : {}),
       video_frames: input.video?.frames ?? null,
       clip_start: input.clip ? Math.round(input.clip.start * 100) / 100 : null,
       clip_end: input.clip ? Math.round(input.clip.end * 100) / 100 : null,

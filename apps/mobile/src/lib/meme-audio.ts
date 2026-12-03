@@ -1,3 +1,4 @@
+import type { TimedOverlay } from "@/components/timed-overlays";
 import { supabase } from "@/lib/supabase";
 
 /** Memenin seslendirmesi (yoksa null). */
@@ -11,6 +12,8 @@ export interface MemeAudio {
   video?: string | null;
   /** Sesin süresi (ms). */
   ms?: number | null;
+  /** Zamanlı yazı / çıkartmalar (Üretici editörü). */
+  overlays?: TimedOverlay[] | null;
 }
 
 export interface MemeClip {
@@ -39,13 +42,14 @@ async function flush() {
     clip_start: number | null;
     clip_end: number | null;
     video_url: string | null;
+    overlays?: TimedOverlay[] | null;
   }[] = [];
   try {
-    const { data } = await supabase
-      .from("memes")
-      .select("id, audio_url, audio_rate, audio_ms, clip_youtube_id, clip_start, clip_end, video_url")
-      .in("id", ids);
-    rows = data ?? [];
+    const base = "id, audio_url, audio_rate, audio_ms, clip_youtube_id, clip_start, clip_end, video_url";
+    // overlays sütunu eski sunucuda yoksa onsuz tekrar dene.
+    const full = await supabase.from("memes").select(`${base}, overlays`).in("id", ids);
+    const data = full.error ? (await supabase.from("memes").select(base).in("id", ids)).data : full.data;
+    rows = (data as typeof rows | null) ?? [];
   } catch {
     // Ağ hatası: ses yok say (sonraki açılışta yeniden denenir).
     for (const [, cbs] of callbacks) cbs.forEach((cb) => cb(null));
@@ -64,6 +68,7 @@ async function flush() {
               : null,
           video: r.video_url,
           ms: r.audio_ms,
+          overlays: r.overlays ?? null,
         }
       : null;
     cache.set(id, audio);
