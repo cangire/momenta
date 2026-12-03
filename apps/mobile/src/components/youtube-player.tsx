@@ -31,6 +31,7 @@ export function YouTubePlayer({
   onTime,
   seekSignal,
   cropChrome = false,
+  controls = false,
   captionLang = null,
   standby = false,
   onAutoplayBlocked,
@@ -60,6 +61,11 @@ export function YouTubePlayer({
    */
   cropChrome?: boolean;
   /**
+   * YouTube'un kendi oynatma denetimleri (dokununca duraklat / oynat, ilerleme). Oynatıcının üstüne kendi dokunma
+   * katmanımızı koymak YouTube kurallarına aykırı; denetim gereken yerde bu açılır.
+   */
+  controls?: boolean;
+  /**
    * Altyazı dili (ör. "tr"): orijinal dilli fragmanda YouTube'daki altyazıyı bu dilde açar (video o dilde altyazı
    * sunuyorsa). null: altyazı kapalı.
    */
@@ -83,6 +89,7 @@ export function YouTubePlayer({
   const [initialSegment] = useState(segment ?? null);
   const [reportTime] = useState(!!onTime);
   const [crop] = useState(cropChrome);
+  const [initialControls] = useState(controls);
   const [initialVertical] = useState(vertical);
   const [initialCc] = useState(captionLang);
   const [initialStandby] = useState(standby);
@@ -228,7 +235,7 @@ export function YouTubePlayer({
     // Web'de önceden yükleme yok (tarayıcı otomatik oynatmayı zaten hızlı başlatıyor).
     if (standby) return null;
     const src =
-      `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=${muted ? 1 : 0}&playsinline=1&controls=0` +
+      `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=${muted ? 1 : 0}&playsinline=1&controls=${controls ? 1 : 0}` +
       `&loop=1&playlist=${videoId}&modestbranding=1&rel=0` +
       (segment
         ? `&start=${Math.floor(segment.start)}&end=${Math.ceil(segment.end)}`
@@ -270,7 +277,7 @@ function onYouTubeIframeAPIReady(){
   window.player=new YT.Player('p',{
     videoId:window.__vid,
     host:'https://www.youtube-nocookie.com',
-    playerVars:{autoplay:1,mute:${initialMuted ? 1 : 0},playsinline:1,controls:0,modestbranding:1,rel:0,origin:'https://momenta.app'${initialCc ? `,cc_load_policy:1,cc_lang_pref:'${initialCc}'` : ""}},
+    playerVars:{autoplay:1,mute:${initialMuted ? 1 : 0},playsinline:1,controls:${initialControls ? 1 : 0},modestbranding:1,rel:0,origin:'https://momenta.app'${initialCc ? `,cc_load_policy:1,cc_lang_pref:'${initialCc}'` : ""}},
     events:{
       onReady:function(e){if(window.__muted===false&&!window.__standby){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}if(window.__seg){e.target.seekTo(window.__seg.s,true);}e.target.playVideo();send('ready');setTimeout(kick,500);},
       onStateChange:function(e){
@@ -291,7 +298,8 @@ function onYouTubeIframeAPIReady(){
 </body></html>`;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    // Oynatıcıya her zaman dokunulabilir: YouTube'un bağlantıları (başlık, logo) ve denetimleri çalışmalı.
+    <View style={StyleSheet.absoluteFill}>
       <RNWebView
         ref={ref}
         source={{ html, baseUrl: "https://momenta.app" }}
