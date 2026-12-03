@@ -254,7 +254,6 @@ export function DubEditor({
             !browsing && hasSegment ? { start: start!, end: end! } : null
           }
           seekSignal={seek}
-          cropChrome
           vertical={vertical}
           onTime={setNow}
           onSegment={onSegment}

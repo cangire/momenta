@@ -378,7 +378,6 @@ export default function MemeNewScreen() {
         hasSpoiler: spoiler || forcedSpoiler,
         audio,
         clip,
-        overlays: pro ? overlays : null,
       });
       primeMemeAudio(id, { url, rate: audio.rate, clip });
       success();
@@ -548,13 +547,13 @@ export default function MemeNewScreen() {
             </View>
             {pro ? (
               <>
-                <TimedOverlayEditor
-                  value={overlays}
-                  onChange={setOverlays}
-                  duration={
-                    mode === "dub" ? Math.max(1, (dub?.end ?? 0) - (dub?.start ?? 0)) : (own?.durationMs ?? 20_000) / 1000
-                  }
-                />
+                {mode === "own" ? (
+                  <TimedOverlayEditor
+                    value={overlays}
+                    onChange={setOverlays}
+                    duration={(own?.durationMs ?? 20_000) / 1000}
+                  />
+                ) : null}
                 {mode === "own" || dub ? <Text style={styles.rowTitle}>{t("timedOverlay.cover")}</Text> : null}
                 {mode === "dub" && dub ? (
                   <View style={styles.colors}>

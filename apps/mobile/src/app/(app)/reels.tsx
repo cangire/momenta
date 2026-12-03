@@ -514,7 +514,6 @@ export default function ReelsScreen() {
                     videoId={vid}
                     standby={!isActive}
                     // YouTube'un üst şeridi (başlık, kanal) ve logosu kutunun dışında kalsın.
-                    cropChrome
                     vertical={isVertical(item)}
                     captionLang={chosen ? captionFor(chosen.lang) : null}
                     muted={muted}
