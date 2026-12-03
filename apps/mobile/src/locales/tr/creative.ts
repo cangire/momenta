@@ -356,6 +356,8 @@ const creative = {
     anilistFailed: "AniList listesi alınamadı. Kullanıcı adını ve listenin herkese açık olduğunu kontrol et.",
   },
   reels: {
+    swipeHint: "Kaydır",
+    swipeHintLong: "Sonraki video için buradan kaydır",
     feedWide: "Fragmanlar",
     feedTall: "Kısa videolar",
     previous: "Önceki video",
