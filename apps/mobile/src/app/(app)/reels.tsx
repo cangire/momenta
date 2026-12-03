@@ -3,13 +3,13 @@ import { type MediaType } from "@momenta/shared";
 import { setAudioModeAsync } from "expo-audio";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   Modal,
-  PanResponder,
+  ScrollView,
   Platform,
   Pressable,
   StyleSheet,
@@ -17,6 +17,7 @@ import {
   useWindowDimensions,
   View,
   type FlatListProps,
+  type ScrollViewInstance,
 } from "react-native";
 import {
   SafeAreaView,
@@ -219,8 +220,7 @@ export default function ReelsScreen() {
   // "yukarı"sı orada ekranın sağı (x ekseni).
   // Videonun çevresindeki boşluk (YouTube denetimleri videoda kalır): yatay ekranda sağ / sol kenarlar, tam ekran
   // penceresinde videonun dışındaki her yer. Boşlukta kaydırma her zaman çalışır (oynatıcı dokunmaları tüketmez).
-  const lsBgSwipe = useSwipe("y", go);
-  const fsBgSwipe = useSwipe("xy", fsGo);
+
   /** Tam ekrandan çık: liste o an izlenen videoda dursun. */
   function closeFullscreen() {
     setFullscreen(null);
@@ -237,6 +237,10 @@ export default function ReelsScreen() {
     if (allowRotate) unlockOrientation();
     else lockPortrait();
   }, [allowRotate, landscape]);
+
+  useEffect(() => {
+    if (__DEV__) console.log(`[reels] ekran ${width}x${windowHeight} yatay=${landscape} akış=${shownFeed} (kaydırma v4)`);
+  }, [width, windowHeight, landscape, shownFeed]);
 
   useFocusEffect(
     useCallback(() => {
@@ -528,19 +532,23 @@ export default function ReelsScreen() {
 
       {/* Yatay ekran: arka plandaki boşluk kaydırma alanı (videonun yanları); oynatıcı ve düğmeler üstte. */}
       {landscape ? (
-        <View style={StyleSheet.absoluteFill} {...lsBgSwipe}>
+        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+          <SwipePager axes="y" width={width} height={windowHeight} onSwipe={go} />
             {current ? (
               <>
                 {/* Yatay denetimler videonun yanlarındaki boşlukta (video üstünde katman yok): solda önceki, sağda sonraki. */}
                 <Pressable
                   onPress={() => go(-1)}
                   disabled={active === 0}
-                  style={[styles.lsSide, { left: insets.left + 8, opacity: active === 0 ? 0.3 : 1 }]}
+                  style={[
+                    styles.lsSide,
+                    { left: insets.left + 8, top: windowHeight / 2 - 60, opacity: active === 0 ? 0.3 : 1 },
+                  ]}
                   accessibilityLabel={t("reels.previous")}
                 >
                   <Ionicons name="chevron-back" size={34} color={colors.text} />
                 </Pressable>
-                <View style={[styles.lsSideRight, { right: insets.right + 8 }]}>
+                <View style={[styles.lsSideRight, { right: insets.right + 8 }]} pointerEvents="box-none">
                   <Pressable
                     onPress={() => go(1)}
                     disabled={active >= (reels?.length ?? 1) - 1}
@@ -685,7 +693,7 @@ export default function ReelsScreen() {
       >
         <View style={styles.full}>
           {/* Videonun dışındaki her yer kaydırma alanı (telefon dik de tutulsa yan da). */}
-          <View style={StyleSheet.absoluteFill} {...fsBgSwipe} />
+          <SwipePager axes="xy" width={width} height={windowHeight} onSwipe={fsGo} />
           {fullscreen?.youtubeId ? (
             // Yan çevrilmiş alan: içindeki düğmeler de döner, telefon yatayken doğru köşelerde durur.
             <View
@@ -759,34 +767,66 @@ export default function ReelsScreen() {
 }
 
 /**
- * Videonun çevresindeki boşlukta kaydırarak geçiş (PanResponder: düz görünümlerde güvenilir; YouTube oynatıcısının
- * üstünde dokunmaları oynatıcı tükettiği için orada çalışmaz, o yüzden yalnızca boşluklara bağlanır). İçindeki
- * düğmelere dokunmak çalışır; belirgin bir kaydırma başlayınca hareket düğmeden alınır.
- * axis "y": yukarı = sonraki. "xy": dikey baskınsa yukarı = sonraki, yatay baskınsa sağa = sonraki (tam ekran
- * penceresi 90° döndürülmüş: telefonu yan tutanın "yukarı"sı ekranın sağı).
+ * Görünmez sayfalayıcı: videonun çevresindeki boşlukta kaydırarak geçiş. iOS'un kendi kaydırma görünümü (sayfalı,
+ * 3 sayfa, hep ortada durur): kaydırma bitince hangi yana gidildiyse önceki / sonraki video açılır ve sayfalayıcı
+ * sessizce ortaya döner. JS dokunma algılaması (PanResponder, gesture-handler) bu ekranda telefonda tetiklenmiyordu;
+ * yerel kaydırma görünümü dikey akıştaki liste gibi her zaman çalışır. Oynatıcı ve düğmeler bunun üstünde durur.
+ * axes "y": yukarı kaydırma = sonraki. "xy": ayrıca yatay (tam ekran penceresi 90° döndürülmüş: telefonu yan tutanın
+ * "yukarı"sı ekranın sağı, yani sağa kaydırma = sonraki).
  */
-function useSwipe(axis: "y" | "xy", onSwipe: (delta: 1 | -1) => void) {
-  return useMemo(() => {
-    const claim = (_: unknown, g: { dx: number; dy: number }) => {
-      const ax = Math.abs(g.dx);
-      const ay = Math.abs(g.dy);
-      return axis === "y" ? ay > 16 && ay > 1.5 * ax : Math.max(ax, ay) > 16;
-    };
-    return PanResponder.create({
-      onMoveShouldSetPanResponderCapture: claim,
-      onMoveShouldSetPanResponder: claim,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderRelease: (_, g) => {
-        const useY = axis === "y" || Math.abs(g.dy) >= Math.abs(g.dx);
-        const d = useY ? g.dy : g.dx;
-        const v = useY ? g.vy : g.vx;
-        if (__DEV__) console.log(`[reels] kaydırma ${axis} dx=${Math.round(g.dx)} dy=${Math.round(g.dy)}`);
-        if (Math.abs(d) < 40 && Math.abs(v) < 0.4) return;
-        const nextSign = useY ? -1 : 1;
-        onSwipe(Math.sign(d || v) === nextSign ? 1 : -1);
-      },
-    }).panHandlers;
-  }, [axis, onSwipe]);
+function SwipePager({
+  axes,
+  width,
+  height,
+  onSwipe,
+}: {
+  axes: "y" | "xy";
+  width: number;
+  height: number;
+  onSwipe: (delta: 1 | -1) => void;
+}) {
+  const vRef = useRef<ScrollViewInstance>(null);
+  const hRef = useRef<ScrollViewInstance>(null);
+  const vertical = (
+    <ScrollView
+      ref={vRef}
+      style={{ width, height }}
+      pagingEnabled
+      showsVerticalScrollIndicator={false}
+      contentOffset={{ x: 0, y: height }}
+      onMomentumScrollEnd={(e) => {
+        const page = Math.round(e.nativeEvent.contentOffset.y / height);
+        if (page === 1) return;
+        // Parmak yukarı (içerik aşağı kaydı) = sonraki.
+        onSwipe(page === 2 ? 1 : -1);
+        vRef.current?.scrollTo({ y: height, animated: false });
+      }}
+    >
+      <View style={{ width, height: height * 3 }} />
+    </ScrollView>
+  );
+  if (axes === "y") return <View style={StyleSheet.absoluteFill}>{vertical}</View>;
+  return (
+    <ScrollView
+      ref={hRef}
+      style={StyleSheet.absoluteFill}
+      horizontal
+      pagingEnabled
+      showsHorizontalScrollIndicator={false}
+      contentOffset={{ x: width, y: 0 }}
+      onMomentumScrollEnd={(e) => {
+        const page = Math.round(e.nativeEvent.contentOffset.x / width);
+        if (page === 1) return;
+        // Parmak sağa (içerik sola kaydı, sayfa 0) = sonraki.
+        onSwipe(page === 0 ? 1 : -1);
+        hRef.current?.scrollTo({ x: width, animated: false });
+      }}
+    >
+      <View style={{ width, height }} />
+      {vertical}
+      <View style={{ width, height }} />
+    </ScrollView>
+  );
 }
 
 function Action({
@@ -1033,7 +1073,7 @@ const styles = StyleSheet.create({
   action: { alignItems: "center", gap: 3, flex: 1, maxWidth: 76 },
   actionText: { color: colors.text, fontSize: 10.5, fontWeight: "700" },
   nextButton: { position: "absolute", right: 12, padding: 4 },
-  lsSide: { position: "absolute", top: 0, bottom: 0, width: 56, alignItems: "center", justifyContent: "center" },
+  lsSide: { position: "absolute", height: 120, width: 56, alignItems: "center", justifyContent: "center" },
   lsSideRight: { position: "absolute", top: 0, bottom: 0, width: 56, alignItems: "center", justifyContent: "center", gap: 22 },
   lsNext: { paddingVertical: 24, alignItems: "center" },
   back: { position: "absolute", left: 12, padding: 4 },
