@@ -74,18 +74,13 @@ const mediaTypeOf = (r: Reel): MediaType =>
  */
 export default function ReelsScreen() {
   const { height: windowHeight, width } = useWindowDimensions();
-  // Sayfa yüksekliği = listenin gerçekten kapladığı alan (ekran yüksekliğinden farklı olabilir; farklıysa her
-  // sayfa biraz kayıp alttaki yazılar ekrandan taşıyordu).
-  const [listHeight, setListHeight] = useState(0);
-  const height = listHeight || windowHeight;
-  // Yatay görünümden dike dönünce liste yeniden ölçülsün (eski yükseklikle sayfalar kayık duruyordu).
-  const [wasLandscape, setWasLandscape] = useState(false);
-  // Telefon yan çevrildi: etkin video tam ekran (Reels açıkken ekran yönü kilidi kalkar).
+  // Telefon yan çevrildi (yalnızca yatay akışta mümkün): etkin video tam ekran.
   const landscape = width > windowHeight;
-  if (landscape !== wasLandscape) {
-    setWasLandscape(landscape);
-    if (!landscape) setListHeight(0);
-  }
+  // Liste dikey ölçülerle bir kez kurulur ve yan çevirince de aynı ölçülerde kalır (yalnızca gizlenir). Eskiden yatayda
+  // liste kaldırılıp dikeye dönünce yeniden kuruluyordu; sayfalar kayıyor, video yanlış yerde kalıyordu.
+  const [pDims, setPDims] = useState<{ w: number; h: number } | null>(null);
+  const pW = landscape ? (pDims?.w ?? windowHeight) : width;
+  const pH = landscape ? (pDims?.h ?? width) : (pDims?.h ?? windowHeight);
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const [rawReels, setReels] = useState<Reel[] | null>(null);
@@ -103,8 +98,7 @@ export default function ReelsScreen() {
     const c = chosenTrailer(r);
     return !!(c ? c.vertical : r.vertical);
   };
-  // İki akış: yatay (fragmanlar, sahneler, videosuz tanıtımlar) ve dikey (kısa videolar). Karışık akışta yatay ve
-  // dikey kutular art arda gelince sayfa düzeni sürekli değişiyordu.
+  // İki akış: yatay (fragmanlar, sahneler, videosuz tanıtımlar) ve dikey (kısa videolar).
   const [feed, setFeed] = useState<"wide" | "tall">("wide");
   // Ekranda oynayacak video: fragmanın seçili dildeki sürümü.
   const allReels =
@@ -135,85 +129,69 @@ export default function ReelsScreen() {
   const [active, setActive] = useState(0);
   // Sesli başlar; kullanıcı kapatabilir (iPhone izin vermezse oynatıcı sessize geçer).
   const [muted, setMuted] = useState(false);
-  // Ekrandaki video: kullanıcı dokunup durdurdu mu, şu an gerçekten oynuyor mu (otomatik oynatma engellenirse
-  // oynat simgesi görünür, dokununca başlar).
-  // Duraklatma videoya bağlı: başka videoya geçince kendiliğinden kalkar (ayrıca sıfırlamaya gerek yok).
-  const [pausedId, setPausedId] = useState<string | null>(null);
-  // Gerçekten oynuyor mu: oynatıcının bildirdiği durum (yeni video yüklenince oynatıcı "başlamadı" bildirir).
-  // Hangi video gerçekten oynuyor (oynatıcı bildirir). Videoya bağlı: başka videoya geçince kendiliğinden "oynamıyor".
-  const [playingId, setPlayingId] = useState<string | null>(null);
-  // Otomatik oynatma engellenen video: yalnızca o zaman "oynat" simgesi (yüklenirken simge gösterilmez).
-  const [blockedId, setBlockedId] = useState<string | null>(null);
   // Spoiler içerebilecek sahneler dokunulana kadar oynamaz; açılanlar (video anahtarı).
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const spoilerHidden = (r: Reel) => !!r.spoiler && !!r.youtubeId && !revealed.has(r.youtubeId);
-  const [playSignal, setPlaySignal] = useState(0);
-  // Video kırpılmadan tam genişlikte (fragmanlar yatay); başlık ile alt bilgiler arasındaki boşluğun ortasında.
-  const freeTop = insets.top + 52;
-  const freeH = Math.max(0, height - freeTop - 230);
-  const videoH = (width * 9) / 16;
-  const videoTop = freeTop + Math.max(0, (freeH - videoH) / 2);
-  // Dikey video (Shorts): kutu da dikey, boş alanın yüksekliğini kullanır (yatay kutuda küçücük kalıyordu).
-  // Dikey kutu sağdaki düğme sütununa (≈96 pt) binmesin: soldaki 16 pt ile sütun arasındaki alana sığar, o alanın
-  // ortasında durur.
-  const verticalAreaW = Math.max(0, width - 16 - 96);
-  const verticalH = Math.min(freeH, (width * 16) / 9, (verticalAreaW * 16) / 9);
-  const verticalW = (verticalH * 9) / 16;
-  // YouTube kuralı: oynatıcının önünde katman olamaz. Sağdaki düğme sütunu yatay videoya binmesin: sütunun üstünde
-  // yer varsa video tam genişlikte sütunun üstünde durur, yoksa sütunun solundaki alana küçülür.
-  const [actionsH, setActionsH] = useState(360);
+
+  // Düzen (dikey ekran ölçüleriyle). YouTube kuralı: oynatıcının önünde katman olmaz; düğmeler ve yazılar videonun
+  // dışında. Üstte başlık şeridi, altta yatay düğme satırı.
+  const headerH = insets.top + 48;
+  const rowH = 62;
+  const bottomPad = insets.bottom + 10;
+  const rowTop = pH - bottomPad - rowH;
+  // Yatay video: tam genişlik 16:9; video + bilgiler (≈190 pt) başlık ile düğmeler arasında ortalanır.
+  const wideH = (pW * 9) / 16;
+  const wideTop = headerH + Math.max(4, (rowTop - headerH - wideH - 190) / 2);
+  const wideFrame = { top: wideTop, left: 0, width: pW, height: wideH };
+  // Dikey video (Shorts): başlık ile alttaki (başlık + düğmeler) arasını olabildiğince doldurur.
+  const tallInfoH = 50;
+  const tallAvailH = Math.max(0, rowTop - tallInfoH - 8 - headerH);
+  let tallH = tallAvailH;
+  let tallW = (tallH * 9) / 16;
+  if (tallW > pW - 24) {
+    tallW = pW - 24;
+    tallH = (tallW * 16) / 9;
+  }
+  const tallFrame = {
+    top: headerH + Math.max(0, (tallAvailH - tallH) / 2),
+    left: (pW - tallW) / 2,
+    width: tallW,
+    height: tallH,
+  };
+  const frame = (vertical: boolean) => (vertical ? tallFrame : wideFrame);
   // Yatay ekranda video 16:9 sığdırılır; yanlardaki boşlukta düğmeler (video üstünde katman olmasın).
-  const lsW = Math.min(width, (height * 16) / 9);
+  const lsW = Math.min(width - insets.left - insets.right - 120, (windowHeight * 16) / 9);
   const lsH = (lsW * 9) / 16;
   const landscapeFrame = {
     position: "absolute" as const,
     left: (width - lsW) / 2,
-    top: (height - lsH) / 2,
+    top: (windowHeight - lsH) / 2,
     width: lsW,
     height: lsH,
   };
-  const actionsTop = height - insets.bottom - 28 - actionsH;
-  const fullFits = freeTop + videoH + 8 <= actionsTop;
-  const narrowW = Math.max(0, width - 16 - 96);
-  const narrowH = (narrowW * 9) / 16;
-  const frame = (vertical: boolean) =>
-    vertical
-      ? {
-          top: freeTop + Math.max(0, (freeH - verticalH) / 2),
-          height: verticalH,
-          left: 16 + (verticalAreaW - verticalW) / 2,
-          width: verticalW,
-        }
-      : fullFits
-        ? { top: Math.min(videoTop, actionsTop - 8 - videoH), height: videoH }
-        : { top: freeTop + Math.max(0, (freeH - narrowH) / 2), height: narrowH, left: 16, width: narrowW };
   const [focused, setFocused] = useState(true);
   // Kaydırılırken oynatıcı gizlenir (sayfa kayarken yerinde asılı kalmasın), yerine kapak görünür.
   const [dragging, setDragging] = useState(false);
   const current = reels?.[active] ?? null;
-  const paused = !!current?.youtubeId && pausedId === current.youtubeId;
-  const playing = !!current?.youtubeId && playingId === current.youtubeId;
 
   function switchFeed(next: "wide" | "tall") {
     if (next === shownFeed) return;
     tap();
     setFeed(next);
     setActive(0);
-    setPausedId(null);
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }
+  /** Önceki / sonraki videoya geç (liste de kayar; yatayda gizli liste aynı yerde durur). */
   function go(delta: number) {
     const n = reels?.length ?? 0;
     const next = Math.min(Math.max(active + delta, 0), Math.max(n - 1, 0));
     if (next === active) return;
     setActive(next);
+    listRef.current?.scrollToIndex({ index: next, animated: !landscape });
   }
   const [sharing, setSharing] = useState<Reel | null>(null);
-  // Tam ekran: video yan çevrilmiş olarak tüm ekranı kaplar (telefonu yatırarak izlenir).
+  // Tam ekran (ekran yönü kilitliyken): video yan çevrilmiş olarak tüm ekranı kaplar (yalnızca yatay akış).
   const [fullscreen, setFullscreen] = useState<Reel | null>(null);
-  const [fsPaused, setFsPaused] = useState(false);
-  const [fsPlaying, setFsPlaying] = useState(false);
-  const [fsPlaySignal, setFsPlaySignal] = useState(0);
   // Telefon yan çevrilince elle açılan tam ekran penceresi kapanır (yatay görünüm kendisi tam ekran).
   if (landscape && fullscreen) setFullscreen(null);
   const listRef = useRef<FlatList<Reel>>(null);
@@ -224,37 +202,34 @@ export default function ReelsScreen() {
     let i = cur + delta;
     while (i >= 0 && i < reels.length && (!reels[i].youtubeId || spoilerHidden(reels[i]))) i += delta;
     if (cur < 0 || i < 0 || i >= reels.length) return;
-    setFsPaused(false);
-    setFsPlaying(false);
     setFullscreen(reels[i]);
     setActive(i);
   }
   /** Tam ekrandan çık: liste o an izlenen videoda dursun. */
   function closeFullscreen() {
     setFullscreen(null);
-    if (Platform.OS !== "web") unlockOrientation();
     listRef.current?.scrollToIndex({ index: active, animated: false });
   }
-  function openFullscreen(r: Reel) {
-    if (Platform.OS !== "web") lockPortrait();
-    setFsPaused(false);
-    setFsPlaying(false);
-    setFullscreen(r);
-  }
+
+  // Ekran yönü: yalnızca yatay akışta (ve tam ekran penceresi kapalıyken) telefonu yan çevirmek serbest. Dikey akışta
+  // ve Reels dışında uygulama hep dik.
+  const allowRotate = focused && shownFeed === "wide" && !fullscreen;
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    if (allowRotate) unlockOrientation();
+    else lockPortrait();
+  }, [allowRotate]);
 
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
-      if (Platform.OS !== "web") unlockOrientation();
       // iPhone sessize alınmışken de sesi açılabilsin (videolar uygulama içi web oynatıcıyla çalıyor).
       if (Platform.OS !== "web")
         setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
       return () => {
         setFocused(false);
         // Reels'ten çıkınca uygulama yine dik.
-        if (Platform.OS !== "web") {
-          lockPortrait();
-        }
+        if (Platform.OS !== "web") lockPortrait();
       };
     }, []),
   );
@@ -290,11 +265,7 @@ export default function ReelsScreen() {
   const [onViewable] = useState(() => {
     const handler: OnViewable = ({ viewableItems }) => {
       const first = viewableItems.find((v) => v.isViewable);
-      if (first?.index != null) {
-        // Yalnızca etkin sayfa. Dikeye dönünce liste yeniden kurulup aynı sayfayı bildirir; oynatma durumuna
-        // dokunma (video sürüyor, "oynat" simgesi takılı kalmasın).
-        setActive(first.index);
-      }
+      if (first?.index != null) setActive(first.index);
     };
     return handler;
   });
@@ -326,10 +297,7 @@ export default function ReelsScreen() {
   // sıradaki) video bir yuvada, ondan sonraki video diğer yuvada beklemede.
   const videoIdx = (reels ?? []).flatMap((r, i) => (r.youtubeId ? [i] : []));
   const k = videoIdx.findIndex((i) => i >= active);
-  const slotVideo: [number | undefined, number | undefined] = [
-    undefined,
-    undefined,
-  ];
+  const slotVideo: [number | undefined, number | undefined] = [undefined, undefined];
   if (k >= 0) {
     slotVideo[k % 2] = videoIdx[k];
     slotVideo[(k + 1) % 2] = videoIdx[k + 1] ?? videoIdx[k - 1];
@@ -343,9 +311,7 @@ export default function ReelsScreen() {
       (prev ?? []).flatMap((x) => {
         if (x.trailers?.some((tr) => tr.key === vid)) {
           const rest = x.trailers.filter((tr) => tr.key !== vid);
-          return rest.length
-            ? [{ ...x, youtubeId: rest[0].key, trailers: rest }]
-            : [];
+          return rest.length ? [{ ...x, youtubeId: rest[0].key, trailers: rest }] : [];
         }
         return x.youtubeId === vid ? [] : [x];
       }),
@@ -354,9 +320,135 @@ export default function ReelsScreen() {
   }
 
   function openDetail(r: Reel) {
-    if (r.creationId)
-      router.push({ pathname: "/creation/[id]", params: { id: r.creationId } });
+    if (r.creationId) router.push({ pathname: "/creation/[id]", params: { id: r.creationId } });
     else router.push({ pathname: "/media/[id]", params: { id: r.mediaId } });
+  }
+
+  /** Bir sayfanın düğme satırı (sayfayla birlikte kayar; satırdan da kaydırılabilir). */
+  function actionsFor(item: Reel) {
+    return (
+      <View style={[styles.actionRow, { top: rowTop, height: rowH }]}>
+        <Action
+          icon={item.myStatus ? "checkmark-circle" : "add-circle-outline"}
+          label={item.myStatus ? t("reels.inList") : libraryStatusLabel(mediaTypeOf(item), "planned")}
+          onPress={() => toggleList(item)}
+          on={!!item.myStatus}
+        />
+        <Action icon="paper-plane-outline" label={t("reels.send")} onPress={() => setSharing(item)} />
+        <Action icon="information-circle-outline" label={t("reels.detail")} onPress={() => openDetail(item)} />
+        {item.youtubeId && item.type !== "creation" ? (
+          <Action
+            icon="cut-outline"
+            label={t("reels.makeClip")}
+            onPress={() =>
+              router.push({
+                pathname: "/meme-new",
+                params: { mediaId: item.mediaId, title: item.title, mode: "dub", video: item.youtubeId! },
+              })
+            }
+          />
+        ) : null}
+        {item.youtubeId && !isVertical(item) && Platform.OS !== "web" ? (
+          <Action icon="expand-outline" label={t("reels.fullscreen")} onPress={() => setFullscreen(item)} />
+        ) : null}
+        {(item.trailers?.length ?? 0) > 1 ? (
+          <Action
+            icon="language-outline"
+            label={trailerLangLabel(chosenTrailer(item))}
+            onPress={() => cycleTrailerLang(item)}
+          />
+        ) : null}
+        {item.youtubeId ? (
+          <Action
+            icon={muted ? "volume-mute-outline" : "volume-high-outline"}
+            label={muted ? t("reels.muted") : t("reels.sound")}
+            onPress={() => setMuted((m) => !m)}
+          />
+        ) : null}
+      </View>
+    );
+  }
+
+  /** Sayfa: video (ya da kapak) yeri, bilgiler, düğmeler. Videonun dışındaki her yerden kaydırılır. */
+  function renderPage(item: Reel) {
+    const vertical = !!item.youtubeId && isVertical(item);
+    const f = frame(vertical);
+    const infoTop = f.top + f.height + 12;
+    return (
+      <View style={{ width: pW, height: pH }}>
+        {item.posterUrl ? (
+          <Image source={item.posterUrl} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={30} />
+        ) : null}
+        <View style={styles.dim} />
+        <View style={[styles.video, f]}>
+          {item.youtubeId ? (
+            <>
+              <Image source={ytThumb(item.youtubeId)} style={StyleSheet.absoluteFill} contentFit="cover" />
+              <Ionicons name="play-circle" size={56} color="rgba(255,255,255,0.85)" style={styles.playIcon} />
+              {spoilerHidden(item) ? (
+                <View style={[StyleSheet.absoluteFill, styles.spoilerCover]}>
+                  <Image
+                    source={ytThumb(item.youtubeId)}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                    blurRadius={40}
+                  />
+                  <View style={[StyleSheet.absoluteFill, styles.pauseDim]} />
+                  <Ionicons name="eye-off" size={26} color="#fff" />
+                  <Text style={styles.spoilerText}>{t("reels.spoilerWarning")}</Text>
+                  <Pressable
+                    style={styles.spoilerButton}
+                    onPress={() => setRevealed((prev) => new Set(prev).add(item.youtubeId!))}
+                  >
+                    <Text style={styles.spoilerButtonText}>{t("reels.spoilerShow")}</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </>
+          ) : item.posterUrl ? (
+            // Videosuz tanıtım (kitap): kapak, kırpılmadan.
+            <Image source={item.posterUrl} style={StyleSheet.absoluteFill} contentFit="contain" />
+          ) : null}
+        </View>
+
+        {vertical ? (
+          // Dikey: videonun altında tek satır başlık ve bilgi.
+          <View style={[styles.tallInfo, { top: rowTop - tallInfoH - 4, height: tallInfoH }]}>
+            <Text style={styles.tallTitle} numberOfLines={1}>
+              {item.title}
+            </Text>
+            <Text style={styles.meta} numberOfLines={1}>
+              {item.reason}
+              {item.year ? ` · ${item.year}` : ""}
+            </Text>
+          </View>
+        ) : (
+          <View style={[styles.info, { top: infoTop, maxHeight: Math.max(0, rowTop - infoTop - 8) }]}>
+            <View style={styles.reason}>
+              <Ionicons name={SOURCE_ICON[item.source]} size={12} color={colors.text} />
+              <Text style={styles.reasonText} numberOfLines={1}>
+                {item.reason}
+              </Text>
+            </View>
+            <Text style={styles.title} numberOfLines={2}>
+              {item.title}
+            </Text>
+            <Text style={styles.meta}>
+              {item.type === "creation" ? t("reels.fromYou") : mediaTypeLabels()[item.type]}
+              {item.year ? ` · ${item.year}` : ""}
+              {item.videoKind ? ` · ${videoKindLabel(item.videoKind)}` : ""}
+            </Text>
+            {item.overview ? (
+              <Text style={styles.overview} numberOfLines={item.youtubeId ? 5 : 8}>
+                {item.overview}
+              </Text>
+            ) : null}
+          </View>
+        )}
+
+        {actionsFor(item)}
+      </View>
+    );
   }
 
   return (
@@ -367,132 +459,51 @@ export default function ReelsScreen() {
         <Text style={[styles.empty, styles.center]}>
           {error ? t("reels.loadFailed") : t("reels.noTrailers")}
         </Text>
-      ) : landscape ? (
-        // Yatay: etkin video tüm ekranı kaplar (oynatıcı aşağıda, aynı örnek); kitaplarda kapak.
-        <View style={styles.landscape}>
-          {current && !current.youtubeId && current.posterUrl ? (
-            <Image
-              source={current.posterUrl}
-              style={StyleSheet.absoluteFill}
-              contentFit="contain"
-            />
-          ) : null}
-        </View>
       ) : (
-        <FlatList
-          ref={listRef}
-          data={reels}
-          initialScrollIndex={active < reels.length ? active : 0}
-          keyExtractor={reelKey}
-          pagingEnabled
-          showsVerticalScrollIndicator={false}
-          decelerationRate="fast"
+        <View
+          // Yatayda liste dikey ölçüleriyle yerinde kalır, yalnızca görünmez (dönüşte kayma olmasın).
+          pointerEvents={landscape ? "none" : "auto"}
+          style={
+            landscape
+              ? { position: "absolute", top: 0, left: 0, width: pW, height: pH, opacity: 0 }
+              : StyleSheet.absoluteFill
+          }
           onLayout={(e) => {
+            if (landscape) return;
+            const w = Math.round(e.nativeEvent.layout.width);
             const h = Math.round(e.nativeEvent.layout.height);
-            if (h === listHeight) return;
-            setListHeight(h);
-            // Yükseklik değişti (ör. yatay → dikey dönüş): sayfa etkin videoya tam otursun.
+            if (pDims?.w === w && pDims?.h === h) return;
+            setPDims({ w, h });
+            // Yükseklik değişti: sayfa etkin videoya tam otursun.
             const i = active;
             if (i > 0) requestAnimationFrame(() => listRef.current?.scrollToIndex({ index: i, animated: false }));
           }}
-          snapToInterval={height}
-          getItemLayout={(_, index) => ({
-            length: height,
-            offset: height * index,
-            index,
-          })}
-          onViewableItemsChanged={onViewable}
-          onScrollBeginDrag={() => setDragging(true)}
-          onMomentumScrollEnd={() => setDragging(false)}
-          viewabilityConfig={{ itemVisiblePercentThreshold: 70 }}
-          windowSize={3}
-          renderItem={({ item, index }) => (
-            <View style={{ width, height }}>
-              {/* Arka planda poster (video yüklenene kadar ve kitaplarda) */}
-              {item.posterUrl ? (
-                <Image
-                  source={item.posterUrl}
-                  style={StyleSheet.absoluteFill}
-                  contentFit="cover"
-                  blurRadius={item.youtubeId ? 30 : 0}
-                />
-              ) : null}
-              <View style={styles.dim} />
-              {item.youtubeId ? (
-                <View style={[styles.video, frame(isVertical(item))]}>
-                  {item.posterUrl ? (
-                    <Image
-                      source={item.posterUrl}
-                      style={StyleSheet.absoluteFill}
-                      contentFit="cover"
-                    />
-                  ) : null}
-                  <Ionicons
-                    name="play-circle"
-                    size={56}
-                    color="rgba(255,255,255,0.85)"
-                    style={styles.playIcon}
-                  />
-                  {spoilerHidden(item) ? (
-                    <View style={[StyleSheet.absoluteFill, styles.spoilerCover]}>
-                      <Image
-                        source={ytThumb(item.youtubeId)}
-                        style={StyleSheet.absoluteFill}
-                        contentFit="cover"
-                        blurRadius={40}
-                      />
-                      <View style={[StyleSheet.absoluteFill, styles.pauseDim]} />
-                      <Ionicons name="eye-off" size={26} color="#fff" />
-                      <Text style={styles.spoilerText}>{t("reels.spoilerWarning")}</Text>
-                      <Pressable
-                        style={styles.spoilerButton}
-                        onPress={() =>
-                          setRevealed((prev) => new Set(prev).add(item.youtubeId!))
-                        }
-                      >
-                        <Text style={styles.spoilerButtonText}>{t("reels.spoilerShow")}</Text>
-                      </Pressable>
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
-
-              {/* Alt bilgi */}
-              <View style={[styles.info, { bottom: insets.bottom + 24 }]}>
-                <View style={styles.reason}>
-                  <Ionicons
-                    name={SOURCE_ICON[item.source]}
-                    size={12}
-                    color={colors.text}
-                  />
-                  <Text style={styles.reasonText} numberOfLines={1}>
-                    {item.reason}
-                  </Text>
-                </View>
-                <Text style={styles.title} numberOfLines={2}>
-                  {item.title}
-                </Text>
-                <Text style={styles.meta}>
-                  {item.type === "creation"
-                    ? t("reels.fromYou")
-                    : mediaTypeLabels()[item.type]}
-                  {item.year ? ` · ${item.year}` : ""}
-                  {item.videoKind ? ` · ${videoKindLabel(item.videoKind)}` : ""}
-                </Text>
-                {item.overview ? (
-                  <Text
-                    style={styles.overview}
-                    numberOfLines={item.youtubeId ? 2 : 6}
-                  >
-                    {item.overview}
-                  </Text>
-                ) : null}
-              </View>
-
-            </View>
-          )}
-        />
+        >
+          <FlatList
+            ref={listRef}
+            data={reels}
+            initialScrollIndex={active < reels.length ? active : 0}
+            keyExtractor={reelKey}
+            pagingEnabled
+            scrollEnabled={!landscape}
+            showsVerticalScrollIndicator={false}
+            decelerationRate="fast"
+            snapToInterval={pH}
+            getItemLayout={(_, index) => ({ length: pH, offset: pH * index, index })}
+            onViewableItemsChanged={onViewable}
+            onScrollBeginDrag={() => setDragging(true)}
+            onMomentumScrollEnd={() => setDragging(false)}
+            viewabilityConfig={{ itemVisiblePercentThreshold: 70 }}
+            windowSize={3}
+            renderItem={({ item }) => renderPage(item)}
+          />
+        </View>
       )}
+
+      {/* Yatay: etkin video tüm ekranı kaplar (oynatıcı aşağıda, aynı örnek); videosuzsa kapak. */}
+      {landscape && current && !current.youtubeId && current.posterUrl ? (
+        <Image source={current.posterUrl} style={landscapeFrame} contentFit="contain" />
+      ) : null}
 
       {/* İki oynatıcı: biri ekrandaki videoyu oynatır (dikeyde videonun yerinde, yatayda tam ekran), diğeri
           sıradaki videoyu görünmeden önceden yükler. Kaydırınca yer değiştirirler; WebView'ler yeniden kurulmaz. */}
@@ -514,15 +525,9 @@ export default function ReelsScreen() {
                     ? [styles.video, frame(isVertical(item)), styles.hidden]
                     : landscape
                       ? landscapeFrame
-                      : [
-                          styles.video,
-                          frame(isVertical(item)),
-                          { opacity: dragging ? 0 : 1 },
-                        ]
+                      : [styles.video, frame(isVertical(item)), { opacity: dragging ? 0 : 1 }]
                 }
               >
-                {/* Başta kapak yok: sıradaki video önceden yüklendiği için oynatıcı hemen görünür (kapak bir an görünüp
-                    kayboluyordu). Kapak yalnızca duraklatınca (aşağıda). */}
                 <View style={StyleSheet.absoluteFill}>
                   <YouTubePlayer
                     videoId={vid}
@@ -532,15 +537,9 @@ export default function ReelsScreen() {
                     vertical={isVertical(item)}
                     captionLang={chosen ? captionFor(chosen.lang) : null}
                     muted={muted}
-                    paused={isActive && paused}
-                    playSignal={playSignal}
-                    onPlayingChange={(p) =>
-                      setPlayingId((cur) =>
-                        p ? vid : cur === vid ? null : cur,
-                      )
-                    }
                     onAutoMuted={() => setMuted(true)}
-                    onAutoplayBlocked={() => setBlockedId(vid)}
+                    // Video bitti: sıradakine geç (son videoysa baştan oynar).
+                    onEnded={isActive ? () => go(1) : undefined}
                     onError={(code) => videoFailed(item.mediaId, vid, code)}
                   />
                 </View>
@@ -549,126 +548,76 @@ export default function ReelsScreen() {
           })
         : null}
 
-      {!landscape && current && !fullscreen ? (
+      {landscape && current ? (
         <>
-        {/* Sağdaki düğmeler: oynatıcının üstünde ayrı katman (video düğmeleri örtmesin); ekrandaki videoya ait. */}
-        <View
-          style={[styles.actions, { bottom: insets.bottom + 28 }]}
-          onLayout={(e) => setActionsH(Math.round(e.nativeEvent.layout.height))}
-        >
-          <Action
-            icon={
-              current.myStatus ? "checkmark-circle" : "add-circle-outline"
-            }
-            label={
-              current.myStatus
-                ? t("reels.inList")
-                : libraryStatusLabel(mediaTypeOf(current), "planned")
-            }
-            onPress={() => toggleList(current)}
-            on={!!current.myStatus}
-          />
-          <Action
-            icon="paper-plane-outline"
-            label={t("reels.send")}
-            onPress={() => setSharing(current)}
-          />
-          <Action
-            icon="information-circle-outline"
-            label={t("reels.detail")}
-            onPress={() => openDetail(current)}
-          />
-          {current.youtubeId && current.type !== "creation" ? (
-            <Action
-              icon="cut-outline"
-              label={t("reels.makeClip")}
-              onPress={() =>
-                router.push({
-                  pathname: "/meme-new",
-                  params: {
-                    mediaId: current.mediaId,
-                    title: current.title,
-                    mode: "dub",
-                    video: current.youtubeId!,
-                  },
-                })
-              }
-            />
-          ) : null}
-          {current.youtubeId && Platform.OS !== "web" ? (
-            <Action
-              icon="expand-outline"
-              label={t("reels.fullscreen")}
-              onPress={() => openFullscreen(current)}
-            />
-          ) : null}
-          {(current.trailers?.length ?? 0) > 1 ? (
-            <Action
-              icon="language-outline"
-              label={trailerLangLabel(chosenTrailer(current))}
-              onPress={() => cycleTrailerLang(current)}
-            />
-          ) : null}
-          {current.youtubeId ? (
-            <Action
-              icon={muted ? "volume-mute-outline" : "volume-high-outline"}
-              label={muted ? t("reels.muted") : t("reels.sound")}
-              onPress={() => setMuted((m) => !m)}
-            />
-          ) : null}
-        </View>
+          {/* Yatay denetimler videonun yanlarındaki boşlukta (video üstünde katman yok): solda önceki, sağda sonraki. */}
+          <Pressable
+            onPress={() => go(-1)}
+            disabled={active === 0}
+            style={[styles.lsSide, { left: insets.left + 8, opacity: active === 0 ? 0.3 : 1 }]}
+            accessibilityLabel={t("reels.previous")}
+          >
+            <Ionicons name="chevron-back" size={34} color={colors.text} />
+          </Pressable>
+          <View style={[styles.lsSideRight, { right: insets.right + 8 }]}>
+            <Pressable
+              onPress={() => go(1)}
+              disabled={active >= (reels?.length ?? 1) - 1}
+              style={[styles.lsNext, { opacity: active >= (reels?.length ?? 1) - 1 ? 0.3 : 1 }]}
+              accessibilityLabel={t("reels.next")}
+            >
+              <Ionicons name="chevron-forward" size={34} color={colors.text} />
+            </Pressable>
+            <Text style={styles.landscapeCount}>
+              {active + 1} / {reels?.length ?? 0}
+            </Text>
+            {current.youtubeId ? (
+              <Pressable
+                onPress={() => setMuted((m) => !m)}
+                hitSlop={12}
+                accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
+              >
+                <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
+              </Pressable>
+            ) : null}
+          </View>
         </>
       ) : null}
 
-      {landscape && current ? (
-        // Yatay denetimler: videonun yanındaki boşlukta (önceki / sonraki / ses); video üstünde katman yok.
-        <View style={[styles.landscapeSide, { right: insets.right + 12 }]}>
-          <Pressable onPress={() => go(-1)} hitSlop={10} accessibilityLabel={t("reels.previous")}>
-            <Ionicons name="chevron-up" size={28} color={colors.text} />
+      {landscape ? null : (
+        <>
+          <Pressable onPress={() => router.back()} style={[styles.back, { top: insets.top + 8 }]} hitSlop={10}>
+            <Ionicons name="chevron-back" size={26} color={colors.text} />
           </Pressable>
-          <Text style={styles.landscapeCount}>
-            {active + 1} / {reels?.length ?? 0}
-          </Text>
-          <Pressable onPress={() => go(1)} hitSlop={10} accessibilityLabel={t("reels.next")}>
-            <Ionicons name="chevron-down" size={28} color={colors.text} />
-          </Pressable>
-          {current.youtubeId ? (
+          {tallCount > 0 && wideCount > 0 ? (
+            <View style={[styles.feedTabs, { top: insets.top + 6 }]}>
+              {(["wide", "tall"] as const).map((f) => (
+                <Pressable key={f} onPress={() => switchFeed(f)} hitSlop={8} style={styles.feedTab}>
+                  <Text style={[styles.feedTabText, shownFeed === f && styles.feedTabOn]}>
+                    {f === "wide" ? t("reels.feedWide") : t("reels.feedTall")}
+                  </Text>
+                  {shownFeed === f ? <View style={styles.feedTabLine} /> : null}
+                </Pressable>
+              ))}
+            </View>
+          ) : (
+            <Text style={[styles.heading, { top: insets.top + 12 }]}>Reels</Text>
+          )}
+          {/* Sonraki video: kaydırmadan da geçilebilsin (dikey videoda kaydırma alanı dar). */}
+          {reels && active < reels.length - 1 ? (
             <Pressable
-              onPress={() => setMuted((m) => !m)}
-              hitSlop={12}
-              accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
+              onPress={() => go(1)}
+              style={[styles.nextButton, { top: insets.top + 8 }]}
+              hitSlop={10}
+              accessibilityLabel={t("reels.next")}
             >
-              <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
+              <Ionicons name="chevron-down" size={26} color={colors.text} />
             </Pressable>
           ) : null}
-        </View>
-      ) : null}
-
-      <Pressable
-        onPress={() => router.back()}
-        style={[styles.back, { top: insets.top + 8 }]}
-        hitSlop={10}
-      >
-        <Ionicons name="chevron-back" size={26} color={colors.text} />
-      </Pressable>
-      {landscape ? null : tallCount > 0 && wideCount > 0 ? (
-        <View style={[styles.feedTabs, { top: insets.top + 6 }]}>
-          {(["wide", "tall"] as const).map((f) => (
-            <Pressable key={f} onPress={() => switchFeed(f)} hitSlop={8} style={styles.feedTab}>
-              <Text style={[styles.feedTabText, shownFeed === f && styles.feedTabOn]}>
-                {f === "wide" ? t("reels.feedWide") : t("reels.feedTall")}
-              </Text>
-              {shownFeed === f ? <View style={styles.feedTabLine} /> : null}
-            </Pressable>
-          ))}
-        </View>
-      ) : (
-        <Text style={[styles.heading, { top: insets.top + 12 }]}>Reels</Text>
+        </>
       )}
 
-      {sharing ? (
-        <ShareSheet reel={sharing} onClose={() => setSharing(null)} />
-      ) : null}
+      {sharing ? <ShareSheet reel={sharing} onClose={() => setSharing(null)} /> : null}
 
       <Modal
         visible={fullscreen !== null}
@@ -690,25 +639,22 @@ export default function ReelsScreen() {
                 },
               ]}
             >
-              {/* Video 16:9 sığdırılır; düğmeler yanlardaki boşlukta (YouTube kuralı: oynatıcının önünde katman olmaz).
-                  Duraklatma / oynatma YouTube'un kendi denetimleriyle. */}
+              {/* Video 16:9 sığdırılır; düğmeler yanlardaki boşlukta (YouTube kuralı: oynatıcının önünde katman olmaz). */}
               <View
                 style={{
                   position: "absolute",
-                  width: Math.min(windowHeight, (width * 16) / 9),
-                  height: (Math.min(windowHeight, (width * 16) / 9) * 9) / 16,
-                  left: (windowHeight - Math.min(windowHeight, (width * 16) / 9)) / 2,
-                  top: (width - (Math.min(windowHeight, (width * 16) / 9) * 9) / 16) / 2,
+                  width: Math.min(windowHeight - 120, (width * 16) / 9),
+                  height: (Math.min(windowHeight - 120, (width * 16) / 9) * 9) / 16,
+                  left: (windowHeight - Math.min(windowHeight - 120, (width * 16) / 9)) / 2,
+                  top: (width - (Math.min(windowHeight - 120, (width * 16) / 9) * 9) / 16) / 2,
                 }}
               >
                 <YouTubePlayer
                   videoId={fullscreen.youtubeId}
                   controls
                   muted={muted}
-                  paused={fsPaused}
-                  playSignal={fsPlaySignal}
-                  onPlayingChange={setFsPlaying}
                   onAutoMuted={() => setMuted(true)}
+                  onEnded={() => fsGo(1)}
                 />
               </View>
               <Pressable
@@ -717,7 +663,7 @@ export default function ReelsScreen() {
                 hitSlop={12}
                 accessibilityLabel={t("reels.previous")}
               >
-                <Ionicons name="chevron-back" size={26} color={colors.text} />
+                <Ionicons name="chevron-back" size={30} color={colors.text} />
               </Pressable>
               <Pressable
                 onPress={() => fsGo(1)}
@@ -725,7 +671,7 @@ export default function ReelsScreen() {
                 hitSlop={12}
                 accessibilityLabel={t("reels.next")}
               >
-                <Ionicons name="chevron-forward" size={26} color={colors.text} />
+                <Ionicons name="chevron-forward" size={30} color={colors.text} />
               </Pressable>
               <Pressable
                 onPress={closeFullscreen}
@@ -733,25 +679,15 @@ export default function ReelsScreen() {
                 hitSlop={12}
                 accessibilityLabel={t("reels.exitFullscreen")}
               >
-                <Ionicons
-                  name="contract-outline"
-                  size={26}
-                  color={colors.text}
-                />
+                <Ionicons name="contract-outline" size={26} color={colors.text} />
               </Pressable>
               <Pressable
                 onPress={() => setMuted((m) => !m)}
                 style={[styles.fullButton, styles.fullMute]}
                 hitSlop={12}
-                accessibilityLabel={
-                  muted ? t("reels.soundOn") : t("reels.soundOff")
-                }
+                accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
               >
-                <Ionicons
-                  name={muted ? "volume-mute" : "volume-high"}
-                  size={24}
-                  color={colors.text}
-                />
+                <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
               </Pressable>
             </View>
           ) : null}
@@ -776,13 +712,9 @@ function Action({
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
-      hitSlop={6}
+      hitSlop={4}
     >
-      <Ionicons
-        name={icon}
-        size={32}
-        color={on ? colors.accent : colors.text}
-      />
+      <Ionicons name={icon} size={26} color={on ? colors.accent : colors.text} />
       <Text style={styles.actionText} numberOfLines={1}>
         {label}
       </Text>
@@ -928,8 +860,6 @@ const styles = StyleSheet.create({
   dim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.55)" },
   video: {
     position: "absolute",
-    left: 0,
-    right: 0,
     backgroundColor: "#000",
     justifyContent: "center",
     overflow: "hidden",
@@ -937,7 +867,17 @@ const styles = StyleSheet.create({
   playIcon: { alignSelf: "center" },
   playOverlay: { flex: 1, alignItems: "center", justifyContent: "center" },
   pauseDim: { backgroundColor: "rgba(0,0,0,0.35)" },
-  info: { position: "absolute", left: 16, right: 96, gap: 6 },
+  info: { position: "absolute", left: 16, right: 16, gap: 6, overflow: "hidden" },
+  tallInfo: { position: "absolute", left: 16, right: 16, justifyContent: "center", gap: 2 },
+  tallTitle: { color: colors.text, fontSize: 17, fontWeight: "900" },
+  actionRow: {
+    position: "absolute",
+    left: 6,
+    right: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around",
+  },
   reason: {
     flexDirection: "row",
     alignItems: "center",
@@ -952,13 +892,6 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 24, fontWeight: "900" },
   meta: { color: "rgba(255,255,255,0.75)", fontSize: 13, fontWeight: "600" },
   overview: { color: "rgba(255,255,255,0.85)", fontSize: 14, lineHeight: 20 },
-  actions: {
-    position: "absolute",
-    right: 10,
-    alignItems: "center",
-    gap: 18,
-    width: 78,
-  },
   full: { flex: 1, backgroundColor: "#000" },
   landscape: { flex: 1, backgroundColor: "#000" },
   landscapePlayer: {
@@ -1005,8 +938,12 @@ const styles = StyleSheet.create({
   fullMute: { bottom: 16, right: 24 },
   fullPrev: { top: 16, left: 24 },
   fullNext: { bottom: 16, left: 24 },
-  action: { alignItems: "center", gap: 3 },
-  actionText: { color: colors.text, fontSize: 11, fontWeight: "700" },
+  action: { alignItems: "center", gap: 3, flex: 1, maxWidth: 76 },
+  actionText: { color: colors.text, fontSize: 10.5, fontWeight: "700" },
+  nextButton: { position: "absolute", right: 12, padding: 4 },
+  lsSide: { position: "absolute", top: 0, bottom: 0, width: 56, alignItems: "center", justifyContent: "center" },
+  lsSideRight: { position: "absolute", top: 0, bottom: 0, width: 56, alignItems: "center", justifyContent: "center", gap: 22 },
+  lsNext: { paddingVertical: 24, alignItems: "center" },
   back: { position: "absolute", left: 12, padding: 4 },
   feedTabs: { position: "absolute", alignSelf: "center", flexDirection: "row", gap: 22 },
   feedTab: { alignItems: "center", paddingVertical: 4 },

@@ -289,7 +289,8 @@ export async function getMusicDetail(kind: "album" | "track", id: number): Promi
     const total = songs.reduce((s, t) => s + (t.trackTimeMillis ?? 0), 0);
     const { title } = albumTitle(a.collectionName);
     return {
-      overview: [a.copyright ?? null, a.trackCount ? `${a.trackCount} şarkı` : null].filter(Boolean).join(" · ") || null,
+      // Apple'ın trackCount'u dinlenemeyen / video parçaları da sayıyor: listedeki şarkılar sayılır.
+      overview: [a.copyright ?? null, songs.length ? `${songs.length} şarkı` : null].filter(Boolean).join(" · ") || null,
       genres: a.primaryGenreName ? [a.primaryGenreName] : [albumTitle(a.collectionName).kind],
       year: yearOf(a.releaseDate),
       posterUrl: art(a.artworkUrl100),
