@@ -7,8 +7,8 @@ import { anilistReadEvents, anilistUpcomingEpisodes } from "../_shared/anilist.t
 import { podcastEvents } from "../_shared/episodes.ts";
 import { comicUpcomingIssues, comicVineEnabled } from "../_shared/comicvine.ts";
 import { channelRecentVideos } from "../_shared/youtube.ts";
-import { upcomingBookDate } from "../_shared/googlebooks.ts";
 import { getPodcastDetail } from "../_shared/itunes.ts";
+import { upcomingBookDate } from "../_shared/openlibrary.ts";
 import { adminClient, cors, getUserId, internalOnly, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
 import { igdbIdForSteam, igdbReleaseDate } from "../_shared/igdb.ts";
 import { tmdbUpcoming, type UpcomingEvent } from "../_shared/tmdb.ts";

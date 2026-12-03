@@ -227,6 +227,8 @@ export interface MediaDetail extends SearchResult {
   availability: Availability[];
   /** Kaynak atfı gösterilecek veri sağlayıcıları. */
   sources: string[];
+  /** Kaynağa geri bağlantılar (ör. { openlibrary: "https://openlibrary.org/works/…" }); eski sunucuda yok. */
+  sourceLinks?: Record<string, string>;
   /** Oyun: mağazalar arası fiyatlar (IsThereAnyDeal), ucuzdan pahalıya. */
   storePrices?: StorePrice[];
   /** Oyun: son bir yılın en düşük fiyatı. */

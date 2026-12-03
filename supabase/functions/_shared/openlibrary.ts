@@ -8,7 +8,8 @@ const COVERS = "https://covers.openlibrary.org/b/id";
 // Open Library bazen yavaş: aramayı bekletmemek için kısa zaman aşımı.
 const TIMEOUT_MS = 10000; // arka planda tamamlanabilir; arama yanıtı bunu beklemez
 // Uygulamayı tanıtan User-Agent (Open Library bunu rica ediyor); kişisel bilgi içermez.
-const HEADERS = { "User-Agent": "Momenta/0.1 (https://github.com/cangire/momenta)" };
+// Open Library, uygulama adı ve sitesiyle kendini tanıtan istemcilere daha yüksek hız sınırı tanıyor.
+const HEADERS = { "User-Agent": "Momenta/1.0 (https://cangires-team-momenta.expo.app)" };
 
 interface OlDoc {
   key: string; // "/works/OL123W"
@@ -312,4 +313,48 @@ export async function openLibraryTrending(): Promise<CatalogItem[]> {
     works: { key: string; title: string; author_name?: string[]; author_key?: string[]; first_publish_year?: number; cover_i?: number; edition_count?: number }[];
   };
   return dedupeBooks(works.filter((w) => w.cover_i)).slice(0, 15).map(toBookItem);
+}
+
+/**
+ * Open Library baskı tarihini ISO güne çevirir: "2027-03-05", "2027/03/05", "Mar 05, 2027", "March 5, 2027".
+ * Yalnızca gün içeren tarihler (yıl ya da ay tek başına çıkış günü sayılmaz); tanınmazsa null.
+ */
+export function parsePublishDate(raw: string): string | null {
+  const s = raw.trim();
+  let m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(s);
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  m = /^([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})$/.exec(s);
+  if (m) {
+    const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+    const mi = months.indexOf(m[1].slice(0, 3).toLowerCase());
+    if (mi < 0) return null;
+    return `${m[3]}-${String(mi + 1).padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+  }
+  return null;
+}
+
+/**
+ * Kitabın gelecekteki en yakın çıkış günü (takvim): başlık + yazar eşleşen eserlerin baskı tarihlerinden.
+ * Ön siparişteki yeni kitaplar Open Library'de her zaman olmayabilir; bulunamazsa null (takvim kitapsız devam eder).
+ */
+export async function upcomingBookDate(title: string, author: string | null, today: string): Promise<string | null> {
+  const url = new URL(`${BASE}/search.json`);
+  url.searchParams.set("title", title);
+  if (author) url.searchParams.set("author", author);
+  url.searchParams.set("fields", "key,title,author_name,publish_date");
+  url.searchParams.set("limit", "10");
+  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) return null;
+  const { docs = [] } = (await res.json()) as {
+    docs?: { title?: string; author_name?: string[]; publish_date?: string[] }[];
+  };
+  const want = normalize(title);
+  const surname = author ? (normalize(author).split(" ").pop() ?? "") : "";
+  const dates = docs
+    .filter((d) => d.title && normalize(d.title).startsWith(want))
+    .filter((d) => !surname || (d.author_name ?? []).some((a) => normalize(a).includes(surname)))
+    .flatMap((d) => (d.publish_date ?? []).map(parsePublishDate))
+    .filter((d): d is string => !!d && d >= today)
+    .sort();
+  return dates[0] ?? null;
 }
