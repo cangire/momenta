@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from "react-native";
 
@@ -36,6 +36,20 @@ function RootNavigator() {
       lockPortrait();
     }
   }, []);
+
+  // Yaş kapısı: (app) korumalı olunca Expo Router ilk erişilebilir ekrana (gizlilik sayfası) düşüyordu;
+  // doğrudan yaş ekranına gönder. Yasal metinler kapıdayken de açılabilsin.
+  const router = useRouter();
+  const segments = useSegments();
+  const gateAge =
+    !loading &&
+    session !== null &&
+    !addingAccount &&
+    profile !== null &&
+    (profile.age_band === null || profile.age_band === "under13");
+  useEffect(() => {
+    if (gateAge && segments[0] !== "age-check" && segments[0] !== "legal") router.replace("/age-check");
+  }, [gateAge, segments, router]);
 
   if (loading) {
     return (
