@@ -238,7 +238,7 @@ export function YouTubePlayer({
     // Web'de önceden yükleme yok (tarayıcı otomatik oynatmayı zaten hızlı başlatıyor).
     if (standby) return null;
     const src =
-      `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=${muted ? 1 : 0}&playsinline=1&controls=${controls ? 1 : 0}` +
+      `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=${muted ? 1 : 0}&playsinline=1&fs=0&controls=${controls ? 1 : 0}` +
       `&loop=1&playlist=${videoId}&modestbranding=1&rel=0` +
       (segment
         ? `&start=${Math.floor(segment.start)}&end=${Math.ceil(segment.end)}`
@@ -276,13 +276,15 @@ var tries=0;
 function kick(){ if(window.__standby||!window.player||!window.wantPlay||tries>15) return; tries++;
   try{ var s=window.player.getPlayerState(); send('log:kick '+tries+' state '+s);
     if(s!==1&&s!==3){ if(window.__muted!==false) window.player.mute(); window.player.playVideo(); setTimeout(kick,800);} }catch(e){} }
+// fs:0 + allowfullscreen yok: YouTube yan çevrilince videoyu iOS'un kendi tam ekranına alıyordu (kaydırma, düğmeler
+// kayboluyordu). Tam ekran uygulamanın kendi görünümüyle; YouTube denetimleri yine görünür.
 function onYouTubeIframeAPIReady(){
   window.player=new YT.Player('p',{
     videoId:window.__vid,
     host:'https://www.youtube-nocookie.com',
-    playerVars:{autoplay:1,mute:${initialMuted ? 1 : 0},playsinline:1,controls:${initialControls ? 1 : 0},modestbranding:1,rel:0,origin:'https://momenta.app'${initialCc ? `,cc_load_policy:1,cc_lang_pref:'${initialCc}'` : ""}},
+    playerVars:{autoplay:1,mute:${initialMuted ? 1 : 0},playsinline:1,fs:0,controls:${initialControls ? 1 : 0},modestbranding:1,rel:0,origin:'https://momenta.app'${initialCc ? `,cc_load_policy:1,cc_lang_pref:'${initialCc}'` : ""}},
     events:{
-      onReady:function(e){if(window.__muted===false&&!window.__standby){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}if(window.__seg){e.target.seekTo(window.__seg.s,true);}e.target.playVideo();send('ready');setTimeout(kick,500);},
+      onReady:function(e){try{var f=e.target.getIframe();f.removeAttribute('allowfullscreen');f.setAttribute('allow','autoplay; encrypted-media; picture-in-picture');}catch(x){}if(window.__muted===false&&!window.__standby){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}if(window.__seg){e.target.seekTo(window.__seg.s,true);}e.target.playVideo();send('ready');setTimeout(kick,500);},
       onStateChange:function(e){
         // Beklemede: ilk kare geldiyse (arabelleğe alındı) başa sar ve duraklat.
         // Beklemede: duraklatılmaz (duraklatılan YouTube videosu oynarken ortada simge kalıyor); sessizce ilk saniyede

@@ -170,8 +170,11 @@ export default function ReelsScreen() {
   };
   const frame = (vertical: boolean) => (vertical ? tallFrame : wideFrame);
   // Yatay ekranda video 16:9 sığdırılır; yanlardaki boşlukta düğmeler (video üstünde katman olmasın).
-  const lsW = Math.min(width - insets.left - insets.right - 120, (windowHeight * 16) / 9);
+  // Video ekranın ~%62'si: iki yanda başparmakla rahat kaydırılacak geniş boşluk kalır (YouTube denetimleri videoda).
+  const lsW = Math.min((width - insets.left - insets.right) * 0.62, ((windowHeight - 40) * 16) / 9);
   const lsH = (lsW * 9) / 16;
+  // Tam ekran (pencere 90° döndürülmüş): video uzun kenarın ~%64'ü, iki ucunda geniş kaydırma alanı kalır.
+  const fsW = Math.min(windowHeight * 0.64, (width * 16) / 9);
   const landscapeFrame = {
     position: "absolute" as const,
     left: (width - lsW) / 2,
@@ -237,10 +240,6 @@ export default function ReelsScreen() {
     if (allowRotate) unlockOrientation();
     else lockPortrait();
   }, [allowRotate, landscape]);
-
-  useEffect(() => {
-    if (__DEV__) console.log(`[reels] ekran ${width}x${windowHeight} yatay=${landscape} akış=${shownFeed} (kaydırma v4)`);
-  }, [width, windowHeight, landscape, shownFeed]);
 
   useFocusEffect(
     useCallback(() => {
@@ -712,10 +711,10 @@ export default function ReelsScreen() {
               <View
                 style={{
                   position: "absolute",
-                  width: Math.min(windowHeight - 120, (width * 16) / 9),
-                  height: (Math.min(windowHeight - 120, (width * 16) / 9) * 9) / 16,
-                  left: (windowHeight - Math.min(windowHeight - 120, (width * 16) / 9)) / 2,
-                  top: (width - (Math.min(windowHeight - 120, (width * 16) / 9) * 9) / 16) / 2,
+                  width: fsW,
+                  height: (fsW * 9) / 16,
+                  left: (windowHeight - fsW) / 2,
+                  top: (width - (fsW * 9) / 16) / 2,
                 }}
               >
                 <YouTubePlayer
