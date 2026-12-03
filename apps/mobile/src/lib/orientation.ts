@@ -7,22 +7,31 @@ import { Platform } from "react-native";
  */
 const available = Platform.OS !== "web" && !!requireOptionalNativeModule("ExpoScreenOrientation");
 
-export async function lockPortrait() {
-  if (!available) return;
-  try {
-    const SO = await import("expo-screen-orientation");
-    await SO.lockAsync(SO.OrientationLock.PORTRAIT_UP);
-  } catch {
-    // yoksay
-  }
+// Çağrılar sırayla çalışır: art arda gelen "kilitle / serbest bırak" isteklerinde en son istenen kazansın
+// (aksi halde yarışta dikey akışta ekran serbest kalabiliyordu).
+let queue: Promise<void> = Promise.resolve();
+let wanted: "portrait" | "free" = "portrait";
+
+function apply(next: "portrait" | "free") {
+  wanted = next;
+  if (!available) return Promise.resolve();
+  queue = queue.then(async () => {
+    if (wanted !== next) return; // bu arada başka bir istek geldi
+    try {
+      const SO = await import("expo-screen-orientation");
+      if (next === "portrait") await SO.lockAsync(SO.OrientationLock.PORTRAIT_UP);
+      else await SO.unlockAsync();
+    } catch {
+      // yoksay
+    }
+  });
+  return queue;
 }
 
-export async function unlockOrientation() {
-  if (!available) return;
-  try {
-    const SO = await import("expo-screen-orientation");
-    await SO.unlockAsync();
-  } catch {
-    // yoksay
-  }
+export function lockPortrait() {
+  return apply("portrait");
+}
+
+export function unlockOrientation() {
+  return apply("free");
 }

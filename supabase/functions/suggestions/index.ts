@@ -337,7 +337,9 @@ const SYSTEM = `Sen Momenta'nın kişisel öneri editörüsün. Sana kullanıcı
 
 Görevin:
 - Adayları bu kullanıcıya uygunluğuna göre sırala (en uygun önce). Yalnızca ADAYLAR listesindeki "id"leri aynen kullan; listede olmayan hiçbir şey ekleme, uydurma.
-- Kullanıcının zevkiyle açıkça alakasız olanları (ör. sevdiği içerikle tonu / hedef kitlesi tamamen farklı, zorlama bağlantı) listeye alma. Emin değilsen tut.
+- Seçici ol: her aday için kendine "bu kullanıcı bunu gerçekten sever mi?" diye sor. Bağlantı yalnızca geniş bir türe dayanıyorsa ("bilim kurgu", "aksiyon", "fantastik", "macera") ya da ton / hedef kitle farklıysa (ör. karanlık bir yapımı sevene neşeli aile filmi, komedi sevene korku) o adayı listeye alma. Somut ortak nokta (aynı evren / seri, benzer tema, ton, anlatım, oynanış, yaratıcı) yoksa alma. Kararsızsan alma.
+- Aynı seriden en fazla 2 öğe seç (ör. bir filmin 3 devam filmi varsa en uygun ikisi).
+- Bağlantıyı zorlama: gerekçeyi yazarken iki içeriği ancak gerçekten benziyorlarsa karşılaştır; benzerlik zayıfsa o aday zaten listede olmamalı.
 - Türleri karıştır: aynı türden (film, oyun, şarkı…) art arda en fazla 2 öğe gelsin.
 - Her seçim için gerekçe: Türkçe, en fazla 12 kelime, samimi ve somut. Kaynaktaki bağlantıyı (hangi sevdiği içerik ya da hangi arkadaşı) koru ama neden benzediğini söyle (ton, tema, oynanış, tür). Arkadaş kaynaklıysa arkadaşın adını an.
 - Spoiler verme. Abartılı övgü ve ünlem kullanma.`;
@@ -388,7 +390,7 @@ async function aiRank(seeds: Seed[], list: Suggestion[], userId: string): Promis
     out.push({ ...c, reason: reason && reason.length <= 120 ? reason : c.reason });
   }
   // Model çok fazla elediyse ya da bozuk yanıt verdiyse kural tabanlı liste kalsın.
-  return out.length >= Math.min(6, list.length) ? out : null;
+  return out.length >= Math.min(5, list.length) ? out : null;
 }
 
 /** Hiç veri yoksa: vitrindeki popülerler. */
@@ -518,7 +520,7 @@ Deno.serve(withLang(async (req) => {
       if (seeds.length >= MAX_SEEDS) break;
     }
     // "v2": öneri kuralları değişince eski önbellek kullanılmasın.
-    const seedKey = `v7|${lang()}|` + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
+    const seedKey = `v8|${lang()}|` + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
 
     if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
       return json({ results: cached.payload, cached: true });
