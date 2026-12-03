@@ -3,13 +3,12 @@ import { type MediaType } from "@momenta/shared";
 import { setAudioModeAsync } from "expo-audio";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   Modal,
-  PanResponder,
   Platform,
   Pressable,
   StyleSheet,
@@ -18,6 +17,7 @@ import {
   View,
   type FlatListProps,
 } from "react-native";
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-native-gesture-handler";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -130,6 +130,10 @@ export default function ReelsScreen() {
   const [active, setActive] = useState(0);
   // Sesli başlar; kullanıcı kapatabilir (iPhone izin vermezse oynatıcı sessize geçer).
   const [muted, setMuted] = useState(false);
+  // Kısa videolar: oynatıcı dokunma almaz (kaydırma alttaki listeye gider); dokununca durur / oynar. Duran video.
+  const [pausedVid, setPausedVid] = useState<string | null>(null);
+  // Kısa videolar tam ekran: başlık, bilgiler ve düğme satırı gizlenir, video ekranı doldurur; kaydırma aynı.
+  const [tallFull, setTallFull] = useState(false);
   // Spoiler içerebilecek sahneler dokunulana kadar oynamaz; açılanlar (video anahtarı).
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const spoilerHidden = (r: Reel) => !!r.spoiler && !!r.youtubeId && !revealed.has(r.youtubeId);
@@ -146,11 +150,15 @@ export default function ReelsScreen() {
   const wideFrame = { top: wideTop, left: 0, width: pW, height: wideH };
   // Dikey video (Shorts): başlık ile alttaki (başlık + düğmeler) arasını olabildiğince doldurur.
   const tallInfoH = 50;
-  const tallAvailH = Math.max(0, rowTop - tallInfoH - 8 - headerH);
+  const tallAvailH = Math.max(
+    0,
+    tallFull ? pH - insets.bottom - 8 - headerH : rowTop - tallInfoH - 8 - headerH,
+  );
   let tallH = tallAvailH;
   let tallW = (tallH * 9) / 16;
-  if (tallW > pW - 24) {
-    tallW = pW - 24;
+  const tallMaxW = tallFull ? pW : pW - 24;
+  if (tallW > tallMaxW) {
+    tallW = tallMaxW;
     tallH = (tallW * 16) / 9;
   }
   const tallFrame = {
@@ -179,6 +187,7 @@ export default function ReelsScreen() {
     if (next === shownFeed) return;
     tap();
     setFeed(next);
+    setTallFull(false);
     setActive(0);
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }
@@ -208,7 +217,8 @@ export default function ReelsScreen() {
   }
   // Videonun üstünde kaydırma: yukarı = sonraki. Tam ekran penceresi 90° döndürülmüş olduğundan kullanıcının
   // "yukarı"sı orada ekranın sağı (x ekseni).
-  const swipe = useSwipe("y", -1, go);
+  // Her oynatıcı yuvasına ayrı jest (aynı jest iki görünüme bağlanamaz; yuvalar yeniden kurulmasın).
+  const swipes = [useSwipe("y", -1, go), useSwipe("y", -1, go)] as const;
   const fsSwipe = useSwipe("x", 1, fsGo);
   /** Tam ekrandan çık: liste o an izlenen videoda dursun. */
   function closeFullscreen() {
@@ -220,11 +230,12 @@ export default function ReelsScreen() {
   // ve Reels dışında uygulama hep dik.
   // Etkin video dikeyse (yanlışlıkla yatay akışa düşmüş olsa da) yine dik kalır.
   const allowRotate = focused && shownFeed === "wide" && !fullscreen && !(current && isVertical(current));
+  // Yan çevrilmiş göründüğü halde dönmeye izin yoksa yeniden kilitlenir (kilit bir şekilde kaçarsa ekran geri döner).
   useEffect(() => {
     if (Platform.OS === "web") return;
     if (allowRotate) unlockOrientation();
     else lockPortrait();
-  }, [allowRotate]);
+  }, [allowRotate, landscape]);
 
   useFocusEffect(
     useCallback(() => {
@@ -354,7 +365,9 @@ export default function ReelsScreen() {
             }
           />
         ) : null}
-        {item.youtubeId && !isVertical(item) && Platform.OS !== "web" ? (
+        {item.youtubeId && isVertical(item) ? (
+          <Action icon="expand-outline" label={t("reels.fullscreen")} onPress={() => setTallFull(true)} />
+        ) : item.youtubeId && Platform.OS !== "web" ? (
           <Action icon="expand-outline" label={t("reels.fullscreen")} onPress={() => setFullscreen(item)} />
         ) : null}
         {(item.trailers?.length ?? 0) > 1 ? (
@@ -386,7 +399,12 @@ export default function ReelsScreen() {
           <Image source={item.posterUrl} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={30} />
         ) : null}
         <View style={styles.dim} />
-        <View style={[styles.video, f]}>
+        <Pressable
+          style={[styles.video, f]}
+          // Kısa videoda oynatıcı dokunma almaz: dokunma buraya düşer, video durur / oynar.
+          disabled={!vertical}
+          onPress={() => setPausedVid((p) => (p === item.youtubeId ? null : item.youtubeId))}
+        >
           {item.youtubeId ? (
             <>
               <Image source={ytThumb(item.youtubeId)} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -415,12 +433,13 @@ export default function ReelsScreen() {
             // Videosuz tanıtım (kitap): kapak, kırpılmadan.
             <Image source={item.posterUrl} style={StyleSheet.absoluteFill} contentFit="contain" />
           ) : null}
-        </View>
+        </Pressable>
 
-        {vertical ? (
+        {vertical && tallFull ? null : vertical ? (
           // Dikey: videonun altında tek satır başlık ve bilgi.
           <View style={[styles.tallInfo, { top: rowTop - tallInfoH - 4, height: tallInfoH }]}>
             <Text style={styles.tallTitle} numberOfLines={1}>
+              {pausedVid === item.youtubeId ? "⏸ " : ""}
               {item.title}
             </Text>
             <Text style={styles.meta} numberOfLines={1}>
@@ -452,13 +471,13 @@ export default function ReelsScreen() {
           </View>
         )}
 
-        {actionsFor(item)}
+        {vertical && tallFull ? null : actionsFor(item)}
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <GestureHandlerRootView style={styles.container}>
       {reels === null ? (
         <ActivityIndicator color={colors.accent} style={styles.center} />
       ) : reels.length === 0 ? (
@@ -524,9 +543,11 @@ export default function ReelsScreen() {
             const chosen = chosenTrailer(item);
             return (
               <View
-                key={`player-${slot}`}
-                pointerEvents={isActive ? "auto" : "none"}
-                {...(isActive ? swipe : {})}
+                // Akış değişince oynatıcı yeniden kurulur (denetimler açılışta belirlenir).
+                key={`player-${shownFeed}-${slot}`}
+                // Kısa videolar dokunma almaz: kaydırma alttaki listeye (yerel sayfalı kaydırma), dokunma sayfaya gider.
+                // YouTube oynatıcısı dokunmaları kendisi tükettiği için videonun üstünde kaydırma başka türlü olmuyor.
+                pointerEvents={isActive && !(isVertical(item) && !landscape) ? "auto" : "none"}
                 style={
                   !isActive
                     ? [styles.video, frame(isVertical(item)), styles.hidden]
@@ -535,10 +556,12 @@ export default function ReelsScreen() {
                       : [styles.video, frame(isVertical(item)), { opacity: dragging ? 0 : 1 }]
                 }
               >
-                <View style={StyleSheet.absoluteFill}>
-                  <YouTubePlayer
-                    videoId={vid}
-                    controls
+                <GestureDetector gesture={swipes[slot]}>
+                  <View style={StyleSheet.absoluteFill}>
+                    <YouTubePlayer
+                      videoId={vid}
+                    controls={!isVertical(item)}
+                    paused={pausedVid === vid}
                     standby={!isActive}
                     // YouTube'un üst şeridi (başlık, kanal) ve logosu kutunun dışında kalsın.
                     vertical={isVertical(item)}
@@ -547,9 +570,10 @@ export default function ReelsScreen() {
                     onAutoMuted={() => setMuted(true)}
                     // Video bitti: sıradakine geç (son videoysa baştan oynar).
                     onEnded={isActive ? () => go(1) : undefined}
-                    onError={(code) => videoFailed(item.mediaId, vid, code)}
-                  />
-                </View>
+                      onError={(code) => videoFailed(item.mediaId, vid, code)}
+                    />
+                  </View>
+                </GestureDetector>
               </View>
             );
           })
@@ -593,10 +617,32 @@ export default function ReelsScreen() {
 
       {landscape ? null : (
         <>
-          <Pressable onPress={() => router.back()} style={[styles.back, { top: insets.top + 8 }]} hitSlop={10}>
-            <Ionicons name="chevron-back" size={26} color={colors.text} />
-          </Pressable>
-          {tallCount > 0 && wideCount > 0 ? (
+          {tallFull && shownFeed === "tall" ? (
+            <Pressable
+              onPress={() => setTallFull(false)}
+              style={[styles.back, { top: insets.top + 8 }]}
+              hitSlop={10}
+              accessibilityLabel={t("reels.exitFullscreen")}
+            >
+              <Ionicons name="contract-outline" size={24} color={colors.text} />
+            </Pressable>
+          ) : (
+            <Pressable onPress={() => router.back()} style={[styles.back, { top: insets.top + 8 }]} hitSlop={10}>
+              <Ionicons name="chevron-back" size={26} color={colors.text} />
+            </Pressable>
+          )}
+          {tallFull && shownFeed === "tall" ? (
+            current?.youtubeId ? (
+              <Pressable
+                onPress={() => setMuted((m) => !m)}
+                style={[styles.feedTabs, { top: insets.top + 8 }]}
+                hitSlop={10}
+                accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
+              >
+                <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
+              </Pressable>
+            ) : null
+          ) : tallCount > 0 && wideCount > 0 ? (
             <View style={[styles.feedTabs, { top: insets.top + 6 }]}>
               {(["wide", "tall"] as const).map((f) => (
                 <Pressable key={f} onPress={() => switchFeed(f)} hitSlop={8} style={styles.feedTab}>
@@ -632,7 +678,7 @@ export default function ReelsScreen() {
         supportedOrientations={["portrait"]}
         onRequestClose={closeFullscreen}
       >
-        <View style={styles.full}>
+        <GestureHandlerRootView style={styles.full}>
           {fullscreen?.youtubeId ? (
             // Yan çevrilmiş alan: içindeki düğmeler de döner, telefon yatayken doğru köşelerde durur.
             <View
@@ -647,6 +693,7 @@ export default function ReelsScreen() {
               ]}
             >
               {/* Video 16:9 sığdırılır; düğmeler yanlardaki boşlukta (YouTube kuralı: oynatıcının önünde katman olmaz). */}
+              <GestureDetector gesture={fsSwipe}>
               <View
                 style={{
                   position: "absolute",
@@ -655,7 +702,6 @@ export default function ReelsScreen() {
                   left: (windowHeight - Math.min(windowHeight - 120, (width * 16) / 9)) / 2,
                   top: (width - (Math.min(windowHeight - 120, (width * 16) / 9) * 9) / 16) / 2,
                 }}
-                {...fsSwipe}
               >
                 <YouTubePlayer
                   videoId={fullscreen.youtubeId}
@@ -665,6 +711,7 @@ export default function ReelsScreen() {
                   onEnded={() => fsGo(1)}
                 />
               </View>
+              </GestureDetector>
               <Pressable
                 onPress={() => fsGo(-1)}
                 style={[styles.fullButton, styles.fullPrev]}
@@ -699,36 +746,38 @@ export default function ReelsScreen() {
               </Pressable>
             </View>
           ) : null}
-        </View>
+        </GestureHandlerRootView>
       </Modal>
-    </View>
+    </GestureHandlerRootView>
   );
 }
 
 /**
- * Videonun üstünde kaydırarak geçiş. Oynatıcının önüne görünür bir katman konmaz (YouTube kuralı); bunun yerine
- * oynatıcıyı saran kutu, belirgin bir kaydırma hareketini yakalar (dokunmalar oynatıcıya gider). axis: hangi
- * eksendeki kaydırma sayılır; sign: "yukarı / sola" kaydırmanın sonraki video olması için işaret.
+ * Videonun üstünde kaydırarak geçiş. Oynatıcının önüne görünür bir katman konmaz (YouTube kuralı); oynatıcıyı saran
+ * kutuya yerel bir kaydırma jesti bağlanır (react-native-gesture-handler: WebView'in üstünde de çalışır, JS
+ * dokunma sistemi WebView'deki dokunmaları alamıyordu). Dokunmalar yine oynatıcıya gider; yalnızca belirgin kaydırma
+ * jesti tetikler. axis: sayılan eksen; nextSign: sonraki video için kaydırma yönünün işareti.
  */
 function useSwipe(axis: "x" | "y", nextSign: 1 | -1, onSwipe: (delta: 1 | -1) => void) {
-  return useMemo(() => {
-    const main = (g: { dx: number; dy: number }) => (axis === "y" ? g.dy : g.dx);
-    const cross = (g: { dx: number; dy: number }) => (axis === "y" ? g.dx : g.dy);
-    const vel = (g: { vx: number; vy: number }) => (axis === "y" ? g.vy : g.vx);
-    const claim = (_: unknown, g: { dx: number; dy: number }) =>
-      Math.abs(main(g)) > 18 && Math.abs(main(g)) > 2 * Math.abs(cross(g));
-    return PanResponder.create({
-      onMoveShouldSetPanResponderCapture: claim,
-      onMoveShouldSetPanResponder: claim,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderRelease: (_, g) => {
-        const d = main(g);
-        if (Math.abs(d) < 50 && Math.abs(vel(g)) < 0.4) return;
-        // nextSign -1: eksi yöndeki (yukarı) kaydırma sonraki videodur.
-        onSwipe(Math.sign(d) === nextSign ? 1 : -1);
-      },
-    }).panHandlers;
-  }, [axis, nextSign, onSwipe]);
+  // Not: Worklets Babel eklentisi bu nesnede "..." yaymayı desteklemiyor; alanlar tek tek yazılır.
+  const along: [number, number] = [-20, 20];
+  const across: [number, number] = [-30, 30];
+  const far: [number, number] = [-10000, 10000];
+  return usePanGesture({
+    runOnJS: true,
+    activeOffsetY: axis === "y" ? along : far,
+    activeOffsetX: axis === "x" ? along : far,
+    failOffsetX: axis === "y" ? across : far,
+    failOffsetY: axis === "x" ? across : far,
+    onDeactivate: (e) => {
+      if (e.canceled) return;
+      const d = axis === "y" ? e.translationY : e.translationX;
+      const v = axis === "y" ? e.velocityY : e.velocityX;
+      if (Math.abs(d) < 50 && Math.abs(v) < 500) return;
+      // nextSign -1: eksi yöndeki (yukarı) kaydırma sonraki videodur.
+      onSwipe(Math.sign(d || v) === nextSign ? 1 : -1);
+    },
+  });
 }
 
 function Action({
