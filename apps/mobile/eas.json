@@ -43,7 +43,7 @@
         "EXPO_PUBLIC_SUPABASE_URL": "https://rehpwcshcvsrjwgoqccy.supabase.co",
         "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_LrOdRtojb6iibAneCTdeMQ_IiM9xAIR",
         "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_XupUAHeZoXMMEOFWAUZXihLHbHY",
-        "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "test_hDfShxCeOzjTRUnZbIMsPtJsyvH"
+        "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_RuSURsPTnsQAIQhczodRppcqWNs"
       },
       "channel": "production"
     }
