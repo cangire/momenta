@@ -21,8 +21,9 @@ function apply(next: "portrait" | "free") {
       const SO = await import("expo-screen-orientation");
       if (next === "portrait") await SO.lockAsync(SO.OrientationLock.PORTRAIT_UP);
       else await SO.unlockAsync();
-    } catch {
-      // yoksay
+    } catch (e) {
+      // Uygulamayı bozmaz; geliştirme sırasında görünsün.
+      console.warn("Ekran yönü ayarlanamadı:", next, e);
     }
   });
   return queue;

@@ -16,6 +16,12 @@ Proje: pnpm monorepo — `apps/mobile` (Expo SDK 58, Expo Router, React Compiler
 - Alt ajanlar her zaman `model: "sonnet"` ile (token tasarrufu).
 - Kullanıcıya bağlı işleri (hesap açma, anahtar, mağaza ürünü) sona bırak, açıkça listele.
 
+## Dış servislerin şartları
+
+- Bir dış API'nin verisini ya da YouTube oynatıcısını kullanan her değişiklikten önce `docs/third-party-terms.md`
+  oku: her servis için durum (uygun / bekliyor / uygun değil) ve koda dökülmüş kurallar orada. Şart ya da sağlayıcı
+  yanıtı değişince o dosyayı güncelle.
+
 ## Telefonda deneme: yenile mi, kapat-aç mı?
 
 | Değişiklik | Kullanıcıya söyle |
