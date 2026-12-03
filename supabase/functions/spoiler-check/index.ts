@@ -7,6 +7,7 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { L, lang, withLang } from "../_shared/i18n.ts";
+import { logAi } from "../_shared/ai-log.ts";
 
 const MODEL = "claude-opus-5-5";
 
@@ -58,6 +59,7 @@ Deno.serve(withLang(async (req) => {
       messages: [{ role: "user", content: `ESER: ${String(title).slice(0, 200) || "(bilinmiyor)"}\n<yorum>\n${text}\n</yorum>` }],
       output_config: { effort: "low", format: zodOutputFormat(Verdict) },
     });
+    await logAi("spoiler-check", MODEL, res.usage, userId);
     const v = res.stop_reason === "refusal" ? null : res.parsed_output;
     return json(v ? { spoiler: v.spoiler, reason: v.spoiler ? v.reason : "" } : { spoiler: false, reason: "", unknown: true });
   } catch (e) {

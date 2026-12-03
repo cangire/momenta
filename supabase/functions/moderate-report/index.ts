@@ -10,6 +10,7 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { adminClient, internalOnly, json } from "../_shared/http.ts";
 import { withLang, L } from "../_shared/i18n.ts";
+import { logAi } from "../_shared/ai-log.ts";
 
 const SYSTEM = `Sen Momenta'nın (film, dizi, oyun, kitap topluluğu) içerik denetçisisin. Bir kullanıcının şikâyet ettiği içeriği ve şikâyet nedenini değerlendirirsin.
 
@@ -122,6 +123,7 @@ Deno.serve(withLang(async (req) => {
       messages: [{ role: "user", content }],
       output_config: { effort: "low", format: zodOutputFormat(Verdict) },
     });
+    await logAi("moderate-report", "claude-haiku-5-5", res.usage, null);
     if (!res.parsed_output) throw new Error(`çözümlenemedi: ${res.stop_reason}`);
     verdict = res.parsed_output;
   } catch (e) {

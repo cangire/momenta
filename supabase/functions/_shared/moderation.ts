@@ -5,6 +5,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { L, lang } from "./i18n.ts";
+import { logAi } from "./ai-log.ts";
 
 const SYSTEM = `Sen Momenta'nın içerik denetçisisin. Kullanıcıların yazdığı Türkçe (bazen başka dilde) metinleri değerlendirirsin.
 
@@ -37,6 +38,7 @@ export async function moderate(text: string): Promise<{ allowed: boolean; reason
       messages: [{ role: "user", content: `METİN:\n${trimmed}` }],
       output_config: { effort: "low", format: zodOutputFormat(Verdict) },
     });
+    await logAi("moderation", "claude-haiku-5-5", res.usage, null);
     if (res.stop_reason === "refusal") return { allowed: false, reason: L("Bu metin topluluk kurallarına uymuyor.", "This text goes against the community guidelines.") };
     const v = res.parsed_output;
     if (!v) return { allowed: true, reason: "" };

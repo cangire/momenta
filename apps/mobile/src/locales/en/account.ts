@@ -645,6 +645,17 @@ const account: Shape<typeof tr> = {
       error: "Couldn't do that.",
     },
   },
+  adminAi: {
+    title: "AI cost",
+    today: "Today",
+    week: "Last 7 days",
+    month: "Last 30 days",
+    budget: "Daily budget {budget}; you get notified when it's exceeded.",
+    byFunction: "Last 7 days, by feature",
+    topUsers: "Top users (7 days)",
+    empty: "No records yet.",
+    note: "Estimated: tokens × Claude price list. Check the Anthropic Console for the actual bill.",
+  },
   adminUsage: {
     title: "Usage",
     note: "No personal data: opens are counted once per device per day, only as day / platform / language. Other columns count records created that day (UTC).",

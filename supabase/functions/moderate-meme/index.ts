@@ -8,6 +8,7 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { adminClient, internalOnly, json } from "../_shared/http.ts";
 import { withLang, L } from "../_shared/i18n.ts";
+import { logAi } from "../_shared/ai-log.ts";
 
 const SYSTEM = `Sen Momenta'nın (film, dizi, anime, oyun, kitap, müzik topluluğu) meme denetçisisin. Yeni paylaşılan bir memeyi (görsel + yazı) ve varsa bağlı olduğu içeriği görürsün.
 
@@ -93,6 +94,7 @@ Deno.serve(withLang(async (req) => {
       messages: [{ role: "user", content }],
       output_config: { effort: "low", format: zodOutputFormat(Verdict) },
     });
+    await logAi("moderate-meme", "claude-haiku-5-5", res.usage, null);
     if (!res.parsed_output) throw new Error(`çözümlenemedi: ${res.stop_reason}`);
     verdict = res.parsed_output;
   } catch (e) {

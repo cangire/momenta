@@ -10,6 +10,7 @@ import { z } from "npm:zod";
 import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
 import { tmdbProviders } from "../_shared/tmdb.ts";
 import { withLang, L, lang } from "../_shared/i18n.ts";
+import { logAi } from "../_shared/ai-log.ts";
 
 const MODEL = "claude-haiku-5-5";
 const DAILY_LIMIT = 20;
@@ -247,6 +248,7 @@ ${list.join("\n")}`;
       messages: [{ role: "user", content: userContent }],
       output_config: { effort: "low", format: zodOutputFormat(Answer) },
     });
+    await logAi("assistant", MODEL, response.usage, userId);
 
     if (response.stop_reason === "refusal") {
       return json({ intro: L("Bu isteğe yardımcı olamıyorum; başka türlü sormayı dener misin?", "I can't help with that request; could you try asking differently?"), picks: [] });

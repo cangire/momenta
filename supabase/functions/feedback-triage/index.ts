@@ -7,6 +7,7 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { adminClient, cors, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
 import { withLang } from "../_shared/i18n.ts";
+import { logAi } from "../_shared/ai-log.ts";
 
 const MODEL = "claude-opus-5-5";
 
@@ -101,6 +102,7 @@ Deno.serve(withLang(async (req) => {
       ],
       output_config: { effort: "medium", format: zodOutputFormat(Verdict) },
     });
+    await logAi("feedback-triage", MODEL, res.usage, null);
     const v = res.stop_reason === "refusal" ? null : res.parsed_output;
     if (!v) throw new Error(`değerlendirilemedi: ${res.stop_reason}`);
     await db.from("feedback").update({ ai: { ...v, at: new Date().toISOString(), model: MODEL }, ai_status: "done" }).eq("id", f.id);
