@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { type MediaType } from "@momenta/shared";
 import { setAudioModeAsync } from "expo-audio";
 import { Image } from "expo-image";
@@ -7,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   FlatList,
   Modal,
   ScrollView,
@@ -18,6 +20,7 @@ import {
   View,
   type FlatListProps,
   type ScrollViewInstance,
+  type ViewStyle,
 } from "react-native";
 import {
   SafeAreaView,
@@ -133,6 +136,20 @@ export default function ReelsScreen() {
   const [muted, setMuted] = useState(false);
   // Kısa videolar tam ekran: başlık, bilgiler ve düğme satırı gizlenir, video ekranı doldurur; kaydırma aynı.
   const [tallFull, setTallFull] = useState(false);
+  // Kaydırma ipucu: oynatıcı dokunmayı kendisi aldığı için video üstünde kaydırma olmuyor; kaydırılacak boşlukta
+  // (videonun dışında, YouTube kuralı gereği oynatıcının önünde değil) oynayan bir ok gösterilir. İlk kaydırmada
+  // kalıcı olarak kapanır.
+  const [hintDone, setHintDone] = useState(true);
+  useEffect(() => {
+    AsyncStorage.getItem(SWIPE_HINT_KEY)
+      .then((v) => setHintDone(v === "1"))
+      .catch(() => {});
+  }, []);
+  function swiped() {
+    if (hintDone) return;
+    setHintDone(true);
+    AsyncStorage.setItem(SWIPE_HINT_KEY, "1").catch(() => {});
+  }
   // Spoiler içerebilecek sahneler dokunulana kadar oynamaz; açılanlar (video anahtarı).
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const spoilerHidden = (r: Reel) => !!r.spoiler && !!r.youtubeId && !revealed.has(r.youtubeId);
@@ -514,7 +531,10 @@ export default function ReelsScreen() {
             snapToInterval={pH}
             getItemLayout={(_, index) => ({ length: pH, offset: pH * index, index })}
             onViewableItemsChanged={onViewable}
-            onScrollBeginDrag={() => setDragging(true)}
+            onScrollBeginDrag={() => {
+              setDragging(true);
+              swiped();
+            }}
             onMomentumScrollEnd={() => setDragging(false)}
             viewabilityConfig={{ itemVisiblePercentThreshold: 70 }}
             windowSize={3}
@@ -523,10 +543,48 @@ export default function ReelsScreen() {
         </View>
       )}
 
+      {/* Kaydırma ipucu (dik ekran): kısa videoda iki yandaki boşlukta, fragmanda videonun üstündeki boşlukta. */}
+      {!hintDone && !landscape && !fullscreen && focused && current?.youtubeId && !dragging ? (
+        isVertical(current) ? (
+          <>
+            <SwipeHint style={{ left: 0, top: tallFrame.top, width: tallFrame.left, height: tallFrame.height }} />
+            <SwipeHint
+              style={{
+                left: tallFrame.left + tallFrame.width,
+                top: tallFrame.top,
+                width: pW - tallFrame.left - tallFrame.width,
+                height: tallFrame.height,
+              }}
+            />
+          </>
+        ) : (
+          <SwipeHint style={{ left: 0, top: headerH, width: pW, height: wideFrame.top - headerH }} row />
+        )
+      ) : null}
+
       {/* Yatay ekran: arka plandaki boşluk kaydırma alanı (videonun yanları); oynatıcı ve düğmeler üstte. */}
       {landscape ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <SwipePager axes="y" width={width} height={windowHeight} onSwipe={go} />
+          <SwipePager
+            axes="y"
+            width={width}
+            height={windowHeight}
+            onSwipe={(d) => {
+              swiped();
+              go(d);
+            }}
+          />
+          {!hintDone && current?.youtubeId ? (
+            // Sol boşlukta, önceki düğmesinin üstünde.
+            <SwipeHint
+              style={{
+                left: insets.left,
+                top: 0,
+                width: Math.max(0, landscapeFrame.left - insets.left),
+                height: windowHeight / 2 - 64,
+              }}
+            />
+          ) : null}
             {current ? (
               <>
                 {/* Yatay denetimler videonun yanlarındaki boşlukta (video üstünde katman yok): solda önceki, sağda sonraki. */}
@@ -685,7 +743,15 @@ export default function ReelsScreen() {
       >
         <View style={styles.full}>
           {/* Videonun dışındaki her yer kaydırma alanı (telefon dik de tutulsa yan da). */}
-          <SwipePager axes="xy" width={width} height={windowHeight} onSwipe={fsGo} />
+          <SwipePager
+            axes="xy"
+            width={width}
+            height={windowHeight}
+            onSwipe={(d) => {
+              swiped();
+              fsGo(d);
+            }}
+          />
           {fullscreen?.youtubeId ? (
             // Yan çevrilmiş alan: içindeki düğmeler de döner, telefon yatayken doğru köşelerde durur.
             <View
@@ -718,6 +784,10 @@ export default function ReelsScreen() {
                   onEnded={() => fsGo(1)}
                 />
               </View>
+              {!hintDone ? (
+                // Döndürülmüş pencerede videonun solundaki boşluk (köşelerdeki düğmelerin arası).
+                <SwipeHint style={{ left: 0, top: 64, width: (windowHeight - fsW) / 2, height: width - 128 }} />
+              ) : null}
               <Pressable
                 onPress={() => fsGo(-1)}
                 style={[styles.fullButton, styles.fullPrev]}
@@ -754,6 +824,36 @@ export default function ReelsScreen() {
           ) : null}
         </View>
       </Modal>
+    </View>
+  );
+}
+
+const SWIPE_HINT_KEY = "reels.swipeHintDone";
+
+/**
+ * Kaydırma ipucu: verilen boşluğun ortasında yukarı doğru oynayan çift ok ve "Kaydır" yazısı. Dokunmaları almaz
+ * (kaydırma alttaki alana geçer); oynatıcının önüne konmaz, yalnızca videonun dışındaki boşlukta durur.
+ */
+function SwipeHint({ style, row = false }: { style: ViewStyle; row?: boolean }) {
+  const [anim] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(anim, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(anim, { toValue: 0, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [anim]);
+  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [8, -8] });
+  return (
+    <View pointerEvents="none" style={[styles.hint, style, row && styles.hintRow]}>
+      <Animated.View style={{ transform: [{ translateY }] }}>
+        <Ionicons name="chevron-up" size={22} color={colors.text} style={styles.hintChevron} />
+        <Ionicons name="chevron-up" size={22} color={colors.text} style={styles.hintChevron} />
+      </Animated.View>
+      <Text style={styles.hintText}>{t(row ? "reels.swipeHintLong" : "reels.swipeHint")}</Text>
     </View>
   );
 }
@@ -1065,6 +1165,10 @@ const styles = StyleSheet.create({
   action: { alignItems: "center", gap: 3, flex: 1, maxWidth: 76 },
   actionText: { color: colors.text, fontSize: 10.5, fontWeight: "700" },
   nextButton: { position: "absolute", right: 12, padding: 4 },
+  hint: { position: "absolute", alignItems: "center", justifyContent: "center", gap: 4, opacity: 0.85 },
+  hintRow: { flexDirection: "row", gap: 8 },
+  hintChevron: { marginVertical: -7 },
+  hintText: { color: colors.text, fontSize: 12, fontWeight: "600" },
   lsSide: { position: "absolute", height: 120, width: 56, alignItems: "center", justifyContent: "center" },
   lsSideRight: { position: "absolute", top: 0, bottom: 0, width: 56, alignItems: "center", justifyContent: "center", gap: 22 },
   lsNext: { paddingVertical: 24, alignItems: "center" },
