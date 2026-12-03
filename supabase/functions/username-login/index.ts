@@ -12,8 +12,10 @@ Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   let username = "";
   let password = "";
+  // Bot koruması: Supabase Auth'ta CAPTCHA açıksa uygulamanın Turnstile jetonu girişe iletilir.
+  let captchaToken: string | undefined;
   try {
-    ({ username = "", password = "" } = await req.json());
+    ({ username = "", password = "", captchaToken } = await req.json());
   } catch {
     return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
@@ -36,7 +38,11 @@ Deno.serve(withLang(async (req) => {
   const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data, error } = await anon.auth.signInWithPassword({ email, password });
+  const { data, error } = await anon.auth.signInWithPassword({
+    email,
+    password,
+    ...(typeof captchaToken === "string" && captchaToken ? { options: { captchaToken } } : {}),
+  });
   if (error || !data.session) {
     if (error && /email not confirmed/i.test(error.message)) {
       return json({ error: L("E-postanı henüz doğrulamadın; e-postayla giriş yapıp gelen kodu gir.", "You haven't verified your email yet; sign in with email and enter the code you receive.") }, 403);

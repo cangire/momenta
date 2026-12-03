@@ -379,6 +379,11 @@ export default function SettingsScreen() {
                 label: t("adminUsage.title"),
                 href: "/admin-usage",
               },
+              {
+                icon: "shield-checkmark-outline",
+                label: t("adminTeam.title"),
+                href: "/admin-team",
+              },
             ] as Row[],
           },
         ]
