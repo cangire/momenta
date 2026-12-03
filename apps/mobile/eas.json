@@ -10,6 +10,7 @@
       "env": {
         "APP_VARIANT": "development",
         "EXPO_PUBLIC_SENTRY_DSN": "https://ea98a1ceee66cb0ff52d059456141116@o4512520576565248.ingest.de.sentry.io/4512520585478224",
+        "EXPO_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGd4worgCeU3tUWI",
         "EXPO_PUBLIC_SUPABASE_URL": "https://rehpwcshcvsrjwgoqccy.supabase.co",
         "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_LrOdRtojb6iibAneCTdeMQ_IiM9xAIR",
         "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_XupUAHeZoXMMEOFWAUZXihLHbHY",
@@ -25,6 +26,7 @@
       "env": {
         "APP_VARIANT": "preview",
         "EXPO_PUBLIC_SENTRY_DSN": "https://ea98a1ceee66cb0ff52d059456141116@o4512520576565248.ingest.de.sentry.io/4512520585478224",
+        "EXPO_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGd4worgCeU3tUWI",
         "EXPO_PUBLIC_SUPABASE_URL": "https://rehpwcshcvsrjwgoqccy.supabase.co",
         "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_LrOdRtojb6iibAneCTdeMQ_IiM9xAIR",
         "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_XupUAHeZoXMMEOFWAUZXihLHbHY",
@@ -37,6 +39,7 @@
       "env": {
         "APP_VARIANT": "production",
         "EXPO_PUBLIC_SENTRY_DSN": "https://ea98a1ceee66cb0ff52d059456141116@o4512520576565248.ingest.de.sentry.io/4512520585478224",
+        "EXPO_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGd4worgCeU3tUWI",
         "EXPO_PUBLIC_SUPABASE_URL": "https://rehpwcshcvsrjwgoqccy.supabase.co",
         "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_LrOdRtojb6iibAneCTdeMQ_IiM9xAIR",
         "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_XupUAHeZoXMMEOFWAUZXihLHbHY",
