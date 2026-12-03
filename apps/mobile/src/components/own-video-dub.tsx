@@ -14,6 +14,7 @@ import { useRef, useState } from "react";
 import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { VOICE_EFFECTS, type VoiceTake } from "@/components/voice-recorder";
+import { TimedOverlays, useLoopClock, type TimedOverlay } from "@/components/timed-overlays";
 import { colors } from "@/constants/colors";
 import { pickAudioFile } from "@/lib/audio-file";
 import { safePause } from "@/lib/audio-safe";
@@ -84,7 +85,17 @@ function playAudio(p: AudioPlayer, rate: number) {
 }
 
 /** Paylaşılan "kendi videon" dublajı: video sessiz döngüde, seslendirme her turda baştan. Dokun: durdur / sürdür. */
-export function OwnVideoDubPlayer({ videoUrl, audioUrl, rate }: { videoUrl: string; audioUrl: string; rate: number }) {
+export function OwnVideoDubPlayer({
+  videoUrl,
+  audioUrl,
+  rate,
+  overlays,
+}: {
+  videoUrl: string;
+  audioUrl: string;
+  rate: number;
+  overlays?: TimedOverlay[] | null;
+}) {
   const audio = useAudioPlayer(audioUrl);
   const player = useVideoPlayer(videoUrl, (p) => {
     setup(p);
@@ -92,10 +103,13 @@ export function OwnVideoDubPlayer({ videoUrl, audioUrl, rate }: { videoUrl: stri
   });
   const [paused, setPaused] = useState(false);
   const [started, setStarted] = useState(false);
+  const [loopAt, setLoopAt] = useState<number | null>(null);
+  const time = useLoopClock(loopAt, paused);
 
   useEventListener(player, "playingChange", ({ isPlaying }) => {
     if (isPlaying && !started) {
       setStarted(true);
+      setLoopAt(Date.now());
       setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
       playAudio(audio, rate);
     }
@@ -103,6 +117,7 @@ export function OwnVideoDubPlayer({ videoUrl, audioUrl, rate }: { videoUrl: stri
   useEventListener(player, "playToEnd", () => {
     restartVideo(player);
     playAudio(audio, rate);
+    setLoopAt(Date.now());
   });
 
   function toggle() {
@@ -110,6 +125,7 @@ export function OwnVideoDubPlayer({ videoUrl, audioUrl, rate }: { videoUrl: stri
       setPaused(false);
       restartVideo(player);
       playAudio(audio, rate);
+      setLoopAt(Date.now());
     } else {
       setPaused(true);
       pauseVideo(player);
@@ -120,6 +136,7 @@ export function OwnVideoDubPlayer({ videoUrl, audioUrl, rate }: { videoUrl: stri
   return (
     <View style={StyleSheet.absoluteFill}>
       <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
+      {started && !paused ? <TimedOverlays overlays={overlays} time={time} /> : null}
       <Pressable
         style={StyleSheet.absoluteFill}
         onPress={toggle}

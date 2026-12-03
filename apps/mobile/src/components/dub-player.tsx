@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Image } from "expo-image";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import { TimedOverlays, useLoopClock, type TimedOverlay } from "@/components/timed-overlays";
 import { YouTubePlayer } from "@/components/youtube-player";
 import type { MemeClip } from "@/lib/meme-audio";
 import { safePause } from "@/lib/audio-safe";
@@ -26,12 +27,25 @@ function restart(p: AudioPlayer, rate: number) {
  * Sahne dublajı oynatıcısı: YouTube kesiti sessiz ve döngüde oynar; her tur başında seslendirme baştan çalar.
  * Dokununca duraklar / sürer. Bulunduğu kutuyu kaplar.
  */
-export function DubPlayer({ clip, audioUrl, rate }: { clip: MemeClip; audioUrl: string; rate: number }) {
+export function DubPlayer({
+  clip,
+  audioUrl,
+  rate,
+  overlays,
+}: {
+  clip: MemeClip;
+  audioUrl: string;
+  rate: number;
+  overlays?: TimedOverlay[] | null;
+}) {
   const audio = useAudioPlayer(audioUrl);
   const [paused, setPaused] = useState(false);
   const [seek, setSeek] = useState<{ t: number; n: number } | null>(null);
   // Video gerçekten oynayana kadar (ve durunca) YouTube'un kendi ekranı yerine kapak görünsün.
   const [playing, setPlaying] = useState(false);
+  // Zamanlı yazılar için tur başlangıcı.
+  const [loopAt, setLoopAt] = useState<number | null>(null);
+  const time = useLoopClock(loopAt, paused || !playing);
 
   useEffect(() => {
     setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
@@ -59,12 +73,14 @@ export function DubPlayer({ clip, audioUrl, rate }: { clip: MemeClip; audioUrl: 
         seekSignal={seek}
         onSegment={() => {
           if (!paused) restart(audio, rate);
+          setLoopAt(Date.now());
         }}
         onPlayingChange={(p) => {
           setPlaying(p);
           if (!p) safePause(audio);
         }}
       />
+      {playing && !paused ? <TimedOverlays overlays={overlays} time={time} /> : null}
       <Pressable
         style={StyleSheet.absoluteFill}
         onPress={toggle}

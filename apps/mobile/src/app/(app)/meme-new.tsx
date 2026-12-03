@@ -9,6 +9,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MemeCanvas, TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
+import { TimedOverlayEditor } from "@/components/timed-overlay-editor";
+import type { TimedOverlay } from "@/components/timed-overlays";
 import {
   BADGES,
   CROPS,
@@ -61,6 +63,10 @@ type Mode = "image" | "dub" | "own";
 const MODE_LABEL: Record<Mode, TKey> = { image: "memeNew.modeImage", dub: "memeNew.modeDub", own: "memeNew.modeOwn" };
 const MODE_ICON = { image: "image-outline", dub: "film-outline", own: "videocam-outline" } as const;
 let layerSeq = 0;
+/** Kesit kapağı: YouTube'un hazır kareleri (varsayılan + videonun üç noktası). */
+const YT_COVERS = ["hqdefault", "hq1", "hq2", "hq3"];
+/** Kendi videonda kapak: baş / orta / son kare. */
+const OWN_COVERS = [0, 0.5, 1];
 const newId = () => `l${++layerSeq}`;
 
 type Picked = MemeImageChoice & { local?: { uri: string; mimeType: string }; blank?: string };
@@ -148,6 +154,9 @@ export default function MemeNewScreen() {
   const [frame, setFrame] = useState<string | null>(null);
   const [crop, setCrop] = useState<number | null>(null);
   const [pro, setPro] = useState(false);
+  // Videolu memede (kesit / kendi videon): zamanlı yazılar ve kapak seçimi.
+  const [overlays, setOverlays] = useState<TimedOverlay[]>([]);
+  const [cover, setCover] = useState(0);
   useEffect(() => {
     if (!session) return;
     getMembershipStatus(session.user.id)
@@ -362,13 +371,14 @@ export default function MemeNewScreen() {
         scene: `yt:${dub.youtubeId}:${Math.round(dub.start)}`,
         mediaId: linkedMediaId,
         // Kapak: videonun küçük resmi (16:9 kutuda kırpılınca siyah şeritler kalkar).
-        imageUrl: `https://i.ytimg.com/vi/${dub.youtubeId}/hqdefault.jpg`,
+        imageUrl: `https://i.ytimg.com/vi/${dub.youtubeId}/${YT_COVERS[cover] ?? "hqdefault"}.jpg`,
         aspect: 16 / 9,
         topText: "",
         bottomText: "",
         hasSpoiler: spoiler || forcedSpoiler,
         audio,
         clip,
+        overlays: pro ? overlays : null,
       });
       primeMemeAudio(id, { url, rate: audio.rate, clip });
       success();
@@ -404,13 +414,14 @@ export default function MemeNewScreen() {
       const audio = { url: audioUrl, rate: own.take.rate, ms: own.take.ms };
       const id = await createMeme({
         mediaId: linkedMediaId,
-        imageUrl: frames[0],
+        imageUrl: frames[Math.round((OWN_COVERS[cover] ?? 0) * (frames.length - 1))] ?? frames[0],
         aspect: own.width / own.height,
         topText: "",
         bottomText: "",
         hasSpoiler: spoiler || forcedSpoiler,
         audio,
         video: { url: videoUrl, frames },
+        overlays: pro ? overlays : null,
         // Aynı videodan yapılan memeler tek sahne (dosya her seçişte yeniden kodlandığı için adresler farklı).
         scene: `own:${uid}:${own.source}`,
       });
@@ -528,6 +539,52 @@ export default function MemeNewScreen() {
             )}
           </View>
         )}
+
+        {mode !== "image" ? (
+          <>
+            <View style={styles.proHead}>
+              <Text style={styles.section}>{t("editor.advanced")}</Text>
+              {!pro ? <ProLock /> : null}
+            </View>
+            {pro ? (
+              <>
+                <TimedOverlayEditor
+                  value={overlays}
+                  onChange={setOverlays}
+                  duration={
+                    mode === "dub" ? Math.max(1, (dub?.end ?? 0) - (dub?.start ?? 0)) : (own?.durationMs ?? 20_000) / 1000
+                  }
+                />
+                {mode === "own" || dub ? <Text style={styles.rowTitle}>{t("timedOverlay.cover")}</Text> : null}
+                {mode === "dub" && dub ? (
+                  <View style={styles.colors}>
+                    {YT_COVERS.map((c, i) => (
+                      <Pressable key={c} onPress={() => setCover(i)}>
+                        <Image
+                          source={`https://i.ytimg.com/vi/${dub.youtubeId}/${c}.jpg`}
+                          style={[styles.coverThumb, cover === i && styles.thumbOn]}
+                          contentFit="cover"
+                        />
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : mode === "own" ? (
+                  <View style={styles.colors}>
+                    {OWN_COVERS.map((f, i) => (
+                      <Pressable key={f} onPress={() => setCover(i)} style={styles.chip}>
+                        <Text style={[styles.chipText, cover === i && { color: colors.accent }]}>
+                          {t(i === 0 ? "timedOverlay.coverStart" : i === 1 ? "timedOverlay.coverMiddle" : "timedOverlay.coverEnd")}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <Text style={styles.muted}>{t("editor.locked")}</Text>
+            )}
+          </>
+        ) : null}
 
         {mode === "image" && !isGif ? (
           <>
@@ -926,6 +983,7 @@ const styles = StyleSheet.create({
   badge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
   badgeText: { fontSize: 11, fontWeight: "900" },
   dim: { opacity: 0.45 },
+  coverThumb: { width: 72, height: 40, borderRadius: 6, backgroundColor: colors.surface },
   swatchOn: { borderWidth: 3, borderColor: colors.accent },
   chip: {
     alignSelf: "flex-start",
