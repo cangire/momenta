@@ -358,6 +358,8 @@ const creative: Shape<typeof tr> = {
     anilistFailed: "Couldn't fetch the AniList list. Check the username and that the list is public.",
   },
   reels: {
+    feedWide: "Trailers",
+    feedTall: "Shorts",
     previous: "Previous video",
     next: "Next video",
     loadFailed: "Couldn't load right now, try again in a bit.",
