@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AdminAiCosts } from "@/components/admin-ai-costs";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 import { getUsageStats, type UsageDay } from "@/lib/usage";
@@ -77,6 +78,7 @@ export default function AdminUsageScreen() {
             </Text>
           </>
         ) : null}
+        <AdminAiCosts />
       </ScrollView>
     </SafeAreaView>
   );

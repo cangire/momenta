@@ -639,6 +639,17 @@ const account = {
       error: "İşlem yapılamadı.",
     },
   },
+  adminAi: {
+    title: "Yapay zekâ maliyeti",
+    today: "Bugün",
+    week: "Son 7 gün",
+    month: "Son 30 gün",
+    budget: "Günlük bütçe {budget}; aşılınca bildirim gelir.",
+    byFunction: "Son 7 gün, özelliğe göre",
+    topUsers: "En çok kullananlar (7 gün)",
+    empty: "Henüz kayıt yok.",
+    note: "Tahmini: token sayıları × Claude fiyat listesi. Gerçek fatura için Anthropic Console'a bak.",
+  },
   adminUsage: {
     title: "Kullanım",
     note: "Kişisel veri içermez: açılışlar cihaz başına günde bir kez, yalnızca gün / platform / dil olarak sayılır. Diğer sütunlar o gün oluşturulan kayıtların sayısıdır (UTC).",

@@ -8,6 +8,7 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { withLang, L, lang } from "../_shared/i18n.ts";
+import { logAi } from "../_shared/ai-log.ts";
 
 const MODEL = "claude-haiku-5-5";
 const DAILY_LIMIT = 30;
@@ -123,6 +124,7 @@ Deno.serve(withLang(async (req) => {
       messages: [{ role: "user", content }],
       output_config: { effort: "low", format: zodOutputFormat(action === "polish" ? Polish : Insight) },
     });
+    await logAi("creator-ai", MODEL, response.usage, userId);
     if (response.stop_reason === "refusal" || !response.parsed_output) {
       return json({ error: L("Bu içerik için öneri üretemedim.", "I couldn't produce suggestions for this.") }, 422);
     }
