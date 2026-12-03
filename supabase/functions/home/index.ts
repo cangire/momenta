@@ -2,7 +2,7 @@
 // Dış API'ler her açılışta çağrılmasın diye sonuçlar home_cache'te 6 saat tutulur.
 
 import { topPodcasts } from "../_shared/itunes.ts";
-import { deezerHasChart, deezerTopChart } from "../_shared/deezer.ts";
+import { topChart } from "../_shared/applemusic.ts";
 import { anilistCurrentSeason, anilistTrendingReads } from "../_shared/anilist.ts";
 import { adminClient, cors, json, getUserId, rateLimited } from "../_shared/http.ts";
 import { igdbRecentReleases } from "../_shared/igdb.ts";
@@ -38,7 +38,8 @@ const SHELVES: ShelfDef[] = [
   { key: "manga", title: "Gündemdeki mangalar", source: "anilist", load: () => anilistTrendingReads("manga") },
   { key: "novels", title: "Gündemdeki noveller", source: "anilist", load: () => anilistTrendingReads("novel") },
   { key: "games", title: "Yeni çıkan oyunlar", source: "igdb", load: igdbRecentReleases },
-  { key: "music", title: "", source: "deezer", load: () => deezerTopChart(region()), variant: "region" },
+  // Apple Music ülke listesi (Deezer yerine; anahtar değişti, eski önbellek kullanılmaz).
+  { key: "music_am", title: "", source: "applemusic", load: () => topChart(region()).then((r) => r.items), variant: "region" },
   { key: "podcasts", title: "", source: "itunes", load: () => topPodcasts(region()), variant: "region" },
   { key: "books", title: "Gündemdeki kitaplar", source: "openlibrary", load: openLibraryTrending },
   // Anahtar değişince eski önbellek kullanılmaz. v4: akademik veri tabanı yerine seçilmiş bilim / fikir / sol
@@ -70,16 +71,14 @@ type Shelf = { key: string; title: string; items: unknown[] };
 function cacheKey(def: ShelfDef): string {
   if (def.variant === "lang") return lang() === "tr" ? def.key : `${def.key}:${lang()}`;
   if (def.variant === "region") {
-    const r = def.key === "music" && !deezerHasChart(region()) ? "WW" : region();
-    return r === "TR" ? def.key : `${def.key}:${r}`;
+    return region() === "TR" ? def.key : `${def.key}:${region()}`;
   }
   return def.key;
 }
 
 /** Bölgeye bağlı rafların başlığı. */
 function shelfTitle(def: ShelfDef): string {
-  if (def.key === "music") {
-    if (!deezerHasChart(region())) return L("Dünyada bu hafta en çok dinlenenler", "Most listened to worldwide this week");
+  if (def.key === "music_am") {
     const n = regionName(region());
     return L(`Bu hafta en çok dinlenenler · ${n}`, `Most listened to in ${n} this week`);
   }

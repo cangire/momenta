@@ -16,7 +16,7 @@ import {
 import { comicItem, comicLinks, findAppleSeries, findGcdSeries, getGcdDetail, getGcdSeries, type ComicDetail } from "../_shared/comics.ts";
 import { channelItem, getChannelDetail, getPlaylistDetail, playlistItem } from "../_shared/youtube.ts";
 import type { CatalogItem } from "../_shared/tmdb.ts";
-import { getDeezerDetail, type MusicDetail } from "../_shared/deezer.ts";
+import { getMusicDetail, type MusicDetail } from "../_shared/applemusic.ts";
 import { findAnilistMatch, getAnilistDetail, type AnilistDetail } from "../_shared/anilist.ts";
 import { getIgdbDetail, type IgdbDetail } from "../_shared/igdb.ts";
 import { getOpenAlexWork, YOK_TEZ_URL, type ArticleDetail } from "../_shared/openalex.ts";
@@ -221,9 +221,9 @@ Deno.serve(withLang(async (req) => {
         typeof meta.openalex_id === "string" ? await getOpenAlexWork(meta.openalex_id).catch(() => null) : null;
 
       const music: MusicDetail | null =
-        typeof meta.deezer_id === "number" && (meta.music_kind === "album" || meta.music_kind === "track")
-          ? await getDeezerDetail(meta.music_kind, meta.deezer_id).catch((e) => {
-              console.warn("Deezer detayı alınamadı:", e);
+        typeof meta.apple_music_id === "number" && (meta.music_kind === "album" || meta.music_kind === "track")
+          ? await getMusicDetail(meta.music_kind, meta.apple_music_id).catch((e) => {
+              console.warn("Apple Music detayı alınamadı:", e);
               return null;
             })
           : null;
@@ -384,7 +384,7 @@ Deno.serve(withLang(async (req) => {
         cast_kind: anilist?.characters.length || comic?.characters.length ? "characters" : "actors",
         // Yönetmen / yaratıcı (film, dizi) — kişi sayfasına bağlanır.
         people: music?.artist
-          ? [{ personId: `dz:${music.artist.id}`, name: music.artist.name, role: "Sanatçı" }]
+          ? [{ personId: `am:${music.artist.id}`, name: music.artist.name, role: "Sanatçı" }]
           : (tmdb?.directors ?? []).map((d) => ({
               ...d,
               role: meta.tmdb_type === "tv" ? "Yaratıcı" : "Yönetmen",
@@ -741,7 +741,7 @@ Deno.serve(withLang(async (req) => {
       ...(meta.igdb_id ? ["igdb"] : []),
       ...(meta.ol_work_id ? ["openlibrary"] : []),
       ...(meta.openalex_id ? ["openalex"] : []),
-      ...(meta.deezer_id ? ["deezer"] : []),
+      ...(meta.apple_music_id ? ["applemusic"] : []),
       ...(meta.itunes_id ? [media.type === "audiobook" ? "applebooks" : "itunes"] : []),
       ...(meta.apple_book_id ? ["applecomics"] : []),
       ...(meta.gcd_id ? ["gcd"] : []),
@@ -837,7 +837,9 @@ Deno.serve(withLang(async (req) => {
       musicKind: meta.music_kind === "album" || meta.music_kind === "track" ? meta.music_kind : null,
       tracks: Array.isArray(meta.tracks) ? meta.tracks : [],
       previewUrl: str(meta.preview_url),
-      deezerId: num(meta.deezer_id),
+      // Eski uygulama sürümleri bununla Deezer'dan önizleme ister: artık gönderilmez (Apple önizlemesi kullanılır).
+      deezerId: null,
+      appleMusicId: num(meta.apple_music_id),
       podcastEpisodes: Array.isArray(meta.podcast_episodes) ? meta.podcast_episodes : [],
       episodeCount: num(meta.episode_count),
       seasonEpisodes: Array.isArray(meta.season_episodes) ? meta.season_episodes : null,

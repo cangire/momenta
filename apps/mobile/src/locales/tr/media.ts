@@ -18,7 +18,7 @@ const media = {
       openlibrary: "kitap bilgileri Open Library'den",
       openalex: "makale bilgileri OpenAlex'ten (CC0)",
       itunes: "podcast bilgileri ve bölümler Apple Podcasts'ten",
-      deezer: "müzik bilgileri ve önizlemeler Deezer'dan",
+      applemusic: "müzik bilgileri ve önizlemeler Apple Music'ten",
       applebooks: "sesli kitap bilgileri Apple Books'tan",
       applecomics: "çizgi roman kapakları ve özetleri Apple Books'tan",
       gcd: "çizgi roman künyeleri Grand Comics Database'den (comics.org, CC BY-SA 4.0)",
@@ -116,7 +116,7 @@ const media = {
     sortBy: "Sırala:",
     noFilterResults: "Bu filtrelerle sonuç yok.",
     attribution:
-      "Film ve dizi verileri TMDB'den, anime, manga ve novel verileri AniList'ten, oyun verileri IGDB'den, kitap verileri Open Library'den, makale verileri OpenAlex'ten, müzik verileri Deezer'dan, podcast ve sesli kitap verileri Apple'dan, çizgi roman verileri Apple Books ve Grand Comics Database'den (CC BY-SA 4.0) alınmaktadır. Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamıştır.",
+      "Film ve dizi verileri TMDB'den, anime, manga ve novel verileri AniList'ten, oyun verileri IGDB'den, kitap verileri Open Library'den, makale verileri OpenAlex'ten, müzik verileri Apple Music'ten, podcast ve sesli kitap verileri Apple'dan, çizgi roman verileri Apple Books ve Grand Comics Database'den (CC BY-SA 4.0) alınmaktadır. Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamıştır.",
   },
   discover: {
     title: "Keşfet",
@@ -513,7 +513,7 @@ const media = {
     stepForward: "Bir ileri",
   },
   musicTracks: {
-    previewCredit: "Önizlemeler Deezer'dan.",
+    previewCredit: "Önizlemeler Apple Music'ten.",
     playing: "Çalıyor…",
     listenPreview: "30 saniyelik önizlemeyi dinle",
     songs: "Şarkılar",

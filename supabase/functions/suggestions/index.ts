@@ -2,14 +2,14 @@
 //
 // İki kaynak:
 //  1) Benzerler — sevdiğin (puan ≥ 7) ya da bitirdiğin / devam ettiğin içeriklerden yola çıkarak
-//     TMDB "bunu sevenler şunu da sevdi", IGDB benzer oyunlar, Deezer benzer sanatçılar.
+//     TMDB "bunu sevenler şunu da sevdi", IGDB benzer oyunlar, Apple Music sanatçının popüler şarkıları.
 //  2) Arkadaşlar — takip ettiklerinin yüksek puan verdiği, senin kütüphanende olmayanlar.
 // Kütüphanende olanlar elenir; türler karıştırılır. Hiç veri yoksa haftanın popülerleri.
 // Sonuç birkaç saat önbellekte; kütüphanedeki "tohumlar" değişince yeniden hesaplanır.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { anilistReadRecommendations } from "../_shared/anilist.ts";
-import { deezerRelated } from "../_shared/deezer.ts";
+import { artistTopTracks } from "../_shared/applemusic.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { igdbIdForSteam, igdbSimilar } from "../_shared/igdb.ts";
 import { tmdbRecommendations, type CatalogItem } from "../_shared/tmdb.ts";
@@ -95,7 +95,11 @@ async function similarTo(seed: Seed): Promise<{ source: string; items: CatalogIt
     const igdbId = await igdbIdForSteam(m.steam_appid);
     if (igdbId) return { source: "igdb", items: await igdbSimilar(igdbId) };
   }
-  if (typeof m.artist_id === "number") return { source: "deezer", items: await deezerRelated(m.artist_id) };
+  // iTunes benzer sanatçı vermiyor: sanatçının (tohum dışındaki) popüler şarkıları.
+  if (typeof m.apple_artist_id === "number") {
+    const items = await artistTopTracks(m.apple_artist_id);
+    return { source: "applemusic", items: items.filter((i) => i.metadata.apple_music_id !== m.apple_music_id) };
+  }
   if ((seed.media!.type === "manga" || seed.media!.type === "novel") && typeof m.anilist_id === "number") {
     return { source: "anilist", items: await anilistReadRecommendations(m.anilist_id) };
   }

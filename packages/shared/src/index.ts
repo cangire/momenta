@@ -25,7 +25,7 @@ export type LibraryStatus = (typeof LIBRARY_STATUSES)[number];
 
 /** Dış veri kaynakları. */
 export type ExternalSource =
-  "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer" | "itunes" | "applebooks" | "youtube";
+  "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "applemusic" | "itunes" | "applebooks" | "youtube";
 
 export interface MediaItem {
   id: string;
@@ -191,8 +191,10 @@ export interface MediaDetail extends SearchResult {
   episodeCount?: number | null;
   /** Bölüm takibi: sezon başına bölüm sayısı. */
   seasonEpisodes?: number[] | null;
-  /** Deezer albüm/şarkı kimliği (müzik). */
+  /** Eski sürümler için (artık hep boş). */
   deezerId?: number | null;
+  /** Apple Music albüm / şarkı kimliği (müzik). */
+  appleMusicId?: number | null;
   /** Makalelerde yayımlandığı dergi/konferans, atıf sayısı ve DOI. */
   venue?: string | null;
   citations?: number | null;
