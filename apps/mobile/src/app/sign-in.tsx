@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
+import { Captcha, captchaEnabled } from "@/components/captcha";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { LegalLink } from "@/components/legal-links";
 import { colors } from "@/constants/colors";
@@ -40,6 +41,22 @@ export default function SignInScreen() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  // Bot koruması (Turnstile): jeton tek kullanımlık; her auth isteğinden sonra bileşen yenilenir.
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
+  const captcha = captchaEnabled && captchaToken ? { captchaToken } : {};
+  const captchaMissing = () => {
+    if (captchaEnabled && !captchaToken) {
+      setError(t("signIn.captchaWait"));
+      return true;
+    }
+    return false;
+  };
+  const renewCaptcha = () => {
+    if (!captchaEnabled) return;
+    setCaptchaToken(null);
+    setCaptchaKey((k) => k + 1);
+  };
 
   // Kayıttan sonra e-postadaki kodla doğrulama (Supabase ayarına göre 6–10 hane; şu an 8). Link başka cihazda/tarayıcıda açılınca
   // (ör. bilgisayardaki e-posta) uygulamaya dönemediği için kod her yerde çalışan yol.
@@ -58,7 +75,9 @@ export default function SignInScreen() {
 
   async function resend() {
     setError(null);
-    const { error } = await supabase.auth.resend({ type: "signup", email: email.trim() });
+    if (captchaMissing()) return;
+    const { error } = await supabase.auth.resend({ type: "signup", email: email.trim(), options: captcha });
+    renewCaptcha();
     // Supabase, hesap zaten doğrulanmışsa güvenlik gereği hata vermez ve mail göndermez.
     setInfo(error ? null : t("signIn.codeResent"));
     if (error) setError(authErrorTr(error.message));
@@ -74,12 +93,14 @@ export default function SignInScreen() {
     // Girişte "@" yoksa kullanıcı adı: e-postayı sunucu bulur ve oturumu açar.
     const byUsername = mode === "signIn" && (!email.includes("@") || email.trim().startsWith("@"));
     if (byUsername) {
+      if (captchaMissing()) return;
       setLoading(true);
       const { data, error: fnError } = await supabase.functions.invoke<{
         access_token?: string;
         refresh_token?: string;
         error?: string;
-      }>("username-login", { body: { username: email.trim(), password } });
+      }>("username-login", { body: { username: email.trim(), password, captchaToken } });
+      renewCaptcha();
       if (data?.access_token && data.refresh_token) {
         const { error: sErr } = await supabase.auth.setSession({
           access_token: data.access_token,
@@ -108,17 +129,19 @@ export default function SignInScreen() {
         return;
       }
     }
+    if (captchaMissing()) return;
     setLoading(true);
     const credentials = { email: email.trim(), password };
     const { data, error } =
       mode === "signIn"
-        ? await supabase.auth.signInWithPassword(credentials)
+        ? await supabase.auth.signInWithPassword({ ...credentials, options: captcha })
         : await supabase.auth.signUp({
             ...credentials,
             // Onay linki uygulamayı açsın (Expo Go'da exp://…, kurulu uygulamada momenta://…).
-            options: { emailRedirectTo: Linking.createURL("auth-callback") },
+            options: { emailRedirectTo: Linking.createURL("auth-callback"), ...captcha },
           });
     setLoading(false);
+    renewCaptcha();
 
     if (error) {
       // Onaylanmamış hesapla giriş denenirse doğrudan kod ekranına geç.
@@ -154,11 +177,14 @@ export default function SignInScreen() {
       setError(t("signIn.forgotEnterEmail"));
       return;
     }
+    if (captchaMissing()) return;
     setLoading(true);
     const { error } = await supabase.auth.resetPasswordForEmail(mail, {
       redirectTo: Linking.createURL("auth-callback", { queryParams: { type: "recovery" } }),
+      ...captcha,
     });
     setLoading(false);
+    renewCaptcha();
     if (error) {
       setError(authErrorTr(error.message));
       return;
@@ -262,6 +288,7 @@ export default function SignInScreen() {
                 ) : null}
               </>
             )}
+            {mode === "forgot" ? <Captcha key={captchaKey} onToken={setCaptchaToken} /> : null}
             <ErrorText>{error}</ErrorText>
             {mode === "forgot" ? (
               <Button title={t("signIn.sendCode")} onPress={sendReset} loading={loading} />
@@ -334,6 +361,7 @@ export default function SignInScreen() {
                 ))}
               </View>
             ) : null}
+            <Captcha key={captchaKey} onToken={setCaptchaToken} />
             <ErrorText>{error}</ErrorText>
             {info ? <Text style={styles.info}>{info}</Text> : null}
             <Button title={isSignIn ? t("signIn.signIn") : t("signIn.signUp")} onPress={submit} loading={loading} />
