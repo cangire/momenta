@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { characterNames, comicItem, creditNames, groupSeries, parseSeries, pickSeries, type GcdSeries } from "./comics.ts";
+import { characterNames, comicItem, creditNames, gcdQuery, groupSeries, parseSeries, pickSeries, type GcdSeries } from "./comics.ts";
 import { isoDurationMinutes } from "./itunes.ts";
 
 Deno.test("parseSeries: Apple Books başlıkları", () => {
@@ -60,6 +60,12 @@ Deno.test("pickSeries: aynı ad, İngilizce, ABD ve çok sayılı önce", () => 
   );
   assertEquals(hit?.api_url.includes("/3/"), true);
   assertEquals(pickSeries([s(5, "The Sandman", "us", 75)], "Sandman") !== null, true);
+});
+
+Deno.test("gcdQuery: adres için / öncesi", () => {
+  assertEquals(gcdQuery("Before Watchmen: Nite Owl/Dr. Manhattan"), "Before Watchmen: Nite Owl");
+  assertEquals(gcdQuery("Saga"), "Saga");
+  assertEquals(gcdQuery("X/Y"), "X Y");
 });
 
 Deno.test("creditNames / characterNames: GCD künye metni", () => {

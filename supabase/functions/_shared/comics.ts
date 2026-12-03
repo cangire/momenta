@@ -253,23 +253,37 @@ export function pickSeries(results: GcdSeries[], name: string): GcdSeries | null
   return same[0] ?? null;
 }
 
+/** GCD ad araması için sorgu: "/" öncesi (en az 3 harf), yoksa adın kendisi. */
+export function gcdQuery(name: string): string {
+  const head = name.split("/")[0].trim();
+  return head.length >= 3 ? head : name.replace(/\//g, " ").trim();
+}
+
+/** Bulunamadı (404) boş sonuç sayılır; diğer hatalar yukarı çıkar. */
+const empty = (e: unknown): Page<GcdSeries> => {
+  if (String(e).includes("GCD hatası: 404")) return { count: 0, next: null, results: [] };
+  throw e;
+};
+
 /** Kimliği bilinen seri (bir istek). */
 export const getGcdSeries = (id: number) => gcd<GcdSeries>(`/series/${id}/`);
 
 /** GCD'de seri: ad + başlangıç yılıyla (GCD'nin ad araması sırasız; yıl olmadan güvenilir değil). */
 export async function findGcdSeries(name: string, years: (number | null)[]): Promise<GcdSeries | null> {
+  // Adres içinde "/" çalışmıyor (GCD 404): "/" öncesiyle ara, tam adla eşleştir.
+  const q = encodeURIComponent(gcdQuery(name));
   const tried = new Set<number>();
   for (const y of years) {
     if (!y || tried.has(y)) continue;
     tried.add(y);
-    const page = await gcd<Page<GcdSeries>>(`/series/name/${encodeURIComponent(name)}/year/${y}/`);
+    const page = await gcd<Page<GcdSeries>>(`/series/name/${q}/year/${y}/`).catch(empty);
     const hit = pickSeries(page.results, name);
     if (hit) return hit;
   }
   // Yıl tutmadı (Apple'da dijital baskı yılı): adla, ilk iki sayfada tam eşleşme.
-  let url: string | null = `/series/name/${encodeURIComponent(name)}/`;
+  let url: string | null = `/series/name/${q}/`;
   for (let i = 0; i < 2 && url; i++) {
-    const page: Page<GcdSeries> = await gcd<Page<GcdSeries>>(url);
+    const page: Page<GcdSeries> = await gcd<Page<GcdSeries>>(url).catch(empty);
     const hit = pickSeries(page.results, name);
     if (hit) return hit;
     url = page.next;
