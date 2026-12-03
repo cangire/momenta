@@ -86,6 +86,21 @@ export async function sendFeedback(kind: FeedbackKind, body: string) {
   if (error) throw new Error(error.message);
 }
 
+/** Yapay zekâ çıktısını üreten özellik (bildirimde hangi ekrandan geldiği). */
+export type AiFeature = "assistant" | "creatorInsights" | "creatorPolish";
+
+/**
+ * Uygunsuz / yanlış yapay zekâ çıktısını bildir (Google Play yapay zekâ içerik politikası). Geri bildirim olarak
+ * kaydedilir; yönetici listesinde "[AI · özellik]" önekiyle ve çıktının kendisiyle görünür.
+ */
+export async function reportAiOutput(feature: AiFeature, reason: string, output: string) {
+  const body = `[AI · ${feature}] ${reason}\n\n${output.trim()}`.slice(0, 2000);
+  const { error } = await supabase
+    .from("feedback")
+    .insert({ kind: "other", body, context: { ...deviceContext(), ai: feature } });
+  if (error) throw new Error(error.message);
+}
+
 export async function getMyFeedback(userId: string): Promise<Feedback[]> {
   const { data, error } = await supabase
     .from("feedback")

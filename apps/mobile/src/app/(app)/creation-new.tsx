@@ -19,6 +19,7 @@ import {
   updateCreation,
   uploadCreationImage,
 } from "@/lib/community";
+import { AiReportButton } from "@/components/ai-report-button";
 import { polishCreation, type PolishResult } from "@/lib/creator";
 import { useAuth } from "@/providers/auth-provider";
 import { t, type TKey } from "@/lib/i18n";
@@ -253,6 +254,10 @@ export default function CreationNewScreen() {
                 • {x}
               </Text>
             ))}
+            <AiReportButton
+              feature="creatorPolish"
+              output={[ai.fixedTitle, ...ai.titles, ai.description, ...ai.tips].filter(Boolean).join("\n")}
+            />
             <Pressable onPress={() => setAi(null)}>
               <Text style={styles.aiClose}>{t("creationNew.aiClose")}</Text>
             </Pressable>

@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { t } from "@/lib/i18n";
+import { AiReportButton } from "@/components/ai-report-button";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -134,6 +135,10 @@ export default function AssistantScreen() {
                   </Pressable>
                 </Link>
               ))}
+              <AiReportButton
+                feature="assistant"
+                output={[answer.q, answer.intro, ...answer.picks.map((p) => `${p.title}: ${p.reason}`)].join("\n")}
+              />
             </View>
           ) : null}
 

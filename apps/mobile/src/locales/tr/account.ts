@@ -468,6 +468,17 @@ const account = {
       go: "Geri bildirim gönder",
     },
   },
+  aiReport: {
+    button: "Yapay zekâ yanıtını bildir",
+    sent: "Bildirildi",
+    title: "Yanıtı bildir",
+    body: "Bu yanıtı yapay zekâ üretti. Sorun nedir?",
+    offensive: "Uygunsuz",
+    wrong: "Yanlış / yanıltıcı",
+    thanks: "Teşekkürler",
+    thanksBody: "Bildirimin bize ulaştı, inceleyeceğiz.",
+    failed: "Gönderilemedi, tekrar dene.",
+  },
   feedback: {
     kindBug: "Hata",
     kindIdea: "Öneri",
