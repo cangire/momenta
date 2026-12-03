@@ -131,8 +131,6 @@ export default function ReelsScreen() {
   const [active, setActive] = useState(0);
   // Sesli başlar; kullanıcı kapatabilir (iPhone izin vermezse oynatıcı sessize geçer).
   const [muted, setMuted] = useState(false);
-  // Kısa videolar: oynatıcı dokunma almaz (kaydırma alttaki listeye gider); dokununca durur / oynar. Duran video.
-  const [pausedVid, setPausedVid] = useState<string | null>(null);
   // Kısa videolar tam ekran: başlık, bilgiler ve düğme satırı gizlenir, video ekranı doldurur; kaydırma aynı.
   const [tallFull, setTallFull] = useState(false);
   // Spoiler içerebilecek sahneler dokunulana kadar oynamaz; açılanlar (video anahtarı).
@@ -157,7 +155,9 @@ export default function ReelsScreen() {
   );
   let tallH = tallAvailH;
   let tallW = (tallH * 9) / 16;
-  const tallMaxW = tallFull ? pW : pW - 24;
+  // Kısa videoda oynatıcı dokunma alır (YouTube kuralı: işlevi ve bağlantıları engellenmez), kaydırma videonun
+  // dışından: iki yanda başparmak sığacak boşluk kalsın.
+  const tallMaxW = pW * (tallFull ? 0.8 : 0.72);
   if (tallW > tallMaxW) {
     tallW = tallMaxW;
     tallH = (tallW * 16) / 9;
@@ -403,12 +403,7 @@ export default function ReelsScreen() {
           <Image source={item.posterUrl} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={30} />
         ) : null}
         <View style={styles.dim} />
-        <Pressable
-          style={[styles.video, f]}
-          // Kısa videoda oynatıcı dokunma almaz: dokunma buraya düşer, video durur / oynar.
-          disabled={!vertical}
-          onPress={() => setPausedVid((p) => (p === item.youtubeId ? null : item.youtubeId))}
-        >
+        <View style={[styles.video, f]}>
           {item.youtubeId ? (
             <>
               <Image source={ytThumb(item.youtubeId)} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -437,13 +432,12 @@ export default function ReelsScreen() {
             // Videosuz tanıtım (kitap): kapak, kırpılmadan.
             <Image source={item.posterUrl} style={StyleSheet.absoluteFill} contentFit="contain" />
           ) : null}
-        </Pressable>
+        </View>
 
         {vertical && tallFull ? null : vertical ? (
           // Dikey: videonun altında tek satır başlık ve bilgi.
           <View style={[styles.tallInfo, { top: rowTop - tallInfoH - 4, height: tallInfoH }]}>
             <Text style={styles.tallTitle} numberOfLines={1}>
-              {pausedVid === item.youtubeId ? "⏸ " : ""}
               {item.title}
             </Text>
             <Text style={styles.meta} numberOfLines={1}>
@@ -594,9 +588,8 @@ export default function ReelsScreen() {
               <View
                 // Akış değişince oynatıcı yeniden kurulur (denetimler açılışta belirlenir).
                 key={`player-${shownFeed}-${slot}`}
-                // Kısa videolar dokunma almaz: kaydırma alttaki listeye (yerel sayfalı kaydırma), dokunma sayfaya gider.
-                // YouTube oynatıcısı dokunmaları kendisi tükettiği için videonun üstünde kaydırma başka türlü olmuyor.
-                pointerEvents={isActive && !(isVertical(item) && !landscape) ? "auto" : "none"}
+                // Etkin oynatıcı her zaman dokunma alır (YouTube kuralı); kaydırma videonun dışındaki alandan.
+                pointerEvents={isActive ? "auto" : "none"}
                 style={
                   !isActive
                     ? [styles.video, frame(isVertical(item)), styles.hidden]
@@ -608,8 +601,8 @@ export default function ReelsScreen() {
                 <View style={StyleSheet.absoluteFill}>
                     <YouTubePlayer
                       videoId={vid}
-                    controls={!isVertical(item)}
-                    paused={pausedVid === vid}
+                    // Denetimler her videoda açık: kısa videoda da durdurma / oynatma YouTube'un kendi düğmesiyle.
+                    controls
                     standby={!isActive}
                     // YouTube'un üst şeridi (başlık, kanal) ve logosu kutunun dışında kalsın.
                     vertical={isVertical(item)}

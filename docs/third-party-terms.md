@@ -42,11 +42,11 @@ Oynatıcı (`apps/mobile/src/components/youtube-player.tsx`):
 - **Hukuki metinler:** gizlilik politikasında YouTube API Hizmetleri, YouTube Hizmet Şartları ve Google Gizlilik
   Politikası bağlantıları var (`constants/legal.json`); Ayarlar → Veri kaynakları'nda YouTube şartları bağlantısı var.
 
-Gri alan:
-- **Kısa videolarda (dikey) oynatıcı dokunma almıyor** (kaydırma için `pointerEvents="none"`, `controls=0`). Kurallar
-  oynatıcının işlevini "engellemeyi" ve bağlantılarını "devre dışı bırakmayı" yasaklıyor; dokunulamayan oynatıcıda
-  YouTube logosu / başlık bağlantısı çalışmıyor. Risk düşük değil. Daha güvenli seçenek: oynatıcı dokunma alsın,
-  kaydırma yalnızca videonun dışındaki alanda olsun.
+- **Oynatıcı her zaman dokunma alır,** denetimler her videoda açık (kısa videolar dahil). Kaydırma yalnızca videonun
+  dışındaki alandan: videonun etrafında başparmak sığacak boşluk bırakılır, oynatıcıya `pointerEvents="none"`
+  verilmez (işlevini / bağlantılarını engellemek yasak).
+
+Açık soru:
 - Data API aramasından gelen veriyi saklama süresi (30 gün kuralı ve istisnaları) bu metinde doğrulanmadı;
   saklanan YouTube verisi eklemeden önce Developer Policies III.E'yi oku.
 
