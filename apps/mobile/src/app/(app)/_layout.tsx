@@ -389,6 +389,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="data-sources"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("dataSources.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="admin-members"
           options={{
             headerShown: true,

@@ -3,6 +3,7 @@
 
 import { nameMatchScore, titleMatchScore, wordOverlap } from "./text.ts";
 import type { CatalogItem } from "./tmdb.ts";
+import { providerAlert } from "./provider-alert.ts";
 
 const BASE = "https://api.openalex.org";
 const TIMEOUT_MS = 6000;
@@ -86,6 +87,7 @@ async function get<T>(path: string, params: Record<string, string>): Promise<T> 
   const key = Deno.env.get("OPENALEX_API_KEY");
   if (key) url.searchParams.set("api_key", key);
   const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  await providerAlert("openalex", res);
   if (!res.ok) throw new Error(`OpenAlex hatası: ${res.status} ${(await res.text()).slice(0, 120)}`);
   return (await res.json()) as T;
 }

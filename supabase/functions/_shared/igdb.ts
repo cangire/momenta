@@ -2,6 +2,7 @@
 
 import { nameMatchScore, titleMatchScore } from "./text.ts";
 import type { CatalogItem } from "./tmdb.ts";
+import { providerAlert } from "./provider-alert.ts";
 
 const IMAGE = "https://images.igdb.com/igdb/image/upload";
 const STEAM_SOURCE = 1; // external_game_source: Steam
@@ -46,6 +47,7 @@ async function token(): Promise<string> {
     method: "POST",
     body: new URLSearchParams({ client_id: id, client_secret: secret, grant_type: "client_credentials" }),
   });
+  await providerAlert("igdb", res);
   if (!res.ok) throw new Error(`Twitch token hatası: ${res.status}`);
   const d = (await res.json()) as { access_token: string; expires_in: number };
   cachedToken = { value: d.access_token, expiresAt: Date.now() + d.expires_in * 1000 };
@@ -58,6 +60,7 @@ async function igdb<T>(endpoint: string, body: string): Promise<T> {
     headers: { "Client-ID": Deno.env.get("TWITCH_CLIENT_ID")!, Authorization: `Bearer ${await token()}` },
     body,
   });
+  await providerAlert("igdb", res);
   if (!res.ok) throw new Error(`IGDB hatası: ${res.status}`);
   return (await res.json()) as T;
 }

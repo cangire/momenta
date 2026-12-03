@@ -4,6 +4,7 @@
 import { region } from "./i18n.ts";
 import { nameMatchScore, titleMatchScore, wordOverlap } from "./text.ts";
 import type { CatalogItem } from "./tmdb.ts";
+import { providerAlert } from "./provider-alert.ts";
 
 /** Apple Podcasts mağazası: isteğin bölgesi (sarılmamış çağrılarda TR). */
 const country = () => region().toLowerCase();
@@ -11,6 +12,7 @@ const TIMEOUT_MS = 6000;
 
 async function get<T>(url: string): Promise<T> {
   const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  await providerAlert("itunes", res);
   if (!res.ok) throw new Error(`iTunes hatası: ${res.status}`);
   return (await res.json()) as T;
 }
@@ -411,6 +413,7 @@ export async function getAudiobookDetail(appleUrl: string): Promise<AudiobookDet
   if (url.hostname !== "books.apple.com") throw new Error("Beklenmeyen Apple Books adresi");
   url.search = "";
   const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  await providerAlert("itunes", res);
   if (!res.ok) throw new Error(`Apple Books hatası: ${res.status}`);
   const html = await res.text();
   const m = html.match(/<script[^>]*name="schema:audiobook"[^>]*>([\s\S]*?)<\/script>/);
