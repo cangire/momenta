@@ -14,7 +14,7 @@ mkdirSync(out, { recursive: true });
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const fill = (s) => s.replaceAll("{contact}", legal.contact).replaceAll("{controller}", legal.controller);
 const linkify = (s) => esc(s).replace(/(https:\/\/[^\s)]+)/g, '<a href="$1">$1</a>');
-const ids = ["privacy", "terms", "kvkk"];
+const ids = ["privacy", "terms", "kvkk", "delete"];
 
 for (const id of ids) {
   const doc = legal.docs[id];
