@@ -21,7 +21,8 @@ Deno.serve(
     }
     const ids = ((data as { id: string }[]) ?? []).map((r) => r.id);
     const url = `${Deno.env.get("SUPABASE_URL")}/functions/v1/media-detail`;
-    const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+    // İçerik detayı oturum ister; sunucu işi gizli başlıkla geçer.
+    const { data: internal } = await db.rpc("internal_headers");
     const started = Date.now();
     let done = 0;
     let failed = 0;
@@ -31,7 +32,7 @@ Deno.serve(
           try {
             const res = await fetch(url, {
               method: "POST",
-              headers: { "Content-Type": "application/json", apikey: anon, Authorization: `Bearer ${anon}` },
+              headers: { ...(internal as Record<string, string>), "Content-Type": "application/json" },
               body: JSON.stringify({ id }),
               signal: AbortSignal.timeout(30_000),
             });
