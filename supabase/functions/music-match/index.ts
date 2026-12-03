@@ -1,8 +1,8 @@
 // İçe aktarma eşleştirmesi: Spotify veri dosyası / YouTube Music (Google Takeout) listelerini
-// katalogla eşleştirir. Şarkı ve albümler Deezer'dan, podcastler iTunes'tan, sanatçılar Deezer'dan.
+// katalogla eşleştirir. Şarkı, albüm ve sanatçılar Apple Music'ten, podcastler iTunes'tan.
 // Uygulama listeyi küçük partiler hâlinde yollar (ilerleme göstermek ve zaman aşımına düşmemek için).
 
-import { matchAlbum, matchArtist, matchTrack } from "../_shared/deezer.ts";
+import { matchAlbum, matchArtist, matchTrack } from "../_shared/applemusic.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { matchPodcast } from "../_shared/itunes.ts";
 import type { CatalogItem } from "../_shared/tmdb.ts";
@@ -80,7 +80,7 @@ Deno.serve(withLang(async (req) => {
   try {
     const musicItems = [...trackHits, ...albumHits].filter((x): x is CatalogItem => !!x);
     const podcastItems = showHits.filter((x): x is CatalogItem => !!x);
-    const [musicIds, podcastIds] = await Promise.all([upsert("deezer", musicItems), upsert("itunes", podcastItems)]);
+    const [musicIds, podcastIds] = await Promise.all([upsert("applemusic", musicItems), upsert("itunes", podcastItems)]);
 
     const toResult = (item: CatalogItem | null, ids: Map<string, string>) =>
       item && ids.get(item.external_id)

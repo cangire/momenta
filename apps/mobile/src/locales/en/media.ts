@@ -20,7 +20,7 @@ const media: Shape<typeof tr> = {
       openlibrary: "book info from Open Library",
       openalex: "article info from OpenAlex (CC0)",
       itunes: "podcast info and episodes from Apple Podcasts",
-      deezer: "music info and previews from Deezer",
+      applemusic: "music info and previews from Apple Music",
       applebooks: "audiobook info from Apple Books",
       applecomics: "comic covers and descriptions from Apple Books",
       gcd: "comic credits from the Grand Comics Database (comics.org, CC BY-SA 4.0)",
@@ -119,7 +119,7 @@ const media: Shape<typeof tr> = {
     sortBy: "Sort:",
     noFilterResults: "No results with these filters.",
     attribution:
-      "Movie and TV data comes from TMDB, anime, manga and novel data from AniList, game data from IGDB, book data from Open Library, article data from OpenAlex, music data from Deezer, and podcast and audiobook data from Apple, comic data from Apple Books and the Grand Comics Database (CC BY-SA 4.0). This product uses the TMDB API but is not endorsed or certified by TMDB.",
+      "Movie and TV data comes from TMDB, anime, manga and novel data from AniList, game data from IGDB, book data from Open Library, article data from OpenAlex, music data from Apple Music, and podcast and audiobook data from Apple, comic data from Apple Books and the Grand Comics Database (CC BY-SA 4.0). This product uses the TMDB API but is not endorsed or certified by TMDB.",
   },
   discover: {
     title: "Discover",
@@ -521,7 +521,7 @@ const media: Shape<typeof tr> = {
     stepForward: "One forward",
   },
   musicTracks: {
-    previewCredit: "Previews from Deezer.",
+    previewCredit: "Previews from Apple Music.",
     playing: "Playing…",
     listenPreview: "Listen to the 30-second preview",
     songs: "Songs",

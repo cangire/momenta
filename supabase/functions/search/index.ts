@@ -1,5 +1,5 @@
 // Birleşik arama: TMDB (film, dizi, anime) + AniList (anime, manga, novel) + IGDB (oyun) + Open Library (kitap)
-// + OpenAlex (makale) + Deezer (müzik) + iTunes (podcast, sesli kitap) + Apple Books / GCD (çizgi roman).
+// + OpenAlex (makale) + Apple Music (müzik) + iTunes (podcast, sesli kitap) + Apple Books / GCD (çizgi roman).
 // Aynı anime iki kaynakta da varsa tek kayıt olarak birleştirilir (TMDB kaydına AniList kimliği bağlanır).
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
 
@@ -8,7 +8,7 @@ import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { searchAudiobooks, searchPodcasts, type PodcastSearchItem } from "../_shared/itunes.ts";
 import { searchComics, type ComicSearchItem } from "../_shared/comics.ts";
 import { searchYoutube, youtubeHandleLookup, type YoutubeSearchItem } from "../_shared/youtube.ts";
-import { searchDeezer, searchDeezerArtists, type ArtistResult, type MusicSearchItem } from "../_shared/deezer.ts";
+import { searchArtists, searchMusic, type ArtistResult, type MusicSearchItem } from "../_shared/applemusic.ts";
 import { isSameAnime, searchAnilistAll, type AnilistSearchItem } from "../_shared/anilist.ts";
 import { searchIgdb, searchIgdbCompanies, type IgdbSearchItem, type StudioResult } from "../_shared/igdb.ts";
 import {
@@ -206,12 +206,12 @@ Deno.serve(withLang(async (req) => {
           return [] as ArticleSearchItem[];
         }),
         searchOpenAlexAuthors(query).catch(() => [] as ScholarResult[]),
-        searchDeezer(query).catch((e) => {
-          console.warn("Deezer araması başarısız:", e);
-          failed.push(`deezer: ${String(e).slice(0, 160)}`);
+        searchMusic(limitDb, query).catch((e) => {
+          console.warn("Apple Music araması başarısız:", e);
+          failed.push(`applemusic: ${String(e).slice(0, 160)}`);
           return [] as MusicSearchItem[];
         }),
-        searchDeezerArtists(query).catch(() => [] as ArtistResult[]),
+        searchArtists(limitDb, query).catch(() => [] as ArtistResult[]),
         searchPodcasts(query).catch((e) => {
           console.warn("iTunes podcast araması başarısız:", e);
           failed.push(`itunes: ${String(e).slice(0, 160)}`);
@@ -369,7 +369,7 @@ Deno.serve(withLang(async (req) => {
       ),
       upsert(
         db,
-        "deezer",
+        "applemusic",
         music.map((m) => m.item),
       ),
       upsert(

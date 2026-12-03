@@ -1,15 +1,15 @@
 // Kişi sayfası verisi: oyuncu / yönetmen (TMDB), stüdyo (IGDB), yazar (Open Library),
-// akademisyen (OpenAlex) ya da sanatçı (Deezer) ve tüm eserleri. Eserler kataloğa yazılır.
+// akademisyen (OpenAlex) ya da sanatçı (Apple Music) ve tüm eserleri. Eserler kataloğa yazılır.
 // Hem `person` fonksiyonu hem de takip edilen kişilerin yeni eserlerini tarayan iş kullanır.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { getDeezerArtist } from "./deezer.ts";
+import { getArtist } from "./applemusic.ts";
 import { getIgdbCompany } from "./igdb.ts";
 import { getOpenAlexAuthor } from "./openalex.ts";
 import { getOpenLibraryAuthor } from "./openlibrary.ts";
 import { getTmdbCompany, getTmdbPerson, type CatalogItem } from "./tmdb.ts";
 
-export const PERSON_ID_RE = /^(tmdb:\d{1,10}|tmdbco:\d{1,10}|igdb:\d{1,10}|ol:OL\d{1,12}A|oa:A\d{1,15}|dz:\d{1,12})$/;
+export const PERSON_ID_RE = /^(tmdb:\d{1,10}|tmdbco:\d{1,10}|igdb:\d{1,10}|ol:OL\d{1,12}A|oa:A\d{1,15}|am:\d{1,12})$/;
 
 export interface PersonWork {
   id: string;
@@ -120,9 +120,9 @@ export async function loadPerson(db: SupabaseClient, id: string): Promise<Person
     };
   }
 
-  if (id.startsWith("dz:")) {
-    const ar = await getDeezerArtist(Number(id.slice(3)));
-    const ids = await upsert("deezer", [...ar.topTracks, ...ar.albums]);
+  if (id.startsWith("am:")) {
+    const ar = await getArtist(Number(id.slice(3)));
+    const ids = await upsert("applemusic", [...ar.topTracks, ...ar.albums]);
     const albums = ar.albums.filter((a) => a.genres[0] === "Albüm");
     const singles = ar.albums.filter((a) => a.genres[0] !== "Albüm");
     return {
@@ -131,7 +131,7 @@ export async function loadPerson(db: SupabaseClient, id: string): Promise<Person
       role: "Sanatçı",
       photoUrl: ar.photoUrl,
       bio: null,
-      born: ar.fans ? `${ar.fans.toLocaleString("tr-TR")} hayran (Deezer)` : null,
+      born: ar.genre,
       groups: [
         {
           title: "Popüler şarkılar",

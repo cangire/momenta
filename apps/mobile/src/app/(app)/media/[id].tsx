@@ -59,7 +59,7 @@ function attributionText(sources: string[]): string {
   if (sources.includes("openlibrary")) parts.push(t("mediaDetail.attribution.openlibrary"));
   if (sources.includes("openalex")) parts.push(t("mediaDetail.attribution.openalex"));
   if (sources.includes("itunes")) parts.push(t("mediaDetail.attribution.itunes"));
-  if (sources.includes("deezer")) parts.push(t("mediaDetail.attribution.deezer"));
+  if (sources.includes("applemusic")) parts.push(t("mediaDetail.attribution.applemusic"));
   if (sources.includes("applebooks")) parts.push(t("mediaDetail.attribution.applebooks"));
   if (sources.includes("applecomics")) parts.push(t("mediaDetail.attribution.applecomics"));
   if (sources.includes("gcd")) parts.push(t("mediaDetail.attribution.gcd"));
