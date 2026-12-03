@@ -9,7 +9,8 @@ import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http
 import { L, lang, withLang } from "../_shared/i18n.ts";
 import { logAi } from "../_shared/ai-log.ts";
 
-const MODEL = "claude-opus-5-5";
+// Haiku 5.5: Opus'tan ~40 kat ucuz; yanlışlar artarsa "claude-opus-5-5"e dönülebilir (maliyet: Ayarlar → Kullanım).
+const MODEL = "claude-haiku-5-5";
 
 const SYSTEM = `Bir film, dizi, kitap, oyun ya da anime hakkında yazılmış kullanıcı yorumunun SPOILER içerip içermediğine karar ver.
 
