@@ -5,9 +5,15 @@
 //     TMDB "bunu sevenler şunu da sevdi", IGDB benzer oyunlar, Apple Music sanatçının popüler şarkıları.
 //  2) Arkadaşlar — takip ettiklerinin yüksek puan verdiği, senin kütüphanende olmayanlar.
 // Kütüphanende olanlar elenir; türler karıştırılır. Hiç veri yoksa haftanın popülerleri.
+// Son adım (Claude Haiku 5.5): model yalnızca bu adaylar arasından, kullanıcının sevdiklerine göre sıralar, uymayanları
+// eler ve her birine kısa, kişisel bir gerekçe yazar. Model hata verirse / geç kalırsa kural tabanlı liste aynen döner.
 // Sonuç birkaç saat önbellekte; kütüphanedeki "tohumlar" değişince yeniden hesaplanır.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import Anthropic from "npm:@anthropic-ai/sdk";
+import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
+import { z } from "npm:zod";
+import { logAi } from "../_shared/ai-log.ts";
 import { anilistReadRecommendations } from "../_shared/anilist.ts";
 import { artistTopTracks } from "../_shared/applemusic.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
@@ -19,6 +25,8 @@ const TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_SEEDS = 10;
 const MAX_PER_TYPE_SEEDS = 4;
 const LIMIT = 30;
+const MODEL = "claude-haiku-5-5";
+const AI_TIMEOUT_MS = 20_000;
 /** İsteğe bağlı hata ayıklama çıktısı (debug: true). */
 const debugLog: string[] = [];
 
@@ -306,6 +314,83 @@ async function compute(
   return interleave(ranked);
 }
 
+// ---- Yapay zekâ ile sıralama ve gerekçe ----
+
+const TYPE_TR: Record<string, string> = {
+  movie: "film",
+  tv: "dizi",
+  anime: "anime",
+  manga: "manga",
+  novel: "light novel",
+  game: "oyun",
+  book: "kitap",
+  article: "makale",
+  music: "şarkı",
+  podcast: "podcast",
+  audiobook: "sesli kitap",
+  comic: "çizgi roman",
+  youtube: "YouTube",
+};
+
+// Sabit yönergeler (önbelleğe alınır); kişiye özel her şey kullanıcı mesajında.
+const SYSTEM = `Sen Momenta'nın kişisel öneri editörüsün. Sana kullanıcının SEVDİKLERİ ve otomatik toplanmış ÖNERİ ADAYLARI verilir. Her adayın yanında neden aday olduğu (kaynak) yazar.
+
+Görevin:
+- Adayları bu kullanıcıya uygunluğuna göre sırala (en uygun önce). Yalnızca ADAYLAR listesindeki "id"leri aynen kullan; listede olmayan hiçbir şey ekleme, uydurma.
+- Kullanıcının zevkiyle açıkça alakasız olanları (ör. sevdiği içerikle tonu / hedef kitlesi tamamen farklı, zorlama bağlantı) listeye alma. Emin değilsen tut.
+- Türleri karıştır: aynı türden (film, oyun, şarkı…) art arda en fazla 2 öğe gelsin.
+- Her seçim için gerekçe: Türkçe, en fazla 12 kelime, samimi ve somut. Kaynaktaki bağlantıyı (hangi sevdiği içerik ya da hangi arkadaşı) koru ama neden benzediğini söyle (ton, tema, oynanış, tür). Arkadaş kaynaklıysa arkadaşın adını an.
+- Spoiler verme. Abartılı övgü ve ünlem kullanma.`;
+
+const Ranked = z.object({ picks: z.array(z.object({ id: z.string(), reason: z.string() })) });
+
+async function aiRank(seeds: Seed[], list: Suggestion[], userId: string): Promise<Suggestion[] | null> {
+  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key || list.length < 4) return null;
+  const typeName = (t: string) => (lang() === "en" ? t : (TYPE_TR[t] ?? t));
+  const loved = seeds
+    .filter((s) => s.media)
+    .map((s) => {
+      const m = s.media!;
+      return `${m.title} (${typeName(m.type)}${m.year ? `, ${m.year}` : ""}${s.rating ? `, puan ${s.rating}/10` : ""}${m.genres?.length ? `, ${m.genres.slice(0, 3).join("/")}` : ""})`;
+    });
+  // Kısa kimlikler (a1, a2…): daha az token, uydurma kimlik kolayca elenir.
+  const byKey = new Map(list.map((c, i) => [`a${i + 1}`, c]));
+  const lines = [...byKey.entries()].map(([k, c]) =>
+    [k, typeName(c.type), c.title + (c.year ? ` (${c.year})` : ""), c.genres?.slice(0, 3).join("/") || null, `kaynak: ${c.reason}`]
+      .filter(Boolean)
+      .join(" | "),
+  );
+  const client = new Anthropic({ apiKey: key, timeout: AI_TIMEOUT_MS, maxRetries: 0 });
+  const response = await client.messages.parse({
+    model: MODEL,
+    max_tokens: 3000,
+    system: [
+      {
+        type: "text",
+        text: lang() === "en" ? `${SYSTEM}\n\nWrite every reason in English instead of Turkish.` : SYSTEM,
+        cache_control: { type: "ephemeral" },
+      },
+    ],
+    messages: [{ role: "user", content: `SEVDİKLERİ: ${loved.join("; ") || "-"}\n\nADAYLAR:\n${lines.join("\n")}` }],
+    output_config: { effort: "low", format: zodOutputFormat(Ranked) },
+  });
+  await logAi("suggestions", MODEL, response.usage, userId);
+  const picks = response.parsed_output?.picks;
+  if (!picks?.length) return null;
+  const seen = new Set<string>();
+  const out: Suggestion[] = [];
+  for (const p of picks) {
+    const c = byKey.get(p.id);
+    if (!c || seen.has(p.id)) continue;
+    seen.add(p.id);
+    const reason = p.reason.trim();
+    out.push({ ...c, reason: reason && reason.length <= 120 ? reason : c.reason });
+  }
+  // Model çok fazla elediyse ya da bozuk yanıt verdiyse kural tabanlı liste kalsın.
+  return out.length >= Math.min(6, list.length) ? out : null;
+}
+
 /** Hiç veri yoksa: vitrindeki popülerler. */
 // Keşfet: önerilerde hiç olmayan türlerden (kitap, makale, müzik, podcast…) birkaç popüler içerik. İlk açılışta
 // liste yalnızca dizi / anime / oyundan oluşunca uygulama sadece bunlar içinmiş gibi görünüyordu.
@@ -433,7 +518,7 @@ Deno.serve(withLang(async (req) => {
       if (seeds.length >= MAX_SEEDS) break;
     }
     // "v2": öneri kuralları değişince eski önbellek kullanılmasın.
-    const seedKey = `v6|${lang()}|` + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
+    const seedKey = `v7|${lang()}|` + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
 
     if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
       return json({ results: cached.payload, cached: true });
@@ -443,6 +528,15 @@ Deno.serve(withLang(async (req) => {
     if (results.length < 6) {
       const extra = (await popular(db)).filter((p) => !owned.has(p.id) && !results.some((r) => r.id === p.id));
       results = [...results, ...extra].slice(0, LIMIT);
+    }
+    // Yapay zekâ ile sıralama + gerekçe (yalnızca kişisel öneriler varken; hata olursa kural tabanlı liste kalır).
+    if (seeds.length) {
+      const ranked = await aiRank(seeds, results, userId).catch((e) => {
+        console.warn("Öneri sıralaması (yapay zekâ) başarısız:", e);
+        return null;
+      });
+      if (ranked) results = ranked;
+      debugLog.push(`ai: ${ranked ? `${ranked.length} seçim` : "kullanılmadı"}`);
     }
     // Hiç bulunmayan türlerden keşfet önerileri (kitap, makale, müzik, podcast…).
     const present = new Set(results.map((r) => r.type));
