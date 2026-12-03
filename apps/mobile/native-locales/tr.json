@@ -1,3 +1,5 @@
 {
-  "NSPhotoLibraryUsageDescription": "Profil fotoğrafını seçebilmen için Momenta fotoğraflarına erişmek istiyor."
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Profil fotoğrafını seçebilmen için Momenta fotoğraflarına erişmek istiyor."
+  }
 }
