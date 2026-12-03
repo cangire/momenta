@@ -143,15 +143,16 @@ export function YouTubePlayer({
     [],
   );
 
-  // Bekleme ↔ etkin: etkin olunca baştan, istenen sesle oynat (yeniden yüklemeden; oynuyor durumu ve altyazı ayrıca
-  // bildirilir, çünkü video beklemede zaten oynuyordu); beklemeye geçince sessize al, ilk saniyede dönsün.
+  // Bekleme ↔ etkin: etkin olunca baştan, istenen sesle oynat (yeniden yüklemeden). Beklemedeki oynatıcı videoyu
+  // yalnızca hazırlar (cue), OYNATMAZ: YouTube kuralı görünmeyen / arka plandaki oynatıcıda oynatmayı ve aynı ekranda
+  // birden fazla kendiliğinden oynayan oynatıcıyı yasaklıyor.
   useEffect(() => {
     if (Platform.OS === "web" || standbyRef.current === standby) return;
     standbyRef.current = standby;
     if (standby) {
       if (timerRef.current) clearTimeout(timerRef.current);
       ref.current?.injectJavaScript(
-        "try{window.__standby=true;window.wantPlay=false;var p=window.player;if(p){p.mute();p.seekTo(0,true);p.playVideo();}}catch(e){}true;",
+        "try{window.__standby=true;window.wantPlay=false;var p=window.player;if(p){p.mute();p.cueVideoById(window.__vid);}}catch(e){}true;",
       );
       onPlayingChange?.(false);
     } else {
@@ -169,7 +170,7 @@ export function YouTubePlayer({
     if (Platform.OS === "web" || loadedRef.current === videoId) return;
     loadedRef.current = videoId;
     ref.current?.injectJavaScript(
-      `try{window.__vid='${videoId}';window.wantPlay=${!standbyRef.current};tries=0;if(window.player&&window.player.loadVideoById){window.player.loadVideoById('${videoId}');}}catch(e){}true;`,
+      `try{window.__vid='${videoId}';window.wantPlay=${!standbyRef.current};tries=0;if(window.player&&window.player.loadVideoById){if(window.__standby){window.player.cueVideoById('${videoId}');}else{window.player.loadVideoById('${videoId}');}}}catch(e){}true;`,
     );
     if (readyRef.current) startKicking();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca video değişince
@@ -268,7 +269,6 @@ window.__seg=${initialSegment ? `{s:${initialSegment.start},e:${initialSegment.e
 setInterval(function(){ var p=window.player; if(!p||!p.getCurrentTime) return; try{ var t=p.getCurrentTime();
   ${reportTime ? "send('time:'+t.toFixed(2));" : ""}
   // Başa sardıktan sonra konum birkaç tur eski kalabiliyor: 800 ms bekle (yoksa ses art arda baştan başlıyor, cızırtı).
-  if(window.__standby && t>1.2){ p.seekTo(0,true); return; }
   if(window.__seg && p.getPlayerState()===1 && Date.now()-(window.__segAt||0)>800 && (t>=window.__seg.e || t<window.__seg.s-1)){ window.__segAt=Date.now(); p.seekTo(window.__seg.s,true); send('seg'); }
 }catch(e){} },250);
 var tries=0;
@@ -276,20 +276,18 @@ var tries=0;
 function kick(){ if(window.__standby||!window.player||!window.wantPlay||tries>15) return; tries++;
   try{ var s=window.player.getPlayerState(); send('log:kick '+tries+' state '+s);
     if(s!==1&&s!==3){ if(window.__muted!==false) window.player.mute(); window.player.playVideo(); setTimeout(kick,800);} }catch(e){} }
-// fs:0 + allowfullscreen yok: YouTube yan çevrilince videoyu iOS'un kendi tam ekranına alıyordu (kaydırma, düğmeler
+// fs:0 (belgelenmiş parametre): YouTube yan çevrilince videoyu iOS'un kendi tam ekranına alıyordu (kaydırma, düğmeler
 // kayboluyordu). Tam ekran uygulamanın kendi görünümüyle; YouTube denetimleri yine görünür.
 function onYouTubeIframeAPIReady(){
   window.player=new YT.Player('p',{
     videoId:window.__vid,
     host:'https://www.youtube-nocookie.com',
-    playerVars:{autoplay:1,mute:${initialMuted ? 1 : 0},playsinline:1,fs:0,controls:${initialControls ? 1 : 0},modestbranding:1,rel:0,origin:'https://momenta.app'${initialCc ? `,cc_load_policy:1,cc_lang_pref:'${initialCc}'` : ""}},
+    playerVars:{autoplay:${initialStandby ? 0 : 1},mute:${initialMuted ? 1 : 0},playsinline:1,fs:0,controls:${initialControls ? 1 : 0},modestbranding:1,rel:0,origin:'https://app.momenta.mobile'${initialCc ? `,cc_load_policy:1,cc_lang_pref:'${initialCc}'` : ""}},
     events:{
-      onReady:function(e){try{var f=e.target.getIframe();f.removeAttribute('allowfullscreen');f.setAttribute('allow','autoplay; encrypted-media; picture-in-picture');}catch(x){}if(window.__muted===false&&!window.__standby){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}if(window.__seg){e.target.seekTo(window.__seg.s,true);}e.target.playVideo();send('ready');setTimeout(kick,500);},
+      onReady:function(e){if(window.__muted===false&&!window.__standby){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}if(window.__seg){e.target.seekTo(window.__seg.s,true);}if(!window.__standby){e.target.playVideo();}send('ready');setTimeout(kick,500);},
       onStateChange:function(e){
-        // Beklemede: ilk kare geldiyse (arabelleğe alındı) başa sar ve duraklat.
-        // Beklemede: duraklatılmaz (duraklatılan YouTube videosu oynarken ortada simge kalıyor); sessizce ilk saniyede
-        // döner. Durursa ya da biterse baştan oynat.
-        if(window.__standby){ if(e.data===0||e.data===2||e.data===5){ try{e.target.seekTo(0,true);e.target.playVideo();}catch(x){} } return; }
+        // Beklemede: video yalnızca hazırlanır (cue); hiçbir durumda oynatılmaz.
+        if(window.__standby){ return; }
         send('state:'+e.data);
         if(e.data===1&&window.__ccFor!==window.__vid){applyCc();}
         if(e.data===1&&window.__seg&&!window.__segStarted){window.__segStarted=true;window.__segAt=Date.now();send('seg');}
@@ -307,7 +305,9 @@ function onYouTubeIframeAPIReady(){
     <View style={StyleSheet.absoluteFill}>
       <RNWebView
         ref={ref}
-        source={{ html, baseUrl: "https://momenta.app" }}
+        // YouTube kuralı (Required Minimum Functionality): WebView'deki oynatıcı uygulamayı Referer ile tanıtmalı,
+        // biçim "https://" + paket kimliği (app.json bundleIdentifier).
+        source={{ html, baseUrl: "https://app.momenta.mobile" }}
         style={styles.web}
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
