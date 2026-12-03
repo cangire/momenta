@@ -13,6 +13,7 @@ import { colors } from "@/constants/colors";
 import { deleteCreation, formatTrDate, getCreation, isUpcoming, setCreationLike } from "@/lib/community";
 import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { CreationExtrasView } from "@/components/creation-extras";
+import { AdminFeaturePanel } from "@/components/admin-feature-panel";
 import { CreationPromoPanel } from "@/components/creation-promo";
 import { CreationUpdates } from "@/components/creation-updates";
 import { logCreationView } from "@/lib/creator";
@@ -242,6 +243,7 @@ export default function CreationScreen() {
         <CreationUpdates creationId={c.id} mine={mine} />
 
         {mine ? <CreationPromoPanel creationId={c.id} title={c.title} /> : null}
+        <AdminFeaturePanel creationId={c.id} />
 
         <CommunityComments targetType="creation" targetId={c.id} ownerId={c.user.id} />
       </ScrollView>
