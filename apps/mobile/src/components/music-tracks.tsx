@@ -88,7 +88,9 @@ export function MusicTracks({ detail }: { detail: MediaDetail }) {
   return (
     <>
       <Text style={styles.sectionTitle}>{t("musicTracks.songs")}</Text>
-      <Text style={styles.hint}>{t("musicTracks.tapHint")}</Text>
+      <Text style={styles.hint}>
+        {t("musicTracks.tapHint")} {t("musicTracks.previewCredit")}
+      </Text>
       <View style={styles.list}>
         {tracks.map((track: Track) => {
           const active = playing === track.id;

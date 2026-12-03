@@ -512,6 +512,7 @@ const media = {
     stepForward: "Bir ileri",
   },
   musicTracks: {
+    previewCredit: "Önizlemeler Deezer'dan.",
     playing: "Çalıyor…",
     listenPreview: "30 saniyelik önizlemeyi dinle",
     songs: "Şarkılar",

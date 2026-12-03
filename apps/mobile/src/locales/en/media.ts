@@ -520,6 +520,7 @@ const media: Shape<typeof tr> = {
     stepForward: "One forward",
   },
   musicTracks: {
+    previewCredit: "Previews from Deezer.",
     playing: "Playing…",
     listenPreview: "Listen to the 30-second preview",
     songs: "Songs",

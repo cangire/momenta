@@ -335,6 +335,11 @@ export default function SettingsScreen() {
           href: "/legal?doc=kvkk",
         },
         {
+          icon: "library-outline",
+          label: t("dataSources.title"),
+          href: "/data-sources",
+        },
+        {
           icon: "download-outline",
           label: exporting ? t("settings.exporting") : t("settings.exportData"),
           hint: t("settings.exportHint"),

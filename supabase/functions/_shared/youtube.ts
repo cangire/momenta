@@ -11,6 +11,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { CatalogItem } from "./tmdb.ts";
 import { normalize, titleMatchScore } from "./text.ts";
+import { providerAlert } from "./provider-alert.ts";
 
 const API = "https://www.googleapis.com/youtube/v3";
 const TIMEOUT_MS = 6000;
@@ -23,6 +24,7 @@ async function yt<T>(path: string, params: Record<string, string>): Promise<T> {
   if (!key) throw new Error("YOUTUBE_API_KEY tanımlı değil");
   const qs = new URLSearchParams({ ...params, key });
   const res = await fetch(`${API}/${path}?${qs}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  await providerAlert("youtube", res);
   if (!res.ok) throw new Error(`YouTube hatası: ${res.status} ${(await res.text()).slice(0, 160)}`);
   return (await res.json()) as T;
 }

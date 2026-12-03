@@ -5,6 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { CatalogItem } from "./tmdb.ts";
 import { titleMatchScore } from "./text.ts";
+import { providerAlert } from "./provider-alert.ts";
 
 const BASE = "https://comicvine.gamespot.com/api";
 const TIMEOUT_MS = 7000;
@@ -27,6 +28,7 @@ async function cv<T>(path: string, params: Record<string, string>): Promise<T> {
     headers: { "User-Agent": "momenta-app/1.0", Accept: "application/json" },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+  await providerAlert("comicvine", res);
   if (!res.ok) throw new Error(`Comic Vine hatası: ${res.status}`);
   const json = (await res.json()) as { status_code: number; error: string; results: T };
   if (json.status_code !== 1) throw new Error(`Comic Vine: ${json.error}`);

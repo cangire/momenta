@@ -1,5 +1,6 @@
 // IsThereAnyDeal: mağazalar arası oyun fiyatları (Steam, Epic, GOG, Humble, Fanatical…) ve en düşük fiyat geçmişi.
 // Anahtar: ITAD_API_KEY (Supabase secret). Belge: https://docs.isthereanydeal.com
+import { providerAlert } from "./provider-alert.ts";
 
 const BASE = "https://api.isthereanydeal.com";
 export const ITAD_COUNTRY = "TR";
@@ -43,6 +44,7 @@ export async function itadLookup(opts: { appid?: number | null; title?: string |
   else if (opts.title) q.set("title", opts.title);
   else return null;
   const res = await fetch(`${BASE}/games/lookup/v1?${q}`);
+  await providerAlert("itad", res);
   if (!res.ok) {
     console.warn("ITAD lookup", res.status, await res.text().catch(() => ""));
     return null;
@@ -62,6 +64,7 @@ export async function itadPrices(ids: string[], country = ITAD_COUNTRY): Promise
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(ids.slice(i, i + 200)),
     });
+    await providerAlert("itad", res);
     if (!res.ok) {
       console.warn("ITAD prices", res.status, await res.text().catch(() => ""));
       continue;

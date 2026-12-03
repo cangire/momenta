@@ -2,6 +2,7 @@
 
 import { nameMatchScore, normalize, titleMatchScore } from "./text.ts";
 import { isLatin, type CatalogItem } from "./tmdb.ts";
+import { providerAlert } from "./provider-alert.ts";
 
 const BASE = "https://openlibrary.org";
 const COVERS = "https://covers.openlibrary.org/b/id";
@@ -131,6 +132,7 @@ export async function searchOpenLibrary(query: string, limit = 8): Promise<BookS
     DOC_FIELDS,
   );
   const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  await providerAlert("openlibrary", res);
   if (!res.ok) throw new Error(`Open Library hatası: ${res.status}`);
   const { docs } = (await res.json()) as { docs: OlDoc[] };
 
@@ -232,6 +234,7 @@ export async function searchOpenLibraryAuthors(query: string): Promise<AuthorRes
   url.searchParams.set("q", query);
   url.searchParams.set("limit", "5");
   const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  await providerAlert("openlibrary", res);
   if (!res.ok) throw new Error(`Open Library hatası: ${res.status}`);
   const { docs } = (await res.json()) as {
     docs: { key: string; name: string; work_count?: number; top_work?: string }[];
@@ -308,6 +311,7 @@ export async function openLibraryTrending(): Promise<CatalogItem[]> {
     headers: HEADERS,
     signal: AbortSignal.timeout(8000),
   });
+  await providerAlert("openlibrary", res);
   if (!res.ok) throw new Error(`Open Library hatası: ${res.status}`);
   const { works } = (await res.json()) as {
     works: { key: string; title: string; author_name?: string[]; author_key?: string[]; first_publish_year?: number; cover_i?: number; edition_count?: number }[];
@@ -344,6 +348,7 @@ export async function upcomingBookDate(title: string, author: string | null, tod
   url.searchParams.set("fields", "key,title,author_name,publish_date");
   url.searchParams.set("limit", "10");
   const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  await providerAlert("openlibrary", res);
   if (!res.ok) return null;
   const { docs = [] } = (await res.json()) as {
     docs?: { title?: string; author_name?: string[]; publish_date?: string[] }[];

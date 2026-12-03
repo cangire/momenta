@@ -3,6 +3,7 @@
 
 import { nameMatchScore, normalize, titleMatchScore } from "./text.ts";
 import type { CatalogItem } from "./tmdb.ts";
+import { providerAlert } from "./provider-alert.ts";
 
 const BASE = "https://api.deezer.com";
 const TIMEOUT_MS = 5000;
@@ -11,6 +12,7 @@ async function get<T>(path: string, params: Record<string, string> = {}): Promis
   const url = new URL(`${BASE}${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   const res = await fetch(url, { headers: { "Accept-Language": "tr" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  await providerAlert("deezer", res);
   if (!res.ok) throw new Error(`Deezer hatası: ${res.status}`);
   const d = (await res.json()) as T & { error?: { message: string } };
   if (d.error) throw new Error(`Deezer: ${d.error.message}`);

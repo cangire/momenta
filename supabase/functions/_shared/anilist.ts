@@ -3,6 +3,7 @@
 import type { CatalogItem } from "./tmdb.ts";
 import { normalize, titleMatchScore } from "./text.ts";
 import { episodeKind, episodeLabel, markEpisodes } from "./episodes.ts";
+import { providerAlert } from "./provider-alert.ts";
 
 const ENDPOINT = "https://graphql.anilist.co";
 
@@ -62,6 +63,7 @@ async function gql<T>(query: string, variables: Record<string, unknown>): Promis
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ query, variables }),
   });
+  await providerAlert("anilist", res);
   if (!res.ok) throw new Error(`AniList hatası: ${res.status}`);
   const json = (await res.json()) as { data: T; errors?: { message: string }[] };
   if (json.errors?.length) throw new Error(`AniList: ${json.errors[0].message}`);
