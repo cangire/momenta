@@ -48,6 +48,8 @@ function RootNavigator() {
   // Hesap eklerken mevcut oturum açık kalır ama giriş ekranı gösterilir.
   const signedIn = session !== null && !addingAccount;
   const hasProfile = profile !== null;
+  // Yaş kapısı: doğrulanmamış (null) ya da 13 yaş altı. undefined = sunucudan okunamadı, kapı gösterilmez.
+  const needsAge = hasProfile && (profile.age_band === null || profile.age_band === "under13");
 
   // Stack.Protected: guard false olduğunda o ekranlara gidilemez,
   // Expo Router kullanıcıyı erişebildiği ilk ekrana yönlendirir.
@@ -61,7 +63,10 @@ function RootNavigator() {
       <Stack.Protected guard={signedIn && !hasProfile}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && hasProfile}>
+      <Stack.Protected guard={signedIn && needsAge}>
+        <Stack.Screen name="age-check" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && hasProfile && !needsAge}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
     </Stack>

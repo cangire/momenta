@@ -13,6 +13,11 @@ export interface Profile {
   is_supporter: boolean;
   /** İlgilenmediği türler (arama, keşif, öneri ve raflarda gizlenir). */
   hidden_types: string[];
+  /**
+   * Yaş aralığı (13 yaş sınırı): null = henüz doğrulanmadı, undefined = sunucudan okunamadı (kapı gösterilmez).
+   * Doğum tarihi tutulmaz; ayrı ve yalnızca sahibinin okuyabildiği age_checks tablosunda.
+   */
+  age_band?: "13+" | "under13" | null;
 }
 
 interface AuthState {
@@ -41,7 +46,9 @@ async function fetchProfile(userId: string): Promise<Profile | null> {
     .maybeSingle();
   if (error) console.warn("Profil alınamadı:", error.message);
   setHiddenCache(data?.hidden_types);
-  return data;
+  if (!data) return null;
+  const age = await supabase.from("age_checks").select("band").eq("user_id", userId).maybeSingle();
+  return { ...data, age_band: age.error ? undefined : ((age.data?.band as Profile["age_band"]) ?? null) };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
