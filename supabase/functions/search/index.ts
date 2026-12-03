@@ -1,12 +1,12 @@
 // Birleşik arama: TMDB (film, dizi, anime) + AniList (anime, manga, novel) + IGDB (oyun) + Open Library (kitap)
-// + OpenAlex (makale) + Deezer (müzik) + iTunes (podcast, sesli kitap) + Comic Vine (çizgi roman).
+// + OpenAlex (makale) + Deezer (müzik) + iTunes (podcast, sesli kitap) + Apple Books / GCD (çizgi roman).
 // Aynı anime iki kaynakta da varsa tek kayıt olarak birleştirilir (TMDB kaydına AniList kimliği bağlanır).
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
 
 import { adminClient, getUserId, rateLimited } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { searchAudiobooks, searchPodcasts, type PodcastSearchItem } from "../_shared/itunes.ts";
-import { searchComics, type ComicSearchItem } from "../_shared/comicvine.ts";
+import { searchComics, type ComicSearchItem } from "../_shared/comics.ts";
 import { searchYoutube, youtubeHandleLookup, type YoutubeSearchItem } from "../_shared/youtube.ts";
 import { searchDeezer, searchDeezerArtists, type ArtistResult, type MusicSearchItem } from "../_shared/deezer.ts";
 import { isSameAnime, searchAnilistAll, type AnilistSearchItem } from "../_shared/anilist.ts";
@@ -223,10 +223,9 @@ Deno.serve(withLang(async (req) => {
           failed.push(`audiobook: ${String(e).slice(0, 160)}`);
           return [] as PodcastSearchItem[];
         }),
-        // Comic Vine anahtarı yoksa boş döner.
         searchComics(limitDb, query).catch((e) => {
-          console.warn("Comic Vine araması başarısız:", e);
-          failed.push(`comicvine: ${String(e).slice(0, 160)}`);
+          console.warn("Çizgi roman araması başarısız:", e);
+          failed.push(`comics: ${String(e).slice(0, 160)}`);
           return [] as ComicSearchItem[];
         }),
         // YouTube: her aramada @kullanıcıadı (1 birim) + katalogdaki kanal / seriler; tam arama yalnızca istenince.
@@ -380,7 +379,7 @@ Deno.serve(withLang(async (req) => {
       ),
       upsert(
         db,
-        "comicvine",
+        "applebooks",
         comics.map((c) => c.item),
       ),
       upsert(

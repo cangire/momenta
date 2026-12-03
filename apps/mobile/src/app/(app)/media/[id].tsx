@@ -47,7 +47,7 @@ function formatPrice(amount: number, currency: string | null): string {
   return symbol ? `${symbol}${amount.toFixed(2)}` : `${amount.toFixed(2)} ${currency ?? ""}`.trim();
 }
 
-const SOURCE_NAMES: Record<string, string> = { openlibrary: "Open Library", anilist: "AniList", comicvine: "Comic Vine" };
+const SOURCE_NAMES: Record<string, string> = { openlibrary: "Open Library", anilist: "AniList", gcd: "Grand Comics Database" };
 
 function attributionText(sources: string[]): string {
   const parts: string[] = [];
@@ -61,7 +61,8 @@ function attributionText(sources: string[]): string {
   if (sources.includes("itunes")) parts.push(t("mediaDetail.attribution.itunes"));
   if (sources.includes("deezer")) parts.push(t("mediaDetail.attribution.deezer"));
   if (sources.includes("applebooks")) parts.push(t("mediaDetail.attribution.applebooks"));
-  if (sources.includes("comicvine")) parts.push(t("mediaDetail.attribution.comicvine"));
+  if (sources.includes("applecomics")) parts.push(t("mediaDetail.attribution.applecomics"));
+  if (sources.includes("gcd")) parts.push(t("mediaDetail.attribution.gcd"));
   let text = t("mediaDetail.attribution.sentence", { parts: parts.join(", ") });
   text = text.charAt(0).toLocaleUpperCase(dateLocale()) + text.slice(1);
   if (sources.includes("tmdb")) {
@@ -400,7 +401,7 @@ function WhereToWatch({
   // Kitapta mağazalar ve fiyat karşılaştırma ayrı bölümde (BookStores); YouTube'da "YouTube'da aç" (YoutubeSection).
   if (type === "book" || type === "youtube") return null;
 
-  // Manga / novel: AniList'teki resmî okuma platformları; çizgi roman: Comic Vine + dijital mağaza (bölgeden bağımsız).
+  // Manga / novel: AniList'teki resmî okuma platformları; çizgi roman: Apple Books, Kindle, GCD (bölgeden bağımsız).
   if (hasReadProgress(type)) {
     return (
       <>

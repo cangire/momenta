@@ -25,7 +25,7 @@ export type LibraryStatus = (typeof LIBRARY_STATUSES)[number];
 
 /** Dış veri kaynakları. */
 export type ExternalSource =
-  "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer" | "itunes" | "comicvine" | "youtube";
+  "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "deezer" | "itunes" | "applebooks" | "youtube";
 
 export interface MediaItem {
   id: string;

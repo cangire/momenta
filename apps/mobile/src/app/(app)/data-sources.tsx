@@ -20,7 +20,7 @@ const SOURCES: { name: string; what: TKey; url: string }[] = [
   { name: "OpenAlex", what: "dataSources.openalex", url: "https://openalex.org" },
   { name: "Apple (iTunes, Podcasts, Books)", what: "dataSources.apple", url: "https://www.apple.com/itunes/" },
   { name: "Deezer", what: "dataSources.deezer", url: "https://www.deezer.com" },
-  { name: "Comic Vine", what: "dataSources.comicvine", url: "https://comicvine.gamespot.com" },
+  { name: "Grand Comics Database", what: "dataSources.gcd", url: "https://www.comics.org" },
   { name: "Steam", what: "dataSources.steam", url: "https://store.steampowered.com" },
   { name: "Xbox (OpenXBL)", what: "dataSources.xbox", url: "https://xbl.io" },
   { name: "IsThereAnyDeal", what: "dataSources.itad", url: "https://isthereanydeal.com" },

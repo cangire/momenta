@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { anilistReadEvents, anilistUpcomingEpisodes } from "../_shared/anilist.ts";
 import { podcastEvents } from "../_shared/episodes.ts";
-import { comicUpcomingIssues, comicVineEnabled } from "../_shared/comicvine.ts";
+import { comicUpcomingIssues } from "../_shared/comics.ts";
 import { channelRecentVideos } from "../_shared/youtube.ts";
 import { getPodcastDetail } from "../_shared/itunes.ts";
 import { upcomingBookDate } from "../_shared/openlibrary.ts";
@@ -129,10 +129,10 @@ async function eventsFor(m: Media): Promise<UpcomingEvent[]> {
     const d = typeof meta.release_date === "string" ? meta.release_date : null;
     return d && d > todayTr() ? [{ kind: "release", date: d, label: "Çıkış" }] : [];
   }
-  if (m.type === "comic" && typeof meta.comicvine_id === "number") {
-    // Bitmiş serilerde Comic Vine'a sorma (saatte 200 istek sınırı).
-    if (!comicVineEnabled() || meta.publish_status === "finished") return [];
-    return comicUpcomingIssues(meta.comicvine_id, todayTr());
+  if (m.type === "comic" && typeof meta.gcd_id === "number") {
+    // Bitmiş serilerde GCD'ye sorma.
+    if (meta.publish_status === "finished") return [];
+    return comicUpcomingIssues(meta.gcd_id, todayTr());
   }
   if (m.type === "youtube" && meta.yt_kind === "channel" && typeof meta.yt_channel_id === "string") {
     // Kanalın RSS'i (anahtarsız, kota yok): son video ve yayın sıklığına göre sıradaki.
