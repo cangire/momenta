@@ -66,7 +66,8 @@
         {
           "h": "Çocuklar",
           "p": [
-            "Momenta 13 yaşından küçükler için değildir. 13 yaşından küçük birine ait hesap fark edersek kapatırız."
+            "Momenta 13 yaşından küçükler için değildir. 13 yaşından küçük birine ait hesap fark edersek kapatırız.",
+            "Hesap açarken yaşını doğrularız: destekleyen cihazlarda Apple ya da Google hesabındaki yaş aralığın (yalnızca 13 yaş altı / üstü bilgisi) paylaşılır; diğerlerinde doğum yılını sorarız. Doğum tarihini ya da doğum yılını saklamayız; yalnızca yaş aralığı ve nasıl doğrulandığı (Apple, Google ya da beyan) kaydedilir ve başkalarına gösterilmez."
           ]
         },
         {
@@ -242,7 +243,8 @@
           {
             "h": "Children",
             "p": [
-              "Momenta is not for children under 13. If we find an account belonging to someone under 13, we will close it."
+              "Momenta is not for children under 13. If we find an account belonging to someone under 13, we will close it.",
+              "We confirm your age when you create an account: on supported devices your Apple or Google account shares your age range (only whether you are under or over 13); elsewhere we ask for your birth year. We don't store your birth date or birth year; we only record the age range and how it was confirmed (Apple, Google or self-declared), and it isn't shown to others."
             ]
           },
           {

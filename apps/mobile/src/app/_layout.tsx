@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from "react-native";
 
@@ -37,6 +37,20 @@ function RootNavigator() {
     }
   }, []);
 
+  // Yaş kapısı: (app) korumalı olunca Expo Router ilk erişilebilir ekrana (gizlilik sayfası) düşüyordu;
+  // doğrudan yaş ekranına gönder. Yasal metinler kapıdayken de açılabilsin.
+  const router = useRouter();
+  const segments = useSegments();
+  const gateAge =
+    !loading &&
+    session !== null &&
+    !addingAccount &&
+    profile !== null &&
+    (profile.age_band === null || profile.age_band === "under13");
+  useEffect(() => {
+    if (gateAge && segments[0] !== "age-check" && segments[0] !== "legal") router.replace("/age-check");
+  }, [gateAge, segments, router]);
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -48,6 +62,8 @@ function RootNavigator() {
   // Hesap eklerken mevcut oturum açık kalır ama giriş ekranı gösterilir.
   const signedIn = session !== null && !addingAccount;
   const hasProfile = profile !== null;
+  // Yaş kapısı: doğrulanmamış (null) ya da 13 yaş altı. undefined = sunucudan okunamadı, kapı gösterilmez.
+  const needsAge = hasProfile && (profile.age_band === null || profile.age_band === "under13");
 
   // Stack.Protected: guard false olduğunda o ekranlara gidilemez,
   // Expo Router kullanıcıyı erişebildiği ilk ekrana yönlendirir.
@@ -61,7 +77,10 @@ function RootNavigator() {
       <Stack.Protected guard={signedIn && !hasProfile}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && hasProfile}>
+      <Stack.Protected guard={signedIn && needsAge}>
+        <Stack.Screen name="age-check" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && hasProfile && !needsAge}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
     </Stack>

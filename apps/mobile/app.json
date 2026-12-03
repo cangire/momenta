@@ -18,7 +18,10 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "Sesli odalarda konuşabilmen ve anlıklarına ses kaydedebilmen için Momenta mikrofona erişmek istiyor."
       },
-      "associatedDomains": ["applinks:cangires-team-momenta.expo.app"]
+      "associatedDomains": ["applinks:cangires-team-momenta.expo.app"],
+      "entitlements": {
+        "com.apple.developer.declared-age-range": true
+      }
     },
     "android": {
       "adaptiveIcon": {
