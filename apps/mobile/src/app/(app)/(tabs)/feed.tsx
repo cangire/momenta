@@ -155,7 +155,15 @@ export default function FeedScreen() {
     while (out.length < 10 && p < pool.length) take();
     return out;
   })();
-  const forYouList = withPromos(forYouItems, promoOn ? promos : [], 6);
+  // YouTube kuralı (Developer Policies III.G.1.d): YouTube içeriği olan ekranda reklam / sponsorlu içerik olamaz.
+  // Listede YouTube kesitinden yapılmış meme varsa o listede sponsorlu kart gösterilmez.
+  const hasYouTube = (items: unknown[]) =>
+    items.some((g) => {
+      const x = g as Partial<FeedGroup> & { item?: { meme?: { imageUrl?: string } | null } };
+      return x.kind === "meme" && /(^|\.)ytimg\.com\//.test(x.item?.meme?.imageUrl ?? "");
+    });
+  const forYouList = withPromos(forYouItems, promoOn && !hasYouTube(forYouItems) ? promos : [], 6);
+  const followingAds = promoOn && !hasYouTube(sections.flatMap((sec) => sec.data));
   const followingSections = (() => {
     let used = 0;
     let seen = 0;
@@ -164,7 +172,7 @@ export default function FeedScreen() {
       for (const g of sec.data) {
         data.push(g);
         seen++;
-        if (promoOn && isPromoSlot(seen) && used < promos.length) {
+        if (followingAds && isPromoSlot(seen) && used < promos.length) {
           data.push({ promo: promos[used], key: `promo-${promos[used].id}` });
           used++;
         }
@@ -172,7 +180,7 @@ export default function FeedScreen() {
       return { ...sec, data };
     });
     const last = out[out.length - 1];
-    if (promoOn && used === 0 && last && promos.length > 0) {
+    if (followingAds && used === 0 && last && promos.length > 0) {
       last.data.push({ promo: promos[0], key: `promo-${promos[0].id}` });
     }
     return out;
