@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/form";
 import { KIND_ICON } from "@/components/community-tile";
 import { colors } from "@/constants/colors";
+import { AiReportButton } from "@/components/ai-report-button";
 import { creatorInsights, getCreatorStats, type CreationStats, type InsightsResult } from "@/lib/creator";
 import { formatDate, formatNumber, t, type TKey } from "@/lib/i18n";
 import { creationKindLabels } from "@/lib/labels";
@@ -125,6 +126,10 @@ function AiInsights() {
             {t("creator.aiSentiment")} · {t(SENTIMENT_LABEL[res.sentiment])}
           </Text>
           {res.sentimentNote ? <Text style={styles.aiBody}>{res.sentimentNote}</Text> : null}
+          <AiReportButton
+            feature="creatorInsights"
+            output={[res.summary, ...res.suggestions, res.sentimentNote].filter(Boolean).join("\n")}
+          />
         </>
       ) : null}
       {error ? <Text style={styles.aiError}>{error}</Text> : null}
