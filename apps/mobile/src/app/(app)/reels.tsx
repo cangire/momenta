@@ -220,6 +220,10 @@ export default function ReelsScreen() {
   // Her oynatıcı yuvasına ayrı jest (aynı jest iki görünüme bağlanamaz; yuvalar yeniden kurulmasın).
   const swipes = [useSwipe("y", -1, go), useSwipe("y", -1, go)] as const;
   const fsSwipe = useSwipe("x", 1, fsGo);
+  // Videonun çevresindeki boşluk (YouTube denetimleri videoda kalır): yatay ekranda sağ / sol kenarlar, tam ekran
+  // penceresinde videonun dışındaki her yer. Boşlukta kaydırma her zaman çalışır (oynatıcı dokunmaları tüketmez).
+  const lsBgSwipe = useSwipe("y", -1, go);
+  const fsBgSwipe = useSwipe("xy", 1, fsGo);
   /** Tam ekrandan çık: liste o an izlenen videoda dursun. */
   function closeFullscreen() {
     setFullscreen(null);
@@ -525,9 +529,52 @@ export default function ReelsScreen() {
         </View>
       )}
 
+      {/* Yatay ekran: arka plandaki boşluk kaydırma alanı (videonun yanları); oynatıcı ve düğmeler üstte. */}
+      {landscape ? (
+        <GestureDetector gesture={lsBgSwipe}>
+          <View style={StyleSheet.absoluteFill}>
+            {current ? (
+              <>
+                {/* Yatay denetimler videonun yanlarındaki boşlukta (video üstünde katman yok): solda önceki, sağda sonraki. */}
+                <Pressable
+                  onPress={() => go(-1)}
+                  disabled={active === 0}
+                  style={[styles.lsSide, { left: insets.left + 8, opacity: active === 0 ? 0.3 : 1 }]}
+                  accessibilityLabel={t("reels.previous")}
+                >
+                  <Ionicons name="chevron-back" size={34} color={colors.text} />
+                </Pressable>
+                <View style={[styles.lsSideRight, { right: insets.right + 8 }]}>
+                  <Pressable
+                    onPress={() => go(1)}
+                    disabled={active >= (reels?.length ?? 1) - 1}
+                    style={[styles.lsNext, { opacity: active >= (reels?.length ?? 1) - 1 ? 0.3 : 1 }]}
+                    accessibilityLabel={t("reels.next")}
+                  >
+                    <Ionicons name="chevron-forward" size={34} color={colors.text} />
+                  </Pressable>
+                  <Text style={styles.landscapeCount}>
+                    {active + 1} / {reels?.length ?? 0}
+                  </Text>
+                  {current.youtubeId ? (
+                    <Pressable
+                      onPress={() => setMuted((m) => !m)}
+                      hitSlop={12}
+                      accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
+                    >
+                      <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              </>
+            ) : null}
+          </View>
+        </GestureDetector>
+      ) : null}
+
       {/* Yatay: etkin video tüm ekranı kaplar (oynatıcı aşağıda, aynı örnek); videosuzsa kapak. */}
       {landscape && current && !current.youtubeId && current.posterUrl ? (
-        <Image source={current.posterUrl} style={landscapeFrame} contentFit="contain" />
+        <Image source={current.posterUrl} style={landscapeFrame} contentFit="contain" pointerEvents="none" />
       ) : null}
 
       {/* İki oynatıcı: biri ekrandaki videoyu oynatır (dikeyde videonun yerinde, yatayda tam ekran), diğeri
@@ -579,41 +626,6 @@ export default function ReelsScreen() {
           })
         : null}
 
-      {landscape && current ? (
-        <>
-          {/* Yatay denetimler videonun yanlarındaki boşlukta (video üstünde katman yok): solda önceki, sağda sonraki. */}
-          <Pressable
-            onPress={() => go(-1)}
-            disabled={active === 0}
-            style={[styles.lsSide, { left: insets.left + 8, opacity: active === 0 ? 0.3 : 1 }]}
-            accessibilityLabel={t("reels.previous")}
-          >
-            <Ionicons name="chevron-back" size={34} color={colors.text} />
-          </Pressable>
-          <View style={[styles.lsSideRight, { right: insets.right + 8 }]}>
-            <Pressable
-              onPress={() => go(1)}
-              disabled={active >= (reels?.length ?? 1) - 1}
-              style={[styles.lsNext, { opacity: active >= (reels?.length ?? 1) - 1 ? 0.3 : 1 }]}
-              accessibilityLabel={t("reels.next")}
-            >
-              <Ionicons name="chevron-forward" size={34} color={colors.text} />
-            </Pressable>
-            <Text style={styles.landscapeCount}>
-              {active + 1} / {reels?.length ?? 0}
-            </Text>
-            {current.youtubeId ? (
-              <Pressable
-                onPress={() => setMuted((m) => !m)}
-                hitSlop={12}
-                accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
-              >
-                <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
-              </Pressable>
-            ) : null}
-          </View>
-        </>
-      ) : null}
 
       {landscape ? null : (
         <>
@@ -679,9 +691,14 @@ export default function ReelsScreen() {
         onRequestClose={closeFullscreen}
       >
         <GestureHandlerRootView style={styles.full}>
+          {/* Videonun dışındaki her yer kaydırma alanı (telefon dik de tutulsa yan da). */}
+          <GestureDetector gesture={fsBgSwipe}>
+            <View style={StyleSheet.absoluteFill} />
+          </GestureDetector>
           {fullscreen?.youtubeId ? (
             // Yan çevrilmiş alan: içindeki düğmeler de döner, telefon yatayken doğru köşelerde durur.
             <View
+              pointerEvents="box-none"
               style={[
                 styles.fullRotated,
                 {
@@ -758,24 +775,27 @@ export default function ReelsScreen() {
  * dokunma sistemi WebView'deki dokunmaları alamıyordu). Dokunmalar yine oynatıcıya gider; yalnızca belirgin kaydırma
  * jesti tetikler. axis: sayılan eksen; nextSign: sonraki video için kaydırma yönünün işareti.
  */
-function useSwipe(axis: "x" | "y", nextSign: 1 | -1, onSwipe: (delta: 1 | -1) => void) {
+function useSwipe(axis: "x" | "y" | "xy", nextSign: 1 | -1, onSwipe: (delta: 1 | -1) => void) {
   // Not: Worklets Babel eklentisi bu nesnede "..." yaymayı desteklemiyor; alanlar tek tek yazılır.
   const along: [number, number] = [-20, 20];
   const across: [number, number] = [-30, 30];
   const far: [number, number] = [-10000, 10000];
   return usePanGesture({
     runOnJS: true,
-    activeOffsetY: axis === "y" ? along : far,
-    activeOffsetX: axis === "x" ? along : far,
+    activeOffsetY: axis !== "x" ? along : far,
+    activeOffsetX: axis !== "y" ? along : far,
     failOffsetX: axis === "y" ? across : far,
     failOffsetY: axis === "x" ? across : far,
     onDeactivate: (e) => {
       if (e.canceled) return;
-      const d = axis === "y" ? e.translationY : e.translationX;
-      const v = axis === "y" ? e.velocityY : e.velocityX;
+      // "xy": iki eksen de sayılır. Dikey baskınsa yukarı = sonraki; yatay baskınsa sağa = sonraki (tam ekran penceresi
+      // 90° döndürülmüş: telefonu yan tutanın "yukarı"sı ekranın sağı).
+      const useY = axis === "y" || (axis === "xy" && Math.abs(e.translationY) >= Math.abs(e.translationX));
+      const d = useY ? e.translationY : e.translationX;
+      const v = useY ? e.velocityY : e.velocityX;
       if (Math.abs(d) < 50 && Math.abs(v) < 500) return;
-      // nextSign -1: eksi yöndeki (yukarı) kaydırma sonraki videodur.
-      onSwipe(Math.sign(d || v) === nextSign ? 1 : -1);
+      const sign = axis === "xy" ? (useY ? -1 : 1) : nextSign;
+      onSwipe(Math.sign(d || v) === sign ? 1 : -1);
     },
   });
 }
