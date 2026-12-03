@@ -261,25 +261,20 @@ export function DubEditor({
             if (!p && !recording) safePause(preview);
           }}
         />
+      </View>
+      {/* Denetimler oynatıcının dışında (YouTube kuralı: oynatıcının üstüne katman konmaz). */}
+      <View style={styles.playRow}>
         <Pressable
-          style={StyleSheet.absoluteFill}
           onPress={() => !recording && setPaused((p) => !p)}
-          accessibilityLabel={
-            paused ? t("dubEditor.play") : t("dubEditor.pause")
-          }
+          style={styles.small}
+          hitSlop={6}
+          accessibilityLabel={paused ? t("dubEditor.play") : t("dubEditor.pause")}
         >
-          {paused ? (
-            <View style={styles.center}>
-              <Ionicons
-                name="play-circle"
-                size={52}
-                color="rgba(255,255,255,0.9)"
-              />
-            </View>
-          ) : null}
+          <Ionicons name={paused ? "play" : "pause"} size={16} color={colors.text} />
+          <Text style={styles.smallText}>{paused ? t("dubEditor.play") : t("dubEditor.pause")}</Text>
         </Pressable>
         {recording ? (
-          <View style={styles.recBadge}>
+          <View style={styles.recInline}>
             <View style={styles.recDot} />
             <Text style={styles.recBadgeText}>{t("dubEditor.rec")}</Text>
           </View>
@@ -422,6 +417,8 @@ export function DubEditor({
 }
 
 const styles = StyleSheet.create({
+  playRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  recInline: { flexDirection: "row", alignItems: "center", gap: 6 },
   box: { gap: 12 },
   videos: { gap: 8 },
   video: { width: 132, gap: 4 },
