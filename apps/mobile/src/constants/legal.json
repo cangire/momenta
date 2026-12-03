@@ -174,6 +174,36 @@
           ]
         }
       ]
+    },
+    "delete": {
+      "title": "Hesap Silme",
+      "sections": [
+        {
+          "h": "Uygulamadan sil",
+          "p": [
+            "Momenta'yı aç → Ayarlar → Hesap → \"Hesabımı sil\" ve onayla. Hesabın ve verilerin hemen silinir; bu işlem geri alınamaz.",
+            "Silmeden önce Ayarlar → \"Verilerimi indir\" ile verilerinin bir kopyasını alabilirsin."
+          ]
+        },
+        {
+          "h": "Uygulamaya erişemiyorsan",
+          "p": [
+            "Hesabına kayıtlı e-posta adresinden {contact} adresine \"Hesap silme\" konulu bir e-posta gönder. Hesabın sana ait olduğunu doğruladıktan sonra en geç 30 gün içinde hesabını ve verilerini sileriz."
+          ]
+        },
+        {
+          "h": "Neler silinir",
+          "p": [
+            "Profilin, kullanıcı adın, kütüphanen, puanların, yorumların, eleştirilerin, listelerin, paylaşımların (eserler, anlıklar, kesitler), mesajların ve grup sohbetlerin, yüklediğin dosyalar, bağladığın hesaplar (Steam, Xbox) ve cihazının bildirim anahtarları."
+          ]
+        },
+        {
+          "h": "Neler bir süre tutulur",
+          "p": [
+            "Topluluk kuralları gereği kaldırılan içeriklerin kopyaları inceleme için en fazla 30 gün tutulur. Yasal yükümlülük gereken kayıtlar ilgili süre boyunca saklanır. Satın alma kayıtları Apple ve Google'da kalır; üyeliğini mağaza hesabından ayrıca iptal etmen gerekir."
+          ]
+        }
+      ]
     }
   },
   "en": {
@@ -349,6 +379,36 @@
             "p": [
               "Under Article 11 of KVKK, you have the right to learn whether your data is processed, request information, learn the purpose of processing and whether it is used accordingly, know the third parties it is transferred to, request correction if incomplete or inaccurate, request deletion, object to an unfavorable result arising from analysis by automated systems, and claim compensation for damages.",
               "You can send your requests to {contact} or via the feedback form in the app; we respond within 30 days at the latest."
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "title": "Account Deletion",
+        "sections": [
+          {
+            "h": "Delete in the app",
+            "p": [
+              "Open Momenta → Settings → Account → \"Delete my account\" and confirm. Your account and data are deleted right away; this cannot be undone.",
+              "Before deleting, you can download a copy of your data from Settings → \"Download my data\"."
+            ]
+          },
+          {
+            "h": "If you can't access the app",
+            "p": [
+              "Email {contact} from the address registered to your account with the subject \"Account deletion\". Once we confirm the account is yours, we delete your account and data within 30 days."
+            ]
+          },
+          {
+            "h": "What is deleted",
+            "p": [
+              "Your profile, username, library, ratings, reviews, critiques, lists, posts (works, moments, clips), messages and group chats, uploaded files, connected accounts (Steam, Xbox) and your device's notification tokens."
+            ]
+          },
+          {
+            "h": "What is kept for a while",
+            "p": [
+              "Copies of content removed under the community rules are kept for up to 30 days for review. Records we are legally required to keep are stored for the required period. Purchase records stay with Apple and Google; cancel your membership separately in your store account."
             ]
           }
         ]

@@ -1,7 +1,8 @@
 import raw from "@/constants/legal.json";
 import { getLocale } from "@/lib/i18n";
 
-export type LegalDocId = "privacy" | "terms" | "kvkk";
+export const LEGAL_DOCS = ["privacy", "terms", "kvkk", "delete"] as const;
+export type LegalDocId = (typeof LEGAL_DOCS)[number];
 
 interface LegalDoc {
   title: string;

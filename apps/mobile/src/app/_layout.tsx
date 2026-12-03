@@ -48,7 +48,7 @@ function RootNavigator() {
     profile !== null &&
     (profile.age_band === null || profile.age_band === "under13");
   useEffect(() => {
-    if (gateAge && segments[0] !== "age-check" && segments[0] !== "legal") router.replace("/age-check");
+    if (gateAge && !AGE_FREE.includes(segments[0] ?? "")) router.replace("/age-check");
   }, [gateAge, segments, router]);
 
   if (loading) {
@@ -86,6 +86,9 @@ function RootNavigator() {
     </Stack>
   );
 }
+
+/** Yaş kapısındayken de açılabilen ekranlar (yasal metinler). */
+const AGE_FREE = ["age-check", "legal", "privacy", "terms", "kvkk", "delete-account"];
 
 function RootLayout() {
   if (!isSupabaseConfigured) {
