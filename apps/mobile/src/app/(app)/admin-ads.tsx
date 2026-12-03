@@ -21,7 +21,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
-import { deleteAd, getAdStats, reviewPromo, saveAd, setAdActive, uploadAdImage, type AdStat } from "@/lib/ads";
+import { adminStartPromoFree, deleteAd, getAdStats, reviewPromo, saveAd, setAdActive, uploadAdImage, type AdStat } from "@/lib/ads";
 import { mediaTypeLabels } from "@/lib/labels";
 import { t } from "@/lib/i18n";
 
@@ -153,6 +153,15 @@ export default function AdminAdsScreen() {
     load();
   }
 
+  async function startFree(a: AdStat) {
+    try {
+      await adminStartPromoFree(a.id);
+    } catch {
+      Alert.alert(t("adminFeedback.failed"), t("adminFeedback.tryAgain"));
+    }
+    load();
+  }
+
   function remove(a: AdStat) {
     Alert.alert(t("adminAds.deleteTitle"), t("adminAds.deleteBody", { title: a.title }), [
       { text: t("common.cancel"), style: "cancel" },
@@ -252,6 +261,11 @@ export default function AdminAdsScreen() {
                     <Text style={styles.actionText}>{t("adminAds.reject")}</Text>
                   </Pressable>
                 </>
+              ) : null}
+              {a.creationId && (a.status === "pending" || a.status === "unpaid") ? (
+                <Pressable onPress={() => startFree(a)} style={[styles.action, styles.approve]}>
+                  <Text style={styles.actionText}>{t("adminAds.startFree")}</Text>
+                </Pressable>
               ) : null}
               {a.creationId ? (
                 <Pressable
