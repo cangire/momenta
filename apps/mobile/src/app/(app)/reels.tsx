@@ -3,12 +3,13 @@ import { type MediaType } from "@momenta/shared";
 import { setAudioModeAsync } from "expo-audio";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   StyleSheet,
@@ -205,6 +206,10 @@ export default function ReelsScreen() {
     setFullscreen(reels[i]);
     setActive(i);
   }
+  // Videonun üstünde kaydırma: yukarı = sonraki. Tam ekran penceresi 90° döndürülmüş olduğundan kullanıcının
+  // "yukarı"sı orada ekranın sağı (x ekseni).
+  const swipe = useSwipe("y", -1, go);
+  const fsSwipe = useSwipe("x", 1, fsGo);
   /** Tam ekrandan çık: liste o an izlenen videoda dursun. */
   function closeFullscreen() {
     setFullscreen(null);
@@ -213,7 +218,8 @@ export default function ReelsScreen() {
 
   // Ekran yönü: yalnızca yatay akışta (ve tam ekran penceresi kapalıyken) telefonu yan çevirmek serbest. Dikey akışta
   // ve Reels dışında uygulama hep dik.
-  const allowRotate = focused && shownFeed === "wide" && !fullscreen;
+  // Etkin video dikeyse (yanlışlıkla yatay akışa düşmüş olsa da) yine dik kalır.
+  const allowRotate = focused && shownFeed === "wide" && !fullscreen && !(current && isVertical(current));
   useEffect(() => {
     if (Platform.OS === "web") return;
     if (allowRotate) unlockOrientation();
@@ -520,6 +526,7 @@ export default function ReelsScreen() {
               <View
                 key={`player-${slot}`}
                 pointerEvents={isActive ? "auto" : "none"}
+                {...(isActive ? swipe : {})}
                 style={
                   !isActive
                     ? [styles.video, frame(isVertical(item)), styles.hidden]
@@ -648,6 +655,7 @@ export default function ReelsScreen() {
                   left: (windowHeight - Math.min(windowHeight - 120, (width * 16) / 9)) / 2,
                   top: (width - (Math.min(windowHeight - 120, (width * 16) / 9) * 9) / 16) / 2,
                 }}
+                {...fsSwipe}
               >
                 <YouTubePlayer
                   videoId={fullscreen.youtubeId}
@@ -695,6 +703,32 @@ export default function ReelsScreen() {
       </Modal>
     </View>
   );
+}
+
+/**
+ * Videonun üstünde kaydırarak geçiş. Oynatıcının önüne görünür bir katman konmaz (YouTube kuralı); bunun yerine
+ * oynatıcıyı saran kutu, belirgin bir kaydırma hareketini yakalar (dokunmalar oynatıcıya gider). axis: hangi
+ * eksendeki kaydırma sayılır; sign: "yukarı / sola" kaydırmanın sonraki video olması için işaret.
+ */
+function useSwipe(axis: "x" | "y", nextSign: 1 | -1, onSwipe: (delta: 1 | -1) => void) {
+  return useMemo(() => {
+    const main = (g: { dx: number; dy: number }) => (axis === "y" ? g.dy : g.dx);
+    const cross = (g: { dx: number; dy: number }) => (axis === "y" ? g.dx : g.dy);
+    const vel = (g: { vx: number; vy: number }) => (axis === "y" ? g.vy : g.vx);
+    const claim = (_: unknown, g: { dx: number; dy: number }) =>
+      Math.abs(main(g)) > 18 && Math.abs(main(g)) > 2 * Math.abs(cross(g));
+    return PanResponder.create({
+      onMoveShouldSetPanResponderCapture: claim,
+      onMoveShouldSetPanResponder: claim,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderRelease: (_, g) => {
+        const d = main(g);
+        if (Math.abs(d) < 50 && Math.abs(vel(g)) < 0.4) return;
+        // nextSign -1: eksi yöndeki (yukarı) kaydırma sonraki videodur.
+        onSwipe(Math.sign(d) === nextSign ? 1 : -1);
+      },
+    }).panHandlers;
+  }, [axis, nextSign, onSwipe]);
 }
 
 function Action({
