@@ -219,6 +219,18 @@ export async function reviewPromo(id: string, approve: boolean, note?: string) {
   if (error) throw error;
 }
 
+/** Yönetici: bekleyen / ödeme bekleyen başvuruyu ödemesiz yayına al. */
+export async function adminStartPromoFree(id: string) {
+  const { error } = await supabase.rpc("admin_start_promo_free", { p_id: id });
+  if (error) throw error;
+}
+
+/** Yönetici: başvuru olmadan bir eseri ücretsiz öne çıkar. */
+export async function adminFeatureCreation(creationId: string, days: 7 | 14 | 30) {
+  const { error } = await supabase.rpc("admin_feature_creation", { p_creation: creationId, p_days: days });
+  if (error) throw error;
+}
+
 // ---------------------------------------------------------------------------
 // Üretici: eserini öne çıkar
 

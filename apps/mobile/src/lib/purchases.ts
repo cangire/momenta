@@ -122,15 +122,22 @@ export interface MembershipStatus {
   paywallOn: boolean;
 }
 
+/** Satın alınan ve yönetici hediyesi sürelerinden geç olanı. */
+const later = (a: unknown, b: unknown): string | null => {
+  const xs = [a, b].filter((x): x is string => typeof x === "string");
+  return xs.length ? xs.reduce((p, c) => (Date.parse(c) > Date.parse(p) ? c : p)) : null;
+};
+
 /** Sunucudaki üyelik durumu (webhook birkaç saniye içinde günceller). */
 export async function getMembershipStatus(userId: string): Promise<MembershipStatus> {
   const [{ data: m }, { data: cfg }] = await Promise.all([
-    supabase.from("memberships").select("creator_until, supporter_until").eq("user_id", userId).maybeSingle(),
+    // "*": yönetici hediyesi sütunları (…_comp_until) eski sunucuda yoksa da sorgu bozulmasın.
+    supabase.from("memberships").select("*").eq("user_id", userId).maybeSingle(),
     supabase.from("app_config").select("value").eq("key", "creator_paywall").maybeSingle(),
   ]);
   return {
-    creatorUntil: (m?.creator_until as string | null) ?? null,
-    supporterUntil: (m?.supporter_until as string | null) ?? null,
+    creatorUntil: later(m?.creator_until, m?.creator_comp_until),
+    supporterUntil: later(m?.supporter_until, m?.supporter_comp_until),
     paywallOn: cfg?.value === true,
   };
 }

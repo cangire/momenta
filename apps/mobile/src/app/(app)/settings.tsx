@@ -384,6 +384,11 @@ export default function SettingsScreen() {
                 label: t("adminTeam.title"),
                 href: "/admin-team",
               },
+              {
+                icon: "gift-outline",
+                label: t("adminMembers.title"),
+                href: "/admin-members",
+              },
             ] as Row[],
           },
         ]
