@@ -47,6 +47,8 @@ function formatPrice(amount: number, currency: string | null): string {
   return symbol ? `${symbol}${amount.toFixed(2)}` : `${amount.toFixed(2)} ${currency ?? ""}`.trim();
 }
 
+const SOURCE_NAMES: Record<string, string> = { openlibrary: "Open Library", anilist: "AniList", comicvine: "Comic Vine" };
+
 function attributionText(sources: string[]): string {
   const parts: string[] = [];
   if (sources.includes("tmdb")) parts.push(t("mediaDetail.attribution.tmdb"));
@@ -356,6 +358,18 @@ export default function MediaDetailScreen() {
       <ReviewsSection mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} title={d.title} />
 
       {d.sources.length > 0 ? <Text style={styles.attribution}>{attributionText(d.sources)}</Text> : null}
+      {d.sourceLinks && Object.keys(d.sourceLinks).length > 0 ? (
+        <Text style={[styles.attribution, styles.sourceLinks]}>
+          {Object.entries(d.sourceLinks).map(([k, url], i) => (
+            <Text key={k}>
+              {i > 0 ? " · " : ""}
+              <Text style={styles.sourceLink} onPress={() => WebBrowser.openBrowserAsync(url)}>
+                {SOURCE_NAMES[k] ?? k} ↗
+              </Text>
+            </Text>
+          ))}
+        </Text>
+      ) : null}
     </ScrollView>
   );
 }
@@ -589,6 +603,8 @@ const styles = StyleSheet.create({
   castPhoto: { width: 84, height: 110, borderRadius: 8, backgroundColor: colors.surface },
   castName: { color: colors.text, fontSize: 12, fontWeight: "600", marginTop: 6 },
   castChar: { color: colors.textMuted, fontSize: 11 },
+  sourceLinks: { marginTop: 6 },
+  sourceLink: { color: colors.textSoft, textDecorationLine: "underline" },
   attribution: {
     color: colors.textMuted,
     fontSize: 11,

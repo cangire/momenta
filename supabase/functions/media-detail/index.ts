@@ -716,6 +716,16 @@ Deno.serve(withLang(async (req) => {
       ...(meta.comicvine_id ? ["comicvine"] : []),
       ...(media.type === "youtube" ? ["youtube"] : []),
     ];
+    // Kaynağa geri bağlantı (Open Library, AniList, Comic Vine bunu istiyor).
+    const sourceLinks: Record<string, string> = {
+      ...(typeof meta.ol_work_id === "string" ? { openlibrary: `https://openlibrary.org/works/${meta.ol_work_id}` } : {}),
+      ...(typeof meta.anilist_id === "number"
+        ? { anilist: `https://anilist.co/${media.type === "anime" ? "anime" : "manga"}/${meta.anilist_id}` }
+        : {}),
+      ...(typeof meta.comicvine_id === "number"
+        ? { comicvine: `https://comicvine.gamespot.com/volume/4050-${meta.comicvine_id}/` }
+        : {}),
+    };
 
     return json({
       id: media.id,
@@ -812,6 +822,7 @@ Deno.serve(withLang(async (req) => {
         global: a.country === GLOBAL,
       })),
       sources,
+      sourceLinks,
       storePrices: (storePrices?.deals ?? []).slice(0, 10),
       priceLow:
         storePrices?.lowCents != null ? { cents: storePrices.lowCents, currency: storePrices.lowCurrency } : null,
