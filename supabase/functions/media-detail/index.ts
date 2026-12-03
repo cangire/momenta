@@ -13,7 +13,7 @@ import {
   type AudiobookDetail,
   type PodcastDetail,
 } from "../_shared/itunes.ts";
-import { comicLinks, comicVineEnabled, getComicDetail, type ComicDetail } from "../_shared/comicvine.ts";
+import { comicItem, comicLinks, findAppleSeries, findGcdSeries, getGcdDetail, getGcdSeries, type ComicDetail } from "../_shared/comics.ts";
 import { channelItem, getChannelDetail, getPlaylistDetail, playlistItem } from "../_shared/youtube.ts";
 import type { CatalogItem } from "../_shared/tmdb.ts";
 import { getDeezerDetail, type MusicDetail } from "../_shared/deezer.ts";
@@ -29,10 +29,11 @@ const COUNTRY = "TR";
 /** Bölgeye bağlı olmayan linkler (AniList) bu "ülke" koduyla saklanır. */
 const GLOBAL = "GLOBAL";
 const str0 = (v: unknown) => (typeof v === "string" && v ? v : null);
+const num0 = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const PRICE_CACHE_MS = 6 * 60 * 60 * 1000;
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
-const DETAIL_VERSION = 14;
+const DETAIL_VERSION = 15;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const cors = {
@@ -241,14 +242,39 @@ Deno.serve(withLang(async (req) => {
               return null;
             })
           : null;
-      // Çizgi roman: Comic Vine (seri, künye, karakterler).
-      const comic: ComicDetail | null =
-        media.type === "comic" && typeof meta.comicvine_id === "number" && comicVineEnabled()
-          ? await getComicDetail(meta.comicvine_id).catch((e) => {
-              console.warn("Comic Vine detayı alınamadı:", e);
-              return null;
-            })
-          : null;
+      // Çizgi roman: kapak / özet / bağlantı Apple Books'tan (aramada yazılır; eski Comic Vine kayıtlarında burada
+      // bulunur), künye GCD'den (seri adı + başlangıç yılıyla eşleşir).
+      let comic: ComicDetail | null = null;
+      let comicApple: CatalogItem | null = null;
+      if (media.type === "comic") {
+        try {
+          if (typeof meta.apple_book_id !== "number") {
+            const s = await findAppleSeries(media.title, media.year);
+            if (s) {
+              comicApple = comicItem(s);
+              meta = { ...meta, ...comicApple.metadata };
+              // Aramada aynı seri yeni kayıt açmasın: Apple kimliğini bu kayda bağla.
+              await db
+                .from("external_ids")
+                .upsert({ media_id: id, source: "applebooks", external_id: comicApple.external_id }, {
+                  onConflict: "source,external_id",
+                  ignoreDuplicates: true,
+                });
+            }
+            for (const k of ["comicvine_id", "deck", "site_url", "vote_count"]) delete meta[k];
+          }
+          // Eşleşme bir kez yapılır; sonra kimlikle (tek istek; GCD istek sınırı düşük).
+          const known = num0(meta.gcd_id);
+          const series = known ? await getGcdSeries(known) : await findGcdSeries(media.title, [
+            num0(meta.series_year),
+            typeof meta.gcd_year === "number" ? meta.gcd_year : null,
+            media.year,
+          ]);
+          if (series) comic = await getGcdDetail(series);
+        } catch (e) {
+          console.warn("Çizgi roman detayı alınamadı:", e);
+        }
+      }
       // YouTube: kanal (bilgiler, seriler, RSS'ten son videolar) ya da seri (sıralı videolar, kanal).
       let ytDetail: Record<string, unknown> | null = null;
       let ytFresh: CatalogItem | null = null;
@@ -307,7 +333,6 @@ Deno.serve(withLang(async (req) => {
           article?.overview ??
           music?.overview ??
           podcast?.overview ??
-          comic?.overview ??
           audiobook?.overview ??
           (typeof meta.overview === "string" ? meta.overview : null) ??
           null,
@@ -377,12 +402,15 @@ Deno.serve(withLang(async (req) => {
         // Çizgi roman: yayıncı, sayı sayısı, yazar / çizer, yayın durumu.
         ...(comic
           ? {
+              gcd_id: comic.gcdId,
+              gcd_year: comic.yearBegan,
               publisher: comic.publisher,
               issues: comic.issues,
               staff: comic.staff,
-              authors: comic.staff.filter((s) => s.role === "Yazar").map((s) => s.name),
+              authors: comic.staff.some((s) => s.role === "Yazar")
+                ? comic.staff.filter((s) => s.role === "Yazar").map((s) => s.name)
+                : meta.authors ?? [],
               publish_status: comic.publishStatus,
-              site_url: comic.siteUrl,
             }
           : {}),
         anilist_id: anilistId ?? meta.anilist_id ?? null,
@@ -410,8 +438,8 @@ Deno.serve(withLang(async (req) => {
             ? {}
             : {
                 poster_url: anilist?.posterUrl ?? media.poster_url,
-                year: anilist?.year ?? steam?.year ?? music?.year ?? comic?.year ?? media.year,
-                ...(comic ? { title: comic.title, poster_url: comic.posterUrl ?? media.poster_url } : {}),
+                year: anilist?.year ?? steam?.year ?? music?.year ?? comic?.yearBegan ?? media.year,
+                ...(comicApple ? { poster_url: comicApple.poster_url ?? media.poster_url } : {}),
                 ...(ytFresh
                   ? { title: ytFresh.title, original_title: ytFresh.original_title, poster_url: ytFresh.poster_url ?? media.poster_url }
                   : {}),
@@ -495,7 +523,7 @@ Deno.serve(withLang(async (req) => {
           db,
           id,
           GLOBAL,
-          comicLinks(media.title, comic?.siteUrl ?? str0(meta.site_url)).map((l, i) => ({
+          comicLinks(media.title, str0(meta.apple_url), comic?.gcdId ?? num0(meta.gcd_id)).map((l, i) => ({
             media_id: id,
             country: GLOBAL,
             provider: l.provider,
@@ -713,18 +741,17 @@ Deno.serve(withLang(async (req) => {
       ...(meta.openalex_id ? ["openalex"] : []),
       ...(meta.deezer_id ? ["deezer"] : []),
       ...(meta.itunes_id ? [media.type === "audiobook" ? "applebooks" : "itunes"] : []),
-      ...(meta.comicvine_id ? ["comicvine"] : []),
+      ...(meta.apple_book_id ? ["applecomics"] : []),
+      ...(meta.gcd_id ? ["gcd"] : []),
       ...(media.type === "youtube" ? ["youtube"] : []),
     ];
-    // Kaynağa geri bağlantı (Open Library, AniList, Comic Vine bunu istiyor).
+    // Kaynağa geri bağlantı (Open Library, AniList, GCD bunu istiyor).
     const sourceLinks: Record<string, string> = {
       ...(typeof meta.ol_work_id === "string" ? { openlibrary: `https://openlibrary.org/works/${meta.ol_work_id}` } : {}),
       ...(typeof meta.anilist_id === "number"
         ? { anilist: `https://anilist.co/${media.type === "anime" ? "anime" : "manga"}/${meta.anilist_id}` }
         : {}),
-      ...(typeof meta.comicvine_id === "number"
-        ? { comicvine: `https://comicvine.gamespot.com/volume/4050-${meta.comicvine_id}/` }
-        : {}),
+      ...(typeof meta.gcd_id === "number" ? { gcd: `https://www.comics.org/series/${meta.gcd_id}/` } : {}),
     };
 
     return json({

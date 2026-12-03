@@ -22,7 +22,8 @@ const media: Shape<typeof tr> = {
       itunes: "podcast info and episodes from Apple Podcasts",
       deezer: "music info and previews from Deezer",
       applebooks: "audiobook info from Apple Books",
-      comicvine: "comic info from Comic Vine",
+      applecomics: "comic covers and descriptions from Apple Books",
+      gcd: "comic credits from the Grand Comics Database (comics.org, CC BY-SA 4.0)",
       sentence: "{parts}.",
       tmdbNotice: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
     },
@@ -118,7 +119,7 @@ const media: Shape<typeof tr> = {
     sortBy: "Sort:",
     noFilterResults: "No results with these filters.",
     attribution:
-      "Movie and TV data comes from TMDB, anime, manga and novel data from AniList, game data from IGDB, book data from Open Library, article data from OpenAlex, music data from Deezer, and podcast and audiobook data from Apple, comic data from Comic Vine. This product uses the TMDB API but is not endorsed or certified by TMDB.",
+      "Movie and TV data comes from TMDB, anime, manga and novel data from AniList, game data from IGDB, book data from Open Library, article data from OpenAlex, music data from Deezer, and podcast and audiobook data from Apple, comic data from Apple Books and the Grand Comics Database (CC BY-SA 4.0). This product uses the TMDB API but is not endorsed or certified by TMDB.",
   },
   discover: {
     title: "Discover",

@@ -20,7 +20,8 @@ const media = {
       itunes: "podcast bilgileri ve bölümler Apple Podcasts'ten",
       deezer: "müzik bilgileri ve önizlemeler Deezer'dan",
       applebooks: "sesli kitap bilgileri Apple Books'tan",
-      comicvine: "çizgi roman bilgileri Comic Vine'dan",
+      applecomics: "çizgi roman kapakları ve özetleri Apple Books'tan",
+      gcd: "çizgi roman künyeleri Grand Comics Database'den (comics.org, CC BY-SA 4.0)",
       sentence: "{parts} alınmaktadır.",
       tmdbNotice: "Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamıştır.",
     },
@@ -115,7 +116,7 @@ const media = {
     sortBy: "Sırala:",
     noFilterResults: "Bu filtrelerle sonuç yok.",
     attribution:
-      "Film ve dizi verileri TMDB'den, anime, manga ve novel verileri AniList'ten, oyun verileri IGDB'den, kitap verileri Open Library'den, makale verileri OpenAlex'ten, müzik verileri Deezer'dan, podcast ve sesli kitap verileri Apple'dan, çizgi roman verileri Comic Vine'dan alınmaktadır. Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamıştır.",
+      "Film ve dizi verileri TMDB'den, anime, manga ve novel verileri AniList'ten, oyun verileri IGDB'den, kitap verileri Open Library'den, makale verileri OpenAlex'ten, müzik verileri Deezer'dan, podcast ve sesli kitap verileri Apple'dan, çizgi roman verileri Apple Books ve Grand Comics Database'den (CC BY-SA 4.0) alınmaktadır. Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamıştır.",
   },
   discover: {
     title: "Keşfet",
