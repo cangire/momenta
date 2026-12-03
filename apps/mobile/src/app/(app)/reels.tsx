@@ -78,8 +78,14 @@ export default function ReelsScreen() {
   // sayfa biraz kayıp alttaki yazılar ekrandan taşıyordu).
   const [listHeight, setListHeight] = useState(0);
   const height = listHeight || windowHeight;
+  // Yatay görünümden dike dönünce liste yeniden ölçülsün (eski yükseklikle sayfalar kayık duruyordu).
+  const [wasLandscape, setWasLandscape] = useState(false);
   // Telefon yan çevrildi: etkin video tam ekran (Reels açıkken ekran yönü kilidi kalkar).
   const landscape = width > windowHeight;
+  if (landscape !== wasLandscape) {
+    setWasLandscape(landscape);
+    if (!landscape) setListHeight(0);
+  }
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const [rawReels, setReels] = useState<Reel[] | null>(null);
@@ -92,17 +98,27 @@ export default function ReelsScreen() {
     r.type === "anime" ? "anime" : "default";
   const chosenTrailer = (r: Reel) =>
     r.trailers?.length ? pickTrailer(r.trailers, prefs[prefKey(r)]) : null;
-  // Ekranda oynayacak video: fragmanın seçili dildeki sürümü.
-  const reels =
-    rawReels?.map((r) => {
-      const c = chosenTrailer(r);
-      return c ? { ...r, youtubeId: c.key } : r;
-    }) ?? null;
   /** Oynayacak video dikey mi (seçili fragman sürümü ya da reel'in videosu). */
   const isVertical = (r: Reel) => {
     const c = chosenTrailer(r);
     return !!(c ? c.vertical : r.vertical);
   };
+  // İki akış: yatay (fragmanlar, sahneler, videosuz tanıtımlar) ve dikey (kısa videolar). Karışık akışta yatay ve
+  // dikey kutular art arda gelince sayfa düzeni sürekli değişiyordu.
+  const [feed, setFeed] = useState<"wide" | "tall">("wide");
+  // Ekranda oynayacak video: fragmanın seçili dildeki sürümü.
+  const allReels =
+    rawReels?.map((r) => {
+      const c = chosenTrailer(r);
+      return c ? { ...r, youtubeId: c.key } : r;
+    }) ?? null;
+  const tallCount = (allReels ?? []).filter((r) => r.youtubeId && isVertical(r)).length;
+  const wideCount = (allReels ?? []).length - tallCount;
+  // Bir akış boşsa diğeri gösterilir (sekme de gizlenir).
+  const shownFeed = feed === "tall" ? (tallCount > 0 ? "tall" : "wide") : wideCount > 0 ? "wide" : "tall";
+  const reels =
+    allReels?.filter((r) => (shownFeed === "tall" ? !!r.youtubeId && isVertical(r) : !(r.youtubeId && isVertical(r)))) ??
+    null;
   /** Fragman dilini sıradaki seçeneğe geçir (Türkçe → İngilizce → orijinal). */
   function cycleTrailerLang(r: Reel) {
     const groups = [...new Set((r.trailers ?? []).map(trailerGroup))];
@@ -178,6 +194,14 @@ export default function ReelsScreen() {
   const paused = !!current?.youtubeId && pausedId === current.youtubeId;
   const playing = !!current?.youtubeId && playingId === current.youtubeId;
 
+  function switchFeed(next: "wide" | "tall") {
+    if (next === shownFeed) return;
+    tap();
+    setFeed(next);
+    setActive(0);
+    setPausedId(null);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }
   function go(delta: number) {
     const n = reels?.length ?? 0;
     const next = Math.min(Math.max(active + delta, 0), Math.max(n - 1, 0));
@@ -208,9 +232,11 @@ export default function ReelsScreen() {
   /** Tam ekrandan çık: liste o an izlenen videoda dursun. */
   function closeFullscreen() {
     setFullscreen(null);
+    if (Platform.OS !== "web") unlockOrientation();
     listRef.current?.scrollToIndex({ index: active, animated: false });
   }
   function openFullscreen(r: Reel) {
+    if (Platform.OS !== "web") lockPortrait();
     setFsPaused(false);
     setFsPlaying(false);
     setFullscreen(r);
@@ -361,9 +387,14 @@ export default function ReelsScreen() {
           pagingEnabled
           showsVerticalScrollIndicator={false}
           decelerationRate="fast"
-          onLayout={(e) =>
-            setListHeight(Math.round(e.nativeEvent.layout.height))
-          }
+          onLayout={(e) => {
+            const h = Math.round(e.nativeEvent.layout.height);
+            if (h === listHeight) return;
+            setListHeight(h);
+            // Yükseklik değişti (ör. yatay → dikey dönüş): sayfa etkin videoya tam otursun.
+            const i = active;
+            if (i > 0) requestAnimationFrame(() => listRef.current?.scrollToIndex({ index: i, animated: false }));
+          }}
           snapToInterval={height}
           getItemLayout={(_, index) => ({
             length: height,
@@ -620,7 +651,18 @@ export default function ReelsScreen() {
       >
         <Ionicons name="chevron-back" size={26} color={colors.text} />
       </Pressable>
-      {landscape ? null : (
+      {landscape ? null : tallCount > 0 && wideCount > 0 ? (
+        <View style={[styles.feedTabs, { top: insets.top + 6 }]}>
+          {(["wide", "tall"] as const).map((f) => (
+            <Pressable key={f} onPress={() => switchFeed(f)} hitSlop={8} style={styles.feedTab}>
+              <Text style={[styles.feedTabText, shownFeed === f && styles.feedTabOn]}>
+                {f === "wide" ? t("reels.feedWide") : t("reels.feedTall")}
+              </Text>
+              {shownFeed === f ? <View style={styles.feedTabLine} /> : null}
+            </Pressable>
+          ))}
+        </View>
+      ) : (
         <Text style={[styles.heading, { top: insets.top + 12 }]}>Reels</Text>
       )}
 
@@ -966,6 +1008,11 @@ const styles = StyleSheet.create({
   action: { alignItems: "center", gap: 3 },
   actionText: { color: colors.text, fontSize: 11, fontWeight: "700" },
   back: { position: "absolute", left: 12, padding: 4 },
+  feedTabs: { position: "absolute", alignSelf: "center", flexDirection: "row", gap: 22 },
+  feedTab: { alignItems: "center", paddingVertical: 4 },
+  feedTabText: { color: colors.textMuted, fontSize: 16, fontWeight: "800" },
+  feedTabOn: { color: colors.text },
+  feedTabLine: { marginTop: 4, width: 22, height: 3, borderRadius: 2, backgroundColor: colors.text },
   heading: {
     position: "absolute",
     alignSelf: "center",

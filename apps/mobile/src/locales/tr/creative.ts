@@ -356,6 +356,8 @@ const creative = {
     anilistFailed: "AniList listesi alınamadı. Kullanıcı adını ve listenin herkese açık olduğunu kontrol et.",
   },
   reels: {
+    feedWide: "Fragmanlar",
+    feedTall: "Kısa videolar",
     previous: "Önceki video",
     next: "Sonraki video",
     loadFailed: "Şu an yüklenemedi, birazdan tekrar dene.",
