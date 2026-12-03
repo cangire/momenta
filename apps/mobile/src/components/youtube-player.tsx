@@ -36,6 +36,7 @@ export function YouTubePlayer({
   standby = false,
   onAutoplayBlocked,
   vertical = false,
+  onEnded,
 }: {
   videoId: string;
   muted: boolean;
@@ -80,6 +81,8 @@ export function YouTubePlayer({
   onAutoplayBlocked?: () => void;
   /** Dikey video (YouTube Shorts): kırpma (cropChrome) bu videoda kapalı, yazılar kesilmesin. */
   vertical?: boolean;
+  /** Video sona erdi (verilmezse baştan oynar; Reels'te sıradaki videoya geçilir). Web'de bildirilmez. */
+  onEnded?: () => void;
 }) {
   // Sayfa yalnızca ilk değerle kurulur (ses değişince yeniden yüklenmesin; sonrası komutla).
   const [initialMuted] = useState(muted);
@@ -339,8 +342,8 @@ function onYouTubeIframeAPIReady(){
             if (st === 1) {
               startedRef.current = true;
               onPlayingChange?.(true);
-            } else if (st === 2 || st === -1 || st === 5)
-              onPlayingChange?.(false);
+            } else if (st === 2 || st === -1 || st === 5) onPlayingChange?.(false);
+            else if (st === 0) onEnded?.();
           }
         }}
       />
