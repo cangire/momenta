@@ -3,12 +3,13 @@ import { type MediaType } from "@momenta/shared";
 import { setAudioModeAsync } from "expo-audio";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   StyleSheet,
@@ -17,7 +18,6 @@ import {
   View,
   type FlatListProps,
 } from "react-native";
-import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-native-gesture-handler";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -217,13 +217,10 @@ export default function ReelsScreen() {
   }
   // Videonun üstünde kaydırma: yukarı = sonraki. Tam ekran penceresi 90° döndürülmüş olduğundan kullanıcının
   // "yukarı"sı orada ekranın sağı (x ekseni).
-  // Her oynatıcı yuvasına ayrı jest (aynı jest iki görünüme bağlanamaz; yuvalar yeniden kurulmasın).
-  const swipes = [useSwipe("y", -1, go), useSwipe("y", -1, go)] as const;
-  const fsSwipe = useSwipe("x", 1, fsGo);
   // Videonun çevresindeki boşluk (YouTube denetimleri videoda kalır): yatay ekranda sağ / sol kenarlar, tam ekran
   // penceresinde videonun dışındaki her yer. Boşlukta kaydırma her zaman çalışır (oynatıcı dokunmaları tüketmez).
-  const lsBgSwipe = useSwipe("y", -1, go);
-  const fsBgSwipe = useSwipe("xy", 1, fsGo);
+  const lsBgSwipe = useSwipe("y", go);
+  const fsBgSwipe = useSwipe("xy", fsGo);
   /** Tam ekrandan çık: liste o an izlenen videoda dursun. */
   function closeFullscreen() {
     setFullscreen(null);
@@ -481,7 +478,7 @@ export default function ReelsScreen() {
   }
 
   return (
-    <GestureHandlerRootView style={styles.container}>
+    <View style={styles.container}>
       {reels === null ? (
         <ActivityIndicator color={colors.accent} style={styles.center} />
       ) : reels.length === 0 ? (
@@ -531,8 +528,7 @@ export default function ReelsScreen() {
 
       {/* Yatay ekran: arka plandaki boşluk kaydırma alanı (videonun yanları); oynatıcı ve düğmeler üstte. */}
       {landscape ? (
-        <GestureDetector gesture={lsBgSwipe}>
-          <View style={StyleSheet.absoluteFill}>
+        <View style={StyleSheet.absoluteFill} {...lsBgSwipe}>
             {current ? (
               <>
                 {/* Yatay denetimler videonun yanlarındaki boşlukta (video üstünde katman yok): solda önceki, sağda sonraki. */}
@@ -568,8 +564,7 @@ export default function ReelsScreen() {
                 </View>
               </>
             ) : null}
-          </View>
-        </GestureDetector>
+        </View>
       ) : null}
 
       {/* Yatay: etkin video tüm ekranı kaplar (oynatıcı aşağıda, aynı örnek); videosuzsa kapak. */}
@@ -603,8 +598,7 @@ export default function ReelsScreen() {
                       : [styles.video, frame(isVertical(item)), { opacity: dragging ? 0 : 1 }]
                 }
               >
-                <GestureDetector gesture={swipes[slot]}>
-                  <View style={StyleSheet.absoluteFill}>
+                <View style={StyleSheet.absoluteFill}>
                     <YouTubePlayer
                       videoId={vid}
                     controls={!isVertical(item)}
@@ -619,8 +613,7 @@ export default function ReelsScreen() {
                     onEnded={isActive ? () => go(1) : undefined}
                       onError={(code) => videoFailed(item.mediaId, vid, code)}
                     />
-                  </View>
-                </GestureDetector>
+                </View>
               </View>
             );
           })
@@ -690,11 +683,9 @@ export default function ReelsScreen() {
         supportedOrientations={["portrait"]}
         onRequestClose={closeFullscreen}
       >
-        <GestureHandlerRootView style={styles.full}>
+        <View style={styles.full}>
           {/* Videonun dışındaki her yer kaydırma alanı (telefon dik de tutulsa yan da). */}
-          <GestureDetector gesture={fsBgSwipe}>
-            <View style={StyleSheet.absoluteFill} />
-          </GestureDetector>
+          <View style={StyleSheet.absoluteFill} {...fsBgSwipe} />
           {fullscreen?.youtubeId ? (
             // Yan çevrilmiş alan: içindeki düğmeler de döner, telefon yatayken doğru köşelerde durur.
             <View
@@ -710,7 +701,6 @@ export default function ReelsScreen() {
               ]}
             >
               {/* Video 16:9 sığdırılır; düğmeler yanlardaki boşlukta (YouTube kuralı: oynatıcının önünde katman olmaz). */}
-              <GestureDetector gesture={fsSwipe}>
               <View
                 style={{
                   position: "absolute",
@@ -728,7 +718,6 @@ export default function ReelsScreen() {
                   onEnded={() => fsGo(1)}
                 />
               </View>
-              </GestureDetector>
               <Pressable
                 onPress={() => fsGo(-1)}
                 style={[styles.fullButton, styles.fullPrev]}
@@ -763,41 +752,41 @@ export default function ReelsScreen() {
               </Pressable>
             </View>
           ) : null}
-        </GestureHandlerRootView>
+        </View>
       </Modal>
-    </GestureHandlerRootView>
+    </View>
   );
 }
 
 /**
- * Videonun üstünde kaydırarak geçiş. Oynatıcının önüne görünür bir katman konmaz (YouTube kuralı); oynatıcıyı saran
- * kutuya yerel bir kaydırma jesti bağlanır (react-native-gesture-handler: WebView'in üstünde de çalışır, JS
- * dokunma sistemi WebView'deki dokunmaları alamıyordu). Dokunmalar yine oynatıcıya gider; yalnızca belirgin kaydırma
- * jesti tetikler. axis: sayılan eksen; nextSign: sonraki video için kaydırma yönünün işareti.
+ * Videonun çevresindeki boşlukta kaydırarak geçiş (PanResponder: düz görünümlerde güvenilir; YouTube oynatıcısının
+ * üstünde dokunmaları oynatıcı tükettiği için orada çalışmaz, o yüzden yalnızca boşluklara bağlanır). İçindeki
+ * düğmelere dokunmak çalışır; belirgin bir kaydırma başlayınca hareket düğmeden alınır.
+ * axis "y": yukarı = sonraki. "xy": dikey baskınsa yukarı = sonraki, yatay baskınsa sağa = sonraki (tam ekran
+ * penceresi 90° döndürülmüş: telefonu yan tutanın "yukarı"sı ekranın sağı).
  */
-function useSwipe(axis: "x" | "y" | "xy", nextSign: 1 | -1, onSwipe: (delta: 1 | -1) => void) {
-  // Not: Worklets Babel eklentisi bu nesnede "..." yaymayı desteklemiyor; alanlar tek tek yazılır.
-  const along: [number, number] = [-20, 20];
-  const across: [number, number] = [-30, 30];
-  const far: [number, number] = [-10000, 10000];
-  return usePanGesture({
-    runOnJS: true,
-    activeOffsetY: axis !== "x" ? along : far,
-    activeOffsetX: axis !== "y" ? along : far,
-    failOffsetX: axis === "y" ? across : far,
-    failOffsetY: axis === "x" ? across : far,
-    onDeactivate: (e) => {
-      if (e.canceled) return;
-      // "xy": iki eksen de sayılır. Dikey baskınsa yukarı = sonraki; yatay baskınsa sağa = sonraki (tam ekran penceresi
-      // 90° döndürülmüş: telefonu yan tutanın "yukarı"sı ekranın sağı).
-      const useY = axis === "y" || (axis === "xy" && Math.abs(e.translationY) >= Math.abs(e.translationX));
-      const d = useY ? e.translationY : e.translationX;
-      const v = useY ? e.velocityY : e.velocityX;
-      if (Math.abs(d) < 50 && Math.abs(v) < 500) return;
-      const sign = axis === "xy" ? (useY ? -1 : 1) : nextSign;
-      onSwipe(Math.sign(d || v) === sign ? 1 : -1);
-    },
-  });
+function useSwipe(axis: "y" | "xy", onSwipe: (delta: 1 | -1) => void) {
+  return useMemo(() => {
+    const claim = (_: unknown, g: { dx: number; dy: number }) => {
+      const ax = Math.abs(g.dx);
+      const ay = Math.abs(g.dy);
+      return axis === "y" ? ay > 16 && ay > 1.5 * ax : Math.max(ax, ay) > 16;
+    };
+    return PanResponder.create({
+      onMoveShouldSetPanResponderCapture: claim,
+      onMoveShouldSetPanResponder: claim,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderRelease: (_, g) => {
+        const useY = axis === "y" || Math.abs(g.dy) >= Math.abs(g.dx);
+        const d = useY ? g.dy : g.dx;
+        const v = useY ? g.vy : g.vx;
+        if (__DEV__) console.log(`[reels] kaydırma ${axis} dx=${Math.round(g.dx)} dy=${Math.round(g.dy)}`);
+        if (Math.abs(d) < 40 && Math.abs(v) < 0.4) return;
+        const nextSign = useY ? -1 : 1;
+        onSwipe(Math.sign(d || v) === nextSign ? 1 : -1);
+      },
+    }).panHandlers;
+  }, [axis, onSwipe]);
 }
 
 function Action({
