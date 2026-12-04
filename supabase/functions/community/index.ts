@@ -288,13 +288,13 @@ Deno.serve(withLang(async (req) => {
     const targetType = String(input.targetType);
     const targetId = String(input.targetId);
     const body = str(input.body, 2000);
-    if (!["creation", "meme"].includes(targetType) || !UUID_RE.test(targetId))
+    if (!["creation", "meme", "library"].includes(targetType) || !UUID_RE.test(targetId))
       return json({ error: L("Geçersiz hedef", "Invalid target") }, 400);
     if (!body) return json({ error: L("Bir şey yaz.", "Write something.") }, 400);
 
     // Hedef var mı ve sahibiyle aranızda engel yok mu?
     const { data: target } = await db
-      .from(targetType === "creation" ? "creations" : "memes")
+      .from(targetType === "creation" ? "creations" : targetType === "library" ? "user_library" : "memes")
       .select("user_id")
       .eq("id", targetId)
       .maybeSingle();
@@ -318,7 +318,7 @@ Deno.serve(withLang(async (req) => {
         target_id: targetId,
         user_id: userId,
         body,
-        is_critique: input.isCritique === true,
+        is_critique: targetType !== "library" && input.isCritique === true,
       })
       .select("id, created_at")
       .single();
