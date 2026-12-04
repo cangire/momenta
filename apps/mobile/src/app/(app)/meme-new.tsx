@@ -38,7 +38,7 @@ import { DubEditor, type Dub } from "@/components/dub-editor";
 import { MediaLinkPicker } from "@/components/media-link-picker";
 import { LazyOwnVideoEditor } from "@/components/own-video-lazy";
 import type { OwnDub } from "@/components/own-video-dub";
-import { CaptionBand, MemeView } from "@/components/meme-view";
+import { CaptionBand, captionFontStyle, captionText, MemeView } from "@/components/meme-view";
 import { VoiceRecorder, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
 import { createMeme, getMediaImages, uploadMemeImage, type MemeImageChoice, type MemeVideoChoice } from "@/lib/memes";
@@ -789,7 +789,9 @@ export default function MemeNewScreen() {
                     onPress={() => setCaptionStyle((s) => ({ ...s, font: f }))}
                     style={[styles.chip, captionStyle.font === f && styles.chipOn]}
                   >
-                    <Text style={styles.chipText}>{t(`memeNew.captionFonts.${f}`)}</Text>
+                    <Text style={[styles.chipText, captionFontStyle(f, 13, "#ffffff")]}>
+                      {captionText(f, t(`memeNew.captionFonts.${f}`))}
+                    </Text>
                   </Pressable>
                 ))}
               </View>
