@@ -174,7 +174,10 @@ const creative: Shape<typeof tr> = {
     needContent: "Add some text, a sticker, a photo or a voice-over.",
     needNewVersion: "This feature needs a newer version of the app.",
     shareFailed: "Couldn't share, try again.",
-    pickClipFirst: "Pick the clip and dub it first.",
+    pickClipFirst: "Pick the clip first (start and end).",
+    clipSound: "Video's own sound",
+    clipSoundHint: "Turn it off to play the clip silently; if you added a dub, only the dub is heard.",
+    clipCaption: "Add a caption (optional)",
     dubVideoFirst: "Dub the video first.",
     needTopBottom: "Write something on the top or bottom.",
     headerMoment: "Make a Moment",
@@ -560,6 +563,7 @@ const creative: Shape<typeof tr> = {
     stop: "Stop voice-over",
     listen: "Play voice-over",
     watchDub: "Watch dub",
+    watchClip: "Watch clip",
   },
 };
 

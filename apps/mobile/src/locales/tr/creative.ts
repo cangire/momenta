@@ -172,7 +172,10 @@ const creative = {
     needContent: "Bir yazı, çıkartma, fotoğraf ya da seslendirme ekle.",
     needNewVersion: "Bu özellik için uygulamanın yeni sürümü gerekiyor.",
     shareFailed: "Paylaşılamadı, tekrar dene.",
-    pickClipFirst: "Önce kesiti seç ve seslendir.",
+    pickClipFirst: "Önce kesiti seç (başlangıç ve bitiş).",
+    clipSound: "Videonun sesi",
+    clipSoundHint: "Kapatırsan kesit sessiz oynar; seslendirme eklediysen yalnızca o duyulur.",
+    clipCaption: "Kesite yazı ekle (isteğe bağlı)",
     dubVideoFirst: "Önce videoyu seslendir.",
     needTopBottom: "Üste ya da alta bir şey yaz.",
     headerMoment: "Anlık yap",
@@ -557,6 +560,7 @@ const creative = {
     stop: "Seslendirmeyi durdur",
     listen: "Seslendirmeyi dinle",
     watchDub: "Dublajı izle",
+    watchClip: "Kesiti izle",
   },
 };
 

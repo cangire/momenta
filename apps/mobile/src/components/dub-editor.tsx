@@ -72,12 +72,15 @@ export function DubEditor({
   value,
   onChange,
   preset = null,
+  originalSound = true,
 }: {
   videos: MemeVideoChoice[];
   value: Dub | null;
   onChange: (d: Dub | null) => void;
   /** Başka bir memeden alınan hazır ses ("Bu sesi kullan"). */
   preset?: { take: VoiceTake; label: string } | null;
+  /** Kesitte videonun kendi sesi (kapatılmadıkça açık; kayıt sırasında hep kapalı, mikrofona karışmasın). */
+  originalSound?: boolean;
 }) {
   const videoId = value?.youtubeId ?? videos[0]?.key;
   // Dikey video (Shorts): oynatıcı kutusu da dikey (yatay kutuda küçük kalıyordu).
@@ -248,7 +251,8 @@ export function DubEditor({
       <View style={[styles.player, vertical && styles.playerVertical]}>
         <YouTubePlayer
           videoId={videoId}
-          muted={!browsing}
+          // Kesitte videonun kendi sesi: kullanıcı kapatmadıkça açık; kayıt sırasında kapalı (mikrofona karışmasın).
+          muted={!browsing && (recording || !originalSound)}
           paused={paused}
           segment={
             !browsing && hasSegment ? { start: start!, end: end! } : null

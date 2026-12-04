@@ -71,11 +71,13 @@ export function MemeVoice({
       </View>
     );
   }
-  if (audio.clip || (audio.video && videoAvailable)) return <DubOverlay key={audio.url} audio={audio} />;
-  return <VoiceButton key={audio.url} audio={audio} />;
+  if (audio.clip || (audio.video && videoAvailable))
+    return <DubOverlay key={audio.url ?? audio.clip?.youtubeId} audio={audio} />;
+  if (!audio.url) return null;
+  return <VoiceButton key={audio.url} audio={{ ...audio, url: audio.url }} />;
 }
 
-function VoiceButton({ audio }: { audio: MemeAudio }) {
+function VoiceButton({ audio }: { audio: MemeAudio & { url: string } }) {
   const player = useAudioPlayer(audio.url);
   const status = useAudioPlayerStatus(player);
   const playing = status.playing;
@@ -112,16 +114,28 @@ function VoiceButton({ audio }: { audio: MemeAudio }) {
 function DubOverlay({ audio }: { audio: MemeAudio }) {
   const [open, setOpen] = useState(false);
   if (open && audio.clip)
-    return <DubPlayer clip={audio.clip} audioUrl={audio.url} rate={audio.rate} overlays={audio.overlays} />;
-  if (open && audio.video)
+    return (
+      <DubPlayer
+        clip={audio.clip}
+        audioUrl={audio.url}
+        rate={audio.rate}
+        originalSound={audio.clipSound ?? !audio.url}
+        overlays={audio.overlays}
+      />
+    );
+  if (open && audio.video && audio.url)
     return (
       <LazyOwnVideoPlayer videoUrl={audio.video} audioUrl={audio.url} rate={audio.rate} overlays={audio.overlays} />
     );
   return (
-    <Pressable style={styles.dubCover} onPress={() => setOpen(true)} accessibilityLabel={t("memeVoice.watchDub")}>
+    <Pressable
+      style={styles.dubCover}
+      onPress={() => setOpen(true)}
+      accessibilityLabel={audio.url ? t("memeVoice.watchDub") : t("memeVoice.watchClip")}
+    >
       <View style={styles.dubPill}>
         <Ionicons name="play" size={16} color="#fff" />
-        <Text style={styles.dubText}>{t("memeVoice.watchDub")}</Text>
+        <Text style={styles.dubText}>{audio.url ? t("memeVoice.watchDub") : t("memeVoice.watchClip")}</Text>
       </View>
     </Pressable>
   );

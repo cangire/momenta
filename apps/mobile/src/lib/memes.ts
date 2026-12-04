@@ -155,6 +155,8 @@ export async function createMeme(input: {
   audio?: { url: string; rate: number; ms: number } | null;
   /** Sahne dublajı: YouTube kesiti. */
   clip?: { youtubeId: string; start: number; end: number } | null;
+  /** Kesitte videonun kendi sesi açık kalsın mı. */
+  clipSound?: boolean;
   /** Kendi videonu dublajla: yüklenmiş video ve denetim kareleri. */
   video?: { url: string; frames: string[] } | null;
   /** Zamanlı yazı / çıkartmalar (videolu memede, Üretici). */
@@ -173,6 +175,7 @@ export async function createMeme(input: {
       video_frames: input.video?.frames ?? null,
       clip_start: input.clip ? Math.round(input.clip.start * 100) / 100 : null,
       clip_end: input.clip ? Math.round(input.clip.end * 100) / 100 : null,
+      ...(input.clip ? { clip_original_sound: input.clipSound ?? !input.audio } : {}),
       audio_rate: input.audio?.rate ?? 1,
       audio_ms: input.audio ? Math.round(Math.min(20000, Math.max(300, input.audio.ms))) : null,
       media_id: input.mediaId,

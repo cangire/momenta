@@ -1,13 +1,16 @@
 import type { TimedOverlay } from "@/components/timed-overlays";
 import { supabase } from "@/lib/supabase";
 
-/** Memenin seslendirmesi (yoksa null). */
+/** Memenin seslendirmesi ve / veya kesiti (ikisi de yoksa null). */
 export interface MemeAudio {
-  url: string;
+  /** Seslendirme; yoksa kesit YouTube'un kendi sesiyle oynar. */
+  url: string | null;
   /** Çalma hızı (perde düzeltmesiz): 1 normal, >1 ince, <1 kalın ses. */
   rate: number;
   /** Sahne dublajı: YouTube kesiti sessiz ve döngüde oynar, ses üstünde çalar. */
   clip?: MemeClip | null;
+  /** Kesitte videonun kendi sesi açık mı (kullanıcı kapatmadıysa; seslendirmeyle birlikte de çalar). */
+  clipSound?: boolean;
   /** Kendi videonu dublajla: üreticinin yüklediği video (sessiz döngüde). */
   video?: string | null;
   /** Sesin süresi (ms). */
@@ -43,11 +46,12 @@ async function flush() {
     clip_end: number | null;
     video_url: string | null;
     overlays?: TimedOverlay[] | null;
+    clip_original_sound?: boolean;
   }[] = [];
   try {
     const base = "id, audio_url, audio_rate, audio_ms, clip_youtube_id, clip_start, clip_end, video_url";
-    // overlays sütunu eski sunucuda yoksa onsuz tekrar dene.
-    const full = await supabase.from("memes").select(`${base}, overlays`).in("id", ids);
+    // overlays / clip_original_sound sütunları eski sunucuda yoksa onlarsız tekrar dene.
+    const full = await supabase.from("memes").select(`${base}, overlays, clip_original_sound`).in("id", ids);
     const data = full.error ? (await supabase.from("memes").select(base).in("id", ids)).data : full.data;
     rows = (data as typeof rows | null) ?? [];
   } catch {
@@ -58,7 +62,8 @@ async function flush() {
   const byId = new Map(rows.map((r) => [r.id, r]));
   for (const id of ids) {
     const r = byId.get(id);
-    const audio = r?.audio_url
+    const audio =
+      r && (r.audio_url || r.clip_youtube_id)
       ? {
           url: r.audio_url,
           rate: r.audio_rate ?? 1,
@@ -66,6 +71,8 @@ async function flush() {
             r.clip_youtube_id && r.clip_start != null && r.clip_end != null
               ? { youtubeId: r.clip_youtube_id, start: r.clip_start, end: r.clip_end }
               : null,
+          // Seslendirmesiz kesit her zaman kendi sesiyle (eski kayıtlarda sütun false).
+          clipSound: !!r.clip_original_sound || !r.audio_url,
           video: r.video_url,
           ms: r.audio_ms,
           overlays: r.overlays ?? null,
