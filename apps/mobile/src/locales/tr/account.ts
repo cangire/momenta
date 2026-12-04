@@ -144,6 +144,8 @@ const account = {
     hintOk: "Uygun ✓",
     errTaken: "Bu kullanıcı adı alınmış.",
     errReserved: "Bu kullanıcı adı kullanılamaz.",
+    restoreFailed: "Hesabın oluşturuldu ama yedeğin geri yüklenemedi. Ayarlar → Verilerim'den tekrar deneyebilirsin.",
+    inviteFailed: "Hesabın oluşturuldu ama davet eden kişiye bağlanamadın.",
     errFormat: "Kullanıcı adı 3-24 karakter olmalı; sadece küçük harf, rakam ve _ kullanabilirsin.",
     title: "Profilini oluştur",
     subtitle: "Arkadaşların seni bu adla bulacak.",

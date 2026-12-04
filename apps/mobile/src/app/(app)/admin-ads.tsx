@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { showError } from "@/lib/report-error";
 import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
@@ -169,7 +170,7 @@ export default function AdminAdsScreen() {
         text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
-          await deleteAd(a.id).catch(() => {});
+          await deleteAd(a.id).catch((e) => showError(e, "adminAds.delete"));
           load();
         },
       },

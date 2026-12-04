@@ -27,6 +27,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { GroupEvents } from "@/components/group-events";
@@ -102,7 +103,7 @@ export default function GroupChatScreen() {
         setMessages(msgs);
         markGroupRead(id, myId).then(refreshUnread);
       })
-      .catch(() => {});
+      .catch((e) => logError(e, "group.load"));
     const unsubscribe = subscribeGroup(id, (m) => {
       setMessages((prev) =>
         prev.some((x) => x.id === m.id) ? prev : [...prev, m],

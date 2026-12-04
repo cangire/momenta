@@ -4,6 +4,7 @@ import { Link } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { showError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -84,7 +85,7 @@ export function ReviewThread({
         style: "destructive",
         onPress: async () => {
           if (!userId) return;
-          await deleteReply(userId, reply.id).catch(() => null);
+          await deleteReply(userId, reply.id).catch((e) => showError(e, "reviewThread.deleteReply"));
           await load();
         },
       },

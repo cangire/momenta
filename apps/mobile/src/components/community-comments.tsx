@@ -4,6 +4,7 @@ import { Link } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { showError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
@@ -85,7 +86,7 @@ export function CommunityComments({
         text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
-          await deleteComment(c.id).catch(() => {});
+          await deleteComment(c.id).catch((e) => showError(e, "comments.delete"));
           load();
         },
       },

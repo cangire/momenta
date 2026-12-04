@@ -5,6 +5,7 @@ import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { logError } from "@/lib/report-error";
 import { KIND_ICON } from "@/components/community-tile";
 import { colors } from "@/constants/colors";
 import { getFeaturedCreations, logAdEvent, type FeaturedCreation } from "@/lib/ads";
@@ -29,7 +30,7 @@ export function FeaturedStrip() {
           setItems(list);
           list.forEach((f) => logAdEvent(f.placementId, "view"));
         })
-        .catch(() => {});
+        .catch((e) => logError(e, "featured-strip.load"));
       return () => {
         active = false;
       };

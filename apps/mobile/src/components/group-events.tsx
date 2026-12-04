@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { logError } from "@/lib/report-error";
 import { formatDate, t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { MediaSearchSheet } from "@/components/media-link-picker";
@@ -110,7 +111,7 @@ export function GroupEvents({
     () =>
       getUpcomingEvents(groupId)
         .then(setEvents)
-        .catch(() => {}),
+        .catch((e) => logError(e, "group-events.load")),
     [groupId],
   );
 
@@ -118,7 +119,7 @@ export function GroupEvents({
     let cancelled = false;
     getUpcomingEvents(groupId)
       .then((e) => !cancelled && setEvents(e))
-      .catch(() => {});
+      .catch((e) => logError(e, "group-events.load"));
     return () => {
       cancelled = true;
     };

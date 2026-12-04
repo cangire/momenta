@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { logError } from "@/lib/report-error";
 import { Button } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -62,10 +63,10 @@ export function ShareListSheet({
   useEffect(() => {
     getFollowing(myId)
       .then(setFollowing)
-      .catch(() => {});
+      .catch((e) => logError(e, "share-list-sheet.load"));
     getListSharedWith(listId)
       .then(setShared)
-      .catch(() => {});
+      .catch((e) => logError(e, "share-list-sheet.load"));
   }, [listId, myId]);
 
   useEffect(() => {
@@ -74,7 +75,7 @@ export function ShareListSheet({
     const timer = setTimeout(() => {
       searchUsers(q, myId)
         .then((p) => !cancelled && setFound({ q, people: p }))
-        .catch(() => {});
+        .catch((e) => logError(e, "share-list-sheet.load"));
     }, 300);
     return () => {
       cancelled = true;

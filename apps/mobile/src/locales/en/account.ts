@@ -145,6 +145,8 @@ const account: Shape<typeof tr> = {
     hintOk: "Available ✓",
     errTaken: "This username is taken.",
     errReserved: "This username isn't available.",
+    restoreFailed: "Your account was created but your backup couldn't be restored. You can try again from Settings → My data.",
+    inviteFailed: "Your account was created but we couldn't connect you to the person who invited you.",
     errFormat: "Username must be 3-24 characters; you can only use lowercase letters, digits and _.",
     title: "Create your profile",
     subtitle: "Your friends will find you by this name.",

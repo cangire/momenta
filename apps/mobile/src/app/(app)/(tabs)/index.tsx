@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { DealsShelf } from "@/components/deals-shelf";
@@ -48,7 +49,7 @@ export default function HomeScreen() {
       let cancelled = false;
       unreadNotificationCount()
         .then((n) => !cancelled && setUnread(n))
-        .catch(() => {});
+        .catch((e) => logError(e, "index.load"));
       // Kütüphanesi neredeyse boş olana "Zevkini tanıyalım" kartı (yalnızca kendi kütüphanesi sayılır).
       if (userId) {
         supabase

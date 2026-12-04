@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { logError } from "@/lib/report-error";
 import { CreationExtrasEditor, EMPTY_EXTRAS, type ExtrasDraft } from "@/components/creation-extras-editor";
 import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
@@ -75,7 +76,7 @@ export default function CreationNewScreen() {
           links: x.links.map((l) => l.url),
         });
       })
-      .catch(() => {});
+      .catch((e) => logError(e, "creation-new.load"));
     getCreation(editId)
       .then((c) => {
         if (cancelled || !c) return;

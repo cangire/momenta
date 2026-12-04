@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { logError } from "@/lib/report-error";
 import { klipyAvailable } from "@/lib/klipy";
 import { t } from "@/lib/i18n";
 import { TextField } from "@/components/form";
@@ -110,10 +111,10 @@ export default function FeedScreen() {
           .catch(() => !cancelled && setForYou([]));
         getFeedPromos()
           .then((p) => !cancelled && setPromos(p))
-          .catch(() => {});
+          .catch((e) => logError(e, "feed.load"));
         getSuggestions()
           .then((p) => !cancelled && setPicks(p))
-          .catch(() => {});
+          .catch((e) => logError(e, "feed.load"));
         refreshUnread();
       }
       return () => {

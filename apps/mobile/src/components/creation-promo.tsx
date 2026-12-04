@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { PurchasesStoreProduct } from "react-native-purchases";
 
+import { logError } from "@/lib/report-error";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { getMyCreationPromo, getPromoFreeAvailable, requestCreationPromo, type CreationPromo } from "@/lib/ads";
@@ -53,7 +54,7 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
     let active = true;
     getPromoProducts(userId)
       .then((p) => active && setProducts(p))
-      .catch(() => {});
+      .catch((e) => logError(e, "creation-promo.load"));
     return () => {
       active = false;
     };

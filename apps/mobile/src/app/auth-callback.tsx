@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { logError } from "@/lib/report-error";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/i18n";
 
@@ -18,15 +19,22 @@ export default function AuthCallback() {
 
   useEffect(() => {
     if (!params.code) return;
-    supabase.auth.exchangeCodeForSession(params.code).then(({ error }) => {
-      if (!error && params.type === "recovery") {
-        router.replace("/new-password");
-        return;
-      }
-      if (error) {
-        setError(t("authCallback.invalidLink"));
-      }
-    });
+    supabase.auth
+      .exchangeCodeForSession(params.code)
+      .then(({ error }) => {
+        if (!error && params.type === "recovery") {
+          router.replace("/new-password");
+          return;
+        }
+        if (error) {
+          setError(t("authCallback.invalidLink"));
+        }
+      })
+      .catch((e) => {
+        // Ağ hatası: sonsuza kadar "yükleniyor"da kalmasın.
+        logError(e, "authCallback.exchange");
+        setError(t("common.errorGeneric"));
+      });
   }, [params.code, params.type]);
 
   if (error || !params.code) {

@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { logError } from "@/lib/report-error";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { feedbackKindLabels, getMyFeedback, sendFeedback, type Feedback, type FeedbackKind } from "@/lib/feedback";
@@ -38,7 +39,7 @@ export default function FeedbackScreen() {
     if (!session) return;
     getMyFeedback(session.user.id)
       .then(setMine)
-      .catch(() => {});
+      .catch((e) => logError(e, "feedback.load"));
   }, [session]);
   useFocusEffect(load);
 
