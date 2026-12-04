@@ -178,8 +178,9 @@ export default function ReelsScreen() {
   let tallH = tallAvailH;
   let tallW = (tallH * 9) / 16;
   // Kısa videoda oynatıcı dokunma alır (YouTube kuralı: işlevi ve bağlantıları engellenmez), kaydırma videonun
-  // dışından: iki yanda başparmak sığacak boşluk kalsın.
-  const tallMaxW = pW * (tallFull ? 0.8 : 0.72);
+  // dışından: iki yanda başparmak sığacak boşluk kalsın. Tam ekranda video neredeyse tam genişlik; kaydırma için
+  // videonun üstünde / altında boşluk kalır.
+  const tallMaxW = pW * (tallFull ? 0.94 : 0.72);
   if (tallW > tallMaxW) {
     tallW = tallMaxW;
     tallH = (tallW * 16) / 9;
@@ -195,8 +196,9 @@ export default function ReelsScreen() {
   // Video ekranın ~%62'si: iki yanda başparmakla rahat kaydırılacak geniş boşluk kalır (YouTube denetimleri videoda).
   const lsW = Math.min((width - insets.left - insets.right) * 0.62, ((windowHeight - 40) * 16) / 9);
   const lsH = (lsW * 9) / 16;
-  // Tam ekran (pencere 90° döndürülmüş): video uzun kenarın ~%64'ü, iki ucunda geniş kaydırma alanı kalır.
-  const fsW = Math.min(windowHeight * 0.64, (width * 16) / 9);
+  // Tam ekran (pencere 90° döndürülmüş): video kısa kenarı doldurur (16:9), iki ucunda düğmeler ve kaydırma için
+  // en az ~75 pt kalır.
+  const fsW = Math.min(windowHeight - 150, (width * 16) / 9);
   const landscapeFrame = {
     position: "absolute" as const,
     left: (width - lsW) / 2,
