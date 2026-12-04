@@ -177,8 +177,23 @@ const creative: Shape<typeof tr> = {
     shareStory: "Share to story",
     shareStoryHint: "Saves / shares a 9:16 image.",
     shareStoryFailed: "Couldn't prepare the image.",
-    fonts: { default: "Classic", condensed: "Condensed", serif: "Serif", mono: "Typewriter", marker: "Marker", script: "Script" },
-    filters: { none: "None", warm: "Warm", cool: "Cool", dark: "Dark", faded: "Faded", vintage: "Vintage", noir: "Noir" },
+    fonts: {
+      default: "Classic",
+      condensed: "Condensed",
+      serif: "Serif",
+      mono: "Typewriter",
+      marker: "Marker",
+      script: "Script",
+    },
+    filters: {
+      none: "None",
+      warm: "Warm",
+      cool: "Cool",
+      dark: "Dark",
+      faded: "Faded",
+      vintage: "Vintage",
+      noir: "Noir",
+    },
     badge: {
       spoiler: "SPOILER",
       watched: "WATCHED",
@@ -206,8 +221,10 @@ const creative: Shape<typeof tr> = {
     },
   },
   memeNew: {
-    spoilerForcedScene: "Made from a scene flagged in Reels as possibly containing spoilers, so it's shared as a spoiler; this can't be turned off.",
-    spoilerForcedSound: "Uses the sound of a moment / clip marked as a spoiler, so it's shared as a spoiler; this can't be turned off.",
+    spoilerForcedScene:
+      "Made from a scene flagged in Reels as possibly containing spoilers, so it's shared as a spoiler; this can't be turned off.",
+    spoilerForcedSound:
+      "Uses the sound of a moment / clip marked as a spoiler, so it's shared as a spoiler; this can't be turned off.",
     modeImage: "Moment",
     modeDub: "Trailer clip",
     modeOwn: "Your video",
@@ -222,6 +239,8 @@ const creative: Shape<typeof tr> = {
     clipSound: "Video's own sound",
     clipSoundHint: "Turn it off to play the clip silently; if you added a dub, only the dub is heard.",
     clipCaption: "Add a caption (optional)",
+    captionFonts: { bold: "Bold", meme: "MEME", serif: "Elegant", mono: "Typewriter" },
+    captionAligns: { left: "Left", center: "Center", right: "Right" },
     dubVideoFirst: "Dub the video first.",
     needTopBottom: "Write something on the top or bottom.",
     headerMoment: "Make a Moment",

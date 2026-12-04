@@ -1,4 +1,5 @@
 import type { TimedOverlay } from "@/components/timed-overlays";
+import { parseCaptionStyle, type CaptionStyle } from "@/lib/meme-fx";
 import { supabase } from "@/lib/supabase";
 
 /** Memenin seslendirmesi ve / veya kesiti (ikisi de yoksa null). */
@@ -17,6 +18,8 @@ export interface MemeAudio {
   ms?: number | null;
   /** Zamanlı yazı / çıkartmalar (Üretici editörü). */
   overlays?: TimedOverlay[] | null;
+  /** Kesit yazı şeridinin görünümü. */
+  captionStyle?: CaptionStyle | null;
 }
 
 export interface MemeClip {
@@ -49,12 +52,19 @@ async function flush() {
     video_url: string | null;
     overlays?: TimedOverlay[] | null;
     clip_original_sound?: boolean;
+    caption_style?: unknown;
   }[] = [];
   try {
     const base = "id, audio_url, audio_rate, audio_ms, clip_youtube_id, clip_start, clip_end, video_url";
-    // overlays / clip_original_sound sütunları eski sunucuda yoksa onlarsız tekrar dene.
-    const full = await supabase.from("memes").select(`${base}, overlays, clip_original_sound`).in("id", ids);
-    const data = full.error ? (await supabase.from("memes").select(base).in("id", ids)).data : full.data;
+    // Yeni sütunlar eski sunucuda yoksa onlarsız tekrar dene.
+    let data: unknown = null;
+    for (const cols of [", overlays, clip_original_sound, caption_style", ", overlays, clip_original_sound", ""]) {
+      const res = await supabase.from("memes").select(`${base}${cols}`).in("id", ids);
+      if (!res.error) {
+        data = res.data;
+        break;
+      }
+    }
     rows = (data as typeof rows | null) ?? [];
   } catch {
     // Ağ hatası: ses yok say (sonraki açılışta yeniden denenir).
@@ -80,6 +90,7 @@ async function flush() {
             video: r.video_url,
             ms: r.audio_ms,
             overlays: r.overlays ?? null,
+            captionStyle: parseCaptionStyle(r.caption_style),
           }
         : null;
     cache.set(id, audio);

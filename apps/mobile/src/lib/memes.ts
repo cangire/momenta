@@ -1,4 +1,5 @@
 import type { TimedOverlay } from "@/components/timed-overlays";
+import type { CaptionStyle } from "@/lib/meme-fx";
 import type { MediaType, Meme } from "@momenta/shared";
 
 import { t } from "@/lib/i18n";
@@ -157,6 +158,8 @@ export async function createMeme(input: {
   clip?: { youtubeId: string; start: number; end: number } | null;
   /** Kesitte videonun kendi sesi açık kalsın mı. */
   clipSound?: boolean;
+  /** Kesit yazı şeridinin görünümü (varsayılandan farklıysa). */
+  captionStyle?: CaptionStyle | null;
   /** Kendi videonu dublajla: yüklenmiş video ve denetim kareleri. */
   video?: { url: string; frames: string[] } | null;
   /** Zamanlı yazı / çıkartmalar (videolu memede, Üretici). */
@@ -176,6 +179,7 @@ export async function createMeme(input: {
       clip_start: input.clip ? Math.round(input.clip.start * 100) / 100 : null,
       clip_end: input.clip ? Math.round(input.clip.end * 100) / 100 : null,
       ...(input.clip ? { clip_original_sound: input.clipSound ?? !input.audio } : {}),
+      ...(input.clip && input.captionStyle ? { caption_style: input.captionStyle } : {}),
       audio_rate: input.audio?.rate ?? 1,
       audio_ms: input.audio ? Math.round(Math.min(20000, Math.max(300, input.audio.ms))) : null,
       media_id: input.mediaId,
