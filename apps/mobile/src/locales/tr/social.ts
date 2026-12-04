@@ -417,6 +417,8 @@ const social = {
     articlesNote: "Bilim, fikir ve toplum üzerine güncel yazılar",
   },
   feed: {
+    justPosted: "Paylaşıldı",
+    justPostedHint: "Takipçilerin akışlarında görecek; yorumlar memenin sayfasında.",
     all: "Tümü",
     reviews: "Yorumlar",
     ratings: "Puanlar",

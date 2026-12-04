@@ -417,6 +417,8 @@ const social: Shape<typeof tr> = {
     articlesNote: "Current writing on science, ideas and society",
   },
   feed: {
+    justPosted: "Posted",
+    justPostedHint: "Your followers will see it in their feed; comments are on its page.",
     all: "All",
     reviews: "Reviews",
     ratings: "Ratings",

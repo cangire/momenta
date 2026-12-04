@@ -90,6 +90,11 @@ type Picked = MemeImageChoice & { local?: { uri: string; mimeType: string }; bla
  * yere yazı, çıkartma ve fotoğraf (ör. kendini) ekle, sürükle / iki parmakla büyüt-döndür. Paylaşırken katmanlar
  * görsele basılır. GIF'lerde (hareket bozulmasın) klasik üst / alt yazı.
  */
+/** Paylaşınca akışa: kişi attığını en üstte görür (meme sayfası yorumlarıyla "gönderilmemiş" gibi duruyordu). */
+function goPosted(id: string) {
+  router.dismissTo({ pathname: "/feed", params: { posted: id } });
+}
+
 export default function MemeNewScreen() {
   const insets = useSafeAreaInsets();
   // `image`: editör bu kareyle açılsın (ör. "aynı sahne" sayfasından).
@@ -448,7 +453,7 @@ export default function MemeNewScreen() {
       primeMemeAudio(id, audio ? { url: audio.url, rate: audio.rate } : null);
       primeMemeFx(id, fx);
       success();
-      router.replace({ pathname: "/meme/[id]", params: { id } });
+      goPosted(id);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       setError(
@@ -488,7 +493,7 @@ export default function MemeNewScreen() {
       });
       primeMemeAudio(id, { url, rate: audio?.rate ?? 1, clip, clipSound });
       success();
-      router.replace({ pathname: "/meme/[id]", params: { id } });
+      goPosted(id);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       setError(
@@ -533,7 +538,7 @@ export default function MemeNewScreen() {
       });
       primeMemeAudio(id, { url: audioUrl, rate: audio.rate, video: videoUrl });
       success();
-      router.replace({ pathname: "/meme/[id]", params: { id } });
+      goPosted(id);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       setError(
@@ -573,7 +578,7 @@ export default function MemeNewScreen() {
       });
       primeMemeAudio(id, audio ? { url: audio.url, rate: audio.rate } : null);
       success();
-      router.replace({ pathname: "/meme/[id]", params: { id } });
+      goPosted(id);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       setError(
