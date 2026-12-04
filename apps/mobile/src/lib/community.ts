@@ -138,6 +138,9 @@ export async function getComments(targetType: CommentTarget, targetId: string): 
     username: string;
     display_name: string | null;
     avatar_url: string | null;
+    parent_id?: string | null;
+    like_count?: number | null;
+    liked_by_me?: boolean | null;
   };
   return ((data as Row[]) ?? []).map((r) => ({
     id: r.id,
@@ -145,7 +148,15 @@ export async function getComments(targetType: CommentTarget, targetId: string): 
     body: r.body,
     isCritique: r.is_critique,
     user: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
+    parentId: r.parent_id ?? null,
+    likeCount: Number(r.like_count ?? 0),
+    likedByMe: !!r.liked_by_me,
   }));
+}
+
+export async function setCommentLike(id: string, on: boolean) {
+  const { error } = await supabase.rpc("set_comment_like", { p_comment: id, p_on: on });
+  if (error) throw error;
 }
 
 export async function postComment(
@@ -153,8 +164,9 @@ export async function postComment(
   targetId: string,
   body: string,
   isCritique: boolean,
+  parentId?: string | null,
 ): Promise<void> {
-  await invokeCommunity({ action: "comment", targetType, targetId, body, isCritique });
+  await invokeCommunity({ action: "comment", targetType, targetId, body, isCritique, parentId: parentId ?? null });
 }
 
 export async function deleteComment(id: string) {

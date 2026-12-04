@@ -1,14 +1,15 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { CommunityComment } from "@momenta/shared";
 import { Link } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
-import { deleteComment, getComments, postComment } from "@/lib/community";
+import { deleteComment, getComments, postComment, setCommentLike } from "@/lib/community";
+import { tap } from "@/lib/haptics";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -38,6 +39,9 @@ export function CommunityComments({
   const [error, setError] = useState<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
+  // Cevap verilen ana yorum (cevaplara cevap yok: cevabın altındaki "Cevapla" ana yoruma, @adıyla yazar).
+  const [replyTo, setReplyTo] = useState<CommunityComment | null>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   // Kütüphane hareketlerinde eleştiri işareti yok (üretici eseri değil).
   const critiqueOn = targetType === "creation" || targetType === "meme";
 
@@ -62,9 +66,10 @@ export function CommunityComments({
     setSending(true);
     setError(null);
     try {
-      await postComment(targetType, targetId, body, critique);
+      await postComment(targetType, targetId, body, critique && !replyTo, replyTo?.id ?? null);
       setBody("");
       setCritique(false);
+      setReplyTo(null);
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : t("communityComments.sendFailed"));
@@ -87,9 +92,97 @@ export function CommunityComments({
     ]);
   }
 
-  const critiques = (comments ?? []).filter((c) => c.isCritique).length;
-  const shown = (comments ?? []).filter((c) => !onlyCritique || c.isCritique);
+  function reply(c: CommunityComment) {
+    const parent = c.parentId ? (comments ?? []).find((x) => x.id === c.parentId) : c;
+    if (!parent) return;
+    setReplyTo(parent);
+    setCritique(false);
+    if (c.parentId && c.user.id !== myId) setBody((b) => (b.trim() ? b : `@${c.user.username} `));
+    inputRef.current?.focus();
+  }
+
+  async function like(c: CommunityComment) {
+    const on = !c.likedByMe;
+    const patch = (liked: boolean, delta: number) =>
+      setComments(
+        (list) =>
+          list?.map((x) =>
+            x.id === c.id ? { ...x, likedByMe: liked, likeCount: Math.max(0, (x.likeCount ?? 0) + delta) } : x,
+          ) ?? null,
+      );
+    patch(on, on ? 1 : -1);
+    if (on) tap();
+    await setCommentLike(c.id, on).catch(() => patch(!on, on ? -1 : 1));
+  }
+
+  const all = comments ?? [];
+  const tops = all.filter((c) => !c.parentId);
+  const repliesOf = new Map<string, CommunityComment[]>();
+  for (const c of all) {
+    if (!c.parentId) continue;
+    repliesOf.set(c.parentId, [...(repliesOf.get(c.parentId) ?? []), c]);
+  }
+  const critiques = tops.filter((c) => c.isCritique).length;
+  const shown = tops.filter((c) => !onlyCritique || c.isCritique);
   const isOwner = myId === ownerId;
+
+  function row(c: CommunityComment, isReply: boolean) {
+    const name = c.user.displayName ?? c.user.username;
+    return (
+      <View key={c.id} style={[styles.comment, isReply && styles.reply, c.isCritique && styles.critique]}>
+        <Link href={{ pathname: "/user/[username]", params: { username: c.user.username } }} asChild>
+          <Pressable>
+            <PersonAvatar name={name} photoUrl={c.user.avatarUrl} size={isReply ? 24 : 30} />
+          </Pressable>
+        </Link>
+        <View style={styles.flex}>
+          <View style={styles.meta}>
+            <Text style={styles.name}>{name}</Text>
+            {c.isCritique ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{t("communityComments.critique")}</Text>
+              </View>
+            ) : null}
+            <Text style={styles.time}>{timeAgoTr(c.createdAt)}</Text>
+          </View>
+          {spoilerGuard && c.user.id !== myId && !revealed.has(c.id) ? (
+            <Pressable
+              onPress={() => setRevealed((s) => new Set(s).add(c.id))}
+              style={styles.spoiler}
+              accessibilityRole="button"
+            >
+              <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
+              <Text style={styles.spoilerText}>{t("communityComments.mightSpoil")}</Text>
+            </Pressable>
+          ) : (
+            <Text style={styles.body}>{c.body}</Text>
+          )}
+          <View style={styles.rowActions}>
+            <Pressable onPress={() => like(c)} hitSlop={8} style={styles.rowAction} accessibilityRole="button">
+              <Ionicons
+                name={c.likedByMe ? "heart" : "heart-outline"}
+                size={14}
+                color={c.likedByMe ? colors.danger : colors.textMuted}
+              />
+              {c.likeCount ? <Text style={styles.rowActionText}>{c.likeCount}</Text> : null}
+            </Pressable>
+            <Pressable onPress={() => reply(c)} hitSlop={8} accessibilityRole="button">
+              <Text style={styles.rowActionText}>{t("communityComments.reply")}</Text>
+            </Pressable>
+          </View>
+        </View>
+        {c.user.id === myId ? (
+          <Pressable onPress={() => remove(c)} hitSlop={8}>
+            <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
+          </Pressable>
+        ) : (
+          <Pressable onPress={() => setReporting(c.id)} hitSlop={8}>
+            <Ionicons name="flag-outline" size={16} color={colors.textMuted} />
+          </Pressable>
+        )}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -119,56 +212,35 @@ export function CommunityComments({
           {isOwner ? t("communityComments.noneOwner") : t("communityComments.noneOther")}
         </Text>
       ) : null}
-      {shown.map((c) => {
-        const name = c.user.displayName ?? c.user.username;
-        return (
-          <View key={c.id} style={[styles.comment, c.isCritique && styles.critique]}>
-            <Link href={{ pathname: "/user/[username]", params: { username: c.user.username } }} asChild>
-              <Pressable>
-                <PersonAvatar name={name} photoUrl={c.user.avatarUrl} size={30} />
-              </Pressable>
-            </Link>
-            <View style={styles.flex}>
-              <View style={styles.meta}>
-                <Text style={styles.name}>{name}</Text>
-                {c.isCritique ? (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{t("communityComments.critique")}</Text>
-                  </View>
-                ) : null}
-                <Text style={styles.time}>{timeAgoTr(c.createdAt)}</Text>
-              </View>
-              {spoilerGuard && c.user.id !== myId && !revealed.has(c.id) ? (
-                <Pressable
-                  onPress={() => setRevealed((s) => new Set(s).add(c.id))}
-                  style={styles.spoiler}
-                  accessibilityRole="button"
-                >
-                  <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
-                  <Text style={styles.spoilerText}>{t("communityComments.mightSpoil")}</Text>
-                </Pressable>
-              ) : (
-                <Text style={styles.body}>{c.body}</Text>
-              )}
-            </View>
-            {c.user.id === myId ? (
-              <Pressable onPress={() => remove(c)} hitSlop={8}>
-                <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
-              </Pressable>
-            ) : (
-              <Pressable onPress={() => setReporting(c.id)} hitSlop={8}>
-                <Ionicons name="flag-outline" size={16} color={colors.textMuted} />
-              </Pressable>
-            )}
-          </View>
-        );
-      })}
+      {shown.map((c) => (
+        <View key={c.id}>
+          {row(c, false)}
+          {(repliesOf.get(c.id) ?? []).map((r) => row(r, true))}
+        </View>
+      ))}
 
       {/* Yazma alanı */}
       <View style={styles.composer}>
+        {replyTo ? (
+          <View style={styles.replying}>
+            <Text style={styles.replyingText} numberOfLines={1}>
+              {t("communityComments.replyingTo", { name: replyTo.user.displayName ?? replyTo.user.username })}
+            </Text>
+            <Pressable onPress={() => setReplyTo(null)} hitSlop={8}>
+              <Text style={styles.replyingCancel}>{t("common.cancel")}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <TextInput
+          ref={inputRef}
           style={styles.input}
-          placeholder={critique ? t("communityComments.critiquePlaceholder") : t("communityComments.placeholder")}
+          placeholder={
+            replyTo
+              ? t("communityComments.replyPlaceholder")
+              : critique
+                ? t("communityComments.critiquePlaceholder")
+                : t("communityComments.placeholder")
+          }
           placeholderTextColor={colors.textMuted}
           value={body}
           onChangeText={setBody}
@@ -176,7 +248,7 @@ export function CommunityComments({
           maxLength={2000}
         />
         <View style={styles.composerRow}>
-          {!isOwner && critiqueOn ? (
+          {!isOwner && critiqueOn && !replyTo ? (
             <Pressable onPress={() => setCritique((v) => !v)} style={[styles.toggle, critique && styles.toggleOn]}>
               <Ionicons name="construct-outline" size={14} color={colors.text} />
               <Text style={styles.toggleText}>{t("communityComments.critiqueToggle")}</Text>
@@ -225,6 +297,22 @@ const styles = StyleSheet.create({
   filterText: { color: colors.text, fontSize: 12, fontWeight: "700" },
   empty: { color: colors.textMuted, fontSize: 14 },
   comment: { flexDirection: "row", gap: 10, paddingVertical: 8 },
+  reply: { marginLeft: 40, paddingVertical: 6 },
+  rowActions: { flexDirection: "row", alignItems: "center", gap: 18, marginTop: 4 },
+  rowAction: { flexDirection: "row", alignItems: "center", gap: 4 },
+  rowActionText: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
+  replying: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  replyingText: { color: colors.textSoft, fontSize: 13, fontWeight: "600", flex: 1 },
+  replyingCancel: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   critique: {
     backgroundColor: colors.surface,
     borderRadius: 12,

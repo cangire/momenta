@@ -318,6 +318,26 @@ Deno.serve(withLang(async (req) => {
     if (!["creation", "meme", "library", "post"].includes(targetType) || !UUID_RE.test(targetId))
       return json({ error: L("Geçersiz hedef", "Invalid target") }, 400);
     if (!body) return json({ error: L("Bir şey yaz.", "Write something.") }, 400);
+    // Cevap: aynı gönderideki bir ana yoruma (cevaba cevap yok).
+    const parentId = input.parentId ? String(input.parentId) : null;
+    if (parentId) {
+      if (!UUID_RE.test(parentId)) return json({ error: L("Geçersiz yorum", "Invalid comment") }, 400);
+      const { data: parent } = await db
+        .from("comments")
+        .select("target_type, target_id, parent_id, user_id")
+        .eq("id", parentId)
+        .maybeSingle();
+      if (!parent || parent.parent_id || parent.target_type !== targetType || parent.target_id !== targetId)
+        return json({ error: L("Bu yoruma cevap verilemez.", "You can't reply to this comment.") }, 400);
+      const { data: pBlocked } = await db
+        .from("blocks")
+        .select("blocker_id")
+        .or(
+          `and(blocker_id.eq.${userId},blocked_id.eq.${parent.user_id}),and(blocker_id.eq.${parent.user_id},blocked_id.eq.${userId})`,
+        )
+        .limit(1);
+      if (pBlocked?.length) return json({ error: L("Bu kişiyle etkileşimin kapalı.", "Interaction with this person is turned off.") }, 403);
+    }
 
     // Hedef var mı ve sahibiyle aranızda engel yok mu?
     const { data: target } = await db
@@ -353,7 +373,8 @@ Deno.serve(withLang(async (req) => {
         target_id: targetId,
         user_id: userId,
         body,
-        is_critique: (targetType === "creation" || targetType === "meme") && input.isCritique === true,
+        is_critique: !parentId && (targetType === "creation" || targetType === "meme") && input.isCritique === true,
+        parent_id: parentId,
       })
       .select("id, created_at")
       .single();
