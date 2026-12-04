@@ -25,3 +25,4 @@ minimumReleaseAgeExclude:
   - expo@58.1.0
 allowBuilds:
   "@sentry/cli": true
+  "@parcel/watcher": false

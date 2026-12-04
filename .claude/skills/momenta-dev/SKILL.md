@@ -102,7 +102,9 @@ U=$(curl -s -H "expo-platform: ios" -H "accept: application/json" http://localho
 - Yeni route dosyası tipli route'larda görünmüyorsa dosyaya `touch`; `_layout.tsx`'te `Stack.Screen` ekle.
 - `react-native-webview` tipleri React 19 ile uyuşmaz: `WebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebView> }>`.
 - Prettier: `npx prettier --print-width 120` (varsayılan 80 dosyayı bozar).
-- Kontrol: `npx tsc --noEmit` ve `npx eslint <dosyalar>` (apps/mobile içinden).
+- Kontrol: `npx tsc --noEmit` ve `npx eslint <dosyalar>` (apps/mobile içinden), kökten `pnpm test`. Testlerde
+  RNTL 14 API'si asenkron: `await renderHook(…)`, `await act(…)`. `apps/mobile/package.json` `scripts` alanına
+  ekleme yapma: EAS fingerprint onu sayar, OTA yerine yeni derleme ister (jest ayarı `jest.config.js`'te).
 - Ekrana dönünce yenileme: `useFocusEffect(useCallback(..., [deps]))`; dışarıdan yenileme için `version` sayacı
   state'i (eslint-disable satırı deps satırının hemen üstünde).
 - TextInput ref tipi: `useRef<ComponentRef<typeof TextInput>>(null)`.

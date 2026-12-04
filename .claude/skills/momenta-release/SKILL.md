@@ -10,8 +10,15 @@ description: "Momenta'da PR açarken ve kullanıcı \"Birleştir ve yayınla\" d
 - Yalnızca o işin dosyalarını `git add` ile tek tek ekle; izlenmeyen kişisel dosyalara (`apps/mobile/store/`,
   `docs/api-requests.md`, `docs/google-play.md`) dokunma.
 - PR gövdesi: madde madde ne değişti + **"Yayın:"** satırı — yalnızca OTA mı, migration mı, hangi function'lar.
-- PR'dan önce: prettier (120), `tsc --noEmit`, değişen dosyalarda eslint, web'de deneme (veriyi değiştiren düğmeye
-  basmadan), sonra **Sentry geliştirme kontrolü** (aşağıda). Yeni bir hata varsa PR'dan önce düzeltilir.
+- PR'dan önce: prettier (120), `tsc --noEmit`, değişen dosyalarda eslint, **`pnpm test`** (kökten; istemci jest-expo +
+  `packages/shared` + Deno `_shared`, ~5 sn, ağ gerekmez), web'de deneme (veriyi değiştiren düğmeye basmadan), sonra
+  **Sentry geliştirme kontrolü** (aşağıda). Yeni bir hata varsa PR'dan önce düzeltilir.
+  - Kırılan test davranış değişikliği bilerek yapıldıysa testi güncelle ve PR gövdesinde söyle; değilse kodu düzelt.
+  - Saf mantık (`src/lib`, menü hook'ları, `packages/shared`, `_shared`) değişince yanına test ekle:
+    `apps/mobile/src/**/__tests__/*.test.ts(x)`, `packages/shared/src/*.test.ts`, `supabase/functions/_shared/*_test.ts`.
+  - CI (`.github/workflows/ci.yml`) PR'da aynı kontrolleri çalıştırır; kırmızıysa birleştirme önerilmez.
+  - Tetikleyici kuralı değiştiren migration'da `supabase/tests/database/` (pgTAP taslağı) yerelde çalıştırılabilir;
+    uzak veritabanına karşı asla.
 - PR açıldıktan sonra kullanıcıya "Birleştir ve yayınla" sorusu sorulur; iş sırasında gelen yeni istekler
   yayınlanmamış PR'a değil, yayından sonra yeni dala gider.
 

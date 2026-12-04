@@ -1,0 +1,88 @@
+import { isSteppable, progressLabel, stepProgress, type ProgressInfo } from "@/lib/progress";
+
+const info = (p: Partial<ProgressInfo> = {}): ProgressInfo => ({
+  seasonEpisodes: null,
+  readTotal: null,
+  ongoing: false,
+  videoSeries: false,
+  ...p,
+});
+
+describe("isSteppable", () => {
+  it("dizi, anime ve okuma serileri artırılabilir", () => {
+    for (const type of ["tv", "anime", "manga", "novel", "comic"] as const) expect(isSteppable(type, null)).toBe(true);
+  });
+  it("film, oyun, kitap artırılamaz", () => {
+    for (const type of ["movie", "game", "book", "music"] as const) expect(isSteppable(type, null)).toBe(false);
+  });
+  it("YouTube yalnızca video serisiyse", () => {
+    expect(isSteppable("youtube", info())).toBe(false);
+    expect(isSteppable("youtube", info({ videoSeries: true }))).toBe(true);
+  });
+});
+
+describe("stepProgress (dizi)", () => {
+  const tv = info({ seasonEpisodes: [3, 2] });
+
+  it("sezon içinde bir ileri", () => {
+    expect(stepProgress("tv", tv, { season: 1, episode: 1 }, 1)).toEqual({ season: 1, episode: 2, done: false });
+  });
+  it("sezon sonunda sonraki sezonun ilk bölümüne geçer", () => {
+    expect(stepProgress("tv", tv, { season: 1, episode: 3 }, 1)).toEqual({ season: 2, episode: 1, done: false });
+  });
+  it("son bölüme gelince bitti", () => {
+    expect(stepProgress("tv", tv, { season: 2, episode: 1 }, 1)).toEqual({ season: 2, episode: 2, done: true });
+  });
+  it("son bölümden ileri gidilmez", () => {
+    expect(stepProgress("tv", tv, { season: 2, episode: 2 }, 1)).toBeNull();
+  });
+  it("sezon başında geri: önceki sezonun son bölümü", () => {
+    expect(stepProgress("tv", tv, { season: 2, episode: 1 }, -1)).toEqual({ season: 1, episode: 3, done: false });
+  });
+  it("önceki sezonun bölüm sayısı bilinmiyorsa 0'a iner", () => {
+    expect(stepProgress("tv", info(), { season: 2, episode: 1 }, -1)).toEqual({ season: 2, episode: 0, done: false });
+  });
+  it("ilk bölümden geri: başlanmadı (0)", () => {
+    expect(stepProgress("tv", tv, { season: 1, episode: 1 }, -1)).toEqual({ season: 1, episode: 0, done: false });
+  });
+  it("başlangıçtan geri gidilmez", () => {
+    expect(stepProgress("tv", tv, { season: 1, episode: 0 }, -1)).toBeNull();
+  });
+  it("bölüm sayısı bilinmeyen dizi sınırsız ilerler", () => {
+    expect(stepProgress("tv", null, { season: 1, episode: 99 }, 1)).toEqual({ season: 1, episode: 100, done: false });
+  });
+});
+
+describe("stepProgress (okuma)", () => {
+  it("toplam bilinen bitmiş seride son bölümde bitti", () => {
+    expect(stepProgress("manga", info({ readTotal: 10 }), { season: 1, episode: 9 }, 1)).toEqual({
+      season: 1,
+      episode: 10,
+      done: true,
+    });
+  });
+  it("süren seride toplam eski olabilir: bitti yapılmaz, ileri gidilir", () => {
+    expect(stepProgress("manga", info({ readTotal: 10, ongoing: true }), { season: 1, episode: 10 }, 1)).toEqual({
+      season: 1,
+      episode: 11,
+      done: false,
+    });
+  });
+});
+
+describe("progressLabel", () => {
+  it("başlanmamış", () => {
+    expect(progressLabel("tv", null, { season: 1, episode: 0 } as never)).toBe("Başla");
+    expect(progressLabel("manga", null, null as never)).toBe("Başla");
+  });
+  it("tek sezonlu dizi bölüm numarası, çok sezonlu S · B", () => {
+    expect(progressLabel("tv", info({ seasonEpisodes: [10] }), { season: 1, episode: 4 } as never)).toBe("4. bölüm");
+    expect(progressLabel("tv", info({ seasonEpisodes: [10, 8] }), { season: 2, episode: 5 } as never)).toBe("S2 · B5");
+  });
+  it("okuma türleri kendi birimiyle, toplam varsa /toplam", () => {
+    expect(progressLabel("manga", info({ readTotal: 120 }), { season: 1, episode: 12 } as never)).toBe("Böl. 12/120");
+    expect(progressLabel("novel", null, { season: 1, episode: 3 } as never)).toBe("Cilt 3");
+    expect(progressLabel("comic", null, { season: 1, episode: 7 } as never)).toBe("#7");
+    expect(progressLabel("youtube", null, { season: 1, episode: 2 } as never)).toBe("Video 2");
+  });
+});

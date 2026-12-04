@@ -6,6 +6,8 @@
     "dev": "pnpm --filter mobile start",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r --if-present lint",
+    "test": "pnpm test:client && pnpm test:server",
+    "test:client": "pnpm --filter mobile exec jest && pnpm --filter @momenta/shared test",
     "test:server": "npx -y deno@2 test --config supabase/tests/deno.json --allow-env --allow-net supabase/functions/_shared/ supabase/tests/"
   },
   "engines": { "node": ">=22" }
