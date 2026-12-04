@@ -394,6 +394,7 @@ const media: Shape<typeof tr> = {
     boughtGame: "I bought the game / I own it",
     dropped: "Dropped",
     markDropped: "Mark as dropped",
+    removeFromLibrary: "Remove from library",
     yourRating: "Your rating",
     yourRatingValue: "Your rating: {rating}/10",
   },

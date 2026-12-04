@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useMediaMenu } from "@/components/media-menu";
 import { LibraryPoster } from "@/components/library-poster";
 import { sectionTitles, sectionItems, type FriendSection } from "@/components/user-library-shelves";
 import { colors } from "@/constants/colors";
@@ -16,6 +17,7 @@ const GAP = 10;
 
 /** Arkadaşın bir kütüphane bölümünün tamamı (ör. "Cantest · İstedikleri · Oyun"), 3 sütunlu ızgara. */
 export default function UserLibraryScreen() {
+  const media = useMediaMenu();
   const { userId, name, section, type } = useLocalSearchParams<{
     userId: string;
     name: string;
@@ -65,10 +67,23 @@ export default function UserLibraryScreen() {
         }
         renderItem={({ item }) => (
           <View>
-            <LibraryPoster item={item} width={cell} showStatus={section === "favorites"} />
+            <LibraryPoster
+              item={item}
+              width={cell}
+              showStatus={section === "favorites"}
+              onLongPress={() =>
+                media.open({
+                  id: item.media.id,
+                  type: item.media.type,
+                  title: item.media.title,
+                  ytKind: item.media.ytKind,
+                })
+              }
+            />
           </View>
         )}
       />
+      {media.menu}
     </SafeAreaView>
   );
 }
