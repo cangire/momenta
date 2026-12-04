@@ -1,4 +1,5 @@
 import type {
+  ChatGif,
   ChatMessage,
   CreationKind,
   FeedItem,
@@ -368,17 +369,28 @@ export async function getThreads(myId: string): Promise<RecommendationThread[]> 
 }
 
 export async function getMessages(recId: string): Promise<ChatMessage[]> {
-  const { data, error } = await supabase
-    .from("recommendation_messages")
-    .select(MESSAGE_COLUMNS)
-    .eq("recommendation_id", recId)
-    .order("created_at")
-    .limit(500);
+  const query = () =>
+    supabase
+      .from("recommendation_messages")
+      .select(messageColumns())
+      .eq("recommendation_id", recId)
+      .order("created_at")
+      .limit(500);
+  let { data, error } = await query();
+  if (gifColumnMissing(error)) ({ data, error } = await query());
   if (error) throw error;
-  return ((data ?? []) as MessageRow[]).map(toChatMessage);
+  return ((data ?? []) as unknown as MessageRow[]).map(toChatMessage);
 }
 
-const MESSAGE_COLUMNS = "id, sender_id, body, created_at, read_at, seen_at, meme";
+const MESSAGE_COLUMNS = "id, sender_id, body, created_at, read_at, seen_at, meme, gif";
+// `gif` sütunu sunucuda henüz yoksa (migration uygulama güncellemesinden önce yayınlanır; bu yalnızca yedek) onsuz sorgula.
+let hasGifColumn = true;
+const messageColumns = () => (hasGifColumn ? MESSAGE_COLUMNS : MESSAGE_COLUMNS.replace(", gif", ""));
+function gifColumnMissing(error: { message?: string } | null): boolean {
+  if (!error || !hasGifColumn || !/gif/.test(error.message ?? "")) return false;
+  hasGifColumn = false;
+  return true;
+}
 interface MessageRow {
   id: string;
   sender_id: string;
@@ -387,6 +399,7 @@ interface MessageRow {
   read_at: string | null;
   seen_at?: string | null;
   meme: MemeImage | null;
+  gif?: ChatGif | null;
 }
 const toChatMessage = (m: MessageRow): ChatMessage => ({
   id: m.id,
@@ -396,17 +409,29 @@ const toChatMessage = (m: MessageRow): ChatMessage => ({
   readAt: m.read_at,
   seenAt: m.seen_at ?? null,
   meme: m.meme ?? null,
+  gif: m.gif ?? null,
 });
 
-/** Mesaj gönder; `memeId` verilirse meme / GIF eklenir (yazı boş olabilir). */
-export async function sendMessage(myId: string, recId: string, body: string, memeId?: string): Promise<ChatMessage> {
+/** Mesaj gönder; `memeId` ya da `gif` (KLIPY) verilirse eklenir (yazı boş olabilir). */
+export async function sendMessage(
+  myId: string,
+  recId: string,
+  body: string,
+  attach?: { memeId?: string; gif?: ChatGif },
+): Promise<ChatMessage> {
   const { data, error } = await supabase
     .from("recommendation_messages")
-    .insert({ recommendation_id: recId, sender_id: myId, body: body.trim(), meme_id: memeId ?? null })
-    .select(MESSAGE_COLUMNS)
+    .insert({
+      recommendation_id: recId,
+      sender_id: myId,
+      body: body.trim(),
+      meme_id: attach?.memeId ?? null,
+      ...(attach?.gif ? { gif: attach.gif } : {}),
+    })
+    .select(messageColumns())
     .single();
   if (error) throw error;
-  return toChatMessage(data as MessageRow);
+  return toChatMessage(data as unknown as MessageRow);
 }
 
 /** Konuşmadaki karşı tarafın mesajlarını ve (alıcıysan) önerinin kendisini okundu yap. */

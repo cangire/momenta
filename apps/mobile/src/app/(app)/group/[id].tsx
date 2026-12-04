@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import type { ChatGif } from "@momenta/shared";
 import {
   Link,
   router,
@@ -29,7 +30,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { GroupEvents } from "@/components/group-events";
+import { ChatGifView } from "@/components/chat-gif";
 import { MemePicker } from "@/components/meme-picker";
+import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -185,12 +188,20 @@ export default function GroupChatScreen() {
     }
   }
 
-  async function send(memeId?: string) {
-    if (!body.trim() && !memeId) return;
+  async function send(attach?: { memeId?: string; gif?: ChatGif; q?: string }) {
+    if (!body.trim() && !attach?.memeId && !attach?.gif) return;
     setSending(true);
     setError(null);
     try {
-      const m = await sendGroupMessage(id, body, spoiler, memeId);
+      const m = await sendGroupMessage(id, body, spoiler, attach?.memeId, undefined, attach?.gif);
+      if (attach?.gif && session) {
+        klipyShared(
+          attach.gif.kind === "sticker" ? "stickers" : "gifs",
+          attach.gif.slug,
+          klipyCustomerId(session.user.id),
+          attach.q,
+        );
+      }
       setMessages((prev) =>
         prev.some((x) => x.id === m.id) ? prev : [...prev, m],
       );
@@ -496,6 +507,7 @@ export default function GroupChatScreen() {
                         <MemeView meme={item.meme} radius={10} />
                       </View>
                     ) : null}
+                    {!hidden && item.gif ? <ChatGifView gif={item.gif} /> : null}
                     {hidden || !item.body ? null : (
                       <Text style={styles.bubbleText}>{item.body}</Text>
                     )}
@@ -576,7 +588,8 @@ export default function GroupChatScreen() {
       <MemePicker
         visible={picking}
         onClose={() => setPicking(false)}
-        onPick={(memeId) => send(memeId)}
+        onPick={(memeId) => send({ memeId })}
+        onPickGif={(gif, q) => send({ gif, q })}
         mediaId={group.media?.id}
         mediaTitle={group.media?.title}
       />

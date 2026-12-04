@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { type ChatMessage, type RecommendationThread } from "@momenta/shared";
+import { type ChatGif, type ChatMessage, type RecommendationThread } from "@momenta/shared";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -18,7 +18,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { formatDate, formatTime, t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { ListCover } from "@/components/list-card";
+import { ChatGifView } from "@/components/chat-gif";
 import { MemePicker } from "@/components/meme-picker";
+import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
@@ -89,12 +91,20 @@ export default function RecommendationChat() {
     };
   }, [id, myId, refreshUnread]);
 
-  async function send(memeId?: string) {
-    if (!myId || (!body.trim() && !memeId)) return;
+  async function send(attach?: { memeId?: string; gif?: ChatGif; q?: string }) {
+    if (!myId || (!body.trim() && !attach?.memeId && !attach?.gif)) return;
     setSending(true);
     setError(null);
     try {
-      const m = await sendMessage(myId, id, body, memeId);
+      const m = await sendMessage(myId, id, body, attach);
+      if (attach?.gif) {
+        klipyShared(
+          attach.gif.kind === "sticker" ? "stickers" : "gifs",
+          attach.gif.slug,
+          klipyCustomerId(myId),
+          attach.q,
+        );
+      }
       setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
       setBody("");
     } catch {
@@ -231,6 +241,7 @@ export default function RecommendationChat() {
                         <MemeView meme={item.meme} radius={10} />
                       </View>
                     ) : null}
+                    {item.gif ? <ChatGifView gif={item.gif} /> : null}
                     {item.body ? <Text style={styles.bubbleText}>{item.body}</Text> : null}
                     <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
                   </View>
@@ -272,7 +283,8 @@ export default function RecommendationChat() {
       <MemePicker
         visible={picking}
         onClose={() => setPicking(false)}
-        onPick={(memeId) => send(memeId)}
+        onPick={(memeId) => send({ memeId })}
+        onPickGif={(gif, q) => send({ gif, q })}
         mediaId={thread.media?.id}
         mediaTitle={thread.media?.title}
       />

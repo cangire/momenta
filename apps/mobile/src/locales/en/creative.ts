@@ -627,6 +627,7 @@ const creative: Shape<typeof tr> = {
       "Recording starts when the video starts over and stops when it ends; talk while watching the video. Or pick a sound from your files: it plays over the video.",
   },
   memePicker: {
+    tabStickers: "Stickers",
     tabMedia: "This title",
     tabStarred: "Starred",
     tabRecent: "Newest",
@@ -645,6 +646,7 @@ const creative: Shape<typeof tr> = {
     watchClip: "Watch clip",
   },
   klipy: {
+    busy: "GIFs are very busy right now; try again in a bit.",
     title: "GIFs",
     unavailable: "GIFs aren't available right now.",
     failed: "Couldn't load GIFs; check your connection and try again.",

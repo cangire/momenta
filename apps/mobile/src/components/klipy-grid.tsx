@@ -5,7 +5,14 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, Vi
 
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
-import { KLIPY_SEARCH_PLACEHOLDER, klipyAvailable, klipyList, type KlipyItem, type KlipyKind } from "@/lib/klipy";
+import {
+  KLIPY_SEARCH_PLACEHOLDER,
+  KlipyBusyError,
+  klipyAvailable,
+  klipyList,
+  type KlipyItem,
+  type KlipyKind,
+} from "@/lib/klipy";
 
 /**
  * Klipy ızgarası: arama boşken trend, yazınca arama sonuçları (Klipy'nin verdiği sırayla, araya başka içerik
@@ -31,7 +38,7 @@ export function KlipyGrid({
     items: KlipyItem[];
     page: number;
     hasNext: boolean;
-    error: boolean;
+    error: "failed" | "busy" | null;
   } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const key = `${kind}:${q}`;
@@ -45,8 +52,12 @@ export function KlipyGrid({
   useEffect(() => {
     let cancelled = false;
     klipyList(kind, { q, page: 1, customerId })
-      .then((p) => !cancelled && setState({ key, items: p.items, page: 1, hasNext: p.hasNext, error: false }))
-      .catch(() => !cancelled && setState({ key, items: [], page: 1, hasNext: false, error: true }));
+      .then((p) => !cancelled && setState({ key, items: p.items, page: 1, hasNext: p.hasNext, error: null }))
+      .catch(
+        (e) =>
+          !cancelled &&
+          setState({ key, items: [], page: 1, hasNext: false, error: e instanceof KlipyBusyError ? "busy" : "failed" }),
+      );
     return () => {
       cancelled = true;
     };
@@ -122,7 +133,9 @@ export function KlipyGrid({
             </Pressable>
           )}
           ListEmptyComponent={
-            <Text style={styles.empty}>{current.error ? t("klipy.failed") : t("klipy.noResults")}</Text>
+            <Text style={styles.empty}>
+              {current.error === "busy" ? t("klipy.busy") : current.error ? t("klipy.failed") : t("klipy.noResults")}
+            </Text>
           }
           ListFooterComponent={
             <View style={styles.footer}>

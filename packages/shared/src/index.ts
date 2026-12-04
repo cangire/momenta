@@ -557,6 +557,16 @@ export interface ChatMessage {
   seenAt?: string | null;
   /** Mesaja eklenmiş meme / GIF (yazısız da olabilir). */
   meme: MemeImage | null;
+  /** KLIPY GIF'i ya da çıkartması (Klipy adresinden gösterilir). */
+  gif?: ChatGif | null;
+}
+
+export interface ChatGif {
+  kind: "gif" | "sticker";
+  slug: string;
+  url: string;
+  width: number;
+  height: number;
 }
 
 // ---------------------------------------------------------------------------

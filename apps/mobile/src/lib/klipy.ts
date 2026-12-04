@@ -74,6 +74,31 @@ export interface KlipyPage {
   hasNext: boolean;
 }
 
+/** Klipy istek sınırı doldu (test anahtarında saatte 100 istek): "yoğun" mesajı gösterilir. */
+export class KlipyBusyError extends Error {}
+
+// Trend sonuçları cihazda kısa süre tutulur (aynı kişi ekranı tekrar açınca yeni istek gitmesin). Yalnızca API
+// yanıtı; medya dosyaları kopyalanmaz.
+const TRENDING_TTL = 10 * 60 * 1000;
+const trendingCache = new Map<string, { at: number; page: KlipyPage }>();
+
+/** Sohbette gönderilen GIF / çıkartma (mesajda saklanan). */
+export interface ChatGif {
+  kind: "gif" | "sticker";
+  slug: string;
+  url: string;
+  width: number;
+  height: number;
+}
+
+export const toChatGif = (kind: KlipyKind, item: KlipyItem): ChatGif => ({
+  kind: kind === "stickers" ? "sticker" : "gif",
+  slug: item.slug,
+  url: item.full.url,
+  width: item.full.width,
+  height: item.full.height,
+});
+
 /** Trend (q boşsa) ya da arama sonuçları. */
 export async function klipyList(
   kind: KlipyKind,
@@ -89,11 +114,17 @@ export async function klipyList(
     content_filter: "high",
   });
   if (q) params.set("q", q);
+  const cacheKey = q ? null : `${kind}:${opts.page}:${country()}`;
+  const hit = cacheKey ? trendingCache.get(cacheKey) : undefined;
+  if (hit && Date.now() - hit.at < TRENDING_TTL) return hit.page;
   const res = await fetch(`${BASE}/${KEY}/${kind}/${q ? "search" : "trending"}?${params}`);
+  if (res.status === 429) throw new KlipyBusyError("klipy busy");
   if (!res.ok) throw new Error(`klipy ${res.status}`);
   const json = (await res.json()) as { data?: { data?: RawItem[]; has_next?: boolean } };
   const items = (json.data?.data ?? []).map(toItem).filter((i): i is KlipyItem => !!i);
-  return { items, hasNext: !!json.data?.has_next };
+  const page = { items, hasNext: !!json.data?.has_next };
+  if (cacheKey) trendingCache.set(cacheKey, { at: Date.now(), page });
+  return page;
 }
 
 /** Kullanıcı bir GIF'i paylaşınca Klipy'ye bildirilir (kişiselleştirme / sayım; hata önemsiz). */
