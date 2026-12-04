@@ -35,6 +35,9 @@ import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { lockPortrait, unlockOrientation } from "@/lib/orientation";
 import {
   getReels,
+  markReelSeen,
+  type ReelsCursor,
+  uniqueReels,
   reelKey,
   reportBlockedVideo,
   togetherQuestion,
@@ -131,6 +134,8 @@ export default function ReelsScreen() {
     tap();
   }
   const [error, setError] = useState(false);
+  const [nextCursor, setNextCursor] = useState<ReelsCursor | null>(null);
+  const loadingMore = useRef(false);
   const [active, setActive] = useState(0);
   // Sesli başlar; kullanıcı kapatabilir (iPhone izin vermezse oynatıcı sessize geçer).
   const [muted, setMuted] = useState(false);
@@ -277,7 +282,11 @@ export default function ReelsScreen() {
       if (rawReels !== null) return;
       let cancelled = false;
       getReels()
-        .then((r) => !cancelled && setReels(r))
+        .then((r) => {
+          if (cancelled) return;
+          setReels(r.reels);
+          setNextCursor(r.next);
+        })
         .catch(() => {
           if (cancelled) return;
           setError(true);
@@ -288,6 +297,27 @@ export default function ReelsScreen() {
       };
     }, [rawReels]),
   );
+
+  // Kaydırdıkça sonraki sayfa: sona birkaç video kala istenir, gelenler listenin sonuna eklenir.
+  const reelCount = reels?.length ?? 0;
+  useEffect(() => {
+    if (nextCursor === null || loadingMore.current || reelCount === 0 || reelCount - active > 4) return;
+    loadingMore.current = true;
+    getReels(nextCursor)
+      .then((r) => {
+        setReels((prev) => uniqueReels([...(prev ?? []), ...r.reels]));
+        setNextCursor(r.next);
+      })
+      .catch(() => setNextCursor(null))
+      .finally(() => {
+        loadingMore.current = false;
+      });
+  }, [active, reelCount, nextCursor]);
+
+  // Ekranda gösterilen reel görüldü sayılır (birkaç gün yeniden gelmez).
+  useEffect(() => {
+    if (current && focused) markReelSeen(current);
+  }, [current, focused]);
 
   // Sonraki iki videonun kapak resmini önceden indir (kaydırınca hemen görünsün).
   const upcomingThumbs = (reels ?? [])
