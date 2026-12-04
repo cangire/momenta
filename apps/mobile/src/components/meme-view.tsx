@@ -61,9 +61,12 @@ export function MemeView({
   const fontSize = Math.max(14, Math.min(44, width * 0.085));
   const textStyle = [styles.text, { fontSize, lineHeight: fontSize * 1.1 }];
 
+  // Kesit yazısı: videoya yapışık beyaz meme şeridi (oynatıcının dışında; üstüne katman konmaz).
+  const banded = isClip && !!meme.topText;
+  const bandFont = Math.max(13, Math.min(26, width * 0.056));
   const box = (
     <View
-      style={[styles.box, { aspectRatio: meme.aspect, borderRadius: radius }]}
+      style={[styles.box, { aspectRatio: meme.aspect, borderRadius: banded ? 0 : radius }]}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     >
       <Image
@@ -99,8 +102,12 @@ export function MemeView({
   );
   if (!isClip || !meme.topText) return box;
   return (
-    <View style={styles.clipWrap}>
-      <Text style={styles.caption} numberOfLines={voice === "badge" ? 2 : 4}>
+    <View style={[styles.clipWrap, { borderRadius: radius }]}>
+      <Text
+        style={[styles.band, { fontSize: bandFont, lineHeight: bandFont * 1.2, paddingHorizontal: bandFont * 0.6 }]}
+        numberOfLines={voice === "badge" ? 2 : 4}
+        adjustsFontSizeToFit
+      >
         {meme.topText}
       </Text>
       {box}
@@ -127,8 +134,8 @@ function FxOverlays({ layers, w, h }: { layers: TimedOverlay[]; w: number; h: nu
 const styles = StyleSheet.create({
   anchor: { position: "absolute", alignItems: "center", justifyContent: "center" },
   box: { width: "100%", overflow: "hidden", backgroundColor: colors.surface },
-  clipWrap: { width: "100%", gap: 6 },
-  caption: { color: colors.text, fontSize: 15, fontWeight: "600", lineHeight: 20 },
+  clipWrap: { width: "100%", overflow: "hidden", backgroundColor: "#fff" },
+  band: { color: "#000", fontWeight: "800", textAlign: "center", paddingVertical: 10 },
   text: {
     position: "absolute",
     left: "4%",
