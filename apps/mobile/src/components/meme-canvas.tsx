@@ -6,7 +6,7 @@ import { colors } from "@/constants/colors";
 import { FxAnim, FxBubble } from "@/components/fx-layer";
 import { filterOverlay, fontFamily, type FilterKey, type FontKey } from "@/lib/editor-presets";
 import { dateLocale } from "@/lib/i18n";
-import type { AnimKey, BubbleKey, CropRegion } from "@/lib/meme-fx";
+import type { AnimKey, BubbleKey, BubbleShape, CropRegion } from "@/lib/meme-fx";
 import type { ViewHandle } from "@/lib/snapshot";
 
 /** Meme editöründe serbestçe yerleştirilen katman: yazı, çıkartma (emoji), fotoğraf ya da tepki balonu. */
@@ -15,6 +15,8 @@ export interface MemeLayer {
   kind: "text" | "sticker" | "image" | "bubble";
   /** Tepki balonunun türü (renk). */
   bubble?: BubbleKey;
+  /** Balonun şekli (yoksa konuşma balonu); rengi `color` (yoksa türün rengi). */
+  shape?: BubbleShape;
   /** Döngüde oynayan hazır animasyon: bu katman görsele basılmaz, paylaşılan memenin üstünde oynar. */
   anim?: AnimKey;
   /** Yazı ya da emoji. */
@@ -228,7 +230,16 @@ function LayerView({
 export function LayerBody({ layer, w }: { layer: Omit<MemeLayer, "id" | "x" | "y" | "rotation">; w: number }) {
   const px = layer.size * w;
   if (layer.kind === "bubble") {
-    return <FxBubble kind={layer.bubble} text={layer.text ?? ""} px={px} maxWidth={w * 0.9} />;
+    return (
+      <FxBubble
+        kind={layer.bubble}
+        shape={layer.shape}
+        color={layer.color}
+        text={layer.text ?? ""}
+        px={px}
+        maxWidth={w * 0.9}
+      />
+    );
   }
   if (layer.kind === "image" && layer.uri) {
     const ar = layer.round ? 1 : (layer.aspect ?? 1);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import type { AnimKey, BubbleKey } from "@/lib/meme-fx";
+import type { AnimKey, BubbleKey, BubbleShape } from "@/lib/meme-fx";
 
 /**
  * Videolu memelerde zamanlı yazı / çıkartma (Üretici editörü). Konum ve boyut kutuya oranla (0–1); zaman,
@@ -22,6 +22,7 @@ export interface TimedOverlay {
   rotation?: number;
   anim?: AnimKey;
   bubble?: BubbleKey;
+  shape?: BubbleShape;
 }
 
 /** Döngü başından beri geçen süre (sn): `startedAt` değişince sıfırlanır, `paused` iken durur. */

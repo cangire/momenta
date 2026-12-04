@@ -120,6 +120,14 @@ const creative = {
     },
     animNote: "Animasyonlu katmanlar memenin üstünde oynar.",
     bubbles: "Tepki balonu",
+    shape: "Şekil",
+    shapes: {
+      speech: "Konuşma",
+      thought: "Bulut",
+      shout: "Patlama",
+      whisper: "Fısıltı",
+      box: "Kutu",
+    },
     bubble: {
       shock: "NE?!",
       lol: "AHAHAHA 😂",

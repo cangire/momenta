@@ -16,6 +16,7 @@ const DAILY_LIMIT = 30;
 // Uygulamadaki src/lib/meme-fx.ts ile aynı anahtarlar.
 const ANIMS = ["shake", "bounce", "pulse", "wobble", "flash", "float"] as const;
 const BUBBLES = ["shock", "lol", "cry", "angry", "love", "dead", "fire", "sus"] as const;
+const SHAPES = ["speech", "thought", "shout", "whisper", "box"] as const;
 const COLORS = ["white", "black", "yellow", "red", "green", "blue", "purple", "pink"] as const;
 const MAX_IMAGE_B64 = 2_000_000;
 
@@ -31,6 +32,8 @@ ADIMLAR ("ops", sırayla uygulanır):
 - "add_text": text, x, y, size, color, boxed (renkli kutu içinde mi; klasik meme yazısı için false). Klasik üst / alt meme yazısı: y 0.1 ve 0.9, color white, boxed false.
 - "add_sticker": text alanına TEK emoji, x, y, size.
 - "add_bubble": abartılı çizgi roman tepki balonu. bubble: ${BUBBLES.join(", ")} (shock=şaşkınlık, lol=gülme, cry=ağlama, angry=sinir, love=aşk, dead=öldüm/çok komik, fire=efsane, sus=şüphe). text: balondaki kısa, abartılı, BÜYÜK HARF tepki (1–4 kelime, istersen sonunda bir emoji). Balonu ilgili kişinin başının yanına / üstüne koy, yüzün üstüne değil.
+  shape: ${SHAPES.join(", ")} (speech=konuşma, thought=düşünce bulutu / iç ses, shout=sivri patlama / bağırma / şok, whisper=fısıltı, box=anlatım kutusu; ör. "Bu sırada..." gibi). Uygun olanı seç; null ise türe göre varsayılan kullanılır.
+  color: balon zemini (white, yellow, red, pink, purple, blue, green; black kullanma) ya da null (türün rengi).
 - "update": id ile mevcut katmanı değiştir; yalnızca değişen alanları doldur (diğerleri null).
 - "remove": id ile katmanı sil.
 Her adımda "anim" alanı: katmanın döngüdeki animasyonu (${ANIMS.join(", ")}) ya da "none" (animasyonu kaldır) ya da null (dokunma). shake=titreme/şok, bounce=zıplama/heyecan, pulse=büyüyüp küçülme/vurgu, wobble=sallanma, flash=yanıp sönme, float=süzülme. "Animasyonlaştır / hareketli yap" deniyorsa uygun olanı seç.
@@ -56,6 +59,7 @@ const Op = z.object({
   color: z.enum(COLORS).nullable(),
   boxed: z.boolean().nullable(),
   bubble: z.enum(BUBBLES).nullable(),
+  shape: z.enum(SHAPES).nullable(),
   anim: z.enum([...ANIMS, "none"]).nullable(),
 });
 const Plan = z.object({ ops: z.array(Op), reply: z.string() });
@@ -73,6 +77,7 @@ interface LayerIn {
   size: number;
   anim?: string;
   bubble?: string;
+  shape?: string;
 }
 
 Deno.serve(withLang(async (req) => {
@@ -105,7 +110,7 @@ Deno.serve(withLang(async (req) => {
 
   const layerLines = layers.length
     ? layers.map((l) =>
-      `- id=${str(l.id, 20)} tür=${str(l.kind, 10)}${l.bubble ? `(${str(l.bubble, 10)})` : ""} x=${num(l.x, 0, 1)?.toFixed(2)} y=${num(l.y, 0, 1)?.toFixed(2)} size=${num(l.size, 0, 2)?.toFixed(2)}${l.anim ? ` anim=${str(l.anim, 10)}` : ""}${l.text ? ` yazı="${str(l.text, 120)}"` : ""}`
+      `- id=${str(l.id, 20)} tür=${str(l.kind, 10)}${l.bubble ? `(${str(l.bubble, 10)}${l.shape ? `, ${str(l.shape, 10)}` : ""})` : ""} x=${num(l.x, 0, 1)?.toFixed(2)} y=${num(l.y, 0, 1)?.toFixed(2)} size=${num(l.size, 0, 2)?.toFixed(2)}${l.anim ? ` anim=${str(l.anim, 10)}` : ""}${l.text ? ` yazı="${str(l.text, 120)}"` : ""}`
     ).join("\n")
     : "(katman yok)";
 
