@@ -3,14 +3,20 @@ import { useRef, useState, type Ref } from "react";
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { FxAnim, FxBubble } from "@/components/fx-layer";
 import { filterOverlay, fontFamily, type FilterKey, type FontKey } from "@/lib/editor-presets";
 import { dateLocale } from "@/lib/i18n";
+import type { AnimKey, BubbleKey, CropRegion } from "@/lib/meme-fx";
 import type { ViewHandle } from "@/lib/snapshot";
 
-/** Meme editöründe serbestçe yerleştirilen katman: yazı, çıkartma (emoji) ya da fotoğraf. */
+/** Meme editöründe serbestçe yerleştirilen katman: yazı, çıkartma (emoji), fotoğraf ya da tepki balonu. */
 export interface MemeLayer {
   id: string;
-  kind: "text" | "sticker" | "image";
+  kind: "text" | "sticker" | "image" | "bubble";
+  /** Tepki balonunun türü (renk). */
+  bubble?: BubbleKey;
+  /** Döngüde oynayan hazır animasyon: bu katman görsele basılmaz, paylaşılan memenin üstünde oynar. */
+  anim?: AnimKey;
   /** Yazı ya da emoji. */
   text?: string;
   uri?: string;
@@ -53,6 +59,9 @@ export function MemeCanvas({
   background,
   filter,
   frame,
+  region,
+  imageAspect,
+  hidden,
 }: {
   /** Boşsa düz arka plan (şablon). */
   imageUrl?: string | null;
@@ -67,8 +76,14 @@ export function MemeCanvas({
   onSelect: (id: string | null) => void;
   onChange: (layer: MemeLayer) => void;
   canvasRef?: Ref<ViewHandle>;
+  /** Serbest kırpma: görselin görünen bölümü (görselin kendi oranı `imageAspect` ile). */
+  region?: CropRegion | null;
+  imageAspect?: number;
+  /** Resim çekilirken gizlenecek katmanlar (animasyonlular; onlar ayrıca kaydedilir). */
+  hidden?: string[];
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
+  const r = region && imageAspect ? region : null;
   return (
     <View
       ref={canvasRef}
@@ -80,23 +95,39 @@ export function MemeCanvas({
       ]}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
-      {imageUrl ? <Image source={imageUrl} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      {imageUrl && r && size.w > 0 ? (
+        <Image
+          source={imageUrl}
+          style={{
+            position: "absolute",
+            width: size.w / r.w,
+            height: size.h / r.h,
+            left: (-r.x * size.w) / r.w,
+            top: (-r.y * size.h) / r.h,
+          }}
+          contentFit="fill"
+        />
+      ) : imageUrl && !r ? (
+        <Image source={imageUrl} style={StyleSheet.absoluteFill} contentFit="cover" />
+      ) : null}
       {filterOverlay(filter) ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: filterOverlay(filter)! }]} />
       ) : null}
       <Pressable style={StyleSheet.absoluteFill} onPress={() => onSelect(null)} />
       {size.w > 0
-        ? layers.map((l) => (
-            <LayerView
-              key={l.id}
-              layer={l}
-              w={size.w}
-              h={size.h}
-              selected={selected === l.id}
-              onSelect={() => onSelect(l.id)}
-              onChange={onChange}
-            />
-          ))
+        ? layers
+            .filter((l) => !hidden?.includes(l.id))
+            .map((l) => (
+              <LayerView
+                key={l.id}
+                layer={l}
+                w={size.w}
+                h={size.h}
+                selected={selected === l.id}
+                onSelect={() => onSelect(l.id)}
+                onChange={onChange}
+              />
+            ))
         : null}
     </View>
   );
@@ -162,44 +193,6 @@ function LayerView({
     }
   }
 
-  const px = layer.size * w;
-  let body;
-  if (layer.kind === "image" && layer.uri) {
-    const ar = layer.round ? 1 : (layer.aspect ?? 1);
-    body = (
-      <Image
-        source={layer.uri}
-        style={{ width: px, height: px / ar, borderRadius: layer.round ? px / 2 : 6 }}
-        contentFit="cover"
-      />
-    );
-  } else if (layer.kind === "sticker") {
-    body = <Text style={{ fontSize: px, lineHeight: px * 1.15 }}>{layer.text}</Text>;
-  } else {
-    const color = layer.color ?? "#ffffff";
-    const family = fontFamily(layer.font);
-    // Klasik meme yazısı büyük harf; yazı tipi seçildiyse olduğu gibi.
-    const upper = !layer.boxed && !family;
-    body = (
-      <Text
-        style={[
-          styles.text,
-          { fontSize: px, lineHeight: px * 1.15, maxWidth: w * 0.94, textAlign: layer.align ?? "center" },
-          family ? { fontFamily: family } : null,
-          layer.boxed
-            ? { color: color === "#ffffff" ? "#000" : "#fff", backgroundColor: color, paddingHorizontal: px * 0.3 }
-            : {
-                color,
-                textShadowColor: layer.outline === false ? "transparent" : color === "#000000" ? "#fff" : "#000",
-              },
-          layer.boxed && styles.boxed,
-        ]}
-      >
-        {upper ? (layer.text ?? "").toLocaleUpperCase(dateLocale()) : layer.text}
-      </Text>
-    );
-  }
-
   return (
     // Merkezi (x, y) olan geniş, görünmez bir alan: içerik tam ortasına yerleşir.
     <View
@@ -223,10 +216,55 @@ function LayerView({
           start.current = null;
         }}
       >
-        {body}
+        <FxAnim anim={layer.anim}>
+          <LayerBody layer={layer} w={w} />
+        </FxAnim>
       </View>
     </View>
   );
+}
+
+/** Katmanın içeriği (editörde ve paylaşılan memenin üstündeki animasyonlu katmanlarda ortak). */
+export function LayerBody({ layer, w }: { layer: Omit<MemeLayer, "id" | "x" | "y" | "rotation">; w: number }) {
+  const px = layer.size * w;
+  if (layer.kind === "bubble") {
+    return <FxBubble kind={layer.bubble} text={layer.text ?? ""} px={px} maxWidth={w * 0.9} />;
+  }
+  if (layer.kind === "image" && layer.uri) {
+    const ar = layer.round ? 1 : (layer.aspect ?? 1);
+    return (
+      <Image
+        source={layer.uri}
+        style={{ width: px, height: px / ar, borderRadius: layer.round ? px / 2 : 6 }}
+        contentFit="cover"
+      />
+    );
+  } else if (layer.kind === "sticker") {
+    return <Text style={{ fontSize: px, lineHeight: px * 1.15 }}>{layer.text}</Text>;
+  } else {
+    const color = layer.color ?? "#ffffff";
+    const family = fontFamily(layer.font);
+    // Klasik meme yazısı büyük harf; yazı tipi seçildiyse olduğu gibi.
+    const upper = !layer.boxed && !family;
+    return (
+      <Text
+        style={[
+          styles.text,
+          { fontSize: px, lineHeight: px * 1.15, maxWidth: w * 0.94, textAlign: layer.align ?? "center" },
+          family ? { fontFamily: family } : null,
+          layer.boxed
+            ? { color: color === "#ffffff" ? "#000" : "#fff", backgroundColor: color, paddingHorizontal: px * 0.3 }
+            : {
+                color,
+                textShadowColor: layer.outline === false ? "transparent" : color === "#000000" ? "#fff" : "#000",
+              },
+          layer.boxed && styles.boxed,
+        ]}
+      >
+        {upper ? (layer.text ?? "").toLocaleUpperCase(dateLocale()) : layer.text}
+      </Text>
+    );
+  }
 }
 
 const styles = StyleSheet.create({

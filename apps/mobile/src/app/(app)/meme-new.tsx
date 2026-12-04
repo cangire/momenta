@@ -8,6 +8,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, 
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
+import { CropBox } from "@/components/crop-box";
 import { MemeCanvas, TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
 import { TimedOverlayEditor } from "@/components/timed-overlay-editor";
 import type { TimedOverlay } from "@/components/timed-overlays";
@@ -30,8 +31,10 @@ import { MemeView } from "@/components/meme-view";
 import { VoiceRecorder, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
 import { createMeme, getMediaImages, uploadMemeImage, type MemeImageChoice, type MemeVideoChoice } from "@/lib/memes";
-import { primeMemeAudio, uploadMemeAudio } from "@/lib/meme-audio";
-import { captureView, type ViewHandle } from "@/lib/snapshot";
+import { primeMemeAudio, primeMemeFx, uploadMemeAudio } from "@/lib/meme-audio";
+import { applyMemeAiOps, askMemeAi } from "@/lib/meme-ai";
+import { ANIMS, BUBBLES, type CropRegion } from "@/lib/meme-fx";
+import { captureView, captureViewBase64, snapshotAvailable, type ViewHandle } from "@/lib/snapshot";
 import { uploadMemeVideo, videoAvailable, videoStills } from "@/lib/video";
 import { useAuth } from "@/providers/auth-provider";
 import { success } from "@/lib/haptics";
@@ -167,7 +170,19 @@ export default function MemeNewScreen() {
       .then((m) => setPro(isActive(m.creatorUntil)))
       .catch(() => {});
   }, [session]);
-  const canvasAspect = crop ?? picked?.aspect ?? 1;
+  // Serbest kırpma (yapay zekâ ya da kırpma kutusu): seçili görsele ait; görsel değişince geçersiz.
+  const [regionFor, setRegionFor] = useState<{ url: string; r: CropRegion } | null>(null);
+  const region = picked && !picked.blank && regionFor?.url === picked.url ? regionFor.r : null;
+  const setRegion = (r: CropRegion | null) => setRegionFor(r && picked ? { url: picked.url, r } : null);
+  const [cropEditing, setCropEditing] = useState(false);
+  const canvasAspect = region && picked ? (picked.aspect * region.w) / region.h : (crop ?? picked?.aspect ?? 1);
+  // Paylaşırken resme basılmayacak (animasyonlu) katmanlar.
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
+  // Yapay zekâ komutu, son cevabı ve geri alma geçmişi.
+  const [aiText, setAiText] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiReply, setAiReply] = useState<string | null>(null);
+  const [aiHistory, setAiHistory] = useState<{ layers: MemeLayer[]; region: CropRegion | null }[]>([]);
 
   useEffect(() => {
     // İçeriğe bağlı olmayan (Sizden gelenler) meme: yalnızca galeriden.
@@ -282,6 +297,52 @@ export default function MemeNewScreen() {
   }
 
   /** Hikâye: 9:16 görsel olarak paylaş (iOS paylaşım sayfası; Instagram / WhatsApp hikâyesine gönderilebilir). */
+  async function runAi() {
+    const command = aiText.trim();
+    if (!picked || command.length < 2 || aiBusy) return;
+    setAiBusy(true);
+    setAiReply(null);
+    setError(null);
+    setSelected(null);
+    try {
+      let imageBase64: string | undefined;
+      let imageUrl: string | undefined;
+      // Yapay zekâ tuvali (kırpılmış hâli ve katmanlarıyla) görür; olmazsa (web / eski sürüm) görselin adresini.
+      if (snapshotAvailable && canvasRef.current) {
+        await new Promise((r) => setTimeout(r, 80));
+        const w = 768;
+        imageBase64 = await captureViewBase64(canvasRef.current, w, w / canvasAspect);
+      } else if (/^https:\/\//.test(picked.url)) {
+        imageUrl = picked.url;
+      } else {
+        throw new Error(t("memeFx.aiNeedSnapshot"));
+      }
+      const res = await askMemeAi({ command, imageBase64, imageUrl, aspect: canvasAspect, layers });
+      setAiHistory((h) => [...h.slice(-9), { layers, region }]);
+      const next = applyMemeAiOps(res.ops, { layers, region: picked.blank ? null : region }, newId, !imageBase64);
+      setLayers(next.layers);
+      if (!picked.blank) setRegion(next.region);
+      if (next.region) setCrop(null);
+      setSelected(next.selected);
+      setAiReply(res.reply);
+      setAiText("");
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : t("memeFx.aiFailed"));
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  function undoAi() {
+    const last = aiHistory[aiHistory.length - 1];
+    if (!last) return;
+    setAiHistory((h) => h.slice(0, -1));
+    setLayers(last.layers);
+    setRegion(last.region);
+    setSelected(null);
+    setAiReply(null);
+  }
+
   async function shareStory() {
     if (!canvasRef.current) return;
     setSelected(null);
@@ -313,6 +374,11 @@ export default function MemeNewScreen() {
   }
 
   async function shareComposed() {
+    if (cropEditing) {
+      // Kırpma kutusu açıkken tuval çizili değil: kapat, bir kare bekle.
+      setCropEditing(false);
+      await new Promise((r) => setTimeout(r, 150));
+    }
     if (!picked || !session || !canvasRef.current) return;
     if (layers.length === 0 && !voice) {
       setError(t("memeNew.needContent"));
@@ -321,6 +387,23 @@ export default function MemeNewScreen() {
     setSaving(true);
     setError(null);
     setSelected(null);
+    // Animasyonlu katmanlar resme basılmaz; memenin üstünde oynamak üzere ayrıca kaydedilir (en fazla 12).
+    const animated = layers.filter((l) => l.anim && l.kind !== "image").slice(0, 12);
+    const fx: TimedOverlay[] = animated.map((l) => ({
+      kind: l.kind === "bubble" ? "bubble" : l.kind === "sticker" ? "sticker" : "text",
+      text: l.text ?? "",
+      color: l.color,
+      boxed: l.boxed,
+      x: l.x,
+      y: l.y,
+      size: l.size,
+      rotation: Math.round(l.rotation),
+      anim: l.anim,
+      bubble: l.bubble,
+      start: 0,
+      end: 0,
+    }));
+    setHiddenIds(animated.map((l) => l.id));
     try {
       // Seçim çerçevesi kalksın diye bir kare bekle, sonra tuvalin resmini çek.
       await new Promise((r) => setTimeout(r, 80));
@@ -331,6 +414,8 @@ export default function MemeNewScreen() {
         setError(t("memeNew.needNewVersion"));
         setSaving(false);
         return;
+      } finally {
+        setHiddenIds([]);
       }
       const imageUrl = await uploadMemeImage(session.user.id, uri, "image/jpeg");
       const audio = await uploadVoice(session.user.id);
@@ -344,8 +429,10 @@ export default function MemeNewScreen() {
         bottomText: "",
         hasSpoiler: spoiler || forcedSpoiler,
         audio,
+        overlays: fx,
       });
       primeMemeAudio(id, audio ? { url: audio.url, rate: audio.rate } : null);
+      primeMemeFx(id, fx);
       success();
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
@@ -521,12 +608,17 @@ export default function MemeNewScreen() {
             preset={preset}
             originalSound={clipSound}
           />
+        ) : picked && !isGif && cropEditing && !picked.blank ? (
+          <CropBox imageUrl={picked.url} aspect={picked.aspect} value={region} onChange={setRegion} />
         ) : picked && !isGif ? (
           <MemeCanvas
             imageUrl={picked.blank ? null : picked.url}
             background={picked.blank}
             filter={filter}
             frame={frame}
+            region={region}
+            imageAspect={picked.aspect}
+            hidden={hiddenIds}
             aspect={canvasAspect}
             layers={layers}
             selected={selected}
@@ -545,6 +637,68 @@ export default function MemeNewScreen() {
             )}
           </View>
         )}
+
+        {mode === "image" && picked && !isGif && !picked.blank ? (
+          <View style={styles.cropBar}>
+            {cropEditing ? (
+              <>
+                <Text style={[styles.muted, styles.flex]}>{t("memeFx.cropHint")}</Text>
+                <Pressable
+                  onPress={() => {
+                    setRegion(null);
+                    setCropEditing(false);
+                  }}
+                  style={styles.chip}
+                >
+                  <Text style={styles.chipText}>{t("memeFx.cropReset")}</Text>
+                </Pressable>
+                <Pressable onPress={() => setCropEditing(false)} style={[styles.chip, styles.chipOn]}>
+                  <Text style={[styles.chipText, { color: colors.bg }]}>{t("memeFx.cropDone")}</Text>
+                </Pressable>
+              </>
+            ) : (
+              <Pressable
+                onPress={() => {
+                  setSelected(null);
+                  setCrop(null);
+                  setCropEditing(true);
+                }}
+                style={styles.chip}
+              >
+                <Text style={[styles.chipText, region && { color: colors.accent }]}>
+                  <Ionicons name="crop-outline" size={13} /> {t("memeFx.cropAdjust")}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        ) : null}
+
+        {mode === "image" && picked && !isGif && !cropEditing ? (
+          <View style={styles.aiBox}>
+            <View style={styles.aiHead}>
+              <Ionicons name="sparkles" size={16} color={colors.accent} />
+              <Text style={[styles.rowTitle, styles.flex]}>{t("memeFx.ai")}</Text>
+              {aiHistory.length ? (
+                <Pressable onPress={undoAi} hitSlop={6}>
+                  <Text style={[styles.chipText, { color: colors.accent }]}>
+                    <Ionicons name="arrow-undo" size={13} /> {t("memeFx.aiUndo")}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <TextField
+              value={aiText}
+              onChangeText={setAiText}
+              placeholder={t("memeFx.aiPlaceholder")}
+              maxLength={500}
+              multiline
+              editable={!aiBusy}
+            />
+            {aiReply ? <Text style={styles.aiReply}>{aiReply}</Text> : <Text style={styles.muted}>{t("memeFx.aiHint")}</Text>}
+            <Button title={t("memeFx.aiSend")} onPress={runAi} loading={aiBusy} />
+            <Text style={styles.mutedSmall}>{t("memeFx.aiPrivacy")}</Text>
+          </View>
+        ) : null}
 
         {mode === "dub" && dub ? (
           <View style={styles.row}>
@@ -669,8 +823,51 @@ export default function MemeNewScreen() {
               ))}
             </ScrollView>
 
+            <Text style={styles.rowTitle}>{t("memeFx.bubbles")}</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+              {BUBBLES.map((b) => (
+                <Pressable
+                  key={b.key}
+                  onPress={() =>
+                    addLayer({ kind: "bubble", bubble: b.key, text: t(b.label), size: 0.075, y: 0.25, anim: "pulse" })
+                  }
+                  style={[styles.bubbleChip, { backgroundColor: b.color }]}
+                >
+                  <Text style={styles.bubbleChipText}>{t(b.label)}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+
             {current ? (
               <View style={styles.panel}>
+                {current.kind === "bubble" ? (
+                  <TextField
+                    value={current.text ?? ""}
+                    onChangeText={(v) => update({ text: v })}
+                    placeholder={t("memeNew.text")}
+                    maxLength={60}
+                  />
+                ) : null}
+                {current.kind !== "image" ? (
+                  <>
+                    <Text style={styles.rowTitle}>{t("memeFx.anim")}</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
+                      <Pressable onPress={() => update({ anim: undefined })} style={styles.chip}>
+                        <Text style={[styles.chipText, !current.anim && { color: colors.accent }]}>
+                          {t("memeFx.animNone")}
+                        </Text>
+                      </Pressable>
+                      {ANIMS.map((a) => (
+                        <Pressable key={a.key} onPress={() => update({ anim: a.key })} style={styles.chip}>
+                          <Text style={[styles.chipText, current.anim === a.key && { color: colors.accent }]}>
+                            {t(`memeFx.anims.${a.key}`)}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </ScrollView>
+                    {current.anim ? <Text style={styles.mutedSmall}>{t("memeFx.animNote")}</Text> : null}
+                  </>
+                ) : null}
                 {current.kind === "text" ? (
                   <>
                     <TextField
@@ -786,7 +983,14 @@ export default function MemeNewScreen() {
                     <Text style={styles.rowTitle}>{t("editor.crop")}</Text>
                     <View style={styles.colors}>
                       {CROPS.map((c) => (
-                        <Pressable key={c.key} onPress={() => setCrop(c.ratio)} style={styles.chip}>
+                        <Pressable
+                          key={c.key}
+                          onPress={() => {
+                            setCrop(c.ratio);
+                            setRegion(null);
+                          }}
+                          style={styles.chip}
+                        >
                           <Text style={[styles.chipText, crop === c.ratio && { color: colors.accent }]}>
                             {c.ratio === null ? "↺" : c.label}
                           </Text>
@@ -1018,6 +1222,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  chipOn: { backgroundColor: colors.accent },
+  mutedSmall: { color: colors.textMuted, fontSize: 11 },
+  cropBar: { flexDirection: "row", alignItems: "center", gap: 8 },
+  aiBox: {
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    backgroundColor: colors.surface,
+  },
+  aiHead: { flexDirection: "row", alignItems: "center", gap: 6 },
+  aiReply: { color: colors.text, fontSize: 13, fontStyle: "italic" },
+  bubbleChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, borderWidth: 2, borderColor: "#000" },
+  bubbleChipText: { color: "#000", fontSize: 12, fontWeight: "900" },
   section: { color: colors.text, fontSize: 16, fontWeight: "800" },
   thumbs: { gap: 8 },
   thumb: { width: THUMB, height: THUMB * 0.62, borderRadius: 8, backgroundColor: colors.surface },

@@ -4,10 +4,13 @@ import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { FxAnim } from "@/components/fx-layer";
+import { LayerBody } from "@/components/meme-canvas";
 import { MemeVoice } from "@/components/meme-voice";
+import type { TimedOverlay } from "@/components/timed-overlays";
 import { colors } from "@/constants/colors";
 import { dateLocale, t } from "@/lib/i18n";
-import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
+import { getMemeAudio, getMemeFx, type MemeAudio } from "@/lib/meme-audio";
 
 /**
  * Meme: görsel + klasik üst / alt yazı (büyük harf, beyaz, koyu gölgeli). Yazı boyutu genişliğe göre ölçeklenir.
@@ -41,6 +44,18 @@ export function MemeView({
     };
   }, [meme.id, meme.topText]);
   const isClip = !!meme.id && clipFor === meme.id;
+  // Animasyonlu katmanlar (yapay zekâ / editör): görsele basılmaz, üstünde döngüde oynar.
+  const [fx, setFx] = useState<{ id: string; layers: TimedOverlay[] } | null>(null);
+  useEffect(() => {
+    if (!meme.id) return;
+    let cancelled = false;
+    const id = meme.id;
+    getMemeFx(id).then((layers) => !cancelled && layers && setFx({ id, layers }));
+    return () => {
+      cancelled = true;
+    };
+  }, [meme.id]);
+  const fxLayers = fx && fx.id === meme.id ? fx.layers : null;
   const [revealed, setRevealed] = useState(false);
   const hidden = spoiler && !revealed;
   const fontSize = Math.max(14, Math.min(44, width * 0.085));
@@ -71,6 +86,7 @@ export function MemeView({
               {meme.topText.toLocaleUpperCase(dateLocale())}
             </Text>
           ) : null}
+          {fxLayers && width > 0 ? <FxOverlays layers={fxLayers} w={width} h={width / meme.aspect} /> : null}
           {meme.bottomText ? (
             <Text style={[textStyle, styles.bottom]} numberOfLines={3} adjustsFontSizeToFit>
               {meme.bottomText.toLocaleUpperCase(dateLocale())}
@@ -92,7 +108,24 @@ export function MemeView({
   );
 }
 
+function FxOverlays({ layers, w, h }: { layers: TimedOverlay[]; w: number; h: number }) {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {layers.map((o, i) => (
+        <View key={i} style={[styles.anchor, { left: o.x * w - w, top: o.y * h - h, width: w * 2, height: h * 2 }]}>
+          <View style={{ transform: [{ rotate: `${o.rotation ?? 0}deg` }] }}>
+            <FxAnim anim={o.anim}>
+              <LayerBody layer={o} w={w} />
+            </FxAnim>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  anchor: { position: "absolute", alignItems: "center", justifyContent: "center" },
   box: { width: "100%", overflow: "hidden", backgroundColor: colors.surface },
   clipWrap: { width: "100%", gap: 6 },
   caption: { color: colors.text, fontSize: 15, fontWeight: "600", lineHeight: 20 },
