@@ -192,9 +192,9 @@ export default function ReelsScreen() {
     height: tallH,
   };
   const frame = (vertical: boolean) => (vertical ? tallFrame : wideFrame);
-  // Yatay ekranda video 16:9 sığdırılır; yanlardaki boşlukta düğmeler (video üstünde katman olmasın).
-  // Video ekranın ~%62'si: iki yanda başparmakla rahat kaydırılacak geniş boşluk kalır (YouTube denetimleri videoda).
-  const lsW = Math.min((width - insets.left - insets.right) * 0.62, ((windowHeight - 40) * 16) / 9);
+  // Yatay ekranda video 16:9, olabildiğince büyük; iki yanda düğmeler ve başparmakla kaydırma için ~70 pt kalır
+  // (video üstünde katman olmasın; YouTube denetimleri videoda).
+  const lsW = Math.min(width - insets.left - insets.right - 140, ((windowHeight - 8) * 16) / 9);
   const lsH = (lsW * 9) / 16;
   // Tam ekran (pencere 90° döndürülmüş): video kısa kenarı doldurur (16:9), iki ucunda düğmeler ve kaydırma için
   // en az ~75 pt kalır.
