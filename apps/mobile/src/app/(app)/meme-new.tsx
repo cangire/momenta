@@ -117,6 +117,8 @@ export default function MemeNewScreen() {
   const [top, setTop] = useState("");
   // Kesitin yazısı (videonun üstünde yorum gibi; oynatıcının dışında gösterilir).
   const [caption, setCaption] = useState("");
+  // Kesitte videonun kendi sesi (kapatılmadıkça açık).
+  const [clipSound, setClipSound] = useState(true);
   const [bottom, setBottom] = useState("");
   const [layers, setLayers] = useState<MemeLayer[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -381,8 +383,9 @@ export default function MemeNewScreen() {
         hasSpoiler: spoiler || forcedSpoiler,
         audio,
         clip,
+        clipSound,
       });
-      primeMemeAudio(id, { url, rate: audio?.rate ?? 1, clip });
+      primeMemeAudio(id, { url, rate: audio?.rate ?? 1, clip, clipSound });
       success();
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
@@ -516,6 +519,7 @@ export default function MemeNewScreen() {
               if (d && videos.find((v) => v.key === d.youtubeId)?.spoiler) setSpoiler(true);
             }}
             preset={preset}
+            originalSound={clipSound}
           />
         ) : picked && !isGif ? (
           <MemeCanvas
@@ -542,6 +546,15 @@ export default function MemeNewScreen() {
           </View>
         )}
 
+        {mode === "dub" && dub ? (
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <Text style={styles.rowTitle}>{t("memeNew.clipSound")}</Text>
+              <Text style={styles.muted}>{t("memeNew.clipSoundHint")}</Text>
+            </View>
+            <Switch value={clipSound} onValueChange={setClipSound} trackColor={{ true: colors.accent }} />
+          </View>
+        ) : null}
         {mode === "dub" && dub ? (
           <TextField
             placeholder={t("memeNew.clipCaption")}

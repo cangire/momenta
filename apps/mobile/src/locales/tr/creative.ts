@@ -173,6 +173,8 @@ const creative = {
     needNewVersion: "Bu özellik için uygulamanın yeni sürümü gerekiyor.",
     shareFailed: "Paylaşılamadı, tekrar dene.",
     pickClipFirst: "Önce kesiti seç (başlangıç ve bitiş).",
+    clipSound: "Videonun sesi",
+    clipSoundHint: "Kapatırsan kesit sessiz oynar; seslendirme eklediysen yalnızca o duyulur.",
     clipCaption: "Kesite yazı ekle (isteğe bağlı)",
     dubVideoFirst: "Önce videoyu seslendir.",
     needTopBottom: "Üste ya da alta bir şey yaz.",

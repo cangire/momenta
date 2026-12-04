@@ -39,3 +39,7 @@ begin
   return new;
 end; $$;
 
+
+-- Kesitte videonun kendi sesi: kullanıcı kapatmazsa açık (seslendirmeyle birlikte de çalar). Eski kesitlerde
+-- seslendirme varken video sessizdi; varsayılan false bu davranışı korur.
+alter table memes add column if not exists clip_original_sound boolean not null default false;

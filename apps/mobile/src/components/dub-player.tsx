@@ -29,11 +29,14 @@ export function DubPlayer({
   clip,
   audioUrl,
   rate,
+  originalSound = !audioUrl,
 }: {
   clip: MemeClip;
   /** Seslendirme; yoksa kesit YouTube'un kendi sesiyle oynar. */
   audioUrl: string | null;
   rate: number;
+  /** Videonun kendi sesi (seslendirme varken de açık olabilir). */
+  originalSound?: boolean;
   /**
    * Zamanlı yazılar YouTube oynatıcısının üstüne çizilmez (YouTube kuralları: oynatıcının önünde katman olamaz);
    * yalnızca kendi videon memelerinde gösterilir.
@@ -53,7 +56,7 @@ export function DubPlayer({
     <View style={StyleSheet.absoluteFill}>
       <YouTubePlayer
         videoId={clip.youtubeId}
-        muted={!!audioUrl}
+        muted={!originalSound}
         segment={{ start: clip.start, end: clip.end }}
         // Duraklat / oynat YouTube'un kendi denetimleriyle (oynatıcının üstüne katman konmaz).
         controls

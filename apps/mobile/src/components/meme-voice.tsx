@@ -114,7 +114,15 @@ function VoiceButton({ audio }: { audio: MemeAudio & { url: string } }) {
 function DubOverlay({ audio }: { audio: MemeAudio }) {
   const [open, setOpen] = useState(false);
   if (open && audio.clip)
-    return <DubPlayer clip={audio.clip} audioUrl={audio.url} rate={audio.rate} overlays={audio.overlays} />;
+    return (
+      <DubPlayer
+        clip={audio.clip}
+        audioUrl={audio.url}
+        rate={audio.rate}
+        originalSound={audio.clipSound ?? !audio.url}
+        overlays={audio.overlays}
+      />
+    );
   if (open && audio.video && audio.url)
     return (
       <LazyOwnVideoPlayer videoUrl={audio.video} audioUrl={audio.url} rate={audio.rate} overlays={audio.overlays} />

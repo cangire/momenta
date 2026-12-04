@@ -9,6 +9,8 @@ export interface MemeAudio {
   rate: number;
   /** Sahne dublajı: YouTube kesiti sessiz ve döngüde oynar, ses üstünde çalar. */
   clip?: MemeClip | null;
+  /** Kesitte videonun kendi sesi açık mı (kullanıcı kapatmadıysa; seslendirmeyle birlikte de çalar). */
+  clipSound?: boolean;
   /** Kendi videonu dublajla: üreticinin yüklediği video (sessiz döngüde). */
   video?: string | null;
   /** Sesin süresi (ms). */
@@ -44,11 +46,12 @@ async function flush() {
     clip_end: number | null;
     video_url: string | null;
     overlays?: TimedOverlay[] | null;
+    clip_original_sound?: boolean;
   }[] = [];
   try {
     const base = "id, audio_url, audio_rate, audio_ms, clip_youtube_id, clip_start, clip_end, video_url";
-    // overlays sütunu eski sunucuda yoksa onsuz tekrar dene.
-    const full = await supabase.from("memes").select(`${base}, overlays`).in("id", ids);
+    // overlays / clip_original_sound sütunları eski sunucuda yoksa onlarsız tekrar dene.
+    const full = await supabase.from("memes").select(`${base}, overlays, clip_original_sound`).in("id", ids);
     const data = full.error ? (await supabase.from("memes").select(base).in("id", ids)).data : full.data;
     rows = (data as typeof rows | null) ?? [];
   } catch {
@@ -68,6 +71,8 @@ async function flush() {
             r.clip_youtube_id && r.clip_start != null && r.clip_end != null
               ? { youtubeId: r.clip_youtube_id, start: r.clip_start, end: r.clip_end }
               : null,
+          // Seslendirmesiz kesit her zaman kendi sesiyle (eski kayıtlarda sütun false).
+          clipSound: !!r.clip_original_sound || !r.audio_url,
           video: r.video_url,
           ms: r.audio_ms,
           overlays: r.overlays ?? null,
