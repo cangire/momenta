@@ -205,6 +205,10 @@ const social = {
     spoilerCover: "⚠︎ Spoiler içeriyor — göstermek için dokun",
   },
   feedCard: {
+    repost: "Yeniden gönder",
+    reposted: "{name} yeniden gönderdi",
+    repostedTwo: "{a} ve {b} yeniden gönderdi",
+    repostedMany: "{name} ve {count} kişi daha yeniden gönderdi",
     itemCount: "{count} içerik",
     newList: "yeni bir liste oluşturdu",
     sharedClip: "bir kesit paylaştı",

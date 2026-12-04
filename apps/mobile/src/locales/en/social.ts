@@ -207,6 +207,10 @@ const social: Shape<typeof tr> = {
     spoilerCover: "⚠︎ Contains spoilers — tap to show",
   },
   feedCard: {
+    repost: "Repost",
+    reposted: "{name} reposted",
+    repostedTwo: "{a} and {b} reposted",
+    repostedMany: { one: "{name} and {count} other reposted", other: "{name} and {count} others reposted" },
     itemCount: { one: "{count} item", other: "{count} items" },
     newList: "created a new list",
     sharedClip: "shared a clip",

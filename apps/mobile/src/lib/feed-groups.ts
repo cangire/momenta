@@ -67,9 +67,11 @@ export function groupFeed(items: FeedItem[]): FeedGroup[] {
     }
     const last = groups[groups.length - 1];
     if (
-      // Yorumlu içerik tek başına kart olur (yorum görünsün).
+      // Yorumlu ve yeniden gönderilmiş içerik tek başına kart olur.
       !item.review &&
+      !item.reposts &&
       last?.kind === "library" &&
+      !last.items.some((x) => x.reposts) &&
       !last.items.some((x) => x.review) &&
       last.user.id === item.user.id &&
       last.status === item.status &&

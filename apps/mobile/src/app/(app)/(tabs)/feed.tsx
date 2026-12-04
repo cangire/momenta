@@ -27,7 +27,7 @@ import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
 import { groupFeed, sectionByDay, type FeedGroup } from "@/lib/feed-groups";
 import { getFeedPromos, isPromoItem, isPromoSlot, withPromos, type Promo } from "@/lib/ads";
-import { getFeed, getForYouFeed, searchUsers } from "@/lib/social";
+import { appendFeed, getFeed, getForYouFeed, searchUsers } from "@/lib/social";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
@@ -127,8 +127,8 @@ export default function FeedScreen() {
     }
     if (!feed || !more || feed.length === 0) return;
     const older = await getFeed(feed[feed.length - 1].at);
-    setFeed([...feed, ...older]);
-    setMore(older.length === 30);
+    setFeed(appendFeed(feed, older));
+    setMore(older.length >= 30);
   }
 
   const byFilter = (f: FeedItem) =>

@@ -25,7 +25,16 @@ export type LibraryStatus = (typeof LIBRARY_STATUSES)[number];
 
 /** Dış veri kaynakları. */
 export type ExternalSource =
-  "tmdb" | "anilist" | "igdb" | "steam" | "openlibrary" | "openalex" | "applemusic" | "itunes" | "applebooks" | "youtube";
+  | "tmdb"
+  | "anilist"
+  | "igdb"
+  | "steam"
+  | "openlibrary"
+  | "openalex"
+  | "applemusic"
+  | "itunes"
+  | "applebooks"
+  | "youtube";
 
 export interface MediaItem {
   id: string;
@@ -492,6 +501,8 @@ export interface FeedItem {
   reason?: string | null;
   /** kind = "library" iken: aynı kişinin bu içeriğe yorumu ("izledi" kartında yorumla birlikte gösterilir). */
   review?: { body: string; hasSpoiler: boolean } | null;
+  /** Takip ettiklerinden yeniden gönderenler: kaç kişi, ilk iki ismi ("Ayşe ve 2 kişi yeniden gönderdi"). */
+  reposts?: { count: number; names: string[] } | null;
 }
 
 // ---------------------------------------------------------------------------
