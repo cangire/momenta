@@ -102,7 +102,11 @@ export default function MemeScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <Stack.Screen options={{ headerTitle: w.one }} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <Link href={{ pathname: "/user/[username]", params: { username: meme.user.username } }} asChild>
           <Pressable>
             <View style={styles.header}>
@@ -257,12 +261,15 @@ export default function MemeScreen() {
                 onChangeText={(v) => setEditing({ ...editing, top: v })}
                 maxLength={120}
               />
-              <TextField
-                placeholder={t("memeDetail.bottomText")}
-                value={editing.bottom}
-                onChangeText={(v) => setEditing({ ...editing, bottom: v })}
-                maxLength={120}
-              />
+              {/* Kesitte alt yazı videonun üstüne binerdi (YouTube kuralı): yalnızca üstteki şerit yazısı. */}
+              {sound?.clip ? null : (
+                <TextField
+                  placeholder={t("memeDetail.bottomText")}
+                  value={editing.bottom}
+                  onChangeText={(v) => setEditing({ ...editing, bottom: v })}
+                  maxLength={120}
+                />
+              )}
               <MediaLinkPicker value={editing.media} onChange={(m) => setEditing({ ...editing, media: m })} />
               <View style={styles.editRow}>
                 <Text style={styles.editLabel}>{t("memeDetail.spoiler")}</Text>

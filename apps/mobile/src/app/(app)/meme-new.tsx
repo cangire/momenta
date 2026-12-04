@@ -4,8 +4,19 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { CropBox } from "@/components/crop-box";
@@ -80,6 +91,7 @@ type Picked = MemeImageChoice & { local?: { uri: string; mimeType: string }; bla
  * görsele basılır. GIF'lerde (hareket bozulmasın) klasik üst / alt yazı.
  */
 export default function MemeNewScreen() {
+  const insets = useSafeAreaInsets();
   // `image`: editör bu kareyle açılsın (ör. "aynı sahne" sayfasından).
   // `sound…`: başka bir memenin sesiyle ("Bu sesi kullan") açıldı.
   // `mode`: kesit olarak açıldı ("dub": fragman kesiti, "own": kendi videon).
@@ -195,7 +207,8 @@ export default function MemeNewScreen() {
         setVideos(vids);
         // Reels'ten bir sahneyle gelindiyse o video seçili; spoiler olabilecek sahnede spoiler işareti açık.
         const start = (videoParam && vids.find((v) => v.key === videoParam)) || vids[0];
-        if (videoParam && start?.key === videoParam) setDub((d) => d ?? { youtubeId: videoParam, start: 0, end: 0, take: null });
+        if (videoParam && start?.key === videoParam)
+          setDub((d) => d ?? { youtubeId: videoParam, start: 0, end: 0, take: null });
         if (start?.spoiler && modeParam === "dub") setSpoiler(true);
         setPicked((p) => p ?? list.find((i) => i.url === image) ?? list[0] ?? null);
       })
@@ -574,557 +587,622 @@ export default function MemeNewScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <Stack.Screen options={{ headerTitle: mode === "image" ? t("memeNew.headerMoment") : t("memeNew.headerClip") }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {title ? <Text style={styles.lead}>{title}</Text> : null}
-        {preset ? (
-          <View style={styles.soundNote}>
-            <Ionicons name="musical-notes" size={16} color={colors.accent} />
-            <Text style={styles.soundNoteText}>{t("memeNew.soundNote", { label: preset.label })}</Text>
-          </View>
-        ) : null}
-        {modes.length > 1 ? (
-          <View style={styles.modes}>
-            {modes.map((m) => (
-              <Pressable key={m} onPress={() => setMode(m)} style={[styles.modeTab, mode === m && styles.modeOn]}>
-                <Ionicons name={MODE_ICON[m]} size={15} color={mode === m ? colors.bg : colors.text} />
-                <Text style={[styles.modeText, mode === m && styles.modeTextOn]} numberOfLines={1}>
-                  {t(MODE_LABEL[m])}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-        {mode === "own" ? (
-          <LazyOwnVideoEditor value={own} onChange={setOwn} preset={preset} />
-        ) : mode === "dub" ? (
-          <DubEditor
-            videos={videos}
-            value={dub}
-            onChange={(d) => {
-              setDub(d);
-              // Spoiler olabilecek sahne seçildi: paylaşımda spoiler işareti açık (kapatılabilir).
-              if (d && videos.find((v) => v.key === d.youtubeId)?.spoiler) setSpoiler(true);
-            }}
-            preset={preset}
-            originalSound={clipSound}
-          />
-        ) : picked && !isGif && cropEditing && !picked.blank ? (
-          <CropBox imageUrl={picked.url} aspect={picked.aspect} value={region} onChange={setRegion} />
-        ) : picked && !isGif ? (
-          <MemeCanvas
-            imageUrl={picked.blank ? null : picked.url}
-            background={picked.blank}
-            filter={filter}
-            frame={frame}
-            region={region}
-            imageAspect={picked.aspect}
-            hidden={hiddenIds}
-            aspect={canvasAspect}
-            layers={layers}
-            selected={selected}
-            onSelect={setSelected}
-            onChange={(l) => setLayers((prev) => prev.map((x) => (x.id === l.id ? l : x)))}
-            canvasRef={canvasRef}
-          />
-        ) : picked ? (
-          <MemeView meme={{ imageUrl: picked.url, aspect: picked.aspect, topText: top, bottomText: bottom }} />
-        ) : (
-          <View style={styles.placeholder}>
-            {images === null && mediaId ? (
-              <ActivityIndicator color={colors.accent} />
-            ) : (
-              <Text style={styles.muted}>{t("memeNew.pickFromGallery")}</Text>
-            )}
-          </View>
-        )}
+      {/* Klavye açılınca "Paylaş" düğmesi klavyenin üstüne çıksın (yazı yazarken kapanıyordu). */}
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={Platform.OS === "ios" ? insets.top + 44 : 0}
+      >
+        <Stack.Screen
+          options={{ headerTitle: mode === "image" ? t("memeNew.headerMoment") : t("memeNew.headerClip") }}
+        />
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {title ? <Text style={styles.lead}>{title}</Text> : null}
+          {preset ? (
+            <View style={styles.soundNote}>
+              <Ionicons name="musical-notes" size={16} color={colors.accent} />
+              <Text style={styles.soundNoteText}>{t("memeNew.soundNote", { label: preset.label })}</Text>
+            </View>
+          ) : null}
+          {modes.length > 1 ? (
+            <View style={styles.modes}>
+              {modes.map((m) => (
+                <Pressable key={m} onPress={() => setMode(m)} style={[styles.modeTab, mode === m && styles.modeOn]}>
+                  <Ionicons name={MODE_ICON[m]} size={15} color={mode === m ? colors.bg : colors.text} />
+                  <Text style={[styles.modeText, mode === m && styles.modeTextOn]} numberOfLines={1}>
+                    {t(MODE_LABEL[m])}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          {mode === "own" ? (
+            <LazyOwnVideoEditor value={own} onChange={setOwn} preset={preset} />
+          ) : mode === "dub" ? (
+            <DubEditor
+              videos={videos}
+              value={dub}
+              onChange={(d) => {
+                setDub(d);
+                // Spoiler olabilecek sahne seçildi: paylaşımda spoiler işareti açık (kapatılabilir).
+                if (d && videos.find((v) => v.key === d.youtubeId)?.spoiler) setSpoiler(true);
+              }}
+              preset={preset}
+              originalSound={clipSound}
+            />
+          ) : picked && !isGif && cropEditing && !picked.blank ? (
+            <CropBox imageUrl={picked.url} aspect={picked.aspect} value={region} onChange={setRegion} />
+          ) : picked && !isGif ? (
+            <MemeCanvas
+              imageUrl={picked.blank ? null : picked.url}
+              background={picked.blank}
+              filter={filter}
+              frame={frame}
+              region={region}
+              imageAspect={picked.aspect}
+              hidden={hiddenIds}
+              aspect={canvasAspect}
+              layers={layers}
+              selected={selected}
+              onSelect={setSelected}
+              onChange={(l) => setLayers((prev) => prev.map((x) => (x.id === l.id ? l : x)))}
+              canvasRef={canvasRef}
+            />
+          ) : picked ? (
+            <MemeView meme={{ imageUrl: picked.url, aspect: picked.aspect, topText: top, bottomText: bottom }} />
+          ) : (
+            <View style={styles.placeholder}>
+              {images === null && mediaId ? (
+                <ActivityIndicator color={colors.accent} />
+              ) : (
+                <Text style={styles.muted}>{t("memeNew.pickFromGallery")}</Text>
+              )}
+            </View>
+          )}
 
-        {mode === "image" && picked && !isGif && !picked.blank ? (
-          <View style={styles.cropBar}>
-            {cropEditing ? (
-              <>
-                <Text style={[styles.muted, styles.flex]}>{t("memeFx.cropHint")}</Text>
+          {mode === "image" && picked && !isGif && !picked.blank ? (
+            <View style={styles.cropBar}>
+              {cropEditing ? (
+                <>
+                  <Text style={[styles.muted, styles.flex]}>{t("memeFx.cropHint")}</Text>
+                  <Pressable
+                    onPress={() => {
+                      setRegion(null);
+                      setCropEditing(false);
+                    }}
+                    style={styles.chip}
+                  >
+                    <Text style={styles.chipText}>{t("memeFx.cropReset")}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setCropEditing(false)} style={[styles.chip, styles.chipOn]}>
+                    <Text style={[styles.chipText, { color: colors.bg }]}>{t("memeFx.cropDone")}</Text>
+                  </Pressable>
+                </>
+              ) : (
                 <Pressable
                   onPress={() => {
-                    setRegion(null);
-                    setCropEditing(false);
+                    setSelected(null);
+                    setCrop(null);
+                    setCropEditing(true);
                   }}
                   style={styles.chip}
                 >
-                  <Text style={styles.chipText}>{t("memeFx.cropReset")}</Text>
-                </Pressable>
-                <Pressable onPress={() => setCropEditing(false)} style={[styles.chip, styles.chipOn]}>
-                  <Text style={[styles.chipText, { color: colors.bg }]}>{t("memeFx.cropDone")}</Text>
-                </Pressable>
-              </>
-            ) : (
-              <Pressable
-                onPress={() => {
-                  setSelected(null);
-                  setCrop(null);
-                  setCropEditing(true);
-                }}
-                style={styles.chip}
-              >
-                <Text style={[styles.chipText, region && { color: colors.accent }]}>
-                  <Ionicons name="crop-outline" size={13} /> {t("memeFx.cropAdjust")}
-                </Text>
-              </Pressable>
-            )}
-          </View>
-        ) : null}
-
-        {mode === "image" && picked && !isGif && !cropEditing ? (
-          <View style={styles.aiBox}>
-            <View style={styles.aiHead}>
-              <Ionicons name="sparkles" size={16} color={colors.accent} />
-              <Text style={[styles.rowTitle, styles.flex]}>{t("memeFx.ai")}</Text>
-              {aiHistory.length ? (
-                <Pressable onPress={undoAi} hitSlop={6}>
-                  <Text style={[styles.chipText, { color: colors.accent }]}>
-                    <Ionicons name="arrow-undo" size={13} /> {t("memeFx.aiUndo")}
+                  <Text style={[styles.chipText, region && { color: colors.accent }]}>
+                    <Ionicons name="crop-outline" size={13} /> {t("memeFx.cropAdjust")}
                   </Text>
                 </Pressable>
-              ) : null}
+              )}
             </View>
-            <TextField
-              value={aiText}
-              onChangeText={setAiText}
-              placeholder={t("memeFx.aiPlaceholder")}
-              maxLength={500}
-              multiline
-              editable={!aiBusy}
-            />
-            {aiReply ? <Text style={styles.aiReply}>{aiReply}</Text> : <Text style={styles.muted}>{t("memeFx.aiHint")}</Text>}
-            <Button title={t("memeFx.aiSend")} onPress={runAi} loading={aiBusy} />
-            <Text style={styles.mutedSmall}>{t("memeFx.aiPrivacy")}</Text>
-          </View>
-        ) : null}
+          ) : null}
 
-        {mode === "dub" && dub ? (
-          <View style={styles.row}>
-            <View style={styles.flex}>
-              <Text style={styles.rowTitle}>{t("memeNew.clipSound")}</Text>
-              <Text style={styles.muted}>{t("memeNew.clipSoundHint")}</Text>
-            </View>
-            <Switch value={clipSound} onValueChange={setClipSound} trackColor={{ true: colors.accent }} />
-          </View>
-        ) : null}
-        {mode === "dub" && dub ? (
-          <TextField
-            placeholder={t("memeNew.clipCaption")}
-            value={caption}
-            onChangeText={setCaption}
-            maxLength={120}
-            multiline
-          />
-        ) : null}
-
-        {mode !== "image" ? (
-          <>
-            <View style={styles.proHead}>
-              <Text style={styles.section}>{t("editor.advanced")}</Text>
-              {!pro ? <ProLock /> : null}
-            </View>
-            {pro ? (
-              <>
-                {mode === "own" ? (
-                  <TimedOverlayEditor
-                    value={overlays}
-                    onChange={setOverlays}
-                    duration={(own?.durationMs ?? 20_000) / 1000}
-                  />
-                ) : null}
-                {mode === "own" || dub ? <Text style={styles.rowTitle}>{t("timedOverlay.cover")}</Text> : null}
-                {mode === "dub" && dub ? (
-                  <View style={styles.colors}>
-                    {YT_COVERS.map((c, i) => (
-                      <Pressable key={c} onPress={() => setCover(i)}>
-                        <Image
-                          source={`https://i.ytimg.com/vi/${dub.youtubeId}/${c}.jpg`}
-                          style={[styles.coverThumb, cover === i && styles.thumbOn]}
-                          contentFit="cover"
-                        />
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : mode === "own" ? (
-                  <View style={styles.colors}>
-                    {OWN_COVERS.map((f, i) => (
-                      <Pressable key={f} onPress={() => setCover(i)} style={styles.chip}>
-                        <Text style={[styles.chipText, cover === i && { color: colors.accent }]}>
-                          {t(i === 0 ? "timedOverlay.coverStart" : i === 1 ? "timedOverlay.coverMiddle" : "timedOverlay.coverEnd")}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : null}
-              </>
-            ) : (
-              <Text style={styles.muted}>{t("editor.locked")}</Text>
-            )}
-          </>
-        ) : null}
-
-        {mode === "image" && !isGif ? (
-          <>
-            <View style={styles.proHead}>
-              <Text style={styles.section}>{t("editor.templates")}</Text>
-              {!pro ? <ProLock /> : null}
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
-              {TEMPLATES.map((tpl) => (
-                <Pressable
-                  key={tpl.key}
-                  onPress={() => applyTemplate(tpl)}
-                  style={[styles.tplChip, tpl.key !== "classic" && !pro && styles.dim]}
-                >
-                  <Ionicons name={tpl.icon as keyof typeof Ionicons.glyphMap} size={16} color={colors.accent} />
-                  <Text style={styles.chipText}>{t(tpl.label)}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </>
-        ) : null}
-
-        {mode !== "image" ? null : isGif || !picked ? (
-          <View style={styles.fields}>
-            <TextField placeholder={t("memeNew.topText")} value={top} onChangeText={setTop} maxLength={120} />
-            <TextField placeholder={t("memeNew.bottomText")} value={bottom} onChangeText={setBottom} maxLength={120} />
-          </View>
-        ) : (
-          <>
-            <View style={styles.tools}>
-              <Tool
-                icon="text"
-                label={t("memeNew.toolText")}
-                onPress={() => addLayer({ kind: "text", text: t("memeNew.text"), size: 0.09 })}
-              />
-              <Tool icon="reorder-two-outline" label={t("memeNew.toolClassic")} onPress={addClassic} />
-              <Tool icon="person-circle-outline" label={t("memeNew.toolPhoto")} onPress={addPhoto} />
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
-              {STICKERS.map((e) => (
-                <Pressable key={e} onPress={() => addLayer({ kind: "sticker", text: e, size: 0.16 })} hitSlop={4}>
-                  <Text style={styles.sticker}>{e}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
-              {BADGES.map((b) => (
-                <Pressable
-                  key={b.label}
-                  onPress={() => addBadge(t(b.label), b.color)}
-                  style={[styles.badge, { backgroundColor: b.color }, !pro && styles.dim]}
-                >
-                  <Text style={[styles.badgeText, { color: b.color === "#ffffff" || b.color === "#facc15" ? "#000" : "#fff" }]}>
-                    {t(b.label)}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-
-            <Text style={styles.rowTitle}>{t("memeFx.bubbles")}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
-              {BUBBLES.map((b) => (
-                <Pressable
-                  key={b.key}
-                  onPress={() =>
-                    addLayer({
-                      kind: "bubble",
-                      bubble: b.key,
-                      shape: b.shape,
-                      text: t(b.label),
-                      size: 0.075,
-                      y: 0.25,
-                      anim: "pulse",
-                    })
-                  }
-                  style={[styles.bubbleChip, { backgroundColor: b.color }]}
-                >
-                  <Text style={styles.bubbleChipText}>{t(b.label)}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-
-            {current ? (
-              <View style={styles.panel}>
-                {current.kind === "bubble" ? (
-                  <>
-                    <TextField
-                      value={current.text ?? ""}
-                      onChangeText={(v) => update({ text: v })}
-                      placeholder={t("memeNew.text")}
-                      maxLength={60}
-                    />
-                    <Text style={styles.rowTitle}>{t("memeFx.shape")}</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
-                      {BUBBLE_SHAPES.map((sh) => (
-                        <Pressable key={sh.key} onPress={() => update({ shape: sh.key })} style={styles.chip}>
-                          <Text
-                            style={[
-                              styles.chipText,
-                              (current.shape ?? "speech") === sh.key && { color: colors.accent },
-                            ]}
-                          >
-                            <Ionicons name={sh.icon as keyof typeof Ionicons.glyphMap} size={13} />{" "}
-                            {t(`memeFx.shapes.${sh.key}`)}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </ScrollView>
-                    <View style={styles.colors}>
-                      {BUBBLE_COLORS.map((c) => (
-                        <Pressable
-                          key={c}
-                          onPress={() => update({ color: c })}
-                          style={[
-                            styles.swatch,
-                            { backgroundColor: c },
-                            (current.color ?? BUBBLES.find((b) => b.key === current.bubble)?.color) === c &&
-                              styles.swatchOn,
-                          ]}
-                        />
-                      ))}
-                    </View>
-                  </>
-                ) : null}
-                {current.kind !== "image" ? (
-                  <>
-                    <Text style={styles.rowTitle}>{t("memeFx.anim")}</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
-                      <Pressable onPress={() => update({ anim: undefined })} style={styles.chip}>
-                        <Text style={[styles.chipText, !current.anim && { color: colors.accent }]}>
-                          {t("memeFx.animNone")}
-                        </Text>
-                      </Pressable>
-                      {ANIMS.map((a) => (
-                        <Pressable key={a.key} onPress={() => update({ anim: a.key })} style={styles.chip}>
-                          <Text style={[styles.chipText, current.anim === a.key && { color: colors.accent }]}>
-                            {t(`memeFx.anims.${a.key}`)}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </ScrollView>
-                    {current.anim ? <Text style={styles.mutedSmall}>{t("memeFx.animNote")}</Text> : null}
-                  </>
-                ) : null}
-                {current.kind === "text" ? (
-                  <>
-                    <TextField
-                      value={current.text ?? ""}
-                      onChangeText={(v) => update({ text: v })}
-                      placeholder={t("memeNew.text")}
-                      maxLength={140}
-                      multiline
-                    />
-                    <View style={styles.colors}>
-                      {TEXT_COLORS.map((c) => (
-                        <Pressable
-                          key={c}
-                          onPress={() => update({ color: c })}
-                          style={[
-                            styles.swatch,
-                            { backgroundColor: c },
-                            (current.color ?? "#ffffff") === c && styles.swatchOn,
-                          ]}
-                        />
-                      ))}
-                      <Pressable onPress={() => update({ boxed: !current.boxed })} style={styles.chip}>
-                        <Text style={[styles.chipText, current.boxed && { color: colors.accent }]}>
-                          {t("memeNew.box")}
-                        </Text>
-                      </Pressable>
-                    </View>
-                    {pro ? (
-                      <>
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
-                          {FONT_KEYS.map((f) => (
-                            <Pressable key={f} onPress={() => update({ font: f })} style={styles.chip}>
-                              <Text style={[styles.chipText, (current.font ?? "default") === f && { color: colors.accent }]}>
-                                {t(`editor.fonts.${f}`)}
-                              </Text>
-                            </Pressable>
-                          ))}
-                        </ScrollView>
-                        <View style={styles.colors}>
-                          {(["left", "center", "right"] as const).map((a) => (
-                            <Pressable key={a} onPress={() => update({ align: a })} style={styles.chip} hitSlop={4}>
-                              <Text style={[styles.chipText, (current.align ?? "center") === a && { color: colors.accent }]}>
-                                {a === "left" ? "⇤" : a === "right" ? "⇥" : "↔"}
-                              </Text>
-                            </Pressable>
-                          ))}
-                          {[1, 0.75, 0.5].map((o) => (
-                            <Pressable key={o} onPress={() => update({ opacity: o })} style={styles.chip}>
-                              <Text style={[styles.chipText, (current.opacity ?? 1) === o && { color: colors.accent }]}>
-                                %{Math.round(o * 100)}
-                              </Text>
-                            </Pressable>
-                          ))}
-                          <Pressable onPress={() => update({ outline: current.outline === false })} style={styles.chip}>
-                            <Text style={[styles.chipText, current.outline !== false && { color: colors.accent }]}>
-                              {t("editor.outline")}
-                            </Text>
-                          </Pressable>
-                        </View>
-                      </>
-                    ) : null}
-                  </>
-                ) : null}
-                {current.kind === "image" ? (
-                  <Pressable onPress={() => update({ round: !current.round })} style={styles.chip}>
-                    <Text style={[styles.chipText, current.round && { color: colors.accent }]}>
-                      {t("memeNew.roundCrop")}
+          {mode === "image" && picked && !isGif && !cropEditing ? (
+            <View style={styles.aiBox}>
+              <View style={styles.aiHead}>
+                <Ionicons name="sparkles" size={16} color={colors.accent} />
+                <Text style={[styles.rowTitle, styles.flex]}>{t("memeFx.ai")}</Text>
+                {aiHistory.length ? (
+                  <Pressable onPress={undoAi} hitSlop={6}>
+                    <Text style={[styles.chipText, { color: colors.accent }]}>
+                      <Ionicons name="arrow-undo" size={13} /> {t("memeFx.aiUndo")}
                     </Text>
                   </Pressable>
                 ) : null}
-                <View style={styles.tools}>
-                  <Tool
-                    icon="remove"
-                    label={t("memeNew.smaller")}
-                    onPress={() => update({ size: Math.max(0.03, current.size * 0.85) })}
-                  />
-                  <Tool
-                    icon="add"
-                    label={t("memeNew.bigger")}
-                    onPress={() => update({ size: Math.min(1.5, current.size * 1.15) })}
-                  />
-                  <Tool
-                    icon="refresh"
-                    label={t("memeNew.rotate")}
-                    onPress={() => update({ rotation: current.rotation + 15 })}
-                  />
-                  <Tool icon="layers-outline" label={t("memeNew.bringFront")} onPress={bringFront} />
-                  <Tool icon="trash-outline" label={t("common.delete")} onPress={removeCurrent} danger />
-                </View>
               </View>
-            ) : (
-              <Text style={styles.muted}>{t("memeNew.hint")}</Text>
-            )}
-
-            <View style={styles.proHead}>
-              <Text style={styles.section}>{t("editor.advanced")}</Text>
-              {!pro ? <ProLock /> : null}
+              <TextField
+                value={aiText}
+                onChangeText={setAiText}
+                placeholder={t("memeFx.aiPlaceholder")}
+                maxLength={500}
+                multiline
+                editable={!aiBusy}
+                returnKeyType="send"
+                submitBehavior="blurAndSubmit"
+                onSubmitEditing={runAi}
+              />
+              {aiReply ? (
+                <Text style={styles.aiReply}>{aiReply}</Text>
+              ) : (
+                <Text style={styles.muted}>{t("memeFx.aiHint")}</Text>
+              )}
+              <Button title={t("memeFx.aiSend")} onPress={runAi} loading={aiBusy} />
+              <Text style={styles.mutedSmall}>{t("memeFx.aiPrivacy")}</Text>
             </View>
-            {pro ? (
-              <View style={styles.panel}>
-                {!picked.blank ? (
-                  <>
-                    <Text style={styles.rowTitle}>{t("editor.filter")}</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
-                      {FILTERS.map((f) => (
-                        <Pressable key={f.key} onPress={() => setFilter(f.key)} style={styles.chip}>
-                          <Text style={[styles.chipText, filter === f.key && { color: colors.accent }]}>
-                            {t(`editor.filters.${f.key}`)}
-                          </Text>
+          ) : null}
+
+          {mode === "dub" && dub ? (
+            <View style={styles.row}>
+              <View style={styles.flex}>
+                <Text style={styles.rowTitle}>{t("memeNew.clipSound")}</Text>
+                <Text style={styles.muted}>{t("memeNew.clipSoundHint")}</Text>
+              </View>
+              <Switch value={clipSound} onValueChange={setClipSound} trackColor={{ true: colors.accent }} />
+            </View>
+          ) : null}
+          {mode === "dub" && dub ? (
+            <TextField
+              placeholder={t("memeNew.clipCaption")}
+              value={caption}
+              onChangeText={setCaption}
+              maxLength={120}
+              multiline
+              returnKeyType="done"
+              submitBehavior="blurAndSubmit"
+            />
+          ) : null}
+
+          {mode !== "image" ? (
+            <>
+              <View style={styles.proHead}>
+                <Text style={styles.section}>{t("editor.advanced")}</Text>
+                {!pro ? <ProLock /> : null}
+              </View>
+              {pro ? (
+                <>
+                  {mode === "own" ? (
+                    <TimedOverlayEditor
+                      value={overlays}
+                      onChange={setOverlays}
+                      duration={(own?.durationMs ?? 20_000) / 1000}
+                    />
+                  ) : null}
+                  {mode === "own" || dub ? <Text style={styles.rowTitle}>{t("timedOverlay.cover")}</Text> : null}
+                  {mode === "dub" && dub ? (
+                    <View style={styles.colors}>
+                      {YT_COVERS.map((c, i) => (
+                        <Pressable key={c} onPress={() => setCover(i)}>
+                          <Image
+                            source={`https://i.ytimg.com/vi/${dub.youtubeId}/${c}.jpg`}
+                            style={[styles.coverThumb, cover === i && styles.thumbOn]}
+                            contentFit="cover"
+                          />
                         </Pressable>
                       ))}
-                    </ScrollView>
-                    <Text style={styles.rowTitle}>{t("editor.crop")}</Text>
+                    </View>
+                  ) : mode === "own" ? (
                     <View style={styles.colors}>
-                      {CROPS.map((c) => (
-                        <Pressable
-                          key={c.key}
-                          onPress={() => {
-                            setCrop(c.ratio);
-                            setRegion(null);
-                          }}
-                          style={styles.chip}
-                        >
-                          <Text style={[styles.chipText, crop === c.ratio && { color: colors.accent }]}>
-                            {c.ratio === null ? "↺" : c.label}
+                      {OWN_COVERS.map((f, i) => (
+                        <Pressable key={f} onPress={() => setCover(i)} style={styles.chip}>
+                          <Text style={[styles.chipText, cover === i && { color: colors.accent }]}>
+                            {t(
+                              i === 0
+                                ? "timedOverlay.coverStart"
+                                : i === 1
+                                  ? "timedOverlay.coverMiddle"
+                                  : "timedOverlay.coverEnd",
+                            )}
                           </Text>
                         </Pressable>
                       ))}
                     </View>
-                  </>
-                ) : null}
-                <Text style={styles.rowTitle}>{t("editor.frame")}</Text>
-                <View style={styles.colors}>
-                  {FRAMES.map((f) => (
-                    <Pressable
-                      key={String(f)}
-                      onPress={() => setFrame(f)}
+                  ) : null}
+                </>
+              ) : (
+                <Text style={styles.muted}>{t("editor.locked")}</Text>
+              )}
+            </>
+          ) : null}
+
+          {mode === "image" && !isGif ? (
+            <>
+              <View style={styles.proHead}>
+                <Text style={styles.section}>{t("editor.templates")}</Text>
+                {!pro ? <ProLock /> : null}
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+                {TEMPLATES.map((tpl) => (
+                  <Pressable
+                    key={tpl.key}
+                    onPress={() => applyTemplate(tpl)}
+                    style={[styles.tplChip, tpl.key !== "classic" && !pro && styles.dim]}
+                  >
+                    <Ionicons name={tpl.icon as keyof typeof Ionicons.glyphMap} size={16} color={colors.accent} />
+                    <Text style={styles.chipText}>{t(tpl.label)}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </>
+          ) : null}
+
+          {mode !== "image" ? null : isGif || !picked ? (
+            <View style={styles.fields}>
+              <TextField placeholder={t("memeNew.topText")} value={top} onChangeText={setTop} maxLength={120} />
+              <TextField
+                placeholder={t("memeNew.bottomText")}
+                value={bottom}
+                onChangeText={setBottom}
+                maxLength={120}
+              />
+            </View>
+          ) : (
+            <>
+              <View style={styles.tools}>
+                <Tool
+                  icon="text"
+                  label={t("memeNew.toolText")}
+                  onPress={() => addLayer({ kind: "text", text: t("memeNew.text"), size: 0.09 })}
+                />
+                <Tool icon="reorder-two-outline" label={t("memeNew.toolClassic")} onPress={addClassic} />
+                <Tool icon="person-circle-outline" label={t("memeNew.toolPhoto")} onPress={addPhoto} />
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+                {STICKERS.map((e) => (
+                  <Pressable key={e} onPress={() => addLayer({ kind: "sticker", text: e, size: 0.16 })} hitSlop={4}>
+                    <Text style={styles.sticker}>{e}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+                {BADGES.map((b) => (
+                  <Pressable
+                    key={b.label}
+                    onPress={() => addBadge(t(b.label), b.color)}
+                    style={[styles.badge, { backgroundColor: b.color }, !pro && styles.dim]}
+                  >
+                    <Text
                       style={[
-                        styles.swatch,
-                        { backgroundColor: f ?? "transparent", borderColor: colors.border },
-                        frame === f && styles.swatchOn,
+                        styles.badgeText,
+                        { color: b.color === "#ffffff" || b.color === "#facc15" ? "#000" : "#fff" },
                       ]}
                     >
-                      {f === null ? <Ionicons name="close" size={16} color={colors.textMuted} /> : null}
+                      {t(b.label)}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+
+              <Text style={styles.rowTitle}>{t("memeFx.bubbles")}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+                {BUBBLES.map((b) => (
+                  <Pressable
+                    key={b.key}
+                    onPress={() =>
+                      addLayer({
+                        kind: "bubble",
+                        bubble: b.key,
+                        shape: b.shape,
+                        text: t(b.label),
+                        size: 0.075,
+                        y: 0.25,
+                        anim: "pulse",
+                      })
+                    }
+                    style={[styles.bubbleChip, { backgroundColor: b.color }]}
+                  >
+                    <Text style={styles.bubbleChipText}>{t(b.label)}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+
+              {current ? (
+                <View style={styles.panel}>
+                  {current.kind === "bubble" ? (
+                    <>
+                      <TextField
+                        value={current.text ?? ""}
+                        onChangeText={(v) => update({ text: v })}
+                        placeholder={t("memeNew.text")}
+                        maxLength={60}
+                      />
+                      <Text style={styles.rowTitle}>{t("memeFx.shape")}</Text>
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.colors}
+                      >
+                        {BUBBLE_SHAPES.map((sh) => (
+                          <Pressable key={sh.key} onPress={() => update({ shape: sh.key })} style={styles.chip}>
+                            <Text
+                              style={[
+                                styles.chipText,
+                                (current.shape ?? "speech") === sh.key && { color: colors.accent },
+                              ]}
+                            >
+                              <Ionicons name={sh.icon as keyof typeof Ionicons.glyphMap} size={13} />{" "}
+                              {t(`memeFx.shapes.${sh.key}`)}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </ScrollView>
+                      <View style={styles.colors}>
+                        {BUBBLE_COLORS.map((c) => (
+                          <Pressable
+                            key={c}
+                            onPress={() => update({ color: c })}
+                            style={[
+                              styles.swatch,
+                              { backgroundColor: c },
+                              (current.color ?? BUBBLES.find((b) => b.key === current.bubble)?.color) === c &&
+                                styles.swatchOn,
+                            ]}
+                          />
+                        ))}
+                      </View>
+                    </>
+                  ) : null}
+                  {current.kind !== "image" ? (
+                    <>
+                      <Text style={styles.rowTitle}>{t("memeFx.anim")}</Text>
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.colors}
+                      >
+                        <Pressable onPress={() => update({ anim: undefined })} style={styles.chip}>
+                          <Text style={[styles.chipText, !current.anim && { color: colors.accent }]}>
+                            {t("memeFx.animNone")}
+                          </Text>
+                        </Pressable>
+                        {ANIMS.map((a) => (
+                          <Pressable key={a.key} onPress={() => update({ anim: a.key })} style={styles.chip}>
+                            <Text style={[styles.chipText, current.anim === a.key && { color: colors.accent }]}>
+                              {t(`memeFx.anims.${a.key}`)}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </ScrollView>
+                      {current.anim ? <Text style={styles.mutedSmall}>{t("memeFx.animNote")}</Text> : null}
+                    </>
+                  ) : null}
+                  {current.kind === "text" ? (
+                    <>
+                      <TextField
+                        value={current.text ?? ""}
+                        onChangeText={(v) => update({ text: v })}
+                        placeholder={t("memeNew.text")}
+                        maxLength={140}
+                        multiline
+                      />
+                      <View style={styles.colors}>
+                        {TEXT_COLORS.map((c) => (
+                          <Pressable
+                            key={c}
+                            onPress={() => update({ color: c })}
+                            style={[
+                              styles.swatch,
+                              { backgroundColor: c },
+                              (current.color ?? "#ffffff") === c && styles.swatchOn,
+                            ]}
+                          />
+                        ))}
+                        <Pressable onPress={() => update({ boxed: !current.boxed })} style={styles.chip}>
+                          <Text style={[styles.chipText, current.boxed && { color: colors.accent }]}>
+                            {t("memeNew.box")}
+                          </Text>
+                        </Pressable>
+                      </View>
+                      {pro ? (
+                        <>
+                          <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            contentContainerStyle={styles.colors}
+                          >
+                            {FONT_KEYS.map((f) => (
+                              <Pressable key={f} onPress={() => update({ font: f })} style={styles.chip}>
+                                <Text
+                                  style={[
+                                    styles.chipText,
+                                    (current.font ?? "default") === f && { color: colors.accent },
+                                  ]}
+                                >
+                                  {t(`editor.fonts.${f}`)}
+                                </Text>
+                              </Pressable>
+                            ))}
+                          </ScrollView>
+                          <View style={styles.colors}>
+                            {(["left", "center", "right"] as const).map((a) => (
+                              <Pressable key={a} onPress={() => update({ align: a })} style={styles.chip} hitSlop={4}>
+                                <Text
+                                  style={[
+                                    styles.chipText,
+                                    (current.align ?? "center") === a && { color: colors.accent },
+                                  ]}
+                                >
+                                  {a === "left" ? "⇤" : a === "right" ? "⇥" : "↔"}
+                                </Text>
+                              </Pressable>
+                            ))}
+                            {[1, 0.75, 0.5].map((o) => (
+                              <Pressable key={o} onPress={() => update({ opacity: o })} style={styles.chip}>
+                                <Text
+                                  style={[styles.chipText, (current.opacity ?? 1) === o && { color: colors.accent }]}
+                                >
+                                  %{Math.round(o * 100)}
+                                </Text>
+                              </Pressable>
+                            ))}
+                            <Pressable
+                              onPress={() => update({ outline: current.outline === false })}
+                              style={styles.chip}
+                            >
+                              <Text style={[styles.chipText, current.outline !== false && { color: colors.accent }]}>
+                                {t("editor.outline")}
+                              </Text>
+                            </Pressable>
+                          </View>
+                        </>
+                      ) : null}
+                    </>
+                  ) : null}
+                  {current.kind === "image" ? (
+                    <Pressable onPress={() => update({ round: !current.round })} style={styles.chip}>
+                      <Text style={[styles.chipText, current.round && { color: colors.accent }]}>
+                        {t("memeNew.roundCrop")}
+                      </Text>
                     </Pressable>
-                  ))}
-                </View>
-                {Platform.OS === "ios" ? (
-                  <>
-                    <Button variant="ghost" title={t("editor.shareStory")} onPress={shareStory} />
-                    <Text style={styles.muted}>{t("editor.shareStoryHint")}</Text>
-                  </>
-                ) : null}
-              </View>
-            ) : null}
-          </>
-        )}
-
-        {picked && mode === "image" ? <VoiceRecorder value={voice} onChange={setVoice} /> : null}
-
-        {mode === "image" ? <Text style={styles.section}>{t("memeNew.image")}</Text> : null}
-        {mode === "image" ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
-            <Pressable onPress={pickFromGallery} style={[styles.thumb, styles.gallery]}>
-              <Ionicons name="images-outline" size={22} color={colors.accent} />
-              <Text style={styles.galleryText}>{t("memeNew.galleryGif")}</Text>
-            </Pressable>
-            {(images ?? []).map((img) => (
-              <Pressable
-                key={img.url}
-                onPress={() => {
-                  setPicked(img);
-                  // Spoiler olabilecek sahnenin karesi: paylaşımda spoiler işareti açık (kapatılabilir).
-                  if (img.spoiler) setSpoiler(true);
-                }}
-              >
-                <Image
-                  source={img.url}
-                  style={[styles.thumb, picked?.url === img.url && styles.thumbOn]}
-                  contentFit="cover"
-                />
-                {img.spoiler ? (
-                  <View style={styles.thumbBadge}>
-                    <Ionicons name="eye-off" size={12} color="#fff" />
+                  ) : null}
+                  <View style={styles.tools}>
+                    <Tool
+                      icon="remove"
+                      label={t("memeNew.smaller")}
+                      onPress={() => update({ size: Math.max(0.03, current.size * 0.85) })}
+                    />
+                    <Tool
+                      icon="add"
+                      label={t("memeNew.bigger")}
+                      onPress={() => update({ size: Math.min(1.5, current.size * 1.15) })}
+                    />
+                    <Tool
+                      icon="refresh"
+                      label={t("memeNew.rotate")}
+                      onPress={() => update({ rotation: current.rotation + 15 })}
+                    />
+                    <Tool icon="layers-outline" label={t("memeNew.bringFront")} onPress={bringFront} />
+                    <Tool icon="trash-outline" label={t("common.delete")} onPress={removeCurrent} danger />
                   </View>
-                ) : null}
+                </View>
+              ) : (
+                <Text style={styles.muted}>{t("memeNew.hint")}</Text>
+              )}
+
+              <View style={styles.proHead}>
+                <Text style={styles.section}>{t("editor.advanced")}</Text>
+                {!pro ? <ProLock /> : null}
+              </View>
+              {pro ? (
+                <View style={styles.panel}>
+                  {!picked.blank ? (
+                    <>
+                      <Text style={styles.rowTitle}>{t("editor.filter")}</Text>
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.colors}
+                      >
+                        {FILTERS.map((f) => (
+                          <Pressable key={f.key} onPress={() => setFilter(f.key)} style={styles.chip}>
+                            <Text style={[styles.chipText, filter === f.key && { color: colors.accent }]}>
+                              {t(`editor.filters.${f.key}`)}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </ScrollView>
+                      <Text style={styles.rowTitle}>{t("editor.crop")}</Text>
+                      <View style={styles.colors}>
+                        {CROPS.map((c) => (
+                          <Pressable
+                            key={c.key}
+                            onPress={() => {
+                              setCrop(c.ratio);
+                              setRegion(null);
+                            }}
+                            style={styles.chip}
+                          >
+                            <Text style={[styles.chipText, crop === c.ratio && { color: colors.accent }]}>
+                              {c.ratio === null ? "↺" : c.label}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </>
+                  ) : null}
+                  <Text style={styles.rowTitle}>{t("editor.frame")}</Text>
+                  <View style={styles.colors}>
+                    {FRAMES.map((f) => (
+                      <Pressable
+                        key={String(f)}
+                        onPress={() => setFrame(f)}
+                        style={[
+                          styles.swatch,
+                          { backgroundColor: f ?? "transparent", borderColor: colors.border },
+                          frame === f && styles.swatchOn,
+                        ]}
+                      >
+                        {f === null ? <Ionicons name="close" size={16} color={colors.textMuted} /> : null}
+                      </Pressable>
+                    ))}
+                  </View>
+                  {Platform.OS === "ios" ? (
+                    <>
+                      <Button variant="ghost" title={t("editor.shareStory")} onPress={shareStory} />
+                      <Text style={styles.muted}>{t("editor.shareStoryHint")}</Text>
+                    </>
+                  ) : null}
+                </View>
+              ) : null}
+            </>
+          )}
+
+          {picked && mode === "image" ? <VoiceRecorder value={voice} onChange={setVoice} /> : null}
+
+          {mode === "image" ? <Text style={styles.section}>{t("memeNew.image")}</Text> : null}
+          {mode === "image" ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
+              <Pressable onPress={pickFromGallery} style={[styles.thumb, styles.gallery]}>
+                <Ionicons name="images-outline" size={22} color={colors.accent} />
+                <Text style={styles.galleryText}>{t("memeNew.galleryGif")}</Text>
               </Pressable>
-            ))}
-          </ScrollView>
-        ) : null}
+              {(images ?? []).map((img) => (
+                <Pressable
+                  key={img.url}
+                  onPress={() => {
+                    setPicked(img);
+                    // Spoiler olabilecek sahnenin karesi: paylaşımda spoiler işareti açık (kapatılabilir).
+                    if (img.spoiler) setSpoiler(true);
+                  }}
+                >
+                  <Image
+                    source={img.url}
+                    style={[styles.thumb, picked?.url === img.url && styles.thumbOn]}
+                    contentFit="cover"
+                  />
+                  {img.spoiler ? (
+                    <View style={styles.thumbBadge}>
+                      <Ionicons name="eye-off" size={12} color="#fff" />
+                    </View>
+                  ) : null}
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null}
 
-        {!mediaId ? <MediaLinkPicker value={linked} onChange={setLinked} /> : null}
+          {!mediaId ? <MediaLinkPicker value={linked} onChange={setLinked} /> : null}
 
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <Text style={styles.rowTitle}>{t("memeNew.spoiler")}</Text>
-            <Text style={styles.muted}>{t("memeNew.spoilerHint")}</Text>
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <Text style={styles.rowTitle}>{t("memeNew.spoiler")}</Text>
+              <Text style={styles.muted}>{t("memeNew.spoilerHint")}</Text>
+            </View>
+            <Switch
+              value={spoiler || forcedSpoiler}
+              onValueChange={setSpoiler}
+              disabled={forcedSpoiler}
+              trackColor={{ true: colors.accent }}
+            />
           </View>
-          <Switch
-            value={spoiler || forcedSpoiler}
-            onValueChange={setSpoiler}
-            disabled={forcedSpoiler}
-            trackColor={{ true: colors.accent }}
-          />
+          {spoilerReason ? (
+            <Text style={styles.muted}>
+              {spoilerReason === "scene" ? t("memeNew.spoilerForcedScene") : t("memeNew.spoilerForcedSound")}
+            </Text>
+          ) : null}
+          <Text style={styles.rules}>{t("memeNew.rules")}</Text>
+        </ScrollView>
+        <View style={styles.footer}>
+          <ErrorText>{error}</ErrorText>
+          <Button title={t("common.share")} onPress={share} loading={saving} />
         </View>
-        {spoilerReason ? (
-          <Text style={styles.muted}>
-            {spoilerReason === "scene" ? t("memeNew.spoilerForcedScene") : t("memeNew.spoilerForcedSound")}
-          </Text>
-        ) : null}
-        <Text style={styles.rules}>{t("memeNew.rules")}</Text>
-      </ScrollView>
-      <View style={styles.footer}>
-        <ErrorText>{error}</ErrorText>
-        <Button title={t("common.share")} onPress={share} loading={saving} />
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
