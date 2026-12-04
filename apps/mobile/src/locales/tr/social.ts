@@ -446,6 +446,7 @@ const social = {
     owned: "sahip olunan",
     playHours: "saat oyun",
     creations: "Eserlerim",
+    pinned: "Sabitlendi",
     moments: "Anlıklar ve GIF'ler",
     lists: "Listelerim",
     recent: "Son hareketler",

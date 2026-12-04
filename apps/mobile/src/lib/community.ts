@@ -121,6 +121,17 @@ export async function setCreationLike(id: string, liked: boolean) {
   if (error && error.code !== "23505") throw error;
 }
 
+/** Profile sabitlenen eser (yoksa null). */
+export async function getPinnedCreation(userId: string): Promise<string | null> {
+  const { data } = await supabase.from("profiles").select("pinned_creation_id").eq("id", userId).maybeSingle();
+  return (data as { pinned_creation_id?: string | null } | null)?.pinned_creation_id ?? null;
+}
+
+export async function setPinnedCreation(userId: string, creationId: string | null) {
+  const { error } = await supabase.from("profiles").update({ pinned_creation_id: creationId }).eq("id", userId);
+  if (error) throw error;
+}
+
 export async function deleteCreation(id: string) {
   const { error } = await supabase.from("creations").delete().eq("id", id);
   if (error) throw error;

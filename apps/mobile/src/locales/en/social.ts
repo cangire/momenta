@@ -447,6 +447,7 @@ const social: Shape<typeof tr> = {
     owned: "owned",
     playHours: "hours played",
     creations: "My creations",
+    pinned: "Pinned",
     moments: "Moments and GIFs",
     lists: "My lists",
     recent: "Recent activity",
