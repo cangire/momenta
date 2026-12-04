@@ -164,7 +164,9 @@ Microsoft'tan istek / uyarı gelirse kapatılır.
 Durum: **Uygun** (test anahtarı), yayın için **Production erişimi istenmeli**. Kaynaklar (2026-12-04'te okundu):
 [Integration Requirements](https://docs.klipy.com/integration-requirements),
 [Attribution](https://docs.klipy.com/attribution), [GIF API](https://docs.klipy.com/gifs-api/gifs-trending-api),
-[Terms of Service](https://klipy.com/support/terms-services). Ayrı "KLIPY API Terms" sayfası henüz okunmadı.
+[Terms of Service](https://klipy.com/support/terms-services). "KLIPY API Terms" bağlantısı (docs.klipy.com/api-terms)
+aynı belge sitesine çıkıyor; şartlar Integration Requirements ile aynı. Attribution Guideline (Klipy'nin gönderdiği
+sunum) da okundu.
 Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/components/chat-gif.tsx`,
 `src/app/(app)/gifs.tsx`.
 

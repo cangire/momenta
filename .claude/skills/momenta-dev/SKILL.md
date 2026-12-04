@@ -15,6 +15,8 @@ Proje: pnpm monorepo — `apps/mobile` (Expo SDK 58, Expo Router, React Compiler
 - Cevaplar Türkçe. Kullanıcı "güveniyorsak birleştirelim" der; yine de telefonda denemesini iste.
 - Alt ajanlar her zaman `model: "sonnet"` ile (token tasarrufu).
 - Kullanıcıya bağlı işleri (hesap açma, anahtar, mağaza ürünü) sona bırak, açıkça listele.
+- Sonraya bırakılan her iş (başvuru, e-posta, ertelenen özellik, tarihli kontrol) `docs/later.md`'ye yazılır; iş
+  bitince oradan silinir. Kullanıcı "ne kaldı" diye sorarsa önce oraya bak.
 
 ## Dış servislerin şartları
 
