@@ -39,9 +39,10 @@ const TABLE: Record<string, string> = {
   comment: "comments",
   meme: "memes",
   creation: "creations",
+  post: "posts",
 };
 /** Spoiler olarak işaretlenebilen tablolar. */
-const SPOILER_OK = new Set(["review", "reply", "meme", "creation"]);
+const SPOILER_OK = new Set(["review", "reply", "meme", "creation", "post"]);
 
 type Block =
   | { type: "text"; text: string }

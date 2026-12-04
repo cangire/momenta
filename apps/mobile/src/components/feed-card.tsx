@@ -12,7 +12,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
-import { libraryCommentCount } from "@/lib/community";
+import { commentCount, libraryCommentCount } from "@/lib/community";
 import { tap } from "@/lib/haptics";
 import { postKey, postStats, setPostLike, setRepost, type PostStats } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
@@ -38,7 +38,7 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-function Header({ user, text, at }: { user: FeedItem["user"]; text: string; at: string }) {
+function Header({ user, text, at }: { user: FeedItem["user"]; text?: string; at: string }) {
   const name = user.displayName ?? user.username;
   return (
     <Link href={{ pathname: "/user/[username]", params: { username: user.username } }} asChild>
@@ -46,7 +46,8 @@ function Header({ user, text, at }: { user: FeedItem["user"]; text: string; at: 
         <PersonAvatar name={name} photoUrl={user.avatarUrl} size={40} />
         <View style={styles.flex}>
           <Text style={styles.headerText} numberOfLines={2}>
-            <Text style={styles.name}>{name}</Text> {text}
+            <Text style={styles.name}>{name}</Text>
+            {text ? ` ${text}` : null}
           </Text>
           <Text style={styles.time}>{timeAgoTr(at)}</Text>
         </View>
@@ -124,6 +125,7 @@ function FeedCardBody({ group }: { group: FeedGroup }) {
   if (group.kind === "list") return <ListFeedCard item={group.item} />;
   if (group.kind === "meme") return <MemeFeedCard item={group.item} />;
   if (group.kind === "creation") return <CreationFeedCard item={group.item} />;
+  if (group.kind === "post") return <PostFeedCard item={group.item} />;
 
   const { items, status, user, at } = group;
   const single = items.length === 1 ? items[0] : null;
@@ -173,10 +175,12 @@ function ActionBar({
   item,
   commentHref,
   libraryComments = false,
+  postComments = false,
 }: {
   item: FeedItem;
   commentHref?: Href;
   libraryComments?: boolean;
+  postComments?: boolean;
 }) {
   const { session } = useAuth();
   const myId = session?.user.id;
@@ -186,13 +190,17 @@ function ActionBar({
     let active = true;
     Promise.all([
       postStats(item),
-      libraryComments ? libraryCommentCount(item.user.id, item.media.id) : Promise.resolve(0),
+      libraryComments
+        ? libraryCommentCount(item.user.id, item.media.id)
+        : postComments && item.post
+          ? commentCount("post", item.post.id)
+          : Promise.resolve(0),
     ]).then(([s, comments]) => active && s && setStats({ key, s, comments }));
     return () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, libraryComments]);
+  }, [key, libraryComments, postComments]);
   const current = stats?.key === key ? stats : null;
   const s = current?.s ?? { likes: 0, liked: false, reposts: 0, reposted: false };
   const mine = item.user.id === myId;
@@ -360,6 +368,63 @@ function CreationFeedCard({ item }: { item: FeedItem }) {
   );
 }
 
+/**
+ * Akıştan yazılan gönderi: metin (spoiler'lıysa dokununca açılır), varsa bağlı içerik satırı; dokununca gönderi sayfası
+ * (yorumlar).
+ */
+function PostFeedCard({ item }: { item: FeedItem }) {
+  const id = item.post?.id;
+  const [revealed, setRevealed] = useState(false);
+  if (!id) return null;
+  const hidden = item.hasSpoiler && !revealed;
+  return (
+    <View style={styles.card}>
+      <Header user={item.user} at={item.at} />
+      {hidden ? (
+        <Pressable onPress={() => setRevealed(true)} style={styles.spoiler}>
+          <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
+          <Text style={styles.spoilerText}>{t("post.spoilerHidden")}</Text>
+        </Pressable>
+      ) : (
+        <Link href={{ pathname: "/post/[id]", params: { id } }} asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <Text style={styles.postText} numberOfLines={12}>
+              {item.body}
+            </Text>
+          </Pressable>
+        </Link>
+      )}
+      {item.media.id ? (
+        <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <View style={styles.postMedia}>
+              {item.media.posterUrl ? (
+                <PosterImage
+                  source={item.media.posterUrl}
+                  title={item.media.title}
+                  type={item.media.type}
+                  style={styles.postPoster}
+                  contentFit="cover"
+                />
+              ) : (
+                <FallbackCover title={item.media.title} type={item.media.type} width={40} height={60} radius={6} />
+              )}
+              <View style={styles.flex}>
+                <Text style={styles.postMediaTitle} numberOfLines={2}>
+                  {item.media.title}
+                </Text>
+                <Text style={styles.meta}>{mediaTypeLabels()[item.media.type]}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+            </View>
+          </Pressable>
+        </Link>
+      ) : null}
+      <ActionBar item={item} commentHref={{ pathname: "/post/[id]", params: { id } }} postComments />
+    </View>
+  );
+}
+
 /** Yorum metni: spoiler'lıysa dokununca açılır; uzunsa dokununca tamamı. */
 function ReviewQuote({ body, hasSpoiler }: { body: string; hasSpoiler: boolean }) {
   const [revealed, setRevealed] = useState(false);
@@ -444,6 +509,18 @@ const styles = StyleSheet.create({
   ratingNumber: { color: colors.textMuted, fontSize: 12, marginLeft: 4 },
   quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 10, marginTop: 4 },
   quoteText: { color: colors.textSoft, fontSize: 15, lineHeight: 22 },
+  postText: { color: colors.text, fontSize: 16, lineHeight: 23 },
+  postMedia: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 8,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  postPoster: { width: 40, height: 60, borderRadius: 6 },
+  postMediaTitle: { color: colors.text, fontSize: 14, fontWeight: "700" },
   spoiler: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
   spoilerText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
 });

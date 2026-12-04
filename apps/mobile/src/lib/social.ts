@@ -135,7 +135,7 @@ export async function getBlockedIds(myId: string): Promise<Set<string>> {
   return new Set((data ?? []).map((b) => b.blocked_id));
 }
 
-export type ReportTarget = "user" | "review" | "reply" | "meme" | "creation" | "comment";
+export type ReportTarget = "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post";
 
 export async function report(myId: string, targetType: ReportTarget, targetId: string, reason: string) {
   const { error } = await supabase
@@ -150,7 +150,7 @@ export const REPORT_REASONS = ["Spam", "Taciz veya hakaret", "Uygunsuz içerik",
 // Akış
 
 interface FeedRow {
-  kind: "library" | "review" | "list" | "meme" | "creation";
+  kind: FeedItem["kind"];
   at: string;
   user_id: string;
   username: string;
@@ -178,6 +178,7 @@ interface FeedRow {
   creation_kind: CreationKind | null;
   repost_count?: number | null;
   reposters?: string[] | null;
+  post_id?: string | null;
 }
 
 /** Gönderinin kimliği: aynı gönderi (asıl ve yeniden gönderilmiş hâli) tek kartta birleşsin. */
@@ -185,6 +186,7 @@ export function postKey(i: FeedItem): string {
   if (i.kind === "meme") return `meme:${i.meme?.id}`;
   if (i.kind === "creation") return `creation:${i.creation?.id}`;
   if (i.kind === "list") return `list:${i.list?.id}`;
+  if (i.kind === "post") return `post:${i.post?.id}`;
   return `${i.kind}:${i.user.id}:${i.media.id}`;
 }
 
@@ -200,8 +202,8 @@ export function appendFeed(prev: FeedItem[], next: FeedItem[]): FeedItem[] {
  */
 export async function getFeed(before?: string, limit = 30): Promise<FeedItem[]> {
   const [own, reposted] = await Promise.all([
-    supabase.rpc("activity_feed", { p_limit: limit, p_before: before ?? null }),
-    supabase.rpc("feed_reposts", { p_limit: limit, p_before: before ?? null }),
+    supabase.rpc("activity_feed", { p_limit: limit, p_before: before ?? null, p_posts: true }),
+    supabase.rpc("feed_reposts", { p_limit: limit, p_before: before ?? null, p_posts: true }),
   ]);
   if (own.error) throw own.error;
   const items = ((own.data as FeedRow[]) ?? []).map(mapFeedRow);
@@ -220,7 +222,7 @@ export async function getFeed(before?: string, limit = 30): Promise<FeedItem[]> 
 
 /** Akış > Sana özel: takip etmediklerinden sana uygun gönderiler (sıralı; sayfalama ofsetle). */
 export async function getForYouFeed(offset = 0, limit = 30): Promise<FeedItem[]> {
-  const { data, error } = await supabase.rpc("for_you_feed", { p_limit: limit, p_offset: offset });
+  const { data, error } = await supabase.rpc("for_you_feed", { p_limit: limit, p_offset: offset, p_posts: true });
   if (error) throw error;
   return ((data as FeedRow[]) ?? []).map(mapFeedRow);
 }
@@ -241,6 +243,7 @@ function mapFeedRow(r: FeedRow): FeedItem {
       : null,
     reason: r.reason ?? null,
     creation: r.creation_id && r.creation_kind ? { id: r.creation_id, kind: r.creation_kind } : null,
+    post: r.post_id ? { id: r.post_id } : null,
     meme:
       r.meme_id && r.meme_image
         ? {
@@ -258,13 +261,14 @@ function mapFeedRow(r: FeedRow): FeedItem {
 // ---------------------------------------------------------------------------
 // Beğeni ve yeniden gönderi (akış kartları)
 
-export type PostType = "library" | "review" | "meme" | "creation" | "list";
+export type PostType = "library" | "review" | "meme" | "creation" | "list" | "post";
 
 /** Kart için hedef: kütüphane hareketi ve yorum (kişi, içerik) ile, diğerleri kimlikle. */
 export function postTarget(i: FeedItem): { t: PostType; id?: string; u?: string; m?: string } {
   if (i.kind === "meme") return { t: "meme", id: i.meme?.id };
   if (i.kind === "creation") return { t: "creation", id: i.creation?.id };
   if (i.kind === "list") return { t: "list", id: i.list?.id };
+  if (i.kind === "post") return { t: "post", id: i.post?.id };
   return { t: i.kind, u: i.user.id, m: i.media.id };
 }
 

@@ -483,7 +483,7 @@ export interface UserSummary {
 }
 
 export interface FeedItem {
-  kind: "library" | "review" | "list" | "meme" | "creation";
+  kind: "library" | "review" | "list" | "meme" | "creation" | "post";
   at: string;
   user: UserSummary;
   media: { id: string; type: MediaType; title: string; posterUrl: string | null };
@@ -495,6 +495,8 @@ export interface FeedItem {
   list: { id: string; title: string; count: number; covers: string[] } | null;
   /** kind = "creation" iken: Sizden gelenler eseri (body = üreticinin açıklaması, media.posterUrl = kapak). */
   creation?: { id: string; kind: CreationKind } | null;
+  /** kind = "post" iken: akıştan yazılan gönderi (body = metin, media.id boşsa içeriğe bağlı değil). */
+  post?: { id: string } | null;
   /** kind = "meme" iken: görsel ve yazılar. */
   meme?: MemeImage | null;
   /** Akış > Sana özel: neden gösterildiği ("Kütüphanende de var" vb.). */

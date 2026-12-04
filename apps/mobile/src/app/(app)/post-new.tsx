@@ -1,0 +1,97 @@
+import { type SearchResult } from "@momenta/shared";
+import { router } from "expo-router";
+import { useState } from "react";
+import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { Button, ErrorText } from "@/components/form";
+import { MediaLinkPicker } from "@/components/media-link-picker";
+import { colors } from "@/constants/colors";
+import { createPost } from "@/lib/community";
+import { tap } from "@/lib/haptics";
+import { t } from "@/lib/i18n";
+
+const MAX = 1000;
+
+/**
+ * Akıştan gönderi yaz: "Şunu izlediniz mi?", "Kitap kulübümüzün yeni kitabı bu, katılmak için yorum yazın". İsteğe
+ * bağlı bir içeriğe bağlanır; spoiler işaretliyse akışta dokunana kadar gizli kalır. Dil denetiminden geçer.
+ */
+export default function NewPostScreen() {
+  const [body, setBody] = useState("");
+  const [linked, setLinked] = useState<SearchResult | null>(null);
+  const [spoiler, setSpoiler] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function share() {
+    const text = body.trim();
+    if (text.length < 2 || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await createPost({ body: text, mediaId: linked?.id ?? null, hasSpoiler: spoiler });
+      tap();
+      router.back();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("post.failed"));
+      setSending(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        <TextInput
+          value={body}
+          onChangeText={(v) => setBody(v.slice(0, MAX))}
+          placeholder={t("post.placeholder")}
+          placeholderTextColor={colors.textMuted}
+          multiline
+          autoFocus
+          style={styles.input}
+          maxLength={MAX}
+        />
+        <Text style={styles.count}>
+          {body.length}/{MAX}
+        </Text>
+        <MediaLinkPicker value={linked} onChange={setLinked} hint={t("post.linkHint")} />
+        <View style={styles.row}>
+          <View style={styles.flex}>
+            <Text style={styles.rowTitle}>{t("post.spoiler")}</Text>
+            <Text style={styles.muted}>{t("post.spoilerHint")}</Text>
+          </View>
+          <Switch value={spoiler} onValueChange={setSpoiler} />
+        </View>
+        <ErrorText>{error}</ErrorText>
+        <Button title={sending ? t("post.sharing") : t("post.share")} onPress={share} loading={sending} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: 16, paddingTop: 110, gap: 14 },
+  input: {
+    minHeight: 140,
+    color: colors.text,
+    fontSize: 17,
+    lineHeight: 24,
+    textAlignVertical: "top",
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: 14,
+  },
+  count: { color: colors.textMuted, fontSize: 12, alignSelf: "flex-end", marginTop: -8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  flex: { flex: 1, gap: 2 },
+  rowTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  muted: { color: colors.textMuted, fontSize: 13 },
+});

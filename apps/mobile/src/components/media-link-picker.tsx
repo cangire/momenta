@@ -17,9 +17,12 @@ import { t } from "@/lib/i18n";
 export function MediaLinkPicker({
   value,
   onChange,
+  hint,
 }: {
   value: SearchResult | null;
   onChange: (m: SearchResult | null) => void;
+  /** Düğmenin altındaki açıklama (varsayılan: meme için). */
+  hint?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -56,7 +59,7 @@ export function MediaLinkPicker({
           <Ionicons name="link-outline" size={18} color={colors.accent} />
           <View style={styles.flex}>
             <Text style={styles.buttonText}>{t("mediaLink.link")}</Text>
-            <Text style={styles.hint}>{t("mediaLink.hint")}</Text>
+            <Text style={styles.hint}>{hint ?? t("mediaLink.hint")}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Pressable>

@@ -33,6 +33,20 @@ import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
 
+/** Akışın üstünde: "Bir şey paylaş…" (gönderi yazma ekranını açar). */
+function Composer() {
+  return (
+    <Link href="/post-new" asChild>
+      <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+        <View style={styles.composer}>
+          <Ionicons name="create-outline" size={20} color={colors.accent} />
+          <Text style={styles.composerText}>{t("post.composer")}</Text>
+        </View>
+      </Pressable>
+    </Link>
+  );
+}
+
 /** Sana özel kartının üstündeki küçük gerekçe ("Kütüphanende de var" vb.). */
 function reasonOf(g: FeedGroup): string | null {
   return (g.kind === "library" ? g.items[0]?.reason : g.item.reason) ?? null;
@@ -356,6 +370,7 @@ export default function FeedScreen() {
           ListHeaderComponent={
             <>
               {postedCard}
+              <Composer />
               <ForYouPicks />
               {chips}
             </>
@@ -410,6 +425,7 @@ export default function FeedScreen() {
           ListHeaderComponent={
             <>
               {postedCard}
+              <Composer />
               {chips}
             </>
           }
@@ -520,6 +536,19 @@ const styles = StyleSheet.create({
   },
   // Arama kutusundan ayrık ve ortalı dursun.
   chipScroll: { flexGrow: 0, flexShrink: 0, marginTop: 14, marginBottom: 6 },
+  composer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  composerText: { color: colors.textMuted, fontSize: 15, flex: 1 },
   chips: { gap: 8, flexGrow: 1, justifyContent: "center" },
   chip: {
     borderRadius: 999,
