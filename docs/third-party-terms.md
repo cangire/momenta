@@ -114,7 +114,25 @@ Durum: **Uygun**, kurallara uyulduğu sürece. Kaynak: [Steam Web API Terms of U
   bu şartların kapsamında değil, belgesiz; istek sınırı yazılı değil. Yalnızca herkese açık fiyat okunur, toplu istek
   küçük tutulur; ana fiyat kaynağı IsThereAnyDeal.
 
-## Xbox (OpenXBL), IsThereAnyDeal
+## IsThereAnyDeal (oyun fiyat karşılaştırması)
 
-Durum: **Okunmadı** (siteleri otomatik okumayı engelliyor). Kullanıcının tarayıcıdan bakması gerekiyor. Okunana kadar
-bu kaynaklarla yeni özellik eklenmez; okununca buraya işlenir.
+Durum: **Uygun**, bir soru açık. Kaynak: [API Terms of Service](https://github.com/IsThereAnyDeal/API/blob/master/TERMS_OF_SERVICE.md)
+(2026-12-04'te okundu). Herkese açık uygulamada ticari kullanım serbest; ITAD erişimi her an kesebilir.
+
+- **Veri değiştirilmez:** ITAD'ın verdiği mağaza bağlantıları (ortaklık etiketli) olduğu gibi kullanılır, fiyatlar
+  değiştirilmez. Verinin bir kısmını kullanmak ve kendi kaynaklarımızla zenginleştirmek serbest (Steam fiyat yedeği,
+  aynı mağazanın bölge sürümlerinden yalnızca en ucuzunu göstermek).
+- **Atıf (önerilen):** fiyat kutusunda "IsThereAnyDeal" yazıyor (`storePrices.source`), Veri kaynakları'nda da var.
+- **Ortaklık ima edilmez** (Veri kaynakları alt notu).
+- **Rakip olmamak:** ITAD'ın ya da projelerinin rakibi sayılabilecek bir uygulama yapılmaz, rakibine yardım edilmez.
+  Momenta'nın asıl işi fiyat takibi değil; ama istek listesindeki oyunlar için indirim bildirimi (`price-watch`) ITAD'ın
+  Waitlist özelliğine benziyor. **Açık soru:** bunun sorun olmadığını api@isthereanydeal.com'a yazıp teyit et
+  (taslak: `docs/api-requests.md`). Yanıt gelene kadar fiyat özelliği büyütülmez (ayrı fiyat sayfası, fiyat geçmişi
+  grafiği, mağaza bazlı uyarılar yok).
+- **Sınır:** doğrulanmış e-postalı hesapta 5 dakikada 1000 istek; önbellek kullanılır, sınır zorlanmaz. Fiyatlar
+  toplu (200'lük) istenir, kimlik aramaları günlük işte sınırlı (`LOOKUP_LIMIT`).
+
+## Xbox (OpenXBL)
+
+Durum: **Okunmadı** (site otomatik okumayı engelliyor). Kullanıcının tarayıcıdan bakması gerekiyor. Okunana kadar
+Xbox ile yeni özellik eklenmez; okununca buraya işlenir.
