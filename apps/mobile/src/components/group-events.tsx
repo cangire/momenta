@@ -2,7 +2,16 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { SearchResult } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { formatDate, t } from "@/lib/i18n";
@@ -31,7 +40,16 @@ const rsvpOptions = (): {
   { key: "no", label: t("groupEvents.rsvpNo"), icon: "close-circle" },
 ];
 
-const TIMES = ["18:00", "19:00", "20:00", "20:30", "21:00", "21:30", "22:00", "23:00"];
+const TIMES = [
+  "18:00",
+  "19:00",
+  "20:00",
+  "20:30",
+  "21:00",
+  "21:30",
+  "22:00",
+  "23:00",
+];
 
 /** Seçilen zaman geçmişte mi (düğmeye basılınca çağrılır). */
 const isPast = (d: Date) => d.getTime() < Date.now();
@@ -42,7 +60,11 @@ function nextDays(n: number) {
   const out: { label: string; date: Date }[] = [];
   const today = new Date();
   for (let i = 0; i < n; i++) {
-    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+    const d = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + i,
+    );
     const name =
       i === 0
         ? t("groupEvents.today")
@@ -73,7 +95,9 @@ export function GroupEvents({
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<EventKind>("watch");
   // Konu: grubun konusu ya da seçilen içerik (kitap, film, makale…).
-  const [topic, setTopic] = useState<{ id: string; title: string } | null>(media);
+  const [topic, setTopic] = useState<{ id: string; title: string } | null>(
+    media,
+  );
   const [picking, setPicking] = useState(false);
   const [title, setTitle] = useState("");
   const [day, setDay] = useState(0);
@@ -172,13 +196,19 @@ export function GroupEvents({
       {events.map((e) => (
         <View key={e.id} style={styles.card}>
           <View style={styles.cardHead}>
-            <Ionicons name={e.kind === "meeting" ? "mic" : "calendar"} size={18} color={colors.accent} />
+            <Ionicons
+              name={e.kind === "meeting" ? "mic" : "calendar"}
+              size={18}
+              color={colors.accent}
+            />
             <View style={styles.flex}>
               <Text style={styles.title} numberOfLines={2}>
                 {e.title}
               </Text>
               <Text style={styles.when}>
-                {e.kind === "meeting" ? `${t("groupEvents.meetingBadge")} · ` : ""}
+                {e.kind === "meeting"
+                  ? `${t("groupEvents.meetingBadge")} · `
+                  : ""}
                 {formatWhen(e.startsAt)}
               </Text>
             </View>
@@ -188,13 +218,20 @@ export function GroupEvents({
                 hitSlop={8}
                 accessibilityLabel={t("groupEvents.deletePlan")}
               >
-                <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
+                <Ionicons
+                  name="trash-outline"
+                  size={18}
+                  color={colors.textMuted}
+                />
               </Pressable>
             ) : null}
           </View>
           {e.note ? <Text style={styles.note}>{e.note}</Text> : null}
           {e.media && e.kind === "meeting" ? (
-            <Link href={{ pathname: "/media/[id]", params: { id: e.media.id } }} style={styles.topic}>
+            <Link
+              href={{ pathname: "/media/[id]", params: { id: e.media.id } }}
+              style={styles.topic}
+            >
               {t("groupEvents.topic")}: {e.media.title}
             </Link>
           ) : null}
@@ -208,7 +245,9 @@ export function GroupEvents({
             >
               <Pressable style={styles.joinButton}>
                 <Ionicons name="mic" size={15} color="#fff" />
-                <Text style={styles.joinText}>{t("groupEvents.joinVoice")}</Text>
+                <Text style={styles.joinText}>
+                  {t("groupEvents.joinVoice")}
+                </Text>
               </Pressable>
             </Link>
           ) : null}
@@ -219,8 +258,17 @@ export function GroupEvents({
                 onPress={() => answer(e, r.key)}
                 style={[styles.rsvp, e.mine === r.key && styles.rsvpOn]}
               >
-                <Ionicons name={r.icon} size={14} color={e.mine === r.key ? colors.text : colors.textMuted} />
-                <Text style={[styles.rsvpText, e.mine === r.key && styles.rsvpTextOn]}>
+                <Ionicons
+                  name={r.icon}
+                  size={14}
+                  color={e.mine === r.key ? colors.text : colors.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.rsvpText,
+                    e.mine === r.key && styles.rsvpTextOn,
+                  ]}
+                >
                   {r.label} {e.counts[r.key] ? e.counts[r.key] : ""}
                 </Text>
               </Pressable>
@@ -234,17 +282,27 @@ export function GroupEvents({
           <Ionicons name="calendar-outline" size={15} color={colors.text} />
           <Text style={styles.planText}>{t("groupEvents.plan")}</Text>
         </Pressable>
-        <Pressable onPress={() => openSheet("meeting")} style={styles.planButton}>
+        <Pressable
+          onPress={() => openSheet("meeting")}
+          style={styles.planButton}
+        >
           <Ionicons name="mic-outline" size={15} color={colors.text} />
           <Text style={styles.planText}>{t("groupEvents.planMeeting")}</Text>
         </Pressable>
       </View>
 
-      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
+      <Modal
+        visible={open}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setOpen(false)}
+      >
         <SafeAreaView style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle}>
-              {kind === "meeting" ? t("groupEvents.planMeeting") : t("groupEvents.plan")}
+              {kind === "meeting"
+                ? t("groupEvents.planMeeting")
+                : t("groupEvents.plan")}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -255,10 +313,16 @@ export function GroupEvents({
               <Ionicons name="close" size={26} color={colors.textMuted} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            contentContainerStyle={styles.sheetBody}
+            keyboardShouldPersistTaps="handled"
+          >
             <Text style={styles.label}>{t("groupEvents.topic")}</Text>
             <Pressable onPress={() => setPicking(true)} style={styles.input}>
-              <Text style={topic ? styles.topicValue : styles.topicPlaceholder} numberOfLines={1}>
+              <Text
+                style={topic ? styles.topicValue : styles.topicPlaceholder}
+                numberOfLines={1}
+              >
                 {topic ? topic.title : t("groupEvents.topicPlaceholder")}
               </Text>
             </Pressable>
@@ -272,18 +336,38 @@ export function GroupEvents({
               maxLength={100}
             />
             <Text style={styles.label}>{t("groupEvents.day")}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chips}
+            >
               {days.map((d, i) => (
-                <Pressable key={d.label} onPress={() => setDay(i)} style={[styles.chip, day === i && styles.chipOn]}>
-                  <Text style={[styles.chipText, day === i && styles.chipTextOn]}>{d.label}</Text>
+                <Pressable
+                  key={d.label}
+                  onPress={() => setDay(i)}
+                  style={[styles.chip, day === i && styles.chipOn]}
+                >
+                  <Text
+                    style={[styles.chipText, day === i && styles.chipTextOn]}
+                  >
+                    {d.label}
+                  </Text>
                 </Pressable>
               ))}
             </ScrollView>
             <Text style={styles.label}>{t("groupEvents.time")}</Text>
             <View style={styles.wrapChips}>
               {TIMES.map((tm) => (
-                <Pressable key={tm} onPress={() => setTime(tm)} style={[styles.chip, time === tm && styles.chipOn]}>
-                  <Text style={[styles.chipText, time === tm && styles.chipTextOn]}>{tm}</Text>
+                <Pressable
+                  key={tm}
+                  onPress={() => setTime(tm)}
+                  style={[styles.chip, time === tm && styles.chipOn]}
+                >
+                  <Text
+                    style={[styles.chipText, time === tm && styles.chipTextOn]}
+                  >
+                    {tm}
+                  </Text>
                 </Pressable>
               ))}
             </View>
@@ -291,19 +375,29 @@ export function GroupEvents({
             <TextInput
               style={styles.input}
               placeholder={
-                kind === "meeting" ? t("groupEvents.meetingNotePlaceholder") : t("groupEvents.notePlaceholder")
+                kind === "meeting"
+                  ? t("groupEvents.meetingNotePlaceholder")
+                  : t("groupEvents.notePlaceholder")
               }
               placeholderTextColor={colors.textMuted}
               value={note}
               onChangeText={setNote}
               maxLength={300}
             />
-            <Text style={styles.hint}>{kind === "meeting" ? t("groupEvents.meetingHint") : t("groupEvents.hint")}</Text>
+            <Text style={styles.hint}>
+              {kind === "meeting"
+                ? t("groupEvents.meetingHint")
+                : t("groupEvents.hint")}
+            </Text>
             <ErrorText>{error}</ErrorText>
             {saving ? <ActivityIndicator color={colors.accent} /> : null}
           </ScrollView>
           <View style={styles.footer}>
-            <Button title={t("groupEvents.create")} onPress={create} loading={saving} />
+            <Button
+              title={t("groupEvents.create")}
+              onPress={create}
+              loading={saving}
+            />
           </View>
         </SafeAreaView>
         {picking ? (
