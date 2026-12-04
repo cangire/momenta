@@ -207,6 +207,14 @@ const social: Shape<typeof tr> = {
     spoilerCover: "⚠︎ Contains spoilers — tap to show",
   },
   feedCard: {
+    youReposted: "Reposted",
+    repostCount: "{count} reposts",
+    ownRepostTitle: "Your post",
+    ownRepostBody:
+      "You can't repost your own post. When others repost it, their followers see it too; the count shows here.",
+    repostFailed: "Couldn't repost",
+    allComments: "View all {count} comments",
+    commentSpoiler: "may contain spoilers · tap to see",
     repost: "Repost",
     reposted: "{name} reposted",
     repostedTwo: "{a} and {b} reposted",

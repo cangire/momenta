@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { type FeedItem } from "@momenta/shared";
 import { Link, type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { dateLocale, t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
@@ -12,9 +12,16 @@ import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
-import { commentCount, libraryCommentCount } from "@/lib/community";
 import { tap } from "@/lib/haptics";
-import { postKey, postStats, setPostLike, setRepost, type PostStats } from "@/lib/social";
+import {
+  commentPreviews,
+  postKey,
+  postStats,
+  setPostLike,
+  setRepost,
+  type CommentPreviews,
+  type PostStats,
+} from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { getMemeAudio } from "@/lib/meme-audio";
 import { timeAgoTr } from "@/lib/reviews";
@@ -160,7 +167,6 @@ function FeedCardBody({ group }: { group: FeedGroup }) {
         <ActionBar
           item={single}
           commentHref={{ pathname: "/activity", params: { user: user.id, media: single.media.id } }}
-          libraryComments
         />
       ) : null}
     </View>
@@ -171,42 +177,28 @@ function FeedCardBody({ group }: { group: FeedGroup }) {
  * Kartın altı: beğen, yorum, yeniden gönder (sayılarıyla). Sayılar akış yüklenince toplu istenir. Listelerde beğeni,
  * yorumda (henüz) yorum düğmesi yok; kendi gönderini yeniden gönderemezsin.
  */
-function ActionBar({
-  item,
-  commentHref,
-  libraryComments = false,
-  postComments = false,
-}: {
-  item: FeedItem;
-  commentHref?: Href;
-  libraryComments?: boolean;
-  postComments?: boolean;
-}) {
+function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }) {
   const { session } = useAuth();
   const myId = session?.user.id;
   const key = postKey(item);
-  const [stats, setStats] = useState<{ key: string; s: PostStats; comments: number } | null>(null);
+  const withComments = !!commentHref;
+  const [stats, setStats] = useState<{ key: string; s: PostStats; previews: CommentPreviews | null } | null>(null);
   useEffect(() => {
     let active = true;
-    Promise.all([
-      postStats(item),
-      libraryComments
-        ? libraryCommentCount(item.user.id, item.media.id)
-        : postComments && item.post
-          ? commentCount("post", item.post.id)
-          : Promise.resolve(0),
-    ]).then(([s, comments]) => active && s && setStats({ key, s, comments }));
+    Promise.all([postStats(item), withComments ? commentPreviews(item) : Promise.resolve(null)]).then(
+      ([s, previews]) => active && s && setStats({ key, s, previews }),
+    );
     return () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, libraryComments, postComments]);
+  }, [key, withComments]);
   const current = stats?.key === key ? stats : null;
   const s = current?.s ?? { likes: 0, liked: false, reposts: 0, reposted: false };
   const mine = item.user.id === myId;
 
   function patch(next: Partial<PostStats>) {
-    setStats({ key, s: { ...s, ...next }, comments: current?.comments ?? 0 });
+    setStats({ key, s: { ...s, ...next }, previews: current?.previews ?? null });
   }
 
   async function like() {
@@ -217,50 +209,96 @@ function ActionBar({
   }
 
   async function repost() {
+    if (mine) {
+      Alert.alert(t("feedCard.ownRepostTitle"), t("feedCard.ownRepostBody"));
+      return;
+    }
     const on = !s.reposted;
     patch({ reposted: on, reposts: s.reposts + (on ? 1 : -1) });
     if (on) tap();
-    await setRepost(item, on).catch(() => patch({ reposted: !on, reposts: s.reposts }));
+    await setRepost(item, on).catch((e: unknown) => {
+      patch({ reposted: !on, reposts: s.reposts });
+      Alert.alert(t("feedCard.repostFailed"), e instanceof Error ? e.message : "");
+    });
   }
 
+  const previews = current?.previews;
   return (
-    <View style={styles.actions}>
-      {item.kind !== "list" ? (
-        <Pressable onPress={like} hitSlop={6} style={styles.action} accessibilityRole="button">
-          <Ionicons
-            name={s.liked ? "heart" : "heart-outline"}
-            size={17}
-            color={s.liked ? colors.danger : colors.textMuted}
-          />
-          {s.likes ? <Text style={styles.actionText}>{s.likes}</Text> : null}
-        </Pressable>
-      ) : null}
-      {commentHref ? (
-        <Link href={commentHref} asChild>
-          <Pressable hitSlop={6} style={styles.action}>
-            <Ionicons name="chatbubble-outline" size={16} color={colors.textMuted} />
-            <Text style={styles.actionText}>
-              {current?.comments
-                ? t("activityComments.comments", { count: current.comments })
-                : t("activityComments.comment")}
-            </Text>
+    <View style={styles.actionsWrap}>
+      <View style={styles.actions}>
+        {item.kind !== "list" ? (
+          <Pressable onPress={like} hitSlop={6} style={styles.action} accessibilityRole="button">
+            <Ionicons
+              name={s.liked ? "heart" : "heart-outline"}
+              size={17}
+              color={s.liked ? colors.danger : colors.textMuted}
+            />
+            {s.likes ? <Text style={styles.actionText}>{s.likes}</Text> : null}
           </Pressable>
-        </Link>
-      ) : null}
-      {!mine ? (
-        <Pressable onPress={repost} hitSlop={6} style={styles.action} accessibilityRole="button">
+        ) : null}
+        {commentHref ? (
+          <Link href={commentHref} asChild>
+            <Pressable hitSlop={6} style={styles.action}>
+              <Ionicons name="chatbubble-outline" size={16} color={colors.textMuted} />
+              <Text style={styles.actionText}>
+                {previews?.total
+                  ? t("activityComments.comments", { count: previews.total })
+                  : t("activityComments.comment")}
+              </Text>
+            </Pressable>
+          </Link>
+        ) : null}
+        {/* Kendi gönderinde düğme soluk: dokununca neden yeniden gönderilemediği söylenir; sayı yine görünür. */}
+        <Pressable
+          onPress={repost}
+          hitSlop={6}
+          style={[styles.action, mine && styles.actionDim]}
+          accessibilityRole="button"
+          accessibilityState={{ selected: s.reposted, disabled: mine }}
+        >
           <Ionicons name="repeat" size={18} color={s.reposted ? colors.accent : colors.textMuted} />
           <Text style={[styles.actionText, s.reposted && { color: colors.accent }]}>
-            {s.reposts ? s.reposts : t("feedCard.repost")}
+            {mine
+              ? s.reposts
+                ? t("feedCard.repostCount", { count: s.reposts })
+                : t("feedCard.repost")
+              : s.reposted
+                ? t("feedCard.youReposted")
+                : t("feedCard.repost")}
+            {!mine && s.reposts ? ` · ${s.reposts}` : ""}
           </Text>
         </Pressable>
-      ) : s.reposts ? (
-        <View style={styles.action}>
-          <Ionicons name="repeat" size={18} color={colors.textMuted} />
-          <Text style={styles.actionText}>{s.reposts}</Text>
-        </View>
-      ) : null}
+      </View>
+      {previews && commentHref ? <CommentPreviewList previews={previews} href={commentHref} myId={myId} /> : null}
     </View>
+  );
+}
+
+/**
+ * Kartın altında son 2 yorum: tıklamadan okunur, dokununca yorum sayfası. Bağlı içeriği bitirmediysen başkalarının
+ * yorumları "spoiler olabilir" diye kapalı (kendi yorumların açık).
+ */
+function CommentPreviewList({ previews, href, myId }: { previews: CommentPreviews; href: Href; myId?: string }) {
+  if (!previews.comments.length) return null;
+  return (
+    <Link href={href} asChild>
+      <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+        <View style={styles.previews}>
+          {previews.total > previews.comments.length ? (
+            <Text style={styles.previewMore}>{t("feedCard.allComments", { count: previews.total })}</Text>
+          ) : null}
+          {previews.comments.map((c) => {
+            const hidden = previews.guarded && c.user.id !== myId;
+            return (
+              <Text key={c.id} style={styles.previewText} numberOfLines={2}>
+                <Text style={styles.previewName}>{c.user.displayName ?? c.user.username}</Text>{" "}
+                {hidden ? <Text style={styles.previewHidden}>{t("feedCard.commentSpoiler")}</Text> : c.body}
+              </Text>
+            );
+          })}
+        </View>
+      </Pressable>
+    </Link>
   );
 }
 
@@ -420,7 +458,7 @@ function PostFeedCard({ item }: { item: FeedItem }) {
           </Pressable>
         </Link>
       ) : null}
-      <ActionBar item={item} commentHref={{ pathname: "/post/[id]", params: { id } }} postComments />
+      <ActionBar item={item} commentHref={{ pathname: "/post/[id]", params: { id } }} />
     </View>
   );
 }
@@ -500,7 +538,14 @@ const styles = StyleSheet.create({
   posterRatingText: { color: colors.text, fontSize: 10, fontWeight: "800" },
   mediaTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
   meta: { color: colors.textMuted, fontSize: 12 },
+  actionsWrap: { gap: 8 },
   actions: { flexDirection: "row", alignItems: "center", gap: 22, paddingTop: 2 },
+  actionDim: { opacity: 0.5 },
+  previews: { gap: 4 },
+  previewMore: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
+  previewText: { color: colors.textSoft, fontSize: 14, lineHeight: 19 },
+  previewName: { color: colors.text, fontWeight: "700" },
+  previewHidden: { color: colors.textMuted, fontStyle: "italic" },
   action: { flexDirection: "row", alignItems: "center", gap: 5 },
   actionText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   banner: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingBottom: 6 },

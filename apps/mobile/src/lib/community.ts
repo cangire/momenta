@@ -312,26 +312,6 @@ export function libraryCommentCount(userId: string, mediaId: string): Promise<nu
   });
 }
 
-// Gönderi kartlarının yorum sayıları: aynı anda istenenler tek RPC'de.
-let postPending: { id: string; resolve: (n: number) => void }[] = [];
-let postTimer: ReturnType<typeof setTimeout> | null = null;
-
-/** Akış kartı için yorum sayısı (şimdilik yalnızca gönderiler). */
-export function commentCount(_type: "post", id: string): Promise<number> {
-  return new Promise((resolve) => {
-    postPending.push({ id, resolve });
-    if (postTimer) return;
-    postTimer = setTimeout(async () => {
-      const batch = postPending;
-      postPending = [];
-      postTimer = null;
-      const { data } = await supabase.rpc("post_comment_counts", { p_ids: [...new Set(batch.map((b) => b.id))] });
-      const map = new Map(((data as { id: string; n: number }[]) ?? []).map((r) => [r.id, Number(r.n)]));
-      batch.forEach((b) => b.resolve(map.get(b.id) ?? 0));
-    }, 40);
-  });
-}
-
 /** "12.03.2027" → "2027-03-12"; boşsa "", geçersizse null. */
 export function parseTrDate(text: string): string | null {
   const t = text.trim();
