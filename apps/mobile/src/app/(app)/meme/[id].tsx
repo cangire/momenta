@@ -191,7 +191,7 @@ export default function MemeScreen() {
           )}
         </View>
 
-        {sound ? (
+        {sound?.url ? (
           // Sesler: bu memenin sesini başka bir sahnede, fragman kesitinde ya da kendi videonda kullan.
           <Link
             href={{

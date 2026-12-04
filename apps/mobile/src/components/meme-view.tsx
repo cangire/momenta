@@ -1,13 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MemeImage } from "@momenta/shared";
 import { Image } from "expo-image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { MemeVoice } from "@/components/meme-voice";
 import { colors } from "@/constants/colors";
 import { dateLocale, t } from "@/lib/i18n";
-import type { MemeAudio } from "@/lib/meme-audio";
+import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
 
 /**
  * Meme: görsel + klasik üst / alt yazı (büyük harf, beyaz, koyu gölgeli). Yazı boyutu genişliğe göre ölçeklenir.
@@ -29,12 +29,24 @@ export function MemeView({
   audio?: MemeAudio | null;
 }) {
   const [width, setWidth] = useState(0);
+  // Kesitte yazı videonun üstüne çizilmez (YouTube kuralı: oynatıcının önünde katman olmaz); kutunun üstünde durur.
+  const [clipFor, setClipFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!meme.id || !meme.topText) return;
+    let cancelled = false;
+    const id = meme.id;
+    getMemeAudio(id).then((a) => !cancelled && a?.clip && setClipFor(id));
+    return () => {
+      cancelled = true;
+    };
+  }, [meme.id, meme.topText]);
+  const isClip = !!meme.id && clipFor === meme.id;
   const [revealed, setRevealed] = useState(false);
   const hidden = spoiler && !revealed;
   const fontSize = Math.max(14, Math.min(44, width * 0.085));
   const textStyle = [styles.text, { fontSize, lineHeight: fontSize * 1.1 }];
 
-  return (
+  const box = (
     <View
       style={[styles.box, { aspectRatio: meme.aspect, borderRadius: radius }]}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
@@ -54,7 +66,7 @@ export function MemeView({
         </Pressable>
       ) : (
         <>
-          {meme.topText ? (
+          {meme.topText && !isClip ? (
             <Text style={[textStyle, styles.top]} numberOfLines={3} adjustsFontSizeToFit>
               {meme.topText.toLocaleUpperCase(dateLocale())}
             </Text>
@@ -69,10 +81,21 @@ export function MemeView({
       )}
     </View>
   );
+  if (!isClip || !meme.topText) return box;
+  return (
+    <View style={styles.clipWrap}>
+      <Text style={styles.caption} numberOfLines={voice === "badge" ? 2 : 4}>
+        {meme.topText}
+      </Text>
+      {box}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   box: { width: "100%", overflow: "hidden", backgroundColor: colors.surface },
+  clipWrap: { width: "100%", gap: 6 },
+  caption: { color: colors.text, fontSize: 15, fontWeight: "600", lineHeight: 20 },
   text: {
     position: "absolute",
     left: "4%",

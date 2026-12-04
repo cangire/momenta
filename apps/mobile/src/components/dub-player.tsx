@@ -21,7 +21,8 @@ function restart(p: AudioPlayer, rate: number) {
 }
 
 /**
- * Sahne dublajı oynatıcısı: YouTube kesiti sessiz ve döngüde oynar; her tur başında seslendirme baştan çalar.
+ * Kesit oynatıcısı: YouTube kesiti döngüde oynar. Seslendirme varsa video sessiz, her tur başında ses baştan çalar;
+ * yoksa YouTube'un kendi sesiyle.
  * Dokununca duraklar / sürer. Bulunduğu kutuyu kaplar.
  */
 export function DubPlayer({
@@ -30,7 +31,8 @@ export function DubPlayer({
   rate,
 }: {
   clip: MemeClip;
-  audioUrl: string;
+  /** Seslendirme; yoksa kesit YouTube'un kendi sesiyle oynar. */
+  audioUrl: string | null;
   rate: number;
   /**
    * Zamanlı yazılar YouTube oynatıcısının üstüne çizilmez (YouTube kuralları: oynatıcının önünde katman olamaz);
@@ -51,20 +53,20 @@ export function DubPlayer({
     <View style={StyleSheet.absoluteFill}>
       <YouTubePlayer
         videoId={clip.youtubeId}
-        muted
+        muted={!!audioUrl}
         segment={{ start: clip.start, end: clip.end }}
         // Duraklat / oynat YouTube'un kendi denetimleriyle (oynatıcının üstüne katman konmaz).
         controls
         seekSignal={seek}
-        onSegment={() => restart(audio, rate)}
+        onSegment={() => audioUrl && restart(audio, rate)}
         onPlayingChange={(p) => {
           if (!p) {
             wasPaused.current = true;
-            safePause(audio);
+            if (audioUrl) safePause(audio);
           } else if (wasPaused.current) {
             wasPaused.current = false;
             setSeek((s) => ({ t: clip.start, n: (s?.n ?? 0) + 1 }));
-            restart(audio, rate);
+            if (audioUrl) restart(audio, rate);
           }
         }}
       />

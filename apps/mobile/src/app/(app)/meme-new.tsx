@@ -115,6 +115,8 @@ export default function MemeNewScreen() {
   const [images, setImages] = useState<MemeImageChoice[] | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [top, setTop] = useState("");
+  // Kesitin yazısı (videonun üstünde yorum gibi; oynatıcının dışında gösterilir).
+  const [caption, setCaption] = useState("");
   const [bottom, setBottom] = useState("");
   const [layers, setLayers] = useState<MemeLayer[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -357,15 +359,16 @@ export default function MemeNewScreen() {
 
   async function shareDub() {
     if (!session || !dub) return;
-    if (!dub.take || dub.end <= dub.start) {
+    if (dub.end <= dub.start) {
       setError(t("memeNew.pickClipFirst"));
       return;
     }
     setSaving(true);
     setError(null);
     try {
-      const url = await uploadMemeAudio(session.user.id, dub.take.uri);
-      const audio = { url, rate: dub.take.rate, ms: dub.take.ms };
+      // Seslendirme isteğe bağlı: yoksa kesit YouTube'un kendi sesiyle oynar.
+      const url = dub.take ? await uploadMemeAudio(session.user.id, dub.take.uri) : null;
+      const audio = dub.take && url ? { url, rate: dub.take.rate, ms: dub.take.ms } : null;
       const clip = { youtubeId: dub.youtubeId, start: dub.start, end: dub.end };
       const id = await createMeme({
         scene: `yt:${dub.youtubeId}:${Math.round(dub.start)}`,
@@ -373,13 +376,13 @@ export default function MemeNewScreen() {
         // Kapak: videonun küçük resmi (16:9 kutuda kırpılınca siyah şeritler kalkar).
         imageUrl: `https://i.ytimg.com/vi/${dub.youtubeId}/${YT_COVERS[cover] ?? "hqdefault"}.jpg`,
         aspect: 16 / 9,
-        topText: "",
+        topText: caption,
         bottomText: "",
         hasSpoiler: spoiler || forcedSpoiler,
         audio,
         clip,
       });
-      primeMemeAudio(id, { url, rate: audio.rate, clip });
+      primeMemeAudio(id, { url, rate: audio?.rate ?? 1, clip });
       success();
       router.replace({ pathname: "/meme/[id]", params: { id } });
     } catch (e) {
@@ -538,6 +541,16 @@ export default function MemeNewScreen() {
             )}
           </View>
         )}
+
+        {mode === "dub" && dub ? (
+          <TextField
+            placeholder={t("memeNew.clipCaption")}
+            value={caption}
+            onChangeText={setCaption}
+            maxLength={120}
+            multiline
+          />
+        ) : null}
 
         {mode !== "image" ? (
           <>

@@ -1,9 +1,10 @@
 import type { TimedOverlay } from "@/components/timed-overlays";
 import { supabase } from "@/lib/supabase";
 
-/** Memenin seslendirmesi (yoksa null). */
+/** Memenin seslendirmesi ve / veya kesiti (ikisi de yoksa null). */
 export interface MemeAudio {
-  url: string;
+  /** Seslendirme; yoksa kesit YouTube'un kendi sesiyle oynar. */
+  url: string | null;
   /** Çalma hızı (perde düzeltmesiz): 1 normal, >1 ince, <1 kalın ses. */
   rate: number;
   /** Sahne dublajı: YouTube kesiti sessiz ve döngüde oynar, ses üstünde çalar. */
@@ -58,7 +59,8 @@ async function flush() {
   const byId = new Map(rows.map((r) => [r.id, r]));
   for (const id of ids) {
     const r = byId.get(id);
-    const audio = r?.audio_url
+    const audio =
+      r && (r.audio_url || r.clip_youtube_id)
       ? {
           url: r.audio_url,
           rate: r.audio_rate ?? 1,
