@@ -134,5 +134,11 @@ Durum: **Uygun**, bir soru açık. Kaynak: [API Terms of Service](https://github
 
 ## Xbox (OpenXBL)
 
-Durum: **Okunmadı** (site otomatik okumayı engelliyor). Kullanıcının tarayıcıdan bakması gerekiyor. Okunana kadar
-Xbox ile yeni özellik eklenmez; okununca buraya işlenir.
+Durum: **Okunamadı, açık tutuluyor** (karar 2026-12-04). OpenXBL, Xbox Live'a resmî olmayan bir aracı. Şartlar sayfası
+Cloudflare'le engelli, VPN ile de "bulunamadı" dönüyor. Kullanıcının kararı: Xbox bağlama açık kalır; OpenXBL ya da
+Microsoft'tan istek / uyarı gelirse kapatılır.
+- Kapatmak gerekirse: "Xbox bağla" seçeneği gizlenir, `xbox-*` fonksiyonları durdurulur, `linked_accounts`'taki Xbox
+  kayıtları silinir. İçe aktarılmış oyunlar kullanıcının kütüphanesinde kalır.
+- Belgedeki sınırlar: OpenXBL plan sınırı + Microsoft'un kullanıcı başına sınırları (ör. profil 10 istek / 15 sn,
+  30 / 300 sn). 429 gelirse `Retry-After` beklenir.
+- Xbox ile yeni özellik eklenmez; Veri kaynakları'ndaki "Microsoft ile bağlı değiliz" notu kalır.
