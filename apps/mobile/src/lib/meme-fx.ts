@@ -66,15 +66,41 @@ export function composeRegion(current: CropRegion | null, inner: CropRegion): Cr
 }
 
 /** Kesit yazı şeridinin görünümü (videonun dışında, üstünde durur). */
-export type CaptionFont = "bold" | "meme" | "serif" | "mono";
+export type CaptionFont =
+  "bold" | "meme" | "outline" | "neon" | "condensed" | "futura" | "serif" | "didot" | "hand" | "script" | "mono";
 export type CaptionAlign = "left" | "center" | "right";
 export interface CaptionStyle {
   bg: string;
   font: CaptionFont;
   align: CaptionAlign;
 }
-export const CAPTION_BGS = ["#ffffff", "#000000", "#facc15", "#8b5cf6", "#f87171", "#60a5fa", "#4ade80", "#f472b6"];
-export const CAPTION_FONTS: CaptionFont[] = ["bold", "meme", "serif", "mono"];
+export const CAPTION_BGS = [
+  "#ffffff",
+  "#000000",
+  "#1e293b",
+  "#facc15",
+  "#fb923c",
+  "#f87171",
+  "#f472b6",
+  "#8b5cf6",
+  "#60a5fa",
+  "#14b8a6",
+  "#4ade80",
+  "#fef3c7",
+];
+export const CAPTION_FONTS: CaptionFont[] = [
+  "bold",
+  "meme",
+  "outline",
+  "neon",
+  "condensed",
+  "futura",
+  "serif",
+  "didot",
+  "hand",
+  "script",
+  "mono",
+];
 export const CAPTION_ALIGNS: CaptionAlign[] = ["left", "center", "right"];
 export const DEFAULT_CAPTION: CaptionStyle = { bg: "#ffffff", font: "bold", align: "center" };
 

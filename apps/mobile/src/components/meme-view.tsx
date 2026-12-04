@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MemeImage } from "@momenta/shared";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from "react-native";
 
 import { FxAnim } from "@/components/fx-layer";
 import { LayerBody } from "@/components/meme-canvas";
@@ -11,7 +11,7 @@ import type { TimedOverlay } from "@/components/timed-overlays";
 import { colors } from "@/constants/colors";
 import { dateLocale, t } from "@/lib/i18n";
 import { getMemeAudio, getMemeFx, type MemeAudio } from "@/lib/meme-audio";
-import { captionInk, DEFAULT_CAPTION, type CaptionStyle } from "@/lib/meme-fx";
+import { captionInk, DEFAULT_CAPTION, type CaptionFont, type CaptionStyle } from "@/lib/meme-fx";
 
 /**
  * Meme: görsel + klasik üst / alt yazı (büyük harf, beyaz, koyu gölgeli). Yazı boyutu genişliğe göre ölçeklenir.
@@ -109,8 +109,67 @@ export function MemeView({
   );
 }
 
-const SERIF = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, serif" });
-const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "Menlo, monospace" });
+const font = (ios: string, android: string, web: string) => Platform.select({ ios, android, default: web });
+const FONTS = {
+  serif: font("Georgia", "serif", "Georgia, serif"),
+  didot: font("Didot", "serif", "Didot, 'Bodoni 72', serif"),
+  mono: font("Menlo", "monospace", "Menlo, monospace"),
+  condensed: font(
+    "AvenirNextCondensed-Heavy",
+    "sans-serif-condensed",
+    "'Avenir Next Condensed', 'Arial Narrow', sans-serif",
+  ),
+  futura: font("Futura-Bold", "sans-serif-medium", "Futura, 'Century Gothic', sans-serif"),
+  hand: font("Marker Felt", "casual", "'Marker Felt', 'Comic Sans MS', cursive"),
+  script: font("SnellRoundhand-Bold", "cursive", "'Snell Roundhand', 'Brush Script MT', cursive"),
+};
+
+/** Yazı stilinin görünümü (şerit ve editördeki seçim düğmeleri). `ink`: zemine göre yazı rengi. */
+export function captionFontStyle(f: CaptionFont, px: number, ink: string): TextStyle {
+  const light = ink === "#000000";
+  switch (f) {
+    case "meme":
+      return { color: ink, fontWeight: "900", letterSpacing: 0.5 };
+    case "outline":
+      return {
+        color: "#ffffff",
+        fontWeight: "900",
+        letterSpacing: 0.5,
+        textShadowColor: "#000000",
+        textShadowOffset: { width: 0, height: 0 },
+        textShadowRadius: Math.max(2, px * 0.18),
+      };
+    case "neon":
+      return {
+        color: light ? "#c026d3" : "#ffe4fa",
+        fontWeight: "800",
+        textShadowColor: "#ff2bd6",
+        textShadowOffset: { width: 0, height: 0 },
+        textShadowRadius: px * 0.5,
+      };
+    case "condensed":
+      return { color: ink, fontFamily: FONTS.condensed, fontWeight: "900", letterSpacing: 0.3 };
+    case "futura":
+      return { color: ink, fontFamily: FONTS.futura, fontWeight: "700" };
+    case "serif":
+      return { color: ink, fontFamily: FONTS.serif, fontStyle: "italic", fontWeight: "700" };
+    case "didot":
+      return { color: ink, fontFamily: FONTS.didot, fontWeight: "700" };
+    case "hand":
+      return { color: ink, fontFamily: FONTS.hand, fontWeight: "700" };
+    case "script":
+      return { color: ink, fontFamily: FONTS.script, fontWeight: "700", fontSize: px * 1.15 };
+    case "mono":
+      return { color: ink, fontFamily: FONTS.mono, fontWeight: "700", fontSize: px * 0.92 };
+    default:
+      return { color: ink, fontWeight: "800" };
+  }
+}
+
+/** Büyük harfle yazılan stiller (Türkçe kurallarıyla: i → İ). */
+const UPPER: CaptionFont[] = ["meme", "outline", "condensed"];
+export const captionText = (f: CaptionFont, text: string) =>
+  UPPER.includes(f) ? text.toLocaleUpperCase(dateLocale()) : text;
 
 /** Kesit yazı şeridi: seçilen zemin rengi, yazı stili ve hizalamayla (editör önizlemesi de bunu kullanır). */
 export function CaptionBand({
@@ -130,22 +189,13 @@ export function CaptionBand({
     <Text
       style={[
         styles.band,
-        {
-          backgroundColor: s.bg,
-          color: captionInk(s.bg),
-          textAlign: s.align,
-          fontSize: px,
-          lineHeight: px * 1.2,
-          paddingHorizontal: px * 0.6,
-        },
-        s.font === "meme" && { fontWeight: "900", letterSpacing: 0.5 },
-        s.font === "serif" && { fontFamily: SERIF, fontStyle: "italic", fontWeight: "700" },
-        s.font === "mono" && { fontFamily: MONO, fontWeight: "700", fontSize: px * 0.92 },
+        { backgroundColor: s.bg, textAlign: s.align, fontSize: px, lineHeight: px * 1.25, paddingHorizontal: px * 0.6 },
+        captionFontStyle(s.font, px, captionInk(s.bg)),
       ]}
       numberOfLines={lines}
       adjustsFontSizeToFit
     >
-      {s.font === "meme" ? text.toLocaleUpperCase(dateLocale()) : text}
+      {captionText(s.font, text)}
     </Text>
   );
 }
@@ -170,7 +220,7 @@ const styles = StyleSheet.create({
   anchor: { position: "absolute", alignItems: "center", justifyContent: "center" },
   box: { width: "100%", overflow: "hidden", backgroundColor: colors.surface },
   clipWrap: { width: "100%", overflow: "hidden" },
-  band: { fontWeight: "800", paddingVertical: 10 },
+  band: { paddingVertical: 10 },
   text: {
     position: "absolute",
     left: "4%",
