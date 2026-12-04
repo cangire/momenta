@@ -31,8 +31,13 @@ Bu söz yalnızca o PR için merge + deploy + OTA onayıdır; başka PR'ları ka
 6. OTA: `npx eas-cli@latest update --channel production --platform ios --message "<PR başlığı>"
    --environment production --non-interactive`.
 7. Web kontrolü: önizleme sunucusunda ilgili sayfa açılıyor mu (200 / ekran görüntüsü).
-8. **Sentry yayın kontrolü** (aşağıda): yayından önce yeni üretim hatası var mı; varsa kullanıcıya söyle.
-9. Kullanıcıya: ne yayınlandı, telefonda nasıl denenir ("uygulamayı kapatıp aç"), denenmeyen kısım varsa açıkça.
+8. **Web sitesi yayını** — yalnızca herkese açık web sayfaları değiştiyse: yasal metinler
+   (`constants/legal.json` → /privacy, /terms, /kvkk, /delete-account), paylaşım sayfaları (`src/app/s/…`), AASA:
+   `cd apps/mobile && npx expo export -p web && npx eas-cli@latest deploy --prod --non-interactive`.
+   Doğrulama: verilen "Deployment URL"de ve sonra `cangires-team-momenta.expo.app/<sayfa>?v=<n>` adresinde
+   (önbellek atlamak için sorgu ekle) yeni metin görünüyor mu.
+9. **Sentry yayın kontrolü** (aşağıda): yayından önce yeni üretim hatası var mı; varsa kullanıcıya söyle.
+10. Kullanıcıya: ne yayınlandı, telefonda nasıl denenir ("uygulamayı kapatıp aç"), denenmeyen kısım varsa açıkça.
 
 # Sentry (proje `momenta-ll/momenta-mobile`; istemci ve function hataları aynı projede)
 
