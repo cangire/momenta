@@ -248,7 +248,9 @@ export function DubEditor({
       <View style={[styles.player, vertical && styles.playerVertical]}>
         <YouTubePlayer
           videoId={videoId}
-          muted={!browsing}
+          // Videonun kendi sesi: seslendirme yokken açık; kayıt sırasında ve seslendirme eklenince kapalı (ses üstünde
+          // çalar, mikrofona da karışmasın).
+          muted={!browsing && (recording || !!take)}
           paused={paused}
           segment={
             !browsing && hasSegment ? { start: start!, end: end! } : null
