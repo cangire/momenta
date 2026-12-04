@@ -17,6 +17,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      # İstemci (jest-expo) + packages/shared (node --test) birim testleri; ağ ve gizli anahtar gerekmez.
+      - run: pnpm test:client
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
