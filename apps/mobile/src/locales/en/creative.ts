@@ -644,6 +644,15 @@ const creative: Shape<typeof tr> = {
     watchDub: "Watch dub",
     watchClip: "Watch clip",
   },
+  klipy: {
+    title: "GIFs",
+    unavailable: "GIFs aren't available right now.",
+    failed: "Couldn't load GIFs; check your connection and try again.",
+    noResults: "No results.",
+    caption: "Add a comment to the GIF (optional)",
+    shareGif: "GIF",
+    shareGifSub: "Pick a trending GIF and add your comment",
+  },
 };
 
 export default creative;

@@ -213,6 +213,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="gifs"
+          options={{
+            headerShown: true,
+            headerTitle: t("klipy.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="meme-new"
           options={{
             headerShown: true,

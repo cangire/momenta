@@ -74,8 +74,16 @@ Deno.serve(withLang(async (req) => {
     .map((o) => (typeof o?.text === "string" ? o.text.slice(0, 120) : ""))
     .filter(Boolean);
   const text = [meme.top_text, meme.bottom_text, ...layerTexts].filter(Boolean).join(" / ");
+  // KLIPY GIF'i: Klipy şartları gereği sunucu medyayı indirmez; GIF Klipy'de zaten filtrelidir. Yalnızca yazı denetlenir.
+  const klipy = typeof meme.image_url === "string" && /^https:\/\/static\d*\.klipy\.com\//.test(meme.image_url);
+  if (klipy && !text) return json({ ok: true, skipped: "klipy gif, yazı yok" });
   content.push({ type: "text", text: `MEME YAZISI: ${text || "(yazı görselin içinde ya da yok)"}` });
-  if (typeof meme.image_url === "string" && meme.image_url.startsWith("https://")) {
+  if (klipy) {
+    content.push({
+      type: "text",
+      text: "Görsel, içerik filtresinden geçmiş hazır bir GIF (KLIPY); sana gösterilmiyor. Yalnızca yazıyı değerlendir; görseli göremediğin için \"off_topic\" verme.",
+    });
+  } else if (typeof meme.image_url === "string" && meme.image_url.startsWith("https://")) {
     content.push({ type: "image", source: { type: "url", url: meme.image_url } });
   }
   // Kendi videosunu yükleyen dublajlarda videodan alınmış kareler (sesi dinleyemiyoruz).
@@ -107,7 +115,7 @@ Deno.serve(withLang(async (req) => {
     return json({ ok: false });
   }
 
-  const offTopic = verdict.verdict === "off_topic" && !!meme.media_id;
+  const offTopic = verdict.verdict === "off_topic" && !!meme.media_id && !klipy;
   if (verdict.verdict !== "violation" && !offTopic) {
     return json({ ok: true, verdict: verdict.verdict });
   }

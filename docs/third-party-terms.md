@@ -146,3 +146,31 @@ Microsoft'tan istek / uyarı gelirse kapatılır.
 - Belgedeki sınırlar: OpenXBL plan sınırı + Microsoft'un kullanıcı başına sınırları (ör. profil 10 istek / 15 sn,
   30 / 300 sn). 429 gelirse `Retry-After` beklenir.
 - Xbox ile yeni özellik eklenmez; Veri kaynakları'ndaki "Microsoft ile bağlı değiliz" notu kalır.
+
+## KLIPY (GIF / çıkartma)
+
+Durum: **Uygun** (test anahtarı), yayın için **Production erişimi istenmeli**. Kaynaklar (2026-12-04'te okundu):
+[Integration Requirements](https://docs.klipy.com/integration-requirements),
+[Attribution](https://docs.klipy.com/attribution), [GIF API](https://docs.klipy.com/gifs-api/gifs-trending-api),
+[Terms of Service](https://klipy.com/support/terms-services). Ayrı "KLIPY API Terms" sayfası henüz okunmadı.
+Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/app/(app)/gifs.tsx`.
+
+- **İstekler cihazdan gider:** API istekleri ve medya yüklemeleri kullanıcının uygulamasından doğrudan yapılır; kendi
+  sunucumuzdan aracılık (proxy), önbellek ya da CDN yazılı onay olmadan **yasak**. Bu yüzden anahtar uygulamada
+  (`EXPO_PUBLIC_KLIPY_KEY`, `apps/mobile/.env`). Sunucudaki `KLIPY_API_KEY` sırrı şimdilik kullanılmıyor.
+- **Medya kopyalanmaz:** Klipy'nin verdiği medya adresleri olduğu gibi kullanılır (parametre değiştirilmez); dosya
+  indirilip saklanmaz, yeniden barındırılmaz. Memede yalnızca adres ve `scene = klipy:<slug>` saklanır.
+  `moderate-meme` bu yüzden Klipy görselini indirmez, yalnızca yazıyı denetler.
+- **Sıra ve karışım:** trend ve arama sonuçları Klipy'nin sırasıyla, araya başka kaynak katılmadan, ayrı bir ızgarada
+  gösterilir. Filtreleme yalnızca Partner Panel'den (anahtar kelime / arama engeli, içerik kaldırma).
+- **Atıf (zorunlu):** arama kutusunun yer tutucusu **"Search KLIPY"** (çevrilmez). "Powered by KLIPY" ızgaranın altında
+  (isteğe bağlı ama ekli).
+- **İçerik filtresi:** `content_filter=high`. Uygunsuz içerik support@klipy.com'a ya da Report API ile bildirilir.
+- **customer_id:** kullanıcı başına sabit, kişisel veri içermeyen kod (`klipyCustomerId`: hesap kimliğinin özeti).
+- **Paylaşım bildirimi:** GIF paylaşılınca `POST /gifs/share/{slug}` (`klipyShared`), aramadan geldiyse `q` ile.
+- **Reklam:** Ads API isteğe bağlı, şu an kapalı (Partner Panel'deki anahtar ayarı). Açılırsa gizlilik etiketleri,
+  ATT ve gizlilik politikası güncellenmeli.
+- **Sınır:** test anahtarı saatte 100 istek (tüm kullanıcılar için toplam). Yayından önce Partner Panel'den
+  Production erişimi istenmeli (sınırsız).
+- **Ticari kullanım:** uygulama içi entegrasyon için ayrıca kısıt görülmedi (genel ToS'taki "kişisel / ticari olmayan"
+  maddesi klipy.com sitesini kullananlar için). Açık soru olursa developers@klipy.com.

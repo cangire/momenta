@@ -179,7 +179,7 @@ export async function createMeme(input: {
       clip_start: input.clip ? Math.round(input.clip.start * 100) / 100 : null,
       clip_end: input.clip ? Math.round(input.clip.end * 100) / 100 : null,
       ...(input.clip ? { clip_original_sound: input.clipSound ?? !input.audio } : {}),
-      ...(input.clip && input.captionStyle ? { caption_style: input.captionStyle } : {}),
+      ...(input.captionStyle ? { caption_style: input.captionStyle } : {}),
       audio_rate: input.audio?.rate ?? 1,
       audio_ms: input.audio ? Math.round(Math.min(20000, Math.max(300, input.audio.ms))) : null,
       media_id: input.mediaId,

@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { klipyAvailable } from "@/lib/klipy";
 import { t } from "@/lib/i18n";
 import { CommunityTile, entryKey, mergeEntries, type CommunityEntry } from "@/components/community-tile";
 import { FeaturedStrip } from "@/components/featured-strip";
@@ -207,6 +208,21 @@ export default function CommunityScreen() {
                 <Text style={styles.optionSub}>{t("communityScreen.ownSub")}</Text>
               </View>
             </Pressable>
+            {klipyAvailable ? (
+              <Pressable
+                style={styles.option}
+                onPress={() => {
+                  setChoosing(false);
+                  router.push("/gifs");
+                }}
+              >
+                <Ionicons name="happy-outline" size={22} color={colors.accent} />
+                <View style={styles.flex}>
+                  <Text style={styles.optionTitle}>{t("klipy.shareGif")}</Text>
+                  <Text style={styles.optionSub}>{t("klipy.shareGifSub")}</Text>
+                </View>
+              </Pressable>
+            ) : null}
           </View>
         </Pressable>
       </Modal>

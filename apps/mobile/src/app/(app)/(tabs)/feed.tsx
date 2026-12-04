@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { klipyAvailable } from "@/lib/klipy";
 import { t } from "@/lib/i18n";
 import { TextField } from "@/components/form";
 import { FeedCard } from "@/components/feed-card";
@@ -242,6 +243,14 @@ export default function FeedScreen() {
             <Text style={styles.iconLabel}>Reels</Text>
           </Pressable>
         </Link>
+        {klipyAvailable ? (
+          <Link href="/gifs" asChild>
+            <Pressable style={styles.icon} hitSlop={8} accessibilityLabel={t("klipy.title")}>
+              <Ionicons name="happy-outline" size={22} color={colors.text} />
+              <Text style={styles.iconLabel}>GIF</Text>
+            </Pressable>
+          </Link>
+        ) : null}
         <Link href="/community" asChild>
           <Pressable style={styles.icon} hitSlop={8} accessibilityLabel={t("feed.community")}>
             <Ionicons name="color-palette-outline" size={22} color={colors.text} />

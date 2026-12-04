@@ -10,7 +10,8 @@ import { MemeVoice } from "@/components/meme-voice";
 import type { TimedOverlay } from "@/components/timed-overlays";
 import { colors } from "@/constants/colors";
 import { dateLocale, t } from "@/lib/i18n";
-import { getMemeAudio, getMemeFx, type MemeAudio } from "@/lib/meme-audio";
+import { isKlipyUrl } from "@/lib/klipy";
+import { getMemeAudio, getMemeCaption, getMemeFx, type MemeAudio } from "@/lib/meme-audio";
 import { useMemeFonts, type MemeFontName } from "@/lib/meme-fonts";
 import { captionInk, DEFAULT_CAPTION, type CaptionFont, type CaptionStyle } from "@/lib/meme-fx";
 
@@ -35,17 +36,22 @@ export function MemeView({
 }) {
   const [width, setWidth] = useState(0);
   // Kesitte yazı videonun üstüne çizilmez (YouTube kuralı: oynatıcının önünde katman olmaz); kutunun üstünde durur.
-  const [clipFor, setClipFor] = useState<{ id: string; style: CaptionStyle | null } | null>(null);
+  // KLIPY GIF'inde de yazı GIF'in üstüne değil şeride yazılır (GIF olduğu gibi gösterilir).
+  const klipy = isKlipyUrl(meme.imageUrl);
+  const [clipFor, setClipFor] = useState<{ id: string; clip: boolean; style: CaptionStyle | null } | null>(null);
   useEffect(() => {
     if (!meme.id || !meme.topText) return;
     let cancelled = false;
     const id = meme.id;
-    getMemeAudio(id).then((a) => !cancelled && a?.clip && setClipFor({ id, style: a.captionStyle ?? null }));
+    Promise.all([getMemeAudio(id), getMemeCaption(id)]).then(
+      ([a, style]) => !cancelled && (a?.clip || klipy) && setClipFor({ id, clip: !!a?.clip, style }),
+    );
     return () => {
       cancelled = true;
     };
-  }, [meme.id, meme.topText]);
-  const isClip = !!meme.id && clipFor?.id === meme.id;
+  }, [meme.id, meme.topText, klipy]);
+  const isClip = !!meme.id && (klipy || clipFor?.id === meme.id);
+  const bandStyle = clipFor && clipFor.id === meme.id ? clipFor.style : null;
   // Animasyonlu katmanlar (yapay zekâ / editör): görsele basılmaz, üstünde döngüde oynar.
   const [fx, setFx] = useState<{ id: string; layers: TimedOverlay[] } | null>(null);
   useEffect(() => {
@@ -104,7 +110,7 @@ export function MemeView({
   if (!isClip || !meme.topText) return box;
   return (
     <View style={[styles.clipWrap, { borderRadius: radius }]}>
-      <CaptionBand text={meme.topText} style={clipFor?.style} width={width} lines={voice === "badge" ? 2 : 4} />
+      <CaptionBand text={meme.topText} style={bandStyle} width={width} lines={voice === "badge" ? 2 : 4} />
       {box}
     </View>
   );
