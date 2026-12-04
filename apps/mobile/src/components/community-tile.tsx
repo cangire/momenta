@@ -44,7 +44,16 @@ export function mergeEntries(creations: Creation[], memes: Meme[]): CommunityEnt
  * Küçük kare kutu: kapak (ya da meme), başlık, tür. Dokununca eser / meme sayfası açılır.
  * Liste çok uzamasın diye ayrıntılar (açıklama, yorumlar) sayfada.
  */
-export function CommunityTile({ entry, width }: { entry: CommunityEntry; width: number }) {
+export function CommunityTile({
+  entry,
+  width,
+  onLongPress,
+}: {
+  entry: CommunityEntry;
+  width: number;
+  /** Basılı tutunca (ör. profilde paylaş / sabitle / sil menüsü). */
+  onLongPress?: () => void;
+}) {
   if (entry.kind === "meme") {
     const { m, count, scene } = entry;
     const w = MEME_WORDS[memeKind(m)];
@@ -60,7 +69,7 @@ export function CommunityTile({ entry, width }: { entry: CommunityEntry; width: 
         }
         asChild
       >
-        <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }} onLongPress={onLongPress} delayLongPress={350}>
           <View style={{ width }}>
             <View style={[styles.square, { width, height: width }]}>
               <MemeView meme={{ ...m, aspect: 1 }} spoiler={m.hasSpoiler} radius={10} voice="badge" />
@@ -90,7 +99,7 @@ export function CommunityTile({ entry, width }: { entry: CommunityEntry; width: 
   const c = entry.c;
   return (
     <Link href={{ pathname: "/creation/[id]", params: { id: c.id } }} asChild>
-      <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+      <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }} onLongPress={onLongPress} delayLongPress={350}>
         <View style={{ width }}>
           {c.coverUrl ? (
             <Image
