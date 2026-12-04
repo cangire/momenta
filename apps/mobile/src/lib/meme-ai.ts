@@ -1,6 +1,6 @@
-import { TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
+import type { MemeLayer } from "@/components/meme-canvas";
 import { t } from "@/lib/i18n";
-import { BUBBLE_COLORS, BUBBLES, composeRegion, isAnim, isBubble, isBubbleShape, type CropRegion } from "@/lib/meme-fx";
+import { BUBBLES, composeRegion, isAnim, isBubble, isBubbleShape, type CropRegion } from "@/lib/meme-fx";
 import { supabase } from "@/lib/supabase";
 
 /** Sunucunun (meme-ai) döndürdüğü düzenleme adımı; kullanılmayan alanlar null. */
@@ -21,26 +21,29 @@ export interface MemeAiOp {
   anim: string | null;
 }
 
+// Renk adları → değerler. Değerler bilerek burada sabit (başka modülün dizisine açılışta bağlanmasın; canlı
+// yenilemede o modül henüz yüklenmemiş olabiliyor). Yazı renkleri meme-canvas TEXT_COLORS ile, balon renkleri
+// meme-fx BUBBLE_COLORS ile aynı.
 const COLOR_HEX: Record<string, string> = {
-  white: TEXT_COLORS[0],
-  black: TEXT_COLORS[1],
-  yellow: TEXT_COLORS[2],
-  red: TEXT_COLORS[3],
-  green: TEXT_COLORS[4],
-  blue: TEXT_COLORS[5],
-  purple: TEXT_COLORS[6],
-  pink: TEXT_COLORS[7],
+  white: "#ffffff",
+  black: "#000000",
+  yellow: "#facc15",
+  red: "#ef4444",
+  green: "#22c55e",
+  blue: "#3b82f6",
+  purple: "#a855f7",
+  pink: "#ec4899",
 };
 
-/** Balon zemini için renk adları (yazı renkleriyle aynı adlar, balona uygun tonlar). */
+/** Balon zemini için renk adları (balona uygun açık tonlar; siyah yok). */
 const BUBBLE_COLORS_BY_NAME: Record<string, string> = {
-  white: BUBBLE_COLORS[0],
-  yellow: BUBBLE_COLORS[1],
-  red: BUBBLE_COLORS[3],
-  pink: BUBBLE_COLORS[4],
-  purple: BUBBLE_COLORS[5],
-  blue: BUBBLE_COLORS[6],
-  green: BUBBLE_COLORS[7],
+  white: "#ffffff",
+  yellow: "#facc15",
+  red: "#f87171",
+  pink: "#f472b6",
+  purple: "#c084fc",
+  blue: "#60a5fa",
+  green: "#4ade80",
 };
 
 /** Komutu sunucuya gönderir; hata olursa okunur mesajla fırlatır (günlük sınır vb.). */
