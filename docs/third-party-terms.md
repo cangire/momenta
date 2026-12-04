@@ -64,7 +64,19 @@ Durum: **Bekliyor**. 2026-12-03'te ticari kullanım için e-posta gönderildi (t
 
 ## IGDB (oyunlar, Twitch anahtarı)
 
-Durum: **Bekliyor**. 2026-12-03'te e-posta gönderildi. IGDB'ye kaynak olarak atıf yapılır (Veri kaynakları).
+Durum: **Bekliyor (bekleme listesinde), devam edilebilir**. 2026-12-03'te e-posta gönderildi; 2026-12-04'te IGDB/Twitch
+yanıtladı: yeni ortaklık başvuruları geçici olarak durduruldu, en geç Ocak'ta açılacak; bekleme listesine alındık ve
+"planladığınız gibi devam edin" dendi. Ortaklık şartları (ücretsiz):
+- Ticari kullanım, üyelik ve sponsorlu içerikle gelir serbest. IGDB verisi olduğu gibi satılamaz / dağıtılamaz (kendi
+  API'miz, MCP, veri dışa aktarımı vb. yok).
+- Veriyi ve kapakları sunucuda saklamak, önbelleğe almak, çevirmek serbest; ortaklık biterse silme şartı yok (atıf
+  sürdükçe).
+- Tek Client ID ile kendi sunucumuzdan herkese hizmet uygun; Client ID / gizli anahtar asla istemciye çıkmamalı
+  (yalnızca `_shared/igdb.ts`, sırlarda).
+- Kullanıcıya görünür, kolay erişilen IGDB.com atfı (logo şart değil): Ayarlar → Veri kaynakları'nda bağlantılı
+  "IGDB" satırı ve oyun sayfasında "oyun bilgileri IGDB'den" var. "Game data provided by IGDB" + bağlantı onaylandı.
+- Hız sınırı 4 istek/sn; ortaklıkla toplu veri dökümleri (data dumps) açılır.
+- Üçüncü taraf hakları (ör. kapaklardaki telif) IGDB lisanslamaz; sorumluluk bizde.
 
 ## AniList (anime, manga)
 
