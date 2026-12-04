@@ -46,9 +46,13 @@ Oynatıcı (`apps/mobile/src/components/youtube-player.tsx`):
   dışındaki alandan: videonun etrafında başparmak sığacak boşluk bırakılır, oynatıcıya `pointerEvents="none"`
   verilmez (işlevini / bağlantılarını engellemek yasak).
 
-Açık soru:
-- Data API aramasından gelen veriyi saklama süresi (30 gün kuralı ve istisnaları) bu metinde doğrulanmadı;
-  saklanan YouTube verisi eklemeden önce Developer Policies III.E'yi oku.
+- **Saklama en fazla 30 gün** (Developer Policies): kütüphanedeki kanal / oynatma listesi kayıtları 25 günü geçince
+  günlük `youtube-refresh` ile yenilenir (`metadata.yt_fetched_at`); yenilenemeyenlerin ayrıntıları (kapak, açıklama,
+  abone sayısı) 30. günde `youtube_purge_stale()` ile silinir, kimlik ve başlık kalır. Sahne önbelleği
+  (`scene_videos`) 7 günde yenilenir, 30 günü geçen silinir; arama önbelleği (`home_cache` `yt_search:*`) 24 saat,
+  2 günü geçen silinir. Yeni bir YouTube verisi saklanacaksa bu işlere eklenir.
+- **Kota:** günde 10.000 birim, arama 100 birim. Sahne araması kişi başı günde 12, herkes için toplam 50. Artış
+  başvurusu taslağı: `docs/youtube-quota-request.md`.
 
 ## TMDB (filmler, diziler)
 
