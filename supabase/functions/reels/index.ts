@@ -2,6 +2,8 @@
 // Sizden gelenler'deki YouTube bağlantılı eserler ve araya kitap kartları. Önce sana özel öneriler, sonra
 // yakında çıkacaklar ve popülerler. Fragman anahtarları media_items.metadata'da önbelleğe alınır (30 gün).
 // Sayfalı: istemci `cursor` (sayfa no) gönderir, yanıttaki `nextCursor` ile kaydırdıkça sonraki sayfayı ister.
+// `seen`: kullanıcının son günlerde gördüğü reels anahtarları, bunlar elenir. Akış bitince istemci `shuffle` ile
+// baştan, görülenler dahil karışık sırayla devam eder.
 
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { isShort, mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
@@ -9,7 +11,8 @@ import type { TmdbVideo } from "../_shared/tmdb.ts";
 import { lang, region, withLang, L } from "../_shared/i18n.ts";
 import { isSpoilerTitle, isTrailerTitle, searchScenes, youtubeEnabled, type SceneVideo } from "../_shared/youtube.ts";
 
-const TRAILER_TTL_MS = 30 * 86400_000;
+/** Fragman listesi bu kadar sonra yeniden çekilir (TMDB / IGDB / AniList ucuz). */
+const TRAILER_TTL_MS = 7 * 86400_000;
 const MAX = 60;
 /** Sayfalı akış: sayfa başına bu kadar yapım (fragman + kesitler), sahne, eser ve kitap. */
 const PAGE_TITLES = 10;
@@ -18,9 +21,10 @@ const PAGE_EXTRAS = 2;
 const MAX_PAGES = 10;
 /** Eski istemciler (cursor göndermeyen): tek seferde bu kadar sayfa. */
 const LEGACY_PAGES = 3;
-/** Sahneler (YouTube araması) 30 gün önbellekte; bir açılışta en fazla bu kadar yeni arama (kota: arama 100 birim). */
-const SCENE_TTL_MS = 30 * 86400_000;
+/** Sahneler (YouTube araması) 7 gün önbellekte; bir istekte en fazla bu kadar yeni arama (kota: arama 100 birim). */
+const SCENE_TTL_MS = 7 * 86400_000;
 const SCENE_SEARCHES_PER_REQUEST = 3;
+const SCENE_SEARCHES_PER_DAY = 12;
 const SCENE_V = 1;
 
 type Source = "for_you" | "upcoming" | "popular" | "creation" | "book";
@@ -83,7 +87,8 @@ Deno.serve(withLang(async (req) => {
   const db = adminClient();
   const userId = await getUserId(req, db);
   if (!userId) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
-  let input: { action?: string; mediaId?: string; youtubeId?: string; cursor?: number } = {};
+  let input: { action?: string; mediaId?: string; youtubeId?: string; cursor?: number; seen?: unknown; shuffle?: boolean } =
+    {};
   try {
     input = await req.json();
   } catch {
@@ -113,6 +118,12 @@ Deno.serve(withLang(async (req) => {
   const legacy = typeof input.cursor !== "number";
   const page = legacy ? 0 : Math.max(0, Math.min(MAX_PAGES - 1, Math.floor(input.cursor as number)));
   const pageCount = legacy ? LEGACY_PAGES : 1;
+  const shuffle = input.shuffle === true;
+  const seenKeys = new Set(
+    !shuffle && Array.isArray(input.seen)
+      ? input.seen.filter((k): k is string => typeof k === "string" && k.length <= 80).slice(0, 500)
+      : [],
+  );
   const limited = await rateLimited(db, userId, "reels", 60, 600);
   if (limited) return limited;
 
@@ -272,6 +283,11 @@ Deno.serve(withLang(async (req) => {
       let vids = cache?.v === SCENE_V && cache.at && Date.now() - Date.parse(cache.at) < SCENE_TTL_MS ? cache.vids ?? [] : null;
       if (vids === null && youtubeEnabled() && searches < SCENE_SEARCHES_PER_REQUEST && Date.now() - started < 20_000) {
         searches++;
+        // YouTube kotası: kişi başı günde en fazla SCENE_SEARCHES_PER_DAY yeni sahne araması (sayfalar çoğalınca da).
+        if (await rateLimited(db, userId, "reels-scene", SCENE_SEARCHES_PER_DAY, 86400)) {
+          searches = SCENE_SEARCHES_PER_REQUEST;
+          continue;
+        }
         try {
           const titles = [m.title, m.original_title].filter((t): t is string => !!t && t.length >= 2);
           vids = await searchScenes(titles, { lang: lang(), region: region() });
@@ -392,6 +408,18 @@ Deno.serve(withLang(async (req) => {
     seenVideo.add(k);
     return true;
   });
+  // Görülenler elenir (fragmanın başka dildeki sürümü görüldüyse de). İstemcinin anahtarıyla aynı biçim (reelKey).
+  const isSeen = (r: Reel) =>
+    seenKeys.has(r.youtubeId ? `v-${r.youtubeId}` : `m-${r.source}-${r.mediaId}`) ||
+    (r.trailers ?? []).some((tr) => seenKeys.has(`v-${tr.key}`));
+  const fresh = unique.filter((r) => !isSeen(r));
+  // Karışık mod: aynı içerik, rastgele sırayla.
+  if (shuffle) {
+    for (let i = fresh.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
+    }
+  }
   const more = (titlesMore || scenesMore || creationsMore) && page + pageCount < MAX_PAGES;
-  return json({ reels: unique.slice(0, MAX), nextCursor: more ? page + pageCount : null });
+  return json({ reels: fresh.slice(0, MAX), nextCursor: more ? page + pageCount : null });
 }));

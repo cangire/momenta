@@ -35,6 +35,8 @@ import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { lockPortrait, unlockOrientation } from "@/lib/orientation";
 import {
   getReels,
+  markReelSeen,
+  type ReelsCursor,
   uniqueReels,
   reelKey,
   reportBlockedVideo,
@@ -132,7 +134,7 @@ export default function ReelsScreen() {
     tap();
   }
   const [error, setError] = useState(false);
-  const [nextCursor, setNextCursor] = useState<number | null>(null);
+  const [nextCursor, setNextCursor] = useState<ReelsCursor | null>(null);
   const loadingMore = useRef(false);
   const [active, setActive] = useState(0);
   // Sesli başlar; kullanıcı kapatabilir (iPhone izin vermezse oynatıcı sessize geçer).
@@ -283,7 +285,7 @@ export default function ReelsScreen() {
         .then((r) => {
           if (cancelled) return;
           setReels(r.reels);
-          setNextCursor(r.nextCursor);
+          setNextCursor(r.next);
         })
         .catch(() => {
           if (cancelled) return;
@@ -304,13 +306,18 @@ export default function ReelsScreen() {
     getReels(nextCursor)
       .then((r) => {
         setReels((prev) => uniqueReels([...(prev ?? []), ...r.reels]));
-        setNextCursor(r.nextCursor);
+        setNextCursor(r.next);
       })
       .catch(() => setNextCursor(null))
       .finally(() => {
         loadingMore.current = false;
       });
   }, [active, reelCount, nextCursor]);
+
+  // Ekranda gösterilen reel görüldü sayılır (birkaç gün yeniden gelmez).
+  useEffect(() => {
+    if (current && focused) markReelSeen(current);
+  }, [current, focused]);
 
   // Sonraki iki videonun kapak resmini önceden indir (kaydırınca hemen görünsün).
   const upcomingThumbs = (reels ?? [])
