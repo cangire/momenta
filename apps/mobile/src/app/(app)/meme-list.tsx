@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useEntryMenu } from "@/components/entry-menu";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -36,7 +37,10 @@ export default function MemeListScreen() {
   const [sort, setSort] = useState<Sort>("popular");
   const [result, setResult] = useState<{ key: string; memes: Meme[]; done: boolean } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const key = `${mediaId}:${sort}:${kind ?? ""}`;
+  // Basılı tutma menüsünden değişiklik (silme vb.) olunca yeniden yükle.
+  const [version, setVersion] = useState(0);
+  const { open, menu } = useEntryMenu(() => setVersion((v) => v + 1));
+  const key = `${mediaId}:${sort}:${kind ?? ""}:${version}`;
   const all = result?.key === key ? result.memes : null;
   const memes = all && scene ? all.filter((m) => (m.scene ?? scenes.get(m.id) ?? m.imageUrl) === scene) : all;
   const colW = (width - 20 * 2 - 10) / 2;
@@ -150,7 +154,11 @@ export default function MemeListScreen() {
           scene ? (
             // Aynı sahne: her meme ayrı, ferah bir kart (tam genişlik, gerçek oranı, yapan ve beğeni).
             <Link href={{ pathname: "/meme/[id]", params: { id: m.id } }} asChild>
-              <Pressable style={({ pressed }) => pressed && { opacity: 0.85 }}>
+              <Pressable
+                style={({ pressed }) => pressed && { opacity: 0.85 }}
+                onLongPress={() => open({ kind: "meme", m, single: true })}
+                delayLongPress={350}
+              >
                 <View style={styles.card}>
                   <View style={styles.cardHead}>
                     <PersonAvatar name={m.user.displayName ?? m.user.username} photoUrl={m.user.avatarUrl} size={28} />
@@ -177,7 +185,11 @@ export default function MemeListScreen() {
             // Link asChild + Pressable stil işlevi dış genişliği uygulamıyor: genişlik dıştaki View'da.
             <View style={{ width: colW }}>
               <Link href={{ pathname: "/meme/[id]", params: { id: m.id } }} asChild>
-                <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                <Pressable
+                  style={({ pressed }) => pressed && { opacity: 0.7 }}
+                  onLongPress={() => open({ kind: "meme", m, single: true })}
+                  delayLongPress={350}
+                >
                   <View>
                     <MemeView meme={{ ...m, aspect: 1 }} spoiler={m.hasSpoiler} radius={10} voice="badge" />
                     <View style={styles.meta}>
@@ -194,6 +206,7 @@ export default function MemeListScreen() {
           )
         }
       />
+      {menu}
     </SafeAreaView>
   );
 }
