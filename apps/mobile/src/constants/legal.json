@@ -1,5 +1,5 @@
 {
-  "updated": "30 Kasım 2026",
+  "updated": "4 Aralık 2026",
   "contact": "cangire126@gmail.com",
   "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya / Ankara, Türkiye",
   "docs": {
@@ -23,7 +23,7 @@
             "Cihaz: bildirim göndermek için bildirim ve arama (VoIP) anahtarları, cihaz türü.",
             "Bağladığın hesaplar: Steam ya da Xbox hesabını bağlarsan oyun kütüphanen ve oynama süren; içe aktardığın müzik dosyalarındaki liste bilgileri.",
             "Satın almalar: üyelik ve öne çıkarma satın alımlarının durumu (ödeme bilgilerini Apple / Google işler, biz görmeyiz).",
-            "Kullanım: eser sayfası görüntülenmeleri, sponsorlu kart görülme / tıklanma sayıları (üreticilere toplu istatistik olarak gösterilir), hata kayıtları."
+            "Kullanım: eser sayfası görüntülenmeleri, sponsorlu kart görülme / tıklanma sayıları (üreticilere toplu istatistik olarak gösterilir).", "Hata ve çökme kayıtları: uygulama hata verdiğinde ya da çöktüğünde hatanın ayrıntıları, cihaz ve uygulama sürümü, kullanıcı kimliğin (e-posta ya da adın değil) ve hatadan önceki ekranın kısa bir kaydı Sentry'ye gönderilir. Bu kayıtta ekrandaki tüm yazılar ve görseller maskelenir; yalnızca ekranın yerleşimi ve dokunuşlar görünür. Kayıtlar hataları bulup düzeltmek için kullanılır ve en fazla 90 gün saklanır."
           ]
         },
         {
@@ -39,7 +39,7 @@
         {
           "h": "Kimlerle paylaşıyoruz",
           "p": [
-            "Hizmeti sunmamıza yardım eden hizmet sağlayıcılar (veri işleyenler): Supabase (veritabanı, oturum, dosya depolama, sunucu fonksiyonları), RevenueCat (satın alma doğrulama), Apple ve Google (uygulama mağazası, ödeme, bildirim), Expo (bildirim iletimi, uygulama derleme), LiveKit (sesli sohbet iletimi), Anthropic (içerik denetimi ve asistan önerileri; yalnızca denetlenen metin / görsel gönderilir), Brevo (e-posta gönderimi), hata takip hizmeti.",
+            "Hizmeti sunmamıza yardım eden hizmet sağlayıcılar (veri işleyenler): Supabase (veritabanı, oturum, dosya depolama, sunucu fonksiyonları), RevenueCat (satın alma doğrulama), Apple ve Google (uygulama mağazası, ödeme, bildirim), Expo (bildirim iletimi, uygulama derleme), LiveKit (sesli sohbet iletimi), Anthropic (içerik denetimi ve asistan önerileri; yalnızca denetlenen metin / görsel gönderilir), Brevo (e-posta gönderimi), Sentry (hata ve çökme takibi).",
             "İçerik bilgisi aldığımız servislere (TMDB, IGDB, Steam, Xbox, Open Library, Apple, IsThereAnyDeal, YouTube) kişisel verin gönderilmez; yalnızca içerik aramaları ve bağladığın hesaplar için gereken kimlikler iletilir.",
             "Momenta, fragman, sahne ve video aramaları için YouTube API Hizmetleri'ni kullanır. YouTube videolarını izlediğinde YouTube Hizmet Şartları (https://www.youtube.com/t/terms) ve Google Gizlilik Politikası (https://policies.google.com/privacy) geçerlidir. Momenta'nın YouTube verilerine erişimini Google güvenlik ayarlarından (https://security.google.com/settings/security/permissions) kaldırabilirsin.",
             "Herkese açık olanlar: profilin, herkese açık listelerin, yorumların, paylaşımların ve beğeni sayıları diğer kullanıcılara görünür. Mesajların yalnızca karşı taraf / grup üyeleri tarafından görülür.",
@@ -163,7 +163,7 @@
         {
           "h": "Aktarım",
           "p": [
-            "Verilerin, hizmetin sunulması için çalıştığımız ve sunucuları yurt dışında (Avrupa Birliği, Amerika Birleşik Devletleri) bulunan hizmet sağlayıcılarına (barındırma, ödeme doğrulama, bildirim, sesli sohbet iletimi, içerik denetimi, e-posta) KVKK'nın 8. ve 9. maddelerine uygun olarak aktarılır. Gizlilik Politikası'nda bu sağlayıcılar listelenmiştir."
+            "Verilerin, hizmetin sunulması için çalıştığımız ve sunucuları yurt dışında (Avrupa Birliği, Amerika Birleşik Devletleri) bulunan hizmet sağlayıcılarına (barındırma, ödeme doğrulama, bildirim, sesli sohbet iletimi, içerik denetimi, e-posta, hata takibi) KVKK'nın 8. ve 9. maddelerine uygun olarak aktarılır. Gizlilik Politikası'nda bu sağlayıcılar listelenmiştir."
           ]
         },
         {
@@ -215,7 +215,7 @@
     }
   },
   "en": {
-    "updated": "November 30, 2026",
+    "updated": "December 4, 2026",
     "contact": "cangire126@gmail.com",
     "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya, Ankara, Türkiye",
     "docs": {
@@ -239,7 +239,7 @@
               "Device: notification and call (VoIP) tokens used to send notifications, and the device type.",
               "Linked accounts: if you link your Steam or Xbox account, your game library and playtime; list information from music files you import.",
               "Purchases: the status of membership and promotion purchases (payment details are handled by Apple / Google; we never see them).",
-              "Usage: creation page views, sponsored card impressions / clicks (shown to creators as aggregate statistics), and error logs."
+              "Usage: creation page views, sponsored card impressions / clicks (shown to creators as aggregate statistics).", "Error and crash logs: when the app hits an error or crashes, the error details, device and app version, your user ID (not your email or name) and a short recording of the screen before the error are sent to Sentry. All text and images on screen are masked in this recording; only the screen layout and taps are visible. These logs are used to find and fix bugs and are kept for at most 90 days."
             ]
           },
           {
@@ -255,7 +255,7 @@
           {
             "h": "Who we share it with",
             "p": [
-              "Service providers that help us run the service (data processors): Supabase (database, sign-in, file storage, server functions), RevenueCat (purchase validation), Apple and Google (app stores, payments, notifications), Expo (notification delivery, app builds), LiveKit (voice chat transmission), Anthropic (content moderation and assistant recommendations; only the moderated text / image is sent), Brevo (email delivery), and an error tracking service.",
+              "Service providers that help us run the service (data processors): Supabase (database, sign-in, file storage, server functions), RevenueCat (purchase validation), Apple and Google (app stores, payments, notifications), Expo (notification delivery, app builds), LiveKit (voice chat transmission), Anthropic (content moderation and assistant recommendations; only the moderated text / image is sent), Brevo (email delivery) and Sentry (error and crash tracking).",
               "Your personal data is not sent to the services we get title information from (TMDB, IGDB, Steam, Xbox, Open Library, Apple, IsThereAnyDeal, YouTube); only content searches and the IDs needed for the accounts you link are transmitted.",
               "Momenta uses YouTube API Services for trailers, scenes and video search. When you watch YouTube videos, the YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply. You can revoke Momenta's access to YouTube data in your Google security settings (https://security.google.com/settings/security/permissions).",
               "Public information: your profile, public lists, reviews, posts and like counts are visible to other users. Your messages are only seen by the other person / group members.",
@@ -379,7 +379,7 @@
           {
             "h": "Transfers",
             "p": [
-              "Your data is transferred, in accordance with Articles 8 and 9 of KVKK, to the service providers we work with to provide the service and whose servers are abroad (European Union, United States) (hosting, payment validation, notifications, voice chat transmission, content moderation, email). These providers are listed in the Privacy Policy."
+              "Your data is transferred, in accordance with Articles 8 and 9 of KVKK, to the service providers we work with to provide the service and whose servers are abroad (European Union, United States) (hosting, payment validation, notifications, voice chat transmission, content moderation, email, error tracking). These providers are listed in the Privacy Policy."
             ]
           },
           {
