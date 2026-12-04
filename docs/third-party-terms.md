@@ -64,8 +64,10 @@ Durum: **Bekliyor**. 2026-12-03'te e-posta gönderildi. IGDB'ye kaynak olarak at
 
 ## AniList (anime, manga)
 
-Durum: **Bekliyor**, henüz başvurulmadı. Aylık gelir 150 $ altında ücretsiz; "rakip servis" maddesi var. Başvuru
-yapılmadan AniList'e yeni bağımlılık eklenmez.
+Durum: **Bekliyor**, henüz başvurulmadı (karar 2026-12-04). Canlıda kullanılıyor (`_shared/anilist.ts`: arama, detay,
+keşfet). Aylık gelir 150 $ altındayken ücretsiz; "rakip servis" maddesi var.
+- Gelir aylık 150 $'a yaklaşınca başvurulur (o sırada bekleyen diğer başvurularla birlikte).
+- Başvuru yapılana kadar AniList'e yeni bağımlılık eklenmez.
 
 ## Apple (iTunes Search / Apple Books / Apple Music)
 
@@ -91,7 +93,28 @@ silinebilir.
 Durum: **Uygun değil** (ticari olmayan; ses yalnızca kendi bileşeniyle). Müzik Apple'a taşındı; eski istemciler yanlış
 Deezer önizlemesi çekmesin diye parça kimlikleri negatif.
 
-## Steam, Xbox (OpenXBL), IsThereAnyDeal
+## Steam (Steam Web API + mağaza)
 
-Durum: **Okunmadı** (OpenXBL ve IsThereAnyDeal siteleri otomatik okumayı engelliyor). Okunana kadar bu kaynaklarla
-yeni özellik eklenmez; okununca buraya işlenir.
+Durum: **Uygun**, kurallara uyulduğu sürece. Kaynak: [Steam Web API Terms of Use](https://steamcommunity.com/dev/apiterms)
+(2026-12-04'te okundu; metin 2010 tarihli). Ticari kullanımı yasaklamıyor; Valve erişimi her an kesebilir.
+
+- **Anahtar gizli:** `STEAM_WEB_API_KEY` yalnızca sunucuda (edge function sırrı), uygulamaya / istemciye girmez,
+  kimseyle paylaşılmaz.
+- **Sınır:** günde 100.000 Web API çağrısı.
+- **Yalnızca kullanıcı isteyince:** bir kişinin Steam verisi (profil, kütüphane, oynama süresi, istek listesi) ancak
+  hesabını kendisi bağladıktan sonra çekilir. Steam şifresi görülmez / saklanmaz (OpenID ile giriş).
+- **Gizlilik politikası:** saklanan Steam verisi ve saklandığı ülkeler gizlilik politikasında yazılı kalmalı
+  (bağlı hesaplar maddesi + KVKK yurt dışı aktarım). Bağlantı kaldırılınca Steam kimliği silinir (`unlinkSteam`);
+  içe aktarılan oyunlar kullanıcının kütüphanesinde kalır, hesap silinince hepsi silinir.
+- **Markalaşma:** Valve / Steam onayı ya da ortaklığı ima edilmez; Veri kaynakları'nda "bağlı değiliz" notu var.
+  Steam verisi başka bir kaynaktanmış gibi gösterilmez. Steam verisi istenmeyen pazarlama (e-posta, bildirim) için
+  kullanılmaz; sponsorlu kartlar Steam tarafından desteklendiğini ima etmez.
+- **Erişim kesilirse** bütün Steam verisi silinir.
+- **Mağaza uç noktası** (`store.steampowered.com/api/appdetails`, fiyat yedeği, `price-watch` ve `_shared/steam.ts`)
+  bu şartların kapsamında değil, belgesiz; istek sınırı yazılı değil. Yalnızca herkese açık fiyat okunur, toplu istek
+  küçük tutulur; ana fiyat kaynağı IsThereAnyDeal.
+
+## Xbox (OpenXBL), IsThereAnyDeal
+
+Durum: **Okunmadı** (siteleri otomatik okumayı engelliyor). Kullanıcının tarayıcıdan bakması gerekiyor. Okunana kadar
+bu kaynaklarla yeni özellik eklenmez; okununca buraya işlenir.
