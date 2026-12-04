@@ -22,6 +22,20 @@ tamamı: `docs/third-party-terms.md`.
 - **Xbox (OpenXBL).** Açık; OpenXBL / Microsoft'tan uyarı gelirse kapatılır (adımlar `third-party-terms.md`'de).
 - **Comic Vine sırrı.** Kullanılmıyor; `COMIC_VINE_API_KEY` Supabase sırlarından silinebilir.
 
+## Güvenlik
+
+- **Profil sütunları 2. adım (en erken 2026-12-12).** Gizli tercih sütunları (`country`, `hidden_types`, `muted_push`,
+  `hide_read_receipts`, `locale`, `invited_by`) şu an yalnızca oturumsuz ziyaretçiye kapalı. Güvenlik PR'ının OTA'sı
+  yaygınlaşınca (eski sürümler bu sütunları doğrudan okuyor) oturum açmış kullanıcılar için de kapat:
+  `revoke select on profiles from authenticated; grant select (id, username, display_name, avatar_url, created_at,
+  is_supporter, pinned_creation_id) on profiles to authenticated;` — önce istemcide `profiles`'tan bu sütunları
+  okuyan yer kalmadığını doğrula.
+- **Hesap silmede yeniden kimlik doğrulama.** Şu an yalnızca onay metni ve istek sınırı var; çalınan oturumla silme
+  için şifre / e-posta kodu iste.
+- **Yapay zekâ toplam bütçe kesmesi.** `ai_budget_check` yalnızca uyarıyor; günlük toplam aşılınca AI fonksiyonlarını
+  durduran bir anahtar ekle.
+- **`track_open` sınırı ve `share_preview` görünürlük kontrolü** (kaldırılan / denetlenen içerik önizlenmesin).
+
 ## Mağaza / yayın
 
 - **Google Play:** ön plan hizmeti (foreground service) açıklama videosu ve abonelik ürünleri. Kayıt metinleri:

@@ -1,6 +1,7 @@
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
+import { finishLink } from "@/lib/steam";
 import { supabase } from "@/lib/supabase";
 
 export interface XboxLink {
@@ -28,7 +29,7 @@ export async function getXboxLink(userId: string): Promise<XboxLink | null> {
     : null;
 }
 
-export type XboxLinkResult = "ok" | "cancelled" | "taken" | "error" | "not_configured";
+export type XboxLinkResult = "ok" | "cancelled" | "taken" | "expired" | "error" | "not_configured";
 
 /** Microsoft hesabıyla girişi (OpenXBL üzerinden) uygulama içi tarayıcıda açar. */
 export async function linkXbox(): Promise<XboxLinkResult> {
@@ -44,8 +45,7 @@ export async function linkXbox(): Promise<XboxLinkResult> {
   if (!data) return "error";
   const result = await WebBrowser.openAuthSessionAsync(data.url, returnUrl);
   if (result.type !== "success") return "cancelled";
-  const status = Linking.parse(result.url).queryParams?.status;
-  return (typeof status === "string" ? status : "error") as XboxLinkResult;
+  return (await finishLink(result.url)) as XboxLinkResult;
 }
 
 export async function syncXbox(): Promise<{ total: number; imported: number } | null> {

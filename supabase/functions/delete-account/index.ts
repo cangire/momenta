@@ -2,7 +2,7 @@
 // auth.users silinince profiles → user_library, reviews, follows, recommendations, linked_accounts
 // zincirleme (on delete cascade) silinir. Avatar dosyaları ayrıca temizlenir.
 
-import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { withLang, L } from "../_shared/i18n.ts";
 
 Deno.serve(withLang(async (req) => {
@@ -12,6 +12,8 @@ Deno.serve(withLang(async (req) => {
   const db = adminClient();
   const userId = await getUserId(req, db);
   if (!userId) return json({ error: L("Giriş yapmalısın", "You need to sign in") }, 401);
+  const limited = await rateLimited(db, userId, "delete-account", 3, 3600);
+  if (limited) return limited;
 
   // Yanlışlıkla çağrılmasın: istemci açıkça onay göndermeli.
   let confirm = "";

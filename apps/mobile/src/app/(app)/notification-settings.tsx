@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
+import { getMyPrivateProfile } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 
 type GroupKey =
@@ -88,12 +89,9 @@ export default function NotificationSettingsScreen() {
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    supabase
-      .from("profiles")
-      .select("muted_push")
-      .eq("id", userId)
-      .maybeSingle()
-      .then(({ data }) => active && setMuted(new Set((data?.muted_push as string[] | null) ?? [])));
+    getMyPrivateProfile()
+      .then((p) => active && setMuted(new Set(p?.muted_push ?? [])))
+      .catch(() => {});
     return () => {
       active = false;
     };

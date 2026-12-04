@@ -44,8 +44,21 @@ export async function linkSteam(): Promise<LinkResult> {
 
   const result = await WebBrowser.openAuthSessionAsync(data.url, returnUrl);
   if (result.type !== "success") return "cancelled";
-  const status = Linking.parse(result.url).queryParams?.status;
-  return (typeof status === "string" ? status : "error") as LinkResult;
+  return (await finishLink(result.url)) as LinkResult;
+}
+
+/**
+ * Tarayıcı akışının dönüşü: "confirm" ise tek kullanımlık kodu oturumla onaylatır (hesap ancak isteği başlatan
+ * kullanıcıya bağlanır). Dönen değer: ok | cancelled | taken | expired | error.
+ */
+export async function finishLink(url: string): Promise<string> {
+  const params = Linking.parse(url).queryParams ?? {};
+  const status = typeof params.status === "string" ? params.status : "error";
+  if (status !== "confirm") return status;
+  const code = typeof params.code === "string" ? params.code : "";
+  const { data, error } = await supabase.functions.invoke<{ status: string }>("link-confirm", { body: { code } });
+  if (error || !data) return "error";
+  return data.status === "mismatch" ? "error" : data.status;
 }
 
 export type SyncResult =

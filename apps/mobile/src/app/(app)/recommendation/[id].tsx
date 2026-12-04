@@ -56,7 +56,7 @@ export default function RecommendationChat() {
   useEffect(() => {
     if (!myId) return;
     let active = true;
-    getHideReadReceipts(myId).then((h) => active && setHideReceipts(h));
+    getHideReadReceipts().then((h) => active && setHideReceipts(h));
     return () => {
       active = false;
     };
