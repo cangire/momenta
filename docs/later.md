@@ -6,8 +6,11 @@ tamamı: `docs/third-party-terms.md`.
 ## Yasal / dış servisler
 
 - **YouTube kota artışı başvurusu.** Taslak: `docs/youtube-quota-request.md` (ekran görüntüsü / video gerekebilir).
-  Ne zaman: kullanıcı artmadan, tanıtıma başlamadan önce (onay haftalar sürebilir). Günlük kota dolarsa YouTube
-  arama ve kesitler çalışmaz.
+  Ne zaman: günlük kullanım kotanın %50–70'ine çıkmaya başlayınca (onay haftalar sürebilir). Alarm kurulu: günlük
+  kullanım %50'yi ve %80'i geçince yöneticilere uygulama bildirimi gider (`add_youtube_units`, sayaç
+  `youtube_quota_usage`); kota dolunca ayrıca "veri kaynağı erişimi reddedildi" uyarısı gelir. Günlük kota dolarsa
+  YouTube arama ve kesitler çalışmaz. Kesin rakam: Google Cloud Console → APIs & Services → YouTube Data API v3 →
+  Quotas.
 - **IsThereAnyDeal teyit e-postası.** Taslak: `docs/api-requests.md`. İstek listesi indirim bildirimi (`price-watch`)
   ITAD'ın Waitlist'ine benziyor; "rakip değil" teyidi istenecek. Gönderilene ve yanıt gelene kadar fiyat özelliği
   büyütülmez (ayrı fiyat sayfası, fiyat geçmişi, mağaza bazlı uyarı yok).
