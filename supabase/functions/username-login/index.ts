@@ -1,9 +1,11 @@
 // Kullanıcı adıyla giriş: kullanıcı adından e-postayı sunucuda bulur ve şifreyle oturum açar; oturum
 // anahtarlarını döner (uygulama setSession ile kullanır). E-posta adresleri hiçbir zaman istemciye gitmez.
-// Kullanıcı adı var mı yok mu belli olmasın diye hata mesajı hep aynı. Hesap başına 10 dakikada 10 deneme.
+// Kullanıcı adı var mı yok mu belli olmasın diye hata mesajı hep aynı. Deneme sınırları: cihaz (IP) başına
+// 10 dakikada 30, cihaz + hesap başına 10 dakikada 10, hesap başına saatte 50 (başkası bir hesabı kolayca
+// kilitleyemesin, dağıtık deneme de sınırlansın).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { adminClient, cors, json, rateLimited } from "../_shared/http.ts";
+import { adminClient, clientKey, cors, json, rateLimited } from "../_shared/http.ts";
 import { withLang, L } from "../_shared/i18n.ts";
 
 const wrong = () => L("Kullanıcı adı ya da şifre hatalı.", "Incorrect username or password.");
@@ -24,12 +26,18 @@ Deno.serve(withLang(async (req) => {
   if (!/^[a-z0-9_]{3,24}$/.test(username) || !password) return json({ error: wrong() }, 400);
 
   const db = adminClient();
+  const tooMany = () =>
+    json({ error: L("Çok fazla deneme. Birkaç dakika sonra tekrar dene.", "Too many attempts. Try again in a few minutes.") }, 429);
+  const device = await clientKey(req, "username-login");
+  if (device && (await rateLimited(db, device, "username-login-ip", 30, 600))) return tooMany();
+
   const { data: profile } = await db.from("profiles").select("id").eq("username", username).maybeSingle();
   if (!profile) return json({ error: wrong() }, 401);
 
-  // Şifre denemelerine sınır (hesap başına).
-  const limited = await rateLimited(db, profile.id, "username-login", 10, 600);
-  if (limited) return json({ error: L("Çok fazla deneme. Birkaç dakika sonra tekrar dene.", "Too many attempts. Try again in a few minutes.") }, 429);
+  // Şifre denemelerine sınır: cihaz + hesap başına sıkı, hesap başına (her yerden) gevşek.
+  const pair = await clientKey(req, `username-login:${profile.id}`);
+  if (pair && (await rateLimited(db, pair, "username-login-pair", 10, 600))) return tooMany();
+  if (await rateLimited(db, profile.id, "username-login", 50, 3600)) return tooMany();
 
   const { data: user } = await db.auth.admin.getUserById(profile.id);
   const email = user?.user?.email;

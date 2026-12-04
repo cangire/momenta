@@ -28,6 +28,18 @@ export async function getUserId(req: Request, db: SupabaseClient): Promise<strin
 }
 
 /**
+ * İsteği yapan cihazın (IP) anahtarı: IP + `salt`'ın özetinden üretilen UUID (IP'nin kendisi saklanmaz).
+ * Oturumsuz uçlarda (ör. kullanıcı adıyla giriş) `rateLimited` için. IP bilinmiyorsa null.
+ */
+export async function clientKey(req: Request, salt: string): Promise<string | null> {
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "";
+  if (!ip) return null;
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}:${ip}`)));
+  const h = [...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+}
+
+/**
  * Kullanıcı başına istek sınırı (sabit pencere). Aşıldıysa 429 yanıtı döner, aşılmadıysa null.
  * Sınır kontrolü başarısız olursa isteği engellemez (sınır, servisin kendisinden önemli değil).
  */

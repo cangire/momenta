@@ -1,5 +1,7 @@
 // Steam girişinden dönüş noktası (JWT'siz çağrılır; kimliği tek kullanımlık `state` taşır).
-// Steam'e doğrulatır, hesabı bağlar ve kullanıcıyı uygulamaya geri yönlendirir.
+// Steam'e doğrulatır, kimliği bekleyen bağlantı olarak kaydeder ve uygulamaya tek kullanımlık onay koduyla döner.
+// Hesap ancak isteği başlatan kullanıcı kendi oturumuyla `link-confirm`'e bu kodu gönderince bağlanır: başkasına
+// gönderilen bir bağlantı isteğiyle kurbanın Steam hesabı saldırganın hesabına bağlanamaz.
 
 import { adminClient } from "../_shared/http.ts";
 import { getSteamProfile, verifyOpenId } from "../_shared/steam.ts";
@@ -35,21 +37,19 @@ Deno.serve(withLang(async (req) => {
     if (!steamId) return redirect(request.return_url, { status: "cancelled" });
 
     const profile = await getSteamProfile(steamId);
-    const { error } = await db.from("linked_accounts").upsert(
-      {
+    const { data: pending, error } = await db
+      .from("pending_links")
+      .insert({
         user_id: request.user_id,
         platform: "steam",
         external_user_id: steamId,
         display_name: profile?.name ?? null,
         avatar_url: profile?.avatarUrl ?? null,
-      },
-      { onConflict: "user_id,platform" },
-    );
-    if (error) {
-      // 23505: bu Steam hesabı başka bir Momenta hesabına bağlı.
-      return redirect(request.return_url, { status: error.code === "23505" ? "taken" : "error" });
-    }
-    return redirect(request.return_url, { status: "ok" });
+      })
+      .select("code")
+      .single();
+    if (error || !pending) return redirect(request.return_url, { status: "error" });
+    return redirect(request.return_url, { status: "confirm", code: pending.code });
   } catch (e) {
     console.error(e);
     return redirect(request.return_url, { status: "error" });

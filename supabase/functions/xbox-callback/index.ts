@@ -1,7 +1,9 @@
 // Xbox bağlama tarayıcı akışı (JWT'siz):
 //  1) ?start=<nonce>  → isteği çerezle hatırla, OpenXBL girişine yönlendir
 //  2) ?code=<kod>     → OpenXBL'den dönüş: çerezdeki istekle kullanıcıyı bul, kodu anahtara çevir,
-//                       hesabı bağla, uygulamaya dön.
+//                       bekleyen bağlantı olarak kaydet, uygulamaya tek kullanımlık onay koduyla dön.
+//  Hesap ancak isteği başlatan kullanıcı kendi oturumuyla `link-confirm`'e kodu gönderince bağlanır
+//  (başkasına gönderilen `?start=` bağlantısıyla kurbanın Xbox hesabı saldırgana bağlanamaz).
 
 import { adminClient } from "../_shared/http.ts";
 import { authUrl, claim } from "../_shared/openxbl.ts";
@@ -14,9 +16,10 @@ function redirect(url: string, extraHeaders: Record<string, string> = {}) {
   return new Response(null, { status: 302, headers: { Location: url, ...extraHeaders } });
 }
 
-function withStatus(returnUrl: string, status: string) {
+function withStatus(returnUrl: string, status: string, code?: string) {
   const u = new URL(returnUrl);
   u.searchParams.set("status", status);
+  if (code) u.searchParams.set("code", code);
   return u.toString();
 }
 
@@ -54,19 +57,20 @@ Deno.serve(withLang(async (req) => {
 
   try {
     const c = await claim(code);
-    const { error } = await db.from("linked_accounts").upsert(
-      {
+    const { data: pending, error } = await db
+      .from("pending_links")
+      .insert({
         user_id: request.user_id,
         platform: "xbox",
         external_user_id: c.xuid,
         display_name: c.gamertag,
         avatar_url: c.avatar,
-      },
-      { onConflict: "user_id,platform" },
-    );
-    if (error) return redirect(withStatus(request.return_url, error.code === "23505" ? "taken" : "error"), clearCookie);
-    await db.from("xbox_tokens").upsert({ user_id: request.user_id, app_key: c.appKey, updated_at: new Date().toISOString() });
-    return redirect(withStatus(request.return_url, "ok"), clearCookie);
+        app_key: c.appKey,
+      })
+      .select("code")
+      .single();
+    if (error || !pending) return redirect(withStatus(request.return_url, "error"), clearCookie);
+    return redirect(withStatus(request.return_url, "confirm", pending.code), clearCookie);
   } catch (e) {
     console.error(e);
     return redirect(withStatus(request.return_url, "error"), clearCookie);
