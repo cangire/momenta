@@ -11,9 +11,7 @@ Başvurudan önce kontrol (`docs/third-party-terms.md` → YouTube):
 - Oynatıcının önünde katman yok, kırpma yok, denetimler açık. ✓
 - Gizlilik politikasında YouTube API Hizmetleri, YouTube Hizmet Şartları ve Google Gizlilik Politikası bağlantıları
   var. ✓
-- **Açık soru:** saklanan YouTube verisi (kanal / oynatma listesi kayıtları, sahne arama önbelleği) Developer
-  Policies'teki 30 günlük yenileme / silme kuralına uyuyor mu? Sahne önbelleği 7 gün; kanal ve oynatma listesi
-  kayıtları (`media_items`, type youtube) için yenileme / silme işi yok. Denetimde sorulursa bu ilk bakılacak yer.
+- Saklanan YouTube verisi 30 günde yenileniyor ya da siliniyor (`youtube-refresh`, `youtube_purge_stale()`). ✓
 
 ---
 
@@ -72,4 +70,6 @@ kullanıcı × kişi başı arama (≈1–2) × 100 birim + sahne tavanı (50 ×
 - "Does your app display YouTube data alongside other data / ads?": Ads are not sold on screens with YouTube content;
   sponsored cards never appear in lists that contain YouTube videos.
 - "Do you store YouTube data?": Video IDs and titles of scenes (7-day cache), search results (24-hour cache), channel
-  / playlist records users add to their library (name, thumbnail, ID). [30 günlük kural netleşince güncelle.]
+  / playlist records users add to their library (name, thumbnail, ID). These are refreshed through the API every 25
+  days; if a record can't be refreshed, its YouTube details are deleted after 30 days. Scene caches older than 30
+  days and search caches older than 2 days are deleted daily.

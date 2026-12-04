@@ -82,6 +82,9 @@ export function channelItem(c: YtChannel): CatalogItem {
       url: handle ? `https://www.youtube.com/${handle}` : `https://www.youtube.com/channel/${c.id}`,
       // Sıralama için popülerlik (abone sayısı ölçeği TMDB oylarından çok büyük).
       vote_count: subs ? Math.round(subs / 1000) : 0,
+      // YouTube verisinin yaşı (Developer Policies: 30 günde yenilenir, yoksa silinir; youtube-refresh).
+      yt_fetched_at: new Date().toISOString(),
+      yt_unavailable: false,
     },
   };
 }
@@ -104,6 +107,8 @@ export function playlistItem(p: YtPlaylist): CatalogItem {
       overview: p.snippet.description?.trim() || null,
       url: `https://www.youtube.com/playlist?list=${p.id}`,
       vote_count: 0,
+      yt_fetched_at: new Date().toISOString(),
+      yt_unavailable: false,
     },
   };
 }
