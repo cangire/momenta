@@ -1,0 +1,35 @@
+# Sonraya bırakılan işler
+
+Unutulmasın diye tek liste. Bir iş yapılınca buradan silinir (ayrıntısı kendi belgesinde kalır). Yasal durumların
+tamamı: `docs/third-party-terms.md`.
+
+## Yasal / dış servisler
+
+- **YouTube kota artışı başvurusu.** Taslak: `docs/youtube-quota-request.md` (ekran görüntüsü / video gerekebilir).
+  Ne zaman: kullanıcı artmadan, tanıtıma başlamadan önce (onay haftalar sürebilir). Günlük kota dolarsa YouTube
+  arama ve kesitler çalışmaz.
+- **IsThereAnyDeal teyit e-postası.** Taslak: `docs/api-requests.md`. İstek listesi indirim bildirimi (`price-watch`)
+  ITAD'ın Waitlist'ine benziyor; "rakip değil" teyidi istenecek. Gönderilene ve yanıt gelene kadar fiyat özelliği
+  büyütülmez (ayrı fiyat sayfası, fiyat geçmişi, mağaza bazlı uyarı yok).
+- **AniList başvurusu.** Aylık gelir 150 $'a yaklaşınca, bekleyen diğer başvurularla birlikte.
+- **IGDB ortaklığı.** Bekleme listesindeyiz; başvurular en geç Ocak'ta açılacak, IGDB yazacak. Yazınca ortaklığı
+  tamamla (veri dökümleri açılır).
+- **TMDB yanıtı.** 2026-12-03'te yazıldı, yanıt bekleniyor.
+- **KLIPY reklamları (Ads API).** Kapalı. Açılırsa önce gizlilik etiketleri, ATT ve gizlilik politikası.
+- **Xbox (OpenXBL).** Açık; OpenXBL / Microsoft'tan uyarı gelirse kapatılır (adımlar `third-party-terms.md`'de).
+- **Comic Vine sırrı.** Kullanılmıyor; `COMIC_VINE_API_KEY` Supabase sırlarından silinebilir.
+
+## Mağaza / yayın
+
+- **Google Play:** ön plan hizmeti (foreground service) açıklama videosu ve abonelik ürünleri. Kayıt metinleri:
+  `docs/google-play.md`.
+- **TestFlight 422:** Apple destek talebi 103030570935 (2026-12-01); yanıt gelince bak.
+- **App Store:** 1.0 yalnızca Türkiye'de; diğer ülkeler sonra eklenecek.
+
+## Kontroller
+
+- **~2026-12-25:** `youtube-refresh` gece işi çalışıyor mu, 30 günlük YouTube verisi yenileniyor / siliniyor mu.
+
+## Ertelenen özellikler
+
+- **Kutu oyunları (BGG):** lisans / anahtar yüzünden bekliyor; kod `4d961cd`'de.
