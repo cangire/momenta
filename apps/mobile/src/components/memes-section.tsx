@@ -4,6 +4,7 @@ import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { useEntryMenu } from "@/components/entry-menu";
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
 import { klipyAvailable } from "@/lib/klipy";
@@ -41,6 +42,9 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
   const [memes, setMemes] = useState<Meme[] | null>(null);
   // Kaynak sahneler (katmanlı memeler ayrı dosya; aynı kareden yapılanlar bununla gruplanır).
   const [scenes, setScenes] = useState<Map<string, string>>(new Map());
+  // Basılı tutma menüsü (yıldızla, sen de yap, paylaş; kendininse düzenle, sil).
+  const [version, setVersion] = useState(0);
+  const { open, menu } = useEntryMenu(() => setVersion((v) => v + 1));
 
   useFocusEffect(
     useCallback(() => {
@@ -56,7 +60,8 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
       return () => {
         cancelled = true;
       };
-    }, [mediaId, kind]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [mediaId, kind, version]),
   );
 
   return (
@@ -98,7 +103,11 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
                 }
                 asChild
               >
-                <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                <Pressable
+                  style={({ pressed }) => pressed && { opacity: 0.7 }}
+                  onLongPress={() => open({ kind: "meme", m, single: count === 1 })}
+                  delayLongPress={350}
+                >
                   <View style={styles.card}>
                     {/* Önizlemede yükseklik sabit: dikey görseller rafı uzatmasın. */}
                     <MemeView meme={{ ...m, aspect: 1 }} spoiler={m.hasSpoiler} radius={10} voice="badge" />
@@ -131,6 +140,7 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
       ) : memes ? (
         <Text style={styles.empty}>{kind === "clip" ? t("memesSection.emptyClip") : t("memesSection.emptyStill")}</Text>
       ) : null}
+      {menu}
     </View>
   );
 }

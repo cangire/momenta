@@ -1,17 +1,14 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { ActionMenu, type ActionItem } from "@/components/action-menu";
 import { CommunityTile, entryKey, mergeEntries, type CommunityEntry } from "@/components/community-tile";
 import { colors } from "@/constants/colors";
-import { deleteCreation, getCreations, getPinnedCreation, setPinnedCreation } from "@/lib/community";
-import { tap } from "@/lib/haptics";
+import { entryTarget, useEntryMenu } from "@/components/entry-menu";
+import { getCreations, getPinnedCreation } from "@/lib/community";
 import { t } from "@/lib/i18n";
-import { deleteMeme, getMemes, MEME_WORDS, memeKind } from "@/lib/memes";
-import { shareLink } from "@/lib/share";
-import { useAuth } from "@/providers/auth-provider";
+import { getMemes } from "@/lib/memes";
 
 /**
  * Profilde "Sizden gelenler", iki ayrı bölüm: önce eserler (daha önemli, büyük kutucuk), sonra anlık / kesit /
@@ -19,16 +16,14 @@ import { useAuth } from "@/providers/auth-provider";
  * anlığında sil.
  */
 export function UserCreations({ userId, title }: { userId: string; title: string }) {
-  const { session } = useAuth();
-  const own = session?.user.id === userId;
   const [data, setData] = useState<{
     creations: CommunityEntry[];
     memes: CommunityEntry[];
     pinned: string | null;
   } | null>(null);
-  const [menu, setMenu] = useState<CommunityEntry | null>(null);
   // Menüden bir şey değişince (sabitleme, silme) yeniden yükle.
   const [version, setVersion] = useState(0);
+  const { open, menu } = useEntryMenu(() => setVersion((v) => v + 1));
 
   useFocusEffect(
     useCallback(() => {
@@ -52,95 +47,24 @@ export function UserCreations({ userId, title }: { userId: string; title: string
   );
 
   if (!data) return null;
-  const reload = () => setVersion((v) => v + 1);
-
-  function confirmDelete(title: string, body: string, run: () => Promise<void>) {
-    Alert.alert(title, body, [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("common.delete"),
-        style: "destructive",
-        onPress: () =>
-          run()
-            .then(reload)
-            .catch(() => Alert.alert(t("creationDetail.deleteFailed"), t("creationDetail.tryAgain"))),
-      },
-    ]);
-  }
-
-  function itemsFor(e: CommunityEntry): ActionItem[] {
-    if (e.kind === "creation") {
-      const c = e.c;
-      const author = c.user.displayName ?? c.user.username;
-      const share: ActionItem = {
-        label: t("share.action"),
-        icon: "share-outline",
-        onPress: () => shareLink("creation", c.id, t("share.creationText", { title: c.title, author })),
-      };
-      if (!own) return [share];
-      const pinned = isPinned(e, data?.pinned ?? null);
-      return [
-        {
-          label: pinned ? t("creationDetail.unpin") : t("creationDetail.pin"),
-          icon: pinned ? "pin" : "pin-outline",
-          onPress: () => {
-            tap();
-            setPinnedCreation(userId, pinned ? null : c.id)
-              .then(reload)
-              .catch(() => Alert.alert(t("creationDetail.saveFailed"), t("creationDetail.tryAgain")));
-          },
-        },
-        share,
-        {
-          label: t("common.edit"),
-          icon: "create-outline",
-          onPress: () => router.push({ pathname: "/creation-new", params: { id: c.id } }),
-        },
-        {
-          label: t("common.delete"),
-          icon: "trash-outline",
-          destructive: true,
-          onPress: () =>
-            confirmDelete(t("creationDetail.deleteTitle"), t("creationDetail.deleteBody"), () => deleteCreation(c.id)),
-        },
-      ];
-    }
-    const m = e.m;
-    const w = MEME_WORDS[memeKind(m)];
-    const author = m.user.displayName ?? m.user.username;
-    const items: ActionItem[] = [
-      {
-        label: t("share.action"),
-        icon: "share-outline",
-        onPress: () => shareLink("meme", m.id, t("share.memeText", { author })),
-      },
-    ];
-    // Aynı sahneden birden çok paylaşım tek kutuda: hangisinin silineceği belirsiz, silme sayfadan.
-    if (own && e.count === 1) {
-      items.push({
-        label: t("common.delete"),
-        icon: "trash-outline",
-        destructive: true,
-        onPress: () =>
-          confirmDelete(t("memeDetail.deleteTitle", { item: w.acc }), t("memeDetail.deleteBody"), () =>
-            deleteMeme(m.id),
-          ),
-      });
-    }
-    return items;
-  }
-
-  const menuTitle = menu
-    ? menu.kind === "creation"
-      ? menu.c.title
-      : menu.m.topText || menu.m.bottomText || MEME_WORDS[memeKind(menu.m)].one
-    : null;
 
   return (
     <>
-      <Shelf title={title} entries={data.creations} tile={140} pinned={data.pinned} onLongPress={setMenu} />
-      <Shelf title={t("profile.moments")} entries={data.memes} tile={96} pinned={null} onLongPress={setMenu} />
-      <ActionMenu title={menuTitle} items={menu ? itemsFor(menu) : []} onClose={() => setMenu(null)} />
+      <Shelf
+        title={title}
+        entries={data.creations}
+        tile={140}
+        pinned={data.pinned}
+        onLongPress={(e) => open(entryTarget(e))}
+      />
+      <Shelf
+        title={t("profile.moments")}
+        entries={data.memes}
+        tile={96}
+        pinned={null}
+        onLongPress={(e) => open(entryTarget(e))}
+      />
+      {menu}
     </>
   );
 }

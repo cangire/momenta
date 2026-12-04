@@ -18,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { klipyAvailable } from "@/lib/klipy";
 import { t } from "@/lib/i18n";
 import { CommunityTile, entryKey, mergeEntries, type CommunityEntry } from "@/components/community-tile";
+import { entryTarget, useEntryMenu } from "@/components/entry-menu";
 import { FeaturedStrip } from "@/components/featured-strip";
 import { TextField } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
@@ -59,6 +60,9 @@ export default function CommunityScreen() {
   const myId = session?.user.id;
   const [loaded, setLoaded] = useState<{ key: string; entries: CommunityEntry[]; people: UserSummary[] } | null>(null);
   const [choosing, setChoosing] = useState(false);
+  // Basılı tutma menüsünden değişiklik (silme vb.) olunca yeniden yükle.
+  const [version, setVersion] = useState(0);
+  const { open, menu } = useEntryMenu(() => setVersion((v) => v + 1));
   const key = `${filter}|${q}`;
   const entries = loaded?.key === key ? loaded.entries : null;
   const people = loaded?.key === key ? loaded.people : [];
@@ -84,7 +88,8 @@ export default function CommunityScreen() {
       return () => {
         cancelled = true;
       };
-    }, [filter, q, key, myId]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [filter, q, key, myId, version]),
   );
 
   return (
@@ -157,7 +162,9 @@ export default function CommunityScreen() {
             </Text>
           )
         }
-        renderItem={({ item }) => <CommunityTile entry={item} width={tile} />}
+        renderItem={({ item }) => (
+          <CommunityTile entry={item} width={tile} onLongPress={() => open(entryTarget(item))} />
+        )}
       />
 
       <Pressable style={styles.fab} onPress={() => setChoosing(true)}>
@@ -226,6 +233,7 @@ export default function CommunityScreen() {
           </View>
         </Pressable>
       </Modal>
+      {menu}
     </SafeAreaView>
   );
 }

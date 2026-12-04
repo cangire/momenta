@@ -24,8 +24,10 @@ import { shareLink } from "@/lib/share";
 
 /** Tek meme: büyük görünüm, beğeni, "Sen de yap", şikâyet / silme. */
 export default function MemeScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // edit=1: basılı tutma menüsünden "Düzenle" ile gelindi; düzenleme penceresi doğrudan açılır.
+  const { id, edit } = useLocalSearchParams<{ id: string; edit?: string }>();
   const { session } = useAuth();
+  const myId = session?.user.id;
   const [meme, setMeme] = useState<Meme | null | undefined>(undefined);
   const [reporting, setReporting] = useState(false);
   const [editing, setEditing] = useState<{
@@ -43,14 +45,35 @@ export default function MemeScreen() {
   useEffect(() => {
     let cancelled = false;
     getMeme(id)
-      .then((m) => !cancelled && setMeme(m))
+      .then((m) => {
+        if (cancelled) return;
+        setMeme(m);
+        if (m && edit === "1" && m.user.id === myId) {
+          setEditing({
+            top: m.topText ?? "",
+            bottom: m.bottomText ?? "",
+            spoiler: m.hasSpoiler,
+            media: m.media
+              ? {
+                  id: m.media.id,
+                  type: m.media.type,
+                  title: m.media.title,
+                  originalTitle: null,
+                  year: null,
+                  posterUrl: null,
+                  genres: [],
+                }
+              : null,
+          });
+        }
+      })
       .catch(() => !cancelled && setMeme(null));
     isMemeStarred(id).then((v) => !cancelled && setStarred(v));
     getMemeAudio(id).then((a) => !cancelled && setSound(a));
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, edit, myId]);
 
   if (meme === undefined) return <ActivityIndicator color={colors.accent} style={styles.spinner} />;
   if (meme === null) return <Text style={styles.empty}>{t("memeDetail.removed")}</Text>;
