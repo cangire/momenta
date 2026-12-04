@@ -11,6 +11,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { CatalogItem } from "./tmdb.ts";
 import { normalize, titleMatchScore } from "./text.ts";
+import { adminClient } from "./http.ts";
 import { providerAlert } from "./provider-alert.ts";
 
 const API = "https://www.googleapis.com/youtube/v3";
@@ -19,12 +20,22 @@ const SEARCH_CACHE_MS = 24 * 60 * 60 * 1000;
 
 export const youtubeEnabled = () => !!Deno.env.get("YOUTUBE_API_KEY");
 
+// Günlük kota sayacı (varsayılan 10.000 birim; arama 100, diğer listelemeler 1). Eşikte yöneticiye bildirim gider.
+// Sayaç hatası asıl isteği bozmaz.
+async function countQuota(path: string) {
+  try {
+    await adminClient().rpc("add_youtube_units", { p_units: path === "search" ? 100 : 1 });
+  } catch (e) {
+    console.warn("youtube kota sayacı yazılamadı", e);
+  }
+}
+
 async function yt<T>(path: string, params: Record<string, string>): Promise<T> {
   const key = Deno.env.get("YOUTUBE_API_KEY");
   if (!key) throw new Error("YOUTUBE_API_KEY tanımlı değil");
   const qs = new URLSearchParams({ ...params, key });
   const res = await fetch(`${API}/${path}?${qs}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  await providerAlert("youtube", res);
+  await Promise.all([providerAlert("youtube", res), countQuota(path)]);
   if (!res.ok) throw new Error(`YouTube hatası: ${res.status} ${(await res.text()).slice(0, 160)}`);
   return (await res.json()) as T;
 }
