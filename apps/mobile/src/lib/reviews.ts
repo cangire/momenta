@@ -27,7 +27,10 @@ export async function listReviews(mediaId: string, limit = 50): Promise<Review[]
     .limit(limit)
     .returns<ReviewRow[]>();
   if (error) throw error;
-  const rows = (data ?? []).filter((r) => r.profiles !== null);
+  // Sessize aldıklarımın yorumları eser sayfasında görünmez (RLS yalnızca benim sessize aldıklarımı döndürür).
+  const { data: mutes } = await supabase.from("mutes").select("muted_id");
+  const muted = new Set((mutes ?? []).map((m) => m.muted_id as string));
+  const rows = (data ?? []).filter((r) => r.profiles !== null && !muted.has(r.user_id));
 
   // Beğeni / cevap sayıları ve benim beğenim.
   const stats = new Map<string, { likes: number; replies: number; liked: boolean }>();

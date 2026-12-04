@@ -349,6 +349,12 @@ const social = {
     markSpoiler: "Spoiler olarak işaretle",
     spoilerPlaceholder: "Spoiler mesajı…",
   },
+  muted: {
+    title: "Sessize aldıklarım",
+    settingsHint: "Paylaşımlarını görmediğin kişiler",
+    hint: "Bu kişilerin anlık, kesit, eser ve yorumları akışında ve eser sayfalarında görünmez; takip etmeye devam edersin. Sessize aldığını bilmezler.",
+    empty: "Kimseyi sessize almadın. Bir profilde ••• → Sessize al.",
+  },
   userScreen: {
     notFound: "Kullanıcı bulunamadı.",
     actionFailed: "İşlem yapılamadı",
@@ -356,6 +362,12 @@ const social = {
     blockBody: "Birbirinizi takip edemez, öneri gönderemez ve yorumlarınızı görmezsiniz.",
     block: "Engelle",
     unblock: "Engeli kaldır",
+    mute: "Sessize al",
+    unmute: "Sesi aç",
+    muteTitle: "{name} sessize alınsın mı?",
+    muteBody:
+      "Anlık, kesit, eser ve yorumları akışında ve eser sayfalarında görünmez. Takip etmeye devam edersin, profiline girince yine görürsün. {name} bunu bilmez.",
+    mutedNote: "Sessize aldın: paylaşımları akışında görünmüyor.",
     reportTitle: "{name} kullanıcısını şikayet et",
     followers: "takipçi",
     following: "takip",
