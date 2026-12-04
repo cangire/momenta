@@ -165,7 +165,8 @@ Durum: **Uygun** (test anahtarı), yayın için **Production erişimi istenmeli*
 [Integration Requirements](https://docs.klipy.com/integration-requirements),
 [Attribution](https://docs.klipy.com/attribution), [GIF API](https://docs.klipy.com/gifs-api/gifs-trending-api),
 [Terms of Service](https://klipy.com/support/terms-services). Ayrı "KLIPY API Terms" sayfası henüz okunmadı.
-Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/app/(app)/gifs.tsx`.
+Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/components/chat-gif.tsx`,
+`src/app/(app)/gifs.tsx`.
 
 - **İstekler cihazdan gider:** API istekleri ve medya yüklemeleri kullanıcının uygulamasından doğrudan yapılır; kendi
   sunucumuzdan aracılık (proxy), önbellek ya da CDN yazılı onay olmadan **yasak**. Bu yüzden anahtar uygulamada
@@ -175,8 +176,12 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/app/(
   `moderate-meme` bu yüzden Klipy görselini indirmez, yalnızca yazıyı denetler.
 - **Sıra ve karışım:** trend ve arama sonuçları Klipy'nin sırasıyla, araya başka kaynak katılmadan, ayrı bir ızgarada
   gösterilir. Filtreleme yalnızca Partner Panel'den (anahtar kelime / arama engeli, içerik kaldırma).
-- **Atıf (zorunlu):** arama kutusunun yer tutucusu **"Search KLIPY"** (çevrilmez). "Powered by KLIPY" ızgaranın altında
-  (isteğe bağlı ama ekli).
+- **Atıf:** Klipy Attribution Guideline'a göre (Production onayı için şart sayılıyor):
+  - Zorunlu: arama kutusunun yer tutucusu **"Search KLIPY"** (çevrilmez, KLIPY büyük harf).
+  - Önerilen, ekli: seçici açıkken arama kutusunda "Powered by KLIPY" logosu (`PoweredByKlipy`).
+  - Önerilen, ekli: gönderilen GIF / çıkartmanın (sohbet ve akıştaki Klipy memeleri) sol alt köşesinde yarı saydam
+    beyaz "KLIPY" filigranı (`KlipyWatermark`). Görsele basılmaz, üstünde durur.
+  - Logolar Klipy'nin resmî marka dosyalarından: `apps/mobile/assets/klipy/`.
 - **İçerik filtresi:** `content_filter=high`. Uygunsuz içerik support@klipy.com'a ya da Report API ile bildirilir.
 - **customer_id:** kullanıcı başına sabit, kişisel veri içermeyen kod (`klipyCustomerId`: hesap kimliğinin özeti).
 - **Paylaşım bildirimi:** GIF paylaşılınca `POST /gifs/share/{slug}` (`klipyShared`), aramadan geldiyse `q` ile.

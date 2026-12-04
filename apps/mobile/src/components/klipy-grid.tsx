@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { PoweredByKlipy } from "@/components/chat-gif";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 import {
@@ -103,6 +104,7 @@ export function KlipyGrid({
             <Ionicons name="close-circle" size={16} color={colors.textMuted} />
           </Pressable>
         ) : null}
+        <PoweredByKlipy />
       </View>
       {!current ? (
         <ActivityIndicator color={colors.accent} style={styles.loading} />
@@ -138,10 +140,7 @@ export function KlipyGrid({
             </Text>
           }
           ListFooterComponent={
-            <View style={styles.footer}>
-              {loadingMore ? <ActivityIndicator color={colors.accent} /> : null}
-              <Text style={styles.powered}>Powered by KLIPY</Text>
-            </View>
+            <View style={styles.footer}>{loadingMore ? <ActivityIndicator color={colors.accent} /> : null}</View>
           }
         />
       )}
@@ -170,5 +169,4 @@ const styles = StyleSheet.create({
   sticker: { backgroundColor: "transparent" },
   empty: { color: colors.textMuted, textAlign: "center", marginTop: 40, paddingHorizontal: 24 },
   footer: { alignItems: "center", gap: 8, paddingVertical: 16 },
-  powered: { color: colors.textMuted, fontSize: 11, fontWeight: "700", letterSpacing: 0.5 },
 });

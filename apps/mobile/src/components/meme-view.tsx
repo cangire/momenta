@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from "react-native";
 
+import { KlipyWatermark } from "@/components/chat-gif";
 import { FxAnim } from "@/components/fx-layer";
 import { LayerBody } from "@/components/meme-canvas";
 import { MemeVoice } from "@/components/meme-voice";
@@ -102,6 +103,7 @@ export function MemeView({
               {meme.bottomText.toLocaleUpperCase(dateLocale())}
             </Text>
           ) : null}
+          {klipy ? <KlipyWatermark size={width > 200 ? 40 : 28} /> : null}
           {voice !== "none" && (meme.id || audio) ? <MemeVoice memeId={meme.id} audio={audio} mode={voice} /> : null}
         </>
       )}
