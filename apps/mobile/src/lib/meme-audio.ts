@@ -33,6 +33,8 @@ export interface MemeClip {
 const cache = new Map<string, MemeAudio | null>();
 /** Görselli memenin üstünde oynayan animasyonlu katmanlar (zamanlı olmayan, end = 0). */
 const fxCache = new Map<string, TimedOverlay[] | null>();
+/** Yazı şeridinin görünümü (kesit ve KLIPY GIF'li memeler). */
+const captionCache = new Map<string, CaptionStyle | null>();
 const waiting = new Map<string, ((a: MemeAudio | null) => void)[]>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -76,6 +78,7 @@ async function flush() {
     const r = byId.get(id);
     const fx = (r?.overlays ?? []).filter((o) => o.end === 0);
     fxCache.set(id, fx.length ? fx : null);
+    captionCache.set(id, parseCaptionStyle(r?.caption_style));
     const audio =
       r && (r.audio_url || r.clip_youtube_id)
         ? {
@@ -114,6 +117,19 @@ export async function getMemeFx(id: string): Promise<TimedOverlay[] | null> {
     await getMemeAudio(id);
   }
   return fxCache.get(id) ?? null;
+}
+
+/** Memenin yazı şeridi stili (yoksa null = varsayılan). */
+export async function getMemeCaption(id: string): Promise<CaptionStyle | null> {
+  if (!captionCache.has(id)) {
+    if (cache.has(id)) cache.delete(id);
+    await getMemeAudio(id);
+  }
+  return captionCache.get(id) ?? null;
+}
+
+export function primeMemeCaption(id: string, style: CaptionStyle | null) {
+  captionCache.set(id, style);
 }
 
 export function primeMemeFx(id: string, fx: TimedOverlay[] | null) {

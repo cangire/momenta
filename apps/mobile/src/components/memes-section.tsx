@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
+import { klipyAvailable } from "@/lib/klipy";
 import { t } from "@/lib/i18n";
 import { getMemes, getMemeScenes, MEME_WORDS, memeCountLabel, type MemeKind } from "@/lib/memes";
 
@@ -74,6 +75,14 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
             <Text style={styles.makeText}>{t("memesSection.make", { item: w.one })}</Text>
           </Pressable>
         </Link>
+        {kind !== "clip" && klipyAvailable ? (
+          <Link href={{ pathname: "/gifs", params: { mediaId, title } }} asChild>
+            <Pressable style={styles.make} hitSlop={6} accessibilityLabel={t("klipy.title")}>
+              <Ionicons name="happy-outline" size={16} color={colors.text} />
+              <Text style={styles.makeText}>GIF</Text>
+            </Pressable>
+          </Link>
+        ) : null}
       </View>
       {memes && memes.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
@@ -128,8 +137,8 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
 
 const styles = StyleSheet.create({
   container: { marginTop: 28, gap: 12 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20 },
-  title: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20 },
+  title: { flex: 1, color: colors.text, fontSize: 19, fontWeight: "800" },
   count: { color: colors.textMuted, fontSize: 16, fontWeight: "600" },
   make: {
     flexDirection: "row",

@@ -43,7 +43,8 @@ import { VoiceRecorder, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
 import { createMeme, getMediaImages, uploadMemeImage, type MemeImageChoice, type MemeVideoChoice } from "@/lib/memes";
 import { useMemeFonts } from "@/lib/meme-fonts";
-import { primeMemeAudio, primeMemeFx, uploadMemeAudio } from "@/lib/meme-audio";
+import { isKlipyUrl, klipyCustomerId, klipyShared } from "@/lib/klipy";
+import { primeMemeAudio, primeMemeCaption, primeMemeFx, uploadMemeAudio } from "@/lib/meme-audio";
 import { applyMemeAiOps, askMemeAi } from "@/lib/meme-ai";
 import {
   ANIMS,
@@ -95,7 +96,12 @@ const YT_COVERS = ["hqdefault", "hq1", "hq2", "hq3"];
 const OWN_COVERS = [0, 0.5, 1];
 const newId = () => `l${++layerSeq}`;
 
-type Picked = MemeImageChoice & { local?: { uri: string; mimeType: string }; blank?: string };
+type Picked = MemeImageChoice & {
+  local?: { uri: string; mimeType: string };
+  blank?: string;
+  /** KLIPY GIF'i: yüklenmez, adresi olduğu gibi kullanılır; Klipy'ye paylaşım bildirilir. */
+  klipy?: { slug: string; q: string };
+};
 
 /**
  * Meme yapıcı: içeriğin sahne karelerinden birini (ya da galeriden kendi resmini / GIF'ini) seç; üstüne istediğin
@@ -123,7 +129,16 @@ export default function MemeNewScreen() {
     mode: modeParam,
     video: videoParam,
     soundSpoiler,
+    gifSlug,
+    gifUrl,
+    gifAspect,
+    gifQuery,
   } = useLocalSearchParams<{
+    /** GIF'ler ekranından (KLIPY) seçilen GIF: üstüne yazı şeridi eklenip paylaşılır. */
+    gifSlug?: string;
+    gifUrl?: string;
+    gifAspect?: string;
+    gifQuery?: string;
     /** Kullanılan ses spoiler işaretli bir memeden. */
     soundSpoiler?: string;
     /** Reels'teki sahneden "Kesit yap": bu video seçili açılır. */
@@ -145,7 +160,11 @@ export default function MemeNewScreen() {
     : null;
   const { session } = useAuth();
   const [images, setImages] = useState<MemeImageChoice[] | null>(null);
-  const [picked, setPicked] = useState<Picked | null>(null);
+  const [picked, setPicked] = useState<Picked | null>(() =>
+    gifSlug && isKlipyUrl(gifUrl)
+      ? { url: gifUrl!, aspect: Number(gifAspect) || 1, klipy: { slug: gifSlug, q: gifQuery ?? "" } }
+      : null,
+  );
   const [top, setTop] = useState("");
   // Kesitin yazısı (videonun üstünde yorum gibi; oynatıcının dışında gösterilir).
   const [caption, setCaption] = useState("");
@@ -259,7 +278,10 @@ export default function MemeNewScreen() {
     });
   }
 
-  const isGif = picked?.local?.mimeType === "image/gif";
+  const isGif = picked?.local?.mimeType === "image/gif" || !!picked?.klipy;
+  const klipyPick = mode === "image" ? (picked?.klipy ?? null) : null;
+  // Yazı şeridi: kesitte ve KLIPY GIF'inde (yazı medyanın üstüne değil, şeride yazılır).
+  const captionOn = (mode === "dub" && !!dub) || !!klipyPick;
   const current = layers.find((l) => l.id === selected) ?? null;
 
   function addLayer(l: Omit<MemeLayer, "id" | "x" | "y" | "rotation"> & Partial<MemeLayer>) {
@@ -565,11 +587,45 @@ export default function MemeNewScreen() {
     }
   }
 
+  async function shareKlipy(url: string, aspect: number, k: { slug: string; q: string }) {
+    if (!session) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const audio = await uploadVoice(session.user.id);
+      const id = await createMeme({
+        scene: `klipy:${k.slug}`,
+        mediaId: linkedMediaId,
+        imageUrl: url,
+        aspect,
+        topText: caption,
+        bottomText: "",
+        hasSpoiler: spoiler || forcedSpoiler,
+        audio,
+        captionStyle: caption.trim() ? captionStyle : null,
+      });
+      klipyShared("gifs", k.slug, klipyCustomerId(session.user.id), k.q);
+      primeMemeAudio(id, audio ? { url: audio.url, rate: audio.rate } : null);
+      primeMemeCaption(id, caption.trim() ? captionStyle : null);
+      success();
+      goPosted(id);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      setError(
+        /sınır|kullanılamaz|limit|can.t be used/i.test(msg)
+          ? serverMessage(msg)
+          : `${t("memeNew.shareFailed")}${__DEV__ && msg ? ` (${msg})` : ""}`,
+      );
+      setSaving(false);
+    }
+  }
+
   async function share() {
     if (mode === "own") return shareOwn();
     if (mode === "dub") return shareDub();
     if (!isGif) return shareComposed();
     if (!picked || !session) return;
+    if (picked.klipy) return shareKlipy(picked.url, picked.aspect, picked.klipy);
     if (!top.trim() && !bottom.trim() && picked.local?.mimeType !== "image/gif") {
       setError(t("memeNew.needTopBottom"));
       return;
@@ -668,6 +724,14 @@ export default function MemeNewScreen() {
               onChange={(l) => setLayers((prev) => prev.map((x) => (x.id === l.id ? l : x)))}
               canvasRef={canvasRef}
             />
+          ) : picked?.klipy ? (
+            <View style={styles.klipyPreview}>
+              {caption.trim() ? <CaptionBand text={caption} style={captionStyle} width={340} /> : null}
+              <MemeView
+                meme={{ imageUrl: picked.url, aspect: picked.aspect, topText: "", bottomText: "" }}
+                radius={0}
+              />
+            </View>
           ) : picked ? (
             <MemeView meme={{ imageUrl: picked.url, aspect: picked.aspect, topText: top, bottomText: bottom }} />
           ) : (
@@ -758,9 +822,9 @@ export default function MemeNewScreen() {
               <Switch value={clipSound} onValueChange={setClipSound} trackColor={{ true: colors.accent }} />
             </View>
           ) : null}
-          {mode === "dub" && dub ? (
+          {captionOn ? (
             <TextField
-              placeholder={t("memeNew.clipCaption")}
+              placeholder={klipyPick ? t("klipy.caption") : t("memeNew.clipCaption")}
               value={caption}
               onChangeText={setCaption}
               maxLength={120}
@@ -769,11 +833,13 @@ export default function MemeNewScreen() {
               submitBehavior="blurAndSubmit"
             />
           ) : null}
-          {mode === "dub" && dub && caption.trim() ? (
+          {captionOn && caption.trim() ? (
             <View style={styles.panel}>
-              <View style={styles.bandPreview}>
-                <CaptionBand text={caption} style={captionStyle} width={340} />
-              </View>
+              {!klipyPick ? (
+                <View style={styles.bandPreview}>
+                  <CaptionBand text={caption} style={captionStyle} width={340} />
+                </View>
+              ) : null}
               <View style={styles.colors}>
                 {CAPTION_BGS.map((c) => (
                   <Pressable
@@ -884,7 +950,7 @@ export default function MemeNewScreen() {
             </>
           ) : null}
 
-          {mode !== "image" ? null : isGif || !picked ? (
+          {mode !== "image" || klipyPick ? null : isGif || !picked ? (
             <View style={styles.fields}>
               <TextField placeholder={t("memeNew.topText")} value={top} onChangeText={setTop} maxLength={120} />
               <TextField
@@ -1404,6 +1470,7 @@ const styles = StyleSheet.create({
   chipText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   chipOn: { backgroundColor: colors.accent },
   bandPreview: { borderRadius: 8, overflow: "hidden" },
+  klipyPreview: { borderRadius: 12, overflow: "hidden" },
   mutedSmall: { color: colors.textMuted, fontSize: 11 },
   cropBar: { flexDirection: "row", alignItems: "center", gap: 8 },
   aiBox: {

@@ -641,6 +641,15 @@ const creative = {
     watchDub: "Dublajı izle",
     watchClip: "Kesiti izle",
   },
+  klipy: {
+    title: "GIF'ler",
+    unavailable: "GIF'ler şu an kullanılamıyor.",
+    failed: "GIF'ler yüklenemedi; bağlantını kontrol edip tekrar dene.",
+    noResults: "Sonuç bulunamadı.",
+    caption: "GIF'e yorum ekle (isteğe bağlı)",
+    shareGif: "GIF",
+    shareGifSub: "Trend GIF'lerden seç, üstüne yorumunu yaz",
+  },
 };
 
 export default creative;
