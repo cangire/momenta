@@ -387,6 +387,7 @@ const media = {
     boughtGame: "Oyunu aldım / sahibim",
     dropped: "Bıraktım",
     markDropped: "Bıraktım olarak işaretle",
+    removeFromLibrary: "Kütüphaneden çıkar",
     yourRating: "Puanın",
     yourRatingValue: "Puanın: {rating}/10",
   },

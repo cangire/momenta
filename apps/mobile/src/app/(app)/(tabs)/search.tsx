@@ -20,6 +20,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useMediaMenu } from "@/components/media-menu";
 import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { PeopleRow, PersonAvatar } from "@/components/people-row";
@@ -135,6 +136,7 @@ function groupByType(
 }
 
 export default function SearchScreen() {
+  const media = useMediaMenu();
   const [query, setQuery] = useState("");
   // Öneri listesi yalnızca kutu odaktayken ve kullanıcı yazarken görünür.
   const [suggesting, setSuggesting] = useState(false);
@@ -486,7 +488,11 @@ export default function SearchScreen() {
             href={{ pathname: "/media/[id]", params: { id: item.id } }}
             asChild
           >
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <Pressable
+              style={({ pressed }) => pressed && { opacity: 0.6 }}
+              onLongPress={() => media.open({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind })}
+              delayLongPress={350}
+            >
               <MediaRow item={item} />
             </Pressable>
           </Link>
@@ -539,6 +545,7 @@ export default function SearchScreen() {
         onClose={() => setFiltersOpen(false)}
         resultCount={shownCount}
       />
+      {media.menu}
     </SafeAreaView>
   );
 }

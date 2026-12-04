@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useMediaMenu } from "@/components/media-menu";
 import { MediaRow } from "@/components/media-row";
 import type { YearRange } from "@/components/search-filters";
 import { colors } from "@/constants/colors";
@@ -35,6 +36,7 @@ type Key = string;
  * oyun IGDB'den; diğer türler daha önce kataloğa girmiş içeriklerden.
  */
 export default function DiscoverScreen() {
+  const media = useMediaMenu();
   const hidden = useHiddenTypes();
   const types = visibleTypes(hidden).filter((x) => !SKIP.has(x));
   const [type, setType] = useState<MediaType>(
@@ -211,7 +213,11 @@ export default function DiscoverScreen() {
             href={{ pathname: "/media/[id]", params: { id: item.id } }}
             asChild
           >
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <Pressable
+              style={({ pressed }) => pressed && { opacity: 0.6 }}
+              onLongPress={() => media.open({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind })}
+              delayLongPress={350}
+            >
               <MediaRow item={item} />
             </Pressable>
           </Link>
@@ -234,6 +240,7 @@ export default function DiscoverScreen() {
         }
         contentContainerStyle={styles.list}
       />
+      {media.menu}
     </SafeAreaView>
   );
 }

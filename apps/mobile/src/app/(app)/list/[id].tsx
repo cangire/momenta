@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useMediaMenu } from "@/components/media-menu";
 import { ListCover } from "@/components/list-card";
 import { RecommendButton } from "@/components/recommend-button";
 import { MediaRow } from "@/components/media-row";
@@ -19,6 +20,7 @@ import { shareUrl } from "@/lib/share";
 
 /** Liste sayfası: kolaj, sahibi, açıklama, beğen/paylaş; sahibi için sıralama, not ve çıkarma. */
 export default function ListScreen() {
+  const media = useMediaMenu();
   const { id, add } = useLocalSearchParams<{ id: string; add?: string }>();
   const { session } = useAuth();
   const myId = session?.user.id;
@@ -207,7 +209,19 @@ export default function ListScreen() {
             <View style={styles.row}>
               <Text style={styles.position}>{index + 1}</Text>
               <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
-                <Pressable style={styles.flex} disabled={editing}>
+                <Pressable
+                  style={styles.flex}
+                  disabled={editing}
+                  onLongPress={() =>
+                    media.open({
+                      id: item.media.id,
+                      type: item.media.type,
+                      title: item.media.title,
+                      ytKind: item.media.ytKind,
+                    })
+                  }
+                  delayLongPress={350}
+                >
                   <MediaRow item={item.media} />
                 </Pressable>
               </Link>
@@ -277,6 +291,7 @@ export default function ListScreen() {
       {sharingWith && mine && myId ? (
         <ShareListSheet listId={l.id} myId={myId} isPublic={l.isPublic} onClose={() => setSharingWith(false)} />
       ) : null}
+      {media.menu}
     </SafeAreaView>
   );
 }

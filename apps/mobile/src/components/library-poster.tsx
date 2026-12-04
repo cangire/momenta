@@ -13,11 +13,7 @@ import { saveProgress } from "@/lib/library";
 import { isSteppable, progressLabel, stepProgress } from "@/lib/progress";
 import { useAuth } from "@/providers/auth-provider";
 
-export type ProgressHandler = (
-  item: LibraryItem,
-  progress: { season: number; episode: number },
-  done: boolean,
-) => void;
+export type ProgressHandler = (item: LibraryItem, progress: { season: number; episode: number }, done: boolean) => void;
 
 function playtime(minutes: number): string {
   return minutes < 60
@@ -52,8 +48,11 @@ export function LibraryPoster({
   width,
   showStatus,
   onProgress,
+  onLongPress,
 }: {
   item: LibraryItem;
+  /** Basılı tutunca (ör. durum menüsü). */
+  onLongPress?: () => void;
   width: number;
   showStatus?: boolean;
   /**
@@ -75,7 +74,7 @@ export function LibraryPoster({
   return (
     <View style={{ width }}>
       <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
-        <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }} onLongPress={onLongPress} delayLongPress={350}>
           <View style={{ width }}>
             <View>
               {item.media.posterUrl ? (
@@ -133,13 +132,7 @@ export function LibraryPoster({
 }
 
 /** Kart altında "−  S2 · B5  +": dokununca hemen kaydeder, sona gelince içeriği bitirir. */
-function ProgressStepper({
-  item,
-  onProgress,
-}: {
-  item: LibraryItem;
-  onProgress: ProgressHandler;
-}) {
+function ProgressStepper({ item, onProgress }: { item: LibraryItem; onProgress: ProgressHandler }) {
   const { session } = useAuth();
   const userId = session?.user.id;
   const [cur, setCur] = useState({ season: item.progress?.season ?? 1, episode: item.progress?.episode ?? 0 });

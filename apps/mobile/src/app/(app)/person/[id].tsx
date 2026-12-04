@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useMediaMenu } from "@/components/media-menu";
 import { FollowPersonButton } from "@/components/follow-person-button";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
@@ -15,6 +16,7 @@ import { t } from "@/lib/i18n";
 const PREVIEW = 8;
 
 export default function PersonScreen() {
+  const media = useMediaMenu();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [state, setState] = useState<{ id: string; person: PersonDetail | null; error: string | null } | null>(null);
   const [group, setGroup] = useState<string | null>(null);
@@ -118,7 +120,11 @@ export default function PersonScreen() {
         )}
         renderItem={({ item }) => (
           <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <Pressable
+              style={({ pressed }) => pressed && { opacity: 0.6 }}
+              onLongPress={() => media.open({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind })}
+              delayLongPress={350}
+            >
               <MediaRow
                 item={item}
                 footer={
@@ -141,6 +147,7 @@ export default function PersonScreen() {
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
+      {media.menu}
     </SafeAreaView>
   );
 }

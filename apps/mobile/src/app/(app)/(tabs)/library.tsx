@@ -22,6 +22,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useMediaMenu } from "@/components/media-menu";
 import { TextField } from "@/components/form";
 import { LibraryPoster, type ProgressHandler } from "@/components/library-poster";
 import { QuickReviewSheet } from "@/components/quick-review-sheet";
@@ -78,7 +79,11 @@ export default function LibraryScreen() {
       prev
         ? prev.map((i) =>
             i.media.id === item.media.id
-              ? { ...i, progress, ...(done ? { status: "completed" as const, updatedAt: new Date().toISOString() } : {}) }
+              ? {
+                  ...i,
+                  progress,
+                  ...(done ? { status: "completed" as const, updatedAt: new Date().toISOString() } : {}),
+                }
               : i,
           )
         : prev,
@@ -114,6 +119,7 @@ export default function LibraryScreen() {
 
   // Sekmeye her dönüldüğünde yenile — detay sayfasında yapılan değişiklikler görünsün.
   useFocusEffect(load);
+  const media = useMediaMenu(load);
 
   function selectSection(next: SectionFilter) {
     setSectionFilter(next);
@@ -319,7 +325,20 @@ export default function LibraryScreen() {
           }}
           onEndReachedThreshold={0.5}
           renderItem={({ item }) => (
-            <LibraryPoster item={item} width={cell} showStatus={!!q} onProgress={onProgress} />
+            <LibraryPoster
+              item={item}
+              width={cell}
+              showStatus={!!q}
+              onProgress={onProgress}
+              onLongPress={() =>
+                media.open({
+                  id: item.media.id,
+                  type: item.media.type,
+                  title: item.media.title,
+                  ytKind: item.media.ytKind,
+                })
+              }
+            />
           )}
         />
       ) : (
@@ -352,7 +371,21 @@ export default function LibraryScreen() {
                 keyExtractor={(i) => i.media.id}
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.shelfRow}
-                renderItem={({ item }) => <LibraryPoster item={item} width={SHELF_CARD} onProgress={onProgress} />}
+                renderItem={({ item }) => (
+                  <LibraryPoster
+                    item={item}
+                    width={SHELF_CARD}
+                    onProgress={onProgress}
+                    onLongPress={() =>
+                      media.open({
+                        id: item.media.id,
+                        type: item.media.type,
+                        title: item.media.title,
+                        ytKind: item.media.ytKind,
+                      })
+                    }
+                  />
+                )}
               />
             </View>
           )}
@@ -368,6 +401,7 @@ export default function LibraryScreen() {
           onSaved={load}
         />
       ) : null}
+      {media.menu}
     </SafeAreaView>
   );
 }

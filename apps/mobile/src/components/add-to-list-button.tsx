@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ListSummary } from "@momenta/shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -13,27 +13,58 @@ import { t } from "@/lib/i18n";
 
 /** Detay sayfasında "Listeye ekle": listelerinde işaretle/kaldır, yeni liste oluştur. */
 export function AddToListButton({ mediaId, title }: { mediaId: string; title: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} style={({ pressed }) => [styles.trigger, pressed && { opacity: 0.7 }]}>
+        <Ionicons name="list" size={16} color={colors.accent} />
+        <Text style={styles.triggerText}>{t("addToList.title")}</Text>
+      </Pressable>
+      <ListPickerSheet mediaId={mediaId} title={title} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/** Liste seçme penceresi (detay sayfası ve basılı tutma menüsü). */
+export function ListPickerSheet({
+  mediaId,
+  title,
+  open,
+  onClose,
+}: {
+  mediaId: string;
+  title: string;
+  open: boolean;
+  onClose: () => void;
+}) {
   const { session } = useAuth();
   const myId = session?.user.id;
-  const [open, setOpen] = useState(false);
+  // `loadedFor`: listelerin hangi açılış için okunduğu — açılışta ve başka içerikte yeniden okunur.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [lists, setLists] = useState<ListSummary[] | null>(null);
   const [inLists, setInLists] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  async function show() {
-    if (!myId) return;
-    setOpen(true);
-    setError(null);
-    setLists(null);
-    const [mine, containing] = await Promise.all([
-      getUserLists(myId).catch(() => []),
+  useEffect(() => {
+    if (!open || !myId) return;
+    let cancelled = false;
+    Promise.all([
+      getUserLists(myId).catch(() => [] as ListSummary[]),
       myListsWith(mediaId, myId).catch(() => new Set<string>()),
-    ]);
-    setLists(mine);
-    setInLists(containing);
-  }
+    ]).then(([mine, containing]) => {
+      if (cancelled) return;
+      setLists(mine);
+      setInLists(containing);
+      setError(null);
+      setLoadedFor(mediaId);
+    });
+    return () => {
+      cancelled = true;
+      setLoadedFor(null);
+    };
+  }, [open, mediaId, myId]);
 
   async function toggle(listId: string) {
     setBusy(listId);
@@ -78,18 +109,13 @@ export function AddToListButton({ mediaId, title }: { mediaId: string; title: st
 
   return (
     <>
-      <Pressable onPress={show} style={({ pressed }) => [styles.trigger, pressed && { opacity: 0.7 }]}>
-        <Ionicons name="list" size={16} color={colors.accent} />
-        <Text style={styles.triggerText}>{t("addToList.title")}</Text>
-      </Pressable>
-
-      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
         <SafeAreaView style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle} numberOfLines={1}>
               {t("addToList.titleWith", { title })}
             </Text>
-            <Pressable onPress={() => setOpen(false)} hitSlop={8}>
+            <Pressable onPress={onClose} hitSlop={8}>
               <Ionicons name="close" size={26} color={colors.textMuted} />
             </Pressable>
           </View>
@@ -115,7 +141,7 @@ export function AddToListButton({ mediaId, title }: { mediaId: string; title: st
           </View>
           <ErrorText>{error}</ErrorText>
 
-          {lists === null ? (
+          {lists === null || loadedFor !== mediaId ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : lists.length === 0 ? (
             <Text style={styles.empty}>{t("addToList.empty")}</Text>
