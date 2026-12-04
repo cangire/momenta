@@ -176,7 +176,12 @@ export default function GroupInfoScreen() {
                     <Text style={styles.kickText}>{t("groupInfo.kick")}</Text>
                   </Pressable>
                 ) : (
-                  <Pressable onPress={() => setConfirming(m.id)} hitSlop={8}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.a11y.remove")}
+                    onPress={() => setConfirming(m.id)}
+                    hitSlop={8}
+                  >
                     <Ionicons name="remove-circle-outline" size={22} color={colors.danger} />
                   </Pressable>
                 )
@@ -215,7 +220,12 @@ export default function GroupInfoScreen() {
         <SafeAreaView style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle}>{t("groupInfo.addToGroup")}</Text>
-            <Pressable onPress={() => setAdding(false)} hitSlop={8}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.close")}
+              onPress={() => setAdding(false)}
+              hitSlop={8}
+            >
               <Ionicons name="close" size={26} color={colors.textMuted} />
             </Pressable>
           </View>

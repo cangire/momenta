@@ -271,7 +271,14 @@ export default function RecommendationChat() {
             multiline
             maxLength={2000}
           />
-          <Pressable onPress={() => send()} disabled={sending || !body.trim()} style={styles.send} hitSlop={6}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.send")}
+            onPress={() => send()}
+            disabled={sending || !body.trim()}
+            style={styles.send}
+            hitSlop={6}
+          >
             {sending ? (
               <ActivityIndicator color={colors.text} size="small" />
             ) : (

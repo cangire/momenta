@@ -230,7 +230,14 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
     <View style={styles.actionsWrap}>
       <View style={styles.actions}>
         {item.kind !== "list" ? (
-          <Pressable onPress={like} hitSlop={6} style={styles.action} accessibilityRole="button">
+          <Pressable
+            onPress={like}
+            hitSlop={6}
+            style={styles.action}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.a11y.like")}
+            accessibilityState={{ selected: s.liked }}
+          >
             <Ionicons
               name={s.liked ? "heart" : "heart-outline"}
               size={17}

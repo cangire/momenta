@@ -77,6 +77,8 @@ export function CreationExtrasEditor({
           <View key={"remote" in g ? g.remote : g.uri}>
             <Image source={"remote" in g ? g.remote : g.uri} style={styles.shot} contentFit="cover" />
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.a11y.remove")}
               onPress={() => onChange({ ...value, gallery: value.gallery.filter((_, j) => j !== i) })}
               style={styles.remove}
               hitSlop={6}
@@ -117,7 +119,12 @@ export function CreationExtrasEditor({
             />
             {/^https:\/\/\S+\.\S+/.test(l.trim()) ? <Text style={styles.hint}>{linkLabel(l.trim())}</Text> : null}
           </View>
-          <Pressable onPress={() => onChange({ ...value, links: value.links.filter((_, j) => j !== i) })} hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.delete")}
+            onPress={() => onChange({ ...value, links: value.links.filter((_, j) => j !== i) })}
+            hitSlop={8}
+          >
             <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
           </Pressable>
         </View>
@@ -152,6 +159,8 @@ export function CreationExtrasEditor({
             />
           </View>
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.delete")}
             onPress={() => onChange({ ...value, credits: value.credits.filter((_, j) => j !== i) })}
             hitSlop={8}
           >

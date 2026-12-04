@@ -23,6 +23,23 @@ const common: Shape<typeof tr> = {
   report: "Report",
   done: "Done",
   dailyLimit: "You\u2019ve reached today\u2019s limit; try again tomorrow.",
+  a11y: {
+    like: "Like",
+    previous: "Previous",
+    next: "Next",
+    remove: "Remove",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    back: "Back",
+    add: "Add",
+    decrease: "Decrease",
+    increase: "Increase",
+    clear: "Clear",
+    play: "Play",
+    pause: "Pause",
+    rewind15: "Back 15 seconds",
+    forward15: "Forward 15 seconds",
+  },
 };
 
 export default common;

@@ -207,12 +207,22 @@ export default function MemeScreen() {
               >
                 <Ionicons name="create-outline" size={21} color={colors.text} />
               </Pressable>
-              <Pressable onPress={remove} hitSlop={8}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("common.delete")}
+                onPress={remove}
+                hitSlop={8}
+              >
                 <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
               </Pressable>
             </View>
           ) : (
-            <Pressable onPress={() => setReporting(true)} hitSlop={8}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.report")}
+              onPress={() => setReporting(true)}
+              hitSlop={8}
+            >
               <Ionicons name="flag-outline" size={20} color={colors.textMuted} />
             </Pressable>
           )}
@@ -273,7 +283,12 @@ export default function MemeScreen() {
             <ScrollView contentContainerStyle={styles.editContent} keyboardShouldPersistTaps="handled">
               <View style={styles.editHeader}>
                 <Text style={styles.editTitle}>{t("memeDetail.editTitle", { item: w.acc })}</Text>
-                <Pressable onPress={() => setEditing(null)} hitSlop={10}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("common.close")}
+                  onPress={() => setEditing(null)}
+                  hitSlop={10}
+                >
                   <Ionicons name="close" size={26} color={colors.text} />
                 </Pressable>
               </View>

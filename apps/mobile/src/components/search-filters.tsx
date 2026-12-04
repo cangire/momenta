@@ -116,7 +116,7 @@ export function SearchFilterSheet({
             <Text style={styles.clear}>{t("searchFilters.clear")}</Text>
           </Pressable>
           <Text style={styles.title}>{t("search.filter")}</Text>
-          <Pressable onPress={onClose} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={onClose} hitSlop={10}>
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
         </View>

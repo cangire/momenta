@@ -30,20 +30,16 @@ import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
 import { formatDate, formatTime, t } from "@/lib/i18n";
 
-const KIND_ICON: Record<CalendarEvent["kind"], keyof typeof Ionicons.glyphMap> =
-  {
-    release: "rocket-outline",
-    episode: "play-circle-outline",
-    season: "sparkles",
-  };
+const KIND_ICON: Record<CalendarEvent["kind"], keyof typeof Ionicons.glyphMap> = {
+  release: "rocket-outline",
+  episode: "play-circle-outline",
+  season: "sparkles",
+};
 
 // 2024-01-01 pazartesi: haftanın günleri pazartesiden başlar.
 const weekdayNames = () =>
-  Array.from({ length: 7 }, (_, i) =>
-    formatDate(new Date(2024, 0, 1 + i), { weekday: "short" }),
-  );
-const monthName = (m: number) =>
-  formatDate(new Date(2024, m, 1), { month: "long" });
+  Array.from({ length: 7 }, (_, i) => formatDate(new Date(2024, 0, 1 + i), { weekday: "short" }));
+const monthName = (m: number) => formatDate(new Date(2024, m, 1), { month: "long" });
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
@@ -56,14 +52,9 @@ function todayIso() {
 function monthGrid(year: number, month: number): (number | null)[][] {
   const first = (new Date(year, month, 1).getDay() + 6) % 7; // Pzt = 0
   const days = new Date(year, month + 1, 0).getDate();
-  const cells: (number | null)[] = [
-    ...Array(first).fill(null),
-    ...Array.from({ length: days }, (_, i) => i + 1),
-  ];
+  const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   while (cells.length % 7) cells.push(null);
-  return Array.from({ length: cells.length / 7 }, (_, w) =>
-    cells.slice(w * 7, w * 7 + 7),
-  );
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
 }
 
 /**
@@ -114,8 +105,7 @@ export default function CalendarScreen() {
   // Bir günde birden çok olay varsa posteri görünen: film > aylık > haftalık > günlük dizi.
   const cadenceOf = new Map<string, Cadence>();
   for (const e of exact) if (e.cadence) cadenceOf.set(e.mediaId, e.cadence);
-  for (const list of byDay.values())
-    list.sort((a, b) => posterRank(a, cadenceOf) - posterRank(b, cadenceOf));
+  for (const list of byDay.values()) list.sort((a, b) => posterRank(a, cadenceOf) - posterRank(b, cadenceOf));
 
   const groupByDay = new Map<string, MyGroupEvent[]>();
   for (const g of groupEvents) {
@@ -128,14 +118,10 @@ export default function CalendarScreen() {
   const day = selected ?? (byDay.has(today) ? today : (firstUpcoming ?? today));
   const dayEvents = byDay.get(day) ?? [];
   const dayGroup = groupByDay.get(day) ?? [];
-  const nextGroup = groupEvents
-    .filter((g) => localDay(g.startsAt) > day)
-    .slice(0, 5);
+  const nextGroup = groupEvents.filter((g) => localDay(g.startsAt) > day).slice(0, 5);
   // Sırada: her içerikten yalnızca ilk yaklaşan olay (aynı dizinin bölümleri listeyi uzatmasın; hepsi ızgarada).
   const seen = new Set<string>();
-  const next = exact
-    .filter((e) => e.date > day && !seen.has(e.mediaId) && seen.add(e.mediaId))
-    .slice(0, 8);
+  const next = exact.filter((e) => e.date > day && !seen.has(e.mediaId) && seen.add(e.mediaId)).slice(0, 8);
 
   const cell = Math.floor((width - 40 - 6 * 4) / 7);
   const grid = monthGrid(cursor.y, cursor.m);
@@ -158,9 +144,7 @@ export default function CalendarScreen() {
         style: "destructive",
         onPress: async () => {
           const before = events;
-          setEvents((prev) =>
-            (prev ?? []).filter((x) => x.mediaId !== e.mediaId),
-          );
+          setEvents((prev) => (prev ?? []).filter((x) => x.mediaId !== e.mediaId));
           try {
             await removeLibraryEntry(userId, e.mediaId);
           } catch {
@@ -183,13 +167,25 @@ export default function CalendarScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {/* Ay başlığı ve gezinme */}
         <View style={styles.monthBar}>
-          <Pressable onPress={() => shift(-1)} hitSlop={10} style={styles.nav}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.a11y.previous")}
+            onPress={() => shift(-1)}
+            hitSlop={10}
+            style={styles.nav}
+          >
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </Pressable>
           <Text style={styles.month}>
             {monthName(cursor.m)} <Text style={styles.year}>{cursor.y}</Text>
           </Text>
-          <Pressable onPress={() => shift(1)} hitSlop={10} style={styles.nav}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.a11y.next")}
+            onPress={() => shift(1)}
+            hitSlop={10}
+            style={styles.nav}
+          >
             <Ionicons name="chevron-forward" size={22} color={colors.text} />
           </Pressable>
           <View style={styles.flex} />
@@ -210,13 +206,7 @@ export default function CalendarScreen() {
           {grid.map((week, wi) => (
             <View key={wi} style={styles.week}>
               {week.map((d, di) => {
-                if (d === null)
-                  return (
-                    <View
-                      key={di}
-                      style={{ width: cell, height: cell * 1.3 }}
-                    />
-                  );
+                if (d === null) return <View key={di} style={{ width: cell, height: cell * 1.3 }} />;
                 const date = iso(cursor.y, cursor.m, d);
                 const list = byDay.get(date) ?? [];
                 // Makalelerin çoğunun kapağı yok: hücrede poster olmaz, gün listesinde görünür (nokta işareti).
@@ -241,10 +231,7 @@ export default function CalendarScreen() {
                         source={top.posterUrl}
                         title={top.title}
                         type={top.type}
-                        style={[
-                          StyleSheet.absoluteFill,
-                          past && styles.pastPoster,
-                        ]}
+                        style={[StyleSheet.absoluteFill, past && styles.pastPoster]}
                         contentFit="cover"
                         cachePolicy="memory-disk"
                       />
@@ -263,11 +250,7 @@ export default function CalendarScreen() {
                     {list.length > 0 && !top?.posterUrl ? <View style={styles.dot} /> : null}
                     {meet ? (
                       <View style={styles.meetBadge}>
-                        <Ionicons
-                          name={meet.kind === "meeting" ? "mic" : "people"}
-                          size={10}
-                          color="#fff"
-                        />
+                        <Ionicons name={meet.kind === "meeting" ? "mic" : "people"} size={10} color="#fff" />
                       </View>
                     ) : null}
                     {top && list.length > 1 ? (
@@ -282,12 +265,8 @@ export default function CalendarScreen() {
           ))}
         </View>
 
-        {events === null && !error ? (
-          <ActivityIndicator color={colors.accent} style={styles.spinner} />
-        ) : null}
-        {error ? (
-          <Text style={styles.empty}>{t("calendar.loadFailed")}</Text>
-        ) : null}
+        {events === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
+        {error ? <Text style={styles.empty}>{t("calendar.loadFailed")}</Text> : null}
 
         {/* Seçili gün */}
         {events !== null ? (
@@ -297,13 +276,7 @@ export default function CalendarScreen() {
               <GroupEventRow key={g.id} g={g} />
             ))}
             {dayEvents.length ? (
-              dayEvents.map((e) => (
-                <EventRow
-                  key={`${e.mediaId}-${e.kind}`}
-                  e={e}
-                  onRemove={removeFromList}
-                />
-              ))
+              dayEvents.map((e) => <EventRow key={`${e.mediaId}-${e.kind}`} e={e} onRemove={removeFromList} />)
             ) : dayGroup.length ? null : (
               <Text style={styles.muted}>{t("calendar.nothingToday")}</Text>
             )}
@@ -314,12 +287,7 @@ export default function CalendarScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t("calendar.next")}</Text>
             {next.map((e) => (
-              <EventRow
-                key={`${e.mediaId}-${e.kind}-${e.date}`}
-                e={e}
-                showDate
-                onRemove={removeFromList}
-              />
+              <EventRow key={`${e.mediaId}-${e.kind}-${e.date}`} e={e} showDate onRemove={removeFromList} />
             ))}
           </View>
         ) : null}
@@ -337,11 +305,7 @@ export default function CalendarScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t("calendar.tentative")}</Text>
             {approx.map((e) => (
-              <EventRow
-                key={`${e.mediaId}-${e.kind}-${e.date}`}
-                e={e}
-                onRemove={removeFromList}
-              />
+              <EventRow key={`${e.mediaId}-${e.kind}-${e.date}`} e={e} onRemove={removeFromList} />
             ))}
           </View>
         ) : null}
@@ -369,13 +333,7 @@ function localDay(isoTime: string) {
 }
 
 /** Grup planı: "Toplantı · 21:00 · Kitap kulübü" + konu; dokununca grup sohbeti. */
-function GroupEventRow({
-  g,
-  showDate = false,
-}: {
-  g: MyGroupEvent;
-  showDate?: boolean;
-}) {
+function GroupEventRow({ g, showDate = false }: { g: MyGroupEvent; showDate?: boolean }) {
   const time = formatTime(new Date(g.startsAt), {
     hour: "2-digit",
     minute: "2-digit",
@@ -394,11 +352,7 @@ function GroupEventRow({
             />
           ) : (
             <View style={[styles.poster, styles.meetIcon]}>
-              <Ionicons
-                name={g.kind === "meeting" ? "mic" : "people"}
-                size={22}
-                color={colors.accent}
-              />
+              <Ionicons name={g.kind === "meeting" ? "mic" : "people"} size={22} color={colors.accent} />
             </View>
           )}
           <View style={styles.flex}>
@@ -412,10 +366,8 @@ function GroupEventRow({
                 color={colors.accent}
               />
               <Text style={styles.label}>
-                {g.kind === "meeting"
-                  ? t("calendar.meeting")
-                  : t("calendar.watchParty")}{" "}
-                · {showDate ? `${dayTitle(localDay(g.startsAt))} ` : ""}
+                {g.kind === "meeting" ? t("calendar.meeting") : t("calendar.watchParty")} ·{" "}
+                {showDate ? `${dayTitle(localDay(g.startsAt))} ` : ""}
                 {time}
               </Text>
             </View>
@@ -444,40 +396,23 @@ function EventRow({
       <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
         <View style={styles.row}>
           {e.posterUrl ? (
-            <PosterImage
-              source={e.posterUrl}
-              title={e.title}
-              type={e.type}
-              style={styles.poster}
-              contentFit="cover"
-            />
+            <PosterImage source={e.posterUrl} title={e.title} type={e.type} style={styles.poster} contentFit="cover" />
           ) : (
-            <FallbackCover
-              title={e.title}
-              type={e.type}
-              width={44}
-              height={66}
-              radius={6}
-            />
+            <FallbackCover title={e.title} type={e.type} width={44} height={66} radius={6} />
           )}
           <View style={styles.flex}>
             <Text style={styles.title} numberOfLines={2}>
               {e.title}
             </Text>
             <View style={styles.labelRow}>
-              <Ionicons
-                name={KIND_ICON[e.kind]}
-                size={14}
-                color={colors.accent}
-              />
+              <Ionicons name={KIND_ICON[e.kind]} size={14} color={colors.accent} />
               <Text style={styles.label}>
                 {showDate ? `${dayTitle(e.date)} · ` : ""}
                 {e.label}
               </Text>
             </View>
             <Text style={styles.meta}>
-              {mediaTypeLabels()[e.type]} ·{" "}
-              {libraryStatusLabel(e.type, e.status)}
+              {mediaTypeLabels()[e.type]} · {libraryStatusLabel(e.type, e.status)}
             </Text>
           </View>
           <Pressable
@@ -486,11 +421,7 @@ function EventRow({
             style={styles.remove}
             accessibilityLabel={t("calendar.removeFromList")}
           >
-            <Ionicons
-              name="close-circle-outline"
-              size={22}
-              color={colors.textMuted}
-            />
+            <Ionicons name="close-circle-outline" size={22} color={colors.textMuted} />
           </Pressable>
         </View>
       </Pressable>

@@ -19,7 +19,12 @@ export function LegalPage({ id }: { id: LegalDocId }) {
     <SafeAreaView style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.bar}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} hitSlop={10}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("common.a11y.back")}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+          hitSlop={10}
+        >
           <Ionicons name="chevron-back" size={26} color={colors.text} />
         </Pressable>
         <Text style={styles.barTitle} numberOfLines={1}>
@@ -41,10 +46,10 @@ export function LegalPage({ id }: { id: LegalDocId }) {
         ))}
         <View style={styles.others}>
           {LEGAL_DOCS.filter((x) => x !== id).map((x) => (
-              <Pressable key={x} onPress={() => router.replace(legalHref(x))} hitSlop={6}>
-                <Text style={styles.link}>{legalDoc(x).title}</Text>
-              </Pressable>
-            ))}
+            <Pressable key={x} onPress={() => router.replace(legalHref(x))} hitSlop={6}>
+              <Text style={styles.link}>{legalDoc(x).title}</Text>
+            </Pressable>
+          ))}
         </View>
       </ScrollView>
     </SafeAreaView>

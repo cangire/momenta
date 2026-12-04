@@ -209,6 +209,8 @@ export function EpisodeProgress({
 
       <View style={styles.stepRow}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("common.a11y.decrease")}
           onPress={() => current.episode > 0 && save(current.season, current.episode - 1)}
           disabled={saving || current.episode === 0}
           hitSlop={8}
@@ -249,6 +251,8 @@ export function EpisodeProgress({
           </Pressable>
         )}
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("common.a11y.increase")}
           onPress={() => save(current.season, current.episode + 1)}
           disabled={saving || (inSeason !== null && current.episode >= inSeason)}
           hitSlop={8}

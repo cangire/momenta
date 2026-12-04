@@ -100,7 +100,12 @@ export function KlipyGrid({
           autoCorrect={false}
         />
         {input ? (
-          <Pressable onPress={() => setInput("")} hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.a11y.clear")}
+            onPress={() => setInput("")}
+            hitSlop={8}
+          >
             <Ionicons name="close-circle" size={16} color={colors.textMuted} />
           </Pressable>
         ) : null}

@@ -1,19 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ChatGif } from "@momenta/shared";
-import {
-  Link,
-  router,
-  useFocusEffect,
-  useLocalSearchParams,
-  useNavigation,
-} from "expo-router";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { Link, router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -61,9 +49,7 @@ export default function GroupChatScreen() {
   const myId = session?.user.id;
   const { refresh: refreshUnread } = useUnread();
   const navigation = useNavigation();
-  const [group, setGroup] = useState<GroupSummary | null | undefined>(
-    undefined,
-  );
+  const [group, setGroup] = useState<GroupSummary | null | undefined>(undefined);
   const [members, setMembers] = useState<Map<string, GroupMember>>(new Map());
   const [seen, setSeen] = useState<Map<string, string>>(new Map());
   const [messages, setMessages] = useState<GroupMessage[]>([]);
@@ -104,9 +90,7 @@ export default function GroupChatScreen() {
       })
       .catch(() => {});
     const unsubscribe = subscribeGroup(id, (m) => {
-      setMessages((prev) =>
-        prev.some((x) => x.id === m.id) ? prev : [...prev, m],
-      );
+      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
       if (m.senderId !== myId) markGroupRead(id, myId).then(refreshUnread);
     });
     return () => {
@@ -159,10 +143,7 @@ export default function GroupChatScreen() {
               }}
               asChild
             >
-              <Pressable
-                hitSlop={8}
-                accessibilityLabel={t("groupChat.voiceRoom")}
-              >
+              <Pressable hitSlop={8} accessibilityLabel={t("groupChat.voiceRoom")}>
                 <Ionicons name="mic-outline" size={24} color={colors.text} />
               </Pressable>
             </Link>
@@ -202,9 +183,7 @@ export default function GroupChatScreen() {
           attach.q,
         );
       }
-      setMessages((prev) =>
-        prev.some((x) => x.id === m.id) ? prev : [...prev, m],
-      );
+      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
       setBody("");
       setSpoiler(false);
     } catch {
@@ -245,9 +224,7 @@ export default function GroupChatScreen() {
           extraData={{ revealed, members, myId }}
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.list}
-          onContentSizeChange={() =>
-            listRef.current?.scrollToEnd({ animated: false })
-          }
+          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
           ListHeaderComponent={
             <View style={styles.header}>
               {group.media ? (
@@ -258,9 +235,7 @@ export default function GroupChatScreen() {
                   }}
                   asChild
                 >
-                  <Pressable
-                    style={({ pressed }) => pressed && { opacity: 0.7 }}
-                  >
+                  <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
                     <View style={styles.topic}>
                       {group.media.posterUrl ? (
                         <PosterImage
@@ -274,21 +249,13 @@ export default function GroupChatScreen() {
                         <View style={styles.poster} />
                       )}
                       <View style={styles.flex}>
-                        <Text style={styles.topicLabel}>
-                          {t("groupChat.topic")}
-                        </Text>
+                        <Text style={styles.topicLabel}>{t("groupChat.topic")}</Text>
                         <Text style={styles.topicTitle} numberOfLines={2}>
                           {group.media.title}
                         </Text>
-                        <Text style={styles.muted}>
-                          {mediaTypeLabels()[group.media.type]}
-                        </Text>
+                        <Text style={styles.muted}>{mediaTypeLabels()[group.media.type]}</Text>
                       </View>
-                      <Ionicons
-                        name="chevron-forward"
-                        size={18}
-                        color={colors.textMuted}
-                      />
+                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                     </View>
                   </Pressable>
                 </Link>
@@ -300,97 +267,46 @@ export default function GroupChatScreen() {
                   }}
                   asChild
                 >
-                  <Pressable
-                    style={({ pressed }) => pressed && { opacity: 0.7 }}
-                  >
+                  <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
                     <View style={styles.topic}>
                       <Ionicons name="list" size={22} color={colors.accent} />
                       <View style={styles.flex}>
-                        <Text style={styles.topicLabel}>
-                          {t("groupChat.topicList")}
-                        </Text>
-                        <Text style={styles.topicTitle}>
-                          {group.list.title}
-                        </Text>
+                        <Text style={styles.topicLabel}>{t("groupChat.topicList")}</Text>
+                        <Text style={styles.topicTitle}>{group.list.title}</Text>
                       </View>
-                      <Ionicons
-                        name="chevron-forward"
-                        size={18}
-                        color={colors.textMuted}
-                      />
+                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                     </View>
                   </Pressable>
                 </Link>
               ) : null}
               <View style={styles.membersRow}>
                 {memberList.slice(0, 8).map((m, i) => (
-                  <View
-                    key={m.id}
-                    style={[styles.memberAvatar, i > 0 && styles.overlap]}
-                  >
-                    <PersonAvatar
-                      name={m.displayName ?? m.username}
-                      photoUrl={m.avatarUrl}
-                      size={26}
-                    />
+                  <View key={m.id} style={[styles.memberAvatar, i > 0 && styles.overlap]}>
+                    <PersonAvatar name={m.displayName ?? m.username} photoUrl={m.avatarUrl} size={26} />
                   </View>
                 ))}
-                <Text style={styles.muted}>
-                  {" "}
-                  {t("groupsList.members", { count: memberList.length })}
-                </Text>
+                <Text style={styles.muted}> {t("groupsList.members", { count: memberList.length })}</Text>
               </View>
               <View style={styles.headerActions}>
-                <Link
-                  href={{ pathname: "/group-info", params: { id } }}
-                  asChild
-                >
+                <Link href={{ pathname: "/group-info", params: { id } }} asChild>
                   <Pressable style={styles.headerAction} hitSlop={4}>
-                    <Ionicons
-                      name="people-outline"
-                      size={15}
-                      color={colors.text}
-                    />
-                    <Text style={styles.headerActionText}>
-                      {t("groupChat.membersSettings")}
-                    </Text>
+                    <Ionicons name="people-outline" size={15} color={colors.text} />
+                    <Text style={styles.headerActionText}>{t("groupChat.membersSettings")}</Text>
                   </Pressable>
                 </Link>
                 {confirmLeave ? (
                   <>
-                    <Pressable
-                      onPress={() => setConfirmLeave(false)}
-                      style={styles.headerAction}
-                      hitSlop={4}
-                    >
-                      <Text style={styles.headerActionText}>
-                        {t("common.cancel")}
-                      </Text>
+                    <Pressable onPress={() => setConfirmLeave(false)} style={styles.headerAction} hitSlop={4}>
+                      <Text style={styles.headerActionText}>{t("common.cancel")}</Text>
                     </Pressable>
-                    <Pressable
-                      onPress={leave}
-                      style={[styles.headerAction, styles.leaveConfirm]}
-                      hitSlop={4}
-                    >
-                      <Text style={styles.headerActionText}>
-                        {t("groupInfo.confirmLeave")}
-                      </Text>
+                    <Pressable onPress={leave} style={[styles.headerAction, styles.leaveConfirm]} hitSlop={4}>
+                      <Text style={styles.headerActionText}>{t("groupInfo.confirmLeave")}</Text>
                     </Pressable>
                   </>
                 ) : (
-                  <Pressable
-                    onPress={() => setConfirmLeave(true)}
-                    style={styles.headerAction}
-                    hitSlop={4}
-                  >
-                    <Ionicons
-                      name="exit-outline"
-                      size={15}
-                      color={colors.danger}
-                    />
-                    <Text style={[styles.headerActionText, styles.leaveText]}>
-                      {t("groupInfo.leave")}
-                    </Text>
+                  <Pressable onPress={() => setConfirmLeave(true)} style={styles.headerAction} hitSlop={4}>
+                    <Ionicons name="exit-outline" size={15} color={colors.danger} />
+                    <Text style={[styles.headerActionText, styles.leaveText]}>{t("groupInfo.leave")}</Text>
                   </Pressable>
                 )}
               </View>
@@ -398,26 +314,17 @@ export default function GroupChatScreen() {
                 groupId={id}
                 groupName={group.name}
                 myId={myId}
-                media={
-                  group.media
-                    ? { id: group.media.id, title: group.media.title }
-                    : null
-                }
+                media={group.media ? { id: group.media.id, title: group.media.title } : null}
               />
-              {messages.length === 0 ? (
-                <Text style={styles.empty}>{t("groupChat.empty")}</Text>
-              ) : null}
+              {messages.length === 0 ? <Text style={styles.empty}>{t("groupChat.empty")}</Text> : null}
             </View>
           }
           renderItem={({ item, index }) => {
             const mine = item.senderId === myId;
             const sender = members.get(item.senderId);
-            const senderName = sender
-              ? (sender.displayName ?? sender.username)
-              : t("groupChat.formerMember");
+            const senderName = sender ? (sender.displayName ?? sender.username) : t("groupChat.formerMember");
             // Aynı kişinin art arda mesajlarında ad ve fotoğraf bir kez.
-            const showSender =
-              !mine && messages[index - 1]?.senderId !== item.senderId;
+            const showSender = !mine && messages[index - 1]?.senderId !== item.senderId;
             // Spoiler herkes için (gönderen dahil) kapalı başlar; dokununca açılır / kapanır.
             const hidden = item.hasSpoiler && !revealed.has(item.id);
             return (
@@ -425,18 +332,12 @@ export default function GroupChatScreen() {
                 {!mine ? (
                   <View style={styles.avatarSlot}>
                     {showSender ? (
-                      <PersonAvatar
-                        name={senderName}
-                        photoUrl={sender?.avatarUrl ?? null}
-                        size={28}
-                      />
+                      <PersonAvatar name={senderName} photoUrl={sender?.avatarUrl ?? null} size={28} />
                     ) : null}
                   </View>
                 ) : null}
                 <View style={styles.bubbleCol}>
-                  {showSender ? (
-                    <Text style={styles.sender}>{senderName}</Text>
-                  ) : null}
+                  {showSender ? <Text style={styles.sender}>{senderName}</Text> : null}
                   <Pressable
                     disabled={!item.hasSpoiler}
                     onPress={() =>
@@ -455,15 +356,9 @@ export default function GroupChatScreen() {
                   >
                     {item.hasSpoiler ? (
                       <View style={styles.spoilerRow}>
-                        <Ionicons
-                          name={hidden ? "eye-off" : "eye"}
-                          size={14}
-                          color={colors.text}
-                        />
+                        <Ionicons name={hidden ? "eye-off" : "eye"} size={14} color={colors.text} />
                         <Text style={styles.spoilerLabel}>
-                          {hidden
-                            ? t("groupChat.spoilerShow")
-                            : t("groupChat.spoilerHide")}
+                          {hidden ? t("groupChat.spoilerShow") : t("groupChat.spoilerHide")}
                         </Text>
                       </View>
                     ) : null}
@@ -487,10 +382,7 @@ export default function GroupChatScreen() {
                               />
                             ) : null}
                             <View style={styles.mediaCardText}>
-                              <Text
-                                style={styles.mediaCardTitle}
-                                numberOfLines={2}
-                              >
+                              <Text style={styles.mediaCardTitle} numberOfLines={2}>
                                 {item.media.title}
                               </Text>
                               <Text style={styles.mediaCardMeta}>
@@ -508,19 +400,11 @@ export default function GroupChatScreen() {
                       </View>
                     ) : null}
                     {!hidden && item.gif ? <ChatGifView gif={item.gif} /> : null}
-                    {hidden || !item.body ? null : (
-                      <Text style={styles.bubbleText}>{item.body}</Text>
-                    )}
-                    <Text style={styles.bubbleTime}>
-                      {timeAgoTr(item.createdAt)}
-                    </Text>
+                    {hidden || !item.body ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
+                    <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
                   </Pressable>
                   {mine && index === lastMineIndex ? (
-                    <SeenLabel
-                      seen={seen}
-                      at={item.createdAt}
-                      others={members.size - 1}
-                    />
+                    <SeenLabel seen={seen} at={item.createdAt} others={members.size - 1} />
                   ) : null}
                 </View>
               </View>
@@ -532,9 +416,7 @@ export default function GroupChatScreen() {
         {spoiler ? (
           <View style={styles.spoilerBanner}>
             <Ionicons name="eye-off" size={14} color={colors.text} />
-            <Text style={styles.spoilerBannerText}>
-              {t("groupChat.spoilerBanner")}
-            </Text>
+            <Text style={styles.spoilerBannerText}>{t("groupChat.spoilerBanner")}</Text>
           </View>
         ) : null}
         <View style={styles.composer}>
@@ -560,11 +442,7 @@ export default function GroupChatScreen() {
           </Pressable>
           <TextInput
             style={styles.input}
-            placeholder={
-              spoiler
-                ? t("groupChat.spoilerPlaceholder")
-                : t("recommendationChat.placeholder")
-            }
+            placeholder={spoiler ? t("groupChat.spoilerPlaceholder") : t("recommendationChat.placeholder")}
             placeholderTextColor={colors.textMuted}
             value={body}
             onChangeText={setBody}
@@ -572,6 +450,8 @@ export default function GroupChatScreen() {
             maxLength={2000}
           />
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.send")}
             onPress={() => send()}
             disabled={sending || !body.trim()}
             style={styles.send}
@@ -597,23 +477,11 @@ export default function GroupChatScreen() {
   );
 }
 
-function SeenLabel({
-  seen,
-  at,
-  others,
-}: {
-  seen: Map<string, string>;
-  at: string;
-  others: number;
-}) {
+function SeenLabel({ seen, at, others }: { seen: Map<string, string>; at: string; others: number }) {
   const n = [...seen.values()].filter((r) => r >= at).length;
   if (n === 0) return null;
   return (
-    <Text style={styles.seen}>
-      {n >= others && others > 0
-        ? t("groupChat.seenAll")
-        : t("groupChat.seenBy", { n })}
-    </Text>
+    <Text style={styles.seen}>{n >= others && others > 0 ? t("groupChat.seenAll") : t("groupChat.seenBy", { n })}</Text>
   );
 }
 
