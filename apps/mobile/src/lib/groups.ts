@@ -1,4 +1,4 @@
-import type { MediaType, MemeImage, UserSummary } from "@momenta/shared";
+import type { ChatGif, MediaType, MemeImage, UserSummary } from "@momenta/shared";
 
 import { supabase } from "@/lib/supabase";
 
@@ -22,6 +22,8 @@ export interface GroupMessage {
   hasSpoiler: boolean;
   createdAt: string;
   meme: MemeImage | null;
+  /** KLIPY GIF'i ya da çıkartması. */
+  gif?: ChatGif | null;
   /** Paylaşılan içerik (Reels'ten "bunu izleyelim mi?"). */
   media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null } | null;
 }
@@ -130,6 +132,7 @@ const toMessage = (m: {
   has_spoiler: boolean;
   created_at: string;
   meme?: MemeImage | null;
+  gif?: ChatGif | null;
   media?: GroupMessage["media"];
 }): GroupMessage => ({
   id: m.id,
@@ -138,18 +141,33 @@ const toMessage = (m: {
   hasSpoiler: m.has_spoiler,
   createdAt: m.created_at,
   meme: m.meme ?? null,
+  gif: m.gif ?? null,
   media: m.media ?? null,
 });
 
+// `gif` sütunu sunucuda henüz yoksa onsuz sorgula (yalnızca yedek; migration güncellemeden önce yayınlanır).
+let hasGifColumn = true;
+const groupColumns = () => `id, sender_id, body, has_spoiler, created_at, meme, media${hasGifColumn ? ", gif" : ""}`;
+
 export async function getGroupMessages(groupId: string): Promise<GroupMessage[]> {
-  const { data, error } = await supabase
+  const first = await groupMessagesQuery(groupId);
+  if (first.error && hasGifColumn && /gif/.test(first.error.message)) {
+    hasGifColumn = false;
+    const retry = await groupMessagesQuery(groupId);
+    if (retry.error) throw retry.error;
+    return ((retry.data ?? []) as unknown as Parameters<typeof toMessage>[0][]).reverse().map(toMessage);
+  }
+  if (first.error) throw first.error;
+  return ((first.data ?? []) as unknown as Parameters<typeof toMessage>[0][]).reverse().map(toMessage);
+}
+
+function groupMessagesQuery(groupId: string) {
+  return supabase
     .from("chat_group_messages")
-    .select("id, sender_id, body, has_spoiler, created_at, meme, media")
+    .select(groupColumns())
     .eq("group_id", groupId)
     .order("created_at", { ascending: false })
     .limit(300);
-  if (error) throw error;
-  return (data ?? []).reverse().map(toMessage);
 }
 
 export async function sendGroupMessage(
@@ -158,6 +176,7 @@ export async function sendGroupMessage(
   hasSpoiler: boolean,
   memeId?: string,
   mediaId?: string,
+  gif?: ChatGif,
 ): Promise<GroupMessage> {
   const { data, error } = await supabase
     .from("chat_group_messages")
@@ -167,11 +186,12 @@ export async function sendGroupMessage(
       has_spoiler: hasSpoiler,
       meme_id: memeId ?? null,
       media_id: mediaId ?? null,
+      ...(gif ? { gif } : {}),
     })
-    .select("id, sender_id, body, has_spoiler, created_at, meme, media")
+    .select(groupColumns())
     .single();
   if (error) throw error;
-  return toMessage(data);
+  return toMessage(data as unknown as Parameters<typeof toMessage>[0]);
 }
 
 /** Grubu okundu say: son okuma zamanı + bu grubun zil bildirimleri. */

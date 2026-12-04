@@ -624,6 +624,7 @@ const creative = {
       "Kayıt video baştan başlarken başlar, video bitince durur; videoya bakarak konuş. Ya da dosyalarından bir ses seç: videonun üstünde o çalar.",
   },
   memePicker: {
+    tabStickers: "Çıkartma",
     tabMedia: "Bu içerik",
     tabStarred: "Yıldızlı",
     tabRecent: "En yeni",
@@ -642,6 +643,7 @@ const creative = {
     watchClip: "Kesiti izle",
   },
   klipy: {
+    busy: "GIF'ler şu an çok yoğun; biraz sonra tekrar dene.",
     title: "GIF'ler",
     unavailable: "GIF'ler şu an kullanılamıyor.",
     failed: "GIF'ler yüklenemedi; bağlantını kontrol edip tekrar dene.",
