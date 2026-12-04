@@ -1,0 +1,55 @@
+---
+name: momenta-release
+description: "Momenta'da PR açarken ve kullanıcı \"Birleştir ve yayınla\" dediğinde izlenecek adımlar (merge, migration, function deploy, fingerprint, OTA, web kontrolü). PR açmadan, birleştirmeden ya da yayınlamadan önce oku."
+---
+
+# PR açma
+
+- Her iş kendi dalında: `feat/<kısa-ad>` (düzeltme: `fix/<kısa-ad>`). Ana dal `main`; doğrudan main'e commit yok.
+- Commit ve PR başlığı Türkçe, kullanıcının göreceği değişikliği anlatır ("Aramada çoklu seçim: …").
+- Yalnızca o işin dosyalarını `git add` ile tek tek ekle; izlenmeyen kişisel dosyalara (`apps/mobile/store/`,
+  `docs/api-requests.md`, `docs/google-play.md`) dokunma.
+- PR gövdesi: madde madde ne değişti + **"Yayın:"** satırı — yalnızca OTA mı, migration mı, hangi function'lar.
+- PR'dan önce: prettier (120), `tsc --noEmit`, değişen dosyalarda eslint, web'de deneme (veriyi değiştiren düğmeye
+  basmadan), sonra **Sentry geliştirme kontrolü** (aşağıda). Yeni bir hata varsa PR'dan önce düzeltilir.
+- PR açıldıktan sonra kullanıcıya "Birleştir ve yayınla" sorusu sorulur; iş sırasında gelen yeni istekler
+  yayınlanmamış PR'a değil, yayından sonra yeni dala gider.
+
+# "Birleştir ve yayınla"
+
+Bu söz yalnızca o PR için merge + deploy + OTA onayıdır; başka PR'ları kapsamaz.
+
+1. `gh pr merge <n> --merge`
+2. `git checkout main && git pull`; `git rev-parse HEAD origin/main` aynı olmalı.
+3. Migration varsa: `npx -y supabase@latest db push --remote --yes` — **OTA'dan önce** (yeni istemci yeni RPC
+   parametresini bekler; tersi olursa akış boş görünür).
+4. Değişen function'lar: `npx -y supabase@latest functions deploy <ad> --yes` (iç işler `--no-verify-jwt`;
+   `_shared` değiştiyse onu kullanan hepsi). Oturumsuz curl: kullanıcı fonksiyonu 401, iç iş 403.
+5. Fingerprint: `cd apps/mobile && npx eas-cli@latest fingerprint:compare --build-id <son iOS build id>
+   --environment production --non-interactive`. Eşleşmiyorsa **OTA yapma**: yeni native derleme gerekir, kullanıcıya
+   sor (build kotası az).
+6. OTA: `npx eas-cli@latest update --channel production --platform ios --message "<PR başlığı>"
+   --environment production --non-interactive`.
+7. Web kontrolü: önizleme sunucusunda ilgili sayfa açılıyor mu (200 / ekran görüntüsü).
+8. **Sentry yayın kontrolü** (aşağıda): yayından önce yeni üretim hatası var mı; varsa kullanıcıya söyle.
+9. Kullanıcıya: ne yayınlandı, telefonda nasıl denenir ("uygulamayı kapatıp aç"), denenmeyen kısım varsa açıkça.
+
+# Sentry (proje `momenta-ll/momenta-mobile`; istemci ve function hataları aynı projede)
+
+CLI: `sentry` (oturum açık). Ortamlar: `development` (Metro / Expo Go / web önizleme), `production` (mağaza ve OTA).
+
+- **Geliştirme kontrolü (her PR'dan önce):**
+  `sentry issue list momenta-ll/momenta-mobile --query "is:unresolved environment:development age:-3h"`
+  Bu oturumda yeni çıkan hataları gösterir: `X is not defined`, `is not a function`, render hataları gerçek kod
+  hatasıdır → düzelt. Bilinen gürültü (düzeltme gerektirmez, `sentry issue resolve <ID>` ile kapat):
+  yeni dosya eklenirken `UnableToResolveError`, yeni dışa aktarımda canlı yenileme kalıntısı `… is not a function`
+  (dosya gerçekten dışa aktarıyorsa), dosya kaydedilirken yarım `TransformError`.
+- **Yayın kontrolü (her "Birleştir ve yayınla"da ve her oturumun başında):**
+  `sentry issue list momenta-ll/momenta-mobile --query "is:unresolved environment:production" --period 7d`
+  Yeni ya da artan hata varsa: `sentry issue view <ID>` ile incele, kullanıcıya kısaca bildir, düzeltmeyi öner.
+  Düzeltme yayınlanınca hatayı `sentry issue resolve <ID>` ile kapat (geri döndüğünde Sentry yeniden açar).
+- Hata ayrıntılarındaki kişisel veriyi (kullanıcı kimliği dışında) sohbete taşıma; dışarıya gönderme.
+
+Notlar:
+- OTA'lar yalnızca güncel runtime'a (1.0.1, build 8) gider; 1.0 (build 6) için düzeltme ayrı daldan yapılır.
+- Android OTA ayrıca istenmedikçe yapılmaz.
