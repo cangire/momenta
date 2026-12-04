@@ -21,6 +21,7 @@ import { exportMyData, pickBackup, restoreBackup } from "@/lib/data-export";
 import { legalDoc } from "@/lib/legal";
 import { deleteAccount } from "@/lib/profile";
 import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
+import { getHideTitleMemes, setHideTitleMemes } from "@/lib/title-memes-pref";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -84,6 +85,7 @@ export default function SettingsScreen() {
   }
   const [pickingLang, setPickingLang] = useState(false);
   const [hideReceipts, setHideReceipts] = useState<boolean | null>(null);
+  const [hideMemes, setHideMemes] = useState<boolean | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -91,6 +93,7 @@ export default function SettingsScreen() {
       supabase
         .rpc("is_admin")
         .then((r) => !cancelled && setIsAdmin(r.data === true));
+      getHideTitleMemes().then((h) => !cancelled && setHideMemes(h));
       if (userId)
         getHideReadReceipts(userId).then(
           (h) => !cancelled && setHideReceipts(h),
@@ -239,6 +242,23 @@ export default function SettingsScreen() {
                 ? t("settings.off")
                 : t("settings.on"),
           onPress: hideReceipts === null ? undefined : toggleReceipts,
+        },
+        {
+          icon: "images-outline",
+          label: t("settings.hideTitleMemes"),
+          hint: !profile?.is_supporter
+            ? t("settings.supporterOnly")
+            : hideMemes
+              ? t("settings.hideTitleMemesOn")
+              : t("settings.hideTitleMemesOff"),
+          onPress: !profile?.is_supporter
+            ? () => router.push("/membership")
+            : hideMemes === null
+              ? undefined
+              : () => {
+                  setHideMemes(!hideMemes);
+                  setHideTitleMemes(!hideMemes);
+                },
         },
         {
           icon: "hand-left-outline",

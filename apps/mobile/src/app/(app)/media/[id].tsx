@@ -31,6 +31,7 @@ import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels, typeLabelOf } from "@/lib/labels";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
 import { genreLabel } from "@/lib/genres";
+import { useHideTitleMemes } from "@/lib/title-memes-pref";
 
 const kindLabels = (): Record<AvailabilityKind, string> => ({
   stream: t("mediaDetail.kind.stream"),
@@ -47,7 +48,11 @@ function formatPrice(amount: number, currency: string | null): string {
   return symbol ? `${symbol}${amount.toFixed(2)}` : `${amount.toFixed(2)} ${currency ?? ""}`.trim();
 }
 
-const SOURCE_NAMES: Record<string, string> = { openlibrary: "Open Library", anilist: "AniList", gcd: "Grand Comics Database" };
+const SOURCE_NAMES: Record<string, string> = {
+  openlibrary: "Open Library",
+  anilist: "AniList",
+  gcd: "Grand Comics Database",
+};
 
 function attributionText(sources: string[]): string {
   const parts: string[] = [];
@@ -132,6 +137,7 @@ export default function MediaDetailScreen() {
   const current = state?.id === id ? state : null;
   // Kütüphane butonları ile yorumlar aynı puanı gösterir; biri değişince diğeri yeniden okur.
   const [syncKey, setSyncKey] = useState(0);
+  const hideMemes = useHideTitleMemes();
   const bumpSync = () => setSyncKey((k) => k + 1);
 
   if (!current) {
@@ -353,8 +359,12 @@ export default function MediaDetailScreen() {
         </Link>
       ) : null}
 
-      <MemesSection mediaId={d.id} title={d.title} kind="still" />
-      <MemesSection mediaId={d.id} title={d.title} kind="clip" />
+      {hideMemes ? null : (
+        <>
+          <MemesSection mediaId={d.id} title={d.title} kind="still" />
+          <MemesSection mediaId={d.id} title={d.title} kind="clip" />
+        </>
+      )}
 
       <ReviewsSection mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} title={d.title} />
 
