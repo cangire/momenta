@@ -38,13 +38,24 @@ import { DubEditor, type Dub } from "@/components/dub-editor";
 import { MediaLinkPicker } from "@/components/media-link-picker";
 import { LazyOwnVideoEditor } from "@/components/own-video-lazy";
 import type { OwnDub } from "@/components/own-video-dub";
-import { MemeView } from "@/components/meme-view";
+import { CaptionBand, MemeView } from "@/components/meme-view";
 import { VoiceRecorder, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
 import { createMeme, getMediaImages, uploadMemeImage, type MemeImageChoice, type MemeVideoChoice } from "@/lib/memes";
 import { primeMemeAudio, primeMemeFx, uploadMemeAudio } from "@/lib/meme-audio";
 import { applyMemeAiOps, askMemeAi } from "@/lib/meme-ai";
-import { ANIMS, BUBBLE_COLORS, BUBBLE_SHAPES, BUBBLES, type CropRegion } from "@/lib/meme-fx";
+import {
+  ANIMS,
+  BUBBLE_COLORS,
+  BUBBLE_SHAPES,
+  BUBBLES,
+  CAPTION_ALIGNS,
+  CAPTION_BGS,
+  CAPTION_FONTS,
+  DEFAULT_CAPTION,
+  type CaptionStyle,
+  type CropRegion,
+} from "@/lib/meme-fx";
 import { captureView, captureViewBase64, snapshotAvailable, type ViewHandle } from "@/lib/snapshot";
 import { uploadMemeVideo, videoAvailable, videoStills } from "@/lib/video";
 import { useAuth } from "@/providers/auth-provider";
@@ -137,6 +148,7 @@ export default function MemeNewScreen() {
   const [top, setTop] = useState("");
   // Kesitin yazısı (videonun üstünde yorum gibi; oynatıcının dışında gösterilir).
   const [caption, setCaption] = useState("");
+  const [captionStyle, setCaptionStyle] = useState<CaptionStyle>(DEFAULT_CAPTION);
   // Kesitte videonun kendi sesi (kapatılmadıkça açık).
   const [clipSound, setClipSound] = useState(true);
   const [bottom, setBottom] = useState("");
@@ -490,8 +502,9 @@ export default function MemeNewScreen() {
         audio,
         clip,
         clipSound,
+        captionStyle: caption.trim() ? captionStyle : null,
       });
-      primeMemeAudio(id, { url, rate: audio?.rate ?? 1, clip, clipSound });
+      primeMemeAudio(id, { url, rate: audio?.rate ?? 1, clip, clipSound, captionStyle });
       success();
       goPosted(id);
     } catch (e) {
@@ -753,6 +766,45 @@ export default function MemeNewScreen() {
               returnKeyType="done"
               submitBehavior="blurAndSubmit"
             />
+          ) : null}
+          {mode === "dub" && dub && caption.trim() ? (
+            <View style={styles.panel}>
+              <View style={styles.bandPreview}>
+                <CaptionBand text={caption} style={captionStyle} width={340} />
+              </View>
+              <View style={styles.colors}>
+                {CAPTION_BGS.map((c) => (
+                  <Pressable
+                    key={c}
+                    accessibilityLabel={c}
+                    onPress={() => setCaptionStyle((s) => ({ ...s, bg: c }))}
+                    style={[styles.swatch, { backgroundColor: c }, captionStyle.bg === c && styles.swatchOn]}
+                  />
+                ))}
+              </View>
+              <View style={styles.colors}>
+                {CAPTION_FONTS.map((f) => (
+                  <Pressable
+                    key={f}
+                    onPress={() => setCaptionStyle((s) => ({ ...s, font: f }))}
+                    style={[styles.chip, captionStyle.font === f && styles.chipOn]}
+                  >
+                    <Text style={styles.chipText}>{t(`memeNew.captionFonts.${f}`)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <View style={styles.colors}>
+                {CAPTION_ALIGNS.map((a) => (
+                  <Pressable
+                    key={a}
+                    onPress={() => setCaptionStyle((s) => ({ ...s, align: a }))}
+                    style={[styles.chip, captionStyle.align === a && styles.chipOn]}
+                  >
+                    <Text style={styles.chipText}>{t(`memeNew.captionAligns.${a}`)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
           ) : null}
 
           {mode !== "image" ? (
@@ -1347,6 +1399,7 @@ const styles = StyleSheet.create({
   },
   chipText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   chipOn: { backgroundColor: colors.accent },
+  bandPreview: { borderRadius: 8, overflow: "hidden" },
   mutedSmall: { color: colors.textMuted, fontSize: 11 },
   cropBar: { flexDirection: "row", alignItems: "center", gap: 8 },
   aiBox: {

@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MemeImage } from "@momenta/shared";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { FxAnim } from "@/components/fx-layer";
 import { LayerBody } from "@/components/meme-canvas";
@@ -11,6 +11,7 @@ import type { TimedOverlay } from "@/components/timed-overlays";
 import { colors } from "@/constants/colors";
 import { dateLocale, t } from "@/lib/i18n";
 import { getMemeAudio, getMemeFx, type MemeAudio } from "@/lib/meme-audio";
+import { captionInk, DEFAULT_CAPTION, type CaptionStyle } from "@/lib/meme-fx";
 
 /**
  * Meme: görsel + klasik üst / alt yazı (büyük harf, beyaz, koyu gölgeli). Yazı boyutu genişliğe göre ölçeklenir.
@@ -33,17 +34,17 @@ export function MemeView({
 }) {
   const [width, setWidth] = useState(0);
   // Kesitte yazı videonun üstüne çizilmez (YouTube kuralı: oynatıcının önünde katman olmaz); kutunun üstünde durur.
-  const [clipFor, setClipFor] = useState<string | null>(null);
+  const [clipFor, setClipFor] = useState<{ id: string; style: CaptionStyle | null } | null>(null);
   useEffect(() => {
     if (!meme.id || !meme.topText) return;
     let cancelled = false;
     const id = meme.id;
-    getMemeAudio(id).then((a) => !cancelled && a?.clip && setClipFor(id));
+    getMemeAudio(id).then((a) => !cancelled && a?.clip && setClipFor({ id, style: a.captionStyle ?? null }));
     return () => {
       cancelled = true;
     };
   }, [meme.id, meme.topText]);
-  const isClip = !!meme.id && clipFor === meme.id;
+  const isClip = !!meme.id && clipFor?.id === meme.id;
   // Animasyonlu katmanlar (yapay zekâ / editör): görsele basılmaz, üstünde döngüde oynar.
   const [fx, setFx] = useState<{ id: string; layers: TimedOverlay[] } | null>(null);
   useEffect(() => {
@@ -63,7 +64,6 @@ export function MemeView({
 
   // Kesit yazısı: videoya yapışık beyaz meme şeridi (oynatıcının dışında; üstüne katman konmaz).
   const banded = isClip && !!meme.topText;
-  const bandFont = Math.max(13, Math.min(26, width * 0.056));
   const box = (
     <View
       style={[styles.box, { aspectRatio: meme.aspect, borderRadius: banded ? 0 : radius }]}
@@ -103,15 +103,50 @@ export function MemeView({
   if (!isClip || !meme.topText) return box;
   return (
     <View style={[styles.clipWrap, { borderRadius: radius }]}>
-      <Text
-        style={[styles.band, { fontSize: bandFont, lineHeight: bandFont * 1.2, paddingHorizontal: bandFont * 0.6 }]}
-        numberOfLines={voice === "badge" ? 2 : 4}
-        adjustsFontSizeToFit
-      >
-        {meme.topText}
-      </Text>
+      <CaptionBand text={meme.topText} style={clipFor?.style} width={width} lines={voice === "badge" ? 2 : 4} />
       {box}
     </View>
+  );
+}
+
+const SERIF = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, serif" });
+const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "Menlo, monospace" });
+
+/** Kesit yazı şeridi: seçilen zemin rengi, yazı stili ve hizalamayla (editör önizlemesi de bunu kullanır). */
+export function CaptionBand({
+  text,
+  style,
+  width,
+  lines = 4,
+}: {
+  text: string;
+  style?: CaptionStyle | null;
+  width: number;
+  lines?: number;
+}) {
+  const s = style ?? DEFAULT_CAPTION;
+  const px = Math.max(13, Math.min(26, width * 0.056));
+  return (
+    <Text
+      style={[
+        styles.band,
+        {
+          backgroundColor: s.bg,
+          color: captionInk(s.bg),
+          textAlign: s.align,
+          fontSize: px,
+          lineHeight: px * 1.2,
+          paddingHorizontal: px * 0.6,
+        },
+        s.font === "meme" && { fontWeight: "900", letterSpacing: 0.5 },
+        s.font === "serif" && { fontFamily: SERIF, fontStyle: "italic", fontWeight: "700" },
+        s.font === "mono" && { fontFamily: MONO, fontWeight: "700", fontSize: px * 0.92 },
+      ]}
+      numberOfLines={lines}
+      adjustsFontSizeToFit
+    >
+      {s.font === "meme" ? text.toLocaleUpperCase(dateLocale()) : text}
+    </Text>
   );
 }
 
@@ -134,8 +169,8 @@ function FxOverlays({ layers, w, h }: { layers: TimedOverlay[]; w: number; h: nu
 const styles = StyleSheet.create({
   anchor: { position: "absolute", alignItems: "center", justifyContent: "center" },
   box: { width: "100%", overflow: "hidden", backgroundColor: colors.surface },
-  clipWrap: { width: "100%", overflow: "hidden", backgroundColor: "#fff" },
-  band: { color: "#000", fontWeight: "800", textAlign: "center", paddingVertical: 10 },
+  clipWrap: { width: "100%", overflow: "hidden" },
+  band: { fontWeight: "800", paddingVertical: 10 },
   text: {
     position: "absolute",
     left: "4%",

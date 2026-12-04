@@ -175,8 +175,23 @@ const creative = {
     shareStory: "Hikâyede paylaş",
     shareStoryHint: "9:16 oranında görsel olarak kaydeder / paylaşır.",
     shareStoryFailed: "Görsel hazırlanamadı.",
-    fonts: { default: "Klasik", condensed: "Dar", serif: "Serif", mono: "Daktilo", marker: "Keçeli", script: "El yazısı" },
-    filters: { none: "Yok", warm: "Sıcak", cool: "Soğuk", dark: "Karanlık", faded: "Soluk", vintage: "Eski", noir: "Noir" },
+    fonts: {
+      default: "Klasik",
+      condensed: "Dar",
+      serif: "Serif",
+      mono: "Daktilo",
+      marker: "Keçeli",
+      script: "El yazısı",
+    },
+    filters: {
+      none: "Yok",
+      warm: "Sıcak",
+      cool: "Soğuk",
+      dark: "Karanlık",
+      faded: "Soluk",
+      vintage: "Eski",
+      noir: "Noir",
+    },
     badge: {
       spoiler: "SPOILER",
       watched: "İZLEDİM",
@@ -204,8 +219,10 @@ const creative = {
     },
   },
   memeNew: {
-    spoilerForcedScene: "Reels'te spoiler içerebilir diye işaretli bir sahneden yapıldığı için spoiler olarak paylaşılır; bu işaret kapatılamaz.",
-    spoilerForcedSound: "Spoiler işaretli bir anlığın / kesitin sesini kullandığı için spoiler olarak paylaşılır; bu işaret kapatılamaz.",
+    spoilerForcedScene:
+      "Reels'te spoiler içerebilir diye işaretli bir sahneden yapıldığı için spoiler olarak paylaşılır; bu işaret kapatılamaz.",
+    spoilerForcedSound:
+      "Spoiler işaretli bir anlığın / kesitin sesini kullandığı için spoiler olarak paylaşılır; bu işaret kapatılamaz.",
     modeImage: "Anlık",
     modeDub: "Fragman kesiti",
     modeOwn: "Kendi videon",
@@ -220,6 +237,8 @@ const creative = {
     clipSound: "Videonun sesi",
     clipSoundHint: "Kapatırsan kesit sessiz oynar; seslendirme eklediysen yalnızca o duyulur.",
     clipCaption: "Kesite yazı ekle (isteğe bağlı)",
+    captionFonts: { bold: "Kalın", meme: "MEME", serif: "Zarif", mono: "Daktilo" },
+    captionAligns: { left: "Sola", center: "Ortala", right: "Sağa" },
     dubVideoFirst: "Önce videoyu seslendir.",
     needTopBottom: "Üste ya da alta bir şey yaz.",
     headerMoment: "Anlık yap",

@@ -64,3 +64,34 @@ export function composeRegion(current: CropRegion | null, inner: CropRegion): Cr
   const c = current ?? { x: 0, y: 0, w: 1, h: 1 };
   return fitRegion({ x: c.x + inner.x * c.w, y: c.y + inner.y * c.h, w: inner.w * c.w, h: inner.h * c.h });
 }
+
+/** Kesit yazı şeridinin görünümü (videonun dışında, üstünde durur). */
+export type CaptionFont = "bold" | "meme" | "serif" | "mono";
+export type CaptionAlign = "left" | "center" | "right";
+export interface CaptionStyle {
+  bg: string;
+  font: CaptionFont;
+  align: CaptionAlign;
+}
+export const CAPTION_BGS = ["#ffffff", "#000000", "#facc15", "#8b5cf6", "#f87171", "#60a5fa", "#4ade80", "#f472b6"];
+export const CAPTION_FONTS: CaptionFont[] = ["bold", "meme", "serif", "mono"];
+export const CAPTION_ALIGNS: CaptionAlign[] = ["left", "center", "right"];
+export const DEFAULT_CAPTION: CaptionStyle = { bg: "#ffffff", font: "bold", align: "center" };
+
+/** Sunucudan gelen değeri doğrular; tanınmayan alanlar varsayılana döner. */
+export function parseCaptionStyle(v: unknown): CaptionStyle | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  return {
+    bg: typeof o.bg === "string" && CAPTION_BGS.includes(o.bg) ? o.bg : DEFAULT_CAPTION.bg,
+    font: CAPTION_FONTS.includes(o.font as CaptionFont) ? (o.font as CaptionFont) : DEFAULT_CAPTION.font,
+    align: CAPTION_ALIGNS.includes(o.align as CaptionAlign) ? (o.align as CaptionAlign) : DEFAULT_CAPTION.align,
+  };
+}
+
+/** Zemine göre okunur yazı rengi. */
+export function captionInk(bg: string) {
+  const n = parseInt(bg.slice(1), 16);
+  const lum = 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+  return lum > 150 ? "#000000" : "#ffffff";
+}
