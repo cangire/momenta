@@ -176,12 +176,46 @@ interface FeedRow {
   meme_bottom: string | null;
   creation_id: string | null;
   creation_kind: CreationKind | null;
+  repost_count?: number | null;
+  reposters?: string[] | null;
 }
 
+/** Gönderinin kimliği: aynı gönderi (asıl ve yeniden gönderilmiş hâli) tek kartta birleşsin. */
+export function postKey(i: FeedItem): string {
+  if (i.kind === "meme") return `meme:${i.meme?.id}`;
+  if (i.kind === "creation") return `creation:${i.creation?.id}`;
+  if (i.kind === "list") return `list:${i.list?.id}`;
+  return `${i.kind}:${i.user.id}:${i.media.id}`;
+}
+
+/** Sayfaları eklerken aynı gönderiyi ikinci kez gösterme. */
+export function appendFeed(prev: FeedItem[], next: FeedItem[]): FeedItem[] {
+  const seen = new Set(prev.map(postKey));
+  return [...prev, ...next.filter((i) => !seen.has(postKey(i)))];
+}
+
+/**
+ * Takip akışı: takip ettiklerinin hareketleri + yeniden gönderdikleri. Asıl paylaşanı da takip ediyorsan gönderi bir
+ * kez görünür, üstünde kimlerin yeniden gönderdiği yazar; etmiyorsan yeniden gönderenin üzerinden gelir.
+ */
 export async function getFeed(before?: string, limit = 30): Promise<FeedItem[]> {
-  const { data, error } = await supabase.rpc("activity_feed", { p_limit: limit, p_before: before ?? null });
-  if (error) throw error;
-  return ((data as FeedRow[]) ?? []).map(mapFeedRow);
+  const [own, reposted] = await Promise.all([
+    supabase.rpc("activity_feed", { p_limit: limit, p_before: before ?? null }),
+    supabase.rpc("feed_reposts", { p_limit: limit, p_before: before ?? null }),
+  ]);
+  if (own.error) throw own.error;
+  const items = ((own.data as FeedRow[]) ?? []).map(mapFeedRow);
+  if (reposted.error) return items;
+  const byKey = new Map(items.map((i) => [postKey(i), i]));
+  for (const r of ((reposted.data as FeedRow[]) ?? []).map(mapFeedRow)) {
+    const same = byKey.get(postKey(r));
+    if (same) same.reposts = r.reposts;
+    else {
+      byKey.set(postKey(r), r);
+      items.push(r);
+    }
+  }
+  return items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
 /** Akış > Sana özel: takip etmediklerinden sana uygun gönderiler (sıralı; sayfalama ofsetle). */
@@ -217,7 +251,79 @@ function mapFeedRow(r: FeedRow): FeedItem {
             bottomText: r.meme_bottom,
           }
         : null,
+    reposts: r.repost_count ? { count: r.repost_count, names: r.reposters ?? [] } : null,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Beğeni ve yeniden gönderi (akış kartları)
+
+export type PostType = "library" | "review" | "meme" | "creation" | "list";
+
+/** Kart için hedef: kütüphane hareketi ve yorum (kişi, içerik) ile, diğerleri kimlikle. */
+export function postTarget(i: FeedItem): { t: PostType; id?: string; u?: string; m?: string } {
+  if (i.kind === "meme") return { t: "meme", id: i.meme?.id };
+  if (i.kind === "creation") return { t: "creation", id: i.creation?.id };
+  if (i.kind === "list") return { t: "list", id: i.list?.id };
+  return { t: i.kind, u: i.user.id, m: i.media.id };
+}
+
+export interface PostStats {
+  likes: number;
+  liked: boolean;
+  reposts: number;
+  reposted: boolean;
+}
+
+// Kartlar sayıları tek tek ister; aynı anda gelenler tek istekte toplanır.
+let statQueue: { k: string; target: ReturnType<typeof postTarget>; resolve: (s: PostStats | null) => void }[] = [];
+let statTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function postStats(i: FeedItem): Promise<PostStats | null> {
+  return new Promise((resolve) => {
+    statQueue.push({ k: postKey(i), target: postTarget(i), resolve });
+    if (statTimer) return;
+    statTimer = setTimeout(async () => {
+      const batch = statQueue;
+      statQueue = [];
+      statTimer = null;
+      const { data } = await supabase.rpc("feed_stats", {
+        p_items: batch.map((b) => ({ k: b.k, t: b.target.t, id: b.target.id, u: b.target.u, m: b.target.m })),
+      });
+      type Row = { k: string; likes: number; liked: boolean; reposts: number; reposted: boolean };
+      const map = new Map(((data as Row[]) ?? []).map((r) => [r.k, r]));
+      batch.forEach((b) => {
+        const r = map.get(b.k);
+        b.resolve(
+          r ? { likes: Number(r.likes), liked: r.liked, reposts: Number(r.reposts), reposted: r.reposted } : null,
+        );
+      });
+    }, 40);
+  });
+}
+
+export async function setPostLike(i: FeedItem, on: boolean) {
+  const tg = postTarget(i);
+  const { error } = await supabase.rpc("set_post_like", {
+    p_type: tg.t,
+    p_id: tg.id ?? null,
+    p_user: tg.u ?? null,
+    p_media: tg.m ?? null,
+    p_on: on,
+  });
+  if (error) throw error;
+}
+
+export async function setRepost(i: FeedItem, on: boolean) {
+  const tg = postTarget(i);
+  const { error } = await supabase.rpc("set_repost", {
+    p_type: tg.t,
+    p_id: tg.id ?? null,
+    p_user: tg.u ?? null,
+    p_media: tg.m ?? null,
+    p_on: on,
+  });
+  if (error) throw error;
 }
 
 // ---------------------------------------------------------------------------

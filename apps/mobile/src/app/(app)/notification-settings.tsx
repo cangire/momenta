@@ -42,7 +42,7 @@ const GROUPS: { key: GroupKey; icon: keyof typeof Ionicons.glyphMap; kinds: stri
   {
     key: "social",
     icon: "heart-outline",
-    kinds: ["like", "reply", "comment"],
+    kinds: ["like", "reply", "comment", "repost"],
   },
   {
     key: "follow",

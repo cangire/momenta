@@ -13,6 +13,9 @@ import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
 import { libraryCommentCount } from "@/lib/community";
+import { tap } from "@/lib/haptics";
+import { postKey, postStats, setPostLike, setRepost, type PostStats } from "@/lib/social";
+import { useAuth } from "@/providers/auth-provider";
 import { getMemeAudio } from "@/lib/meme-audio";
 import { timeAgoTr } from "@/lib/reviews";
 import { creationKindLabels, mediaTypeLabels } from "@/lib/labels";
@@ -83,6 +86,40 @@ function Poster({ item, width }: { item: FeedItem; width: number }) {
 }
 
 export function FeedCard({ group }: { group: FeedGroup }) {
+  const item = group.kind === "library" ? (group.items.length === 1 ? group.items[0] : null) : group.item;
+  const banner = item?.reposts ? <RepostBanner reposts={item.reposts} /> : null;
+  return banner ? (
+    <View>
+      {banner}
+      <FeedCardBody group={group} />
+    </View>
+  ) : (
+    <FeedCardBody group={group} />
+  );
+}
+
+/** "Ayşe yeniden gönderdi", "Ayşe ve Can yeniden gönderdi", "Ayşe ve 3 kişi daha yeniden gönderdi". */
+function RepostBanner({ reposts }: { reposts: NonNullable<FeedItem["reposts"]> }) {
+  const [a, b] = reposts.names;
+  const text =
+    reposts.count === 1 || !b
+      ? reposts.count > 1
+        ? t("feedCard.repostedMany", { name: a, count: reposts.count - 1 })
+        : t("feedCard.reposted", { name: a })
+      : reposts.count === 2
+        ? t("feedCard.repostedTwo", { a, b })
+        : t("feedCard.repostedMany", { name: a, count: reposts.count - 1 });
+  return (
+    <View style={styles.banner}>
+      <Ionicons name="repeat" size={14} color={colors.textMuted} />
+      <Text style={styles.bannerText} numberOfLines={1}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+function FeedCardBody({ group }: { group: FeedGroup }) {
   if (group.kind === "review") return <ReviewCard item={group.item} />;
   if (group.kind === "list") return <ListFeedCard item={group.item} />;
   if (group.kind === "meme") return <MemeFeedCard item={group.item} />;
@@ -117,43 +154,105 @@ export function FeedCard({ group }: { group: FeedGroup }) {
           ))}
         </ScrollView>
       )}
-      {single ? <LibraryCommentLink userId={user.id} mediaId={single.media.id} /> : null}
+      {single ? (
+        <ActionBar
+          item={single}
+          commentHref={{ pathname: "/activity", params: { user: user.id, media: single.media.id } }}
+          libraryComments
+        />
+      ) : null}
     </View>
   );
 }
 
-/** Yorum düğmesi (sayısıyla); dokununca yorum sayfası. */
-function CommentLink({ href, count }: { href: Href; count?: number }) {
-  return (
-    <Link href={href} asChild>
-      <Pressable hitSlop={6}>
-        <View style={styles.commentRow}>
-          <Ionicons name="chatbubble-outline" size={16} color={colors.textMuted} />
-          <Text style={styles.commentText}>
-            {count ? t("activityComments.comments", { count }) : t("activityComments.comment")}
-          </Text>
-        </View>
-      </Pressable>
-    </Link>
-  );
-}
-
-/** Kütüphane hareketi ("izlemeye başladı") yorumları: sayı akış yüklenince toplu istenir. */
-function LibraryCommentLink({ userId, mediaId }: { userId: string; mediaId: string }) {
-  const key = `${userId}:${mediaId}`;
-  const [count, setCount] = useState<{ key: string; n: number } | null>(null);
+/**
+ * Kartın altı: beğen, yorum, yeniden gönder (sayılarıyla). Sayılar akış yüklenince toplu istenir. Listelerde beğeni,
+ * yorumda (henüz) yorum düğmesi yok; kendi gönderini yeniden gönderemezsin.
+ */
+function ActionBar({
+  item,
+  commentHref,
+  libraryComments = false,
+}: {
+  item: FeedItem;
+  commentHref?: Href;
+  libraryComments?: boolean;
+}) {
+  const { session } = useAuth();
+  const myId = session?.user.id;
+  const key = postKey(item);
+  const [stats, setStats] = useState<{ key: string; s: PostStats; comments: number } | null>(null);
   useEffect(() => {
     let active = true;
-    libraryCommentCount(userId, mediaId).then((n) => active && setCount({ key, n }));
+    Promise.all([
+      postStats(item),
+      libraryComments ? libraryCommentCount(item.user.id, item.media.id) : Promise.resolve(0),
+    ]).then(([s, comments]) => active && s && setStats({ key, s, comments }));
     return () => {
       active = false;
     };
-  }, [userId, mediaId, key]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, libraryComments]);
+  const current = stats?.key === key ? stats : null;
+  const s = current?.s ?? { likes: 0, liked: false, reposts: 0, reposted: false };
+  const mine = item.user.id === myId;
+
+  function patch(next: Partial<PostStats>) {
+    setStats({ key, s: { ...s, ...next }, comments: current?.comments ?? 0 });
+  }
+
+  async function like() {
+    const on = !s.liked;
+    patch({ liked: on, likes: s.likes + (on ? 1 : -1) });
+    if (on) tap();
+    await setPostLike(item, on).catch(() => patch({ liked: !on, likes: s.likes }));
+  }
+
+  async function repost() {
+    const on = !s.reposted;
+    patch({ reposted: on, reposts: s.reposts + (on ? 1 : -1) });
+    if (on) tap();
+    await setRepost(item, on).catch(() => patch({ reposted: !on, reposts: s.reposts }));
+  }
+
   return (
-    <CommentLink
-      href={{ pathname: "/activity", params: { user: userId, media: mediaId } }}
-      count={count?.key === key ? count.n : 0}
-    />
+    <View style={styles.actions}>
+      {item.kind !== "list" ? (
+        <Pressable onPress={like} hitSlop={6} style={styles.action} accessibilityRole="button">
+          <Ionicons
+            name={s.liked ? "heart" : "heart-outline"}
+            size={17}
+            color={s.liked ? colors.danger : colors.textMuted}
+          />
+          {s.likes ? <Text style={styles.actionText}>{s.likes}</Text> : null}
+        </Pressable>
+      ) : null}
+      {commentHref ? (
+        <Link href={commentHref} asChild>
+          <Pressable hitSlop={6} style={styles.action}>
+            <Ionicons name="chatbubble-outline" size={16} color={colors.textMuted} />
+            <Text style={styles.actionText}>
+              {current?.comments
+                ? t("activityComments.comments", { count: current.comments })
+                : t("activityComments.comment")}
+            </Text>
+          </Pressable>
+        </Link>
+      ) : null}
+      {!mine ? (
+        <Pressable onPress={repost} hitSlop={6} style={styles.action} accessibilityRole="button">
+          <Ionicons name="repeat" size={18} color={s.reposted ? colors.accent : colors.textMuted} />
+          <Text style={[styles.actionText, s.reposted && { color: colors.accent }]}>
+            {s.reposts ? s.reposts : t("feedCard.repost")}
+          </Text>
+        </Pressable>
+      ) : s.reposts ? (
+        <View style={styles.action}>
+          <Ionicons name="repeat" size={18} color={colors.textMuted} />
+          <Text style={styles.actionText}>{s.reposts}</Text>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -182,6 +281,7 @@ function ListFeedCard({ item }: { item: FeedItem }) {
           </View>
         </Pressable>
       </Link>
+      <ActionBar item={item} />
     </View>
   );
 }
@@ -216,7 +316,7 @@ function MemeFeedCard({ item }: { item: FeedItem }) {
           </Text>
         </Link>
       ) : null}
-      <CommentLink href={{ pathname: "/meme/[id]", params: { id: meme.id } }} />
+      <ActionBar item={item} commentHref={{ pathname: "/meme/[id]", params: { id: meme.id } }} />
     </View>
   );
 }
@@ -255,7 +355,7 @@ function CreationFeedCard({ item }: { item: FeedItem }) {
           </View>
         </Pressable>
       </Link>
-      <CommentLink href={{ pathname: "/creation/[id]", params: { id: c.id } }} />
+      <ActionBar item={item} commentHref={{ pathname: "/creation/[id]", params: { id: c.id } }} />
     </View>
   );
 }
@@ -294,6 +394,7 @@ function ReviewCard({ item }: { item: FeedItem }) {
           {item.body ? <ReviewQuote body={item.body} hasSpoiler={item.hasSpoiler} /> : null}
         </View>
       </View>
+      <ActionBar item={item} />
     </View>
   );
 }
@@ -334,8 +435,11 @@ const styles = StyleSheet.create({
   posterRatingText: { color: colors.text, fontSize: 10, fontWeight: "800" },
   mediaTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
   meta: { color: colors.textMuted, fontSize: 12 },
-  commentRow: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingTop: 2 },
-  commentText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
+  actions: { flexDirection: "row", alignItems: "center", gap: 22, paddingTop: 2 },
+  action: { flexDirection: "row", alignItems: "center", gap: 5 },
+  actionText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
+  banner: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingBottom: 6 },
+  bannerText: { color: colors.textMuted, fontSize: 12, fontWeight: "600", flexShrink: 1 },
   stars: { flexDirection: "row", alignItems: "center", gap: 1 },
   ratingNumber: { color: colors.textMuted, fontSize: 12, marginLeft: 4 },
   quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 10, marginTop: 4 },
