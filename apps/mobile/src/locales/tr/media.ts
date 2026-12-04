@@ -100,6 +100,15 @@ const media = {
     allArrow: "Tümü →",
   },
   search: {
+    pick: {
+      select: "Birden çok seç",
+      hint: "Kütüphanene eklemek istediklerine dokun",
+      planned: "Sonra",
+      in_progress: "Başladım",
+      completed: "Bitirdim",
+      saved: { one: "{count} içerik kütüphanene eklendi", other: "{count} içerik kütüphanene eklendi" },
+      failed: "Kaydedilemedi, tekrar dene.",
+    },
     searchYoutube: "YouTube'da kanal ve seri ara",
     people: "Kişiler",
     authors: "Yazarlar",

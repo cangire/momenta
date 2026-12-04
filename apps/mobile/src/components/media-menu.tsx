@@ -31,13 +31,18 @@ export function useMediaMenu(onChanged?: () => void) {
   const { session } = useAuth();
   const myId = session?.user.id;
   // entry: undefined = henüz okunuyor, null = kütüphanede yok.
-  const [state, setState] = useState<{ target: MediaMenuTarget; entry: LibraryEntry | null | undefined } | null>(null);
+  const [state, setState] = useState<{
+    target: MediaMenuTarget;
+    entry: LibraryEntry | null | undefined;
+    extra: ActionItem[];
+  } | null>(null);
   const [listFor, setListFor] = useState<MediaMenuTarget | null>(null);
 
-  function open(target: MediaMenuTarget) {
+  /** `extra`: ekrana özgü ek seçenekler (ör. aramada "Seç"), en sona eklenir. */
+  function open(target: MediaMenuTarget, extra: ActionItem[] = []) {
     if (!myId) return;
     tap();
-    setState({ target, entry: undefined });
+    setState({ target, entry: undefined, extra });
     getLibraryEntry(myId, target.id)
       .catch(() => null)
       .then((entry) => setState((cur) => (cur && cur.target === target ? { ...cur, entry } : cur)));
@@ -99,7 +104,7 @@ export function useMediaMenu(onChanged?: () => void) {
         onPress: () => run(removeLibraryEntry(myId, target.id)),
       });
     }
-    return list;
+    return [...list, ...state.extra];
   }
 
   const menu = (

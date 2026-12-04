@@ -103,6 +103,15 @@ const media: Shape<typeof tr> = {
     allArrow: "All →",
   },
   search: {
+    pick: {
+      select: "Select multiple",
+      hint: "Tap the ones you want to add to your library",
+      planned: "Later",
+      in_progress: "Started",
+      completed: "Finished",
+      saved: { one: "{count} item added to your library", other: "{count} items added to your library" },
+      failed: "Couldn't save, try again.",
+    },
     searchYoutube: "Search YouTube channels and series",
     people: "People",
     authors: "Authors",

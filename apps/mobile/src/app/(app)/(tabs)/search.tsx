@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   MEDIA_TYPES,
   isReadType,
+  type LibraryStatus,
   type MediaType,
   type ReadFormat,
   type PersonSummary,
@@ -11,6 +12,7 @@ import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   SectionList,
@@ -21,6 +23,9 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
+import { tap } from "@/lib/haptics";
+import { saveLibraryEntries } from "@/lib/library";
+import { useAuth } from "@/providers/auth-provider";
 import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { PeopleRow, PersonAvatar } from "@/components/people-row";
@@ -137,6 +142,36 @@ function groupByType(
 
 export default function SearchScreen() {
   const media = useMediaMenu();
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  // Çoklu seçim: null = kapalı. Seçilenlere alttaki çubuktan tek seferde durum verilir (her tür için ortak adlar).
+  const [picked, setPicked] = useState<Map<string, SearchResult> | null>(null);
+  const [savingPick, setSavingPick] = useState(false);
+
+  function togglePick(item: SearchResult) {
+    tap();
+    setPicked((cur) => {
+      const next = new Map(cur ?? []);
+      if (next.has(item.id)) next.delete(item.id);
+      else next.set(item.id, item);
+      return next;
+    });
+  }
+
+  async function applyPick(status: LibraryStatus) {
+    if (!userId || !picked || picked.size === 0) return;
+    setSavingPick(true);
+    try {
+      await saveLibraryEntries(userId, [...picked.keys()], { status });
+      tap();
+      Alert.alert(t("search.pick.saved", { count: picked.size }));
+      setPicked(null);
+    } catch {
+      Alert.alert(t("search.pick.failed"));
+    } finally {
+      setSavingPick(false);
+    }
+  }
   const [query, setQuery] = useState("");
   // Öneri listesi yalnızca kutu odaktayken ve kullanıcı yazarken görünür.
   const [suggesting, setSuggesting] = useState(false);
@@ -483,20 +518,43 @@ export default function SearchScreen() {
             <Text style={styles.sectionCount}>{section.data.length}</Text>
           </Text>
         )}
-        renderItem={({ item }) => (
-          <Link
-            href={{ pathname: "/media/[id]", params: { id: item.id } }}
-            asChild
-          >
+        renderItem={({ item }) =>
+          picked ? (
             <Pressable
-              style={({ pressed }) => pressed && { opacity: 0.6 }}
-              onLongPress={() => media.open({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind })}
-              delayLongPress={350}
+              onPress={() => togglePick(item)}
+              style={({ pressed }) => [styles.pickRow, pressed && { opacity: 0.6 }]}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: picked.has(item.id) }}
             >
-              <MediaRow item={item} />
+              <Ionicons
+                name={picked.has(item.id) ? "checkmark-circle" : "ellipse-outline"}
+                size={24}
+                color={picked.has(item.id) ? colors.accent : colors.textMuted}
+              />
+              <View style={styles.pickFlex}>
+                <MediaRow item={item} />
+              </View>
             </Pressable>
-          </Link>
-        )}
+          ) : (
+            <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
+              <Pressable
+                style={({ pressed }) => pressed && { opacity: 0.6 }}
+                onLongPress={() =>
+                  media.open({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind }, [
+                    {
+                      label: t("search.pick.select"),
+                      icon: "checkbox-outline",
+                      onPress: () => setPicked(new Map([[item.id, item]])),
+                    },
+                  ])
+                }
+                delayLongPress={350}
+              >
+                <MediaRow item={item} />
+              </Pressable>
+            </Link>
+          )
+        }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
@@ -545,6 +603,34 @@ export default function SearchScreen() {
         onClose={() => setFiltersOpen(false)}
         resultCount={shownCount}
       />
+      {picked ? (
+        <View style={styles.pickBar}>
+          <View style={styles.pickHead}>
+            <Text style={styles.pickCount}>
+              {picked.size > 0 ? t("bulkAdd.selectedCount", { count: picked.size }) : t("search.pick.hint")}
+            </Text>
+            <Pressable onPress={() => setPicked(null)} hitSlop={8}>
+              <Text style={styles.pickCancel}>{t("common.cancel")}</Text>
+            </Pressable>
+          </View>
+          <View style={styles.pickActions}>
+            {(["planned", "in_progress", "completed"] as const).map((s) => (
+              <Pressable
+                key={s}
+                onPress={() => applyPick(s)}
+                disabled={picked.size === 0 || savingPick}
+                style={({ pressed }) => [
+                  styles.pickButton,
+                  (picked.size === 0 || savingPick) && { opacity: 0.4 },
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Text style={styles.pickButtonText}>{t(`search.pick.${s}`)}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
       {media.menu}
     </SafeAreaView>
   );
@@ -583,6 +669,29 @@ function PeopleList({ people }: { people: PersonSummary[] }) {
 }
 
 const styles = StyleSheet.create({
+  pickRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  pickFlex: { flex: 1 },
+  pickBar: {
+    backgroundColor: colors.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 12,
+    gap: 10,
+  },
+  pickHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  pickCount: { color: colors.text, fontSize: 14, fontWeight: "700", flex: 1 },
+  pickCancel: { color: colors.textMuted, fontSize: 14, fontWeight: "700" },
+  pickActions: { flexDirection: "row", gap: 8 },
+  pickButton: {
+    flex: 1,
+    backgroundColor: colors.accent,
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: "center",
+  },
+  pickButtonText: { color: colors.text, fontSize: 14, fontWeight: "800" },
   discoverButton: {
     flexDirection: "row",
     alignItems: "center",

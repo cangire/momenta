@@ -181,7 +181,8 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
 export async function saveLibraryEntries(
   userId: string,
   mediaIds: string[],
-  entry: { status: LibraryStatus; owned: boolean; ownedPlatform: string | null },
+  /** `owned` verilmezse mevcut sahiplik bilgisine dokunulmaz (ör. aramadan toplu durum). */
+  entry: { status: LibraryStatus; owned?: boolean; ownedPlatform?: string | null },
 ): Promise<void> {
   if (mediaIds.length === 0) return;
   const now = new Date().toISOString();
@@ -190,8 +191,9 @@ export async function saveLibraryEntries(
       user_id: userId,
       media_id,
       status: entry.status,
-      owned: entry.owned,
-      owned_platform: entry.owned ? entry.ownedPlatform : null,
+      ...(entry.owned !== undefined
+        ? { owned: entry.owned, owned_platform: entry.owned ? (entry.ownedPlatform ?? null) : null }
+        : {}),
       source: "manual",
       updated_at: now,
     })),
