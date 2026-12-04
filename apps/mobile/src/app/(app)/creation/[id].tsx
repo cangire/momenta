@@ -10,7 +10,15 @@ import { CommunityComments } from "@/components/community-comments";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
-import { deleteCreation, formatTrDate, getCreation, isUpcoming, setCreationLike } from "@/lib/community";
+import {
+  deleteCreation,
+  formatTrDate,
+  getCreation,
+  getPinnedCreation,
+  isUpcoming,
+  setCreationLike,
+  setPinnedCreation,
+} from "@/lib/community";
 import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { CreationExtrasView } from "@/components/creation-extras";
 import { AdminFeaturePanel } from "@/components/admin-feature-panel";
@@ -66,6 +74,9 @@ export default function CreationScreen() {
   const [reporting, setReporting] = useState(false);
   // Düzenlemeden dönünce galeri / ekip de yenilensin.
   const [version, setVersion] = useState(0);
+  // Profile sabitlenen eser bu mu (yalnızca sahibine düğme gösterilir).
+  const [pin, setPin] = useState<{ id: string; pinned: boolean } | null>(null);
+  const myId = session?.user.id;
 
   // Düzenlemeden dönünce de yenilensin.
   useFocusEffect(
@@ -80,16 +91,18 @@ export default function CreationScreen() {
           if (x) logCreationView(x.id);
         })
         .catch(() => !cancelled && setC(null));
+      if (myId) getPinnedCreation(myId).then((p) => !cancelled && setPin({ id, pinned: p === id }));
       return () => {
         cancelled = true;
       };
-    }, [id]),
+    }, [id, myId]),
   );
 
   if (c === undefined) return <ActivityIndicator color={colors.accent} style={styles.spinner} />;
   if (c === null) return <Text style={styles.empty}>{t("creationDetail.removed")}</Text>;
 
   const mine = c.user.id === session?.user.id;
+  const pinned = pin?.id === c.id && pin.pinned;
   const name = c.user.displayName ?? c.user.username;
   const hidden = c.hasSpoiler && !revealed;
 
@@ -116,6 +129,20 @@ export default function CreationScreen() {
       else await removeLibraryEntry(session.user.id, c.mediaId);
     } catch {
       setC(prev);
+      Alert.alert(t("creationDetail.saveFailed"), t("creationDetail.tryAgain"));
+    }
+  }
+
+  async function togglePin() {
+    if (!c || !session) return;
+    const next = !pinned;
+    tap();
+    setPin({ id: c.id, pinned: next });
+    try {
+      await setPinnedCreation(session.user.id, next ? c.id : null);
+      if (next) Alert.alert(t("creationDetail.pinnedTitle"), t("creationDetail.pinnedBody"));
+    } catch {
+      setPin({ id: c.id, pinned: !next });
       Alert.alert(t("creationDetail.saveFailed"), t("creationDetail.tryAgain"));
     }
   }
@@ -228,6 +255,18 @@ export default function CreationScreen() {
           <View style={styles.flex} />
           {mine ? (
             <View style={styles.ownActions}>
+              <Pressable
+                onPress={togglePin}
+                hitSlop={8}
+                accessibilityLabel={pinned ? t("creationDetail.unpin") : t("creationDetail.pin")}
+                accessibilityState={{ selected: pinned }}
+              >
+                <Ionicons
+                  name={pinned ? "pin" : "pin-outline"}
+                  size={20}
+                  color={pinned ? colors.accent : colors.text}
+                />
+              </Pressable>
               <Link href={{ pathname: "/creation-new", params: { id: c.id } }} asChild>
                 <Pressable hitSlop={8} accessibilityLabel={t("common.edit")}>
                   <Ionicons name="create-outline" size={21} color={colors.text} />

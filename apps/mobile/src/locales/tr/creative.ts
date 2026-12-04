@@ -43,6 +43,10 @@ const creative = {
       "Yalnızca kendi yaptığın ya da paylaşma hakkın olan içerikleri paylaş. Hakaret, nefret söylemi ve müstehcenlik otomatik olarak engellenir; şikâyet edilen paylaşımlar kaldırılır.",
   },
   creationDetail: {
+    pin: "Profiline sabitle",
+    unpin: "Sabitlemeyi kaldır",
+    pinnedTitle: "Profiline sabitlendi",
+    pinnedBody: "Bu eser profilinde Eserlerim'in başında, büyük gösterilecek. Bir seferde bir eser sabitlenebilir.",
     linkTemplate: "{site} {verb}",
     verbPlay: "oyna",
     verbRead: "oku",

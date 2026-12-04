@@ -45,6 +45,10 @@ const creative: Shape<typeof tr> = {
       "Only share content you made or have the right to share. Insults, hate speech and obscenity are blocked automatically; reported posts are removed.",
   },
   creationDetail: {
+    pin: "Pin to profile",
+    unpin: "Unpin",
+    pinnedTitle: "Pinned to your profile",
+    pinnedBody: "This creation is shown first and larger in your profile. You can pin one creation at a time.",
     linkTemplate: "{verb} on {site}",
     verbPlay: "Play",
     verbRead: "Read",
