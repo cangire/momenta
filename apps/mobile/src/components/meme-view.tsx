@@ -11,6 +11,7 @@ import type { TimedOverlay } from "@/components/timed-overlays";
 import { colors } from "@/constants/colors";
 import { dateLocale, t } from "@/lib/i18n";
 import { getMemeAudio, getMemeFx, type MemeAudio } from "@/lib/meme-audio";
+import { useMemeFonts, type MemeFontName } from "@/lib/meme-fonts";
 import { captionInk, DEFAULT_CAPTION, type CaptionFont, type CaptionStyle } from "@/lib/meme-fx";
 
 /**
@@ -114,19 +115,16 @@ const FONTS = {
   serif: font("Georgia", "serif", "Georgia, serif"),
   didot: font("Didot", "serif", "Didot, 'Bodoni 72', serif"),
   mono: font("Menlo", "monospace", "Menlo, monospace"),
-  condensed: font(
-    "AvenirNextCondensed-Heavy",
-    "sans-serif-condensed",
-    "'Avenir Next Condensed', 'Arial Narrow', sans-serif",
-  ),
   futura: font("Futura-Bold", "sans-serif-medium", "Futura, 'Century Gothic', sans-serif"),
   hand: font("Marker Felt", "casual", "'Marker Felt', 'Comic Sans MS', cursive"),
   script: font("SnellRoundhand-Bold", "cursive", "'Snell Roundhand', 'Brush Script MT', cursive"),
 };
 
 /** Yazı stilinin görünümü (şerit ve editördeki seçim düğmeleri). `ink`: zemine göre yazı rengi. */
-export function captionFontStyle(f: CaptionFont, px: number, ink: string): TextStyle {
+export function captionFontStyle(f: CaptionFont, px: number, ink: string, fonts = true): TextStyle {
   const light = ink === "#000000";
+  // Paketle gelen yazı tipi: yüklenmediyse sistem yazı tipine düşer.
+  const pkg = (name: MemeFontName, fallback: TextStyle): TextStyle => (fonts ? { fontFamily: name } : fallback);
   switch (f) {
     case "meme":
       return { color: ink, fontWeight: "900", letterSpacing: 0.5 };
@@ -148,7 +146,32 @@ export function captionFontStyle(f: CaptionFont, px: number, ink: string): TextS
         textShadowRadius: px * 0.5,
       };
     case "condensed":
-      return { color: ink, fontFamily: FONTS.condensed, fontWeight: "900", letterSpacing: 0.3 };
+      return { color: ink, letterSpacing: 0.3, ...pkg("Anton", { fontWeight: "900" }) };
+    case "comic":
+      return {
+        color: ink,
+        letterSpacing: 1,
+        fontSize: px * 1.15,
+        ...pkg("Bangers", { fontWeight: "900", fontStyle: "italic" }),
+      };
+    case "bubbly":
+      return {
+        color: "#ffffff",
+        letterSpacing: 0.5,
+        textShadowColor: "#000000",
+        textShadowOffset: { width: px * 0.08, height: px * 0.1 },
+        textShadowRadius: 0.1,
+        ...pkg("LuckiestGuy", { fontWeight: "900" }),
+      };
+    case "pixel":
+      return {
+        color: ink,
+        fontSize: px * 0.62,
+        lineHeight: px * 1.1,
+        ...pkg("PressStart2P", { fontFamily: FONTS.mono }),
+      };
+    case "note":
+      return { color: ink, fontSize: px * 1.3, lineHeight: px * 1.35, ...pkg("Caveat", { fontStyle: "italic" }) };
     case "futura":
       return { color: ink, fontFamily: FONTS.futura, fontWeight: "700" };
     case "serif":
@@ -158,7 +181,7 @@ export function captionFontStyle(f: CaptionFont, px: number, ink: string): TextS
     case "hand":
       return { color: ink, fontFamily: FONTS.hand, fontWeight: "700" };
     case "script":
-      return { color: ink, fontFamily: FONTS.script, fontWeight: "700", fontSize: px * 1.15 };
+      return { color: ink, fontSize: px * 1.05, ...pkg("Pacifico", { fontFamily: FONTS.script, fontWeight: "700" }) };
     case "mono":
       return { color: ink, fontFamily: FONTS.mono, fontWeight: "700", fontSize: px * 0.92 };
     default:
@@ -167,7 +190,7 @@ export function captionFontStyle(f: CaptionFont, px: number, ink: string): TextS
 }
 
 /** Büyük harfle yazılan stiller (Türkçe kurallarıyla: i → İ). */
-const UPPER: CaptionFont[] = ["meme", "outline", "condensed"];
+const UPPER: CaptionFont[] = ["meme", "outline", "condensed", "comic", "bubbly"];
 export const captionText = (f: CaptionFont, text: string) =>
   UPPER.includes(f) ? text.toLocaleUpperCase(dateLocale()) : text;
 
@@ -184,13 +207,14 @@ export function CaptionBand({
   lines?: number;
 }) {
   const s = style ?? DEFAULT_CAPTION;
+  const fonts = useMemeFonts();
   const px = Math.max(13, Math.min(26, width * 0.056));
   return (
     <Text
       style={[
         styles.band,
         { backgroundColor: s.bg, textAlign: s.align, fontSize: px, lineHeight: px * 1.25, paddingHorizontal: px * 0.6 },
-        captionFontStyle(s.font, px, captionInk(s.bg)),
+        captionFontStyle(s.font, px, captionInk(s.bg), fonts),
       ]}
       numberOfLines={lines}
       adjustsFontSizeToFit

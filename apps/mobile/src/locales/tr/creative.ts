@@ -238,6 +238,10 @@ const creative = {
     clipSoundHint: "Kapatırsan kesit sessiz oynar; seslendirme eklediysen yalnızca o duyulur.",
     clipCaption: "Kesite yazı ekle (isteğe bağlı)",
     captionFonts: {
+      comic: "Çizgi roman",
+      bubbly: "Balon",
+      pixel: "Piksel",
+      note: "Not",
       bold: "Kalın",
       meme: "Meme",
       outline: "Çerçeve",
