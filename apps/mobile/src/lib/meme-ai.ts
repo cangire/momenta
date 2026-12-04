@@ -1,0 +1,139 @@
+import { TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
+import { t } from "@/lib/i18n";
+import { BUBBLES, composeRegion, isAnim, isBubble, type CropRegion } from "@/lib/meme-fx";
+import { supabase } from "@/lib/supabase";
+
+/** Sunucunun (meme-ai) döndürdüğü düzenleme adımı; kullanılmayan alanlar null. */
+export interface MemeAiOp {
+  type: "crop" | "add_text" | "add_sticker" | "add_bubble" | "update" | "remove";
+  id: string | null;
+  text: string | null;
+  x: number | null;
+  y: number | null;
+  w: number | null;
+  h: number | null;
+  size: number | null;
+  rotation: number | null;
+  color: string | null;
+  boxed: boolean | null;
+  bubble: string | null;
+  anim: string | null;
+}
+
+const COLOR_HEX: Record<string, string> = {
+  white: TEXT_COLORS[0],
+  black: TEXT_COLORS[1],
+  yellow: TEXT_COLORS[2],
+  red: TEXT_COLORS[3],
+  green: TEXT_COLORS[4],
+  blue: TEXT_COLORS[5],
+  purple: TEXT_COLORS[6],
+  pink: TEXT_COLORS[7],
+};
+
+/** Komutu sunucuya gönderir; hata olursa okunur mesajla fırlatır (günlük sınır vb.). */
+export async function askMemeAi(input: {
+  command: string;
+  imageBase64?: string;
+  imageUrl?: string;
+  aspect: number;
+  layers: MemeLayer[];
+}): Promise<{ ops: MemeAiOp[]; reply: string }> {
+  const { data, error } = await supabase.functions.invoke<{ ops: MemeAiOp[]; reply: string }>("meme-ai", {
+    body: {
+      command: input.command,
+      imageBase64: input.imageBase64,
+      imageUrl: input.imageUrl,
+      aspect: input.aspect,
+      // Fotoğraf katmanının yerel adresi gönderilmez.
+      layers: input.layers.map((l) => ({
+        id: l.id,
+        kind: l.kind,
+        text: l.kind === "image" ? undefined : l.text,
+        x: l.x,
+        y: l.y,
+        size: l.size,
+        anim: l.anim,
+        bubble: l.bubble,
+      })),
+    },
+  });
+  if (error || !data) {
+    let message = t("memeFx.aiFailed");
+    try {
+      const ctx = (error as { context?: Response } | null)?.context;
+      const parsed = ctx ? await ctx.json() : null;
+      if (parsed?.error) message = parsed.error;
+    } catch {
+      // varsayılan mesaj
+    }
+    throw new Error(message);
+  }
+  return data;
+}
+
+/**
+ * Adımları editörün durumuna uygular. Kırpma, yapay zekânın gördüğü tuvale göredir: mevcut kırpmayla birleştirilir
+ * (`absolute`: yapay zekâ görselin tamamını gördüyse doğrudan kullanılır).
+ */
+export function applyMemeAiOps(
+  ops: MemeAiOp[],
+  state: { layers: MemeLayer[]; region: CropRegion | null },
+  newId: () => string,
+  absolute = false,
+): { layers: MemeLayer[]; region: CropRegion | null; selected: string | null } {
+  let layers = [...state.layers];
+  let region = state.region;
+  let selected: string | null = null;
+  const anim = (v: string | null) => (isAnim(v) ? v : undefined);
+  for (const o of ops) {
+    if (o.type === "crop") {
+      if (o.x == null || o.y == null || o.w == null || o.h == null) continue;
+      const inner = { x: o.x, y: o.y, w: o.w, h: o.h };
+      region = absolute ? composeRegion(null, inner) : composeRegion(region, inner);
+    } else if (o.type === "remove") {
+      layers = layers.filter((l) => l.id !== o.id);
+    } else if (o.type === "update") {
+      layers = layers.map((l) => {
+        if (l.id !== o.id) return l;
+        const next: MemeLayer = { ...l };
+        if (o.text != null && l.kind !== "image") next.text = o.text;
+        if (o.x != null) next.x = o.x;
+        if (o.y != null) next.y = o.y;
+        if (o.size != null) next.size = o.size;
+        if (o.rotation != null) next.rotation = o.rotation;
+        if (o.color && COLOR_HEX[o.color]) next.color = COLOR_HEX[o.color];
+        if (o.boxed != null) next.boxed = o.boxed;
+        if (isBubble(o.bubble) && l.kind === "bubble") next.bubble = o.bubble;
+        if (o.anim === "none") delete next.anim;
+        else if (isAnim(o.anim) && l.kind !== "image") next.anim = o.anim;
+        return next;
+      });
+      selected = o.id;
+    } else {
+      const base = { x: o.x ?? 0.5, y: o.y ?? 0.5, rotation: o.rotation ?? 0, anim: anim(o.anim), id: newId() };
+      let layer: MemeLayer | null = null;
+      if (o.type === "add_text" && o.text) {
+        layer = {
+          ...base,
+          kind: "text",
+          text: o.text,
+          size: o.size ?? 0.09,
+          color: (o.color && COLOR_HEX[o.color]) || undefined,
+          boxed: o.boxed ?? undefined,
+        };
+      } else if (o.type === "add_sticker" && o.text) {
+        layer = { ...base, kind: "sticker", text: o.text.slice(0, 8), size: o.size ?? 0.16 };
+      } else if (o.type === "add_bubble") {
+        const kind = isBubble(o.bubble) ? o.bubble : "shock";
+        const label = BUBBLES.find((b) => b.key === kind)!.label;
+        layer = { ...base, kind: "bubble", bubble: kind, text: o.text || t(label), size: o.size ?? 0.075 };
+      }
+      if (layer) {
+        layers.push(layer);
+        selected = layer.id;
+      }
+    }
+  }
+  return { layers: layers.slice(0, 30), region, selected };
+}

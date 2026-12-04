@@ -69,7 +69,11 @@ Deno.serve(withLang(async (req) => {
   } else {
     content.push({ type: "text", text: "BAĞLI İÇERİK: yok (bağımsız meme / GIF; ilgisizlik değerlendirme)." });
   }
-  const text = [meme.top_text, meme.bottom_text].filter(Boolean).join(" / ");
+  // Animasyonlu / zamanlı katmanlar görsele basılmaz (memenin üstünde oynar): yazılarını da denetle.
+  const layerTexts = ((meme.overlays as { text?: unknown }[] | null) ?? [])
+    .map((o) => (typeof o?.text === "string" ? o.text.slice(0, 120) : ""))
+    .filter(Boolean);
+  const text = [meme.top_text, meme.bottom_text, ...layerTexts].filter(Boolean).join(" / ");
   content.push({ type: "text", text: `MEME YAZISI: ${text || "(yazı görselin içinde ya da yok)"}` });
   if (typeof meme.image_url === "string" && meme.image_url.startsWith("https://")) {
     content.push({ type: "image", source: { type: "url", url: meme.image_url } });

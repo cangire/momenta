@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import type { AnimKey, BubbleKey } from "@/lib/meme-fx";
+
 /**
  * Videolu memelerde zamanlı yazı / çıkartma (Üretici editörü). Konum ve boyut kutuya oranla (0–1); zaman,
  * döngünün başından itibaren saniye.
  */
 export interface TimedOverlay {
-  kind: "text" | "sticker";
+  /** "bubble" yalnızca görselli memenin animasyonlu katmanlarında. */
+  kind: "text" | "sticker" | "bubble";
   text: string;
   color?: string;
   boxed?: boolean;
@@ -14,7 +17,11 @@ export interface TimedOverlay {
   y: number;
   size: number;
   start: number;
+  /** 0: zamandan bağımsız (görselli memenin üstünde sürekli oynayan animasyonlu katman). */
   end: number;
+  rotation?: number;
+  anim?: AnimKey;
+  bubble?: BubbleKey;
 }
 
 /** Döngü başından beri geçen süre (sn): `startedAt` değişince sıfırlanır, `paused` iken durur. */
@@ -47,7 +54,10 @@ export function TimedOverlays({ overlays, time }: { overlays: TimedOverlay[] | n
               return (
                 <View
                   key={i}
-                  style={[styles.anchor, { left: o.x * box.w - box.w, top: o.y * box.h - box.h, width: box.w * 2, height: box.h * 2 }]}
+                  style={[
+                    styles.anchor,
+                    { left: o.x * box.w - box.w, top: o.y * box.h - box.h, width: box.w * 2, height: box.h * 2 },
+                  ]}
                 >
                   <Text
                     style={[

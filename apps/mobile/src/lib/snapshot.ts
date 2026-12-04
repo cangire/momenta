@@ -19,3 +19,17 @@ export async function captureView(view: ViewHandle): Promise<string> {
     result: "tmpfile",
   });
 }
+
+/** Görünümün küçültülmüş JPEG'i (base64), yapay zekâya göndermek için. */
+export async function captureViewBase64(view: ViewHandle, width: number, height: number): Promise<string> {
+  if (!snapshotAvailable) throw new Error("snapshot-unavailable");
+  const { captureRef } = await import("react-native-view-shot");
+  const data = await captureRef(view as unknown as Parameters<typeof captureRef>[0], {
+    format: "jpg",
+    quality: 0.7,
+    width: Math.round(width),
+    height: Math.round(height),
+    result: "base64",
+  });
+  return data.replace(/^data:image\/\w+;base64,/, "").replace(/\s/g, "");
+}
