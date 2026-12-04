@@ -205,6 +205,14 @@ const social = {
     spoilerCover: "⚠︎ Spoiler içeriyor — göstermek için dokun",
   },
   feedCard: {
+    youReposted: "Yeniden gönderdin",
+    repostCount: "{count} yeniden gönderi",
+    ownRepostTitle: "Kendi gönderin",
+    ownRepostBody:
+      "Kendi gönderini yeniden gönderemezsin. Başkaları yeniden gönderince onların takipçileri de görür; sayısı burada yazar.",
+    repostFailed: "Yeniden gönderilemedi",
+    allComments: "{count} yorumun tümünü gör",
+    commentSpoiler: "spoiler olabilir · görmek için dokun",
     repost: "Yeniden gönder",
     reposted: "{name} yeniden gönderdi",
     repostedTwo: "{a} ve {b} yeniden gönderdi",

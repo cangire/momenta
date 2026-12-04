@@ -306,6 +306,66 @@ export function postStats(i: FeedItem): Promise<PostStats | null> {
   });
 }
 
+export interface CommentPreview {
+  id: string;
+  body: string;
+  createdAt: string;
+  user: UserSummary;
+}
+
+/** Kartın altındaki son yorumlar: toplam, son 2 yorum ve spoiler koruması (bağlı içeriği bitirmediysen). */
+export interface CommentPreviews {
+  total: number;
+  guarded: boolean;
+  comments: CommentPreview[];
+}
+
+let previewQueue: {
+  k: string;
+  target: ReturnType<typeof postTarget>;
+  resolve: (p: CommentPreviews) => void;
+}[] = [];
+let previewTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function commentPreviews(i: FeedItem): Promise<CommentPreviews> {
+  return new Promise((resolve) => {
+    previewQueue.push({ k: postKey(i), target: postTarget(i), resolve });
+    if (previewTimer) return;
+    previewTimer = setTimeout(async () => {
+      const batch = previewQueue;
+      previewQueue = [];
+      previewTimer = null;
+      const { data } = await supabase.rpc("comment_previews", {
+        p_items: batch.map((b) => ({ k: b.k, t: b.target.t, id: b.target.id, u: b.target.u, m: b.target.m })),
+      });
+      type Row = {
+        k: string;
+        total: number;
+        guarded: boolean;
+        id: string;
+        body: string;
+        created_at: string;
+        user_id: string;
+        username: string;
+        display_name: string | null;
+        avatar_url: string | null;
+      };
+      const map = new Map<string, CommentPreviews>();
+      for (const r of (data as Row[]) ?? []) {
+        const entry = map.get(r.k) ?? { total: Number(r.total), guarded: r.guarded, comments: [] };
+        entry.comments.push({
+          id: r.id,
+          body: r.body,
+          createdAt: r.created_at,
+          user: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
+        });
+        map.set(r.k, entry);
+      }
+      batch.forEach((b) => b.resolve(map.get(b.k) ?? { total: 0, guarded: false, comments: [] }));
+    }, 40);
+  });
+}
+
 export async function setPostLike(i: FeedItem, on: boolean) {
   const tg = postTarget(i);
   const { error } = await supabase.rpc("set_post_like", {
