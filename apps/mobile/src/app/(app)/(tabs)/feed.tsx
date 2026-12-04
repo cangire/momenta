@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { threadTitle, type FeedItem, type UserSummary } from "@momenta/shared";
-import { Link, router, useFocusEffect } from "expo-router";
+import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -20,6 +20,7 @@ import { TextField } from "@/components/form";
 import { FeedCard } from "@/components/feed-card";
 import { isPickItem, PickCard, type PickItem } from "@/components/pick-card";
 import { ForYouPicks } from "@/components/for-you-picks";
+import { JustPosted } from "@/components/just-posted";
 import { PromoCard } from "@/components/promo-card";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
@@ -39,6 +40,11 @@ function reasonOf(g: FeedGroup): string | null {
 export default function FeedScreen() {
   const { session } = useAuth();
   const myId = session?.user.id;
+  // Meme yapıcıdan paylaşınca buraya gelinir: az önce paylaşılan en üstte.
+  const { posted } = useLocalSearchParams<{ posted?: string }>();
+  const [closedPost, setClosedPost] = useState<string | null>(null);
+  const postedCard =
+    posted && closedPost !== posted ? <JustPosted memeId={posted} onClose={() => setClosedPost(posted)} /> : null;
   const [feed, setFeed] = useState<FeedItem[] | null>(null);
   const [more, setMore] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -340,6 +346,7 @@ export default function FeedScreen() {
           }
           ListHeaderComponent={
             <>
+              {postedCard}
               <ForYouPicks />
               {chips}
             </>
@@ -391,7 +398,12 @@ export default function FeedScreen() {
               }}
             />
           }
-          ListHeaderComponent={chips}
+          ListHeaderComponent={
+            <>
+              {postedCard}
+              {chips}
+            </>
+          }
           renderSectionHeader={({ section }) => <Text style={styles.day}>{section.title}</Text>}
           renderItem={({ item }) => (isPromoItem(item) ? <PromoCard promo={item.promo} /> : <FeedCard group={item} />)}
           ListEmptyComponent={
