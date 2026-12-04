@@ -25,6 +25,10 @@ const LEGACY_PAGES = 3;
 const SCENE_TTL_MS = 7 * 86400_000;
 const SCENE_SEARCHES_PER_REQUEST = 3;
 const SCENE_SEARCHES_PER_DAY = 12;
+/** Bütün kullanıcılar için günlük tavan (arama 100 birim, kota günde 10.000): kotanın yarısı kullanıcıların kendi
+ * YouTube aramalarına kalsın. */
+const SCENE_SEARCHES_ALL_PER_DAY = 50;
+const ALL_USERS = "00000000-0000-0000-0000-000000000000";
 const SCENE_V = 1;
 
 type Source = "for_you" | "upcoming" | "popular" | "creation" | "book";
@@ -284,7 +288,10 @@ Deno.serve(withLang(async (req) => {
       if (vids === null && youtubeEnabled() && searches < SCENE_SEARCHES_PER_REQUEST && Date.now() - started < 20_000) {
         searches++;
         // YouTube kotası: kişi başı günde en fazla SCENE_SEARCHES_PER_DAY yeni sahne araması (sayfalar çoğalınca da).
-        if (await rateLimited(db, userId, "reels-scene", SCENE_SEARCHES_PER_DAY, 86400)) {
+        if (
+          (await rateLimited(db, userId, "reels-scene", SCENE_SEARCHES_PER_DAY, 86400)) ||
+          (await rateLimited(db, ALL_USERS, "reels-scene", SCENE_SEARCHES_ALL_PER_DAY, 86400))
+        ) {
           searches = SCENE_SEARCHES_PER_REQUEST;
           continue;
         }
