@@ -677,10 +677,25 @@ export function subscribeMessages(
   };
 }
 
+/** Kendi kişisel tercihlerin (başkalarına kapalı sütunlar; yalnızca sahibine döner). */
+export interface PrivateProfile {
+  country: string | null;
+  hidden_types: string[] | null;
+  muted_push: string[] | null;
+  hide_read_receipts: boolean | null;
+  locale: string | null;
+}
+
+export async function getMyPrivateProfile(): Promise<PrivateProfile | null> {
+  const { data, error } = await supabase.rpc("my_profile_private");
+  if (error) throw error;
+  return ((data as PrivateProfile[] | null) ?? [])[0] ?? null;
+}
+
 /** "Görüldü bilgisi" kapalı mı (kapalıyken başkalarının okundu bilgisini de görmezsin). */
-export async function getHideReadReceipts(userId: string): Promise<boolean> {
-  const { data } = await supabase.from("profiles").select("hide_read_receipts").eq("id", userId).maybeSingle();
-  return data?.hide_read_receipts === true;
+export async function getHideReadReceipts(): Promise<boolean> {
+  const p = await getMyPrivateProfile().catch(() => null);
+  return p?.hide_read_receipts === true;
 }
 
 export async function setHideReadReceipts(hide: boolean) {

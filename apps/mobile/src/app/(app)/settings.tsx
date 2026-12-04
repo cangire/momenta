@@ -2,15 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import Constants from "expo-constants";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
-import {
-  Alert,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
@@ -90,14 +82,9 @@ export default function SettingsScreen() {
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
-      supabase
-        .rpc("is_admin")
-        .then((r) => !cancelled && setIsAdmin(r.data === true));
+      supabase.rpc("is_admin").then((r) => !cancelled && setIsAdmin(r.data === true));
       getHideTitleMemes().then((h) => !cancelled && setHideMemes(h));
-      if (userId)
-        getHideReadReceipts(userId).then(
-          (h) => !cancelled && setHideReceipts(h),
-        );
+      if (userId) getHideReadReceipts().then((h) => !cancelled && setHideReceipts(h));
       return () => {
         cancelled = true;
       };
@@ -136,39 +123,27 @@ export default function SettingsScreen() {
         text: t("common.continue"),
         style: "destructive",
         onPress: () =>
-          Alert.alert(
-            t("settings.areYouSure"),
-            t("settings.resetConfirmBody"),
-            [
-              { text: t("common.cancel"), style: "cancel" },
-              {
-                text: t("settings.reset"),
-                style: "destructive",
-                onPress: async () => {
-                  setResetting(true);
-                  const { error } = await supabase.rpc("reset_my_account");
-                  setResetting(false);
-                  if (error)
-                    Alert.alert(
-                      t("settings.resetFailed"),
-                      t("settings.tryAgainBody"),
-                    );
-                  else
-                    Alert.alert(
-                      t("settings.resetDone"),
-                      t("settings.resetDoneBody"),
-                      [
-                        { text: t("settings.later"), style: "cancel" },
-                        {
-                          text: t("settings.pickTaste"),
-                          onPress: () => router.push("/taste"),
-                        },
-                      ],
-                    );
-                },
+          Alert.alert(t("settings.areYouSure"), t("settings.resetConfirmBody"), [
+            { text: t("common.cancel"), style: "cancel" },
+            {
+              text: t("settings.reset"),
+              style: "destructive",
+              onPress: async () => {
+                setResetting(true);
+                const { error } = await supabase.rpc("reset_my_account");
+                setResetting(false);
+                if (error) Alert.alert(t("settings.resetFailed"), t("settings.tryAgainBody"));
+                else
+                  Alert.alert(t("settings.resetDone"), t("settings.resetDoneBody"), [
+                    { text: t("settings.later"), style: "cancel" },
+                    {
+                      text: t("settings.pickTaste"),
+                      onPress: () => router.push("/taste"),
+                    },
+                  ]);
               },
-            ],
-          ),
+            },
+          ]),
       },
     ]);
   }
@@ -180,30 +155,23 @@ export default function SettingsScreen() {
         text: t("common.continue"),
         style: "destructive",
         onPress: () =>
-          Alert.alert(
-            t("settings.areYouSure"),
-            t("settings.deleteConfirmBody"),
-            [
-              { text: t("common.cancel"), style: "cancel" },
-              {
-                text: t("settings.deleteMine"),
-                style: "destructive",
-                onPress: async () => {
-                  setDeleting(true);
-                  try {
-                    await deleteAccount();
-                    await signOut();
-                  } catch {
-                    setDeleting(false);
-                    Alert.alert(
-                      t("settings.deleteFailed"),
-                      t("settings.tryAgainBody"),
-                    );
-                  }
-                },
+          Alert.alert(t("settings.areYouSure"), t("settings.deleteConfirmBody"), [
+            { text: t("common.cancel"), style: "cancel" },
+            {
+              text: t("settings.deleteMine"),
+              style: "destructive",
+              onPress: async () => {
+                setDeleting(true);
+                try {
+                  await deleteAccount();
+                  await signOut();
+                } catch {
+                  setDeleting(false);
+                  Alert.alert(t("settings.deleteFailed"), t("settings.tryAgainBody"));
+                }
               },
-            ],
-          ),
+            },
+          ]),
       },
     ]);
   }
@@ -235,12 +203,7 @@ export default function SettingsScreen() {
         {
           icon: "eye-outline",
           label: t("settings.receipts"),
-          hint:
-            hideReceipts === null
-              ? undefined
-              : hideReceipts
-                ? t("settings.off")
-                : t("settings.on"),
+          hint: hideReceipts === null ? undefined : hideReceipts ? t("settings.off") : t("settings.on"),
           onPress: hideReceipts === null ? undefined : toggleReceipts,
         },
         {
@@ -434,9 +397,7 @@ export default function SettingsScreen() {
         },
         {
           icon: "refresh-circle-outline",
-          label: resetting
-            ? t("settings.resetting")
-            : t("settings.resetAccount"),
+          label: resetting ? t("settings.resetting") : t("settings.resetAccount"),
           hint: t("settings.resetHint"),
           danger: true,
           onPress: resetting ? undefined : confirmReset,
@@ -461,72 +422,32 @@ export default function SettingsScreen() {
               {g.rows.map((r, i) => (
                 <Pressable
                   key={r.label}
-                  onPress={
-                    r.onPress ??
-                    (r.href ? () => router.push(r.href!) : undefined)
-                  }
-                  style={({ pressed }) => [
-                    styles.row,
-                    i > 0 && styles.rowBorder,
-                    pressed && { opacity: 0.6 },
-                  ]}
+                  onPress={r.onPress ?? (r.href ? () => router.push(r.href!) : undefined)}
+                  style={({ pressed }) => [styles.row, i > 0 && styles.rowBorder, pressed && { opacity: 0.6 }]}
                 >
-                  <Ionicons
-                    name={r.icon}
-                    size={20}
-                    color={r.danger ? colors.danger : colors.textSoft}
-                  />
+                  <Ionicons name={r.icon} size={20} color={r.danger ? colors.danger : colors.textSoft} />
                   <View style={styles.flex}>
-                    <Text style={[styles.label, r.danger && styles.danger]}>
-                      {r.label}
-                    </Text>
+                    <Text style={[styles.label, r.danger && styles.danger]}>{r.label}</Text>
                     {r.hint ? <Text style={styles.hint}>{r.hint}</Text> : null}
                   </View>
-                  {r.danger ? null : (
-                    <Ionicons
-                      name="chevron-forward"
-                      size={18}
-                      color={colors.textMuted}
-                    />
-                  )}
+                  {r.danger ? null : <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />}
                 </Pressable>
               ))}
             </View>
           </View>
         ))}
-        <Text style={styles.version}>
-          Momenta {Constants.expoConfig?.version ?? ""}
-        </Text>
+        <Text style={styles.version}>Momenta {Constants.expoConfig?.version ?? ""}</Text>
       </ScrollView>
-      <Modal
-        visible={switching}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setSwitching(false)}
-      >
-        <Pressable
-          style={styles.switchBackdrop}
-          onPress={() => setSwitching(false)}
-        >
+      <Modal visible={switching} transparent animationType="slide" onRequestClose={() => setSwitching(false)}>
+        <Pressable style={styles.switchBackdrop} onPress={() => setSwitching(false)}>
           <Pressable style={styles.switchSheet} onPress={() => {}}>
             <Text style={styles.switchTitle}>{t("settings.accounts")}</Text>
-            <AccountSwitcher
-              currentUserId={session?.user.id}
-              onDone={() => setSwitching(false)}
-            />
+            <AccountSwitcher currentUserId={session?.user.id} onDone={() => setSwitching(false)} />
           </Pressable>
         </Pressable>
       </Modal>
-      <Modal
-        visible={pickingLang}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setPickingLang(false)}
-      >
-        <Pressable
-          style={styles.switchBackdrop}
-          onPress={() => setPickingLang(false)}
-        >
+      <Modal visible={pickingLang} transparent animationType="slide" onRequestClose={() => setPickingLang(false)}>
+        <Pressable style={styles.switchBackdrop} onPress={() => setPickingLang(false)}>
           <Pressable style={styles.switchSheet} onPress={() => {}}>
             <Text style={styles.switchTitle}>{t("settings.language")}</Text>
             <View style={styles.card}>
@@ -538,22 +459,10 @@ export default function SettingsScreen() {
                     // Seçim kaydedilir ve arayüz yeni dilde yeniden kurulur.
                     setLangPref(p);
                   }}
-                  style={({ pressed }) => [
-                    styles.row,
-                    i > 0 && styles.rowBorder,
-                    pressed && { opacity: 0.6 },
-                  ]}
+                  style={({ pressed }) => [styles.row, i > 0 && styles.rowBorder, pressed && { opacity: 0.6 }]}
                 >
-                  <Text style={[styles.label, styles.flex]}>
-                    {langLabel(p)}
-                  </Text>
-                  {getLangPref() === p ? (
-                    <Ionicons
-                      name="checkmark"
-                      size={20}
-                      color={colors.accent}
-                    />
-                  ) : null}
+                  <Text style={[styles.label, styles.flex]}>{langLabel(p)}</Text>
+                  {getLangPref() === p ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
                 </Pressable>
               ))}
             </View>

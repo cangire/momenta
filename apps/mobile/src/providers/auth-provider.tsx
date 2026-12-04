@@ -39,12 +39,18 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null);
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, username, display_name, avatar_url, country, is_supporter, hidden_types")
-    .eq("id", userId)
-    .maybeSingle();
+  // Herkese açık sütunlar tablodan, kişisel tercihler (ülke, gizlenen türler) yalnızca sahibine dönen RPC'den.
+  const [{ data: pub, error }, priv] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, username, display_name, avatar_url, is_supporter")
+      .eq("id", userId)
+      .maybeSingle(),
+    supabase.rpc("my_profile_private"),
+  ]);
   if (error) console.warn("Profil alınamadı:", error.message);
+  const own = ((priv.data as { country: string | null; hidden_types: string[] | null }[] | null) ?? [])[0];
+  const data = pub ? { ...pub, country: own?.country ?? "TR", hidden_types: own?.hidden_types ?? [] } : null;
   setHiddenCache(data?.hidden_types);
   if (!data) return null;
   const age = await supabase.from("age_checks").select("band").eq("user_id", userId).maybeSingle();
