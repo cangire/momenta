@@ -92,6 +92,8 @@ export default function ReelsScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const [rawReels, setReels] = useState<Reel[] | null>(null);
+  // Sıradaki sayfa (null: akış bitti).
+  const [nextCursor, setNextCursor] = useState<ReelsCursor | null>(null);
   // Fragman dili tercihi (film / dizi ve anime ayrı): fragmanın o dildeki sürümü oynar.
   const [prefs, setPrefs] = useState<TrailerPrefs>(defaultTrailerPrefs);
   useEffect(() => {
@@ -116,8 +118,11 @@ export default function ReelsScreen() {
     }) ?? null;
   const tallCount = (allReels ?? []).filter((r) => r.youtubeId && isVertical(r)).length;
   const wideCount = (allReels ?? []).length - tallCount;
-  // Bir akış boşsa diğeri gösterilir (sekme de gizlenir).
-  const shownFeed = feed === "tall" ? (tallCount > 0 ? "tall" : "wide") : wideCount > 0 ? "wide" : "tall";
+  // Bir akış boşsa ve gelecek sayfa da yoksa diğeri gösterilir (sekme de gizlenir). Sayfa gelecekse boş akış
+  // yükleniyor görünür ve sonraki sayfalar istenir (ilk sayfada hiç kısa video olmayabilir).
+  const more = nextCursor !== null;
+  const shownFeed =
+    feed === "tall" ? (tallCount > 0 || more ? "tall" : "wide") : wideCount > 0 || more ? "wide" : "tall";
   const reels =
     allReels?.filter((r) => (shownFeed === "tall" ? !!r.youtubeId && isVertical(r) : !(r.youtubeId && isVertical(r)))) ??
     null;
@@ -134,7 +139,6 @@ export default function ReelsScreen() {
     tap();
   }
   const [error, setError] = useState(false);
-  const [nextCursor, setNextCursor] = useState<ReelsCursor | null>(null);
   const loadingMore = useRef(false);
   const [active, setActive] = useState(0);
   // Sesli başlar; kullanıcı kapatabilir (iPhone izin vermezse oynatıcı sessize geçer).
@@ -303,7 +307,7 @@ export default function ReelsScreen() {
   // Kaydırdıkça sonraki sayfa: sona birkaç video kala istenir, gelenler listenin sonuna eklenir.
   const reelCount = reels?.length ?? 0;
   useEffect(() => {
-    if (nextCursor === null || loadingMore.current || reelCount === 0 || reelCount - active > 4) return;
+    if (nextCursor === null || loadingMore.current || rawReels === null || reelCount - active > 4) return;
     loadingMore.current = true;
     getReels(nextCursor)
       .then((r) => {
@@ -314,7 +318,7 @@ export default function ReelsScreen() {
       .finally(() => {
         loadingMore.current = false;
       });
-  }, [active, reelCount, nextCursor]);
+  }, [active, reelCount, nextCursor, rawReels]);
 
   // Ekranda gösterilen reel görüldü sayılır (birkaç gün yeniden gelmez).
   useEffect(() => {
@@ -527,6 +531,8 @@ export default function ReelsScreen() {
     <View style={styles.container}>
       {reels === null ? (
         <ActivityIndicator color={colors.accent} style={styles.center} />
+      ) : reels.length === 0 && more ? (
+        <ActivityIndicator color={colors.accent} style={styles.center} />
       ) : reels.length === 0 ? (
         <Text style={[styles.empty, styles.center]}>
           {error ? t("reels.loadFailed") : t("reels.noTrailers")}
@@ -737,7 +743,7 @@ export default function ReelsScreen() {
                 <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
               </Pressable>
             ) : null
-          ) : tallCount > 0 && wideCount > 0 ? (
+          ) : (tallCount > 0 || more) && (wideCount > 0 || more) ? (
             <View style={[styles.feedTabs, { top: insets.top + 6 }]}>
               {(["wide", "tall"] as const).map((f) => (
                 <Pressable key={f} onPress={() => switchFeed(f)} hitSlop={8} style={styles.feedTab}>
