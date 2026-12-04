@@ -122,6 +122,14 @@ const creative: Shape<typeof tr> = {
     },
     animNote: "Animated layers play on top of the meme.",
     bubbles: "Reaction bubble",
+    shape: "Shape",
+    shapes: {
+      speech: "Speech",
+      thought: "Cloud",
+      shout: "Burst",
+      whisper: "Whisper",
+      box: "Box",
+    },
     bubble: {
       shock: "WHAT?!",
       lol: "LMAOOO 😂",

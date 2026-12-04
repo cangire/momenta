@@ -15,17 +15,30 @@ export const ANIMS: { key: AnimKey; icon: string }[] = [
 ];
 export const isAnim = (v: unknown): v is AnimKey => ANIMS.some((a) => a.key === v);
 
-export type BubbleKey = "shock" | "cry" | "lol" | "angry" | "love" | "dead" | "fire" | "sus";
-export const BUBBLES: { key: BubbleKey; color: string; label: TKey }[] = [
-  { key: "shock", color: "#facc15", label: "memeFx.bubble.shock" },
-  { key: "lol", color: "#4ade80", label: "memeFx.bubble.lol" },
-  { key: "cry", color: "#60a5fa", label: "memeFx.bubble.cry" },
-  { key: "angry", color: "#f87171", label: "memeFx.bubble.angry" },
-  { key: "love", color: "#f472b6", label: "memeFx.bubble.love" },
-  { key: "dead", color: "#e5e7eb", label: "memeFx.bubble.dead" },
-  { key: "fire", color: "#fb923c", label: "memeFx.bubble.fire" },
-  { key: "sus", color: "#c084fc", label: "memeFx.bubble.sus" },
+export type BubbleShape = "speech" | "thought" | "shout" | "whisper" | "box";
+export const BUBBLE_SHAPES: { key: BubbleShape; icon: string }[] = [
+  { key: "speech", icon: "chatbubble-outline" },
+  { key: "thought", icon: "cloud-outline" },
+  { key: "shout", icon: "flash-outline" },
+  { key: "whisper", icon: "ellipsis-horizontal" },
+  { key: "box", icon: "square-outline" },
 ];
+export const isBubbleShape = (v: unknown): v is BubbleShape => BUBBLE_SHAPES.some((b) => b.key === v);
+
+export type BubbleKey = "shock" | "cry" | "lol" | "angry" | "love" | "dead" | "fire" | "sus";
+/** Hazır tepkiler: rengi, varsayılan şekli ve yazısı. */
+export const BUBBLES: { key: BubbleKey; color: string; shape: BubbleShape; label: TKey }[] = [
+  { key: "shock", color: "#facc15", shape: "shout", label: "memeFx.bubble.shock" },
+  { key: "lol", color: "#4ade80", shape: "speech", label: "memeFx.bubble.lol" },
+  { key: "cry", color: "#60a5fa", shape: "speech", label: "memeFx.bubble.cry" },
+  { key: "angry", color: "#f87171", shape: "shout", label: "memeFx.bubble.angry" },
+  { key: "love", color: "#f472b6", shape: "thought", label: "memeFx.bubble.love" },
+  { key: "dead", color: "#e5e7eb", shape: "speech", label: "memeFx.bubble.dead" },
+  { key: "fire", color: "#fb923c", shape: "shout", label: "memeFx.bubble.fire" },
+  { key: "sus", color: "#c084fc", shape: "thought", label: "memeFx.bubble.sus" },
+];
+/** Balon zemin renkleri (elle seçim). */
+export const BUBBLE_COLORS = ["#ffffff", "#facc15", "#fb923c", "#f87171", "#f472b6", "#c084fc", "#60a5fa", "#4ade80"];
 export const isBubble = (v: unknown): v is BubbleKey => BUBBLES.some((b) => b.key === v);
 export const bubbleColor = (key: BubbleKey | undefined) => BUBBLES.find((b) => b.key === key)?.color ?? "#facc15";
 

@@ -1,6 +1,6 @@
 import { TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
 import { t } from "@/lib/i18n";
-import { BUBBLES, composeRegion, isAnim, isBubble, type CropRegion } from "@/lib/meme-fx";
+import { BUBBLE_COLORS, BUBBLES, composeRegion, isAnim, isBubble, isBubbleShape, type CropRegion } from "@/lib/meme-fx";
 import { supabase } from "@/lib/supabase";
 
 /** Sunucunun (meme-ai) döndürdüğü düzenleme adımı; kullanılmayan alanlar null. */
@@ -17,6 +17,7 @@ export interface MemeAiOp {
   color: string | null;
   boxed: boolean | null;
   bubble: string | null;
+  shape?: string | null;
   anim: string | null;
 }
 
@@ -29,6 +30,17 @@ const COLOR_HEX: Record<string, string> = {
   blue: TEXT_COLORS[5],
   purple: TEXT_COLORS[6],
   pink: TEXT_COLORS[7],
+};
+
+/** Balon zemini için renk adları (yazı renkleriyle aynı adlar, balona uygun tonlar). */
+const BUBBLE_COLORS_BY_NAME: Record<string, string> = {
+  white: BUBBLE_COLORS[0],
+  yellow: BUBBLE_COLORS[1],
+  red: BUBBLE_COLORS[3],
+  pink: BUBBLE_COLORS[4],
+  purple: BUBBLE_COLORS[5],
+  blue: BUBBLE_COLORS[6],
+  green: BUBBLE_COLORS[7],
 };
 
 /** Komutu sunucuya gönderir; hata olursa okunur mesajla fırlatır (günlük sınır vb.). */
@@ -55,6 +67,7 @@ export async function askMemeAi(input: {
         size: l.size,
         anim: l.anim,
         bubble: l.bubble,
+        shape: l.shape,
       })),
     },
   });
@@ -102,9 +115,16 @@ export function applyMemeAiOps(
         if (o.y != null) next.y = o.y;
         if (o.size != null) next.size = o.size;
         if (o.rotation != null) next.rotation = o.rotation;
-        if (o.color && COLOR_HEX[o.color]) next.color = COLOR_HEX[o.color];
+        if (o.color && COLOR_HEX[o.color] && l.kind !== "bubble") next.color = COLOR_HEX[o.color];
         if (o.boxed != null) next.boxed = o.boxed;
-        if (isBubble(o.bubble) && l.kind === "bubble") next.bubble = o.bubble;
+        if (l.kind === "bubble") {
+          if (isBubble(o.bubble)) {
+            next.bubble = o.bubble;
+            delete next.color;
+          }
+          if (isBubbleShape(o.shape)) next.shape = o.shape;
+          if (o.color && BUBBLE_COLORS_BY_NAME[o.color]) next.color = BUBBLE_COLORS_BY_NAME[o.color];
+        }
         if (o.anim === "none") delete next.anim;
         else if (isAnim(o.anim) && l.kind !== "image") next.anim = o.anim;
         return next;
@@ -126,8 +146,16 @@ export function applyMemeAiOps(
         layer = { ...base, kind: "sticker", text: o.text.slice(0, 8), size: o.size ?? 0.16 };
       } else if (o.type === "add_bubble") {
         const kind = isBubble(o.bubble) ? o.bubble : "shock";
-        const label = BUBBLES.find((b) => b.key === kind)!.label;
-        layer = { ...base, kind: "bubble", bubble: kind, text: o.text || t(label), size: o.size ?? 0.075 };
+        const preset = BUBBLES.find((b) => b.key === kind)!;
+        layer = {
+          ...base,
+          kind: "bubble",
+          bubble: kind,
+          shape: isBubbleShape(o.shape) ? o.shape : preset.shape,
+          color: (o.color && BUBBLE_COLORS_BY_NAME[o.color]) || undefined,
+          text: o.text || t(preset.label),
+          size: o.size ?? 0.075,
+        };
       }
       if (layer) {
         layers.push(layer);

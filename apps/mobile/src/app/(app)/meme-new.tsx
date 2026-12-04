@@ -33,7 +33,7 @@ import { colors } from "@/constants/colors";
 import { createMeme, getMediaImages, uploadMemeImage, type MemeImageChoice, type MemeVideoChoice } from "@/lib/memes";
 import { primeMemeAudio, primeMemeFx, uploadMemeAudio } from "@/lib/meme-audio";
 import { applyMemeAiOps, askMemeAi } from "@/lib/meme-ai";
-import { ANIMS, BUBBLES, type CropRegion } from "@/lib/meme-fx";
+import { ANIMS, BUBBLE_COLORS, BUBBLE_SHAPES, BUBBLES, type CropRegion } from "@/lib/meme-fx";
 import { captureView, captureViewBase64, snapshotAvailable, type ViewHandle } from "@/lib/snapshot";
 import { uploadMemeVideo, videoAvailable, videoStills } from "@/lib/video";
 import { useAuth } from "@/providers/auth-provider";
@@ -400,6 +400,7 @@ export default function MemeNewScreen() {
       rotation: Math.round(l.rotation),
       anim: l.anim,
       bubble: l.bubble,
+      shape: l.shape,
       start: 0,
       end: 0,
     }));
@@ -829,7 +830,15 @@ export default function MemeNewScreen() {
                 <Pressable
                   key={b.key}
                   onPress={() =>
-                    addLayer({ kind: "bubble", bubble: b.key, text: t(b.label), size: 0.075, y: 0.25, anim: "pulse" })
+                    addLayer({
+                      kind: "bubble",
+                      bubble: b.key,
+                      shape: b.shape,
+                      text: t(b.label),
+                      size: 0.075,
+                      y: 0.25,
+                      anim: "pulse",
+                    })
                   }
                   style={[styles.bubbleChip, { backgroundColor: b.color }]}
                 >
@@ -841,12 +850,44 @@ export default function MemeNewScreen() {
             {current ? (
               <View style={styles.panel}>
                 {current.kind === "bubble" ? (
-                  <TextField
-                    value={current.text ?? ""}
-                    onChangeText={(v) => update({ text: v })}
-                    placeholder={t("memeNew.text")}
-                    maxLength={60}
-                  />
+                  <>
+                    <TextField
+                      value={current.text ?? ""}
+                      onChangeText={(v) => update({ text: v })}
+                      placeholder={t("memeNew.text")}
+                      maxLength={60}
+                    />
+                    <Text style={styles.rowTitle}>{t("memeFx.shape")}</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
+                      {BUBBLE_SHAPES.map((sh) => (
+                        <Pressable key={sh.key} onPress={() => update({ shape: sh.key })} style={styles.chip}>
+                          <Text
+                            style={[
+                              styles.chipText,
+                              (current.shape ?? "speech") === sh.key && { color: colors.accent },
+                            ]}
+                          >
+                            <Ionicons name={sh.icon as keyof typeof Ionicons.glyphMap} size={13} />{" "}
+                            {t(`memeFx.shapes.${sh.key}`)}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </ScrollView>
+                    <View style={styles.colors}>
+                      {BUBBLE_COLORS.map((c) => (
+                        <Pressable
+                          key={c}
+                          onPress={() => update({ color: c })}
+                          style={[
+                            styles.swatch,
+                            { backgroundColor: c },
+                            (current.color ?? BUBBLES.find((b) => b.key === current.bubble)?.color) === c &&
+                              styles.swatchOn,
+                          ]}
+                        />
+                      ))}
+                    </View>
+                  </>
                 ) : null}
                 {current.kind !== "image" ? (
                   <>
