@@ -261,6 +261,12 @@ export default function SettingsScreen() {
                 },
         },
         {
+          icon: "volume-mute-outline",
+          label: t("muted.title"),
+          hint: t("muted.settingsHint"),
+          href: "/muted",
+        },
+        {
           icon: "hand-left-outline",
           label: t("settings.removedPosts"),
           hint: t("settings.appealHint"),

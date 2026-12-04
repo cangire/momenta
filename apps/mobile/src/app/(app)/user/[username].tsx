@@ -17,11 +17,13 @@ import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStat
 import { timeAgoTr } from "@/lib/reviews";
 import {
   blockUser,
+  muteUser,
   follow,
   getFollowCounts,
   getRelation,
   getUserByUsername,
   unblockUser,
+  unmuteUser,
   unfollow,
 } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
@@ -48,7 +50,7 @@ const DONE_TYPES: MediaType[] = [
 interface State {
   user: UserSummary;
   counts: { followers: number; following: number };
-  relation: { following: boolean; blocked: boolean };
+  relation: { following: boolean; blocked: boolean; muted: boolean };
   stats: LibraryStatRow[];
   activity: ActivityItem[];
 }
@@ -135,8 +137,22 @@ export default function UserScreen() {
         { text: t("userScreen.block"), style: "destructive", onPress: () => blockUser(myId, user.id).then(reload) },
       ]);
     };
+    const toggleMute = () => {
+      if (!myId) return;
+      if (relation.muted) {
+        unmuteUser(myId, user.id).then(reload);
+        return;
+      }
+      Alert.alert(t("userScreen.muteTitle", { name }), t("userScreen.muteBody", { name }), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("userScreen.mute"), onPress: () => muteUser(myId, user.id).then(reload) },
+      ]);
+    };
     Alert.alert(name, undefined, [
       { text: t("share.action"), onPress: () => shareLink("user", user.username, t("share.profileText", { name })) },
+      ...(relation.blocked
+        ? []
+        : [{ text: relation.muted ? t("userScreen.unmute") : t("userScreen.mute"), onPress: toggleMute }]),
       {
         text: relation.blocked ? t("userScreen.unblock") : t("userScreen.block"),
         style: "destructive",
@@ -180,6 +196,7 @@ export default function UserScreen() {
           </Pressable>
         </View>
 
+        {relation.muted && !relation.blocked ? <Text style={styles.mutedNote}>{t("userScreen.mutedNote")}</Text> : null}
         {relation.blocked ? (
           <Text style={styles.blockedNote}>{t("userScreen.blockedNote")}</Text>
         ) : (
@@ -276,6 +293,7 @@ const styles = StyleSheet.create({
   followingButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   followText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   blockedNote: { color: colors.danger, fontSize: 14, marginTop: 18 },
+  mutedNote: { color: colors.textMuted, fontSize: 13, marginTop: 14 },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 18 },
   stat: { backgroundColor: colors.surface, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, minWidth: 80 },
   statValue: { color: colors.text, fontSize: 20, fontWeight: "800" },

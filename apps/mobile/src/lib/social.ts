@@ -60,13 +60,14 @@ export async function getFollowCounts(userId: string): Promise<{ followers: numb
   return { followers: Number(row?.followers ?? 0), following: Number(row?.following ?? 0) };
 }
 
-/** Benim bu kişiyle ilişkim: takip ediyor muyum, engelledim mi. */
+/** Benim bu kişiyle ilişkim: takip ediyor muyum, engelledim mi, sessize aldım mı. */
 export async function getRelation(myId: string, otherId: string) {
-  const [follow, block] = await Promise.all([
+  const [follow, block, mute] = await Promise.all([
     supabase.from("follows").select("follower_id").eq("follower_id", myId).eq("following_id", otherId).maybeSingle(),
     supabase.from("blocks").select("blocker_id").eq("blocker_id", myId).eq("blocked_id", otherId).maybeSingle(),
+    supabase.from("mutes").select("muter_id").eq("muter_id", myId).eq("muted_id", otherId).maybeSingle(),
   ]);
-  return { following: !!follow.data, blocked: !!block.data };
+  return { following: !!follow.data, blocked: !!block.data, muted: !!mute.data };
 }
 
 export async function follow(myId: string, otherId: string) {
@@ -85,6 +86,31 @@ export async function listFollowing(myId: string): Promise<UserSummary[]> {
     .from("follows")
     .select("profiles!follows_following_id_fkey(id, username, display_name, avatar_url)")
     .eq("follower_id", myId)
+    .returns<{ profiles: ProfileRow | null }[]>();
+  if (error) throw error;
+  return (data ?? []).filter((r) => r.profiles).map((r) => toUser(r.profiles!));
+}
+
+// ---------------------------------------------------------------------------
+// Sessize alma: takipten çıkmadan paylaşımlarını görmemek (akışlar, eser sayfaları). Karşı taraf bilmez.
+
+export async function muteUser(myId: string, otherId: string) {
+  const { error } = await supabase.from("mutes").insert({ muter_id: myId, muted_id: otherId });
+  if (error && error.code !== "23505") throw error;
+}
+
+export async function unmuteUser(myId: string, otherId: string) {
+  const { error } = await supabase.from("mutes").delete().eq("muter_id", myId).eq("muted_id", otherId);
+  if (error) throw error;
+}
+
+/** Sessize aldıklarım (Ayarlar'daki liste). */
+export async function listMuted(myId: string): Promise<UserSummary[]> {
+  const { data, error } = await supabase
+    .from("mutes")
+    .select("profiles!mutes_muted_id_fkey(id, username, display_name, avatar_url)")
+    .eq("muter_id", myId)
+    .order("created_at", { ascending: false })
     .returns<{ profiles: ProfileRow | null }[]>();
   if (error) throw error;
   return (data ?? []).filter((r) => r.profiles).map((r) => toUser(r.profiles!));

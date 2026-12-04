@@ -63,7 +63,8 @@ const social: Shape<typeof tr> = {
     defaultMeetingMedia: "{title} discussion",
     topic: "Topic",
     topicPlaceholder: "Pick a book, film, article… (optional)",
-    meetingHint: "The group gets notified and sees it in their calendar. When it's time, meet in the group's voice room.",
+    meetingHint:
+      "The group gets notified and sees it in their calendar. When it's time, meet in the group's voice room.",
     joinVoice: "Join voice room",
     today: "Today",
     tomorrow: "Tomorrow",
@@ -349,6 +350,12 @@ const social: Shape<typeof tr> = {
     markSpoiler: "Mark as spoiler",
     spoilerPlaceholder: "Spoiler message…",
   },
+  muted: {
+    title: "Muted accounts",
+    settingsHint: "People whose posts you don't see",
+    hint: "Their moments, clips, creations and reviews don't show in your feed or on title pages; you still follow them. They don't know they're muted.",
+    empty: "You haven't muted anyone. On a profile, tap ••• → Mute.",
+  },
   userScreen: {
     notFound: "User not found.",
     actionFailed: "Couldn't do that",
@@ -356,6 +363,12 @@ const social: Shape<typeof tr> = {
     blockBody: "You won't be able to follow each other, send recommendations, or see each other's reviews.",
     block: "Block",
     unblock: "Unblock",
+    mute: "Mute",
+    unmute: "Unmute",
+    muteTitle: "Mute {name}?",
+    muteBody:
+      "Their moments, clips, creations and reviews won't show in your feed or on title pages. You'll still follow them and can see everything on their profile. {name} won't know.",
+    mutedNote: "Muted: their posts don't show in your feed.",
     reportTitle: "Report {name}",
     followers: { one: "follower", other: "followers" },
     following: "following",
