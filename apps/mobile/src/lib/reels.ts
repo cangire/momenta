@@ -33,15 +33,20 @@ export interface Reel {
   myStatus: LibraryStatus | null;
 }
 
-export async function getReels(): Promise<Reel[]> {
-  const { data, error } = await supabase.functions.invoke<{ reels: Reel[] }>(
+/** Bir sayfa reels. `cursor` önceki yanıtın `nextCursor`'ı (ilk sayfa 0); `nextCursor` null ise akış bitti. */
+export async function getReels(cursor = 0): Promise<{ reels: Reel[]; nextCursor: number | null }> {
+  const { data, error } = await supabase.functions.invoke<{ reels: Reel[]; nextCursor?: number | null }>(
     "reels",
-    { body: {} },
+    { body: { cursor } },
   );
   if (error || !data) throw new Error(t("reels.loadFailedErr"));
-  // Liste anahtarları benzersiz olsun: aynı video ikinci kez gelirse at.
+  return { reels: uniqueReels(data.reels), nextCursor: data.nextCursor ?? null };
+}
+
+/** Liste anahtarları benzersiz olsun: aynı video ikinci kez gelirse at. */
+export function uniqueReels(list: Reel[]): Reel[] {
   const seen = new Set<string>();
-  return data.reels.filter((r) => {
+  return list.filter((r) => {
     const k = reelKey(r);
     if (seen.has(k)) return false;
     seen.add(k);

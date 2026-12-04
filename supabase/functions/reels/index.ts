@@ -1,6 +1,7 @@
 // Reels: dikey kaydırılan kısa videolar. Film / dizi / anime / oyun fragmanları (TMDB, AniList, IGDB),
 // Sizden gelenler'deki YouTube bağlantılı eserler ve araya kitap kartları. Önce sana özel öneriler, sonra
 // yakında çıkacaklar ve popülerler. Fragman anahtarları media_items.metadata'da önbelleğe alınır (30 gün).
+// Sayfalı: istemci `cursor` (sayfa no) gönderir, yanıttaki `nextCursor` ile kaydırdıkça sonraki sayfayı ister.
 
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { isShort, mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
@@ -10,6 +11,13 @@ import { isSpoilerTitle, isTrailerTitle, searchScenes, youtubeEnabled, type Scen
 
 const TRAILER_TTL_MS = 30 * 86400_000;
 const MAX = 60;
+/** Sayfalı akış: sayfa başına bu kadar yapım (fragman + kesitler), sahne, eser ve kitap. */
+const PAGE_TITLES = 10;
+const PAGE_SCENES = 3;
+const PAGE_EXTRAS = 2;
+const MAX_PAGES = 10;
+/** Eski istemciler (cursor göndermeyen): tek seferde bu kadar sayfa. */
+const LEGACY_PAGES = 3;
 /** Sahneler (YouTube araması) 30 gün önbellekte; bir açılışta en fazla bu kadar yeni arama (kota: arama 100 birim). */
 const SCENE_TTL_MS = 30 * 86400_000;
 const SCENE_SEARCHES_PER_REQUEST = 3;
@@ -75,7 +83,7 @@ Deno.serve(withLang(async (req) => {
   const db = adminClient();
   const userId = await getUserId(req, db);
   if (!userId) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
-  let input: { action?: string; mediaId?: string; youtubeId?: string } = {};
+  let input: { action?: string; mediaId?: string; youtubeId?: string; cursor?: number } = {};
   try {
     input = await req.json();
   } catch {
@@ -101,7 +109,11 @@ Deno.serve(withLang(async (req) => {
     return json({ ok: true });
   }
 
-  const limited = await rateLimited(db, userId, "reels", 20, 600);
+  // Sayfalı akış: cursor = sayfa numarası. Göndermeyen eski istemciler ilk birkaç sayfayı birden alır.
+  const legacy = typeof input.cursor !== "number";
+  const page = legacy ? 0 : Math.max(0, Math.min(MAX_PAGES - 1, Math.floor(input.cursor as number)));
+  const pageCount = legacy ? LEGACY_PAGES : 1;
+  const limited = await rateLimited(db, userId, "reels", 60, 600);
   if (limited) return limited;
 
   // 1) Adaylar
@@ -113,7 +125,7 @@ Deno.serve(withLang(async (req) => {
       .select("id, kind, title, description, cover_url, link_url, media_id, release_date, user_id")
       .not("link_url", "is", null)
       .order("created_at", { ascending: false })
-      .limit(15),
+      .limit(30),
     db.from("user_library").select("media_id, status").eq("user_id", userId),
   ]);
   const myStatus = new Map((lib ?? []).map((r) => [r.media_id as string, r.status as string]));
@@ -126,18 +138,18 @@ Deno.serve(withLang(async (req) => {
     picks.push({ id, source, reason });
   };
 
-  for (const s of ((sugg?.payload ?? []) as { id: string; reason: string }[]).slice(0, 40)) {
+  for (const s of ((sugg?.payload ?? []) as { id: string; reason: string }[]).slice(0, 60)) {
     add(s.id, "for_you", s.reason || L("Sana özel", "Just for you"));
   }
   const shelf = (key: string) =>
     ((shelves ?? []).find((s) => s.key === key)?.payload as { items: { id: string }[] } | undefined)?.items ?? [];
   for (const key of ["upcoming_movies", "upcoming_games", "upcoming_tv", "upcoming_anime"]) {
-    for (const i of shelf(key).slice(0, 6)) add(i.id, "upcoming", L("Yakında", "Coming soon"));
+    for (const i of shelf(key).slice(0, 12)) add(i.id, "upcoming", L("Yakında", "Coming soon"));
   }
   for (const key of ["movies", "tv", "games", "anime"]) {
-    for (const i of shelf(key).slice(0, 5)) add(i.id, "popular", L("Popüler", "Popular"));
+    for (const i of shelf(key).slice(0, 10)) add(i.id, "popular", L("Popüler", "Popular"));
   }
-  for (const i of shelf("books").slice(0, 4)) add(i.id, "book", L("Gündemdeki kitap", "Trending book"));
+  for (const i of shelf("books").slice(0, 10)) add(i.id, "book", L("Gündemdeki kitap", "Trending book"));
 
   // Sizden gelenler: YouTube bağlantılı eserler (engellenenler hariç).
   const { data: blocks } = await db
@@ -147,7 +159,7 @@ Deno.serve(withLang(async (req) => {
   const blocked = new Set((blocks ?? []).flatMap((b) => [b.blocker_id, b.blocked_id]));
   const creationReels: Reel[] = (creations ?? [])
     .filter((c) => youtubeId(c.link_url) && c.media_id && !blocked.has(c.user_id))
-    .slice(0, 8)
+    .slice(0, 20)
     .map((c) => ({
       mediaId: c.media_id!,
       type: "creation",
@@ -171,21 +183,27 @@ Deno.serve(withLang(async (req) => {
     : { data: [] };
   const byId = new Map(((media ?? []) as MediaRow[]).map((m) => [m.id, m]));
 
-  // Yalnızca güncel olanlar: son 2 yılda çıkmış ya da yakında çıkacak (kitaplar hariç; gündemdekiler zaten güncel).
+  // Yalnızca güncel olanlar: son 2 yılda (sana özel önerilerde son 5 yılda) çıkmış ya da yakında çıkacak (kitaplar
+  // hariç; gündemdekiler zaten güncel).
   const thisYear = new Date().getUTCFullYear();
-  const isRecent = (m: MediaRow) =>
-    (m.year !== null && m.year >= thisYear - 2) ||
+  const isRecent = (m: MediaRow, years: number) =>
+    (m.year !== null && m.year >= thisYear - years) ||
     (typeof m.metadata?.release_date === "string" && m.metadata.release_date >= new Date().toISOString().slice(0, 10));
   const kept = picks.filter((p) => {
     const m = byId.get(p.id);
-    return !!m && (p.source === "book" || isRecent(m));
+    return !!m && (p.source === "book" || isRecent(m, p.source === "for_you" ? 5 : 2));
   });
   // Kaynakları sırayla karıştır: sana özel, yakında, popüler, sana özel… (biri bitince diğerleri sürer).
   const bySource = (src: Source) => kept.filter((p) => p.source === src);
   const lanes = [bySource("for_you"), bySource("upcoming"), bySource("popular")];
   picks.length = 0;
   while (lanes.some((l) => l.length)) for (const l of lanes) if (l.length) picks.push(l.shift()!);
-  picks.push(...bySource("book"));
+  const books = bySource("book");
+  // Bu sayfanın payı (her havuzdan sırayla).
+  const slice = <T>(arr: T[], per: number) => arr.slice(page * per, (page + pageCount) * per);
+  const hasMore = <T>(arr: T[], per: number) => arr.length > (page + pageCount) * per;
+  const titlesMore = hasMore(picks, PAGE_TITLES) || hasMore(books, PAGE_EXTRAS);
+  picks.splice(0, picks.length, ...slice([...picks], PAGE_TITLES), ...slice(books, PAGE_EXTRAS));
   const vidsById = new Map<string, TmdbVideo[]>();
   const toFetch: MediaRow[] = [];
   for (const p of picks) {
@@ -197,7 +215,7 @@ Deno.serve(withLang(async (req) => {
     else toFetch.push(m);
   }
   const started = Date.now();
-  await pool(toFetch.slice(0, 30), 6, async (m) => {
+  await pool(toFetch.slice(0, 40), 6, async (m) => {
     if (Date.now() - started > 15_000) return;
     try {
       const blocked = new Set(((m.metadata ?? {}).reel_blocked as string[] | undefined) ?? []);
@@ -233,6 +251,8 @@ Deno.serve(withLang(async (req) => {
     if (w.rating == null || Number(w.rating) >= 7) addScene(w.media_id as string, "for_you", L("İzlediğin yapımdan", "From something you watched"));
   }
   for (const i of [...shelf("tv").slice(0, 8), ...shelf("movies").slice(0, 4)]) addScene(i.id, "popular", L("Sevilen sahne", "Popular scene"));
+  const scenesMore = hasMore(sceneCands, PAGE_SCENES);
+  sceneCands.splice(0, sceneCands.length, ...slice([...sceneCands], PAGE_SCENES));
   const sceneReels: Reel[] = [];
   if (sceneCands.length) {
     // Fragman önbelleği yazıldıktan sonra güncel metadata ile oku (aynı kayıt üstüne yazılmasın).
@@ -357,7 +377,8 @@ Deno.serve(withLang(async (req) => {
     videos.push(...trailers.splice(0, 1));
     if (clipReels.length) videos.push(clipReels.shift()!);
   }
-  const extras = [...creationReels, ...mediaReels.filter((r) => r.source === "book")];
+  const creationsMore = hasMore(creationReels, PAGE_EXTRAS);
+  const extras = [...slice(creationReels, PAGE_EXTRAS), ...mediaReels.filter((r) => r.source === "book")];
   const out: Reel[] = [];
   while ((videos.length || extras.length) && out.length < MAX) {
     out.push(...videos.splice(0, 4));
@@ -371,5 +392,6 @@ Deno.serve(withLang(async (req) => {
     seenVideo.add(k);
     return true;
   });
-  return json({ reels: unique.slice(0, MAX) });
+  const more = (titlesMore || scenesMore || creationsMore) && page + pageCount < MAX_PAGES;
+  return json({ reels: unique.slice(0, MAX), nextCursor: more ? page + pageCount : null });
 }));
