@@ -1,4 +1,4 @@
-import type { CommunityComment, Creation, CreationKind, LibraryStatus } from "@momenta/shared";
+import type { CommunityComment, Creation, CreationKind, LibraryStatus, MediaType, UserSummary } from "@momenta/shared";
 
 import { dateLocale, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
@@ -126,7 +126,7 @@ export async function deleteCreation(id: string) {
   if (error) throw error;
 }
 
-export async function getComments(targetType: "creation" | "meme", targetId: string): Promise<CommunityComment[]> {
+export async function getComments(targetType: CommentTarget, targetId: string): Promise<CommunityComment[]> {
   const { data, error } = await supabase.rpc("comment_list", { p_type: targetType, p_target: targetId });
   if (error) throw error;
   type Row = {
@@ -149,7 +149,7 @@ export async function getComments(targetType: "creation" | "meme", targetId: str
 }
 
 export async function postComment(
-  targetType: "creation" | "meme",
+  targetType: CommentTarget,
   targetId: string,
   body: string,
   isCritique: boolean,
@@ -160,6 +160,93 @@ export async function postComment(
 export async function deleteComment(id: string) {
   const { error } = await supabase.from("comments").delete().eq("id", id);
   if (error) throw error;
+}
+
+export type CommentTarget = "creation" | "meme" | "library";
+
+/** Akıştaki kütüphane hareketi ("izlemeye başladı", "bitirdi"): yorum sayfası için. */
+export interface LibraryActivity {
+  id: string;
+  status: LibraryStatus;
+  rating: number | null;
+  progress: { season: number | null; episode: number | null };
+  updatedAt: string;
+  user: UserSummary;
+  media: { id: string; type: MediaType; title: string; posterUrl: string | null };
+  commentCount: number;
+  /** Bakan içeriği bitirdi mi (bitirmediyse yorumlar spoiler uyarısıyla kapalı). */
+  viewerDone: boolean;
+}
+
+export async function getLibraryActivity(userId: string, mediaId: string): Promise<LibraryActivity | null> {
+  const { data, error } = await supabase.rpc("library_activity", { p_user: userId, p_media: mediaId });
+  if (error) throw error;
+  type Row = {
+    id: string;
+    status: LibraryStatus;
+    rating: number | null;
+    progress_season: number | null;
+    progress_episode: number | null;
+    updated_at: string;
+    user_id: string;
+    username: string;
+    display_name: string | null;
+    avatar_url: string | null;
+    media_id: string;
+    media_type: MediaType;
+    media_title: string;
+    poster_url: string | null;
+    comment_count: number;
+    viewer_done: boolean;
+  };
+  const r = ((data as Row[]) ?? [])[0];
+  if (!r) return null;
+  return {
+    id: r.id,
+    status: r.status,
+    rating: r.rating,
+    progress: { season: r.progress_season, episode: r.progress_episode },
+    updatedAt: r.updated_at,
+    user: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
+    media: { id: r.media_id, type: r.media_type, title: r.media_title, posterUrl: r.poster_url },
+    commentCount: Number(r.comment_count),
+    viewerDone: r.viewer_done,
+  };
+}
+
+/** Akış kartlarındaki yorum sayıları: anahtar "kullanıcı:içerik". */
+export async function getLibraryCommentCounts(
+  pairs: { userId: string; mediaId: string }[],
+): Promise<Map<string, number>> {
+  if (!pairs.length) return new Map();
+  const { data } = await supabase.rpc("library_comment_counts", {
+    p_users: pairs.map((p) => p.userId),
+    p_media: pairs.map((p) => p.mediaId),
+  });
+  return new Map(
+    ((data as { user_id: string; media_id: string; n: number }[]) ?? []).map((r) => [
+      `${r.user_id}:${r.media_id}`,
+      Number(r.n),
+    ]),
+  );
+}
+
+// Akış kartları sayılarını tek tek ister; aynı anda gelen istekler tek RPC'de toplanır.
+let pending: { userId: string; mediaId: string; resolve: (n: number) => void }[] = [];
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+export function libraryCommentCount(userId: string, mediaId: string): Promise<number> {
+  return new Promise((resolve) => {
+    pending.push({ userId, mediaId, resolve });
+    if (timer) return;
+    timer = setTimeout(async () => {
+      const batch = pending;
+      pending = [];
+      timer = null;
+      const counts = await getLibraryCommentCounts(batch).catch(() => new Map<string, number>());
+      batch.forEach((b) => b.resolve(counts.get(`${b.userId}:${b.mediaId}`) ?? 0));
+    }, 40);
+  });
 }
 
 /** "12.03.2027" → "2027-03-12"; boşsa "", geçersizse null. */

@@ -154,7 +154,16 @@ const social: Shape<typeof tr> = {
     placeholder: "Write a comment…",
     critiqueToggle: "Critique / suggestion",
     reportTitle: "Report comment",
+    mightSpoil: "Might be a spoiler · you haven't finished it, tap to show",
+    spoilerGuardHint: "You haven't finished this, so other people's comments are hidden until you tap.",
   },
+  activityComments: {
+    title: "Comments",
+    notFound: "This activity no longer exists.",
+    comment: "Comment",
+    comments: { one: "{count} comment", other: "{count} comments" },
+  },
+
   reviewThread: {
     sendFailed: "Couldn't send",
     tryAgain: "Try again.",

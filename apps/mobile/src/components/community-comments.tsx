@@ -20,10 +20,13 @@ export function CommunityComments({
   targetType,
   targetId,
   ownerId,
+  spoilerGuard = false,
 }: {
-  targetType: "creation" | "meme";
+  targetType: "creation" | "meme" | "library";
   targetId: string;
   ownerId: string;
+  /** Bakan içeriği bitirmedi: başkalarının yorumları "spoiler olabilir" diye kapalı gelir, dokununca açılır. */
+  spoilerGuard?: boolean;
 }) {
   const { session } = useAuth();
   const myId = session?.user.id;
@@ -34,6 +37,9 @@ export function CommunityComments({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
+  // Kütüphane hareketlerinde eleştiri işareti yok (üretici eseri değil).
+  const critiqueOn = targetType !== "library";
 
   const load = useCallback(() => {
     getComments(targetType, targetId)
@@ -102,7 +108,10 @@ export function CommunityComments({
           </Pressable>
         ) : null}
       </View>
-      {isOwner ? <Text style={styles.hint}>{t("communityComments.ownerHint")}</Text> : null}
+      {isOwner && critiqueOn ? <Text style={styles.hint}>{t("communityComments.ownerHint")}</Text> : null}
+      {spoilerGuard && comments?.some((c) => c.user.id !== myId) ? (
+        <Text style={styles.hint}>{t("communityComments.spoilerGuardHint")}</Text>
+      ) : null}
 
       {comments === null ? <ActivityIndicator color={colors.accent} /> : null}
       {comments !== null && shown.length === 0 ? (
@@ -129,7 +138,18 @@ export function CommunityComments({
                 ) : null}
                 <Text style={styles.time}>{timeAgoTr(c.createdAt)}</Text>
               </View>
-              <Text style={styles.body}>{c.body}</Text>
+              {spoilerGuard && c.user.id !== myId && !revealed.has(c.id) ? (
+                <Pressable
+                  onPress={() => setRevealed((s) => new Set(s).add(c.id))}
+                  style={styles.spoiler}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
+                  <Text style={styles.spoilerText}>{t("communityComments.mightSpoil")}</Text>
+                </Pressable>
+              ) : (
+                <Text style={styles.body}>{c.body}</Text>
+              )}
             </View>
             {c.user.id === myId ? (
               <Pressable onPress={() => remove(c)} hitSlop={8}>
@@ -156,7 +176,7 @@ export function CommunityComments({
           maxLength={2000}
         />
         <View style={styles.composerRow}>
-          {!isOwner ? (
+          {!isOwner && critiqueOn ? (
             <Pressable onPress={() => setCritique((v) => !v)} style={[styles.toggle, critique && styles.toggleOn]}>
               <Ionicons name="construct-outline" size={14} color={colors.text} />
               <Text style={styles.toggleText}>{t("communityComments.critiqueToggle")}</Text>
@@ -219,6 +239,17 @@ const styles = StyleSheet.create({
   badgeText: { color: "#000", fontSize: 10, fontWeight: "800" },
   time: { color: colors.textMuted, fontSize: 12 },
   body: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
+  spoiler: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  spoilerText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   composer: { gap: 8, marginTop: 4 },
   input: {
     backgroundColor: colors.surface,

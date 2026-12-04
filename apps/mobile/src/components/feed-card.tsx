@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { type FeedItem } from "@momenta/shared";
-import { Link } from "expo-router";
+import { Link, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -12,6 +12,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
+import { libraryCommentCount } from "@/lib/community";
 import { getMemeAudio } from "@/lib/meme-audio";
 import { timeAgoTr } from "@/lib/reviews";
 import { creationKindLabels, mediaTypeLabels } from "@/lib/labels";
@@ -116,7 +117,43 @@ export function FeedCard({ group }: { group: FeedGroup }) {
           ))}
         </ScrollView>
       )}
+      {single ? <LibraryCommentLink userId={user.id} mediaId={single.media.id} /> : null}
     </View>
+  );
+}
+
+/** Yorum düğmesi (sayısıyla); dokununca yorum sayfası. */
+function CommentLink({ href, count }: { href: Href; count?: number }) {
+  return (
+    <Link href={href} asChild>
+      <Pressable hitSlop={6}>
+        <View style={styles.commentRow}>
+          <Ionicons name="chatbubble-outline" size={16} color={colors.textMuted} />
+          <Text style={styles.commentText}>
+            {count ? t("activityComments.comments", { count }) : t("activityComments.comment")}
+          </Text>
+        </View>
+      </Pressable>
+    </Link>
+  );
+}
+
+/** Kütüphane hareketi ("izlemeye başladı") yorumları: sayı akış yüklenince toplu istenir. */
+function LibraryCommentLink({ userId, mediaId }: { userId: string; mediaId: string }) {
+  const key = `${userId}:${mediaId}`;
+  const [count, setCount] = useState<{ key: string; n: number } | null>(null);
+  useEffect(() => {
+    let active = true;
+    libraryCommentCount(userId, mediaId).then((n) => active && setCount({ key, n }));
+    return () => {
+      active = false;
+    };
+  }, [userId, mediaId, key]);
+  return (
+    <CommentLink
+      href={{ pathname: "/activity", params: { user: userId, media: mediaId } }}
+      count={count?.key === key ? count.n : 0}
+    />
   );
 }
 
@@ -179,6 +216,7 @@ function MemeFeedCard({ item }: { item: FeedItem }) {
           </Text>
         </Link>
       ) : null}
+      <CommentLink href={{ pathname: "/meme/[id]", params: { id: meme.id } }} />
     </View>
   );
 }
@@ -217,6 +255,7 @@ function CreationFeedCard({ item }: { item: FeedItem }) {
           </View>
         </Pressable>
       </Link>
+      <CommentLink href={{ pathname: "/creation/[id]", params: { id: c.id } }} />
     </View>
   );
 }
@@ -295,6 +334,8 @@ const styles = StyleSheet.create({
   posterRatingText: { color: colors.text, fontSize: 10, fontWeight: "800" },
   mediaTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
   meta: { color: colors.textMuted, fontSize: 12 },
+  commentRow: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingTop: 2 },
+  commentText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   stars: { flexDirection: "row", alignItems: "center", gap: 1 },
   ratingNumber: { color: colors.textMuted, fontSize: 12, marginLeft: 4 },
   quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 10, marginTop: 4 },

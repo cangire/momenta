@@ -153,6 +153,14 @@ const social = {
     placeholder: "Yorum yaz…",
     critiqueToggle: "Eleştiri / öneri",
     reportTitle: "Yorumu şikâyet et",
+    mightSpoil: "Spoiler olabilir · henüz bitirmedin, görmek için dokun",
+    spoilerGuardHint: "Bu içeriği bitirmediğin için başkalarının yorumları kapalı gelir.",
+  },
+  activityComments: {
+    title: "Yorumlar",
+    notFound: "Bu hareket artık yok.",
+    comment: "Yorum yap",
+    comments: "{count} yorum",
   },
   reviewThread: {
     sendFailed: "Gönderilemedi",

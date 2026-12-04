@@ -378,6 +378,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="activity"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("activityComments.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="muted"
           options={{
             headerShown: true,
