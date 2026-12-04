@@ -240,6 +240,10 @@ const creative: Shape<typeof tr> = {
     clipSoundHint: "Turn it off to play the clip silently; if you added a dub, only the dub is heard.",
     clipCaption: "Add a caption (optional)",
     captionFonts: {
+      comic: "Comic",
+      bubbly: "Bubbly",
+      pixel: "Pixel",
+      note: "Note",
       bold: "Bold",
       meme: "Meme",
       outline: "Outline",

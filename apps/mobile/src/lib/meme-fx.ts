@@ -67,7 +67,21 @@ export function composeRegion(current: CropRegion | null, inner: CropRegion): Cr
 
 /** Kesit yazı şeridinin görünümü (videonun dışında, üstünde durur). */
 export type CaptionFont =
-  "bold" | "meme" | "outline" | "neon" | "condensed" | "futura" | "serif" | "didot" | "hand" | "script" | "mono";
+  | "bold"
+  | "meme"
+  | "outline"
+  | "neon"
+  | "condensed"
+  | "futura"
+  | "serif"
+  | "didot"
+  | "hand"
+  | "script"
+  | "mono"
+  | "comic"
+  | "bubbly"
+  | "pixel"
+  | "note";
 export type CaptionAlign = "left" | "center" | "right";
 export interface CaptionStyle {
   bg: string;
@@ -92,6 +106,8 @@ export const CAPTION_FONTS: CaptionFont[] = [
   "bold",
   "meme",
   "outline",
+  "comic",
+  "bubbly",
   "neon",
   "condensed",
   "futura",
@@ -99,6 +115,8 @@ export const CAPTION_FONTS: CaptionFont[] = [
   "didot",
   "hand",
   "script",
+  "note",
+  "pixel",
   "mono",
 ];
 export const CAPTION_ALIGNS: CaptionAlign[] = ["left", "center", "right"];

@@ -42,6 +42,7 @@ import { CaptionBand, captionFontStyle, captionText, MemeView } from "@/componen
 import { VoiceRecorder, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
 import { createMeme, getMediaImages, uploadMemeImage, type MemeImageChoice, type MemeVideoChoice } from "@/lib/memes";
+import { useMemeFonts } from "@/lib/meme-fonts";
 import { primeMemeAudio, primeMemeFx, uploadMemeAudio } from "@/lib/meme-audio";
 import { applyMemeAiOps, askMemeAi } from "@/lib/meme-ai";
 import {
@@ -149,6 +150,7 @@ export default function MemeNewScreen() {
   // Kesitin yazısı (videonun üstünde yorum gibi; oynatıcının dışında gösterilir).
   const [caption, setCaption] = useState("");
   const [captionStyle, setCaptionStyle] = useState<CaptionStyle>(DEFAULT_CAPTION);
+  const memeFonts = useMemeFonts();
   // Kesitte videonun kendi sesi (kapatılmadıkça açık).
   const [clipSound, setClipSound] = useState(true);
   const [bottom, setBottom] = useState("");
@@ -789,7 +791,7 @@ export default function MemeNewScreen() {
                     onPress={() => setCaptionStyle((s) => ({ ...s, font: f }))}
                     style={[styles.chip, captionStyle.font === f && styles.chipOn]}
                   >
-                    <Text style={[styles.chipText, captionFontStyle(f, 13, "#ffffff")]}>
+                    <Text style={[styles.chipText, captionFontStyle(f, 13, "#ffffff", memeFonts)]}>
                       {captionText(f, t(`memeNew.captionFonts.${f}`))}
                     </Text>
                   </Pressable>

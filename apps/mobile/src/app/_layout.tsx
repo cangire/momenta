@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { preloadMemeFonts } from "@/lib/meme-fonts";
 import { lockPortrait } from "@/lib/orientation";
 import { initSentry, Sentry, setSentryUser } from "@/lib/sentry";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -12,6 +13,7 @@ import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { LocaleProvider } from "@/providers/locale-provider";
 
 initSentry();
+preloadMemeFonts();
 
 function RootNavigator() {
   const { loading, session, profile, addingAccount } = useAuth();
