@@ -22,7 +22,7 @@ export function CommunityComments({
   ownerId,
   spoilerGuard = false,
 }: {
-  targetType: "creation" | "meme" | "library";
+  targetType: "creation" | "meme" | "library" | "post";
   targetId: string;
   ownerId: string;
   /** Bakan içeriği bitirmedi: başkalarının yorumları "spoiler olabilir" diye kapalı gelir, dokununca açılır. */
@@ -39,7 +39,7 @@ export function CommunityComments({
   const [reporting, setReporting] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
   // Kütüphane hareketlerinde eleştiri işareti yok (üretici eseri değil).
-  const critiqueOn = targetType !== "library";
+  const critiqueOn = targetType === "creation" || targetType === "meme";
 
   const load = useCallback(() => {
     getComments(targetType, targetId)

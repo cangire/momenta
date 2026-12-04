@@ -282,19 +282,54 @@ Deno.serve(withLang(async (req) => {
     return json({ id });
   }
 
+  // Akıştan gönderi: serbest metin, isteğe bağlı bir içeriğe bağlı, spoiler işaretli olabilir.
+  if (input.action === "post") {
+    const limited = await rateLimited(db, userId, "post", 20, 86400);
+    if (limited) return limited;
+    const body = str(input.body, 1000);
+    if (body.length < 2) return json({ error: L("Bir şey yaz.", "Write something.") }, 400);
+    let mediaId: string | null = null;
+    if (input.mediaId) {
+      mediaId = String(input.mediaId);
+      if (!UUID_RE.test(mediaId)) return json({ error: L("Geçersiz içerik", "Invalid content") }, 400);
+      const { data: m } = await db.from("media_items").select("id").eq("id", mediaId).maybeSingle();
+      if (!m) return json({ error: L("İçerik bulunamadı", "Content not found") }, 404);
+    }
+    const verdict = await moderate(`GÖNDERİ: ${body}`);
+    if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
+    const { data, error } = await db
+      .from("posts")
+      .insert({ user_id: userId, body, media_id: mediaId, has_spoiler: input.hasSpoiler === true })
+      .select("id")
+      .single();
+    if (error) {
+      console.error(error);
+      return json({ error: L("Paylaşılamadı.", "Couldn't share.") }, 500);
+    }
+    return json({ id: data.id });
+  }
+
   if (input.action === "comment") {
     const limited = await rateLimited(db, userId, "comment", 30, 600);
     if (limited) return limited;
     const targetType = String(input.targetType);
     const targetId = String(input.targetId);
     const body = str(input.body, 2000);
-    if (!["creation", "meme", "library"].includes(targetType) || !UUID_RE.test(targetId))
+    if (!["creation", "meme", "library", "post"].includes(targetType) || !UUID_RE.test(targetId))
       return json({ error: L("Geçersiz hedef", "Invalid target") }, 400);
     if (!body) return json({ error: L("Bir şey yaz.", "Write something.") }, 400);
 
     // Hedef var mı ve sahibiyle aranızda engel yok mu?
     const { data: target } = await db
-      .from(targetType === "creation" ? "creations" : targetType === "library" ? "user_library" : "memes")
+      .from(
+        targetType === "creation"
+          ? "creations"
+          : targetType === "library"
+            ? "user_library"
+            : targetType === "post"
+              ? "posts"
+              : "memes",
+      )
       .select("user_id")
       .eq("id", targetId)
       .maybeSingle();
@@ -318,7 +353,7 @@ Deno.serve(withLang(async (req) => {
         target_id: targetId,
         user_id: userId,
         body,
-        is_critique: targetType !== "library" && input.isCritique === true,
+        is_critique: (targetType === "creation" || targetType === "meme") && input.isCritique === true,
       })
       .select("id, created_at")
       .single();

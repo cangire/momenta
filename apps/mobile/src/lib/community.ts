@@ -162,7 +162,70 @@ export async function deleteComment(id: string) {
   if (error) throw error;
 }
 
-export type CommentTarget = "creation" | "meme" | "library";
+export type CommentTarget = "creation" | "meme" | "library" | "post";
+
+/** Akıştan gönderi: metin, isteğe bağlı içerik ve spoiler işareti (dil denetiminden geçer). */
+export async function createPost(input: {
+  body: string;
+  mediaId: string | null;
+  hasSpoiler: boolean;
+}): Promise<string> {
+  const res = await invokeCommunity<{ id: string }>({ action: "post", ...input });
+  return res.id;
+}
+
+export async function deletePost(id: string) {
+  const { error } = await supabase.from("posts").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export interface PostDetail {
+  id: string;
+  body: string;
+  hasSpoiler: boolean;
+  createdAt: string;
+  user: UserSummary;
+  media: { id: string; type: MediaType; title: string; posterUrl: string | null } | null;
+  commentCount: number;
+  /** Bakan bağlı içeriği bitirdi mi (bitirmediyse spoiler'lı metin ve yorumlar kapalı gelir). */
+  viewerDone: boolean;
+}
+
+export async function getPost(id: string): Promise<PostDetail | null> {
+  const { data, error } = await supabase.rpc("post_detail", { p_id: id });
+  if (error) throw error;
+  type Row = {
+    id: string;
+    body: string;
+    has_spoiler: boolean;
+    created_at: string;
+    user_id: string;
+    username: string;
+    display_name: string | null;
+    avatar_url: string | null;
+    media_id: string | null;
+    media_type: MediaType | null;
+    media_title: string | null;
+    poster_url: string | null;
+    comment_count: number;
+    viewer_done: boolean;
+  };
+  const r = ((data as Row[]) ?? [])[0];
+  if (!r) return null;
+  return {
+    id: r.id,
+    body: r.body,
+    hasSpoiler: r.has_spoiler,
+    createdAt: r.created_at,
+    user: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
+    media:
+      r.media_id && r.media_type
+        ? { id: r.media_id, type: r.media_type, title: r.media_title ?? "", posterUrl: r.poster_url }
+        : null,
+    commentCount: Number(r.comment_count),
+    viewerDone: r.viewer_done,
+  };
+}
 
 /** Akıştaki kütüphane hareketi ("izlemeye başladı", "bitirdi"): yorum sayfası için. */
 export interface LibraryActivity {
@@ -245,6 +308,26 @@ export function libraryCommentCount(userId: string, mediaId: string): Promise<nu
       timer = null;
       const counts = await getLibraryCommentCounts(batch).catch(() => new Map<string, number>());
       batch.forEach((b) => b.resolve(counts.get(`${b.userId}:${b.mediaId}`) ?? 0));
+    }, 40);
+  });
+}
+
+// Gönderi kartlarının yorum sayıları: aynı anda istenenler tek RPC'de.
+let postPending: { id: string; resolve: (n: number) => void }[] = [];
+let postTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Akış kartı için yorum sayısı (şimdilik yalnızca gönderiler). */
+export function commentCount(_type: "post", id: string): Promise<number> {
+  return new Promise((resolve) => {
+    postPending.push({ id, resolve });
+    if (postTimer) return;
+    postTimer = setTimeout(async () => {
+      const batch = postPending;
+      postPending = [];
+      postTimer = null;
+      const { data } = await supabase.rpc("post_comment_counts", { p_ids: [...new Set(batch.map((b) => b.id))] });
+      const map = new Map(((data as { id: string; n: number }[]) ?? []).map((r) => [r.id, Number(r.n)]));
+      batch.forEach((b) => b.resolve(map.get(b.id) ?? 0));
     }, 40);
   });
 }

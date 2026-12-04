@@ -389,6 +389,28 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="post-new"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("post.newTitle"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="post/[id]"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("post.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="muted"
           options={{
             headerShown: true,
