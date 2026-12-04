@@ -21,9 +21,15 @@ const TABLES: [string, string, string?][] = [
   ["creation_updates", "user_id"],
   ["creation_likes", "user_id"],
   ["comments", "user_id"],
+  ["comment_likes", "user_id"],
+  ["posts", "user_id"],
+  ["post_likes", "user_id"],
+  ["library_likes", "user_id"],
+  ["reposts", "user_id"],
   ["follows", "follower_id"],
   ["person_follows", "user_id"],
   ["blocks", "blocker_id"],
+  ["mutes", "muter_id"],
   ["recommendations", "from_user"],
   ["recommendation_messages", "sender_id"],
   ["chat_groups", "created_by"],
@@ -70,7 +76,7 @@ Deno.serve(withLang(async (req) => {
         console.error(table, error.message);
         break;
       }
-      out.push(...(rows as Record<string, unknown>[]));
+      out.push(...(rows as unknown as Record<string, unknown>[]));
       if (!rows || rows.length < 1000) break;
     }
     if (out.length) data[table] = scrub(out);

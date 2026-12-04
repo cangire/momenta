@@ -10,6 +10,8 @@ Proje: pnpm monorepo — `apps/mobile` (Expo SDK 58, Expo Router, React Compiler
 
 ## Kullanıcıyla çalışma
 
+- İlgili skill'ler: PR ve yayın → `momenta-release`; arayüz kararları → `momenta-ux`; veri / dış servis içeren iş → önce `momenta-legal`.
+
 - İş adım adım PR'larla ilerler. Kullanıcı telefonda dener, "birleştir" deyince `gh pr merge <n> --merge`, sonra
   `git checkout main && git pull`.
 - Cevaplar Türkçe. Kullanıcı "güveniyorsak birleştirelim" der; yine de telefonda denemesini iste.
@@ -17,6 +19,21 @@ Proje: pnpm monorepo — `apps/mobile` (Expo SDK 58, Expo Router, React Compiler
 - Kullanıcıya bağlı işleri (hesap açma, anahtar, mağaza ürünü) sona bırak, açıkça listele.
 - Sonraya bırakılan her iş (başvuru, e-posta, ertelenen özellik, tarihli kontrol) `docs/later.md`'ye yazılır; iş
   bitince oradan silinir. Kullanıcı "ne kaldı" diye sorarsa önce oraya bak.
+
+### İş bölümü (token tasarrufu)
+
+Uzun tek oturumda her mesaj bütün geçmişi yeniden taşır; bağımsız işler ayrı bağlamda daha ucuzdur. Ama ayrı
+bağlam sıfırdan başlar: dosyaları yeniden okur, konuşmadaki kararları bilmez. Bu yüzden:
+
+- **Ana oturumda kalır:** tasarım kararları, kullanıcıyla konuşarak ilerleyen iş, birkaç dosyalık düzeltme,
+  "Birleştir ve yayınla".
+- **Alt ajana (model: sonnet) gider:** sonucu tek paragrafta dönecek geniş tarama ya da okuma (ör. "hangi
+  tablolar export-data'da yok", Sentry hatalarının sınıflandırılması, bir servisin şartlarını okuyup özetleme),
+  tanımı net, tekrarlı, çok dosyalı mekanik değişiklik, bitmiş işin bağımsız gözden geçirilmesi.
+  Ajana konuşmayı değil, net bir görev ver: hangi dosyalar, ne yapılacak, bitince ne döneceği.
+- **Ayrı oturuma gider:** kendi PR'ı olacak, bu konuşmaya dayanmayan yeni özellik. Skill'ler bilgiyi taşıdığı
+  için yeni oturum baştan öğrenmez. Aynı dosyalara (özellikle `locales/*`) dokunan iki oturum aynı anda çalışmaz.
+- Oturum çok uzadığında ve önceki işler yayınlandığında yeni iş için yeni oturum öner.
 
 ## Dış servislerin şartları
 
@@ -66,6 +83,15 @@ U=$(curl -s -H "expo-platform: ios" -H "accept: application/json" http://localho
   değiştirmede kayıtlı hesabı korumak için çıkış yapma; `AuthProvider.setAddingAccount(true)` ile yalnızca giriş
   ekranını göster.
 - İstemcinin değiştirmemesi gereken sütunlar için tetikleyici kullan (sütun bazlı revoke tablo yetkisi varken işe yaramaz).
+- `notifications.body` NOT NULL: bildirim üreten her fonksiyonda gövdeyi `coalesce(..., '')` ile ver; yoksa
+  tetikleyen işlem (beğeni, yeniden gönderi) sessizce geri alınır ("1 oluyor sonra geri dönüyor").
+- Eski istemciler: yayındaki OTA'lar eski RPC imzasını çağırmaya devam eder. Yeni davranışı varsayılanı eski
+  davranış olan parametreyle ekle (`p_posts boolean default false`), dönüş tipine sütunu sona ekle.
+- Yeni bir hedef türü eklerken (ör. `post`) kontrol listesi: yorum / yeniden gönderi / şikâyet hedefleri,
+  silme tetikleyicileri, `on_comment_notify`, bildirim bağlantısı, `moderate-report` TABLE eşlemesi ve
+  SPOILER_OK, `admin_reports` / `admin_remove_reported` / `moderation_target_label` (tr + en), istemcide
+  `postKey` / `postTarget` / `ReportTarget`.
+- Tek seviyeli ağaç (yorum cevabı) gibi kuralları tetikleyiciyle uygula (aynı hedef, tek seviye), istemciye güvenme.
 
 ## React Native / Expo tuzakları
 
@@ -77,9 +103,17 @@ U=$(curl -s -H "expo-platform: ios" -H "accept: application/json" http://localho
 - `react-native-webview` tipleri React 19 ile uyuşmaz: `WebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebView> }>`.
 - Prettier: `npx prettier --print-width 120` (varsayılan 80 dosyayı bozar).
 - Kontrol: `npx tsc --noEmit` ve `npx eslint <dosyalar>` (apps/mobile içinden).
+- Ekrana dönünce yenileme: `useFocusEffect(useCallback(..., [deps]))`; dışarıdan yenileme için `version` sayacı
+  state'i (eslint-disable satırı deps satırının hemen üstünde).
+- TextInput ref tipi: `useRef<ComponentRef<typeof TextInput>>(null)`.
+- `Alert.alert` web'de çalışmaz (sessiz geçer); web'de doğrularken Alert'e bağlı akışları ayrıca not et.
+- Detay sayfasındaki bir pencereyi başka yerden de açmak gerekirse düğmeden ayır, denetimli bileşen yap
+  (ör. `AddToListButton` → `ListPickerSheet`).
 
 ## Tarayıcıda doğrulama
 
 - Önizleme: `.claude/launch.json` → `mobile-web` (port 8081). Mobil boyut: `resize_window` preset `mobile`, bitince `desktop`.
 - Kullanıcının web oturumuyla fonksiyon testi (sayfada): localStorage'daki `auth-token`'dan `access_token` alıp `fetch`.
 - Kullanıcının verisini değiştiren düğmelere (gönder, ekle, düzenle) **basma**; arayüzü görmekle yetin.
+- Basılı tutma: sayfada JS ile öğeye `pointerdown` + `mousedown` gönder, ~1 sn bekle, menü düğmelerini
+  `[role=button]` metinleriyle oku. Menüyü "Vazgeç" ile kapat, sonra `resize_window` → `desktop`.

@@ -41,11 +41,11 @@
         {
           "h": "Kimlerle paylaşıyoruz",
           "p": [
-            "Hizmeti sunmamıza yardım eden hizmet sağlayıcılar (veri işleyenler): Supabase (veritabanı, oturum, dosya depolama, sunucu fonksiyonları), RevenueCat (satın alma doğrulama), Apple ve Google (uygulama mağazası, ödeme, bildirim), Expo (bildirim iletimi, uygulama derleme), LiveKit (sesli sohbet iletimi), Anthropic (içerik denetimi, asistan önerileri ve yapay zekâyla meme düzenleme; yalnızca denetlenen ya da düzenlenen metin / görsel gönderilir), Brevo (e-posta gönderimi), Sentry (hata ve çökme takibi).",
+            "Hizmeti sunmamıza yardım eden hizmet sağlayıcılar (veri işleyenler): Supabase (veritabanı, oturum, dosya depolama, sunucu fonksiyonları), RevenueCat (satın alma doğrulama), Apple ve Google (uygulama mağazası, ödeme, bildirim), Expo (bildirim iletimi, uygulama derleme), LiveKit (sesli sohbet iletimi), Anthropic (içerik denetimi, asistan önerileri ve yapay zekâyla meme düzenleme; yalnızca denetlenen ya da düzenlenen metin / görsel gönderilir), Brevo (e-posta gönderimi), Sentry (hata ve çökme takibi), Cloudflare Turnstile (giriş ve kayıtta bot koruması; tarayıcı ve cihaz sinyalleri doğrulama için işlenir, saklanmaz).",
             "İçerik bilgisi aldığımız servislere (TMDB, IGDB, Steam, Xbox, Open Library, Apple, IsThereAnyDeal, YouTube) kişisel verin gönderilmez; yalnızca içerik aramaları ve bağladığın hesaplar için gereken kimlikler iletilir.",
             "Momenta, fragman, sahne ve video aramaları için YouTube API Hizmetleri'ni kullanır. YouTube videolarını izlediğinde YouTube Hizmet Şartları (https://www.youtube.com/t/terms) ve Google Gizlilik Politikası (https://policies.google.com/privacy) geçerlidir. Momenta'nın YouTube verilerine erişimini Google güvenlik ayarlarından (https://security.google.com/settings/security/permissions) kaldırabilirsin.",
             "GIF'ler KLIPY (KIKLIKO, Inc., ABD) tarafından sağlanır. GIF ekranını açtığında ve arama yaptığında istekler doğrudan cihazından KLIPY'ye gider; KLIPY bu sırada IP adresini ve cihaz / uygulama bilgisini görür. Aramaların ve paylaştığın GIF'ler, kim olduğunu göstermeyen sabit bir kodla (hesap kimliğinin geri çevrilemez özeti) KLIPY'ye bildirilir; adın, e-postan ya da hesap kimliğin gönderilmez. KLIPY'nin gizlilik politikası: https://klipy.com/support/privacy-policy",
-            "Herkese açık olanlar: profilin, herkese açık listelerin, yorumların, paylaşımların ve beğeni sayıları diğer kullanıcılara görünür. Mesajların yalnızca karşı taraf / grup üyeleri tarafından görülür.",
+            "Herkese açık olanlar: profilin, herkese açık listelerin, yorumların, paylaşımların, yeniden gönderilerin ve beğeni sayıları diğer kullanıcılara görünür. Mesajların yalnızca karşı taraf / grup üyeleri tarafından görülür.",
             "Yasal zorunluluk hâlinde yetkili kurumlarla."
           ]
         },
@@ -166,7 +166,7 @@
         {
           "h": "Aktarım",
           "p": [
-            "Verilerin, hizmetin sunulması için çalıştığımız ve sunucuları yurt dışında (Avrupa Birliği, Amerika Birleşik Devletleri) bulunan hizmet sağlayıcılarına (barındırma, ödeme doğrulama, bildirim, sesli sohbet iletimi, içerik denetimi ve yapay zekâyla düzenleme, e-posta, hata takibi) KVKK'nın 8. ve 9. maddelerine uygun olarak aktarılır. Gizlilik Politikası'nda bu sağlayıcılar listelenmiştir."
+            "Verilerin, hizmetin sunulması için çalıştığımız ve sunucuları yurt dışında (Avrupa Birliği, Amerika Birleşik Devletleri) bulunan hizmet sağlayıcılarına (barındırma, ödeme doğrulama, bildirim, sesli sohbet iletimi, içerik denetimi ve yapay zekâyla düzenleme, e-posta, hata takibi, bot koruması) KVKK'nın 8. ve 9. maddelerine uygun olarak aktarılır. Gizlilik Politikası'nda bu sağlayıcılar listelenmiştir."
           ]
         },
         {
@@ -260,11 +260,11 @@
           {
             "h": "Who we share it with",
             "p": [
-              "Service providers that help us run the service (data processors): Supabase (database, sign-in, file storage, server functions), RevenueCat (purchase validation), Apple and Google (app stores, payments, notifications), Expo (notification delivery, app builds), LiveKit (voice chat transmission), Anthropic (content moderation, assistant recommendations and AI meme editing; only the text / image being moderated or edited is sent), Brevo (email delivery) and Sentry (error and crash tracking).",
+              "Service providers that help us run the service (data processors): Supabase (database, sign-in, file storage, server functions), RevenueCat (purchase validation), Apple and Google (app stores, payments, notifications), Expo (notification delivery, app builds), LiveKit (voice chat transmission), Anthropic (content moderation, assistant recommendations and AI meme editing; only the text / image being moderated or edited is sent), Brevo (email delivery), Sentry (error and crash tracking) and Cloudflare Turnstile (bot protection at sign-in and sign-up; browser and device signals are processed for verification, not stored).",
               "Your personal data is not sent to the services we get title information from (TMDB, IGDB, Steam, Xbox, Open Library, Apple, IsThereAnyDeal, YouTube); only content searches and the IDs needed for the accounts you link are transmitted.",
               "Momenta uses YouTube API Services for trailers, scenes and video search. When you watch YouTube videos, the YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply. You can revoke Momenta's access to YouTube data in your Google security settings (https://security.google.com/settings/security/permissions).",
               "GIFs are provided by KLIPY (KIKLIKO, Inc., USA). When you open the GIF screen or search, requests go directly from your device to KLIPY, which sees your IP address and device / app information. Your searches and the GIFs you share are reported to KLIPY with a fixed code that doesn't identify you (an irreversible hash of your account ID); your name, email and account ID are not sent. KLIPY's privacy policy: https://klipy.com/support/privacy-policy",
-              "Public information: your profile, public lists, reviews, posts and like counts are visible to other users. Your messages are only seen by the other person / group members.",
+              "Public information: your profile, public lists, reviews, posts, reposts and like counts are visible to other users. Your messages are only seen by the other person / group members.",
               "With competent authorities where legally required."
             ]
           },
@@ -385,7 +385,7 @@
           {
             "h": "Transfers",
             "p": [
-              "Your data is transferred, in accordance with Articles 8 and 9 of KVKK, to the service providers we work with to provide the service and whose servers are abroad (European Union, United States) (hosting, payment validation, notifications, voice chat transmission, content moderation and AI editing, email, error tracking). These providers are listed in the Privacy Policy."
+              "Your data is transferred, in accordance with Articles 8 and 9 of KVKK, to the service providers we work with to provide the service and whose servers are abroad (European Union, United States) (hosting, payment validation, notifications, voice chat transmission, content moderation and AI editing, email, error tracking, bot protection). These providers are listed in the Privacy Policy."
             ]
           },
           {
