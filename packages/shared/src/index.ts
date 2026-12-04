@@ -675,6 +675,10 @@ export interface CommunityComment {
   body: string;
   isCritique: boolean;
   user: UserSummary;
+  /** Cevapsa ana yorumun kimliği (tek seviye). */
+  parentId?: string | null;
+  likeCount?: number;
+  likedByMe?: boolean;
 }
 
 /** Eser türüne göre zorunlu bağlantı (boş ve sahte paylaşımlar dolmasın): döner hata metni ya da null. */

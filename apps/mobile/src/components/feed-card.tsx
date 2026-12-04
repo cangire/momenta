@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { type FeedItem } from "@momenta/shared";
-import { Link, type Href } from "expo-router";
-import { useEffect, useState } from "react";
+import { Link, useFocusEffect, type Href } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { dateLocale, t } from "@/lib/i18n";
@@ -183,16 +183,19 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
   const key = postKey(item);
   const withComments = !!commentHref;
   const [stats, setStats] = useState<{ key: string; s: PostStats; previews: CommentPreviews | null } | null>(null);
-  useEffect(() => {
-    let active = true;
-    Promise.all([postStats(item), withComments ? commentPreviews(item) : Promise.resolve(null)]).then(
-      ([s, previews]) => active && s && setStats({ key, s, previews }),
-    );
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, withComments]);
+  // Ekrana her dönüşte yenilenir: yorum sayfasından ya da başka karttan dönünce sayılar ve son yorumlar güncel olsun.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      Promise.all([postStats(item), withComments ? commentPreviews(item) : Promise.resolve(null)]).then(
+        ([s, previews]) => active && s && setStats({ key, s, previews }),
+      );
+      return () => {
+        active = false;
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [key, withComments]),
+  );
   const current = stats?.key === key ? stats : null;
   const s = current?.s ?? { likes: 0, liked: false, reposts: 0, reposted: false };
   const mine = item.user.id === myId;

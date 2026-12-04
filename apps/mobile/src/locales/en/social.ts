@@ -141,6 +141,9 @@ const social: Shape<typeof tr> = {
     pickPeople: "Pick people",
   },
   communityComments: {
+    reply: "Reply",
+    replyingTo: "Replying to {name}",
+    replyPlaceholder: "Write a reply…",
     sendFailed: "Couldn't send.",
     deleteTitle: "Delete comment",
     deleteBody: "Your comment will be deleted.",

@@ -140,6 +140,9 @@ const social = {
     pickPeople: "Kişi seç",
   },
   communityComments: {
+    reply: "Cevapla",
+    replyingTo: "{name} adlı kişiye cevap veriyorsun",
+    replyPlaceholder: "Cevap yaz…",
     sendFailed: "Gönderilemedi.",
     deleteTitle: "Yorumu sil",
     deleteBody: "Yorumun silinecek.",
