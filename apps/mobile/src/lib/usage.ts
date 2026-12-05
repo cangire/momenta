@@ -2,7 +2,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 
 import { getLocale } from "@/lib/i18n";
-import { logError } from "@/lib/report-error";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
 const KEY = "momenta.lastOpenDay";
@@ -46,7 +45,8 @@ export async function flushEvents() {
   pending = {};
   if (Object.keys(batch).length === 0) return;
   const { error } = await supabase.rpc("track_events", { p_platform: platform(), p_events: batch });
-  if (error) logError(error, "usage.flushEvents");
+  // Geç yüklenir: paylaşım / menü modülleri bu dosyayı içe aktarıyor, Sentry'yi onlara taşımayalım.
+  if (error) void import("@/lib/report-error").then((m) => m.logError(error, "usage.flushEvents"));
 }
 
 /**
