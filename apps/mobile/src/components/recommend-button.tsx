@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerfClip } from "@/lib/list-perf";
 import type { UserSummary } from "@momenta/shared";
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
@@ -112,6 +113,7 @@ export function RecommendButton({
             <Text style={styles.empty}>{t("recommendButton.empty")}</Text>
           ) : (
             <FlatList
+              {...listPerfClip}
               data={friends}
               keyExtractor={(f) => f.id}
               style={styles.list}

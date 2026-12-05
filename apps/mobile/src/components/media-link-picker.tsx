@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerfClip } from "@/lib/list-perf";
 import { type SearchResult } from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -135,6 +136,7 @@ export function MediaSearchSheet({
           returnKeyType="search"
         />
         <FlatList
+          {...listPerfClip}
           data={items ?? []}
           keyExtractor={(m) => m.id}
           keyboardShouldPersistTaps="handled"

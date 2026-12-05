@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerfClip } from "@/lib/list-perf";
 import { Link, useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -68,6 +69,7 @@ export default function NotificationsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
+        {...listPerfClip}
         data={items ?? []}
         keyExtractor={(n) => n.id}
         contentContainerStyle={styles.list}

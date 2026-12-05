@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerf } from "@/lib/list-perf";
 import { type MediaType } from "@momenta/shared";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -189,6 +190,7 @@ export default function AdminAdsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
+        {...listPerf}
         data={ads ?? []}
         keyExtractor={(a) => a.id}
         contentContainerStyle={styles.list}

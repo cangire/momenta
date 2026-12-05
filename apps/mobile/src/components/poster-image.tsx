@@ -48,6 +48,8 @@ export function PosterImage({
   if (step === 0) {
     return (
       <Image
+        recyclingKey={source}
+        cachePolicy="memory-disk"
         {...rest}
         source={source}
         style={style}

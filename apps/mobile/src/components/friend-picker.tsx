@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerfClip } from "@/lib/list-perf";
 import type { UserSummary } from "@momenta/shared";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -22,6 +23,7 @@ export function FriendPicker({
 }) {
   return (
     <FlatList
+      {...listPerfClip}
       data={friends}
       keyExtractor={(f) => f.id}
       ListHeaderComponent={header}

@@ -4,7 +4,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText } from "@/components/form";
@@ -13,6 +13,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { t, type TKey } from "@/lib/i18n";
 import { importLibraryEntries } from "@/lib/library";
+import { listPerfClip } from "@/lib/list-perf";
 import { LIMITS, matchLibrary, parseLibraryFile, type MatchResult, type ParsedLibrary } from "@/lib/music-import";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -167,68 +168,76 @@ export default function MusicImportScreen() {
     const selectedCount = [...match.albums, ...match.tracks, ...match.shows].filter((m) => !excluded.has(m.id)).length;
     return (
       <SafeAreaView style={styles.container} edges={["bottom"]}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.summary}>
-            {match.unmatched
-              ? t("musicImport.foundUnmatched", {
-                  count: match.albums.length + match.tracks.length + match.shows.length,
-                  unmatched: match.unmatched,
-                })
-              : t("musicImport.found", { count: match.albums.length + match.tracks.length + match.shows.length })}
-          </Text>
+        <SectionList
+          {...listPerfClip}
+          sections={sections.map((s) => ({ title: s.title, data: s.items }))}
+          keyExtractor={(m, i) => `${m.id}-${i}`}
+          stickySectionHeadersEnabled={false}
+          extraData={excluded}
+          contentContainerStyle={styles.resultList}
+          ItemSeparatorComponent={() => <View style={styles.itemGap} />}
+          ListHeaderComponent={
+            <View style={styles.headerBlock}>
+              <Text style={styles.summary}>
+                {match.unmatched
+                  ? t("musicImport.foundUnmatched", {
+                      count: match.albums.length + match.tracks.length + match.shows.length,
+                      unmatched: match.unmatched,
+                    })
+                  : t("musicImport.found", { count: match.albums.length + match.tracks.length + match.shows.length })}
+              </Text>
 
-          {match.artists.length > 0 ? (
-            <View style={styles.block}>
-              <Pressable onPress={() => setFollowArtists((v) => !v)} style={styles.followRow}>
-                <Ionicons
-                  name={followArtists ? "checkbox" : "square-outline"}
-                  size={22}
-                  color={followArtists ? colors.accent : colors.textMuted}
-                />
-                <Text style={styles.followText}>{t("musicImport.followArtists", { count: match.artists.length })}</Text>
-              </Pressable>
-              {followArtists ? (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.artists}>
-                  {match.artists.map((a) => (
-                    <Pressable key={a.id} onPress={() => toggle(a.id)} style={styles.artist}>
-                      <View style={excluded.has(a.id) && styles.dim}>
-                        <PersonAvatar name={a.name} photoUrl={a.photoUrl} size={48} />
-                      </View>
-                      <Text style={[styles.artistName, excluded.has(a.id) && styles.dim]} numberOfLines={1}>
-                        {a.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
+              {match.artists.length > 0 ? (
+                <View style={styles.block}>
+                  <Pressable onPress={() => setFollowArtists((v) => !v)} style={styles.followRow}>
+                    <Ionicons
+                      name={followArtists ? "checkbox" : "square-outline"}
+                      size={22}
+                      color={followArtists ? colors.accent : colors.textMuted}
+                    />
+                    <Text style={styles.followText}>{t("musicImport.followArtists", { count: match.artists.length })}</Text>
+                  </Pressable>
+                  {followArtists ? (
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.artists}>
+                      {match.artists.map((a) => (
+                        <Pressable key={a.id} onPress={() => toggle(a.id)} style={styles.artist}>
+                          <View style={excluded.has(a.id) && styles.dim}>
+                            <PersonAvatar name={a.name} photoUrl={a.photoUrl} size={48} />
+                          </View>
+                          <Text style={[styles.artistName, excluded.has(a.id) && styles.dim]} numberOfLines={1}>
+                            {a.name}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </ScrollView>
+                  ) : null}
+                </View>
               ) : null}
             </View>
-          ) : null}
-
-          {sections.map((s) => (
-            <View key={s.title} style={styles.block}>
-              <Text style={styles.sectionTitle}>
-                {s.title} <Text style={styles.count}>{s.items.length}</Text>
-              </Text>
-              {s.items.map((m) => {
-                const on = !excluded.has(m.id);
-                return (
-                  <Pressable key={m.id} onPress={() => toggle(m.id)}>
-                    <View style={styles.itemRow}>
-                      <View style={[styles.flex, !on && styles.dim]}>
-                        <MediaRow item={m} />
-                      </View>
-                      <Ionicons
-                        name={on ? "checkmark-circle" : "ellipse-outline"}
-                        size={24}
-                        color={on ? colors.accent : colors.textMuted}
-                      />
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ))}
-        </ScrollView>
+          }
+          renderSectionHeader={({ section }) => (
+            <Text style={[styles.sectionTitle, styles.sectionHead]}>
+              {section.title} <Text style={styles.count}>{section.data.length}</Text>
+            </Text>
+          )}
+          renderItem={({ item: m }) => {
+            const on = !excluded.has(m.id);
+            return (
+              <Pressable onPress={() => toggle(m.id)}>
+                <View style={styles.itemRow}>
+                  <View style={[styles.flex, !on && styles.dim]}>
+                    <MediaRow item={m} />
+                  </View>
+                  <Ionicons
+                    name={on ? "checkmark-circle" : "ellipse-outline"}
+                    size={24}
+                    color={on ? colors.accent : colors.textMuted}
+                  />
+                </View>
+              </Pressable>
+            );
+          }}
+        />
 
         <View style={styles.footer}>
           <View style={styles.statusRow}>
@@ -380,6 +389,10 @@ const styles = StyleSheet.create({
   secondary: { alignItems: "center" },
   summary: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   block: { gap: 6 },
+  resultList: { padding: 20, paddingTop: 100, paddingBottom: 30 },
+  headerBlock: { gap: 14 },
+  itemGap: { height: 6 },
+  sectionHead: { marginTop: 22, marginBottom: 6 },
   sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 8 },
   count: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   itemRow: { flexDirection: "row", alignItems: "center", gap: 8 },

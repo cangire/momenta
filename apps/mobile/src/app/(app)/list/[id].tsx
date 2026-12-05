@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerf } from "@/lib/list-perf";
 import type { ListEntry, ListSummary } from "@momenta/shared";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
@@ -127,6 +128,7 @@ export default function ListScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
+        {...listPerf}
         data={entries}
         keyExtractor={(e) => e.media.id}
         contentContainerStyle={styles.content}

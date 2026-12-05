@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerf } from "@/lib/list-perf";
 import { Image } from "expo-image";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -125,6 +126,7 @@ export default function AdminScreen() {
     return (
       <SafeAreaView style={styles.container} edges={["bottom"]}>
         <FlatList
+          {...listPerf}
           data={log ?? []}
           keyExtractor={(e) => e.id}
           contentContainerStyle={styles.list}
@@ -169,6 +171,7 @@ export default function AdminScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
+        {...listPerf}
         data={reports ?? []}
         keyExtractor={(r) => r.id}
         contentContainerStyle={styles.list}

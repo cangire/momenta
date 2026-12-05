@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerf } from "@/lib/list-perf";
 import type { CreationKind, UserSummary } from "@momenta/shared";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -95,6 +96,7 @@ export default function CommunityScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
+        {...listPerf}
         data={entries ?? []}
         keyExtractor={entryKey}
         numColumns={COLUMNS}

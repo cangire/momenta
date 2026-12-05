@@ -1,4 +1,5 @@
 import type { MediaType, SearchResult } from "@momenta/shared";
+import { listPerfClip } from "@/lib/list-perf";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -205,6 +206,7 @@ export default function DiscoverScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
+        {...listPerfClip}
         data={current?.results ?? []}
         keyExtractor={(item, i) => `${item.id}-${i}`}
         ListHeaderComponent={header}
