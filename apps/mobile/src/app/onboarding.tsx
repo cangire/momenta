@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { logError, showError } from "@/lib/report-error";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import {
@@ -77,6 +78,7 @@ export default function OnboardingScreen() {
         ({ data }) =>
           !cancelled &&
           setStatus({ name: debounced, value: String(data ?? "") }),
+        (e: unknown) => logError(e, "onboarding.usernameStatus"),
       );
     return () => {
       cancelled = true;
@@ -131,9 +133,18 @@ export default function OnboardingScreen() {
       );
       return;
     }
-    if (backup) await restoreBackup(backup).catch(() => null);
+    // Hesap oluştu; yedek / davet başarısız olsa da devam edilir ama kullanıcı bilgilendirilir.
+    if (backup) {
+      await restoreBackup(backup).catch((e) =>
+        showError(e, "onboarding.restoreBackup", t("onboarding.restoreFailed")),
+      );
+    }
     const by = inviter.trim().replace(/^@/, "");
-    if (by) await acceptInvite(by).catch(() => null);
+    if (by) {
+      await acceptInvite(by).catch((e) =>
+        showError(e, "onboarding.acceptInvite", t("onboarding.inviteFailed")),
+      );
+    }
     await refreshProfile();
   }
 

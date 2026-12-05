@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
+import { logError } from "@/lib/report-error";
 import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
 import { getCreationExtras, linkLabel, type CreationExtras } from "@/lib/community";
@@ -28,7 +29,7 @@ export function CreationExtrasView({ creationId, version }: { creationId: string
     let active = true;
     getCreationExtras(creationId)
       .then((e) => active && setX(e))
-      .catch(() => {});
+      .catch((e) => logError(e, "creation-extras.load"));
     return () => {
       active = false;
     };

@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useState } from "react";
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { showError } from "@/lib/report-error";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import {
@@ -64,7 +65,7 @@ export function CreationUpdates({ creationId, mine }: { creationId: string; mine
         text: t("common.delete"),
         style: "destructive",
         onPress: async () => {
-          await deleteCreationUpdate(u.id).catch(() => {});
+          await deleteCreationUpdate(u.id).catch((e) => showError(e, "creationUpdates.delete"));
           setVersion((v) => v + 1);
         },
       },

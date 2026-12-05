@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { logError } from "@/lib/report-error";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -93,13 +94,13 @@ export default function CalendarScreen() {
       // Grupların izleme planları ve sesli toplantıları.
       getMyGroupEvents()
         .then((g) => !cancelled && setGroupEvents(g))
-        .catch(() => {});
+        .catch((e) => logError(e, "calendar.load"));
       // Yeni eklenenler henüz taranmadıysa tarihlerini hesaplat, sonra takvimi yeniden çek.
       if (userId) {
         refreshRecentAdds(userId)
           .then((n) => (n > 0 && !cancelled ? getMyCalendar() : null))
           .then((e) => e && !cancelled && setEvents(e))
-          .catch(() => {});
+          .catch((e) => logError(e, "calendar.load"));
       }
       return () => {
         cancelled = true;

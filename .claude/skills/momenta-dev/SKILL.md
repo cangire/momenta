@@ -102,6 +102,12 @@ U=$(curl -s -H "expo-platform: ios" -H "accept: application/json" http://localho
 - Yeni route dosyası tipli route'larda görünmüyorsa dosyaya `touch`; `_layout.tsx`'te `Stack.Screen` ekle.
 - `react-native-webview` tipleri React 19 ile uyuşmaz: `WebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebView> }>`.
 - Prettier: `npx prettier --print-width 120` (varsayılan 80 dosyayı bozar).
+  Bazı eski dosyalar 80 sütunla yazılmış (ör. `group/[id].tsx`, `calendar.tsx`, `onboarding.tsx`, `(tabs)/index.tsx`):
+  prettier onları baştan biçimlendirir. Çalıştırdıktan sonra `git diff --stat`'a bak; değişikliğinden büyük diff
+  çıkan dosyayı geri al ve yalnızca kendi satırlarını elle düzenle.
+- Hata yutma yok: `.catch(() => {})` yerine `@/lib/report-error` — arka plan işinde `logError(e, "yer")` (Sentry'ye,
+  geçici ağ hataları hariç), kullanıcının başlattığı işlemde `showError(e, "yer", mesaj?)` (Sentry + uyarı).
+  Supabase sorguları thenable'dır (`.catch` yok): hata için `.then(ok, (e) => …)` kullan.
 - Kontrol: `npx tsc --noEmit` ve `npx eslint <dosyalar>` (apps/mobile içinden), kökten `pnpm test`. Testlerde
   RNTL 14 API'si asenkron: `await renderHook(…)`, `await act(…)`. `apps/mobile/package.json` `scripts` alanına
   ekleme yapma: EAS fingerprint onu sayar, OTA yerine yeni derleme ister (jest ayarı `jest.config.js`'te).

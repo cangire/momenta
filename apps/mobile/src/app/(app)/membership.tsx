@@ -6,6 +6,7 @@ import type { PurchasesPackage } from "react-native-purchases";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { LegalLinks } from "@/components/legal-links";
+import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
 import {
   buy,
@@ -63,7 +64,7 @@ export default function MembershipScreen() {
     if (!userId) return;
     getMembershipStatus(userId)
       .then(setStatus)
-      .catch(() => {});
+      .catch((e) => logError(e, "membership.status"));
     if (purchasesAvailable) {
       getPlanPackages(userId)
         .then(async (pk) => {
@@ -90,7 +91,7 @@ export default function MembershipScreen() {
         // Webhook sunucuyu günceller; kısa bir süre sonra durumu yeniden oku.
         setTimeout(() => {
           load();
-          refreshProfile().catch(() => {});
+          refreshProfile().catch((e) => logError(e, "membership.refreshProfile"));
         }, 4000);
       }
     } catch {

@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { logError } from "@/lib/report-error";
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
@@ -19,7 +20,7 @@ export function JustPosted({ memeId, onClose }: { memeId: string; onClose: () =>
     let cancelled = false;
     getMeme(memeId)
       .then((m) => !cancelled && m && setMeme({ id: memeId, data: m }))
-      .catch(() => {});
+      .catch((e) => logError(e, "just-posted.load"));
     return () => {
       cancelled = true;
     };

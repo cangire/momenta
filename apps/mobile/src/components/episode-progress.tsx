@@ -3,6 +3,7 @@ import { hasReadProgress, type MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
@@ -60,7 +61,7 @@ export function EpisodeProgress({
           status: e?.status ?? null,
         });
       })
-      .catch(() => {});
+      .catch((e) => logError(e, "episode-progress.load"));
     return () => {
       cancelled = true;
     };
