@@ -21,6 +21,23 @@ const common = {
   report: "Bildir",
   done: "Bitti",
   dailyLimit: "Bugünlük sınıra ulaştın; yarın tekrar dene.",
+  a11y: {
+    like: "Beğen",
+    previous: "Önceki",
+    next: "Sonraki",
+    remove: "Kaldır",
+    moveUp: "Yukarı taşı",
+    moveDown: "Aşağı taşı",
+    back: "Geri",
+    add: "Ekle",
+    decrease: "Azalt",
+    increase: "Artır",
+    clear: "Temizle",
+    play: "Oynat",
+    pause: "Duraklat",
+    rewind15: "15 saniye geri",
+    forward15: "15 saniye ileri",
+  },
 };
 
 export default common;

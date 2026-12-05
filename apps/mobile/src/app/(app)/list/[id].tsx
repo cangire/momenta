@@ -227,17 +227,34 @@ export default function ListScreen() {
               </Link>
               {editing ? (
                 <View style={styles.tools}>
-                  <Pressable onPress={() => move(index, -1)} disabled={index === 0} hitSlop={6}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.a11y.moveUp")}
+                    onPress={() => move(index, -1)}
+                    disabled={index === 0}
+                    hitSlop={6}
+                  >
                     <Ionicons name="chevron-up" size={20} color={index === 0 ? colors.border : colors.textSoft} />
                   </Pressable>
-                  <Pressable onPress={() => move(index, 1)} disabled={index === entries.length - 1} hitSlop={6}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.a11y.moveDown")}
+                    onPress={() => move(index, 1)}
+                    disabled={index === entries.length - 1}
+                    hitSlop={6}
+                  >
                     <Ionicons
                       name="chevron-down"
                       size={20}
                       color={index === entries.length - 1 ? colors.border : colors.textSoft}
                     />
                   </Pressable>
-                  <Pressable onPress={() => remove(item.media.id)} hitSlop={6}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.a11y.remove")}
+                    onPress={() => remove(item.media.id)}
+                    hitSlop={6}
+                  >
                     <Ionicons name="close-circle" size={20} color={colors.danger} />
                   </Pressable>
                 </View>

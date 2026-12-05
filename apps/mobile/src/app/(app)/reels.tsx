@@ -728,7 +728,13 @@ export default function ReelsScreen() {
               <Ionicons name="contract-outline" size={24} color={colors.text} />
             </Pressable>
           ) : (
-            <Pressable onPress={() => router.back()} style={[styles.back, { top: insets.top + 8 }]} hitSlop={10}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.a11y.back")}
+              onPress={() => router.back()}
+              style={[styles.back, { top: insets.top + 8 }]}
+              hitSlop={10}
+            >
               <Ionicons name="chevron-back" size={26} color={colors.text} />
             </Pressable>
           )}

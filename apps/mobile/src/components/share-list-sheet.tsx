@@ -121,7 +121,7 @@ export function ShareListSheet({
       <SafeAreaView style={styles.sheet} edges={["top", "bottom"]}>
         <View style={styles.head}>
           <Text style={styles.title}>{t("shareList.title")}</Text>
-          <Pressable onPress={onClose} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={onClose} hitSlop={10}>
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
         </View>

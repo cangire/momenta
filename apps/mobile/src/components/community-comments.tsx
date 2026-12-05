@@ -172,11 +172,21 @@ export function CommunityComments({
           </View>
         </View>
         {c.user.id === myId ? (
-          <Pressable onPress={() => remove(c)} hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.delete")}
+            onPress={() => remove(c)}
+            hitSlop={8}
+          >
             <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
           </Pressable>
         ) : (
-          <Pressable onPress={() => setReporting(c.id)} hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.report")}
+            onPress={() => setReporting(c.id)}
+            hitSlop={8}
+          >
             <Ionicons name="flag-outline" size={16} color={colors.textMuted} />
           </Pressable>
         )}

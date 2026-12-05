@@ -163,7 +163,13 @@ export default function AssistantScreen() {
             returnKeyType="send"
             maxLength={300}
           />
-          <Pressable onPress={() => ask(question)} disabled={loading || question.trim().length < 3} style={styles.send}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.send")}
+            onPress={() => ask(question)}
+            disabled={loading || question.trim().length < 3}
+            style={styles.send}
+          >
             <Ionicons name="sparkles" size={18} color={colors.text} />
           </Pressable>
         </View>

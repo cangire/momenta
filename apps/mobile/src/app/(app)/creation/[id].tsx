@@ -272,12 +272,22 @@ export default function CreationScreen() {
                   <Ionicons name="create-outline" size={21} color={colors.text} />
                 </Pressable>
               </Link>
-              <Pressable onPress={remove} hitSlop={8}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("common.delete")}
+                onPress={remove}
+                hitSlop={8}
+              >
                 <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
               </Pressable>
             </View>
           ) : (
-            <Pressable onPress={() => setReporting(true)} hitSlop={8}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.report")}
+              onPress={() => setReporting(true)}
+              hitSlop={8}
+            >
               <Ionicons name="flag-outline" size={20} color={colors.textMuted} />
             </Pressable>
           )}

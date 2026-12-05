@@ -119,7 +119,12 @@ export function CreationUpdates({ creationId, mine }: { creationId: string; mine
           <View style={styles.itemHead}>
             <Text style={styles.time}>{timeAgoTr(u.createdAt)}</Text>
             {mine ? (
-              <Pressable onPress={() => remove(u)} hitSlop={8}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("common.delete")}
+                onPress={() => remove(u)}
+                hitSlop={8}
+              >
                 <Ionicons name="trash-outline" size={15} color={colors.textMuted} />
               </Pressable>
             ) : null}

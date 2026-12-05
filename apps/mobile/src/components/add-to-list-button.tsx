@@ -115,7 +115,7 @@ export function ListPickerSheet({
             <Text style={styles.sheetTitle} numberOfLines={1}>
               {t("addToList.titleWith", { title })}
             </Text>
-            <Pressable onPress={onClose} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={onClose} hitSlop={8}>
               <Ionicons name="close" size={26} color={colors.textMuted} />
             </Pressable>
           </View>
@@ -131,7 +131,13 @@ export function ListPickerSheet({
               onSubmitEditing={create}
               returnKeyType="done"
             />
-            <Pressable onPress={create} disabled={!newTitle.trim() || busy === "new"} style={styles.newButton}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.a11y.add")}
+              onPress={create}
+              disabled={!newTitle.trim() || busy === "new"}
+              style={styles.newButton}
+            >
               {busy === "new" ? (
                 <ActivityIndicator color={colors.text} size="small" />
               ) : (

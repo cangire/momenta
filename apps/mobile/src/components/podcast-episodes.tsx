@@ -80,7 +80,13 @@ export function PodcastEpisodes({ detail }: { detail: MediaDetail }) {
                   </Text>
                   {meta ? <Text style={styles.meta}>{meta}</Text> : null}
                 </Pressable>
-                <Pressable onPress={() => toggle(e)} disabled={!e.audioUrl} hitSlop={8}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={playing ? t("common.a11y.pause") : t("common.a11y.play")}
+                  onPress={() => toggle(e)}
+                  disabled={!e.audioUrl}
+                  hitSlop={8}
+                >
                   {active && status.isBuffering && !status.playing ? (
                     <ActivityIndicator size="small" color={colors.accent} />
                   ) : (
@@ -95,7 +101,12 @@ export function PodcastEpisodes({ detail }: { detail: MediaDetail }) {
 
               {active ? (
                 <View style={styles.player}>
-                  <Pressable onPress={() => seek(-15)} hitSlop={6}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.a11y.rewind15")}
+                    onPress={() => seek(-15)}
+                    hitSlop={6}
+                  >
                     <Ionicons name="play-back" size={18} color={colors.textSoft} />
                   </Pressable>
                   <Text style={styles.clock}>{clock(status.currentTime)}</Text>
@@ -110,7 +121,12 @@ export function PodcastEpisodes({ detail }: { detail: MediaDetail }) {
                     />
                   </View>
                   <Text style={styles.clock}>{status.duration ? clock(status.duration) : "–"}</Text>
-                  <Pressable onPress={() => seek(15)} hitSlop={6}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.a11y.forward15")}
+                    onPress={() => seek(15)}
+                    hitSlop={6}
+                  >
                     <Ionicons name="play-forward" size={18} color={colors.textSoft} />
                   </Pressable>
                 </View>

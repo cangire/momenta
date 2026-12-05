@@ -96,7 +96,12 @@ export function RecommendButton({
             <Text style={styles.sheetTitle} numberOfLines={1}>
               {t("recommendButton.sheetTitle", { title })}
             </Text>
-            <Pressable onPress={() => setOpen(false)} hitSlop={8}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.close")}
+              onPress={() => setOpen(false)}
+              hitSlop={8}
+            >
               <Ionicons name="close" size={26} color={colors.textMuted} />
             </Pressable>
           </View>

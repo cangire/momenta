@@ -183,13 +183,25 @@ export default function CalendarScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {/* Ay başlığı ve gezinme */}
         <View style={styles.monthBar}>
-          <Pressable onPress={() => shift(-1)} hitSlop={10} style={styles.nav}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.a11y.previous")}
+            onPress={() => shift(-1)}
+            hitSlop={10}
+            style={styles.nav}
+          >
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </Pressable>
           <Text style={styles.month}>
             {monthName(cursor.m)} <Text style={styles.year}>{cursor.y}</Text>
           </Text>
-          <Pressable onPress={() => shift(1)} hitSlop={10} style={styles.nav}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.a11y.next")}
+            onPress={() => shift(1)}
+            hitSlop={10}
+            style={styles.nav}
+          >
             <Ionicons name="chevron-forward" size={22} color={colors.text} />
           </Pressable>
           <View style={styles.flex} />

@@ -304,7 +304,12 @@ export function GroupEvents({
                 ? t("groupEvents.planMeeting")
                 : t("groupEvents.plan")}
             </Text>
-            <Pressable onPress={() => setOpen(false)} hitSlop={8}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.close")}
+              onPress={() => setOpen(false)}
+              hitSlop={8}
+            >
               <Ionicons name="close" size={26} color={colors.textMuted} />
             </Pressable>
           </View>

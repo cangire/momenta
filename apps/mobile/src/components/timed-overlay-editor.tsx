@@ -37,10 +37,19 @@ export function TimedOverlayEditor({
     const start = 0;
     onChange([
       ...value,
-      { kind, text, x: 0.5, y: kind === "text" ? 0.86 : 0.5, size: kind === "text" ? 0.08 : 0.16, start, end: Math.min(max, start + 3) },
+      {
+        kind,
+        text,
+        x: 0.5,
+        y: kind === "text" ? 0.86 : 0.5,
+        size: kind === "text" ? 0.08 : 0.16,
+        start,
+        end: Math.min(max, start + 3),
+      },
     ]);
   };
-  const set = (i: number, patch: Partial<TimedOverlay>) => onChange(value.map((o, j) => (j === i ? { ...o, ...patch } : o)));
+  const set = (i: number, patch: Partial<TimedOverlay>) =>
+    onChange(value.map((o, j) => (j === i ? { ...o, ...patch } : o)));
 
   return (
     <View style={styles.box}>
@@ -56,7 +65,12 @@ export function TimedOverlayEditor({
             ) : (
               <Text style={styles.emoji}>{o.text}</Text>
             )}
-            <Pressable onPress={() => onChange(value.filter((_, j) => j !== i))} hitSlop={8}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.delete")}
+              onPress={() => onChange(value.filter((_, j) => j !== i))}
+              hitSlop={8}
+            >
               <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
             </Pressable>
           </View>
@@ -136,11 +150,21 @@ function Stepper({
   return (
     <View style={styles.stepper}>
       <Text style={styles.stepLabel}>{label}</Text>
-      <Pressable onPress={() => onChange(Math.max(min, round(value - STEP)))} hitSlop={6}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("common.a11y.decrease")}
+        onPress={() => onChange(Math.max(min, round(value - STEP)))}
+        hitSlop={6}
+      >
         <Ionicons name="remove-circle-outline" size={22} color={colors.text} />
       </Pressable>
       <Text style={styles.stepValue}>{value.toFixed(1)} sn</Text>
-      <Pressable onPress={() => onChange(Math.min(max, round(value + STEP)))} hitSlop={6}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("common.a11y.increase")}
+        onPress={() => onChange(Math.min(max, round(value + STEP)))}
+        hitSlop={6}
+      >
         <Ionicons name="add-circle-outline" size={22} color={colors.text} />
       </Pressable>
     </View>

@@ -572,6 +572,8 @@ export default function GroupChatScreen() {
             maxLength={2000}
           />
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.send")}
             onPress={() => send()}
             disabled={sending || !body.trim()}
             style={styles.send}
