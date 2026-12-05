@@ -16,7 +16,6 @@ import {
   Pressable,
   ScrollView,
   SectionList,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -28,7 +27,7 @@ import { saveLibraryEntries } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
 import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
-import { PeopleRow, PersonAvatar } from "@/components/people-row";
+import { PeopleRow } from "@/components/people-row";
 import {
   activeFilterCount,
   applyFilters,
@@ -47,98 +46,19 @@ import { useDebounced } from "@/lib/use-debounced";
 import { mediaTypeLabels, readFormatLabel } from "@/lib/labels";
 import { dateLocale, t } from "@/lib/i18n";
 import { genreLabel } from "@/lib/genres";
+import {
+  groupByType,
+  isPeopleKind,
+  peopleGroupDefs,
+  SIDE_TYPES,
+  sortLabels,
+  sortResults,
+  type Filter,
+  type Sort,
+} from "@/components/search/helpers";
+import { PeopleList } from "@/components/search/people-list";
+import { styles } from "@/components/search/styles";
 
-type PeopleKind = "people" | "authors" | "companies";
-type Filter = "all" | MediaType | PeopleKind;
-
-// Kişi sonuçları üç ayrı çip: oyuncu / yönetmen / sanatçı, yazar / akademisyen, yapım şirketi / oyun stüdyosu.
-const isAuthor = (p: PersonSummary) =>
-  p.role === "Yazar" || p.role === "Akademisyen";
-const isCompany = (p: PersonSummary) =>
-  p.role === "Yapım şirketi" || p.role === "Stüdyo";
-const peopleGroupDefs = (): {
-  key: PeopleKind;
-  label: string;
-  match: (p: PersonSummary) => boolean;
-}[] => [
-  {
-    key: "people",
-    label: t("search.people"),
-    match: (p) => !isAuthor(p) && !isCompany(p),
-  },
-  { key: "authors", label: t("search.authors"), match: isAuthor },
-  { key: "companies", label: t("search.companies"), match: isCompany },
-];
-const isPeopleKind = (f: Filter): f is PeopleKind =>
-  peopleGroupDefs().some((g) => g.key === f);
-type Sort = "relevance" | "rating" | "newest";
-
-const sortLabels = (): Record<Sort, string> => ({
-  relevance: t("search.sort.relevance"),
-  rating: t("search.sort.rating"),
-  newest: t("search.sort.newest"),
-});
-
-/**
- * Ağırlıklı puan (IMDb Top 250'nin kullandığı Bayes formülü): az oy almış 10/10'lar
- * yüzlerce oy almış 8.5'lerin önüne geçmesin.
- */
-function weightedRating(r: SearchResult): number {
-  const v = r.voteCount ?? 0;
-  const R = r.voteAverage ?? 0;
-  const m = 300; // güvenilir sayılması için gereken oy
-  const C = 6.5; // ortalama puan
-  return (v / (v + m)) * R + (m / (v + m)) * C;
-}
-
-function sortResults(results: SearchResult[], sort: Sort): SearchResult[] {
-  if (sort === "relevance") return results; // sunucu zaten alakaya göre sıralı döner
-  const sorted = [...results];
-  if (sort === "rating")
-    sorted.sort((a, b) => weightedRating(b) - weightedRating(a));
-  else sorted.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
-  return sorted;
-}
-
-/**
- * Sonuçları türlere ayırır. Bölüm sırası, bölümün en alakalı sonucunun sırasıdır
- * ("tarkan" → önce Müzik); eşitlikte MEDIA_TYPES sırası.
- */
-// Yan türler (podcast, makale, müzik): adı birebir tutmadıkça film / dizi / oyunun önüne geçmesin
-// ("nolan" → önce podcastler değil, Nolan'ın filmleri).
-const SIDE_TYPES = new Set<MediaType>([
-  "podcast",
-  "article",
-  "music",
-  "audiobook",
-  "comic",
-]);
-
-function groupByType(
-  results: SearchResult[],
-  filter: Filter,
-  query = "",
-  personMatch = false,
-) {
-  const q = query.trim().toLocaleLowerCase(dateLocale());
-  const firstIndex = (type: MediaType) => {
-    const i = results.findIndex((r) => r.type === type);
-    if (i === -1) return Infinity;
-    const exact = results.some(
-      (r) => r.type === type && r.title.toLocaleLowerCase(dateLocale()) === q,
-    );
-    // Aranan bir kişiyse (yönetmen, yazar…) yan türler her durumda sonda.
-    return SIDE_TYPES.has(type) && (!exact || personMatch) ? i + 1000 : i;
-  };
-  return MEDIA_TYPES.filter((type) => filter === "all" || filter === type)
-    .sort((a, b) => firstIndex(a) - firstIndex(b))
-    .map((type) => ({
-      type,
-      title: mediaTypeLabels()[type],
-      data: results.filter((r) => r.type === type),
-    }))
-    .filter((section) => section.data.length > 0);
-}
 
 export default function SearchScreen() {
   const media = useMediaMenu();
@@ -635,163 +555,3 @@ export default function SearchScreen() {
     </SafeAreaView>
   );
 }
-
-/** Kişiler (yönetmen, oyuncu, yazar, sanatçı…): dikey liste. */
-function PeopleList({ people }: { people: PersonSummary[] }) {
-  return (
-    <View style={styles.people}>
-      {people.map((p) => (
-        <Link
-          key={p.id}
-          href={{ pathname: "/person/[id]", params: { id: p.id } }}
-          asChild
-        >
-          <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
-            <View style={styles.personRow}>
-              <PersonAvatar name={p.name} photoUrl={p.photoUrl} size={52} />
-              <View style={styles.flex}>
-                <Text style={styles.personName} numberOfLines={1}>
-                  {p.name}
-                </Text>
-                <Text style={styles.personRole}>{p.role}</Text>
-                {p.knownFor ? (
-                  <Text style={styles.personKnown} numberOfLines={1}>
-                    {p.knownFor}
-                  </Text>
-                ) : null}
-              </View>
-            </View>
-          </Pressable>
-        </Link>
-      ))}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  pickRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  pickFlex: { flex: 1 },
-  pickBar: {
-    backgroundColor: colors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 12,
-    gap: 10,
-  },
-  pickHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  pickCount: { color: colors.text, fontSize: 14, fontWeight: "700", flex: 1 },
-  pickCancel: { color: colors.textMuted, fontSize: 14, fontWeight: "700" },
-  pickActions: { flexDirection: "row", gap: 8 },
-  pickButton: {
-    flex: 1,
-    backgroundColor: colors.accent,
-    borderRadius: 12,
-    paddingVertical: 11,
-    alignItems: "center",
-  },
-  pickButtonText: { color: colors.text, fontSize: 14, fontWeight: "800" },
-  discoverButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginTop: 14,
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-  },
-  discoverTitle: { color: colors.text, fontSize: 15, fontWeight: "800" },
-  discoverHint: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
-  filterButton: { flexDirection: "row", alignItems: "center", gap: 5 },
-  people: { gap: 14, paddingVertical: 8 },
-  personRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  flex: { flex: 1 },
-  personName: { color: colors.text, fontSize: 16, fontWeight: "700" },
-  personRole: {
-    color: colors.accent,
-    fontSize: 12,
-    fontWeight: "700",
-    marginTop: 1,
-  },
-  personKnown: { color: colors.textMuted, fontSize: 12, marginTop: 1 },
-  container: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20 },
-  // Önerilerin sonuçların üstünde açılması için sıfır yükseklikli çapa.
-  suggestAnchor: { height: 0, zIndex: 10 },
-  heading: {
-    color: colors.text,
-    fontSize: 28,
-    fontWeight: "800",
-    marginTop: 8,
-    marginBottom: 16,
-  },
-  spinner: { marginTop: 24 },
-  message: {
-    color: colors.textMuted,
-    fontSize: 15,
-    marginTop: 24,
-    textAlign: "center",
-  },
-  list: { paddingBottom: 24 },
-  // ScrollView varsayılan olarak küçülebilir (flexShrink: 1); uzun listede çipler yarım kalmasın.
-  filterScroll: { flexGrow: 0, flexShrink: 0, marginTop: 12 },
-  filters: { gap: 8 },
-  filterChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-  },
-  filterChipSelected: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  filterText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
-  filterTextSelected: { color: colors.text },
-  subjectChip: {
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-  },
-  subjectText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
-  sortRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    marginTop: 12,
-  },
-  sortLabel: { color: colors.textMuted, fontSize: 13 },
-  sortOption: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
-  sortOptionSelected: { color: colors.accent, fontWeight: "800" },
-  sectionHeader: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: "800",
-    marginTop: 20,
-    marginBottom: 4,
-  },
-  sectionCount: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
-  separator: { height: 1, backgroundColor: colors.border },
-  youtubeButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    marginTop: 16,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  youtubeText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
-  attribution: {
-    color: colors.textMuted,
-    fontSize: 11,
-    lineHeight: 16,
-    marginTop: 20,
-    textAlign: "center",
-  },
-});
