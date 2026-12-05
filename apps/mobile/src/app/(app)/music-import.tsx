@@ -173,6 +173,7 @@ export default function MusicImportScreen() {
           sections={sections.map((s) => ({ title: s.title, data: s.items }))}
           keyExtractor={(m, i) => `${m.id}-${i}`}
           stickySectionHeadersEnabled={false}
+          extraData={excluded}
           contentContainerStyle={styles.resultList}
           ItemSeparatorComponent={() => <View style={styles.itemGap} />}
           ListHeaderComponent={
