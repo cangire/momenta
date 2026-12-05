@@ -709,6 +709,9 @@ const account = {
     signups14: "Yeni kayıt (14 gün)",
     content14: "Paylaşım (14 gün)",
     split: "14 gün: iOS {ios} · Android {android} · İngilizce {en} açılış",
+    eventsTitle: "Ekranlar ve özellikler (7 gün)",
+    eventsNote: "Kişisel veri içermez: yalnızca gün / olay / platform başına toplam sayı. Sütunlar: iOS / Android / web, toplam.",
+    eventsEmpty: "Henüz kayıt yok.",
   },
   adminFeature: {
     title: "Yönetici: öne çıkar",

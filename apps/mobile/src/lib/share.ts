@@ -1,5 +1,7 @@
 import { Share } from "react-native";
 
+import { trackEvent } from "@/lib/usage";
+
 /**
  * Paylaşılabilir bağlantılar: uygulama dışına (WhatsApp, Instagram, X…) gönderilen bağlantı herkese açık web
  * sayfasına gider (EAS Hosting, `src/app/s/[kind]/[id].tsx`). Uygulama yüklüyse iOS bağlantıyı doğrudan uygulamada
@@ -14,6 +16,7 @@ export const shareUrl = (kind: ShareKind, id: string) => `${SHARE_BASE_URL}/s/${
 
 /** Sistem paylaşım menüsü: kısa metin + bağlantı. */
 export async function shareLink(kind: ShareKind, id: string, text: string) {
+  trackEvent(`action:share.${kind}`);
   const url = shareUrl(kind, id);
   await Share.share({ message: `${text}\n${url}`, url }).catch(() => {});
 }

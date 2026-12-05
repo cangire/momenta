@@ -8,6 +8,7 @@ import { tap } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { libraryStatusLabel } from "@/lib/labels";
 import { getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
+import { trackEvent } from "@/lib/usage";
 import { useAuth } from "@/providers/auth-provider";
 
 const MAIN_STATUSES: LibraryStatus[] = ["planned", "in_progress", "completed"];
@@ -42,6 +43,7 @@ export function useMediaMenu(onChanged?: () => void) {
   function open(target: MediaMenuTarget, extra: ActionItem[] = []) {
     if (!myId) return;
     tap();
+    trackEvent("action:menu.media");
     setState({ target, entry: undefined, extra });
     getLibraryEntry(myId, target.id)
       .catch(() => null)
