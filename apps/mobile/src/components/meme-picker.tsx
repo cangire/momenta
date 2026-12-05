@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerfClip } from "@/lib/list-perf";
 import type { ChatGif, MemeImage } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
@@ -99,6 +100,7 @@ export function MemePicker({
           </View>
         ) : (
           <FlatList
+            {...listPerfClip}
             data={items ?? []}
             keyExtractor={(m) => m.id}
             numColumns={2}

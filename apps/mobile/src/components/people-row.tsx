@@ -43,7 +43,13 @@ export function PersonAvatar({ name, photoUrl, size }: { name: string; photoUrl:
   return (
     <View style={[styles.avatarEmpty, style]}>
       <Text style={[styles.initial, { fontSize: size / 2.6 }]}>{name.charAt(0).toLocaleUpperCase(dateLocale())}</Text>
-      {photoUrl ? <Image source={photoUrl} style={[StyleSheet.absoluteFill, style]} contentFit="cover" /> : null}
+      {photoUrl ? <Image
+          source={photoUrl}
+          recyclingKey={photoUrl}
+          cachePolicy="memory-disk"
+          style={[StyleSheet.absoluteFill, style]}
+          contentFit="cover"
+        /> : null}
     </View>
   );
 }

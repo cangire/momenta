@@ -1,4 +1,5 @@
 import { useFocusEffect } from "expo-router";
+import { listPerf } from "@/lib/list-perf";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -37,6 +38,7 @@ export default function AdminFeedbackScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
+        {...listPerf}
         data={items ?? []}
         keyExtractor={(f) => f.id}
         contentContainerStyle={styles.list}

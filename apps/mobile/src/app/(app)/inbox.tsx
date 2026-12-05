@@ -1,4 +1,5 @@
 import { threadPoster, threadTitle, type RecommendationThread } from "@momenta/shared";
+import { listPerfClip } from "@/lib/list-perf";
 import { Image } from "expo-image";
 import { Link, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
@@ -84,6 +85,7 @@ export default function InboxScreen() {
         )
       ) : (
         <FlatList
+          {...listPerfClip}
           data={list}
           keyExtractor={(t) => t.id}
           contentContainerStyle={styles.list}
@@ -113,7 +115,13 @@ export default function InboxScreen() {
                   <View style={styles.row}>
                     <View>
                       {threadPoster(item) ? (
-                        <Image source={threadPoster(item)} style={styles.poster} contentFit="cover" />
+                        <Image
+                          source={threadPoster(item)}
+                          recyclingKey={item.id}
+                          cachePolicy="memory-disk"
+                          style={styles.poster}
+                          contentFit="cover"
+                        />
                       ) : (
                         <View style={styles.poster} />
                       )}

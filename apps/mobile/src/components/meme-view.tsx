@@ -79,6 +79,7 @@ export function MemeView({
     >
       <Image
         source={meme.imageUrl}
+        recyclingKey={meme.imageUrl}
         style={StyleSheet.absoluteFill}
         contentFit="cover"
         cachePolicy="memory-disk"

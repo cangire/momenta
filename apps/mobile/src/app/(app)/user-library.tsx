@@ -1,4 +1,5 @@
 import { type LibraryItem, type MediaType } from "@momenta/shared";
+import { listPerfClip } from "@/lib/list-perf";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, View, useWindowDimensions } from "react-native";
@@ -52,6 +53,7 @@ export default function UserLibraryScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
+        {...listPerfClip}
         data={items ?? []}
         numColumns={COLUMNS}
         keyExtractor={(i) => i.media.id}

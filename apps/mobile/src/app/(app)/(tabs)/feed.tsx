@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerfClip } from "@/lib/list-perf";
 import { threadTitle, type FeedItem, type UserSummary } from "@momenta/shared";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -337,6 +338,7 @@ export default function FeedScreen() {
 
       {searching ? (
         <FlatList
+          {...listPerfClip}
           data={userResults ?? []}
           keyExtractor={(u) => u.id}
           contentContainerStyle={styles.list}
@@ -352,6 +354,7 @@ export default function FeedScreen() {
         />
       ) : tab === "forYou" ? (
         <FlatList
+          {...listPerfClip}
           data={forYouList.list}
           keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}
@@ -406,6 +409,7 @@ export default function FeedScreen() {
         />
       ) : (
         <SectionList
+          {...listPerfClip}
           sections={followingSections}
           keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}

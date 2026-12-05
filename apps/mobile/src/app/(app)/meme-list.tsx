@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerfClip } from "@/lib/list-perf";
 import type { Meme } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
@@ -85,6 +86,7 @@ export default function MemeListScreen() {
         options={{ headerTitle: scene ? t("memeList.sameScene") : title ? `${title} · ${w.many}` : w.many }}
       />
       <FlatList
+        {...listPerfClip}
         data={memes ?? []}
         keyExtractor={(m) => m.id}
         // Aynı sahne: tek sütun, büyük kartlar; tümü: iki sütunlu ızgara. (Sütun sayısı değişince liste yeniden kurulur.)

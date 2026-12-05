@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerf } from "@/lib/list-perf";
 import {
   MEDIA_TYPES,
   isReadType,
@@ -464,6 +465,7 @@ export default function SearchScreen() {
         </View>
       ) : null}
       <SectionList
+        {...listPerf}
         ListHeaderComponent={
           // Arama yokken boş ekran yerine kişiye özel öneriler.
           debounced.length < 2 ? (

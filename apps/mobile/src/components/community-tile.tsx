@@ -104,6 +104,7 @@ export function CommunityTile({
           {c.coverUrl ? (
             <Image
               source={c.coverUrl}
+              recyclingKey={c.coverUrl}
               style={[styles.square, { width, height: width }]}
               contentFit="cover"
               cachePolicy="memory-disk"

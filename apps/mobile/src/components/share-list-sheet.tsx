@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerf } from "@/lib/list-perf";
 import type { UserSummary } from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -151,6 +152,7 @@ export function ShareListSheet({
           autoCapitalize="none"
         />
         <FlatList
+          {...listPerf}
           data={people}
           keyExtractor={(p) => p.id}
           keyboardShouldPersistTaps="handled"

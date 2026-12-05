@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerfClip } from "@/lib/list-perf";
 import { MEDIA_TYPES, type LibraryStatus, type MediaType, type SearchResult } from "@momenta/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -198,6 +199,7 @@ export default function BulkAddScreen() {
       {searching && current === null ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
 
       <FlatList
+        {...listPerfClip}
         data={list}
         keyExtractor={(i) => i.id}
         keyboardDismissMode="on-drag"

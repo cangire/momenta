@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerfClip } from "@/lib/list-perf";
 import { Link } from "expo-router";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -13,6 +14,7 @@ import { timeAgoTr } from "@/lib/reviews";
 export function GroupsList({ groups }: { groups: GroupSummary[] }) {
   return (
     <FlatList
+      {...listPerfClip}
       data={groups}
       keyExtractor={(g) => g.id}
       contentContainerStyle={styles.list}

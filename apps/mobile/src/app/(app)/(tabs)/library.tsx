@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerfClip } from "@/lib/list-perf";
 import {
   LIBRARY_SECTION_ORDER,
   MEDIA_TYPES,
@@ -298,6 +299,7 @@ export default function LibraryScreen() {
 
       {gridMode ? (
         <FlatList
+          {...listPerfClip}
           key="grid"
           data={gridItems}
           numColumns={COLUMNS}
@@ -306,7 +308,6 @@ export default function LibraryScreen() {
           contentContainerStyle={styles.list}
           initialNumToRender={12}
           maxToRenderPerBatch={12}
-          windowSize={7}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
@@ -343,6 +344,7 @@ export default function LibraryScreen() {
         />
       ) : (
         <FlatList
+          {...listPerfClip}
           key="shelves"
           data={sections}
           keyExtractor={(s) => s.key}

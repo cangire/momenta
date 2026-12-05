@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerfClip } from "@/lib/list-perf";
 import type { ListSummary } from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -153,6 +154,7 @@ export function ListPickerSheet({
             <Text style={styles.empty}>{t("addToList.empty")}</Text>
           ) : (
             <FlatList
+              {...listPerfClip}
               data={lists}
               keyExtractor={(l) => l.id}
               style={styles.list}

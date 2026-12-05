@@ -1,4 +1,5 @@
 import type { PersonDetail } from "@momenta/shared";
+import { listPerfClip } from "@/lib/list-perf";
 import { Link, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
@@ -63,6 +64,7 @@ export default function PersonScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <SectionList
+        {...listPerfClip}
         sections={sections}
         keyExtractor={(item, index) => `${item.id}-${index}`}
         stickySectionHeadersEnabled={false}

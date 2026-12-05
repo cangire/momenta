@@ -1,4 +1,5 @@
 import type { UserSummary } from "@momenta/shared";
+import { listPerfClip } from "@/lib/list-perf";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text } from "react-native";
@@ -41,6 +42,7 @@ export default function MutedScreen() {
         <ActivityIndicator color={colors.accent} style={styles.loading} />
       ) : (
         <FlatList
+          {...listPerfClip}
           data={users}
           keyExtractor={(u) => u.id}
           contentContainerStyle={styles.list}

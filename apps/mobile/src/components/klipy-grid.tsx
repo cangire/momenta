@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { listPerfClip } from "@/lib/list-perf";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -115,6 +116,7 @@ export function KlipyGrid({
         <ActivityIndicator color={colors.accent} style={styles.loading} />
       ) : (
         <FlatList
+          {...listPerfClip}
           data={current.items}
           key={columns}
           numColumns={columns}
@@ -133,6 +135,7 @@ export function KlipyGrid({
             >
               <Image
                 source={item.preview.url}
+                recyclingKey={item.slug}
                 style={[styles.media, kind === "stickers" && styles.sticker]}
                 contentFit={kind === "stickers" ? "contain" : "cover"}
                 autoplay
