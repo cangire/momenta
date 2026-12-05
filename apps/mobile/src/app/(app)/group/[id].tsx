@@ -20,7 +20,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -31,10 +30,8 @@ import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { GroupEvents } from "@/components/group-events";
-import { ChatGifView } from "@/components/chat-gif";
 import { MemePicker } from "@/components/meme-picker";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
-import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import {
@@ -50,10 +47,11 @@ import {
   type GroupMessage,
   type GroupSummary,
 } from "@/lib/groups";
-import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
 import { mediaTypeLabels } from "@/lib/labels";
+import { GroupMessageRow } from "@/components/group-chat/message-row";
+import { styles } from "@/components/group-chat/styles";
 
 /** Grup sohbeti: konu kartı, üyeler, canlı mesajlar; spoiler işaretli mesajlar dokununca açılır. */
 export default function GroupChatScreen() {
@@ -410,123 +408,18 @@ export default function GroupChatScreen() {
               ) : null}
             </View>
           }
-          renderItem={({ item, index }) => {
-            const mine = item.senderId === myId;
-            const sender = members.get(item.senderId);
-            const senderName = sender
-              ? (sender.displayName ?? sender.username)
-              : t("groupChat.formerMember");
-            // Aynı kişinin art arda mesajlarında ad ve fotoğraf bir kez.
-            const showSender =
-              !mine && messages[index - 1]?.senderId !== item.senderId;
-            // Spoiler herkes için (gönderen dahil) kapalı başlar; dokununca açılır / kapanır.
-            const hidden = item.hasSpoiler && !revealed.has(item.id);
-            return (
-              <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
-                {!mine ? (
-                  <View style={styles.avatarSlot}>
-                    {showSender ? (
-                      <PersonAvatar
-                        name={senderName}
-                        photoUrl={sender?.avatarUrl ?? null}
-                        size={28}
-                      />
-                    ) : null}
-                  </View>
-                ) : null}
-                <View style={styles.bubbleCol}>
-                  {showSender ? (
-                    <Text style={styles.sender}>{senderName}</Text>
-                  ) : null}
-                  <Pressable
-                    disabled={!item.hasSpoiler}
-                    onPress={() =>
-                      setRevealed((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(item.id)) next.delete(item.id);
-                        else next.add(item.id);
-                        return next;
-                      })
-                    }
-                    style={[
-                      styles.bubble,
-                      mine ? styles.bubbleMine : styles.bubbleOther,
-                      item.hasSpoiler && styles.bubbleSpoiler,
-                    ]}
-                  >
-                    {item.hasSpoiler ? (
-                      <View style={styles.spoilerRow}>
-                        <Ionicons
-                          name={hidden ? "eye-off" : "eye"}
-                          size={14}
-                          color={colors.text}
-                        />
-                        <Text style={styles.spoilerLabel}>
-                          {hidden
-                            ? t("groupChat.spoilerShow")
-                            : t("groupChat.spoilerHide")}
-                        </Text>
-                      </View>
-                    ) : null}
-                    {!hidden && item.media ? (
-                      <Link
-                        href={{
-                          pathname: "/media/[id]",
-                          params: { id: item.media.id },
-                        }}
-                        asChild
-                      >
-                        <Pressable>
-                          <View style={styles.mediaCard}>
-                            {item.media.posterUrl ? (
-                              <PosterImage
-                                source={item.media.posterUrl}
-                                title={item.media.title}
-                                type={item.media.type}
-                                style={styles.mediaPoster}
-                                contentFit="cover"
-                              />
-                            ) : null}
-                            <View style={styles.mediaCardText}>
-                              <Text
-                                style={styles.mediaCardTitle}
-                                numberOfLines={2}
-                              >
-                                {item.media.title}
-                              </Text>
-                              <Text style={styles.mediaCardMeta}>
-                                {mediaTypeLabels()[item.media.type]}
-                                {item.media.year ? ` · ${item.media.year}` : ""}
-                              </Text>
-                            </View>
-                          </View>
-                        </Pressable>
-                      </Link>
-                    ) : null}
-                    {!hidden && item.meme ? (
-                      <View style={styles.memeBubble}>
-                        <MemeView meme={item.meme} radius={10} />
-                      </View>
-                    ) : null}
-                    {!hidden && item.gif ? <ChatGifView gif={item.gif} /> : null}
-                    {hidden || !item.body ? null : (
-                      <Text style={styles.bubbleText}>{item.body}</Text>
-                    )}
-                    <Text style={styles.bubbleTime}>
-                      {timeAgoTr(item.createdAt)}
-                    </Text>
-                  </Pressable>
-                  {mine && index === lastMineIndex ? (
-                    <SeenLabel
-                      seen={seen}
-                      at={item.createdAt}
-                      others={members.size - 1}
-                    />
-                  ) : null}
-                </View>
-              </View>
-            );
-          }}
+          renderItem={({ item, index }) => (
+            <GroupMessageRow
+              item={item}
+              prevSenderId={messages[index - 1]?.senderId}
+              isLastMine={index === lastMineIndex}
+              myId={myId}
+              members={members}
+              revealed={revealed}
+              setRevealed={setRevealed}
+              seen={seen}
+            />
+          )}
         />
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -599,196 +492,3 @@ export default function GroupChatScreen() {
     </SafeAreaView>
   );
 }
-
-function SeenLabel({
-  seen,
-  at,
-  others,
-}: {
-  seen: Map<string, string>;
-  at: string;
-  others: number;
-}) {
-  const n = [...seen.values()].filter((r) => r >= at).length;
-  if (n === 0) return null;
-  return (
-    <Text style={styles.seen}>
-      {n >= others && others > 0
-        ? t("groupChat.seenAll")
-        : t("groupChat.seenBy", { n })}
-    </Text>
-  );
-}
-
-const styles = StyleSheet.create({
-  seen: {
-    color: colors.textMuted,
-    fontSize: 11,
-    alignSelf: "flex-end",
-    marginTop: 2,
-    marginRight: 4,
-  },
-  headerIcons: { flexDirection: "row", alignItems: "center", gap: 18 },
-  container: { flex: 1, backgroundColor: colors.bg },
-  flex: { flex: 1 },
-  center: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  list: { padding: 16, paddingTop: 100, gap: 4 },
-  header: { gap: 12, marginBottom: 12 },
-  topic: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: 10,
-  },
-  poster: {
-    width: 44,
-    height: 66,
-    borderRadius: 6,
-    backgroundColor: colors.border,
-  },
-  topicLabel: {
-    color: colors.accent,
-    fontSize: 11,
-    fontWeight: "800",
-    textTransform: "uppercase",
-  },
-  topicTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
-  membersRow: { flexDirection: "row", alignItems: "center" },
-  memberAvatar: { borderWidth: 2, borderColor: colors.bg, borderRadius: 15 },
-  overlap: { marginLeft: -8 },
-  muted: { color: colors.textMuted, fontSize: 12 },
-  empty: {
-    color: colors.textMuted,
-    fontSize: 13,
-    textAlign: "center",
-    marginTop: 8,
-    lineHeight: 19,
-  },
-  bubbleRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 6,
-    marginTop: 2,
-  },
-  bubbleRowMine: { justifyContent: "flex-end" },
-  avatarSlot: { width: 28 },
-  bubbleCol: { maxWidth: "78%" },
-  sender: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: "700",
-    marginLeft: 4,
-    marginBottom: 2,
-    marginTop: 6,
-  },
-  bubble: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
-  bubbleMine: { backgroundColor: colors.accent, borderBottomRightRadius: 4 },
-  bubbleOther: { backgroundColor: colors.surface, borderBottomLeftRadius: 4 },
-  bubbleText: { color: colors.text, fontSize: 15, lineHeight: 20 },
-  bubbleSpoiler: {
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.danger,
-    gap: 4,
-  },
-  spoilerLabel: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  spoilerBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: colors.danger,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-  },
-  spoilerBannerText: { color: colors.text, fontSize: 12, fontWeight: "700" },
-  headerActions: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  headerAction: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: colors.surface,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  headerActionText: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  leaveText: { color: colors.danger },
-  leaveConfirm: { backgroundColor: colors.danger },
-  spoilerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  bubbleTime: {
-    color: "rgba(255,255,255,0.55)",
-    fontSize: 10,
-    marginTop: 3,
-    textAlign: "right",
-  },
-  error: { color: colors.danger, fontSize: 12, paddingHorizontal: 16 },
-  gifBtn: {
-    height: 36,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: colors.textMuted,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 2,
-  },
-  gifText: { color: colors.textMuted, fontSize: 12, fontWeight: "900" },
-  mediaCard: {
-    flexDirection: "row",
-    gap: 10,
-    width: 220,
-    backgroundColor: "rgba(0,0,0,0.25)",
-    borderRadius: 10,
-    padding: 8,
-    marginBottom: 6,
-  },
-  mediaPoster: { width: 48, height: 72, borderRadius: 6 },
-  mediaCardText: { flex: 1, justifyContent: "center", gap: 3 },
-  mediaCardTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
-  mediaCardMeta: { color: "rgba(255,255,255,0.7)", fontSize: 12 },
-  memeBubble: { width: 220, marginBottom: 4 },
-  composer: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 8,
-    padding: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  spoilerToggle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surface,
-  },
-  spoilerOn: { backgroundColor: colors.danger },
-  input: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    color: colors.text,
-    fontSize: 15,
-    paddingHorizontal: 14,
-    paddingTop: 9,
-    paddingBottom: 9,
-    maxHeight: 120,
-  },
-  send: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.accent,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
