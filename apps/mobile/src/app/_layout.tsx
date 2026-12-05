@@ -7,7 +7,7 @@ import { preloadMemeFonts } from "@/lib/meme-fonts";
 import { lockPortrait } from "@/lib/orientation";
 import { initSentry, Sentry, setSentryUser } from "@/lib/sentry";
 import { isSupabaseConfigured } from "@/lib/supabase";
-import { trackDailyOpen } from "@/lib/usage";
+import { flushEvents, screenEventName, trackDailyOpen, trackEvent } from "@/lib/usage";
 import { t } from "@/lib/i18n";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { LocaleProvider } from "@/providers/locale-provider";
@@ -28,6 +28,7 @@ function RootNavigator() {
     trackDailyOpen().catch(() => {});
     const sub = AppState.addEventListener("change", (s) => {
       if (s === "active") trackDailyOpen().catch(() => {});
+      else if (s === "background") void flushEvents();
     });
     return () => sub.remove();
   }, []);
@@ -49,6 +50,12 @@ function RootNavigator() {
     !addingAccount &&
     profile !== null &&
     (profile.age_band === null || profile.age_band === "under13");
+  // Kişisel veri içermeyen ekran sayacı (yalnızca ekran şablonu, ör. `screen:media/[id]`; kimlik ya da içerik yok).
+  const screen = screenEventName(segments);
+  useEffect(() => {
+    trackEvent(screen);
+  }, [screen]);
+
   useEffect(() => {
     if (gateAge && !AGE_FREE.includes(segments[0] ?? "")) router.replace("/age-check");
   }, [gateAge, segments, router]);

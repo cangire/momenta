@@ -10,6 +10,7 @@ import { tap } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { deleteMeme, isMemeStarred, MEME_WORDS, memeKind, setMemeStar } from "@/lib/memes";
 import { shareLink } from "@/lib/share";
+import { trackEvent } from "@/lib/usage";
 import { useAuth } from "@/providers/auth-provider";
 
 /** Menünün hedefi: eser ya da anlık / kesit / GIF (single: aynı sahneden tek paylaşım mı, silme için). */
@@ -31,6 +32,7 @@ export function useEntryMenu(onChanged?: () => void) {
   const [state, setState] = useState<{ target: MenuTarget; flag: boolean | null } | null>(null);
 
   function open(target: MenuTarget) {
+    trackEvent(`action:menu.${target.kind}`);
     setState({ target, flag: null });
     const done = (flag: boolean) => setState((cur) => (cur && cur.target === target ? { ...cur, flag } : cur));
     if (target.kind === "meme") isMemeStarred(target.m.id).then(done);

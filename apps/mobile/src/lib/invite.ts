@@ -4,6 +4,7 @@ import { Share } from "react-native";
 import { t } from "@/lib/i18n";
 import { shareUrl } from "@/lib/share";
 import { supabase } from "@/lib/supabase";
+import { trackEvent } from "@/lib/usage";
 
 const KEY = "momenta.pendingInvite";
 
@@ -11,6 +12,7 @@ const KEY = "momenta.pendingInvite";
 export const inviteUrl = (username: string) => `${shareUrl("user", username)}?invite=1`;
 
 export async function shareInvite(username: string) {
+  trackEvent("action:share.invite");
   const url = inviteUrl(username);
   await Share.share({ message: `${t("invite.shareText")}\n${url}`, url }).catch(() => {});
 }

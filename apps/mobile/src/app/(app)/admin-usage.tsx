@@ -7,7 +7,7 @@ import { AdminAiCosts } from "@/components/admin-ai-costs";
 import { AdminProviderAlerts } from "@/components/admin-provider-alerts";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
-import { getUsageStats, type UsageDay } from "@/lib/usage";
+import { getUsageEvents, getUsageStats, type UsageDay, type UsageEvent } from "@/lib/usage";
 
 const COLS: { key: keyof UsageDay; label: () => string }[] = [
   { key: "opens", label: () => t("adminUsage.opens") },
@@ -26,11 +26,15 @@ const COLS: { key: keyof UsageDay; label: () => string }[] = [
 export default function AdminUsageScreen() {
   const [rows, setRows] = useState<UsageDay[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [events, setEvents] = useState<UsageEvent[] | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       getUsageStats(14)
         .then(setRows)
+        .catch((e: Error) => setError(e.message));
+      getUsageEvents(7)
+        .then(setEvents)
         .catch((e: Error) => setError(e.message));
     }, []),
   );
@@ -79,6 +83,24 @@ export default function AdminUsageScreen() {
             </Text>
           </>
         ) : null}
+        {events ? (
+          <View style={styles.events}>
+            <Text style={styles.sectionTitle}>{t("adminUsage.eventsTitle")}</Text>
+            <Text style={styles.note}>{t("adminUsage.eventsNote")}</Text>
+            {events.length === 0 ? <Text style={styles.note}>{t("adminUsage.eventsEmpty")}</Text> : null}
+            {events.slice(0, 40).map((e) => (
+              <View key={e.event} style={styles.eventRow}>
+                <Text style={styles.eventName} numberOfLines={1}>
+                  {e.event}
+                </Text>
+                <Text style={styles.eventSplit}>
+                  {e.ios} / {e.android} / {e.web}
+                </Text>
+                <Text style={styles.eventTotal}>{e.total}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
         <AdminProviderAlerts />
         <AdminAiCosts />
       </ScrollView>
@@ -108,4 +130,10 @@ const styles = StyleSheet.create({
   cell: { width: 64, paddingVertical: 8, color: colors.text, fontSize: 13, textAlign: "right" },
   dayCell: { width: 52, textAlign: "left" },
   head: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
+  events: { gap: 6 },
+  sectionTitle: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  eventRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
+  eventName: { flex: 1, color: colors.text, fontSize: 13 },
+  eventSplit: { color: colors.textMuted, fontSize: 12 },
+  eventTotal: { width: 56, color: colors.text, fontSize: 13, fontWeight: "700", textAlign: "right" },
 });

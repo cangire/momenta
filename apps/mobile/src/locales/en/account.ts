@@ -715,6 +715,9 @@ const account: Shape<typeof tr> = {
     signups14: "New sign-ups (14 days)",
     content14: "Posts (14 days)",
     split: "14 days: iOS {ios} · Android {android} · English {en} opens",
+    eventsTitle: "Screens and features (7 days)",
+    eventsNote: "No personal data: only a total per day / event / platform. Columns: iOS / Android / web, total.",
+    eventsEmpty: "Nothing yet.",
   },
   adminFeature: {
     title: "Admin: feature",
