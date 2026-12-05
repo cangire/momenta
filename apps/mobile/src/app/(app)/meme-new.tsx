@@ -11,7 +11,6 @@ import {
   Pressable,
   ScrollView,
   Share,
-  StyleSheet,
   Switch,
   Text,
   View,
@@ -20,15 +19,11 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { CropBox } from "@/components/crop-box";
-import { MemeCanvas, TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
+import { MemeCanvas, type MemeLayer } from "@/components/meme-canvas";
 import { TimedOverlayEditor } from "@/components/timed-overlay-editor";
 import type { TimedOverlay } from "@/components/timed-overlays";
 import {
   BADGES,
-  CROPS,
-  FILTERS,
-  FONT_KEYS,
-  FRAMES,
   TEMPLATES,
   type EditorTemplate,
   type FilterKey,
@@ -38,7 +33,7 @@ import { DubEditor, type Dub } from "@/components/dub-editor";
 import { MediaLinkPicker } from "@/components/media-link-picker";
 import { LazyOwnVideoEditor } from "@/components/own-video-lazy";
 import type { OwnDub } from "@/components/own-video-dub";
-import { CaptionBand, captionFontStyle, captionText, MemeView } from "@/components/meme-view";
+import { CaptionBand, MemeView } from "@/components/meme-view";
 import { VoiceRecorder, type VoiceTake } from "@/components/voice-recorder";
 import { colors } from "@/constants/colors";
 import { createMeme, getMediaImages, uploadMemeImage, type MemeImageChoice, type MemeVideoChoice } from "@/lib/memes";
@@ -47,13 +42,7 @@ import { isKlipyUrl, klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { primeMemeAudio, primeMemeCaption, primeMemeFx, uploadMemeAudio } from "@/lib/meme-audio";
 import { applyMemeAiOps, askMemeAi } from "@/lib/meme-ai";
 import {
-  ANIMS,
-  BUBBLE_COLORS,
-  BUBBLE_SHAPES,
   BUBBLES,
-  CAPTION_ALIGNS,
-  CAPTION_BGS,
-  CAPTION_FONTS,
   DEFAULT_CAPTION,
   type CaptionStyle,
   type CropRegion,
@@ -62,46 +51,25 @@ import { captureView, captureViewBase64, snapshotAvailable, type ViewHandle } fr
 import { uploadMemeVideo, videoAvailable, videoStills } from "@/lib/video";
 import { useAuth } from "@/providers/auth-provider";
 import { success } from "@/lib/haptics";
-import { t, type TKey, serverMessage } from "@/lib/i18n";
+import { t, serverMessage } from "@/lib/i18n";
+import { AdvancedPanel } from "@/components/meme-editor/advanced-panel";
+import { AiBox } from "@/components/meme-editor/ai-box";
+import { CaptionPanel } from "@/components/meme-editor/caption-panel";
+import {
+  MODE_ICON,
+  MODE_LABEL,
+  OWN_COVERS,
+  STICKERS,
+  YT_COVERS,
+  type Mode,
+  type Picked,
+} from "@/components/meme-editor/constants";
+import { LayerPanel } from "@/components/meme-editor/layer-panel";
+import { styles } from "@/components/meme-editor/styles";
+import { ProLock, Tool } from "@/components/meme-editor/tool";
 
-const STICKERS = [
-  "😂",
-  "🔥",
-  "💀",
-  "😭",
-  "👀",
-  "❤️",
-  "💯",
-  "🤡",
-  "😎",
-  "🙏",
-  "🍿",
-  "🎮",
-  "📚",
-  "🎬",
-  "⭐",
-  "👑",
-  "🤯",
-  "😡",
-  "🥲",
-  "👍",
-];
-type Mode = "image" | "dub" | "own";
-const MODE_LABEL: Record<Mode, TKey> = { image: "memeNew.modeImage", dub: "memeNew.modeDub", own: "memeNew.modeOwn" };
-const MODE_ICON = { image: "image-outline", dub: "film-outline", own: "videocam-outline" } as const;
 let layerSeq = 0;
-/** Kesit kapağı: YouTube'un hazır kareleri (varsayılan + videonun üç noktası). */
-const YT_COVERS = ["hqdefault", "hq1", "hq2", "hq3"];
-/** Kendi videonda kapak: baş / orta / son kare. */
-const OWN_COVERS = [0, 0.5, 1];
 const newId = () => `l${++layerSeq}`;
-
-type Picked = MemeImageChoice & {
-  local?: { uri: string; mimeType: string };
-  blank?: string;
-  /** KLIPY GIF'i: yüklenmez, adresi olduğu gibi kullanılır; Klipy'ye paylaşım bildirilir. */
-  klipy?: { slug: string; q: string };
-};
 
 /**
  * Meme yapıcı: içeriğin sahne karelerinden birini (ya da galeriden kendi resmini / GIF'ini) seç; üstüne istediğin
@@ -780,37 +748,15 @@ export default function MemeNewScreen() {
           ) : null}
 
           {mode === "image" && picked && !isGif && !cropEditing ? (
-            <View style={styles.aiBox}>
-              <View style={styles.aiHead}>
-                <Ionicons name="sparkles" size={16} color={colors.accent} />
-                <Text style={[styles.rowTitle, styles.flex]}>{t("memeFx.ai")}</Text>
-                {aiHistory.length ? (
-                  <Pressable onPress={undoAi} hitSlop={6}>
-                    <Text style={[styles.chipText, { color: colors.accent }]}>
-                      <Ionicons name="arrow-undo" size={13} /> {t("memeFx.aiUndo")}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-              <TextField
-                value={aiText}
-                onChangeText={setAiText}
-                placeholder={t("memeFx.aiPlaceholder")}
-                maxLength={500}
-                multiline
-                editable={!aiBusy}
-                returnKeyType="send"
-                submitBehavior="blurAndSubmit"
-                onSubmitEditing={runAi}
-              />
-              {aiReply ? (
-                <Text style={styles.aiReply}>{aiReply}</Text>
-              ) : (
-                <Text style={styles.muted}>{t("memeFx.aiHint")}</Text>
-              )}
-              <Button title={t("memeFx.aiSend")} onPress={runAi} loading={aiBusy} />
-              <Text style={styles.mutedSmall}>{t("memeFx.aiPrivacy")}</Text>
-            </View>
+            <AiBox
+              aiHistory={aiHistory}
+              undoAi={undoAi}
+              aiText={aiText}
+              setAiText={setAiText}
+              aiBusy={aiBusy}
+              aiReply={aiReply}
+              runAi={runAi}
+            />
           ) : null}
 
           {mode === "dub" && dub ? (
@@ -834,47 +780,13 @@ export default function MemeNewScreen() {
             />
           ) : null}
           {captionOn && caption.trim() ? (
-            <View style={styles.panel}>
-              {!klipyPick ? (
-                <View style={styles.bandPreview}>
-                  <CaptionBand text={caption} style={captionStyle} width={340} />
-                </View>
-              ) : null}
-              <View style={styles.colors}>
-                {CAPTION_BGS.map((c) => (
-                  <Pressable
-                    key={c}
-                    accessibilityLabel={c}
-                    onPress={() => setCaptionStyle((s) => ({ ...s, bg: c }))}
-                    style={[styles.swatch, { backgroundColor: c }, captionStyle.bg === c && styles.swatchOn]}
-                  />
-                ))}
-              </View>
-              <View style={styles.colors}>
-                {CAPTION_FONTS.map((f) => (
-                  <Pressable
-                    key={f}
-                    onPress={() => setCaptionStyle((s) => ({ ...s, font: f }))}
-                    style={[styles.chip, captionStyle.font === f && styles.chipOn]}
-                  >
-                    <Text style={[styles.chipText, captionFontStyle(f, 13, "#ffffff", memeFonts)]}>
-                      {captionText(f, t(`memeNew.captionFonts.${f}`))}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-              <View style={styles.colors}>
-                {CAPTION_ALIGNS.map((a) => (
-                  <Pressable
-                    key={a}
-                    onPress={() => setCaptionStyle((s) => ({ ...s, align: a }))}
-                    style={[styles.chip, captionStyle.align === a && styles.chipOn]}
-                  >
-                    <Text style={styles.chipText}>{t(`memeNew.captionAligns.${a}`)}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
+            <CaptionPanel
+              klipyPick={klipyPick}
+              caption={caption}
+              captionStyle={captionStyle}
+              setCaptionStyle={setCaptionStyle}
+              memeFonts={memeFonts}
+            />
           ) : null}
 
           {mode !== "image" ? (
@@ -1021,184 +933,13 @@ export default function MemeNewScreen() {
               </ScrollView>
 
               {current ? (
-                <View style={styles.panel}>
-                  {current.kind === "bubble" ? (
-                    <>
-                      <TextField
-                        value={current.text ?? ""}
-                        onChangeText={(v) => update({ text: v })}
-                        placeholder={t("memeNew.text")}
-                        maxLength={60}
-                      />
-                      <Text style={styles.rowTitle}>{t("memeFx.shape")}</Text>
-                      <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={styles.colors}
-                      >
-                        {BUBBLE_SHAPES.map((sh) => (
-                          <Pressable key={sh.key} onPress={() => update({ shape: sh.key })} style={styles.chip}>
-                            <Text
-                              style={[
-                                styles.chipText,
-                                (current.shape ?? "speech") === sh.key && { color: colors.accent },
-                              ]}
-                            >
-                              <Ionicons name={sh.icon as keyof typeof Ionicons.glyphMap} size={13} />{" "}
-                              {t(`memeFx.shapes.${sh.key}`)}
-                            </Text>
-                          </Pressable>
-                        ))}
-                      </ScrollView>
-                      <View style={styles.colors}>
-                        {BUBBLE_COLORS.map((c) => (
-                          <Pressable
-                            key={c}
-                            onPress={() => update({ color: c })}
-                            style={[
-                              styles.swatch,
-                              { backgroundColor: c },
-                              (current.color ?? BUBBLES.find((b) => b.key === current.bubble)?.color) === c &&
-                                styles.swatchOn,
-                            ]}
-                          />
-                        ))}
-                      </View>
-                    </>
-                  ) : null}
-                  {current.kind !== "image" ? (
-                    <>
-                      <Text style={styles.rowTitle}>{t("memeFx.anim")}</Text>
-                      <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={styles.colors}
-                      >
-                        <Pressable onPress={() => update({ anim: undefined })} style={styles.chip}>
-                          <Text style={[styles.chipText, !current.anim && { color: colors.accent }]}>
-                            {t("memeFx.animNone")}
-                          </Text>
-                        </Pressable>
-                        {ANIMS.map((a) => (
-                          <Pressable key={a.key} onPress={() => update({ anim: a.key })} style={styles.chip}>
-                            <Text style={[styles.chipText, current.anim === a.key && { color: colors.accent }]}>
-                              {t(`memeFx.anims.${a.key}`)}
-                            </Text>
-                          </Pressable>
-                        ))}
-                      </ScrollView>
-                      {current.anim ? <Text style={styles.mutedSmall}>{t("memeFx.animNote")}</Text> : null}
-                    </>
-                  ) : null}
-                  {current.kind === "text" ? (
-                    <>
-                      <TextField
-                        value={current.text ?? ""}
-                        onChangeText={(v) => update({ text: v })}
-                        placeholder={t("memeNew.text")}
-                        maxLength={140}
-                        multiline
-                      />
-                      <View style={styles.colors}>
-                        {TEXT_COLORS.map((c) => (
-                          <Pressable
-                            key={c}
-                            onPress={() => update({ color: c })}
-                            style={[
-                              styles.swatch,
-                              { backgroundColor: c },
-                              (current.color ?? "#ffffff") === c && styles.swatchOn,
-                            ]}
-                          />
-                        ))}
-                        <Pressable onPress={() => update({ boxed: !current.boxed })} style={styles.chip}>
-                          <Text style={[styles.chipText, current.boxed && { color: colors.accent }]}>
-                            {t("memeNew.box")}
-                          </Text>
-                        </Pressable>
-                      </View>
-                      {pro ? (
-                        <>
-                          <ScrollView
-                            horizontal
-                            showsHorizontalScrollIndicator={false}
-                            contentContainerStyle={styles.colors}
-                          >
-                            {FONT_KEYS.map((f) => (
-                              <Pressable key={f} onPress={() => update({ font: f })} style={styles.chip}>
-                                <Text
-                                  style={[
-                                    styles.chipText,
-                                    (current.font ?? "default") === f && { color: colors.accent },
-                                  ]}
-                                >
-                                  {t(`editor.fonts.${f}`)}
-                                </Text>
-                              </Pressable>
-                            ))}
-                          </ScrollView>
-                          <View style={styles.colors}>
-                            {(["left", "center", "right"] as const).map((a) => (
-                              <Pressable key={a} onPress={() => update({ align: a })} style={styles.chip} hitSlop={4}>
-                                <Text
-                                  style={[
-                                    styles.chipText,
-                                    (current.align ?? "center") === a && { color: colors.accent },
-                                  ]}
-                                >
-                                  {a === "left" ? "⇤" : a === "right" ? "⇥" : "↔"}
-                                </Text>
-                              </Pressable>
-                            ))}
-                            {[1, 0.75, 0.5].map((o) => (
-                              <Pressable key={o} onPress={() => update({ opacity: o })} style={styles.chip}>
-                                <Text
-                                  style={[styles.chipText, (current.opacity ?? 1) === o && { color: colors.accent }]}
-                                >
-                                  %{Math.round(o * 100)}
-                                </Text>
-                              </Pressable>
-                            ))}
-                            <Pressable
-                              onPress={() => update({ outline: current.outline === false })}
-                              style={styles.chip}
-                            >
-                              <Text style={[styles.chipText, current.outline !== false && { color: colors.accent }]}>
-                                {t("editor.outline")}
-                              </Text>
-                            </Pressable>
-                          </View>
-                        </>
-                      ) : null}
-                    </>
-                  ) : null}
-                  {current.kind === "image" ? (
-                    <Pressable onPress={() => update({ round: !current.round })} style={styles.chip}>
-                      <Text style={[styles.chipText, current.round && { color: colors.accent }]}>
-                        {t("memeNew.roundCrop")}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                  <View style={styles.tools}>
-                    <Tool
-                      icon="remove"
-                      label={t("memeNew.smaller")}
-                      onPress={() => update({ size: Math.max(0.03, current.size * 0.85) })}
-                    />
-                    <Tool
-                      icon="add"
-                      label={t("memeNew.bigger")}
-                      onPress={() => update({ size: Math.min(1.5, current.size * 1.15) })}
-                    />
-                    <Tool
-                      icon="refresh"
-                      label={t("memeNew.rotate")}
-                      onPress={() => update({ rotation: current.rotation + 15 })}
-                    />
-                    <Tool icon="layers-outline" label={t("memeNew.bringFront")} onPress={bringFront} />
-                    <Tool icon="trash-outline" label={t("common.delete")} onPress={removeCurrent} danger />
-                  </View>
-                </View>
+                <LayerPanel
+                  current={current}
+                  pro={pro}
+                  update={update}
+                  bringFront={bringFront}
+                  removeCurrent={removeCurrent}
+                />
               ) : (
                 <Text style={styles.muted}>{t("memeNew.hint")}</Text>
               )}
@@ -1208,65 +949,17 @@ export default function MemeNewScreen() {
                 {!pro ? <ProLock /> : null}
               </View>
               {pro ? (
-                <View style={styles.panel}>
-                  {!picked.blank ? (
-                    <>
-                      <Text style={styles.rowTitle}>{t("editor.filter")}</Text>
-                      <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={styles.colors}
-                      >
-                        {FILTERS.map((f) => (
-                          <Pressable key={f.key} onPress={() => setFilter(f.key)} style={styles.chip}>
-                            <Text style={[styles.chipText, filter === f.key && { color: colors.accent }]}>
-                              {t(`editor.filters.${f.key}`)}
-                            </Text>
-                          </Pressable>
-                        ))}
-                      </ScrollView>
-                      <Text style={styles.rowTitle}>{t("editor.crop")}</Text>
-                      <View style={styles.colors}>
-                        {CROPS.map((c) => (
-                          <Pressable
-                            key={c.key}
-                            onPress={() => {
-                              setCrop(c.ratio);
-                              setRegion(null);
-                            }}
-                            style={styles.chip}
-                          >
-                            <Text style={[styles.chipText, crop === c.ratio && { color: colors.accent }]}>
-                              {c.ratio === null ? "↺" : c.label}
-                            </Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                    </>
-                  ) : null}
-                  <Text style={styles.rowTitle}>{t("editor.frame")}</Text>
-                  <View style={styles.colors}>
-                    {FRAMES.map((f) => (
-                      <Pressable
-                        key={String(f)}
-                        onPress={() => setFrame(f)}
-                        style={[
-                          styles.swatch,
-                          { backgroundColor: f ?? "transparent", borderColor: colors.border },
-                          frame === f && styles.swatchOn,
-                        ]}
-                      >
-                        {f === null ? <Ionicons name="close" size={16} color={colors.textMuted} /> : null}
-                      </Pressable>
-                    ))}
-                  </View>
-                  {Platform.OS === "ios" ? (
-                    <>
-                      <Button variant="ghost" title={t("editor.shareStory")} onPress={shareStory} />
-                      <Text style={styles.muted}>{t("editor.shareStoryHint")}</Text>
-                    </>
-                  ) : null}
-                </View>
+                <AdvancedPanel
+                  blank={!!picked.blank}
+                  filter={filter}
+                  setFilter={setFilter}
+                  crop={crop}
+                  setCrop={setCrop}
+                  setRegion={setRegion}
+                  frame={frame}
+                  setFrame={setFrame}
+                  shareStory={shareStory}
+                />
               ) : null}
             </>
           )}
@@ -1333,167 +1026,3 @@ export default function MemeNewScreen() {
     </SafeAreaView>
   );
 }
-
-/** Gelişmiş editör kilidi: Üretici üyeliğine yönlendirir. */
-function ProLock() {
-  return (
-    <Pressable onPress={() => router.push("/membership")} style={styles.lock} hitSlop={6}>
-      <Ionicons name="lock-closed" size={12} color={colors.accent} />
-      <Text style={styles.lockText}>{t("editor.pro")}</Text>
-    </Pressable>
-  );
-}
-
-function Tool({
-  icon,
-  label,
-  onPress,
-  danger = false,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  onPress: () => void;
-  danger?: boolean;
-}) {
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.tool, pressed && { opacity: 0.6 }]}>
-      <Ionicons name={icon} size={20} color={danger ? colors.danger : colors.text} />
-      <Text style={[styles.toolText, danger && { color: colors.danger }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-const THUMB = 96;
-
-const styles = StyleSheet.create({
-  thumbBadge: {
-    position: "absolute",
-    top: 4,
-    right: 4,
-    padding: 3,
-    borderRadius: 8,
-    backgroundColor: "rgba(0,0,0,0.6)",
-  },
-  soundNote: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    padding: 10,
-    borderRadius: 10,
-    backgroundColor: colors.surface,
-  },
-  soundNoteText: { color: colors.textMuted, fontSize: 12, flex: 1, lineHeight: 17 },
-  container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 30, gap: 14 },
-  lead: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
-  placeholder: {
-    aspectRatio: 16 / 9,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  muted: { color: colors.textMuted, fontSize: 13 },
-  fields: { gap: 10 },
-  modes: { flexDirection: "row", gap: 8 },
-  modeTab: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 9,
-    borderRadius: 999,
-    backgroundColor: colors.surface,
-  },
-  modeOn: { backgroundColor: colors.text },
-  modeText: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  modeTextOn: { color: colors.bg },
-  tools: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tool: {
-    flexGrow: 1,
-    alignItems: "center",
-    gap: 3,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    backgroundColor: colors.surface,
-  },
-  toolText: { color: colors.text, fontSize: 11, fontWeight: "700" },
-  stickers: { gap: 10, paddingVertical: 2 },
-  sticker: { fontSize: 30 },
-  panel: { gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
-  colors: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
-  swatch: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  proHead: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
-  lock: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  lockText: { color: colors.accent, fontSize: 11, fontWeight: "800" },
-  tplChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  badge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
-  badgeText: { fontSize: 11, fontWeight: "900" },
-  dim: { opacity: 0.45 },
-  coverThumb: { width: 72, height: 40, borderRadius: 6, backgroundColor: colors.surface },
-  swatchOn: { borderWidth: 3, borderColor: colors.accent },
-  chip: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-  },
-  chipText: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  chipOn: { backgroundColor: colors.accent },
-  bandPreview: { borderRadius: 8, overflow: "hidden" },
-  klipyPreview: { borderRadius: 12, overflow: "hidden" },
-  mutedSmall: { color: colors.textMuted, fontSize: 11 },
-  cropBar: { flexDirection: "row", alignItems: "center", gap: 8 },
-  aiBox: {
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    backgroundColor: colors.surface,
-  },
-  aiHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  aiReply: { color: colors.text, fontSize: 13, fontStyle: "italic" },
-  bubbleChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, borderWidth: 2, borderColor: "#000" },
-  bubbleChipText: { color: "#000", fontSize: 12, fontWeight: "900" },
-  section: { color: colors.text, fontSize: 16, fontWeight: "800" },
-  thumbs: { gap: 8 },
-  thumb: { width: THUMB, height: THUMB * 0.62, borderRadius: 8, backgroundColor: colors.surface },
-  thumbOn: { borderWidth: 3, borderColor: colors.accent },
-  gallery: { alignItems: "center", justifyContent: "center", gap: 4, borderWidth: 1, borderColor: colors.border },
-  galleryText: { color: colors.accent, fontSize: 11, fontWeight: "700" },
-  row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  flex: { flex: 1, gap: 2 },
-  rowTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
-  rules: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
-  footer: { padding: 20, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-});

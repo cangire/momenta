@@ -1,36 +1,26 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { type MediaType } from "@momenta/shared";
 import { setAudioModeAsync } from "expo-audio";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
-  Animated,
   FlatList,
   Modal,
-  ScrollView,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
-  type FlatListProps,
-  type ScrollViewInstance,
-  type ViewStyle,
 } from "react-native";
 import {
-  SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
-import { RecommendButton } from "@/components/recommend-button";
 import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
-import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
 import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { lockPortrait, unlockOrientation } from "@/lib/orientation";
 import {
@@ -40,7 +30,6 @@ import {
   uniqueReels,
   reelKey,
   reportBlockedVideo,
-  togetherQuestion,
   videoKindLabel,
   type Reel,
 } from "@/lib/reels";
@@ -58,23 +47,12 @@ import {
   trailerLangLabel,
   type TrailerPrefs,
 } from "@/lib/trailer-lang";
-
-const SOURCE_ICON: Record<Reel["source"], keyof typeof Ionicons.glyphMap> = {
-  for_you: "sparkles",
-  upcoming: "rocket",
-  popular: "flame",
-  creation: "color-palette",
-  book: "book",
-};
-
-type OnViewable = NonNullable<FlatListProps<Reel>["onViewableItemsChanged"]>;
-
-/** YouTube kapak resmi (video yüklenirken gösterilir). */
-const ytThumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-/** Büyük (16:9) kapak: tam ekranda duraklatınca. */
-
-const mediaTypeOf = (r: Reel): MediaType =>
-  r.type === "creation" ? "movie" : r.type;
+import { Action } from "@/components/reels/action";
+import { mediaTypeOf, SOURCE_ICON, ytThumb, type OnViewable } from "@/components/reels/helpers";
+import { ShareSheet } from "@/components/reels/share-sheet";
+import { styles } from "@/components/reels/styles";
+import { SWIPE_HINT_KEY, SwipeHint } from "@/components/reels/swipe-hint";
+import { SwipePager } from "@/components/reels/swipe-pager";
 
 /**
  * Reels: dikey kaydırılan fragmanlar ve tanıtımlar. Yalnızca ekrandaki video oynar (sessiz başlar).
@@ -871,397 +849,3 @@ export default function ReelsScreen() {
     </View>
   );
 }
-
-const SWIPE_HINT_KEY = "reels.swipeHintDone";
-
-/**
- * Kaydırma ipucu: verilen boşluğun ortasında yukarı doğru oynayan çift ok ve "Kaydır" yazısı. Dokunmaları almaz
- * (kaydırma alttaki alana geçer); oynatıcının önüne konmaz, yalnızca videonun dışındaki boşlukta durur.
- */
-function SwipeHint({ style, row = false }: { style: ViewStyle; row?: boolean }) {
-  const [anim] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(anim, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(anim, { toValue: 0, duration: 700, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [anim]);
-  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [8, -8] });
-  return (
-    <View pointerEvents="none" style={[styles.hint, style, row && styles.hintRow]}>
-      <Animated.View style={{ transform: [{ translateY }] }}>
-        <Ionicons name="chevron-up" size={22} color={colors.text} style={styles.hintChevron} />
-        <Ionicons name="chevron-up" size={22} color={colors.text} style={styles.hintChevron} />
-      </Animated.View>
-      <Text style={styles.hintText}>{t(row ? "reels.swipeHintLong" : "reels.swipeHint")}</Text>
-    </View>
-  );
-}
-
-/**
- * Görünmez sayfalayıcı: videonun çevresindeki boşlukta kaydırarak geçiş. iOS'un kendi kaydırma görünümü (sayfalı,
- * 3 sayfa, hep ortada durur): kaydırma bitince hangi yana gidildiyse önceki / sonraki video açılır ve sayfalayıcı
- * sessizce ortaya döner. JS dokunma algılaması (PanResponder, gesture-handler) bu ekranda telefonda tetiklenmiyordu;
- * yerel kaydırma görünümü dikey akıştaki liste gibi her zaman çalışır. Oynatıcı ve düğmeler bunun üstünde durur.
- * axes "y": yukarı kaydırma = sonraki. "xy": ayrıca yatay (tam ekran penceresi 90° döndürülmüş: telefonu yan tutanın
- * "yukarı"sı ekranın sağı, yani sağa kaydırma = sonraki).
- */
-function SwipePager({
-  axes,
-  width,
-  height,
-  onSwipe,
-}: {
-  axes: "y" | "xy";
-  width: number;
-  height: number;
-  onSwipe: (delta: 1 | -1) => void;
-}) {
-  const vRef = useRef<ScrollViewInstance>(null);
-  const hRef = useRef<ScrollViewInstance>(null);
-  const vertical = (
-    <ScrollView
-      ref={vRef}
-      style={{ width, height }}
-      pagingEnabled
-      showsVerticalScrollIndicator={false}
-      contentOffset={{ x: 0, y: height }}
-      onMomentumScrollEnd={(e) => {
-        const page = Math.round(e.nativeEvent.contentOffset.y / height);
-        if (page === 1) return;
-        // Parmak yukarı (içerik aşağı kaydı) = sonraki.
-        onSwipe(page === 2 ? 1 : -1);
-        vRef.current?.scrollTo({ y: height, animated: false });
-      }}
-    >
-      <View style={{ width, height: height * 3 }} />
-    </ScrollView>
-  );
-  if (axes === "y") return <View style={StyleSheet.absoluteFill}>{vertical}</View>;
-  return (
-    <ScrollView
-      ref={hRef}
-      style={StyleSheet.absoluteFill}
-      horizontal
-      pagingEnabled
-      showsHorizontalScrollIndicator={false}
-      contentOffset={{ x: width, y: 0 }}
-      onMomentumScrollEnd={(e) => {
-        const page = Math.round(e.nativeEvent.contentOffset.x / width);
-        if (page === 1) return;
-        // Parmak sağa (içerik sola kaydı, sayfa 0) = sonraki.
-        onSwipe(page === 0 ? 1 : -1);
-        hRef.current?.scrollTo({ x: width, animated: false });
-      }}
-    >
-      <View style={{ width, height }} />
-      {vertical}
-      <View style={{ width, height }} />
-    </ScrollView>
-  );
-}
-
-function Action({
-  icon,
-  label,
-  onPress,
-  on = false,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  onPress: () => void;
-  on?: boolean;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
-      hitSlop={4}
-    >
-      <Ionicons name={icon} size={26} color={on ? colors.accent : colors.text} />
-      <Text style={styles.actionText} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** Gönder: arkadaşa öner (mevcut öneri sohbeti) ya da bir gruba "bunu izleyelim mi?" kartı. */
-function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void }) {
-  const [groups, setGroups] = useState<GroupSummary[] | null>(null);
-  const [sending, setSending] = useState<string | null>(null);
-  const question = togetherQuestion(reel.type);
-
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      getMyGroups()
-        .then((g) => !cancelled && setGroups(g))
-        .catch(() => !cancelled && setGroups([]));
-      return () => {
-        cancelled = true;
-      };
-    }, []),
-  );
-
-  async function sendToGroup(g: GroupSummary) {
-    setSending(g.id);
-    try {
-      await sendGroupMessage(g.id, question, false, undefined, reel.mediaId);
-      onClose();
-      Alert.alert(t("reels.sentTitle"), t("reels.sentBody", { name: g.name }), [
-        { text: t("common.ok") },
-        {
-          text: t("reels.goGroup"),
-          onPress: () =>
-            router.push({ pathname: "/group/[id]", params: { id: g.id } }),
-        },
-      ]);
-    } catch {
-      Alert.alert(t("reels.sendFailed"), t("reels.tryAgain"));
-    } finally {
-      setSending(null);
-    }
-  }
-
-  return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
-          <SafeAreaView edges={["bottom"]}>
-            <Text style={styles.sheetTitle} numberOfLines={1}>
-              {reel.title}
-            </Text>
-            <Text style={styles.sheetSub}>{question}</Text>
-
-            <RecommendButton
-              mediaId={reel.mediaId}
-              title={reel.title}
-              renderTrigger={(open) => (
-                <Pressable
-                  onPress={open}
-                  style={({ pressed }) => [
-                    styles.option,
-                    pressed && { opacity: 0.7 },
-                  ]}
-                >
-                  <Ionicons
-                    name="person-outline"
-                    size={22}
-                    color={colors.accent}
-                  />
-                  <Text style={styles.optionText}>
-                    {t("reels.recommendFriend")}
-                  </Text>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={18}
-                    color={colors.textMuted}
-                  />
-                </Pressable>
-              )}
-            />
-
-            <Text style={styles.groupsTitle}>{t("reels.sendGroups")}</Text>
-            {groups === null ? (
-              <ActivityIndicator color={colors.accent} />
-            ) : groups.length === 0 ? (
-              <Text style={styles.sheetSub}>{t("reels.noGroups")}</Text>
-            ) : (
-              groups.slice(0, 8).map((g) => (
-                <Pressable
-                  key={g.id}
-                  onPress={() => sendToGroup(g)}
-                  disabled={sending !== null}
-                  style={({ pressed }) => [
-                    styles.option,
-                    pressed && { opacity: 0.7 },
-                  ]}
-                >
-                  <Ionicons
-                    name="people-outline"
-                    size={22}
-                    color={colors.accent}
-                  />
-                  <Text style={styles.optionText} numberOfLines={1}>
-                    {g.name}
-                  </Text>
-                  {sending === g.id ? (
-                    <ActivityIndicator color={colors.accent} />
-                  ) : (
-                    <Ionicons name="send" size={16} color={colors.textMuted} />
-                  )}
-                </Pressable>
-              ))
-            )}
-          </SafeAreaView>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
-
-const styles = StyleSheet.create({
-  fullCover: { backgroundColor: "#000" },
-  spoilerCover: { alignItems: "center", justifyContent: "center", gap: 10, overflow: "hidden" },
-  spoilerText: { color: "#fff", fontSize: 15, fontWeight: "700", textAlign: "center", paddingHorizontal: 24 },
-  spoilerButton: { paddingHorizontal: 18, paddingVertical: 9, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.22)" },
-  spoilerButtonText: { color: "#fff", fontWeight: "800" },
-  hidden: { opacity: 0 },
-  container: { flex: 1, backgroundColor: "#000" },
-  center: {
-    flex: 1,
-    textAlignVertical: "center",
-    alignSelf: "center",
-    marginTop: "60%",
-  },
-  empty: {
-    color: colors.textMuted,
-    fontSize: 15,
-    textAlign: "center",
-    paddingHorizontal: 30,
-  },
-  dim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.55)" },
-  video: {
-    position: "absolute",
-    backgroundColor: "#000",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  playIcon: { alignSelf: "center" },
-  playOverlay: { flex: 1, alignItems: "center", justifyContent: "center" },
-  pauseDim: { backgroundColor: "rgba(0,0,0,0.35)" },
-  info: { position: "absolute", left: 16, right: 16, gap: 6, overflow: "hidden" },
-  tallInfo: { position: "absolute", left: 16, right: 16, justifyContent: "center", gap: 2 },
-  tallTitle: { color: colors.text, fontSize: 17, fontWeight: "900" },
-  actionRow: {
-    position: "absolute",
-    left: 6,
-    right: 6,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-around",
-  },
-  reason: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    alignSelf: "flex-start",
-    backgroundColor: "rgba(124,58,237,0.85)",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  reasonText: { color: colors.text, fontSize: 12, fontWeight: "800" },
-  title: { color: colors.text, fontSize: 24, fontWeight: "900" },
-  meta: { color: "rgba(255,255,255,0.75)", fontSize: 13, fontWeight: "600" },
-  overview: { color: "rgba(255,255,255,0.85)", fontSize: 14, lineHeight: 20 },
-  full: { flex: 1, backgroundColor: "#000" },
-  landscape: { flex: 1, backgroundColor: "#000" },
-  landscapePlayer: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "#000",
-  },
-  landscapeSide: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 22,
-  },
-  landscapeCount: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: "600",
-    opacity: 0.8,
-  },
-  landscapeTitle: {
-    position: "absolute",
-    top: 16,
-    right: 120,
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "800",
-    textShadowColor: "#000",
-    textShadowRadius: 6,
-  },
-  landscapeMute: { bottom: 20 },
-  fullRotated: { position: "absolute", transform: [{ rotate: "90deg" }] },
-  fullButton: {
-    position: "absolute",
-    padding: 8,
-    backgroundColor: "rgba(0,0,0,0.55)",
-    borderRadius: 22,
-  },
-  fullClose: { top: 16, right: 24 },
-  fullMute: { bottom: 16, right: 24 },
-  fullPrev: { top: 16, left: 24 },
-  fullNext: { bottom: 16, left: 24 },
-  action: { alignItems: "center", gap: 3, flex: 1, maxWidth: 76 },
-  actionText: { color: colors.text, fontSize: 10.5, fontWeight: "700" },
-  nextButton: { position: "absolute", right: 12, padding: 4 },
-  hint: { position: "absolute", alignItems: "center", justifyContent: "center", gap: 4, opacity: 0.85 },
-  hintRow: { flexDirection: "row", gap: 8 },
-  hintChevron: { marginVertical: -7 },
-  hintText: { color: colors.text, fontSize: 12, fontWeight: "600" },
-  lsSide: { position: "absolute", height: 120, width: 56, alignItems: "center", justifyContent: "center" },
-  lsSideRight: { position: "absolute", top: 0, bottom: 0, width: 56, alignItems: "center", justifyContent: "center", gap: 22 },
-  lsNext: { paddingVertical: 24, alignItems: "center" },
-  back: { position: "absolute", left: 12, padding: 4 },
-  feedTabs: { position: "absolute", alignSelf: "center", flexDirection: "row", gap: 22 },
-  feedTab: { alignItems: "center", paddingVertical: 4 },
-  feedTabText: { color: colors.textMuted, fontSize: 16, fontWeight: "800" },
-  feedTabOn: { color: colors.text },
-  feedTabLine: { marginTop: 4, width: 22, height: 3, borderRadius: 2, backgroundColor: colors.text },
-  heading: {
-    position: "absolute",
-    alignSelf: "center",
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: "800",
-  },
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    backgroundColor: colors.bg,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-  },
-  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
-  sheetSub: {
-    color: colors.textMuted,
-    fontSize: 14,
-    marginTop: 4,
-    marginBottom: 12,
-  },
-  option: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 8,
-  },
-  optionText: { flex: 1, color: colors.text, fontSize: 15, fontWeight: "700" },
-  groupsTitle: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "800",
-    marginTop: 10,
-    marginBottom: 8,
-  },
-});
