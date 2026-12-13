@@ -356,6 +356,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="privacy-settings"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("privacy.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="notification-settings"
           options={{
             headerShown: true,

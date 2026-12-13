@@ -216,6 +216,10 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
       Alert.alert(t("feedCard.ownRepostTitle"), t("feedCard.ownRepostBody"));
       return;
     }
+    if (s.locked) {
+      Alert.alert(t("feedCard.lockedRepostTitle"), t("feedCard.lockedRepostBody"));
+      return;
+    }
     const on = !s.reposted;
     patch({ reposted: on, reposts: s.reposts + (on ? 1 : -1) });
     if (on) tap();
@@ -262,11 +266,15 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
         <Pressable
           onPress={repost}
           hitSlop={6}
-          style={[styles.action, mine && styles.actionDim]}
+          style={[styles.action, (mine || s.locked) && styles.actionDim]}
           accessibilityRole="button"
-          accessibilityState={{ selected: s.reposted, disabled: mine }}
+          accessibilityState={{ selected: s.reposted, disabled: mine || s.locked }}
         >
-          <Ionicons name="repeat" size={18} color={s.reposted ? colors.accent : colors.textMuted} />
+          <Ionicons
+            name={s.locked ? "lock-closed-outline" : "repeat"}
+            size={s.locked ? 15 : 18}
+            color={s.reposted ? colors.accent : colors.textMuted}
+          />
           <Text style={[styles.actionText, s.reposted && { color: colors.accent }]}>
             {mine
               ? s.reposts

@@ -299,7 +299,13 @@ Deno.serve(withLang(async (req) => {
     if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
     const { data, error } = await db
       .from("posts")
-      .insert({ user_id: userId, body, media_id: mediaId, has_spoiler: input.hasSpoiler === true })
+      .insert({
+        user_id: userId,
+        body,
+        media_id: mediaId,
+        has_spoiler: input.hasSpoiler === true,
+        followers_only: input.followersOnly === true,
+      })
       .select("id")
       .single();
     if (error) {
@@ -362,6 +368,25 @@ Deno.serve(withLang(async (req) => {
       )
       .limit(1);
     if (blocked?.length) return json({ error: L("Bu kişiyle etkileşimin kapalı.", "Interaction with this person is turned off.") }, 403);
+    // Sahibinin yorum izni ("takipçilerim") ve kilitli gönderiyi görebilme.
+    const { data: allowed } = await db.rpc("comment_allowed", { p_commenter: userId, p_owner: target.user_id });
+    if (allowed !== true)
+      return json(
+        { error: L("Yalnızca takipçileri yorum yazabilir.", "Only their followers can comment."), code: "followers_only" },
+        403,
+      );
+    if (targetType === "post" && target.user_id !== userId) {
+      const { data: post } = await db.from("posts").select("followers_only").eq("id", targetId).maybeSingle();
+      if (post?.followers_only) {
+        const { data: f } = await db
+          .from("follows")
+          .select("follower_id")
+          .eq("follower_id", userId)
+          .eq("following_id", target.user_id)
+          .maybeSingle();
+        if (!f) return json({ error: L("Bulunamadı", "Not found") }, 404);
+      }
+    }
 
     const verdict = await moderate(body);
     if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);

@@ -8,6 +8,7 @@ import { showError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { canCommentOn } from "@/lib/social";
 import { addReply, deleteReply, listReplies, setReviewLike, timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
@@ -35,6 +36,8 @@ export function ReviewThread({
   const [body, setBody] = useState("");
   const [spoiler, setSpoiler] = useState(false);
   const [sending, setSending] = useState(false);
+  // Eleştirinin sahibi "yalnızca takipçilerim" dediyse ve takip etmiyorsan yazma alanı yerine not.
+  const [canReply, setCanReply] = useState(true);
 
   async function toggleLike() {
     tap();
@@ -59,7 +62,10 @@ export function ReviewThread({
   async function toggleOpen() {
     const next = !open;
     setOpen(next);
-    if (next && replies === null) await load();
+    if (next && replies === null) {
+      if (userId && review.author.id !== userId) canCommentOn(review.author.id).then(setCanReply);
+      await load();
+    }
   }
 
   async function send() {
@@ -120,7 +126,8 @@ export function ReviewThread({
               onReport={() => onReportReply(r)}
             />
           ))}
-          {userId ? (
+          {userId && !canReply ? <Text style={styles.closedNote}>{t("privacy.followersOnlyNote")}</Text> : null}
+          {userId && canReply ? (
             <View style={styles.composer}>
               <TextInput
                 style={styles.input}
@@ -193,6 +200,7 @@ function ReplyItem({
 }
 
 const styles = StyleSheet.create({
+  closedNote: { color: colors.textMuted, fontSize: 13, fontStyle: "italic" },
   container: { gap: 8 },
   flex: { flex: 1 },
   actions: { flexDirection: "row", gap: 18 },
