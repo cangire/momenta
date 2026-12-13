@@ -1,9 +1,15 @@
 // Hesabı kalıcı olarak siler (App Store kuralı: uygulama içinden hesap silme).
 // auth.users silinince profiles → user_library, reviews, follows, recommendations, linked_accounts
 // zincirleme (on delete cascade) silinir. Avatar dosyaları ayrıca temizlenir.
+// Çalınan bir oturumla silinmesin: son giriş (JWT `amr` zamanı) 15 dakikadan eskiyse `reauth_required` döner ve
+// uygulama yeniden giriş ister. Yaş kapısında kalan hesaplar (yaş bilgisi yok / 13 altı) bu kontrolden muaf.
 
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { withLang, L } from "../_shared/i18n.ts";
+import { lastAuthAt } from "../_shared/recent-auth.ts";
+
+const RECENT_SECONDS = 15 * 60;
+
 
 Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -23,6 +29,14 @@ Deno.serve(withLang(async (req) => {
     // gövde yok
   }
   if (confirm !== "SİL") return json({ error: L("Onay eksik", "Confirmation missing") }, 400);
+
+  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const authAt = lastAuthAt(token);
+  if (!authAt || Date.now() / 1000 - authAt > RECENT_SECONDS) {
+    const { data: age } = await db.from("age_checks").select("band").eq("user_id", userId).maybeSingle();
+    const gated = !age || age.band === null || age.band === "under13";
+    if (!gated) return json({ error: "reauth_required" }, 403);
+  }
 
   try {
     const { data: files } = await db.storage.from("avatars").list(userId);
