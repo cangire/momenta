@@ -1,4 +1,4 @@
--- TASLAK (çalıştırılmadı): migration'lardaki kritik kurallar. Bkz. README.md — yalnızca yerel `supabase test db`.
+-- Migration'lardaki kritik kurallar (CI `db` işi; bkz. README.md). Uzak veritabanına karşı çalıştırma.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(9);
