@@ -176,6 +176,11 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
 - **Medya kopyalanmaz:** Klipy'nin verdiği medya adresleri olduğu gibi kullanılır (parametre değiştirilmez); dosya
   indirilip saklanmaz, yeniden barındırılmaz. Memede yalnızca adres ve `scene = klipy:<slug>` saklanır.
   `moderate-meme` bu yüzden Klipy görselini indirmez, yalnızca yazıyı denetler.
+- **GIF üzerinde düzenleme (remix):** yazı, çıkartma ve konuşma balonu GIF'e basılmaz; `memes.overlays`'te ayrı
+  saklanır ve orijinal adresten yüklenen GIF'in üstünde çizilir (`lib/gif-remix.ts`). "Sen de yap" aynı adresi
+  kullanır. GIF'ten yeni dosya üretmek (kırpma, birleştirme, yeniden kodlama) ya da fotoğraf katmanı basmak, Klipy'nin
+  yazılı onayı olmadan **yasak** ("Do not store, mirror, re-host … copies"). Katman ve ayrı ses için yazılı teyit
+  istendi (2026-12-13 taslak, kullanıcı gönderecek).
 - **Sıra ve karışım:** trend ve arama sonuçları Klipy'nin sırasıyla, araya başka kaynak katılmadan, ayrı bir ızgarada
   gösterilir. Filtreleme yalnızca Partner Panel'den (anahtar kelime / arama engeli, içerik kaldırma).
 - **Atıf:** Klipy Attribution Guideline'a göre (Production onayı için şart sayılıyor):

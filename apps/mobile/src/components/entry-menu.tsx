@@ -7,6 +7,7 @@ import { ActionMenu, type ActionItem } from "@/components/action-menu";
 import { type CommunityEntry } from "@/components/community-tile";
 import { deleteCreation, getPinnedCreation, setPinnedCreation } from "@/lib/community";
 import { tap } from "@/lib/haptics";
+import { klipyRemixParams } from "@/lib/gif-remix";
 import { t } from "@/lib/i18n";
 import { deleteMeme, isMemeStarred, MEME_WORDS, memeKind, setMemeStar } from "@/lib/memes";
 import { shareLink } from "@/lib/share";
@@ -122,6 +123,7 @@ export function useEntryMenu(onChanged?: () => void) {
             params: {
               ...(m.media ? { mediaId: m.media.id, title: m.media.title } : {}),
               ...(m.isClip ? { mode: m.media ? "dub" : "own" } : {}),
+              ...(klipyRemixParams(m) ?? {}),
             },
           }),
       },

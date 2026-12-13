@@ -18,6 +18,7 @@ import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
+import { klipyRemixParams } from "@/lib/gif-remix";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { shareLink } from "@/lib/share";
@@ -171,6 +172,8 @@ export default function MemeScreen() {
               params: {
                 ...(meme.media ? { mediaId: meme.media.id, title: meme.media.title } : {}),
                 ...(meme.isClip ? { mode: meme.media ? "dub" : "own" } : {}),
+                // KLIPY GIF'inden yapılmışsa editör aynı GIF'le açılır (remix).
+                ...(klipyRemixParams(meme) ?? {}),
               },
             }}
             asChild
