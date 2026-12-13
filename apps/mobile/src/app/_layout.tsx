@@ -1,5 +1,6 @@
+import * as Linking from "expo-linking";
 import { Stack, useRouter, useSegments } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
@@ -59,6 +60,24 @@ function RootNavigator() {
   useEffect(() => {
     if (gateAge && !AGE_FREE.includes(segments[0] ?? "")) router.replace("/age-check");
   }, [gateAge, segments, router]);
+
+  // İlk açılış, oturum yok: korumalı ana sayfaya gidilemeyince Expo Router erişilebilir ilk ekrana (ör. KVKK metni)
+  // düşüyordu; geri düğmesi olmadığı için uygulama "açılmıyor" gibi görünüyordu (App Review, 2026-12-05). Bağlantıyla
+  // açılmadıysa giriş ekranına gönder. Yalnızca bir kez, ilk yüklemede.
+  const firstRoute = useRef(true);
+  const signedOut = !loading && (session === null || addingAccount);
+  useEffect(() => {
+    if (loading || !firstRoute.current) return;
+    firstRoute.current = false;
+    if (!signedOut || segments[0] === "sign-in") return;
+    Linking.getInitialURL().then(
+      (url) => {
+        const path = url ? Linking.parse(url).path : null;
+        if (!path) router.replace("/sign-in");
+      },
+      () => router.replace("/sign-in"),
+    );
+  }, [loading, signedOut, segments, router]);
 
   if (loading) {
     return (
