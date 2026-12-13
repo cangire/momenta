@@ -6,6 +6,7 @@
 // baştan, görülenler dahil karışık sırayla devam eder.
 
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
+import { hiddenPrivateOwners } from "../_shared/private-owners.ts";
 import { isShort, mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import type { TmdbVideo } from "../_shared/tmdb.ts";
 import { lang, region, withLang, L } from "../_shared/i18n.ts";
@@ -180,8 +181,12 @@ Deno.serve(withLang(async (req) => {
         db.from("follows").select("following_id").eq("follower_id", userId).in("following_id", owners),
       ])
     : [{ data: [] }, { data: [] }];
-  const followed = new Set((followRows ?? []).map((r) => r.following_id as string));
-  for (const r of privateRows ?? []) if (r.id !== userId && !followed.has(r.id)) blocked.add(r.id);
+  const hidden = hiddenPrivateOwners(
+    (privateRows ?? []).map((r) => r.id as string),
+    (followRows ?? []).map((r) => r.following_id as string),
+    userId,
+  );
+  for (const id of hidden) blocked.add(id);
   const creationReels: Reel[] = (creations ?? [])
     .filter((c) => youtubeId(c.link_url) && c.media_id && !blocked.has(c.user_id))
     .slice(0, 20)
