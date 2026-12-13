@@ -1,10 +1,12 @@
-# Veritabanı kural testleri (pgTAP) — TASLAK
+# Veritabanı kural testleri (pgTAP)
 
 Dosyalar: `rules.test.sql` (tetikleyici kuralları), `privacy.test.sql` (gizli hesap, takip isteği, takip listeleri,
 kilitli gönderi, kart sayaçları).
 
-Bu klasördeki `*.test.sql` dosyaları **henüz çalıştırılmadı** ve `pnpm test` / CI'ya bağlı değil.
-Migration'lardaki "istemciye güvenme" kurallarını (tetikleyiciler) yerel bir Postgres'te sınamak için öneri.
+CI'daki `db` işi her PR'da bütün migration'ları boş bir yerel Postgres'e (Docker) uygular ve bu dosyaları çalıştırır
+(`supabase init --force` → `supabase db start` → `supabase test db`; ~1,5 dk). Böylece hem migration'ların sıfırdan
+uygulanabildiği hem de güvenlik kuralları (RLS, tetikleyiciler, security definer fonksiyonlar) sınanır. Yeni bir kural
+ya da RLS değişikliği eklerken buraya test yaz.
 
 ## Neden
 
@@ -29,5 +31,4 @@ Her dosya `begin … rollback` içinde çalışır; hiçbir şey kalıcı olmaz.
 - `notify()` `net.http_post` ile **üretimdeki** `send-push` adresini dürter (URL migration'da sabit). Yerel testte bu
   istek gider ama gizli başlık olmadığı için 403 alır ve hiçbir şey göndermez. Daha temiz çözüm: test başında
   `net.http_post`'u bir saplama ile değiştirmek ya da URL'yi bir ayardan okumak (ayrı iş).
-- CI'ya eklemek için GitHub Actions'ta `supabase start` (Docker, ~2-3 dk) gerekir; gizli anahtar gerekmez. Taslak
-  yerelde yeşile döndükten sonra `ci.yml`'ye ayrı bir iş olarak eklenebilir.
+- Depoda yerel yapılandırma (`config.jsonc`) yok; CI her seferinde varsayılanla oluşturur (Postgres 17, canlıyla aynı).
