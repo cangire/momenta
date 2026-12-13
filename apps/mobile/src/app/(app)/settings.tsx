@@ -11,7 +11,8 @@ import { getLangPref, setLangPref, t, type LangPref } from "@/lib/i18n";
 import { shareInvite } from "@/lib/invite";
 import { exportMyData, pickBackup, restoreBackup } from "@/lib/data-export";
 import { legalDoc } from "@/lib/legal";
-import { deleteAccount } from "@/lib/profile";
+import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
+import { logError } from "@/lib/report-error";
 import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
 import { getHideTitleMemes, setHideTitleMemes } from "@/lib/title-memes-pref";
 import { supabase } from "@/lib/supabase";
@@ -165,8 +166,17 @@ export default function SettingsScreen() {
                 try {
                   await deleteAccount();
                   await signOut();
-                } catch {
+                } catch (e) {
                   setDeleting(false);
+                  if (e instanceof ReauthRequiredError) {
+                    // Çalınan oturumla silinmesin: yakın zamanda giriş yapılmış olmalı.
+                    Alert.alert(t("settings.reauthTitle"), t("settings.reauthBody"), [
+                      { text: t("common.cancel"), style: "cancel" },
+                      { text: t("settings.signOut"), style: "destructive", onPress: signOut },
+                    ]);
+                    return;
+                  }
+                  logError(e, "settings.deleteAccount");
                   Alert.alert(t("settings.deleteFailed"), t("settings.tryAgainBody"));
                 }
               },

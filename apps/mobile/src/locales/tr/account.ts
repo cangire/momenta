@@ -30,6 +30,9 @@ const account = {
       "Kütüphanen, puanların, yorumların ve bağlı hesapların kalıcı olarak silinecek. Bu işlem geri alınamaz.",
     deleteConfirmBody: "Hesabın ve tüm verilerin şimdi silinecek.",
     deleteMine: "Hesabımı sil",
+    reauthTitle: "Yeniden giriş yap",
+    reauthBody:
+      "Güvenliğin için hesabını silmeden önce yeniden giriş yapman gerekiyor. Çıkış yapıp tekrar giriş yap, ardından Ayarlar'dan hesabını sil.",
     deleteFailed: "Silinemedi",
     groupAccount: "Hesap",
     editProfile: "Profili düzenle",

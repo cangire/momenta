@@ -1,6 +1,8 @@
 import type { LibraryStatus, MediaType } from "@momenta/shared";
 import { File } from "expo-file-system";
 
+import { FunctionsHttpError } from "@supabase/supabase-js";
+
 import { supabase } from "@/lib/supabase";
 
 export interface LibraryStatRow {
@@ -90,7 +92,20 @@ export async function uploadAvatar(userId: string, uri: string, mimeType: string
   return supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
 }
 
+/** Son giriş 15 dakikadan eskiyse sunucu silmeyi reddeder; kullanıcı çıkış yapıp yeniden girmeli. */
+export class ReauthRequiredError extends Error {
+  constructor() {
+    super("reauth_required");
+    this.name = "ReauthRequiredError";
+  }
+}
+
 export async function deleteAccount(): Promise<void> {
   const { error } = await supabase.functions.invoke("delete-account", { body: { confirm: "SİL" } });
-  if (error) throw error;
+  if (!error) return;
+  if (error instanceof FunctionsHttpError && error.context.status === 403) {
+    const body = await error.context.json().catch(() => null);
+    if (body?.error === "reauth_required") throw new ReauthRequiredError();
+  }
+  throw error;
 }

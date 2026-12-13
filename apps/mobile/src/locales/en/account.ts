@@ -30,6 +30,9 @@ const account: Shape<typeof tr> = {
     deleteTitle: "Delete your account",
     deleteBody: "Your library, ratings, reviews and linked accounts will be permanently deleted. This can't be undone.",
     deleteConfirmBody: "Your account and all your data will be deleted now.",
+    reauthTitle: "Sign in again",
+    reauthBody:
+      "For your security, you need to sign in again before deleting your account. Sign out, sign back in, then delete your account from Settings.",
     deleteMine: "Delete my account",
     deleteFailed: "Couldn't delete",
     groupAccount: "Account",
