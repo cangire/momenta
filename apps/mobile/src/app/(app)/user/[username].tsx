@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { type MediaType, type UserSummary } from "@momenta/shared";
 import { Link, Redirect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -50,7 +51,7 @@ const DONE_TYPES: MediaType[] = [
 interface State {
   user: UserSummary;
   counts: { followers: number; following: number };
-  relation: { following: boolean; blocked: boolean; muted: boolean };
+  relation: { following: boolean; blocked: boolean; muted: boolean; requested: boolean };
   stats: LibraryStatRow[];
   activity: ActivityItem[];
 }
@@ -106,6 +107,9 @@ export default function UserScreen() {
 
   const { user, counts, relation, stats, activity } = current.data;
   const name = user.displayName ?? user.username;
+  // Gizli hesap ve takipçisi değilsin: yalnızca ad, fotoğraf ve sayılar.
+  const locked = user.isPrivate === true && !relation.following;
+  const hidden = relation.blocked || locked;
   const reload = async () => {
     const data = await load();
     setState({ username, data });
@@ -115,7 +119,7 @@ export default function UserScreen() {
     if (!myId) return;
     setBusy(true);
     try {
-      if (relation.following) await unfollow(myId, user.id);
+      if (relation.following || relation.requested) await unfollow(myId, user.id);
       else await follow(myId, user.id);
       await reload();
     } catch {
@@ -203,19 +207,33 @@ export default function UserScreen() {
           <Pressable
             onPress={toggleFollow}
             disabled={busy}
-            style={[styles.followButton, relation.following && styles.followingButton]}
+            style={[styles.followButton, (relation.following || relation.requested) && styles.followingButton]}
           >
             {busy ? (
               <ActivityIndicator color={colors.text} />
             ) : (
               <Text style={styles.followText}>
-                {relation.following ? t("userScreen.followingBtn") : t("userScreen.follow")}
+                {relation.following
+                  ? t("userScreen.followingBtn")
+                  : relation.requested
+                    ? t("userScreen.requested")
+                    : user.isPrivate
+                      ? t("userScreen.requestFollow")
+                      : t("userScreen.follow")}
               </Text>
             )}
           </Pressable>
         )}
 
-        {!relation.blocked && doneByType.length > 0 ? (
+        {locked && !relation.blocked ? (
+          <View style={styles.lockedCard}>
+            <Ionicons name="lock-closed-outline" size={26} color={colors.textMuted} />
+            <Text style={styles.lockedTitle}>{t("userScreen.privateTitle")}</Text>
+            <Text style={styles.lockedBody}>{t("userScreen.privateBody")}</Text>
+          </View>
+        ) : null}
+
+        {!hidden && doneByType.length > 0 ? (
           <View style={styles.stats}>
             {doneByType.map(({ ty, n }) => (
               <View key={ty} style={styles.stat}>
@@ -226,13 +244,13 @@ export default function UserScreen() {
           </View>
         ) : null}
 
-        {!relation.blocked ? <UserLibraryShelves userId={user.id} name={user.displayName ?? user.username} /> : null}
+        {!hidden ? <UserLibraryShelves userId={user.id} name={user.displayName ?? user.username} /> : null}
 
-        {!relation.blocked ? <UserCreations userId={user.id} title={t("userScreen.creations")} /> : null}
+        {!hidden ? <UserCreations userId={user.id} title={t("userScreen.creations")} /> : null}
 
-        {!relation.blocked ? <ListsShelf userId={user.id} title={t("userScreen.lists")} /> : null}
+        {!hidden ? <ListsShelf userId={user.id} title={t("userScreen.lists")} /> : null}
 
-        {!relation.blocked && activity.length > 0 ? (
+        {!hidden && activity.length > 0 ? (
           <>
             <Text style={styles.sectionTitle}>{t("userScreen.recent")}</Text>
             {activity.map((a, i) => (
@@ -290,6 +308,17 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: "center",
   },
+  lockedCard: {
+    alignItems: "center",
+    gap: 6,
+    padding: 24,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  lockedTitle: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  lockedBody: { color: colors.textMuted, fontSize: 13, textAlign: "center", lineHeight: 18 },
   followingButton: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   followText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   blockedNote: { color: colors.danger, fontSize: 14, marginTop: 18 },

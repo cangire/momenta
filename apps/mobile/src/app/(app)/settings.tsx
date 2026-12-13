@@ -236,7 +236,7 @@ export default function SettingsScreen() {
         {
           icon: "lock-closed-outline",
           label: t("privacy.title"),
-          hint: t("privacy.settingsHint"),
+          hint: t("privacy.settingsHint2"),
           href: "/privacy-settings",
         },
         {

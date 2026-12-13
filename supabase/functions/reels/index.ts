@@ -172,6 +172,16 @@ Deno.serve(withLang(async (req) => {
     .select("blocker_id, blocked_id")
     .or(`blocker_id.eq.${userId},blocked_id.eq.${userId}`);
   const blocked = new Set((blocks ?? []).flatMap((b) => [b.blocker_id, b.blocked_id]));
+  // Gizli hesapların eserleri yalnızca takipçilerine.
+  const owners = [...new Set((creations ?? []).map((c) => c.user_id as string))];
+  const [{ data: privateRows }, { data: followRows }] = owners.length
+    ? await Promise.all([
+        db.from("profiles").select("id").in("id", owners).eq("is_private", true),
+        db.from("follows").select("following_id").eq("follower_id", userId).in("following_id", owners),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const followed = new Set((followRows ?? []).map((r) => r.following_id as string));
+  for (const r of privateRows ?? []) if (r.id !== userId && !followed.has(r.id)) blocked.add(r.id);
   const creationReels: Reel[] = (creations ?? [])
     .filter((c) => youtubeId(c.link_url) && c.media_id && !blocked.has(c.user_id))
     .slice(0, 20)

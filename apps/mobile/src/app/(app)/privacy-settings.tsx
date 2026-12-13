@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ErrorText } from "@/components/form";
@@ -8,22 +9,72 @@ import { colors } from "@/constants/colors";
 import { tap } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { logError } from "@/lib/report-error";
-import { getCommentPermission, setCommentPermission, type CommentPermission } from "@/lib/social";
+import {
+  getMyPrivateProfile,
+  listFollowRequests,
+  setCommentPermission,
+  setPrivateAccount,
+  type CommentPermission,
+} from "@/lib/social";
 
-/** Gizlilik: kimler yorum yazabilir (herkes / yalnızca takipçilerim). Tek gönderi kilidi gönderi yazarken seçilir. */
+/**
+ * Gizlilik: gizli hesap (takip isteğe dönüşür, içerik yalnızca takipçilere), takip istekleri ve kimler yorum
+ * yazabilir. Tek gönderi kilidi gönderi yazarken seçilir.
+ */
 export default function PrivacySettingsScreen() {
   const [value, setValue] = useState<CommentPermission | null>(null);
+  const [isPrivate, setIsPrivate] = useState<boolean | null>(null);
+  const [requestCount, setRequestCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    getCommentPermission()
-      .then((v) => !cancelled && setValue(v))
-      .catch(() => !cancelled && setValue("everyone"));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      getMyPrivateProfile()
+        .then((p) => {
+          if (cancelled) return;
+          setValue(p?.comment_permission === "followers" ? "followers" : "everyone");
+          setIsPrivate(p?.is_private === true);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setValue("everyone");
+          setIsPrivate(false);
+        });
+      listFollowRequests()
+        .then((r) => !cancelled && setRequestCount(r.length))
+        .catch(() => undefined);
+      return () => {
+        cancelled = true;
+      };
+    }, []),
+  );
+
+  async function applyPrivate(next: boolean) {
+    setIsPrivate(next);
+    setError(null);
+    tap();
+    try {
+      await setPrivateAccount(next);
+      if (!next) setRequestCount(0);
+    } catch (e) {
+      logError(e, "privacy.setPrivateAccount");
+      setIsPrivate(!next);
+      setError(t("privacy.saveFailed"));
+    }
+  }
+
+  function togglePrivate(next: boolean) {
+    // Gizliliği kapatmak bekleyen istekleri kabul eder: önce sor.
+    if (!next && requestCount > 0) {
+      Alert.alert(t("privacy.makePublicTitle"), t("privacy.makePublicBody", { count: requestCount }), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("privacy.makePublicConfirm"), onPress: () => applyPrivate(false) },
+      ]);
+      return;
+    }
+    void applyPrivate(next);
+  }
 
   async function choose(next: CommentPermission) {
     if (next === value) return;
@@ -48,7 +99,31 @@ export default function PrivacySettingsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.section}>{t("privacy.commentsTitle")}</Text>
+        <Text style={styles.section}>{t("privacy.accountTitle")}</Text>
+        <View style={styles.card}>
+          <View style={styles.option}>
+            <View style={styles.flex}>
+              <Text style={styles.label}>{t("privacy.privateAccount")}</Text>
+              <Text style={styles.hint}>{t("privacy.privateAccountHint")}</Text>
+            </View>
+            {isPrivate === null ? (
+              <ActivityIndicator color={colors.accent} />
+            ) : (
+              <Switch value={isPrivate} onValueChange={togglePrivate} />
+            )}
+          </View>
+          {isPrivate || requestCount > 0 ? (
+            <Pressable onPress={() => router.push("/follow-requests")} style={[styles.option, styles.divider]}>
+              <View style={styles.flex}>
+                <Text style={styles.label}>{t("followRequests.title")}</Text>
+              </View>
+              {requestCount > 0 ? <Text style={styles.badge}>{requestCount}</Text> : null}
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
+          ) : null}
+        </View>
+
+        <Text style={[styles.section, styles.sectionGap]}>{t("privacy.commentsTitle")}</Text>
         {value === null ? (
           <ActivityIndicator color={colors.accent} />
         ) : (
@@ -97,4 +172,6 @@ const styles = StyleSheet.create({
   label: { color: colors.text, fontSize: 15, fontWeight: "700" },
   hint: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
   note: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
+  sectionGap: { marginTop: 12 },
+  badge: { color: colors.accent, fontSize: 15, fontWeight: "800" },
 });

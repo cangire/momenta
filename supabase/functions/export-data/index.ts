@@ -27,6 +27,7 @@ const TABLES: [string, string, string?][] = [
   ["library_likes", "user_id"],
   ["reposts", "user_id"],
   ["follows", "follower_id"],
+  ["follow_requests", "requester_id"],
   ["person_follows", "user_id"],
   ["blocks", "blocker_id"],
   ["mutes", "muter_id"],
@@ -93,6 +94,8 @@ Deno.serve(withLang(async (req) => {
     },
     profile: profile ? scrub([profile])[0] : null,
     followers: (await db.from("follows").select("follower_id, created_at").eq("following_id", userId)).data ?? [],
+    followRequestsReceived:
+      (await db.from("follow_requests").select("requester_id, created_at").eq("target_id", userId)).data ?? [],
     data,
   });
 }));
