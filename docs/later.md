@@ -26,8 +26,6 @@ tamamı: `docs/third-party-terms.md`.
 
 - **Hesap silmede yeniden kimlik doğrulama.** Şu an yalnızca onay metni ve istek sınırı var; çalınan oturumla silme
   için şifre / e-posta kodu iste.
-- **Yapay zekâ toplam bütçe kesmesi.** `ai_budget_check` yalnızca uyarıyor; günlük toplam aşılınca AI fonksiyonlarını
-  durduran bir anahtar ekle.
 - **`track_open` sınırı ve `share_preview` görünürlük kontrolü** (kaldırılan / denetlenen içerik önizlenmesin).
 
 ## Mağaza / yayın

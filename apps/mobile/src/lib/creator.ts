@@ -1,5 +1,6 @@
 import type { CreationKind } from "@momenta/shared";
 
+import { aiErrorMessage } from "@/lib/ai-error";
 import { supabase } from "@/lib/supabase";
 
 /** Üretici paneli: bir eserin sayıları ve son öne çıkarmasının sonucu. */
@@ -91,7 +92,7 @@ async function invokeAi<T>(body: Record<string, unknown>, fallback: string): Pro
     try {
       const ctx = (error as { context?: Response }).context;
       const parsed = ctx ? await ctx.json() : null;
-      if (parsed?.error) message = parsed.error;
+      if (parsed?.error) message = aiErrorMessage(parsed.error, message);
     } catch {
       // varsayılan mesaj
     }

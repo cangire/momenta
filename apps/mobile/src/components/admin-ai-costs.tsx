@@ -1,9 +1,10 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Switch, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
+import { showError } from "@/lib/report-error";
 import { supabase } from "@/lib/supabase";
 
 interface CostRow {
@@ -21,6 +22,13 @@ interface TopUser {
   cost_usd: number;
 }
 
+interface AiStatus {
+  paused: boolean;
+  spent_today: number;
+  budget: number;
+  hard_limit: number;
+}
+
 const usd = (v: number) => `$${v < 1 ? v.toFixed(3) : v.toFixed(2)}`;
 const istanbulDay = (ms: number) => new Date(ms).toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
 
@@ -29,6 +37,7 @@ export function AdminAiCosts() {
   const [rows, setRows] = useState<CostRow[] | null>(null);
   const [top, setTop] = useState<TopUser[]>([]);
   const [budget, setBudget] = useState<number | null>(null);
+  const [status, setStatus] = useState<AiStatus | null>(null);
   const [now, setNow] = useState(0);
 
   useFocusEffect(
@@ -42,8 +51,30 @@ export function AdminAiCosts() {
         .eq("key", "ai_daily_budget_usd")
         .maybeSingle()
         .then(({ data }) => setBudget(data ? Number(data.value) : null));
+      supabase.rpc("admin_ai_status").then(
+        ({ data }) => setStatus(((data as AiStatus[] | null) ?? [])[0] ?? null),
+        () => {},
+      );
     }, []),
   );
+
+  function togglePaused(next: boolean) {
+    if (!status) return;
+    const prev = status;
+    setStatus({ ...status, paused: next });
+    supabase.rpc("admin_set_ai_paused", { p_paused: next }).then(
+      ({ error }) => {
+        if (error) {
+          setStatus(prev);
+          showError(error, "adminAi.pause");
+        }
+      },
+      (e) => {
+        setStatus(prev);
+        showError(e, "adminAi.pause");
+      },
+    );
+  }
 
   if (!rows || !now) return null;
   const today = istanbulDay(now);
@@ -68,6 +99,22 @@ export function AdminAiCosts() {
         <Tile label={t("adminAi.month")} value={usd(sum(rows))} />
       </View>
       {budget !== null ? <Text style={styles.note}>{t("adminAi.budget", { budget: usd(budget) })}</Text> : null}
+      {status ? (
+        <View style={styles.pauseBox}>
+          <View style={styles.pauseRow}>
+            <View style={styles.flex}>
+              <Text style={styles.fn}>
+                {t("adminAi.hardLimit", {
+                  spent: usd(Number(status.spent_today)),
+                  limit: usd(Number(status.hard_limit)),
+                })}
+              </Text>
+              <Text style={styles.note}>{status.paused ? t("adminAi.paused") : t("adminAi.pauseNote")}</Text>
+            </View>
+            <Switch value={status.paused} onValueChange={togglePaused} accessibilityLabel={t("adminAi.pause")} />
+          </View>
+        </View>
+      ) : null}
       <Text style={styles.sub}>{t("adminAi.byFunction")}</Text>
       {fns.length === 0 ? <Text style={styles.note}>{t("adminAi.empty")}</Text> : null}
       {fns.map(([fn, v]) => (
@@ -103,6 +150,9 @@ function Tile({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   box: { gap: 10 },
+  flex: { flex: 1, gap: 2 },
+  pauseBox: { padding: 12, borderRadius: 14, backgroundColor: colors.surface },
+  pauseRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   title: { color: colors.text, fontSize: 18, fontWeight: "800" },
   sub: { color: colors.text, fontSize: 14, fontWeight: "700", marginTop: 4 },
   note: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },

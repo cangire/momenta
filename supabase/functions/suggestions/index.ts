@@ -18,6 +18,7 @@ import { seriesKey } from "../_shared/series.ts";
 import { anilistReadRecommendations } from "../_shared/anilist.ts";
 import { artistTopTracks } from "../_shared/applemusic.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
+import { aiPausedResponse } from "../_shared/ai-gate.ts";
 import { igdbIdForSteam, igdbSimilar } from "../_shared/igdb.ts";
 import { tmdbRecommendations, type CatalogItem } from "../_shared/tmdb.ts";
 import { withLang, L, lang } from "../_shared/i18n.ts";
@@ -533,6 +534,10 @@ Deno.serve(withLang(async (req) => {
     if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
       return json({ results: cached.payload, cached: true });
     }
+
+    // Acil durdurma: önbellek yanıtı verilir, yeni hesaplama (Claude) yapılmaz.
+    const paused = await aiPausedResponse(db);
+    if (paused) return paused;
 
     let results = await compute(db, userId, seeds, owned, ownedTitles);
     if (results.length < 6) {

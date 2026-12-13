@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { aiErrorMessage } from "@/lib/ai-error";
 import { t } from "@/lib/i18n";
 import { AiReportButton } from "@/components/ai-report-button";
 import { PosterImage } from "@/components/poster-image";
@@ -60,7 +61,7 @@ export default function AssistantScreen() {
     );
     if (e || !data || data.error) {
       const body = await (e as { context?: Response } | null)?.context?.json?.().catch(() => null);
-      setError(body?.error ?? data?.error ?? t("assistant.unavailable"));
+      setError(aiErrorMessage(body?.error ?? data?.error, t("assistant.unavailable")));
     } else {
       setAnswer({ q: text, intro: data.intro, picks: data.picks });
       setQuestion("");
