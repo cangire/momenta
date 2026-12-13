@@ -192,6 +192,7 @@ export async function createPost(input: {
   body: string;
   mediaId: string | null;
   hasSpoiler: boolean;
+  followersOnly?: boolean;
 }): Promise<string> {
   const res = await invokeCommunity<{ id: string }>({ action: "post", ...input });
   return res.id;

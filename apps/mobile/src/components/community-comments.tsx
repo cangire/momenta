@@ -10,6 +10,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
 import { deleteComment, getComments, postComment, setCommentLike } from "@/lib/community";
+import { canCommentOn } from "@/lib/social";
 import { tap } from "@/lib/haptics";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
@@ -45,6 +46,17 @@ export function CommunityComments({
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   // Kütüphane hareketlerinde eleştiri işareti yok (üretici eseri değil).
   const critiqueOn = targetType === "creation" || targetType === "meme";
+  // Sahibi "yalnızca takipçilerim" dediyse ve takip etmiyorsan yazma alanı yerine kısa not (sunucu da denetler).
+  const [canComment, setCanComment] = useState<{ owner: string; ok: boolean } | null>(null);
+  useEffect(() => {
+    if (!myId || myId === ownerId) return;
+    let cancelled = false;
+    canCommentOn(ownerId).then((ok) => !cancelled && setCanComment({ owner: ownerId, ok }));
+    return () => {
+      cancelled = true;
+    };
+  }, [myId, ownerId]);
+  const closed = canComment?.owner === ownerId && !canComment.ok;
 
   const load = useCallback(() => {
     getComments(targetType, targetId)
@@ -231,7 +243,8 @@ export function CommunityComments({
       ))}
 
       {/* Yazma alanı */}
-      <View style={styles.composer}>
+      {closed ? <Text style={styles.closedNote}>{t("privacy.followersOnlyNote")}</Text> : null}
+      <View style={[styles.composer, closed && styles.hidden]}>
         {replyTo ? (
           <View style={styles.replying}>
             <Text style={styles.replyingText} numberOfLines={1}>
@@ -290,6 +303,8 @@ export function CommunityComments({
 
 const styles = StyleSheet.create({
   container: { gap: 12 },
+  closedNote: { color: colors.textMuted, fontSize: 13, fontStyle: "italic" },
+  hidden: { display: "none" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   title: { color: colors.text, fontSize: 19, fontWeight: "800" },
   count: { color: colors.textMuted, fontSize: 16, fontWeight: "600" },

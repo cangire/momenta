@@ -234,6 +234,12 @@ export default function SettingsScreen() {
                 },
         },
         {
+          icon: "lock-closed-outline",
+          label: t("privacy.title"),
+          hint: t("privacy.settingsHint"),
+          href: "/privacy-settings",
+        },
+        {
           icon: "volume-mute-outline",
           label: t("muted.title"),
           hint: t("muted.settingsHint"),

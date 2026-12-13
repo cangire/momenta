@@ -21,6 +21,7 @@ export default function NewPostScreen() {
   const [body, setBody] = useState("");
   const [linked, setLinked] = useState<SearchResult | null>(null);
   const [spoiler, setSpoiler] = useState(false);
+  const [followersOnly, setFollowersOnly] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,7 +31,7 @@ export default function NewPostScreen() {
     setSending(true);
     setError(null);
     try {
-      await createPost({ body: text, mediaId: linked?.id ?? null, hasSpoiler: spoiler });
+      await createPost({ body: text, mediaId: linked?.id ?? null, hasSpoiler: spoiler, followersOnly });
       tap();
       router.back();
     } catch (e) {
@@ -66,6 +67,13 @@ export default function NewPostScreen() {
             <Text style={styles.muted}>{t("post.spoilerHint")}</Text>
           </View>
           <Switch value={spoiler} onValueChange={setSpoiler} />
+        </View>
+        <View style={styles.row}>
+          <View style={styles.flex}>
+            <Text style={styles.rowTitle}>{t("post.followersOnly")}</Text>
+            <Text style={styles.muted}>{t("post.followersOnlyHint")}</Text>
+          </View>
+          <Switch value={followersOnly} onValueChange={setFollowersOnly} />
         </View>
         <ErrorText>{error}</ErrorText>
         <Button title={sending ? t("post.sharing") : t("post.share")} onPress={share} loading={sending} />

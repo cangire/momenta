@@ -277,6 +277,8 @@ export interface PostStats {
   liked: boolean;
   reposts: number;
   reposted: boolean;
+  /** Yalnızca takipçilere açık gönderi: yeniden paylaşılamaz. */
+  locked?: boolean;
 }
 
 // Kartlar sayıları tek tek ister; aynı anda gelenler tek istekte toplanır.
@@ -294,12 +296,20 @@ export function postStats(i: FeedItem): Promise<PostStats | null> {
       const { data } = await supabase.rpc("feed_stats", {
         p_items: batch.map((b) => ({ k: b.k, t: b.target.t, id: b.target.id, u: b.target.u, m: b.target.m })),
       });
-      type Row = { k: string; likes: number; liked: boolean; reposts: number; reposted: boolean };
+      type Row = { k: string; likes: number; liked: boolean; reposts: number; reposted: boolean; locked: boolean };
       const map = new Map(((data as Row[]) ?? []).map((r) => [r.k, r]));
       batch.forEach((b) => {
         const r = map.get(b.k);
         b.resolve(
-          r ? { likes: Number(r.likes), liked: r.liked, reposts: Number(r.reposts), reposted: r.reposted } : null,
+          r
+            ? {
+                likes: Number(r.likes),
+                liked: r.liked,
+                reposts: Number(r.reposts),
+                reposted: r.reposted,
+                locked: r.locked === true,
+              }
+            : null,
         );
       });
     }, 40);
@@ -684,7 +694,10 @@ export interface PrivateProfile {
   muted_push: string[] | null;
   hide_read_receipts: boolean | null;
   locale: string | null;
+  comment_permission?: CommentPermission | null;
 }
+
+export type CommentPermission = "everyone" | "followers";
 
 export async function getMyPrivateProfile(): Promise<PrivateProfile | null> {
   const { data, error } = await supabase.rpc("my_profile_private");
@@ -696,6 +709,24 @@ export async function getMyPrivateProfile(): Promise<PrivateProfile | null> {
 export async function getHideReadReceipts(): Promise<boolean> {
   const p = await getMyPrivateProfile().catch(() => null);
   return p?.hide_read_receipts === true;
+}
+
+/** Kimler yorum yazabilir: herkes ya da yalnızca takipçilerin (eleştiri cevapları dahil). */
+export async function getCommentPermission(): Promise<CommentPermission> {
+  const p = await getMyPrivateProfile();
+  return p?.comment_permission === "followers" ? "followers" : "everyone";
+}
+
+export async function setCommentPermission(value: CommentPermission) {
+  const { error } = await supabase.rpc("set_comment_permission", { p_value: value });
+  if (error) throw error;
+}
+
+/** Bu kişinin içeriğine yorum yazabilir misin (sahibi "yalnızca takipçilerim" dediyse ve takip etmiyorsan hayır). */
+export async function canCommentOn(ownerId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("can_comment_on", { p_owner: ownerId });
+  if (error) return true; // sunucu yine denetler
+  return data === true;
 }
 
 export async function setHideReadReceipts(hide: boolean) {
