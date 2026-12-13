@@ -14,6 +14,7 @@ const common = {
   no: "Hayır",
   error: "Hata",
   errorGeneric: "Bir şeyler ters gitti.",
+  aiPaused: "Yapay zekâ özellikleri şu an geçici olarak kapalı. Biraz sonra yeniden dene.",
   loading: "Yükleniyor…",
   seeAll: "Tümünü gör",
   more: "Daha fazla",

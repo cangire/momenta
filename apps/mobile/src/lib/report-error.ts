@@ -1,5 +1,6 @@
 import { Alert } from "react-native";
 
+import { AiPausedError } from "@/lib/ai-error";
 import { t } from "@/lib/i18n";
 import { Sentry } from "@/lib/sentry";
 
@@ -13,6 +14,8 @@ import { Sentry } from "@/lib/sentry";
 const NETWORK = /network request failed|failed to fetch|load failed|networkerror|timed? ?out|FunctionsFetchError/i;
 
 export function logError(e: unknown, where: string) {
+  // Yapay zekâ acil durdurması beklenen bir durum: Sentry'yi doldurmasın.
+  if (e instanceof AiPausedError) return;
   const o = (e ?? {}) as { name?: unknown; message?: unknown };
   const msg = typeof e === "object" ? `${String(o.name ?? "")} ${String(o.message ?? "")}` : String(e);
   if (!NETWORK.test(msg)) Sentry.captureException(e, { tags: { where } });

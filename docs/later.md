@@ -22,11 +22,6 @@ tamamı: `docs/third-party-terms.md`.
 - **Xbox (OpenXBL).** Açık; OpenXBL / Microsoft'tan uyarı gelirse kapatılır (adımlar `third-party-terms.md`'de).
 - **Comic Vine sırrı.** Kullanılmıyor; `COMIC_VINE_API_KEY` Supabase sırlarından silinebilir.
 
-## Güvenlik
-
-- **Yapay zekâ toplam bütçe kesmesi.** `ai_budget_check` yalnızca uyarıyor; günlük toplam aşılınca AI fonksiyonlarını
-  durduran bir anahtar ekle.
-
 ## Mağaza / yayın
 
 - **Google Play:** ön plan hizmeti (foreground service) açıklama videosu ve abonelik ürünleri. Kayıt metinleri:

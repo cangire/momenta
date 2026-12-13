@@ -1,4 +1,5 @@
 import type { MemeLayer } from "@/components/meme-canvas";
+import { aiErrorMessage } from "@/lib/ai-error";
 import { t } from "@/lib/i18n";
 import { BUBBLES, composeRegion, isAnim, isBubble, isBubbleShape, type CropRegion } from "@/lib/meme-fx";
 import { supabase } from "@/lib/supabase";
@@ -79,7 +80,7 @@ export async function askMemeAi(input: {
     try {
       const ctx = (error as { context?: Response } | null)?.context;
       const parsed = ctx ? await ctx.json() : null;
-      if (parsed?.error) message = parsed.error;
+      if (parsed?.error) message = aiErrorMessage(parsed.error, message);
     } catch {
       // varsayılan mesaj
     }

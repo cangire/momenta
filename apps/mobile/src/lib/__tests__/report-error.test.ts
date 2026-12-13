@@ -1,5 +1,6 @@
 import { Alert } from "react-native";
 
+import { AiPausedError } from "@/lib/ai-error";
 import { logError, showError } from "@/lib/report-error";
 
 const mockCapture = jest.fn();
@@ -21,6 +22,11 @@ describe("logError", () => {
     logError(new TypeError("Network request failed"), "a");
     logError(new Error("Failed to fetch"), "b");
     logError({ name: "FunctionsFetchError" }, "c");
+    expect(mockCapture).not.toHaveBeenCalled();
+  });
+
+  it("yapay zekâ acil durdurmasını (ai_paused) Sentry'ye yazmaz", () => {
+    logError(new AiPausedError(), "a");
     expect(mockCapture).not.toHaveBeenCalled();
   });
 });

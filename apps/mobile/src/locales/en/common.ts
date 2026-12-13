@@ -16,6 +16,7 @@ const common: Shape<typeof tr> = {
   no: "No",
   error: "Error",
   errorGeneric: "Something went wrong.",
+  aiPaused: "AI features are temporarily turned off right now. Try again in a little while.",
   loading: "Loading…",
   seeAll: "See all",
   more: "More",

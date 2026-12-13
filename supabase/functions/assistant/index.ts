@@ -8,6 +8,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
+import { aiPausedResponse } from "../_shared/ai-gate.ts";
 import { tmdbProviders } from "../_shared/tmdb.ts";
 import { withLang, L, lang } from "../_shared/i18n.ts";
 import { logAi } from "../_shared/ai-log.ts";
@@ -91,6 +92,9 @@ Deno.serve(withLang(async (req) => {
     .maybeSingle();
   if (cached) return json({ ...(cached.answer as object), cached: true });
 
+  // Acil durdurma: harcama sert limiti aştıysa ya da yönetici durdurduysa Claude çağrılmaz (hak da düşmez).
+  const paused = await aiPausedResponse(db);
+  if (paused) return paused;
   const { data: allowed } = await db.rpc("bump_ai_usage", { p_user: userId, p_limit: DAILY_LIMIT });
   if (!allowed) return json({ error: L(`Bugünlük ${DAILY_LIMIT} soru hakkın doldu; yarın tekrar sor.`, `You've used all ${DAILY_LIMIT} questions for today; ask again tomorrow.`) }, 429);
 
