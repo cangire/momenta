@@ -22,7 +22,7 @@ alter table usage_rate enable row level security;
 revoke all on usage_rate from anon, authenticated;
 
 -- Çağrıya izin var mı? Son p_window içindeki çağrı sayısı p_limit'e ulaştıysa false (sayaç artmaz), değilse
--- bu çağrıyı sayıp true döner. IP başlığı yoksa 'unknown' anahtarı kullanılır.
+-- bu çağrıyı sayıp true döner. IP bilinmiyorsa her zaman true.
 create or replace function usage_rate_ok(p_scope text, p_limit int, p_window interval) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare
@@ -34,11 +34,17 @@ declare
   v_count int;
 begin
   begin
-    v_ip := nullif(trim(split_part(coalesce(v_headers::json ->> 'x-forwarded-for', ''), ',', 1)), '');
+    -- Cloudflare'ın yazdığı başlık istemci tarafından taklit edilemez; x-forwarded-for'un ilk girdisi edilebilir,
+    -- bu yüzden yedek olarak son girdi (vekilin eklediği) kullanılır.
+    v_ip := coalesce(
+      nullif(trim(v_headers::json ->> 'cf-connecting-ip'), ''),
+      nullif(trim(v_headers::json ->> 'x-real-ip'), ''),
+      nullif(trim(regexp_replace(coalesce(v_headers::json ->> 'x-forwarded-for', ''), '^.*,', '')), ''));
   exception when others then
     v_ip := null;
   end;
-  v_ip := coalesce(v_ip, 'unknown');
+  -- IP bilinmiyorsa sınırlama yapılmaz (herkes tek anahtarda toplanıp sayaç durmasın).
+  if v_ip is null then return true; end if;
 
   insert into usage_salt (day, salt) values (v_day, md5(random()::text || clock_timestamp()::text || random()::text))
   on conflict (day) do nothing;
