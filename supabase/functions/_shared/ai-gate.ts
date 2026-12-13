@@ -1,5 +1,5 @@
-// Yapay zekâ acil durdurma: isteğe bağlı kullanıcı özellikleri (asistan, meme-ai, creator-ai, öneriler) Claude'u
-// çağırmadan önce `aiAllowed` sorar. Moderasyon / spoiler kontrolü gibi güvenlik özellikleri bunu KULLANMAZ.
+// Yapay zekâ acil durdurma: isteğe bağlı özellikler (asistan, meme-ai, creator-ai, öneriler, geri bildirim
+// değerlendirmesi) Claude'u çağırmadan önce `aiAllowed` sorar. Moderasyon / spoiler kontrolü gibi güvenlik özellikleri bunu KULLANMAZ.
 // ai_allowed() = elle durdurulmadı (app_config.ai_paused) ve bugünkü maliyet sert limiti aşmadı.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "./http.ts";
