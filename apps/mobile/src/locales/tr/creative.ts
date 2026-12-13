@@ -223,6 +223,7 @@ const creative = {
     },
   },
   memeNew: {
+    tooManyLayers: "Bir GIF'e en fazla {count} katman eklenebilir.",
     spoilerForcedScene:
       "Reels'te spoiler içerebilir diye işaretli bir sahneden yapıldığı için spoiler olarak paylaşılır; bu işaret kapatılamaz.",
     spoilerForcedSound:

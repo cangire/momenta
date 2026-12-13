@@ -1,5 +1,6 @@
 import type { Creation, Meme } from "@momenta/shared";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 import type { ReactElement } from "react";
 
 import type { ActionItem } from "@/components/action-menu";
@@ -79,6 +80,28 @@ describe("useEntryMenu: anlık / kesit", () => {
     jest.mocked(isMemeStarred).mockResolvedValue(false);
     const items = await openWith({ kind: "meme", m: meme("other"), single: true });
     expect(labels(items())).toEqual([t("memeDetail.star"), t("memeDetail.makeYours"), t("share.action")]);
+  });
+
+  it("KLIPY GIF'inden yapılmış anlıkta Sen de yap aynı GIF'le açılır", async () => {
+    jest.mocked(isMemeStarred).mockResolvedValue(false);
+    const gif = "https://static.klipy.com/ii/abc/1.gif";
+    const items = await openWith({
+      kind: "meme",
+      m: meme("other", { scene: "klipy:dance", imageUrl: gif, aspect: 1.25 }),
+      single: true,
+    });
+    await act(() => items()[1].onPress());
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/meme-new",
+      params: { gifSlug: "dance", gifUrl: gif, gifAspect: "1.25", gifQuery: "" },
+    });
+  });
+
+  it("KLIPY olmayan anlıkta GIF parametresi yok", async () => {
+    jest.mocked(isMemeStarred).mockResolvedValue(false);
+    const items = await openWith({ kind: "meme", m: meme("other", { imageUrl: "https://x/y.jpg" }), single: true });
+    await act(() => items()[1].onPress());
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/meme-new", params: {} });
   });
 
   it("yıldızlıysa seçili görünür", async () => {
