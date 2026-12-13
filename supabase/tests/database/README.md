@@ -1,5 +1,8 @@
 # Veritabanı kural testleri (pgTAP) — TASLAK
 
+Dosyalar: `rules.test.sql` (tetikleyici kuralları), `privacy.test.sql` (gizli hesap, takip isteği, takip listeleri,
+kilitli gönderi, kart sayaçları).
+
 Bu klasördeki `*.test.sql` dosyaları **henüz çalıştırılmadı** ve `pnpm test` / CI'ya bağlı değil.
 Migration'lardaki "istemciye güvenme" kurallarını (tetikleyiciler) yerel bir Postgres'te sınamak için öneri.
 
