@@ -27,3 +27,18 @@ jobs:
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+
+  # Veritabanı kural testleri (pgTAP): bütün migration'lar yerel bir Postgres'e (Docker) uygulanır, sonra
+  # supabase/tests/database/*.test.sql çalışır. Uzak veritabanına dokunmaz; gizli anahtar gerekmez.
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      # Depoda yerel yapılandırma yok (yalnızca uzak proje kullanılıyor): CI'da varsayılanla oluşturulur.
+      - run: supabase init --force
+      - run: supabase db start
+      - run: supabase test db
