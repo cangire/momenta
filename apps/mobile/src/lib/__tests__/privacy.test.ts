@@ -154,6 +154,12 @@ describe("postStats", () => {
       }),
     );
     const item = { kind: "post", post: { id: "p1" }, user: { id: "u2" } } as unknown as FeedItem;
-    await expect(postStats(item)).resolves.toEqual({ likes: 2, liked: false, reposts: 0, reposted: false, locked: true });
+    await expect(postStats(item)).resolves.toEqual({
+      likes: 2,
+      liked: false,
+      reposts: 0,
+      reposted: false,
+      locked: true,
+    });
   });
 });
