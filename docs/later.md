@@ -24,12 +24,6 @@ tamamı: `docs/third-party-terms.md`.
 
 ## Güvenlik
 
-- **Profil sütunları 2. adım (en erken 2026-12-12).** Gizli tercih sütunları (`country`, `hidden_types`, `muted_push`,
-  `hide_read_receipts`, `locale`, `invited_by`) şu an yalnızca oturumsuz ziyaretçiye kapalı. Güvenlik PR'ının OTA'sı
-  yaygınlaşınca (eski sürümler bu sütunları doğrudan okuyor) oturum açmış kullanıcılar için de kapat:
-  `revoke select on profiles from authenticated; grant select (id, username, display_name, avatar_url, created_at,
-  is_supporter, pinned_creation_id) on profiles to authenticated;` — önce istemcide `profiles`'tan bu sütunları
-  okuyan yer kalmadığını doğrula.
 - **Hesap silmede yeniden kimlik doğrulama.** Şu an yalnızca onay metni ve istek sınırı var; çalınan oturumla silme
   için şifre / e-posta kodu iste.
 - **Yapay zekâ toplam bütçe kesmesi.** `ai_budget_check` yalnızca uyarıyor; günlük toplam aşılınca AI fonksiyonlarını
