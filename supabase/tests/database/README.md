@@ -4,7 +4,7 @@ Dosyalar: `rules.test.sql` (tetikleyici kuralları), `privacy.test.sql` (gizli h
 kilitli gönderi, kart sayaçları).
 
 CI'daki `db` işi her PR'da bütün migration'ları boş bir yerel Postgres'e (Docker) uygular ve bu dosyaları çalıştırır
-(`supabase init --force` → `supabase db start` → `supabase test db`; ~1,5 dk). Böylece hem migration'ların sıfırdan
+(`supabase db start` → `supabase test db`, `supabase/config.jsonc` ile; ~1,5 dk). Böylece hem migration'ların sıfırdan
 uygulanabildiği hem de güvenlik kuralları (RLS, tetikleyiciler, security definer fonksiyonlar) sınanır. Yeni bir kural
 ya da RLS değişikliği eklerken buraya test yaz.
 
@@ -31,4 +31,4 @@ Her dosya `begin … rollback` içinde çalışır; hiçbir şey kalıcı olmaz.
 - `notify()` `net.http_post` ile **üretimdeki** `send-push` adresini dürter (URL migration'da sabit). Yerel testte bu
   istek gider ama gizli başlık olmadığı için 403 alır ve hiçbir şey göndermez. Daha temiz çözüm: test başında
   `net.http_post`'u bir saplama ile değiştirmek ya da URL'yi bir ayardan okumak (ayrı iş).
-- Depoda yerel yapılandırma (`config.jsonc`) yok; CI her seferinde varsayılanla oluşturur (Postgres 17, canlıyla aynı).
+- Yerel yığın `supabase/config.jsonc`'tan kurulur (Postgres 17, canlıyla aynı).

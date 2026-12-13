@@ -38,7 +38,5 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      # Depoda yerel yapılandırma yok (yalnızca uzak proje kullanılıyor): CI'da varsayılanla oluşturulur.
-      - run: supabase init --force
       - run: supabase db start
       - run: supabase test db

@@ -8,6 +8,8 @@ import { z } from "npm:zod";
 import { adminClient, cors, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
 import { withLang } from "../_shared/i18n.ts";
 import { logAi } from "../_shared/ai-log.ts";
+import { aiAllowed } from "../_shared/ai-gate.ts";
+import { pausedNotice } from "../_shared/feedback-notice.ts";
 
 const MODEL = "claude-opus-5-5";
 
@@ -69,6 +71,26 @@ Deno.serve(withLang(async (req) => {
     .maybeSingle();
   if (!f) return json({ error: "not_found" }, 404);
   if (f.ai_status === "done") return json({ ok: true, skipped: "done" });
+
+  // Yapay zekâ durdurulmuş (bütçe kesmesi ya da elle): Claude çağrılmaz, bildirim "bekliyor" kalır, yöneticilere
+  // düz bildirim gider (geri bildirim kaybolmasın).
+  if (!(await aiAllowed(db))) {
+    const notice = pausedNotice(f.kind, f.body);
+    const { data: admins } = await db.from("admins").select("user_id");
+    const rows = (admins ?? []).map((a) => ({
+      user_id: a.user_id,
+      actor_id: null,
+      kind: "feedback",
+      title: notice.title,
+      body: notice.body,
+      url: "/admin-feedback",
+    }));
+    if (rows.length) {
+      await db.from("notifications").insert(rows);
+      await pokeSendPush(db);
+    }
+    return json({ ok: true, skipped: "ai_paused" });
+  }
 
   const [{ data: prof }, { data: recent }] = await Promise.all([
     db.from("profiles").select("locale").eq("id", f.user_id).maybeSingle(),
