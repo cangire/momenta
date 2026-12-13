@@ -28,17 +28,17 @@ tek kütüphanede toplayan, arkadaş önerileri merkezli sosyal mobil uygulama. 
 
 pnpm monorepo (`pnpm-workspace.yaml`): `pnpm@12`, Node 22+ (CI'da 24).
 
-| Klasör | İçerik |
-|---|---|
-| `apps/mobile` | Expo uygulaması (iOS, Android, web) |
-| `packages/shared` | Ortak tipler ve yardımcılar (`@momenta/shared`, derleme yok, `src/index.ts`) |
-| `services/worker` | Yer tutucu (ileride kuyruk işçisi) |
-| `supabase/migrations` | Veritabanı şeması, RLS, RPC'ler, cron işleri (142 dosya) |
-| `supabase/functions` | Deno edge fonksiyonları (41 + `_shared`) |
-| `supabase/tests` | Deno testleri, canlı salt okunur duman testleri, pgTAP kural testleri |
-| `legal-site/` | Statik hukuki sayfalar (`scripts/build-legal.mjs` ile `legal.json`'dan) |
-| `docs/` | Bu belge, dış servis şartları, mağaza metinleri, ertelenenler, başvuru taslakları |
-| `.claude/skills/` | Çalışma kuralları: `momenta-dev`, `momenta-legal`, `momenta-release`, `momenta-ux` |
+| Klasör                | İçerik                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `apps/mobile`         | Expo uygulaması (iOS, Android, web)                                                |
+| `packages/shared`     | Ortak tipler ve yardımcılar (`@momenta/shared`, derleme yok, `src/index.ts`)       |
+| `services/worker`     | Yer tutucu (ileride kuyruk işçisi)                                                 |
+| `supabase/migrations` | Veritabanı şeması, RLS, RPC'ler, cron işleri (142 dosya)                           |
+| `supabase/functions`  | Deno edge fonksiyonları (41 + `_shared`)                                           |
+| `supabase/tests`      | Deno testleri, canlı salt okunur duman testleri, pgTAP kural testleri              |
+| `legal-site/`         | Statik hukuki sayfalar (`scripts/build-legal.mjs` ile `legal.json`'dan)            |
+| `docs/`               | Bu belge, dış servis şartları, mağaza metinleri, ertelenenler, başvuru taslakları  |
+| `.claude/skills/`     | Çalışma kuralları: `momenta-dev`, `momenta-legal`, `momenta-release`, `momenta-ux` |
 
 Komutlar (kökten): `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (`test:client` + `test:server`).
 
@@ -82,21 +82,21 @@ Komutlar (kökten): `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (`tes
 
 ### Kütüphaneler (apps/mobile)
 
-| Alan | Paketler |
-|---|---|
-| Çekirdek | `expo`, `react`, `react-native`, `react-native-web`, `expo-router`, `react-native-screens`, `react-native-safe-area-context`, `react-native-gesture-handler` |
-| Arka uç | `@supabase/supabase-js`, `react-native-url-polyfill` |
-| Depolama | `expo-secure-store` (oturum, Keychain), `@react-native-async-storage/async-storage` (tercihler) |
-| Hata izleme | `@sentry/react-native` |
-| Ödeme | `react-native-purchases` (RevenueCat) |
-| Sesli sohbet | `@livekit/react-native`, `@livekit/react-native-webrtc`, `livekit-client` (web), LiveKit / WebRTC config eklentileri |
-| Bildirim | `expo-notifications`, `expo-device` |
-| Güncelleme | `expo-updates` (OTA), `expo-dev-client` |
-| Medya | `expo-image`, `expo-image-picker`, `expo-audio`, `expo-video`, `expo-video-thumbnails`, `react-native-view-shot` (editör görüntüsü) |
-| Dosya | `expo-document-picker`, `expo-file-system`, `fflate` (içe aktarma zip'leri) |
-| Görsel | `react-native-reanimated` (+ `react-native-worklets`), `@expo/vector-icons` (Ionicons), `expo-font` ve altı meme yazı tipi (`@expo-google-fonts/*`, OFL) |
-| Gömülü | `react-native-webview` (YouTube oynatıcı, Turnstile) |
-| Diğer | `expo-localization`, `expo-age-range` (yaş aralığı API'si), `expo-linking`, `expo-web-browser`, `expo-haptics`, `expo-screen-orientation`, `expo-splash-screen`, `@react-native-community/datetimepicker` |
+| Alan         | Paketler                                                                                                                                                                                                  |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Çekirdek     | `expo`, `react`, `react-native`, `react-native-web`, `expo-router`, `react-native-screens`, `react-native-safe-area-context`, `react-native-gesture-handler`                                              |
+| Arka uç      | `@supabase/supabase-js`, `react-native-url-polyfill`                                                                                                                                                      |
+| Depolama     | `expo-secure-store` (oturum, Keychain), `@react-native-async-storage/async-storage` (tercihler)                                                                                                           |
+| Hata izleme  | `@sentry/react-native`                                                                                                                                                                                    |
+| Ödeme        | `react-native-purchases` (RevenueCat)                                                                                                                                                                     |
+| Sesli sohbet | `@livekit/react-native`, `@livekit/react-native-webrtc`, `livekit-client` (web), LiveKit / WebRTC config eklentileri                                                                                      |
+| Bildirim     | `expo-notifications`, `expo-device`                                                                                                                                                                       |
+| Güncelleme   | `expo-updates` (OTA), `expo-dev-client`                                                                                                                                                                   |
+| Medya        | `expo-image`, `expo-image-picker`, `expo-audio`, `expo-video`, `expo-video-thumbnails`, `react-native-view-shot` (editör görüntüsü)                                                                       |
+| Dosya        | `expo-document-picker`, `expo-file-system`, `fflate` (içe aktarma zip'leri)                                                                                                                               |
+| Görsel       | `react-native-reanimated` (+ `react-native-worklets`), `@expo/vector-icons` (Ionicons), `expo-font` ve altı meme yazı tipi (`@expo-google-fonts/*`, OFL)                                                  |
+| Gömülü       | `react-native-webview` (YouTube oynatıcı, Turnstile)                                                                                                                                                      |
+| Diğer        | `expo-localization`, `expo-age-range` (yaş aralığı API'si), `expo-linking`, `expo-web-browser`, `expo-haptics`, `expo-screen-orientation`, `expo-splash-screen`, `@react-native-community/datetimepicker` |
 
 Kurulu ama doğrudan kullanılmayanlar (eklenti, bağımlılık ya da yedek): `expo-status-bar`, `expo-system-ui`,
 `expo-symbols`, `expo-glass-effect`, `@expo/ui`.
@@ -168,23 +168,23 @@ Moderasyon ve spoiler kontrolü güvenlik için bağlı değil.
 
 Ayrıntılı şartlar ve durumlar için bkz. `docs/third-party-terms.md` (her dış API değişikliğinden önce okunur).
 
-| Servis | Ne için | Durum |
-|---|---|---|
-| TMDB | Film / dizi verisi ve görselleri | Ticari kullanım başvurusu bekliyor |
-| IGDB (Twitch) | Oyun verisi | Bekleme listesinde |
-| AniList | Anime, manga, roman | Gelir eşiğinde başvurulacak |
-| Apple (iTunes, Music, Books) | Müzik, podcast, çizgi roman, kapaklar | Uygun |
-| Open Library, OpenAlex, GCD, RSS | Kitap, makale, çizgi roman | Uygun |
-| YouTube | Fragman oynatıcı, Data API | Uygun (kurallarla); kota artışı taslağı hazır |
-| KLIPY | GIF ve çıkartma | Test anahtarı; Production erişimi ve remix teyidi istenecek |
-| Steam, OpenXBL, ITAD | Oyun içe aktarma, fiyat | Uygun / koşullu |
-| Anthropic (Claude) | Yapay zekâ özellikleri ve moderasyon | Kullanımda, maliyet sınırlı |
-| RevenueCat | Abonelik ve tanıtım satın alma | Kullanımda |
-| Sentry | Hata izleme (uygulama ve sunucu) | Kullanımda |
-| Cloudflare Turnstile | Giriş captcha'sı | Kullanımda |
-| LiveKit | Sesli sohbet | Kullanımda |
-| Expo / EAS | Derleme, OTA, web barındırma, push | Kullanımda |
-| Firebase (FCM), APNs | Android push, iOS VoIP push | Kullanımda |
+| Servis                           | Ne için                               | Durum                                                       |
+| -------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
+| TMDB                             | Film / dizi verisi ve görselleri      | Ticari kullanım başvurusu bekliyor                          |
+| IGDB (Twitch)                    | Oyun verisi                           | Bekleme listesinde                                          |
+| AniList                          | Anime, manga, roman                   | Gelir eşiğinde başvurulacak                                 |
+| Apple (iTunes, Music, Books)     | Müzik, podcast, çizgi roman, kapaklar | Uygun                                                       |
+| Open Library, OpenAlex, GCD, RSS | Kitap, makale, çizgi roman            | Uygun                                                       |
+| YouTube                          | Fragman oynatıcı, Data API            | Uygun (kurallarla); kota artışı taslağı hazır               |
+| KLIPY                            | GIF ve çıkartma                       | Test anahtarı; Production erişimi ve remix teyidi istenecek |
+| Steam, OpenXBL, ITAD             | Oyun içe aktarma, fiyat               | Uygun / koşullu                                             |
+| Anthropic (Claude)               | Yapay zekâ özellikleri ve moderasyon  | Kullanımda, maliyet sınırlı                                 |
+| RevenueCat                       | Abonelik ve tanıtım satın alma        | Kullanımda                                                  |
+| Sentry                           | Hata izleme (uygulama ve sunucu)      | Kullanımda                                                  |
+| Cloudflare Turnstile             | Giriş captcha'sı                      | Kullanımda                                                  |
+| LiveKit                          | Sesli sohbet                          | Kullanımda                                                  |
+| Expo / EAS                       | Derleme, OTA, web barındırma, push    | Kullanımda                                                  |
+| Firebase (FCM), APNs             | Android push, iOS VoIP push           | Kullanımda                                                  |
 
 Comic Vine ve Deezer şartlara uymadığı için çıkarıldı.
 
@@ -213,12 +213,12 @@ Comic Vine ve Deezer şartlara uymadığı için çıkarıldı.
 
 ## 7. Testler
 
-| Katman | Araç | Yer | Yaklaşık |
-|---|---|---|---|
-| İstemci | jest-expo, Testing Library | `apps/mobile/src/**/__tests__` | 80 |
-| Ortak paket | `node --test` | `packages/shared/src/index.test.ts` | 21 |
-| Edge fonksiyonları | Deno test | `supabase/functions/_shared/*_test.ts`, `supabase/tests/` | 65 |
-| Veritabanı kuralları | pgTAP | `supabase/tests/database/*.test.sql` | 23 |
+| Katman               | Araç                       | Yer                                                       | Yaklaşık |
+| -------------------- | -------------------------- | --------------------------------------------------------- | -------- |
+| İstemci              | jest-expo, Testing Library | `apps/mobile/src/**/__tests__`                            | 80       |
+| Ortak paket          | `node --test`              | `packages/shared/src/index.test.ts`                       | 21       |
+| Edge fonksiyonları   | Deno test                  | `supabase/functions/_shared/*_test.ts`, `supabase/tests/` | 65       |
+| Veritabanı kuralları | pgTAP                      | `supabase/tests/database/*.test.sql`                      | 23       |
 
 Kural: her geliştirme aynı PR'da testleriyle gelir. RLS, tetikleyici ya da security definer değişikliğine pgTAP testi
 yazılır. Uçtan uca arayüz testi yok; `scripts/load/k6-read.js` okuma yük testi.
