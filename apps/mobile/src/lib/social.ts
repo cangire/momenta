@@ -19,6 +19,7 @@ interface ProfileRow {
   display_name: string | null;
   avatar_url: string | null;
   is_supporter?: boolean;
+  is_private?: boolean;
 }
 
 const toUser = (p: ProfileRow): UserSummary => ({
@@ -27,6 +28,7 @@ const toUser = (p: ProfileRow): UserSummary => ({
   displayName: p.display_name,
   avatarUrl: p.avatar_url,
   ...(p.is_supporter !== undefined ? { isSupporter: p.is_supporter } : {}),
+  ...(p.is_private !== undefined ? { isPrivate: p.is_private } : {}),
 });
 
 // ---------------------------------------------------------------------------
@@ -48,7 +50,7 @@ export async function searchUsers(query: string, myId: string): Promise<UserSumm
 export async function getUserByUsername(username: string): Promise<UserSummary | null> {
   const { data } = await supabase
     .from("profiles")
-    .select("id, username, display_name, avatar_url, is_supporter")
+    .select("id, username, display_name, avatar_url, is_supporter, is_private")
     .eq("username", username)
     .maybeSingle();
   return data ? toUser(data) : null;
@@ -60,23 +62,62 @@ export async function getFollowCounts(userId: string): Promise<{ followers: numb
   return { followers: Number(row?.followers ?? 0), following: Number(row?.following ?? 0) };
 }
 
-/** Benim bu kişiyle ilişkim: takip ediyor muyum, engelledim mi, sessize aldım mı. */
+/** Benim bu kişiyle ilişkim: takip ediyor muyum (ya da istek bekliyor mu), engelledim mi, sessize aldım mı. */
 export async function getRelation(myId: string, otherId: string) {
-  const [follow, block, mute] = await Promise.all([
+  const [follow, block, mute, request] = await Promise.all([
     supabase.from("follows").select("follower_id").eq("follower_id", myId).eq("following_id", otherId).maybeSingle(),
     supabase.from("blocks").select("blocker_id").eq("blocker_id", myId).eq("blocked_id", otherId).maybeSingle(),
     supabase.from("mutes").select("muter_id").eq("muter_id", myId).eq("muted_id", otherId).maybeSingle(),
+    supabase
+      .from("follow_requests")
+      .select("requester_id")
+      .eq("requester_id", myId)
+      .eq("target_id", otherId)
+      .maybeSingle(),
   ]);
-  return { following: !!follow.data, blocked: !!block.data, muted: !!mute.data };
+  return { following: !!follow.data, blocked: !!block.data, muted: !!mute.data, requested: !!request.data };
 }
 
-export async function follow(myId: string, otherId: string) {
-  const { error } = await supabase.from("follows").insert({ follower_id: myId, following_id: otherId });
+/** Takip et; hesap gizliyse istek gönderilir ("requested"). */
+export async function follow(_myId: string, otherId: string): Promise<"following" | "requested"> {
+  const { data, error } = await supabase.rpc("follow_user", { p_target: otherId });
+  if (error) throw error;
+  return data === "requested" ? "requested" : "following";
+}
+
+/** Takipten çık; bekleyen istek varsa geri çekilir. */
+export async function unfollow(myId: string, otherId: string) {
+  const [{ error }, { error: reqError }] = await Promise.all([
+    supabase.from("follows").delete().eq("follower_id", myId).eq("following_id", otherId),
+    supabase.from("follow_requests").delete().eq("requester_id", myId).eq("target_id", otherId),
+  ]);
+  if (error) throw error;
+  if (reqError) throw reqError;
+}
+
+export interface FollowRequest {
+  user: UserSummary;
+  createdAt: string;
+}
+
+/** Bana gelen takip istekleri. */
+export async function listFollowRequests(): Promise<FollowRequest[]> {
+  const { data, error } = await supabase.rpc("my_follow_requests");
+  if (error) throw error;
+  return ((data as (ProfileRow & { created_at: string })[] | null) ?? []).map((r) => ({
+    user: toUser(r),
+    createdAt: r.created_at,
+  }));
+}
+
+export async function respondFollowRequest(requesterId: string, accept: boolean) {
+  const { error } = await supabase.rpc("respond_follow_request", { p_requester: requesterId, p_accept: accept });
   if (error) throw error;
 }
 
-export async function unfollow(myId: string, otherId: string) {
-  const { error } = await supabase.from("follows").delete().eq("follower_id", myId).eq("following_id", otherId);
+/** Gizli hesap; kapatınca bekleyen istekler kabul edilir. */
+export async function setPrivateAccount(isPrivate: boolean) {
+  const { error } = await supabase.rpc("set_private_account", { p_private: isPrivate });
   if (error) throw error;
 }
 
@@ -695,6 +736,7 @@ export interface PrivateProfile {
   hide_read_receipts: boolean | null;
   locale: string | null;
   comment_permission?: CommentPermission | null;
+  is_private?: boolean | null;
 }
 
 export type CommentPermission = "everyone" | "followers";
@@ -712,11 +754,6 @@ export async function getHideReadReceipts(): Promise<boolean> {
 }
 
 /** Kimler yorum yazabilir: herkes ya da yalnızca takipçilerin (eleştiri cevapları dahil). */
-export async function getCommentPermission(): Promise<CommentPermission> {
-  const p = await getMyPrivateProfile();
-  return p?.comment_permission === "followers" ? "followers" : "everyone";
-}
-
 export async function setCommentPermission(value: CommentPermission) {
   const { error } = await supabase.rpc("set_comment_permission", { p_value: value });
   if (error) throw error;

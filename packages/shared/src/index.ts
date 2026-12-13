@@ -480,6 +480,8 @@ export interface UserSummary {
   avatarUrl: string | null;
   /** Destekçi rozeti (yalnızca profil sorgularında dolu). */
   isSupporter?: boolean;
+  /** Gizli hesap: içeriğini yalnızca takipçileri görür (yalnızca profil sorgularında dolu). */
+  isPrivate?: boolean;
 }
 
 export interface FeedItem {
