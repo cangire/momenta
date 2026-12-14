@@ -2,6 +2,7 @@
 
 import { nameMatchScore, normalize, titleMatchScore } from "./text.ts";
 import { isLatin, type CatalogItem } from "./tmdb.ts";
+import { L } from "./i18n.ts";
 import { providerAlert } from "./provider-alert.ts";
 
 const BASE = "https://openlibrary.org";
@@ -283,7 +284,7 @@ export async function searchOpenLibraryAuthors(query: string): Promise<AuthorRes
     .map((a) => ({
       id: `ol:${a.key}`,
       name: a.name,
-      role: "Yazar",
+      role: L("Yazar", "Author"),
       photoUrl: `https://covers.openlibrary.org/a/olid/${a.key}-M.jpg?default=false`,
       knownFor: a.top_work ?? null,
       score: nameMatchScore(a.name, query) + Math.log10((a.work_count ?? 0) * 10 + 1),

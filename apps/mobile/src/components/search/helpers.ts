@@ -7,8 +7,10 @@ export type PeopleKind = "people" | "authors" | "companies";
 export type Filter = "all" | MediaType | PeopleKind;
 
 // Kişi sonuçları üç ayrı çip: oyuncu / yönetmen / sanatçı, yazar / akademisyen, yapım şirketi / oyun stüdyosu.
-export const isAuthor = (p: PersonSummary) => p.role === "Yazar" || p.role === "Akademisyen";
-export const isCompany = (p: PersonSummary) => p.role === "Yapım şirketi" || p.role === "Stüdyo";
+// Kişi türü kimlik önekinden (rol metni isteğin diline göre değişir): ol = Open Library yazarı, oa = OpenAlex
+// akademisyeni, tmdbco = yapım şirketi, igdb = oyun stüdyosu.
+export const isAuthor = (p: PersonSummary) => p.id.startsWith("ol:") || p.id.startsWith("oa:");
+export const isCompany = (p: PersonSummary) => p.id.startsWith("tmdbco:") || p.id.startsWith("igdb:");
 export const peopleGroupDefs = (): {
   key: PeopleKind;
   label: string;

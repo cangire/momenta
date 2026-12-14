@@ -477,7 +477,8 @@ export interface PersonDetail {
   photoUrl: string | null;
   bio: string | null;
   born: string | null;
-  groups: { title: string; items: (SearchResult & { credit: string | null })[] }[];
+  /** key: dilden bağımsız grup anahtarı (eski sunucuda yok); title: isteğin dilinde. */
+  groups: { key?: string; title: string; items: (SearchResult & { credit: string | null })[] }[];
 }
 
 // ---------------------------------------------------------------------------

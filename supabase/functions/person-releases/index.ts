@@ -16,7 +16,7 @@ const CONCURRENCY = 4;
 /** Bir kişi için bir turda en fazla bu kadar bildirim. */
 const MAX_PER_PERSON = 3;
 /** Sık değişen, "yeni eser" sayılmayan gruplar. */
-const SKIP_GROUPS = new Set(["Popüler şarkılar", "En çok atıf alan yayınlar"]);
+const SKIP_GROUPS = new Set(["topTracks", "topCited"]);
 
 function noun(w: PersonWork, l: Lang): string {
   if (l === "en") {
@@ -70,7 +70,7 @@ Deno.serve(withLang(async (req) => {
   if (error) return json({ error: error.message }, 500);
   const followers = new Map<string, { users: string[]; name: string }>();
   for (const f of follows ?? []) {
-    const e = followers.get(f.person_id) ?? { users: [], name: f.name };
+    const e = followers.get(f.person_id) ?? { users: [] as string[], name: f.name as string };
     e.users.push(f.user_id);
     followers.set(f.person_id, e);
   }
@@ -97,7 +97,7 @@ Deno.serve(withLang(async (req) => {
   async function check(personId: string) {
     const person = await loadPerson(db, personId);
     if (!person) return;
-    const works = person.groups.filter((g) => !SKIP_GROUPS.has(g.title)).flatMap((g) => g.items);
+    const works = person.groups.filter((g) => !SKIP_GROUPS.has(g.key)).flatMap((g) => g.items);
     const prev = watchById.get(personId);
     const seen = new Set<string>(prev?.seen ?? []);
 
