@@ -771,10 +771,16 @@ Deno.serve(withLang(async (req) => {
       ...(typeof meta.gcd_id === "number" ? { gcd: `https://www.comics.org/series/${meta.gcd_id}/` } : {}),
     };
 
+    // Kitaplar: kayıtlı ad Türkçe baskının adı olabilir; İngilizce kullanıcıya İngilizce baskı adı, yoksa eser adı.
+    const bookEn =
+      lang() === "en" && media.type === "book"
+        ? (str((meta.en as Record<string, unknown> | undefined)?.title) ?? str(meta.work_title))
+        : null;
+
     return json({
       id: media.id,
       type: media.type,
-      title: str(en?.title) ?? fresh?.title ?? media.title,
+      title: str(en?.title) ?? bookEn ?? fresh?.title ?? media.title,
       // İngilizce adı özgün adla aynıysa ikinci satır gösterilmez.
       originalTitle:
         en?.title && (fresh?.original_title ?? media.original_title) === en.title

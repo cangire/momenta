@@ -4,11 +4,13 @@ import {
   getWorkLanguages,
   isOffLanguage,
   isOffLanguageItem,
+  localEdition,
   parsePublishDate,
   parseWorkEnrichment,
   searchOpenLibrary,
 } from "./openlibrary.ts";
 import { stubFetch } from "./testing/fetch-stub.ts";
+import { withLang } from "./i18n.ts";
 
 Deno.test("parsePublishDate: ISO ve eğik çizgili", () => {
   assertEquals(parsePublishDate("2027-03-05"), "2027-03-05");
@@ -129,6 +131,76 @@ Deno.test("getWorkLanguages: tek istekte toplu sorgu, geçersiz kimlik atlanır"
     assertEquals(stub.calls[0].url.searchParams.get("q"), 'key:("/works/OL1W" OR "/works/OL2W")');
     assertEquals((await getWorkLanguages(["kötü"])).size, 0);
     assertEquals(stub.calls.length, 1);
+  } finally {
+    stub.restore();
+  }
+});
+
+const inLang = <T>(l: string, f: () => Promise<T> | T): Promise<T> =>
+  withLang(async () => Response.json(await f()))(
+    new Request("http://localhost/search", { headers: { "Accept-Language": l } }),
+  ).then((r) => r.json());
+
+const ed = (title: string, language: string[], cover_i?: number) => ({
+  editions: { docs: [{ title, language, cover_i }] },
+});
+
+Deno.test("localEdition: Türkçe arayüzde Türkçe, yoksa İngilizce baskı; İngilizcede yalnızca İngilizce", async () => {
+  const hp = { title: "Harry Potter and the Goblet of Fire", ...ed("Harry Potter ve Ateş Kadehi", ["tur"], 9) };
+  assertEquals(await inLang("tr", () => localEdition(hp)), { title: "Harry Potter ve Ateş Kadehi", coverId: 9 });
+  assertEquals(await inLang("en", () => localEdition(hp)), null);
+  const witcher = { title: "Ostatnie Życzenie", ...ed("The Last Wish", ["eng"]) };
+  assertEquals(await inLang("tr", () => localEdition(witcher)), { title: "The Last Wish", coverId: null });
+  assertEquals(await inLang("en", () => localEdition(witcher)), { title: "The Last Wish", coverId: null });
+  // Başka dildeki baskı, aynı ad ya da baskı yok: eser adı kalır.
+  assertEquals(
+    await inLang("tr", () => localEdition({ title: "Miecz przeznaczenia", ...ed("La spada", ["ita"]) })),
+    null,
+  );
+  assertEquals(await inLang("tr", () => localEdition({ title: "Dune", ...ed("Dune", ["eng"]) })), null);
+  assertEquals(await inLang("tr", () => localEdition({ title: "Dune" })), null);
+  // Seri eki atılır.
+  assertEquals(
+    (
+      await inLang("en", () =>
+        localEdition({ title: "X", ...ed("Harry Potter and the Deathly Hallows (Harry Potter, Book 7)", ["eng"]) }),
+      )
+    )?.title,
+    "Harry Potter and the Deathly Hallows",
+  );
+});
+
+Deno.test("searchOpenLibrary: baskı adı kayda, eser adı work_title'a; İngilizce istekte en katmanı", async () => {
+  const stub = stubFetch(() => ({
+    docs: [
+      {
+        key: "/works/OL82586W",
+        title: "Harry Potter and the Goblet of Fire",
+        author_name: ["J. K. Rowling"],
+        language: ["eng", "tur"],
+        edition_count: 300,
+        ratings_count: 373,
+        cover_i: 1,
+        ...ed("Harry Potter ve Ateş Kadehi", ["tur"], 2),
+      },
+    ],
+  }));
+  try {
+    const [tr] = await inLang("tr", () => searchOpenLibrary("ateş kadehi"));
+    assertEquals(
+      [tr.item.title, tr.item.poster_url],
+      ["Harry Potter ve Ateş Kadehi", "https://covers.openlibrary.org/b/id/2-L.jpg"],
+    );
+    assertEquals(tr.item.metadata.work_title, "Harry Potter and the Goblet of Fire");
+    assertEquals(tr.item.metadata.en, undefined);
+    assertEquals(stub.calls[0].url.searchParams.get("lang"), "tr");
+    // Türkçe baskı adıyla aranınca da tam eşleşme puanı alır.
+    assertEquals(tr.score > 2, true);
+
+    const [en] = await inLang("en", () => searchOpenLibrary("goblet of fire"));
+    assertEquals(en.item.title, "Harry Potter and the Goblet of Fire");
+    assertEquals(en.item.metadata._lang, "en");
+    assertEquals(stub.calls[1].url.searchParams.get("lang"), "en");
   } finally {
     stub.restore();
   }

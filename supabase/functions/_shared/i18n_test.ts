@@ -58,3 +58,15 @@ Deno.test("localMedia: İngilizce istekte metadata.en, yoksa Türkçe kayıt", a
     overview: null,
   });
 });
+
+Deno.test("localMedia: kitapta İngilizce katman yoksa eser adı (work_title)", async () => {
+  const book = {
+    title: "Harry Potter ve Ateş Kadehi",
+    poster_url: null,
+    metadata: { work_title: "Harry Potter and the Goblet of Fire" },
+  };
+  const run = (l: string) =>
+    withLang(() => Response.json(localMedia(book)))(req({ "Accept-Language": l })).then((r) => r.json());
+  assertEquals((await run("en")).title, "Harry Potter and the Goblet of Fire");
+  assertEquals((await run("tr")).title, "Harry Potter ve Ateş Kadehi");
+});

@@ -2,7 +2,7 @@
 
 import { nameMatchScore, normalize, titleMatchScore } from "./text.ts";
 import { isLatin, type CatalogItem } from "./tmdb.ts";
-import { L } from "./i18n.ts";
+import { L, lang } from "./i18n.ts";
 import { providerAlert } from "./provider-alert.ts";
 
 const BASE = "https://openlibrary.org";
@@ -28,6 +28,38 @@ interface OlDoc {
   subject?: string[];
   /** Baskıların dilleri (ISO 639-2: "tur", "eng", "ind"…). */
   language?: string[];
+  /** İstenen dile (lang parametresi) en uygun baskı; Open Library seçer. */
+  editions?: { docs?: OlEdition[] };
+}
+
+interface OlEdition {
+  title?: string;
+  language?: string[];
+  cover_i?: number;
+}
+
+/** Open Library'nin baskı seçimi için dil: Türkçe arayüzde Türkçe baskı, İngilizcede İngilizce. */
+const olLang = () => (lang() === "en" ? "en" : "tr");
+
+/**
+ * Eserin arayüz dilindeki baskısının adı ve kapağı: Türkçe arayüzde Türkçe baskı ("Harry Potter and the Goblet of
+ * Fire" → "Harry Potter ve Ateş Kadehi"), yoksa İngilizce baskı (Witcher'ın Lehçe "Ostatnie Życzenie"i → "The Last
+ * Wish"); İngilizce arayüzde İngilizce baskı. Uygun baskı yoksa null (eser adı kalır).
+ */
+export function localEdition(d: Pick<OlDoc, "title" | "editions">): { title: string; coverId: number | null } | null {
+  const e = d.editions?.docs?.[0];
+  const title = cleanEditionTitle(e?.title ?? "");
+  if (!e || !title) return null;
+  const langs = e.language ?? [];
+  const ok = langs.includes("eng") || (lang() !== "en" && langs.includes("tur"));
+  // Tamamı büyük harf ("TAGEBUCHER 1910-1923") baskı kaydı özensiz: eser adı kalır.
+  if (!ok || title === title.toLocaleUpperCase("tr") || normalize(title) === normalize(d.title)) return null;
+  return { title, coverId: e.cover_i ?? null };
+}
+
+/** Baskı adındaki seri / baskı eki: "Harry Potter and the Deathly Hallows (Harry Potter, Book 7)" → ana ad. */
+function cleanEditionTitle(t: string): string {
+  return t.replace(/\s*[(\[][^)\]]*[)\]]\s*$/, "").trim();
 }
 
 // Open Library konuları İngilizce ve dağınık ("Fiction, fantasy, general", "Hobbits"): yaygın olanlar Türkçe türlere
@@ -83,18 +115,22 @@ function pickAuthor(d: OlDoc): string | null {
 const baseTitle = (t: string) => normalize(t.split(/\s*[;]\s*|\.\s+/)[0]).replace(/ı/g, "i");
 
 const DOC_FIELDS =
-  "key,title,author_name,author_key,author_alternative_name,first_publish_year,cover_i,edition_count,ratings_average,ratings_count,number_of_pages_median,subject,language";
+  "key,title,author_name,author_key,author_alternative_name,first_publish_year,cover_i,edition_count,ratings_average,ratings_count,number_of_pages_median,subject,language,editions,editions.title,editions.language,editions.cover_i";
 
 function toBookItem(d: OlDoc): CatalogItem {
   const workId = d.key.replace("/works/", "");
   const author = pickAuthor(d);
+  const local = localEdition(d);
+  const title = local?.title ?? d.title;
+  const coverId = local?.coverId ?? d.cover_i;
+  const poster = coverId ? `${COVERS}/${coverId}-L.jpg` : null;
   return {
     external_id: `book:${workId}`,
     type: "book",
-    title: d.title,
+    title,
     original_title: author, // kitaplarda ikinci satırda yazar gösterilir
     year: d.first_publish_year ?? null,
-    poster_url: d.cover_i ? `${COVERS}/${d.cover_i}-L.jpg` : null,
+    poster_url: poster,
     genres: subjectGenres(d.subject),
     metadata: {
       ol_work_id: workId,
@@ -106,6 +142,10 @@ function toBookItem(d: OlDoc): CatalogItem {
       // Dil filtresi için (isOffLanguage): katalogdan yapılan yedek aramada da uygulanır.
       languages: compactLanguages(d.language),
       edition_count: d.edition_count ?? 0,
+      work_title: d.title,
+      // İngilizce istek: upsert_media_batch var olan kaydın Türkçe adını ezmez, İngilizce adı metadata.en'e yazar
+      // (TMDB ile aynı; veritabanındaki loc_title İngilizce kullanıcıya bunu gösterir).
+      ...(lang() === "en" ? { _lang: "en", en: { title, poster_url: poster } } : {}),
     },
   };
 }
@@ -169,7 +209,7 @@ const isWellKnown = (d: Pick<OlDoc, "edition_count" | "ratings_count">) =>
  * ("aşk" → "Go Ask Alice"). Dili bilinmeyen kayıt ("Suc ve Ceza") çıkarılmaz.
  */
 export function isOffLanguage(
-  d: Pick<OlDoc, "title" | "author_name" | "language" | "edition_count" | "ratings_count">,
+  d: Pick<OlDoc, "title" | "author_name" | "language" | "edition_count" | "ratings_count" | "editions">,
   query: string,
 ): boolean {
   const langs = d.language ?? [];
@@ -178,7 +218,7 @@ export function isOffLanguage(
   if (!langs.includes("eng") && !isWellKnown(d)) return true;
   // Aramadaki Türkçe harfli kelime başlıkta / yazarda harfiyle geçmiyor: harf farkıyla eşleşmiş yabancı kitap.
   const lower = (s: string) => s.toLocaleLowerCase("tr");
-  const haystack = lower([d.title, ...(d.author_name ?? [])].join(" "));
+  const haystack = lower([d.title, d.editions?.docs?.[0]?.title ?? "", ...(d.author_name ?? [])].join(" "));
   const words = lower(query)
     .split(/\s+/)
     .filter((w) => TURKISH_LETTERS.test(w));
@@ -191,7 +231,7 @@ function dedupeBooks(docs: OlDoc[]): OlDoc[] {
     (d.author_name?.length ? 1_000_000 : 0) + (d.cover_i ? 100_000 : 0) + (d.edition_count ?? 0);
   const byKey = new Map<string, OlDoc>();
   for (const d of docs) {
-    const k = baseTitle(d.title);
+    const k = baseTitle(localEdition(d)?.title ?? d.title);
     const prev = byKey.get(k);
     if (!prev || rank(d) > rank(prev)) byKey.set(k, d);
   }
@@ -206,7 +246,7 @@ export interface BookSearchItem {
 export async function searchOpenLibrary(query: string, limit = 8): Promise<BookSearchItem[]> {
   const url = new URL(`${BASE}/search.json`);
   url.searchParams.set("q", query);
-  url.searchParams.set("lang", "tr");
+  url.searchParams.set("lang", olLang());
   url.searchParams.set("limit", "25");
   url.searchParams.set("fields", DOC_FIELDS);
   const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -223,7 +263,7 @@ export async function searchOpenLibrary(query: string, limit = 8): Promise<BookS
       // Bilinirlik: baskı sayısı + puanlayan sayısı.
       const popularity = (d.edition_count ?? 0) * 5 + (d.ratings_count ?? 0) * 2;
       const score =
-        titleMatchScore([d.title, ...(d.author_name ?? []), author ?? ""], query) +
+        titleMatchScore([d.title, localEdition(d)?.title, ...(d.author_name ?? []), author ?? ""], query) +
         Math.log10(popularity + 1) -
         index * 0.03;
       return { item, score };
@@ -395,7 +435,7 @@ export async function getOpenLibraryAuthor(authorId: string): Promise<AuthorDeta
   const worksUrl = new URL(`${BASE}/search.json`);
   worksUrl.searchParams.set("author_key", authorId);
   worksUrl.searchParams.set("sort", "editions");
-  worksUrl.searchParams.set("lang", "tr");
+  worksUrl.searchParams.set("lang", olLang());
   worksUrl.searchParams.set("limit", "80");
   worksUrl.searchParams.set("fields", DOC_FIELDS);
 
