@@ -53,6 +53,10 @@ pgTAP testleri yerelde çalışmaz (Docker yok); CI'daki `db` işi çalıştır�
 - **RLS, tetikleyici, security definer, yetkiler:** `supabase/tests/database/*.test.sql` (pgTAP).
 - Test sayıları PR açıklamasına yazılır. Kırmızı ya da atlanmış bir test grubu varsa PR açılmaz.
 - Test edilmemiş bir alana dokunulduysa, en azından dokunulan kısım için test eklenir.
+- Ekran testleri `apps/mobile/src/__tests__/screens/` altında; **`src/app` altına test koyma**: Expo Router oradaki her
+  `.tsx` dosyasını sayfa sayar ve uygulamaya paketler (`src/__tests__/router-dir.test.ts` bunu denetler).
+- RNTL v14: `render` ve `fireEvent` asenkron, ikisi de `await` ile; `jest.mock` içinden dış değişkene yalnızca
+  `mock` önekiyle ve tembel (getter) erişilir.
 
 ## Dış servislerin şartları
 
