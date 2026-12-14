@@ -61,7 +61,7 @@ export default function ProfileEditScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <View style={styles.avatarBlock}>
-        <Pressable onPress={pickAvatar} disabled={uploading}>
+        <Pressable onPress={pickAvatar} disabled={uploading} accessibilityLabel={t("common.a11y.changePhoto")}>
           <PersonAvatar name={displayName || profile.username} photoUrl={avatarUrl} size={110} />
           {uploading ? (
             <View style={styles.overlay}>

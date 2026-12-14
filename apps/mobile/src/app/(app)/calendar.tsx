@@ -454,7 +454,16 @@ function EventRow({
 }) {
   return (
     <Link href={{ pathname: "/media/[id]", params: { id: e.mediaId } }} asChild>
-      <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+      <Pressable
+        style={({ pressed }) => pressed && { opacity: 0.6 }}
+        // Satır tek öğe olarak okunur: içteki "Kaldır" düğmesi VoiceOver'da eylem olarak sunulur.
+        accessibilityActions={[
+          { name: "remove", label: t("calendar.removeFromList") },
+        ]}
+        onAccessibilityAction={(ev) =>
+          ev.nativeEvent.actionName === "remove" && onRemove(e)
+        }
+      >
         <View style={styles.row}>
           {e.posterUrl ? (
             <PosterImage

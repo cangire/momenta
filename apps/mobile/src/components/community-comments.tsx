@@ -144,7 +144,7 @@ export function CommunityComments({
     return (
       <View key={c.id} style={[styles.comment, isReply && styles.reply, c.isCritique && styles.critique]}>
         <Link href={{ pathname: "/user/[username]", params: { username: c.user.username } }} asChild>
-          <Pressable>
+          <Pressable accessibilityLabel={t("common.a11y.openProfile", { name })}>
             <PersonAvatar name={name} photoUrl={c.user.avatarUrl} size={isReply ? 24 : 30} />
           </Pressable>
         </Link>

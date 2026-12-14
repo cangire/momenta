@@ -213,7 +213,12 @@ export default function BulkAddScreen() {
         renderItem={({ item }) => {
           const on = selected.has(item.id);
           return (
-            <Pressable onPress={() => toggle(item)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+            <Pressable
+              onPress={() => toggle(item)}
+              style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+            >
               <View style={styles.flex}>
                 <MediaRow item={item} />
               </View>

@@ -80,7 +80,7 @@ export default function ActivityScreen() {
       >
         <View style={styles.head}>
           <Link href={{ pathname: "/user/[username]", params: { username: a.user.username } }} asChild>
-            <Pressable>
+            <Pressable accessibilityLabel={t("common.a11y.openProfile", { name })}>
               <PersonAvatar name={name} photoUrl={a.user.avatarUrl} size={36} />
             </Pressable>
           </Link>

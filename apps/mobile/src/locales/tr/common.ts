@@ -38,6 +38,14 @@ const common = {
     pause: "Duraklat",
     rewind15: "15 saniye geri",
     forward15: "15 saniye ileri",
+    openProfile: "{name} profili",
+    changePhoto: "Profil fotoğrafını değiştir",
+    pickCover: "Kapak seç",
+    coverOption: "Kapak {n}",
+    sceneOption: "Sahne {n}",
+    imageOption: "Görsel {n}",
+    frameOption: "Çerçeve {n}",
+    noFrame: "Çerçevesiz",
   },
 };
 

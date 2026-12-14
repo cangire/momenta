@@ -62,7 +62,13 @@ export function DateField({
 
   return (
     <>
-      <Pressable onPress={show} style={({ pressed }) => [styles.field, pressed && { opacity: 0.7 }]}>
+      <Pressable
+        onPress={show}
+        style={({ pressed }) => [styles.field, pressed && { opacity: 0.7 }]}
+        // Alan tek öğe olarak okunur: içteki "Temizle" düğmesi VoiceOver'da eylem olarak sunulur.
+        accessibilityActions={value ? [{ name: "clear", label: t("dateField.clear") }] : undefined}
+        onAccessibilityAction={(ev) => ev.nativeEvent.actionName === "clear" && onChange("")}
+      >
         <Ionicons name="calendar-outline" size={18} color={value ? colors.accent : colors.textMuted} />
         <Text style={[styles.text, !value && styles.placeholder]} numberOfLines={1}>
           {value ? formatDate(fromIso(value), { day: "numeric", month: "long", year: "numeric" }) : placeholder}
@@ -76,8 +82,13 @@ export function DateField({
 
       {/* iOS: takvim alttan açılan pencerede; "Tamam" ile seçilir. */}
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => setOpen(false)}
+          accessible={false}
+          onAccessibilityEscape={() => setOpen(false)}
+        >
+          <Pressable style={styles.sheet} onPress={() => {}} accessible={false}>
             <View style={styles.sheetHeader}>
               <Pressable onPress={() => setOpen(false)} hitSlop={8}>
                 <Text style={styles.cancel}>{t("common.cancel")}</Text>

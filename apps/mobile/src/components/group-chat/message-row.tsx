@@ -53,6 +53,8 @@ export function GroupMessageRow({
         {showSender ? <Text style={styles.sender}>{senderName}</Text> : null}
         <Pressable
           disabled={!item.hasSpoiler}
+          // Yalnızca spoiler gizliyken tek düğme ("göster"); açıkken içindeki bağlantılar tek tek okunur.
+          accessible={item.hasSpoiler && hidden}
           onPress={() =>
             setRevealed((prev) => {
               const next = new Set(prev);

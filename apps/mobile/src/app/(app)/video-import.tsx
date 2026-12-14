@@ -199,7 +199,12 @@ export default function VideoImportScreen() {
                 {list.map((m) => {
                   const on = !excluded.has(m.media.id);
                   return (
-                    <Pressable key={m.media.id} onPress={() => toggle(m.media.id)}>
+                    <Pressable
+                      key={m.media.id}
+                      onPress={() => toggle(m.media.id)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: on }}
+                    >
                       <View style={styles.itemRow}>
                         <View style={[styles.flex, !on && styles.dim]}>
                           <MediaRow

@@ -166,6 +166,8 @@ export function SuggestionsList({
             <Pressable
               key={item.id}
               onPress={() => onToggle(item)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
               style={({ pressed }) => pressed && { opacity: 0.6 }}
             >
               <View style={styles.row}>

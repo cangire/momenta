@@ -40,6 +40,14 @@ const common: Shape<typeof tr> = {
     pause: "Pause",
     rewind15: "Back 15 seconds",
     forward15: "Forward 15 seconds",
+    openProfile: "{name}'s profile",
+    changePhoto: "Change profile photo",
+    pickCover: "Choose cover",
+    coverOption: "Cover {n}",
+    sceneOption: "Scene {n}",
+    imageOption: "Image {n}",
+    frameOption: "Frame {n}",
+    noFrame: "No frame",
   },
 };
 
