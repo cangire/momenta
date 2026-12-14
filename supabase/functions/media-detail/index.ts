@@ -3,7 +3,7 @@
 // uluslararası yayın linkleri; manga / novel: özet, yazar / çizer, bölüm / cilt, yayın durumu, okuma linkleri). Veri 24 saat önbellekte tutulur.
 
 import { itadEnabled, itadLookup, itadPricesForPage, type GamePrices } from "../_shared/itad.ts";
-import { adminClient, getUserId, internalOnly, rateLimited } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, internalOnly, rateLimited } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
   audiobookLinks,
@@ -37,10 +37,6 @@ const CACHE_MS = 24 * 60 * 60 * 1000;
 const DETAIL_VERSION = 15;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region",
-};
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

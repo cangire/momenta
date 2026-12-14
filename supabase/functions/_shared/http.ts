@@ -1,10 +1,8 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { L } from "./i18n.ts";
+import { cors } from "./cors.ts";
 
-export const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region, x-title-mode",
-};
+export { cors };
 
 export function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
