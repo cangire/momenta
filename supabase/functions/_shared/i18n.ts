@@ -54,7 +54,10 @@ export async function localesOf(db: any, userIds: string[]): Promise<Map<string,
   const out = new Map<string, Lang>();
   const ids = [...new Set(userIds)];
   for (let i = 0; i < ids.length; i += 500) {
-    const { data } = await db.from("profiles").select("id, locale").in("id", ids.slice(i, i + 500));
+    const { data } = await db
+      .from("profiles")
+      .select("id, locale")
+      .in("id", ids.slice(i, i + 500));
     for (const p of data ?? []) out.set(p.id, p.locale === "en" ? "en" : "tr");
   }
   return out;
@@ -63,4 +66,24 @@ export async function localesOf(db: any, userIds: string[]): Promise<Map<string,
 /** Belirli dilde metin (bildirim üretirken alıcının diliyle). */
 export function pick(l: Lang, tr: string, en: string): string {
   return l === "en" ? en : tr;
+}
+
+/**
+ * Katalog kaydının istek diline göre adı, kapağı ve açıklaması. İngilizce istekte metadata.en katmanı (TMDB İngilizce
+ * isteği ya da gece işi media-en-fill yazar), yoksa kayıtlı Türkçe değer. Veritabanındaki loc_title / loc_poster ile
+ * aynı kural; yönetici istemcisiyle okunan kayıtlar için (Accept-Language başlığı veritabanına gitmez).
+ */
+export function localMedia(m: { title: string; poster_url: string | null; metadata: Record<string, unknown> | null }): {
+  title: string;
+  posterUrl: string | null;
+  overview: string | null;
+} {
+  const meta = m.metadata ?? {};
+  const en = lang() === "en" && meta.en && typeof meta.en === "object" ? (meta.en as Record<string, unknown>) : {};
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+  return {
+    title: str(en.title) ?? m.title,
+    posterUrl: str(en.poster_url) ?? m.poster_url,
+    overview: str(en.overview) ?? str(meta.overview),
+  };
 }
