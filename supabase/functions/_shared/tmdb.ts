@@ -154,16 +154,38 @@ export function toCatalogItem(r: TmdbResult): CatalogItem {
   };
 }
 
-/** İngilizce katman (detay sayfası): ad, kapak, özet, slogan. */
+/**
+ * İngilizce katman (detay sayfası): ad, kapak, özet, slogan. Ad aramadaki kuralla (pickTitles) seçilir: orijinal ad
+ * Latin alfabesindeyse o, değilse İngilizce ad; diğeri ikinci satır. Ham İngilizce ad local_title'da (İçerik adları).
+ */
 export async function tmdbLocalized(
   type: "movie" | "tv",
   id: number,
-): Promise<{ title: string | null; poster_url: string | null; overview: string | null; tagline: string | null }> {
-  const d = await tmdbGet<TmdbDetail & { title?: string; name?: string; poster_path?: string | null }>(`/${type}/${id}`, {
+): Promise<{
+  title: string | null;
+  original_title: string | null;
+  local_title?: string;
+  poster_url: string | null;
+  overview: string | null;
+  tagline: string | null;
+}> {
+  const d = await tmdbGet<
+    TmdbDetail & {
+      title?: string;
+      name?: string;
+      original_title?: string;
+      original_name?: string;
+      poster_path?: string | null;
+    }
+  >(`/${type}/${id}`, {
     language: "en-US",
   });
+  const local = d.title ?? d.name ?? null;
+  const picked = local ? pickTitles(local, d.original_title ?? d.original_name ?? null) : null;
   return {
-    title: d.title ?? d.name ?? null,
+    title: picked?.title ?? null,
+    original_title: picked?.subtitle ?? null,
+    ...(local && picked && local !== picked.title ? { local_title: local } : {}),
     poster_url: d.poster_path ? `${IMAGE_BASE}${d.poster_path}` : null,
     overview: d.overview?.trim() || null,
     tagline: d.tagline?.trim() || null,

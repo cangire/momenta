@@ -68,3 +68,34 @@ Deno.test("toCatalogItem: içerik adı tercihi için orig_title ve local_title",
   const en = await run("en", { ...godfather, title: "The Godfather Part I" });
   assertEquals([en.metadata.local_title, en.metadata.en.local_title], [undefined, "The Godfather Part I"]);
 });
+
+Deno.test("tmdbLocalized: İngilizce katmanda ad aramadaki kuralla (orijinal ad Latin ise o)", async () => {
+  Deno.env.set("TMDB_API_READ_TOKEN", "test");
+  const { stubFetch } = await import("./testing/fetch-stub.ts");
+  const { tmdbLocalized } = await import("./tmdb.ts");
+  const replies: Record<string, unknown> = {
+    "/movie/2": { title: "Anatomy of a Fall", original_title: "Anatomie d'une chute", tagline: "" },
+    "/movie/129": { title: "Spirited Away", original_title: "千と千尋の神隠し" },
+    "/movie/238": { title: "The Godfather", original_title: "The Godfather" },
+  };
+  const stub = stubFetch((url) => replies[url.pathname.replace("/3", "")] ?? {});
+  try {
+    const fall = await tmdbLocalized("movie", 2);
+    assertEquals(
+      [fall.title, fall.original_title, fall.local_title],
+      ["Anatomie d'une chute", "Anatomy of a Fall", "Anatomy of a Fall"],
+    );
+    const spirited = await tmdbLocalized("movie", 129);
+    assertEquals(
+      [spirited.title, spirited.original_title, spirited.local_title],
+      ["Spirited Away", "千と千尋の神隠し", undefined],
+    );
+    const godfather = await tmdbLocalized("movie", 238);
+    assertEquals(
+      [godfather.title, godfather.original_title, godfather.local_title],
+      ["The Godfather", null, undefined],
+    );
+  } finally {
+    stub.restore();
+  }
+});
