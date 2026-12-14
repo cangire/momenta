@@ -213,3 +213,40 @@ export async function getStoreItems(appids: number[]): Promise<CatalogItem[]> {
   }
   return items;
 }
+
+// ---------------------------------------------------------------------------
+// İnceleme özeti (resmi Steam Web API, IUserReviewsService/GetAppReviews; anahtarsız).
+// Yalnızca toplam sayılar saklanır; tek tek incelemeler ve yazarları okunmaz / saklanmaz.
+
+/** Steam'in özet etiket gösterdiği alt sınır: daha az incelemede oran yanıltıcı. */
+export const STEAM_REVIEWS_MIN = 10;
+
+export interface SteamReviews {
+  /** Olumlu inceleme oranı, 0–100. */
+  positive_pct: number;
+  total: number;
+}
+
+export function parseSteamReviews(json: unknown): SteamReviews | null {
+  const s = (json as { response?: { query_summary?: { total_positive?: number; total_reviews?: number } } })?.response
+    ?.query_summary;
+  const total = s?.total_reviews ?? 0;
+  const positive = s?.total_positive ?? 0;
+  if (!Number.isFinite(total) || total < STEAM_REVIEWS_MIN || positive < 0 || positive > total) return null;
+  return { positive_pct: Math.round((positive / total) * 100), total };
+}
+
+export async function getSteamReviews(appId: number): Promise<SteamReviews | null> {
+  const res = await fetch(
+    `https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?appid=${appId}&num_per_page=1`,
+    { signal: AbortSignal.timeout(8000) },
+  );
+  if (!res.ok) return null;
+  return parseSteamReviews(await res.json());
+}
+
+/** Kayıttaki özet (metadata.steam_reviews) → sonuçta gösterilecek oran. */
+export function steamPositiveOf(meta: Record<string, unknown> | null | undefined): number | null {
+  const r = meta?.steam_reviews as SteamReviews | undefined;
+  return typeof r?.positive_pct === "number" ? r.positive_pct : null;
+}

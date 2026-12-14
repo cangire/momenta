@@ -242,6 +242,14 @@ export default function MediaDetailScreen() {
               })}
             </Text>
           ) : null}
+          {d.steamReviews ? (
+            <Text style={styles.muted}>
+              {t("mediaDetail.steamReviews", {
+                pct: d.steamReviews.positivePct,
+                count: formatNumber(d.steamReviews.total),
+              })}
+            </Text>
+          ) : null}
         </View>
       </View>
 

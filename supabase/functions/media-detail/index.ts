@@ -21,7 +21,7 @@ import { findAnilistMatch, getAnilistDetail, type AnilistDetail } from "../_shar
 import { getIgdbDetail, type IgdbDetail } from "../_shared/igdb.ts";
 import { getOpenAlexWork, YOK_TEZ_URL, type ArticleDetail } from "../_shared/openalex.ts";
 import { bookStoreLinks, getOpenLibraryDetail, type BookDetail } from "../_shared/openlibrary.ts";
-import { getSteamStoreDetail, type SteamStoreDetail } from "../_shared/steam.ts";
+import { getSteamStoreDetail, type SteamStoreDetail, getSteamReviews, type SteamReviews } from "../_shared/steam.ts";
 import { getTmdbDetail, tmdbLocalized, tmdbProviders, type TmdbDetailResult } from "../_shared/tmdb.ts";
 import { lang, region, withLang, L } from "../_shared/i18n.ts";
 import { momentaRatings } from "../_shared/momenta-rating.ts";
@@ -209,8 +209,13 @@ Deno.serve(withLang(async (req) => {
         }
       }
 
-      const steam: SteamStoreDetail | null =
-        typeof meta.steam_appid === "number" ? await getSteamStoreDetail(meta.steam_appid).catch(() => null) : null;
+      const [steam, steamReviews]: [SteamStoreDetail | null, SteamReviews | null] =
+        typeof meta.steam_appid === "number"
+          ? await Promise.all([
+              getSteamStoreDetail(meta.steam_appid).catch(() => null),
+              getSteamReviews(meta.steam_appid).catch(() => null),
+            ])
+          : [null, null];
 
       const igdbDetail: IgdbDetail | null =
         typeof meta.igdb_id === "number" ? await getIgdbDetail(meta.igdb_id).catch(() => null) : null;
@@ -417,6 +422,8 @@ Deno.serve(withLang(async (req) => {
             }
           : {}),
         anilist_id: anilistId ?? meta.anilist_id ?? null,
+        // Steam inceleme özeti: yanıt yoksa eskisi kalır (gece işi steam-reviews de tazeler).
+        ...(steamReviews ? { steam_reviews: steamReviews, steam_reviews_checked_at: new Date().toISOString() } : {}),
         detail_fetched_at: new Date().toISOString(),
         detail_version: DETAIL_VERSION,
       };
@@ -837,6 +844,13 @@ Deno.serve(withLang(async (req) => {
       pages: num(meta.pages),
       venue: str(meta.venue),
       citations: num(meta.citations),
+      steamReviews:
+        meta.steam_reviews && typeof (meta.steam_reviews as SteamReviews).positive_pct === "number"
+          ? {
+              positivePct: (meta.steam_reviews as SteamReviews).positive_pct,
+              total: (meta.steam_reviews as SteamReviews).total,
+            }
+          : null,
       doi: str(meta.doi),
       musicKind: meta.music_kind === "album" || meta.music_kind === "track" ? meta.music_kind : null,
       tracks: Array.isArray(meta.tracks) ? meta.tracks : [],

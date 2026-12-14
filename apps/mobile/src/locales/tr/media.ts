@@ -2,6 +2,7 @@
 const media = {
   mediaDetail: {
     momentaRating: "Momenta ★ {rating} · {votes} oy",
+    steamReviews: "Steam: %{pct} olumlu · {count} inceleme",
     kind: {
       stream: "Abonelikle izle",
       free: "Ücretsiz izle",
@@ -102,6 +103,7 @@ const media = {
   },
   search: {
     momentaScore: "Momenta",
+    steamScore: "Steam %{pct}",
     pick: {
       select: "Birden çok seç",
       hint: "Kütüphanene eklemek istediklerine dokun",
