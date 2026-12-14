@@ -25,6 +25,21 @@ ENGELLE (allowed=false):
 
 const Verdict = z.object({ allowed: z.boolean(), reason: z.string() });
 
+const BLOCKED = () => L("Bu metin topluluk kurallarına uymuyor.", "This text goes against the community guidelines.");
+
+/**
+ * Modelin yanıtından karar: reddederse (refusal) engellenir; yanıt okunamazsa izin verilir (fail-open, şikâyet ve
+ * yönetici denetimi devrede); engellenip gerekçe boşsa genel açıklama gösterilir.
+ */
+export function verdictOf(
+  stopReason: string | null | undefined,
+  parsed: { allowed: boolean; reason: string } | null | undefined,
+): { allowed: boolean; reason: string } {
+  if (stopReason === "refusal") return { allowed: false, reason: BLOCKED() };
+  if (!parsed) return { allowed: true, reason: "" };
+  return { allowed: parsed.allowed, reason: parsed.allowed ? "" : parsed.reason.trim() || BLOCKED() };
+}
+
 /** Metin uygun mu? Hizmet hata verirse yayına izin verilir (şikâyet ve yönetici denetimi devrede). */
 export async function moderate(text: string): Promise<{ allowed: boolean; reason: string }> {
   const trimmed = text.trim().slice(0, 6000);
@@ -39,10 +54,7 @@ export async function moderate(text: string): Promise<{ allowed: boolean; reason
       output_config: { effort: "low", format: zodOutputFormat(Verdict) },
     });
     await logAi("moderation", "claude-haiku-5-5", res.usage, null);
-    if (res.stop_reason === "refusal") return { allowed: false, reason: L("Bu metin topluluk kurallarına uymuyor.", "This text goes against the community guidelines.") };
-    const v = res.parsed_output;
-    if (!v) return { allowed: true, reason: "" };
-    return { allowed: v.allowed, reason: v.allowed ? "" : v.reason || L("Bu metin topluluk kurallarına uymuyor.", "This text goes against the community guidelines.") };
+    return verdictOf(res.stop_reason, res.parsed_output);
   } catch (e) {
     console.error("Denetim hatası:", e);
     return { allowed: true, reason: "" };
