@@ -2,7 +2,7 @@
 
 import { nameMatchScore, normalize, titleMatchScore } from "./text.ts";
 import { isLatin, type CatalogItem } from "./tmdb.ts";
-import { L, lang } from "./i18n.ts";
+import { L, lang, localMedia } from "./i18n.ts";
 import { providerAlert } from "./provider-alert.ts";
 
 const BASE = "https://openlibrary.org";
@@ -536,4 +536,38 @@ export async function upcomingBookDate(title: string, author: string | null, tod
     .filter((d): d is string => !!d && d >= today)
     .sort();
   return dates[0] ?? null;
+}
+
+/**
+ * Katalogdaki kitap kaydı → arama sonucu (Open Library geç kalınca yedek arama). Kayıtlı ad Türkçe baskının adı
+ * olabilir: ad ve kapak istek diline göre (localMedia); puan kayıtlı ad, gösterilen ad ve eser adının en iyisi.
+ */
+export function cachedBookResult(
+  m: {
+    title: string;
+    original_title: string | null;
+    year: number | null;
+    poster_url: string | null;
+    genres: string[] | null;
+    metadata: Record<string, unknown> | null;
+  },
+  query: string,
+): { item: CatalogItem; score: number } {
+  const meta = m.metadata ?? {};
+  const votes = typeof meta.vote_count === "number" ? meta.vote_count : 0;
+  const local = localMedia({ title: m.title, poster_url: m.poster_url, metadata: meta });
+  const workTitle = typeof meta.work_title === "string" ? meta.work_title : null;
+  return {
+    item: {
+      external_id: "",
+      type: "book",
+      title: local.title,
+      original_title: m.original_title,
+      year: m.year,
+      poster_url: local.posterUrl,
+      genres: m.genres ?? [],
+      metadata: meta,
+    },
+    score: titleMatchScore([m.title, local.title, workTitle, m.original_title], query) + Math.log10(votes + 1),
+  };
 }
