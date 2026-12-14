@@ -777,11 +777,15 @@ Deno.serve(withLang(async (req) => {
     const names = displayTitles({
       type: media.type,
       title: str(en?.title) ?? bookEn ?? fresh?.title ?? media.title,
-      // İngilizce adı özgün adla aynıysa ikinci satır gösterilmez.
-      original_title:
-        en?.title && (fresh?.original_title ?? media.original_title) === en.title
-          ? null
-          : (fresh?.original_title ?? media.original_title),
+      // İngilizce katmanın kendi ikinci satırı (aramadaki kural); eski katmanda yoksa kayıtlı ikinci satır.
+      // İkinci satır adla aynıysa gösterilmez.
+      original_title: (() => {
+        const sub =
+          en && "original_title" in en
+            ? str(en.original_title)
+            : (fresh?.original_title ?? media.original_title);
+        return en?.title && sub === en.title ? null : sub;
+      })(),
       metadata: meta,
     });
 
