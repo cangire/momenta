@@ -174,7 +174,7 @@ with map(alias, tr) as (
     ('Cricket', 'Kriket'),
     ('Fantasy Sports', 'Fantezi Spor'),
     ('Fantasy Sport', 'Fantezi Spor'),
-    ('Football', 'Amerikan Futbolu'),
+    ('Football', 'Futbol'),
     ('American Football', 'Amerikan Futbolu'),
     ('Hockey', 'Hokey'),
     ('Eishockey', 'Hokey'),

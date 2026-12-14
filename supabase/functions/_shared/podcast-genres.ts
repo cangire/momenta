@@ -287,7 +287,8 @@ export const PODCAST_GENRE_ALIASES: Record<string, string> = {
   Cricket: "Kriket",
   "Fantasy Sports": "Fantezi Spor",
   "Fantasy Sport": "Fantezi Spor",
-  Football: "Amerikan Futbolu",
+  // "Football" ABD mağazasında Amerikan futbolu, Türkiye / Almanya mağazasında futbol; kullanıcılarımız için futbol.
+  Football: "Futbol",
   "American Football": "Amerikan Futbolu",
   Hockey: "Hokey",
   Eishockey: "Hokey",

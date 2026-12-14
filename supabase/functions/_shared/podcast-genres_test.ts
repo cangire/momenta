@@ -29,3 +29,7 @@ Deno.test("110 kategorinin hepsinin Türkçe ve İngilizce adı var; takma adlar
   for (const g of Object.values(PODCAST_GENRES)) assertEquals(!!g.tr && !!g.en, true);
   for (const t of Object.values(PODCAST_GENRE_ALIASES)) assertEquals(tr.has(t), true);
 });
+
+Deno.test("id'siz \"Football\" futbol sayılır (TR / DE mağazası)", () => {
+  assertEquals(podcastGenres(undefined, ["Football", "American Football"]), ["Futbol", "Amerikan Futbolu"]);
+});
