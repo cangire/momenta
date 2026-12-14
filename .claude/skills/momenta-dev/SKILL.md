@@ -35,6 +35,25 @@ bağlam sıfırdan başlar: dosyaları yeniden okur, konuşmadaki kararları bil
   için yeni oturum baştan öğrenmez. Aynı dosyalara (özellikle `locales/*`) dokunan iki oturum aynı anda çalışmaz.
 - Oturum çok uzadığında ve önceki işler yayınlandığında yeni iş için yeni oturum öner.
 
+## Testler (kural)
+
+Her geliştirmeden sonra (özellik, değişiklik, düzeltme) testler **eklenir ve güncellenir**: değişikliğin etkilediği eski
+testler de düzeltilir, eskimiş halde bırakılmaz. Ardından testlerin **hepsi** çalıştırılır, yalnızca yeni olanlar değil:
+
+```bash
+pnpm typecheck && pnpm test:client && pnpm test:server
+```
+
+Değişen edge function'lar için ek olarak `npx -y deno@2 check --config supabase/tests/deno.json supabase/functions/<ad>/index.ts`.
+pgTAP testleri yerelde çalışmaz (Docker yok); CI'daki `db` işi çalıştırır, PR'da sonucuna bakılır.
+
+- **İstemci:** `apps/mobile/src/**/__tests__` (jest-expo, supabase sahte). RNTL v14'te `render` beklenir (`await render`).
+- **Edge function mantığı:** `supabase/functions/_shared/*_test.ts` (deno). Test edilecek mantık `index.ts`'ten
+  `_shared`'e çıkarılır.
+- **RLS, tetikleyici, security definer, yetkiler:** `supabase/tests/database/*.test.sql` (pgTAP).
+- Test sayıları PR açıklamasına yazılır. Kırmızı ya da atlanmış bir test grubu varsa PR açılmaz.
+- Test edilmemiş bir alana dokunulduysa, en azından dokunulan kısım için test eklenir.
+
 ## Dış servislerin şartları
 
 - Bir dış API'nin verisini ya da YouTube oynatıcısını kullanan her değişiklikten önce `docs/third-party-terms.md`
