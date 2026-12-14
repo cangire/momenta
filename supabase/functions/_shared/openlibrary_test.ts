@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
+  cachedBookResult,
   compactLanguages,
   getWorkLanguages,
   isOffLanguage,
@@ -204,4 +205,21 @@ Deno.test("searchOpenLibrary: baskı adı kayda, eser adı work_title'a; İngili
   } finally {
     stub.restore();
   }
+});
+
+Deno.test("cachedBookResult: katalogdaki Türkçe baskı adı İngilizce kullanıcıya eser adıyla", async () => {
+  const row = {
+    title: "Harry Potter ve Ateş Kadehi",
+    original_title: "J. K. Rowling",
+    year: 2000,
+    poster_url: "https://tr.jpg",
+    genres: null,
+    metadata: { work_title: "Harry Potter and the Goblet of Fire", vote_count: 9 },
+  };
+  const tr = await inLang("tr", () => cachedBookResult(row, "ateş kadehi"));
+  const en = await inLang("en", () => cachedBookResult(row, "goblet of fire"));
+  assertEquals([tr.item.title, en.item.title], ["Harry Potter ve Ateş Kadehi", "Harry Potter and the Goblet of Fire"]);
+  // İki dilde de adın içinde geçtiği için eşleşme puanı alır (0.5 + log10(10)).
+  assertEquals([tr.score, en.score], [1.5, 1.5]);
+  assertEquals(tr.item.genres, []);
 });

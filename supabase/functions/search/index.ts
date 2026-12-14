@@ -17,7 +17,7 @@ import {
   type ArticleSearchItem,
   type ScholarResult,
 } from "../_shared/openalex.ts";
-import { isOffLanguageItem, searchOpenLibrary, searchOpenLibraryAuthors } from "../_shared/openlibrary.ts";
+import { cachedBookResult, isOffLanguageItem, searchOpenLibrary, searchOpenLibraryAuthors } from "../_shared/openlibrary.ts";
 import { nameMatchScore, titleMatchScore } from "../_shared/text.ts";
 import {
   searchTmdb,
@@ -87,31 +87,16 @@ async function searchCachedBooks(db: SupabaseClient, query: string) {
     .from("media_items")
     .select("id, type, title, original_title, year, poster_url, genres, metadata")
     .eq("type", "book")
-    .or(`title.ilike.${pattern},original_title.ilike.${pattern}`)
+    // Eser adı ve İngilizce ad da: kayıtlı ad Türkçe baskının adı olabilir ("goblet of fire" → Ateş Kadehi).
+    .or(
+      `title.ilike.${pattern},original_title.ilike.${pattern},metadata->>work_title.ilike.${pattern},metadata->en->>title.ilike.${pattern}`,
+    )
     .limit(20);
   // Open Library aramasındaki dil filtresi burada da (dil bilgisi olmayan eski kayıtlar elenmez).
   const rows = (data ?? [])
     .filter((m) => !isOffLanguageItem({ title: m.title, metadata: (m.metadata ?? {}) as Record<string, unknown> }, query))
     .slice(0, 8);
-  return rows.map((m) => {
-    const meta = (m.metadata ?? {}) as Record<string, unknown>;
-    const votes = typeof meta.vote_count === "number" ? meta.vote_count : 0;
-    const item: CatalogItem = {
-      external_id: "",
-      type: "book",
-      title: m.title,
-      original_title: m.original_title,
-      year: m.year,
-      poster_url: m.poster_url,
-      genres: m.genres,
-      metadata: meta,
-    };
-    return {
-      item,
-      score: titleMatchScore([m.title, m.original_title], query) + Math.log10(votes + 1),
-      id: m.id as string,
-    };
-  });
+  return rows.map((m) => ({ ...cachedBookResult(m, query), id: m.id as string }));
 }
 
 /** Kataloğa daha önce düşmüş YouTube kanal / serileri (kota harcamadan). */
