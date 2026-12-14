@@ -23,12 +23,13 @@ export const peopleGroupDefs = (): {
   { key: "companies", label: t("search.companies"), match: isCompany },
 ];
 export const isPeopleKind = (f: Filter): f is PeopleKind => peopleGroupDefs().some((g) => g.key === f);
-export type Sort = "relevance" | "rating" | "newest";
+export type Sort = "relevance" | "rating" | "newest" | "citations";
 
 export const sortLabels = (): Record<Sort, string> => ({
   relevance: t("search.sort.relevance"),
   rating: t("search.sort.rating"),
   newest: t("search.sort.newest"),
+  citations: t("search.sort.citations"),
 });
 
 /** Sıralama seçenekleri: puanı / yılı olmayan türde (müzikte puan, podcastte yıl) o sıralama gösterilmez. */
@@ -37,7 +38,8 @@ export function sortOptions(results: SearchResult[]): Sort[] {
     (s) =>
       s === "relevance" ||
       (s === "rating" && results.some((r) => (r.voteAverage ?? 0) > 0)) ||
-      (s === "newest" && results.some((r) => r.year != null)),
+      (s === "newest" && results.some((r) => r.year != null)) ||
+      (s === "citations" && results.some((r) => (r.citations ?? 0) > 0)),
   );
 }
 
@@ -57,6 +59,7 @@ export function sortResults(results: SearchResult[], sort: Sort): SearchResult[]
   if (sort === "relevance") return results; // sunucu zaten alakaya göre sıralı döner
   const sorted = [...results];
   if (sort === "rating") sorted.sort((a, b) => weightedRating(b) - weightedRating(a));
+  else if (sort === "citations") sorted.sort((a, b) => (b.citations ?? -1) - (a.citations ?? -1));
   else sorted.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
   return sorted;
 }

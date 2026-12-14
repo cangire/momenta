@@ -131,6 +131,7 @@ Deno.serve(withLang(async (req) => {
           voteAverage: (meta.vote_average as number | null | undefined) ?? null,
           voteCount: (meta.vote_count as number | undefined) ?? 0,
           ...(Array.isArray(meta.authors) ? { authors: (meta.authors as string[]).slice(0, 6) } : {}),
+          ...(item.type === "article" ? { citations: (meta.citations as number | undefined) ?? null } : {}),
           ...(item.type === "youtube" ? { ytKind: meta.yt_kind ?? null } : {}),
           ...(item.type === "manga" || item.type === "novel" ? { readFormat: meta.read_format ?? null } : {}),
         };

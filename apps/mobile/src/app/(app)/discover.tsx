@@ -169,7 +169,9 @@ export default function DiscoverScreen() {
         <Text style={styles.sortLabel}>{t("search.sortBy")}</Text>
         {SORTS.filter((s) => (s !== "rating" || sup.rating) && (s !== "newest" || sup.year)).map((s) => (
           <Pressable key={s} onPress={() => change(() => setSort(s))} hitSlop={6}>
-            <Text style={[styles.sortOption, s === shown.sort && styles.sortOn]}>{t(`discover.sort.${s}`)}</Text>
+            <Text style={[styles.sortOption, s === shown.sort && styles.sortOn]}>{t(
+                type === "article" && s === "popular" ? "discover.sort.mostCited" : `discover.sort.${s}`,
+              )}</Text>
           </Pressable>
         ))}
       </View>

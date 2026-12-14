@@ -7,7 +7,7 @@ import {
   hasFilterOptions,
   NO_FILTERS,
 } from "@/components/search-filters";
-import { sortOptions } from "@/components/search/helpers";
+import { sortOptions, sortResults } from "@/components/search/helpers";
 
 const item = (over: Partial<SearchResult>): SearchResult =>
   ({
@@ -73,5 +73,22 @@ describe("sortOptions", () => {
     expect(sortOptions(music)).toEqual(["relevance", "newest"]);
     expect(sortOptions(podcasts)).toEqual(["relevance"]);
     expect(sortOptions(movies)).toEqual(["relevance", "rating", "newest"]);
+  });
+});
+
+describe("atıf sıralaması", () => {
+  const articles = [
+    item({ id: "a1", type: "article", year: 2020, citations: 12 }),
+    item({ id: "a2", type: "article", year: 2024, citations: null }),
+    item({ id: "a3", type: "article", year: 2018, citations: 950 }),
+  ];
+
+  it("atıf verisi olan makalelerde 'En çok atıf' seçeneği var", () => {
+    expect(sortOptions(articles)).toEqual(["relevance", "newest", "citations"]);
+    expect(sortOptions(music)).not.toContain("citations");
+  });
+
+  it("çok atıf alan önce, atıfsız sona", () => {
+    expect(sortResults(articles, "citations").map((r) => r.id)).toEqual(["a3", "a1", "a2"]);
   });
 });
