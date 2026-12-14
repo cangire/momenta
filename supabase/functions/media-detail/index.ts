@@ -286,6 +286,8 @@ Deno.serve(withLang(async (req) => {
       // YouTube: kanal (bilgiler, seriler, RSS'ten son videolar) ya da seri (sıralı videolar, kanal).
       let ytDetail: Record<string, unknown> | null = null;
       let ytFresh: CatalogItem | null = null;
+      // Oynatma listesinin kendi konusu yok: kanalın türleri kullanılır.
+      let ytChannelGenres: string[] = [];
       if (media.type === "youtube") {
         try {
           if (meta.yt_kind === "channel" && typeof meta.yt_channel_id === "string") {
@@ -309,6 +311,7 @@ Deno.serve(withLang(async (req) => {
           } else if (meta.yt_kind === "playlist" && typeof meta.yt_playlist_id === "string") {
             const d = await getPlaylistDetail(meta.yt_playlist_id, str0(meta.yt_channel_id));
             const ch = d.channel ? channelItem(d.channel) : null;
+            ytChannelGenres = ch?.genres ?? [];
             const chIds = ch ? await upsertBatch(db, "youtube", [ch]) : new Map<string, string>();
             ytFresh = d.playlist ? playlistItem(d.playlist) : null;
             ytDetail = {
@@ -435,6 +438,9 @@ Deno.serve(withLang(async (req) => {
       else if (article?.topics.length) genres = article.topics;
       else if (music?.genres.length) genres = music.genres;
       else if (podcast?.genres.length) genres = podcast.genres;
+      else if (comic?.genres.length) genres = comic.genres;
+      else if (ytFresh?.genres.length) genres = ytFresh.genres;
+      else if (ytChannelGenres.length) genres = ytChannelGenres;
 
       const { error: upErr } = await db
         .from("media_items")

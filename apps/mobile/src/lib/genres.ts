@@ -202,6 +202,24 @@ const EN: Record<string, string> = {
   "Film Söyleşileri": "Film Interviews",
   "Film Eleştirileri": "Film Reviews",
   "Dizi Eleştirileri": "TV Reviews",
+  // TMDB "Western"; çizgi roman (GCD) türleri.
+  "Vahşi Batı": "Western",
+  "Süper Kahraman": "Superhero",
+  Hiciv: "Satire",
+  "Kurgu Dışı": "Non-fiction",
+  Casusluk: "Espionage",
+  // YouTube kanal konuları.
+  Oyun: "Gaming",
+  Eğlence: "Entertainment",
+  Sinema: "Film",
+  Televizyon: "Television",
+  Yaşam: "Lifestyle",
+  Moda: "Fashion",
+  Hayvanlar: "Pets & Animals",
+  Güzellik: "Beauty",
+  Seyahat: "Travel",
+  Elektronik: "Electronic",
+  Caz: "Jazz",
 };
 
 /** Tür / kategori adının arayüz dilindeki karşılığı. */

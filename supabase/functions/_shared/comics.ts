@@ -302,6 +302,7 @@ interface OverviewItem {
     inks: string;
     colors: string;
     characters: string;
+    genre?: string;
   } | null;
 }
 
@@ -324,8 +325,57 @@ export function characterNames(s: string | null | undefined): string[] {
     .filter((x) => x.length > 1 && x.length < 60);
 }
 
+/**
+ * GCD hikâye türleri (comics.org, küçük harf, ";" ile ayrılır: "superhero; science fiction") → katalogdaki Türkçe
+ * tür adları. Bilinmeyen tür atlanır.
+ */
+const GCD_GENRES: Record<string, string> = {
+  superhero: "Süper Kahraman",
+  "science fiction": "Bilim Kurgu",
+  fantasy: "Fantastik",
+  "horror-suspense": "Korku",
+  horror: "Korku",
+  crime: "Suç",
+  "detective-mystery": "Gizem",
+  mystery: "Gizem",
+  humor: "Komedi",
+  "humor-satire": "Komedi",
+  satire: "Hiciv",
+  adventure: "Macera",
+  war: "Savaş",
+  military: "Savaş",
+  "western-frontier": "Vahşi Batı",
+  western: "Vahşi Batı",
+  romance: "Romantik",
+  history: "Tarih",
+  biography: "Biyografi",
+  "non-fiction": "Kurgu Dışı",
+  children: "Çocuk",
+  teen: "Gençlik",
+  political: "Siyaset",
+  sports: "Spor",
+  spy: "Casusluk",
+  "martial arts": "Dövüş",
+  drama: "Dram",
+  domestic: "Gündelik Hayat",
+  "slice of life": "Gündelik Hayat",
+  "anthropomorphic-funny animals": "Komedi",
+  religious: "Din",
+};
+
+export function gcdGenres(s: string | null | undefined): string[] {
+  if (!s) return [];
+  const out = s
+    .split(/[;,]/)
+    .map((x) => GCD_GENRES[x.trim().toLowerCase()])
+    .filter((x): x is string => !!x);
+  return [...new Set(out)].slice(0, 4);
+}
+
 export interface ComicDetail {
   gcdId: number;
+  /** Katalogdaki Türkçe türler (GCD'nin hikâye türlerinden). */
+  genres: string[];
   publisher: string | null;
   issues: number;
   yearBegan: number | null;
@@ -341,6 +391,13 @@ export async function getGcdDetail(series: GcdSeries): Promise<ComicDetail> {
     gcd<Page<OverviewItem>>(`/series/${id}/overview/`).catch(() => null),
   ]);
   const story = overview?.results.find((i) => i.longest_story)?.longest_story ?? null;
+  // Tür: ilk birkaç sayının uzun hikâyelerinde geçen türler (tek sayıda boş olabiliyor).
+  const genres = gcdGenres(
+    (overview?.results ?? [])
+      .slice(0, 5)
+      .map((i) => i.longest_story?.genre ?? "")
+      .join(";"),
+  );
   const staff: ComicDetail["staff"] = [];
   const add = (names: string[], role: string) => {
     for (const n of names) if (!staff.some((s) => s.name === n) && staff.length < 5) staff.push({ name: n, role });
@@ -354,6 +411,7 @@ export async function getGcdDetail(series: GcdSeries): Promise<ComicDetail> {
     .map((name) => ({ name, character: null, photoUrl: null }));
   return {
     gcdId: id,
+    genres,
     publisher,
     issues: series.active_issues.length,
     yearBegan: series.year_began,

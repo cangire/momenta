@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { channelItem, handleGuess, handleScore, parseChannelRss, playlistItem } from "./youtube.ts";
+import { channelItem, handleGuess, handleScore, parseChannelRss, playlistItem, ytTopicGenres } from "./youtube.ts";
 import { podcastEvents } from "./episodes.ts";
 
 const RSS = `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/">
@@ -99,4 +99,27 @@ Deno.test("handleScore: adı birebir tutan büyük kanal en üste, küçük kana
   assertEquals(small >= 2 && small < 4, true);
   // Kullanıcı adı tuttu ama ad farklı: güçlü eşleşme, en üst değil.
   assertEquals(handleScore(ch("Barış Özcan Official", "5000000"), "Barış Özcan") < 4, true);
+});
+
+Deno.test("ytTopicGenres: YouTube konuları → Türkçe tür; genel konu özel olan varken düşer", () => {
+  const w = (s: string) => `https://en.wikipedia.org/wiki/${s}`;
+  assertEquals(ytTopicGenres([w("Video_game_culture"), w("Role-playing_video_game"), w("Entertainment")]), [
+    "Oyun",
+    "Rol Yapma",
+  ]);
+  assertEquals(ytTopicGenres([w("Lifestyle_(sociology)"), w("Food")]), ["Yemek"]);
+  // Yalnızca genel konu varsa o kalır.
+  assertEquals(ytTopicGenres([w("Entertainment")]), ["Eğlence"]);
+  assertEquals(ytTopicGenres([w("Hip_hop_music"), w("Music")]), ["Hip-Hop", "Müzik"]);
+  assertEquals(ytTopicGenres([w("Bilinmeyen_konu")]), []);
+  assertEquals(ytTopicGenres(undefined), []);
+});
+
+Deno.test("channelItem: konu kategorilerinden tür", () => {
+  const c = channelItem({
+    id: "UCx",
+    snippet: { title: "K", customUrl: "@k" },
+    topicDetails: { topicCategories: ["https://en.wikipedia.org/wiki/Technology"] },
+  });
+  assertEquals(c.genres, ["Teknoloji"]);
 });
