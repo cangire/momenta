@@ -7,6 +7,7 @@ import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { typeLabelOf } from "@/lib/labels";
 import { genreLabel } from "@/lib/genres";
+import { t } from "@/lib/i18n";
 
 /** `footer`: satırın altına eklenecek ek bilgi (ör. kütüphane durumu ve puan). */
 export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactNode }) {
@@ -43,7 +44,12 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
         ) : null}
         <Text style={styles.meta}>
           {meta}
-          {showScore ? <Text style={styles.score}>{`  ★ ${item.voteAverage!.toFixed(1)}`}</Text> : null}
+          {showScore ? (
+            <Text style={styles.score}>
+              {`  ★ ${item.voteAverage!.toFixed(1)}`}
+              {item.ratingSource === "momenta" ? ` ${t("search.momentaScore")}` : ""}
+            </Text>
+          ) : null}
         </Text>
         {item.genres.length > 0 ? (
           <Text style={styles.genres} numberOfLines={1}>

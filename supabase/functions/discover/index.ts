@@ -8,6 +8,7 @@ import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http
 import { L, withLang } from "../_shared/i18n.ts";
 import { igdbDiscover, igdbDiscoverGenres } from "../_shared/igdb.ts";
 import { type CatalogItem, type DiscoverParams, tmdbDiscover, tmdbDiscoverGenres } from "../_shared/tmdb.ts";
+import { fillMomentaRatings, momentaRatings } from "../_shared/momenta-rating.ts";
 
 const TYPES = [
   "movie", "tv", "anime", "manga", "novel", "game", "book", "comic", "audiobook", "music", "podcast", "article", "youtube",
@@ -117,7 +118,7 @@ Deno.serve(withLang(async (req) => {
     return json({
       genreOptions,
       hasMore: rows.length >= 20 && p.page < 20,
-      results: rows.map(({ id, item }) => {
+      results: fillMomentaRatings(rows.map(({ id, item }) => {
         const meta = (item.metadata ?? {}) as Record<string, unknown>;
         return {
           id,
@@ -127,13 +128,13 @@ Deno.serve(withLang(async (req) => {
           year: item.year,
           posterUrl: item.poster_url,
           genres: item.genres,
-          voteAverage: meta.vote_average ?? null,
-          voteCount: meta.vote_count ?? 0,
+          voteAverage: (meta.vote_average as number | null | undefined) ?? null,
+          voteCount: (meta.vote_count as number | undefined) ?? 0,
           ...(Array.isArray(meta.authors) ? { authors: (meta.authors as string[]).slice(0, 6) } : {}),
           ...(item.type === "youtube" ? { ytKind: meta.yt_kind ?? null } : {}),
           ...(item.type === "manga" || item.type === "novel" ? { readFormat: meta.read_format ?? null } : {}),
         };
-      }),
+      }), await momentaRatings(db, rows.map((r) => r.id))),
     });
   } catch (e) {
     console.error(e);

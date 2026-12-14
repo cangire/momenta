@@ -94,6 +94,8 @@ export interface SearchResult {
   /** TMDB puanı (0-10) ve oy sayısı — sıralama ve gösterim için. */
   voteAverage?: number | null;
   voteCount?: number;
+  /** "momenta": kaynağın puanı yok, puan Momenta kullanıcılarının ortalaması (en az 5 oy). */
+  ratingSource?: "momenta";
   /** Kitap ve makalede yazarlar (aramada yazar filtresi için). */
   authors?: string[];
   /** Manga / novel alt etiketi: Manhwa (Kore), Manhua (Çin / Tayvan), One-shot, Light novel. */
@@ -167,6 +169,8 @@ export interface CastMember {
 
 /** İçerik detayı — `media-detail` Edge Function'ının döndürdüğü biçim. */
 export interface MediaDetail extends SearchResult {
+  /** Momenta kullanıcılarının ortalama puanı (en az 5 oy, gizli hesaplar hariç). */
+  momentaRating?: { rating: number; votes: number } | null;
   overview: string | null;
   /** Sizden gelenler eseri ise eserin kimliği. */
   creationId?: string | null;

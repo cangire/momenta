@@ -28,6 +28,7 @@ import {
   type PersonResult,
 } from "../_shared/tmdb.ts";
 import { withLang, L } from "../_shared/i18n.ts";
+import { fillMomentaRatings, momentaRatings } from "../_shared/momenta-rating.ts";
 
 /** Diğer kaynaklar bittikten sonra Open Library için ek bekleme süresi. */
 const BOOK_GRACE_MS = 700;
@@ -436,28 +437,18 @@ Deno.serve(withLang(async (req) => {
       .filter((x) => x.id)
       .sort((a, b) => b.score - a.score);
 
-    return json({
-      ...(failed.length ? { failedSources: failed } : {}),
-      ...(debug
-        ? {
-            debug: {
-              articles: articles.map((a) => [a.item.title, a.score]),
-              music: music.map((m) => [m.item.title, m.score]),
-              top: combined.slice(0, 15).map((c) => [c.item.type, c.item.title, Number(c.score.toFixed(2))]),
-            },
-          }
-        : {}),
-      people,
-      results: combined.map(({ item, id }) => ({
-        id,
+    // Kaynağın puanı olmayanlara Momenta puanı (müzik, podcast…).
+    const results = fillMomentaRatings(
+      combined.map(({ item, id }) => ({
+        id: id!,
         type: item.type,
         title: item.title,
         originalTitle: item.original_title,
         year: item.year,
         posterUrl: item.poster_url,
         genres: item.genres,
-        voteAverage: item.metadata.vote_average ?? null,
-        voteCount: item.metadata.vote_count ?? 0,
+        voteAverage: (item.metadata.vote_average as number | null | undefined) ?? null,
+        voteCount: (item.metadata.vote_count as number | undefined) ?? 0,
         // Kitap, makale, manga ve novelde yazarlar (yazar filtresi için).
         ...(item.type === "book" ||
         item.type === "article" ||
@@ -471,6 +462,21 @@ Deno.serve(withLang(async (req) => {
         // Manhwa / manhua / one-shot alt etiketi (kartlarda ve arama alt filtresinde).
         ...(item.type === "manga" || item.type === "novel" ? { readFormat: item.metadata.read_format ?? null } : {}),
       })),
+      await momentaRatings(db, combined.map((c) => c.id!)),
+    );
+    return json({
+      ...(failed.length ? { failedSources: failed } : {}),
+      ...(debug
+        ? {
+            debug: {
+              articles: articles.map((a) => [a.item.title, a.score]),
+              music: music.map((m) => [m.item.title, m.score]),
+              top: combined.slice(0, 15).map((c) => [c.item.type, c.item.title, Number(c.score.toFixed(2))]),
+            },
+          }
+        : {}),
+      people,
+      results,
     });
   } catch (e) {
     console.error(e);

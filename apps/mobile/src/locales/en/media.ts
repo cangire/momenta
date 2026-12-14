@@ -3,6 +3,7 @@ import type tr from "@/locales/tr/media";
 
 const media: Shape<typeof tr> = {
   mediaDetail: {
+    momentaRating: "Momenta ★ {rating} · {votes} votes",
     kind: {
       stream: "Stream with subscription",
       free: "Watch for free",
@@ -103,6 +104,7 @@ const media: Shape<typeof tr> = {
     allArrow: "All →",
   },
   search: {
+    momentaScore: "Momenta",
     pick: {
       select: "Select multiple",
       hint: "Tap the ones you want to add to your library",
