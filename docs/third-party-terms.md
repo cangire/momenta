@@ -99,6 +99,9 @@ Durum: **Uygun** (künye verisi). Kapak taramaları lisanslı değil, gösterilm
 
 Durum: **Uygun**. Google Books kaldırıldı.
 
+- **İstekler:** tanıtıcı User-Agent ile (`Momenta/1.0 (site)`, kişisel bilgi yok). Gece işi `book-details` eksik tür /
+  puanı doldurur: gecede en çok 80 eser (eser başına 2 istek), 2'li gruplar ve 700 ms aralıkla; her kitap 60 günde bir.
+
 ## Comic Vine
 
 Durum: **Uygun değil** (yalnızca ticari olmayan kullanım). Kodda kullanılmıyor; `COMIC_VINE_API_KEY` sırrı

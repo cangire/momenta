@@ -53,7 +53,7 @@ const SUBJECT_GENRES: [RegExp, string][] = [
   [/fiction|novel/i, "Roman"],
 ];
 
-function subjectGenres(subjects: string[] | undefined): string[] {
+export function subjectGenres(subjects: string[] | undefined): string[] {
   const out: string[] = [];
   for (const [re, genre] of SUBJECT_GENRES) {
     if (out.length >= 3) break;
@@ -205,6 +205,37 @@ export async function getOpenLibraryDetail(workId: string): Promise<BookDetail> 
     subjects: subjectsTr(work?.subjects ?? []),
     voteAverage: ratings?.summary?.average ? Math.round(ratings.summary.average * 20) / 10 : null,
   };
+}
+
+/** Gece işi book-details için: eserin konularından tür ve Open Library puanı (5 üzerinden → 10'luk). */
+export interface WorkEnrichment {
+  genres: string[];
+  voteAverage: number | null;
+  voteCount: number;
+}
+
+export function parseWorkEnrichment(
+  work: { subjects?: string[] } | null,
+  ratings: { summary?: { average?: number; count?: number } } | null,
+): WorkEnrichment {
+  const avg = ratings?.summary?.average;
+  const count = ratings?.summary?.count ?? 0;
+  return {
+    genres: subjectGenres(work?.subjects),
+    voteAverage: avg && count > 0 ? Math.round(avg * 20) / 10 : null,
+    voteCount: count,
+  };
+}
+
+export async function getWorkEnrichment(workId: string): Promise<WorkEnrichment | null> {
+  const get = (path: string) =>
+    fetch(`${BASE}/works/${workId}${path}`, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) }).then((r) =>
+      r.ok ? r.json() : null,
+    );
+  const work = await get(".json");
+  if (!work) return null;
+  const ratings = await get("/ratings.json").catch(() => null);
+  return parseWorkEnrichment(work, ratings);
 }
 
 /** Türkiye'deki kitap mağazalarında arama linkleri (fiyat değil, arama sayfası). */
