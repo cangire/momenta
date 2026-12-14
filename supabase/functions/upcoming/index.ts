@@ -6,7 +6,7 @@ import { anilistUpcoming } from "../_shared/anilist.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { igdbUpcoming } from "../_shared/igdb.ts";
 import { tmdbUpcomingMovies, tmdbUpcomingTv, type CatalogItem } from "../_shared/tmdb.ts";
-import { withLang, L } from "../_shared/i18n.ts";
+import { withLang, L, displayTitles } from "../_shared/i18n.ts";
 
 const TTL_MS = 12 * 60 * 60 * 1000;
 
@@ -73,8 +73,7 @@ Deno.serve(withLang(async (req) => {
             .map((i) => ({
               id: ids.get(i.external_id),
               type: i.type,
-              title: i.title,
-              originalTitle: i.original_title,
+              ...displayTitles(i),
               year: i.year,
               posterUrl: i.poster_url,
               genres: i.genres,

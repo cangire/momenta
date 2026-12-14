@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { L, lang, langOf, localMedia, region, regionOf, withLang } from "./i18n.ts";
+import { displayTitles, L, lang, langOf, localMedia, region, regionOf, titleModeOf, withLang } from "./i18n.ts";
 
 const req = (h: Record<string, string>) => new Request("http://localhost/home", { headers: h });
 
@@ -69,4 +69,48 @@ Deno.test("localMedia: kitapta İngilizce katman yoksa eser adı (work_title)", 
     withLang(() => Response.json(localMedia(book)))(req({ "Accept-Language": l })).then((r) => r.json());
   assertEquals((await run("en")).title, "Harry Potter and the Goblet of Fire");
   assertEquals((await run("tr")).title, "Harry Potter ve Ateş Kadehi");
+});
+
+Deno.test("titleModeOf: X-Title-Mode başlığı, bilinmeyen değer auto", () => {
+  assertEquals(titleModeOf(req({ "X-Title-Mode": "original" })), "original");
+  assertEquals(titleModeOf(req({ "X-Title-Mode": "LOCAL" })), "local");
+  assertEquals(titleModeOf(req({ "X-Title-Mode": "x" })), "auto");
+  assertEquals(titleModeOf(req({})), "auto");
+});
+
+Deno.test("displayTitles: içerik adı tercihine göre ad ve ikinci satır", async () => {
+  const film = {
+    type: "movie",
+    title: "The Godfather",
+    original_title: "Baba",
+    metadata: { orig_title: "The Godfather", local_title: "Baba" },
+  };
+  const book = {
+    type: "book",
+    title: "Harry Potter ve Ateş Kadehi",
+    original_title: "J. K. Rowling",
+    metadata: { work_title: "Harry Potter and the Goblet of Fire" },
+  };
+  const run = (h: Record<string, string>, m: Parameters<typeof displayTitles>[0]) =>
+    withLang(() => Response.json(displayTitles(m)))(req(h)).then((r) => r.json());
+  // auto: kayıt olduğu gibi.
+  assertEquals(await run({}, film), { title: "The Godfather", originalTitle: "Baba" });
+  assertEquals(await run({}, book), { title: "Harry Potter ve Ateş Kadehi", originalTitle: "J. K. Rowling" });
+  // local: film Türkçe, ikinci satırda orijinal; kitap değişmez.
+  assertEquals(await run({ "X-Title-Mode": "local" }, film), { title: "Baba", originalTitle: "The Godfather" });
+  assertEquals((await run({ "X-Title-Mode": "local" }, book)).title, "Harry Potter ve Ateş Kadehi");
+  // original: kitap eser adıyla, ikinci satır yazar kalır.
+  assertEquals(await run({ "X-Title-Mode": "original" }, book), {
+    title: "Harry Potter and the Goblet of Fire",
+    originalTitle: "J. K. Rowling",
+  });
+  // İngilizce + local: en.local_title.
+  const enFilm = {
+    ...film,
+    metadata: { ...film.metadata, en: { title: "Anatomie d'une chute", local_title: "Anatomy of a Fall" } },
+  };
+  assertEquals((await run({ "Accept-Language": "en", "X-Title-Mode": "local" }, enFilm)).title, "Anatomy of a Fall");
+  // Yerel adı olmayan kayıt (eski veri): auto ad.
+  const bare = { type: "movie", title: "Dune", original_title: null, metadata: {} };
+  assertEquals(await run({ "X-Title-Mode": "local" }, bare), { title: "Dune", originalTitle: null });
 });

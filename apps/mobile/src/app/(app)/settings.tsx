@@ -7,7 +7,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
 import { colors } from "@/constants/colors";
-import { getLangPref, setLangPref, t, type LangPref } from "@/lib/i18n";
+import { getLangPref, setLangPref, t, type LangPref, type TKey } from "@/lib/i18n";
+import { getTitleMode, setTitleMode, TITLE_MODES, type TitleMode } from "@/lib/title-mode";
 import { shareInvite } from "@/lib/invite";
 import { exportMyData, pickBackup, restoreBackup } from "@/lib/data-export";
 import { legalDoc } from "@/lib/legal";
@@ -28,6 +29,12 @@ type Row = {
 };
 
 const LANG_PREFS: LangPref[] = ["system", "tr", "en"];
+
+const TITLE_MODE_TEXT: Record<TitleMode, { label: TKey; hint: TKey }> = {
+  auto: { label: "settings.titleModeAuto", hint: "settings.titleModeAutoHint" },
+  original: { label: "settings.titleModeOriginal", hint: "settings.titleModeOriginalHint" },
+  local: { label: "settings.titleModeLocal", hint: "settings.titleModeLocalHint" },
+};
 
 /** Dil adları her zaman kendi dilinde yazılır; "Sistem" seçili dilde. */
 function langLabel(p: LangPref): string {
@@ -77,6 +84,7 @@ export default function SettingsScreen() {
     }
   }
   const [pickingLang, setPickingLang] = useState(false);
+  const [pickingTitles, setPickingTitles] = useState(false);
   const [hideReceipts, setHideReceipts] = useState<boolean | null>(null);
   const [hideMemes, setHideMemes] = useState<boolean | null>(null);
 
@@ -292,6 +300,12 @@ export default function SettingsScreen() {
           hint: langLabel(getLangPref()),
           onPress: () => setPickingLang(true),
         },
+        {
+          icon: "text-outline",
+          label: t("settings.titleMode"),
+          hint: t(TITLE_MODE_TEXT[getTitleMode()].label),
+          onPress: () => setPickingTitles(true),
+        },
       ],
     },
     {
@@ -489,6 +503,40 @@ export default function SettingsScreen() {
                 >
                   <Text style={[styles.label, styles.flex]}>{langLabel(p)}</Text>
                   {getLangPref() === p ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
+                </Pressable>
+              ))}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+      <Modal visible={pickingTitles} transparent animationType="slide" onRequestClose={() => setPickingTitles(false)}>
+        <Pressable
+          style={styles.switchBackdrop}
+          onPress={() => setPickingTitles(false)}
+          accessible={false}
+          onAccessibilityEscape={() => setPickingTitles(false)}
+        >
+          <Pressable style={styles.switchSheet} onPress={() => {}} accessible={false}>
+            <Text style={styles.switchTitle}>{t("settings.titleMode")}</Text>
+            <Text style={styles.hint}>{t("settings.titleModeHint")}</Text>
+            <View style={styles.card}>
+              {TITLE_MODES.map((m, i) => (
+                <Pressable
+                  key={m}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: getTitleMode() === m }}
+                  onPress={() => {
+                    setPickingTitles(false);
+                    // Seçim kaydedilir; ekranlar verileri yeni adlarla yeniden yükler.
+                    setTitleMode(m);
+                  }}
+                  style={({ pressed }) => [styles.row, i > 0 && styles.rowBorder, pressed && { opacity: 0.6 }]}
+                >
+                  <View style={styles.flex}>
+                    <Text style={styles.label}>{t(TITLE_MODE_TEXT[m].label)}</Text>
+                    <Text style={styles.hint}>{t(TITLE_MODE_TEXT[m].hint)}</Text>
+                  </View>
+                  {getTitleMode() === m ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
                 </Pressable>
               ))}
             </View>
