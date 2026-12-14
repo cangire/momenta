@@ -192,7 +192,12 @@ export default function LibraryScreen() {
       ) : null}
 
       <Modal visible={statusOpen} transparent animationType="fade" onRequestClose={() => setStatusOpen(false)}>
-        <Pressable style={styles.sheetBackdrop} onPress={() => setStatusOpen(false)}>
+        <Pressable
+          style={styles.sheetBackdrop}
+          onPress={() => setStatusOpen(false)}
+          accessible={false}
+          onAccessibilityEscape={() => setStatusOpen(false)}
+        >
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>{t("library.status")}</Text>
             {(["all", ...availableSections] as SectionFilter[]).map((sec) => (

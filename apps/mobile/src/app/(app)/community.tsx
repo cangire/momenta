@@ -175,7 +175,12 @@ export default function CommunityScreen() {
       </Pressable>
 
       <Modal visible={choosing} transparent animationType="fade" onRequestClose={() => setChoosing(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setChoosing(false)}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => setChoosing(false)}
+          accessible={false}
+          onAccessibilityEscape={() => setChoosing(false)}
+        >
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>{t("communityScreen.whatToShare")}</Text>
             <Pressable

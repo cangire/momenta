@@ -68,9 +68,9 @@ export function ReportSheet({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close}>
+      <Pressable style={styles.backdrop} onPress={close} accessible={false} onAccessibilityEscape={close}>
         {/* İçeriğe dokunmak pencereyi kapatmasın. */}
-        <Pressable style={styles.sheet} onPress={() => {}}>
+        <Pressable style={styles.sheet} onPress={() => {}} accessible={false}>
           {sent ? (
             <>
               <Text style={styles.title}>{t("reportSheet.thanks")}</Text>

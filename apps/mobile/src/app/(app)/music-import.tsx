@@ -195,10 +195,16 @@ export default function MusicImportScreen() {
                       size={22}
                       color={followArtists ? colors.accent : colors.textMuted}
                     />
-                    <Text style={styles.followText}>{t("musicImport.followArtists", { count: match.artists.length })}</Text>
+                    <Text style={styles.followText}>
+                      {t("musicImport.followArtists", { count: match.artists.length })}
+                    </Text>
                   </Pressable>
                   {followArtists ? (
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.artists}>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.artists}
+                    >
                       {match.artists.map((a) => (
                         <Pressable key={a.id} onPress={() => toggle(a.id)} style={styles.artist}>
                           <View style={excluded.has(a.id) && styles.dim}>
@@ -223,7 +229,7 @@ export default function MusicImportScreen() {
           renderItem={({ item: m }) => {
             const on = !excluded.has(m.id);
             return (
-              <Pressable onPress={() => toggle(m.id)}>
+              <Pressable onPress={() => toggle(m.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
                 <View style={styles.itemRow}>
                   <View style={[styles.flex, !on && styles.dim]}>
                     <MediaRow item={m} />

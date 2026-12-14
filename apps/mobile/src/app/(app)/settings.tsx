@@ -455,16 +455,26 @@ export default function SettingsScreen() {
         <Text style={styles.version}>Momenta {Constants.expoConfig?.version ?? ""}</Text>
       </ScrollView>
       <Modal visible={switching} transparent animationType="slide" onRequestClose={() => setSwitching(false)}>
-        <Pressable style={styles.switchBackdrop} onPress={() => setSwitching(false)}>
-          <Pressable style={styles.switchSheet} onPress={() => {}}>
+        <Pressable
+          style={styles.switchBackdrop}
+          onPress={() => setSwitching(false)}
+          accessible={false}
+          onAccessibilityEscape={() => setSwitching(false)}
+        >
+          <Pressable style={styles.switchSheet} onPress={() => {}} accessible={false}>
             <Text style={styles.switchTitle}>{t("settings.accounts")}</Text>
             <AccountSwitcher currentUserId={session?.user.id} onDone={() => setSwitching(false)} />
           </Pressable>
         </Pressable>
       </Modal>
       <Modal visible={pickingLang} transparent animationType="slide" onRequestClose={() => setPickingLang(false)}>
-        <Pressable style={styles.switchBackdrop} onPress={() => setPickingLang(false)}>
-          <Pressable style={styles.switchSheet} onPress={() => {}}>
+        <Pressable
+          style={styles.switchBackdrop}
+          onPress={() => setPickingLang(false)}
+          accessible={false}
+          onAccessibilityEscape={() => setPickingLang(false)}
+        >
+          <Pressable style={styles.switchSheet} onPress={() => {}} accessible={false}>
             <Text style={styles.switchTitle}>{t("settings.language")}</Text>
             <View style={styles.card}>
               {LANG_PREFS.map((p, i) => (

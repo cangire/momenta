@@ -803,7 +803,12 @@ export default function MemeNewScreen() {
                   {mode === "dub" && dub ? (
                     <View style={styles.colors}>
                       {YT_COVERS.map((c, i) => (
-                        <Pressable key={c} onPress={() => setCover(i)}>
+                        <Pressable
+                          key={c}
+                          onPress={() => setCover(i)}
+                          accessibilityLabel={t("common.a11y.coverOption", { n: i + 1 })}
+                          accessibilityState={{ selected: cover === i }}
+                        >
                           <Image
                             source={`https://i.ytimg.com/vi/${dub.youtubeId}/${c}.jpg`}
                             style={[styles.coverThumb, cover === i && styles.thumbOn]}
@@ -972,9 +977,11 @@ export default function MemeNewScreen() {
                 <Ionicons name="images-outline" size={22} color={colors.accent} />
                 <Text style={styles.galleryText}>{t("memeNew.galleryGif")}</Text>
               </Pressable>
-              {(images ?? []).map((img) => (
+              {(images ?? []).map((img, i) => (
                 <Pressable
                   key={img.url}
+                  accessibilityLabel={t("common.a11y.sceneOption", { n: i + 1 })}
+                  accessibilityState={{ selected: picked?.url === img.url }}
                   onPress={() => {
                     setPicked(img);
                     // Spoiler olabilecek sahnenin karesi: paylaşımda spoiler işareti açık (kapatılabilir).

@@ -27,9 +27,9 @@ export function ActionMenu({
 }) {
   return (
     <Modal visible={title !== null} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t("common.close")}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessible={false} onAccessibilityEscape={onClose}>
         <SafeAreaView edges={["bottom"]} style={styles.sheetWrap}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
+          <Pressable style={styles.sheet} onPress={() => {}} accessible={false}>
             {title ? (
               <Text style={styles.title} numberOfLines={1}>
                 {title}

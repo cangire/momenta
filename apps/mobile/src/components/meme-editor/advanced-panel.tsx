@@ -65,10 +65,12 @@ export function AdvancedPanel({
       ) : null}
       <Text style={styles.rowTitle}>{t("editor.frame")}</Text>
       <View style={styles.colors}>
-        {FRAMES.map((f) => (
+        {FRAMES.map((f, i) => (
           <Pressable
             key={String(f)}
             onPress={() => setFrame(f)}
+            accessibilityLabel={f === null ? t("common.a11y.noFrame") : t("common.a11y.frameOption", { n: i })}
+            accessibilityState={{ selected: frame === f }}
             style={[
               styles.swatch,
               { backgroundColor: f ?? "transparent", borderColor: colors.border },

@@ -51,8 +51,8 @@ export function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void 
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessible={false} onAccessibilityEscape={onClose}>
+        <Pressable style={styles.sheet} onPress={() => {}} accessible={false}>
           <SafeAreaView edges={["bottom"]}>
             <Text style={styles.sheetTitle} numberOfLines={1}>
               {reel.title}

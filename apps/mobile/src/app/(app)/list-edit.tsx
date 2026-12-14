@@ -128,7 +128,7 @@ export default function ListEditScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>{t("listEdit.cover")}</Text>
         <View style={styles.coverRow}>
-          <Pressable onPress={pickCover} style={styles.cover}>
+          <Pressable onPress={pickCover} style={styles.cover} accessibilityLabel={t("common.a11y.pickCover")}>
             {pickedCover || (coverUrl && !removeCover) ? (
               <Image source={pickedCover?.uri ?? coverUrl!} style={styles.coverImage} contentFit="cover" />
             ) : (

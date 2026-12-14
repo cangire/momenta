@@ -70,8 +70,12 @@ export function CreationExtrasView({ creationId, version }: { creationId: string
 
       {x.gallery.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
-          {x.gallery.map((u) => (
-            <Pressable key={u} onPress={() => setViewing(u)}>
+          {x.gallery.map((u, i) => (
+            <Pressable
+              key={u}
+              onPress={() => setViewing(u)}
+              accessibilityLabel={t("common.a11y.imageOption", { n: i + 1 })}
+            >
               <Image source={u} style={styles.shot} contentFit="cover" cachePolicy="memory-disk" />
             </Pressable>
           ))}
@@ -102,7 +106,7 @@ export function CreationExtrasView({ creationId, version }: { creationId: string
       ) : null}
 
       <Modal visible={!!viewing} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
-        <Pressable style={styles.viewer} onPress={() => setViewing(null)}>
+        <Pressable style={styles.viewer} onPress={() => setViewing(null)} accessibilityLabel={t("common.close")}>
           {viewing ? <Image source={viewing} style={styles.full} contentFit="contain" /> : null}
           <Ionicons name="close" size={28} color="#fff" style={styles.close} />
         </Pressable>
