@@ -112,6 +112,7 @@ const EN: Record<string, string> = {
   Klasik: "Classics",
   "Kültür Çalışmaları": "Cultural Studies",
   "Devasa Çok Oyunculu": "MMO",
+  Gündelik: "Casual",
   Biyografi: "Biography",
   Dilbilim: "Linguistics",
   "Toplumsal Cinsiyet": "Gender Studies",

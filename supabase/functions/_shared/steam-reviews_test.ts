@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { parseSteamReviews, steamPositiveOf } from "./steam.ts";
+import { parseSteamReviews, steamGenres, steamPositiveOf } from "./steam.ts";
 
 const summary = (total_positive: number, total_reviews: number) => ({
   response: {
@@ -23,4 +23,11 @@ Deno.test("kayıttan oran okunur", () => {
   assertEquals(steamPositiveOf({ steam_reviews: { positive_pct: 91, total: 400 } }), 91);
   assertEquals(steamPositiveOf({}), null);
   assertEquals(steamPositiveOf(null), null);
+});
+
+Deno.test("Steam türleri katalog adlarına çevrilir, tür olmayanlar atılır", () => {
+  assertEquals(steamGenres(["Aksiyon", "Bağımsız Yapımcı", "RYO"]), ["Aksiyon", "Bağımsız", "Rol Yapma"]);
+  assertEquals(steamGenres(["Aksiyon", "Oynaması Ücretsiz", "Erken Erişim"]), ["Aksiyon"]);
+  assertEquals(steamGenres(["Indie", "Bağımsız Yapımcı"]), ["Bağımsız"]);
+  assertEquals(steamGenres([]), []);
 });

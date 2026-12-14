@@ -123,8 +123,58 @@ export interface SteamStoreDetail {
   storeUrl: string;
 }
 
+// Steam'in Türkçe tür etiketleri katalogdaki (IGDB) adlara çevrilir; tür olmayan etiketler (fiyat, erişim, yazılım
+// kategorileri) atılır.
+const STEAM_GENRE_ALIASES: Record<string, string> = {
+  RYO: "Rol Yapma",
+  RPG: "Rol Yapma",
+  "Bağımsız Yapımcı": "Bağımsız",
+  Indie: "Bağımsız",
+  Action: "Aksiyon",
+  Adventure: "Macera",
+  Strategy: "Strateji",
+  Simulation: "Simülasyon",
+  Racing: "Yarış",
+  Sports: "Spor",
+  Casual: "Gündelik",
+  "Massively Multiplayer": "Devasa Çok Oyunculu",
+};
+const STEAM_NON_GENRES = new Set([
+  "Oynaması Ücretsiz",
+  "Free to Play",
+  "Free To Play",
+  "Erken Erişim",
+  "Early Access",
+  "Yardımcı Programlar",
+  "Utilities",
+  "Eğitim",
+  "Education",
+  "Animasyon ve Modelleme",
+  "Ses Prodüksiyonu",
+  "Video Prodüksiyonu",
+  "Tasarım ve İllüstrasyon",
+  "Fotoğraf Düzenleme",
+  "Web Yayıncılığı",
+  "Muhasebe",
+  "Oyun Geliştirme",
+  "Yazılım Eğitimi",
+]);
+
+export function steamGenres(labels: string[]): string[] {
+  const out: string[] = [];
+  for (const raw of labels) {
+    const l = raw.trim();
+    if (!l || STEAM_NON_GENRES.has(l)) continue;
+    const g = STEAM_GENRE_ALIASES[l] ?? l;
+    if (!out.includes(g)) out.push(g);
+  }
+  return out;
+}
+
 export async function getSteamStoreDetail(appId: number): Promise<SteamStoreDetail | null> {
-  const res = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&cc=tr&l=turkish`);
+  const res = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}&cc=tr&l=turkish`, {
+    signal: AbortSignal.timeout(8000),
+  });
   if (!res.ok) return null;
   const json = (await res.json()) as Record<
     string,
@@ -150,7 +200,7 @@ export async function getSteamStoreDetail(appId: number): Promise<SteamStoreDeta
     name: d.name,
     overview: d.short_description?.trim() || null,
     backdropUrl: d.background_raw ?? d.header_image ?? null,
-    genres: (d.genres ?? []).map((g) => g.description),
+    genres: steamGenres((d.genres ?? []).map((g) => g.description)),
     year: year ? Number(year) : null,
     score: d.metacritic ? d.metacritic.score / 10 : null,
     isFree: d.is_free ?? false,
