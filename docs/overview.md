@@ -168,23 +168,23 @@ Moderasyon ve spoiler kontrolü güvenlik için bağlı değil.
 
 Ayrıntılı şartlar ve durumlar için bkz. `docs/third-party-terms.md` (her dış API değişikliğinden önce okunur).
 
-| Servis                           | Ne için                               | Durum                                                       |
-| -------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
-| TMDB                             | Film / dizi verisi ve görselleri      | Ticari kullanım başvurusu bekliyor                          |
-| IGDB (Twitch)                    | Oyun verisi                           | Bekleme listesinde                                          |
-| AniList                          | Anime, manga, roman                   | Gelir eşiğinde başvurulacak                                 |
-| Apple (iTunes, Music, Books)     | Müzik, podcast, çizgi roman, kapaklar | Uygun                                                       |
-| Open Library, OpenAlex, GCD, RSS | Kitap, makale, çizgi roman            | Uygun                                                       |
-| YouTube                          | Fragman oynatıcı, Data API            | Uygun (kurallarla); kota artışı taslağı hazır               |
-| KLIPY                            | GIF ve çıkartma                       | Test anahtarı; Production erişimi ve remix teyidi istenecek |
-| Steam, OpenXBL, ITAD             | Oyun içe aktarma, fiyat               | Uygun / koşullu                                             |
-| Anthropic (Claude)               | Yapay zekâ özellikleri ve moderasyon  | Kullanımda, maliyet sınırlı                                 |
-| RevenueCat                       | Abonelik ve tanıtım satın alma        | Kullanımda                                                  |
-| Sentry                           | Hata izleme (uygulama ve sunucu)      | Kullanımda                                                  |
-| Cloudflare Turnstile             | Giriş captcha'sı                      | Kullanımda                                                  |
-| LiveKit                          | Sesli sohbet                          | Kullanımda                                                  |
-| Expo / EAS                       | Derleme, OTA, web barındırma, push    | Kullanımda                                                  |
-| Firebase (FCM), APNs             | Android push, iOS VoIP push           | Kullanımda                                                  |
+| Servis                           | Ne için                               | Durum                                                  |
+| -------------------------------- | ------------------------------------- | ------------------------------------------------------ |
+| TMDB                             | Film / dizi verisi ve görselleri      | Ticari kullanım başvurusu bekliyor                     |
+| IGDB (Twitch)                    | Oyun verisi                           | Bekleme listesinde                                     |
+| AniList                          | Anime, manga, roman                   | Gelir eşiğinde başvurulacak                            |
+| Apple (iTunes, Music, Books)     | Müzik, podcast, çizgi roman, kapaklar | Uygun                                                  |
+| Open Library, OpenAlex, GCD, RSS | Kitap, makale, çizgi roman            | Uygun                                                  |
+| YouTube                          | Fragman oynatıcı, Data API            | Uygun (kurallarla); kota artışı taslağı hazır          |
+| KLIPY                            | GIF ve çıkartma                       | Production onaylı; remix teyidi e-postası gönderilecek |
+| Steam, OpenXBL, ITAD             | Oyun içe aktarma, fiyat               | Uygun / koşullu                                        |
+| Anthropic (Claude)               | Yapay zekâ özellikleri ve moderasyon  | Kullanımda, maliyet sınırlı                            |
+| RevenueCat                       | Abonelik ve tanıtım satın alma        | Kullanımda                                             |
+| Sentry                           | Hata izleme (uygulama ve sunucu)      | Kullanımda                                             |
+| Cloudflare Turnstile             | Giriş captcha'sı                      | Kullanımda                                             |
+| LiveKit                          | Sesli sohbet                          | Kullanımda                                             |
+| Expo / EAS                       | Derleme, OTA, web barındırma, push    | Kullanımda                                             |
+| Firebase (FCM), APNs             | Android push, iOS VoIP push           | Kullanımda                                             |
 
 Comic Vine ve Deezer şartlara uymadığı için çıkarıldı.
 
