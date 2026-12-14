@@ -4,7 +4,7 @@
 //
 //   const mockDb = createSupabaseMock();
 //   jest.mock("@/lib/supabase", () => ({ get supabase() { return mockDb.supabase; } }));
-//   mockDb.respond("from:user_library", { data: [...] });
+//   mockDb.respond("from:user_library", { data: [...] });   // ya da "rpc:ad", "fn:edge-fonksiyonu"
 //   expect(mockDb.call("from:user_library").args("eq")).toEqual([["user_id", "u1"], ["media_id", "m1"]]);
 
 type Result = { data?: unknown; error?: { message: string; code?: string } | null; count?: number | null };
@@ -56,6 +56,9 @@ export function createSupabaseMock() {
   const supabase = {
     from: (table: string) => builder(`from:${table}`),
     rpc: (name: string, args?: unknown) => builder(`rpc:${name}`, ["rpc", [args]]),
+    functions: {
+      invoke: (name: string, opts?: unknown) => builder(`fn:${name}`, ["invoke", [opts]]),
+    },
     storage: {
       from: (bucket: string) => builder(`storage:${bucket}`),
     },
