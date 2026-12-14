@@ -1,5 +1,17 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { displayTitles, L, lang, langOf, localMedia, region, regionOf, titleModeOf, withLang } from "./i18n.ts";
+import {
+  displayTitles,
+  titleNames,
+  withTitles,
+  L,
+  lang,
+  langOf,
+  localMedia,
+  region,
+  regionOf,
+  titleModeOf,
+  withLang,
+} from "./i18n.ts";
 
 const req = (h: Record<string, string>) => new Request("http://localhost/home", { headers: h });
 
@@ -113,4 +125,39 @@ Deno.test("displayTitles: içerik adı tercihine göre ad ve ikinci satır", asy
   // Yerel adı olmayan kayıt (eski veri): auto ad.
   const bare = { type: "movie", title: "Dune", original_title: null, metadata: {} };
   assertEquals(await run({ "X-Title-Mode": "local" }, bare), { title: "Dune", originalTitle: null });
+});
+
+Deno.test("titleNames / withTitles: önbellekte Otomatik ad, seçim yanıtta uygulanır", async () => {
+  const meta = {
+    tmdb_id: 238,
+    vote_average: 8.7,
+    orig_title: "The Godfather",
+    local_title: "Baba",
+    en: { title: "The Godfather", overview: "uzun", local_title: "The Godfather Part I" },
+  };
+  // Önbelleğe yalnızca ad bilgileri girer (özet, puan vb. değil).
+  const names = titleNames(meta);
+  assertEquals(names, {
+    orig_title: "The Godfather",
+    local_title: "Baba",
+    en: { title: "The Godfather", local_title: "The Godfather Part I" },
+  });
+  assertEquals(titleNames({ tmdb_id: 1 }), undefined);
+  const cached = { id: "x", type: "movie", title: "The Godfather", originalTitle: "Baba", names, year: 1972 };
+  const run = (h: Record<string, string>) =>
+    withLang(() => Response.json(withTitles(cached)))(req(h)).then((r) => r.json());
+  assertEquals(await run({}), { id: "x", type: "movie", title: "The Godfather", originalTitle: "Baba", year: 1972 });
+  assertEquals(await run({ "X-Title-Mode": "local" }), {
+    id: "x",
+    type: "movie",
+    title: "Baba",
+    originalTitle: "The Godfather",
+    year: 1972,
+  });
+  // Eski önbellek öğesi (names yok): olduğu gibi.
+  const old = { id: "y", type: "movie", title: "Dune", originalTitle: null };
+  assertEquals(
+    await withLang(() => Response.json(withTitles(old)))(req({ "X-Title-Mode": "local" })).then((r) => r.json()),
+    old,
+  );
 });

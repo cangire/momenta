@@ -1,3 +1,5 @@
+import { cors } from "./cors.ts";
+
 // Sunucu hata takibi: SDK'sız, Sentry'nin envelope uç noktasına doğrudan gönderim (soğuk başlangıca yük bindirmez).
 // SENTRY_DSN tanımlı değilse hiçbir şey yapmaz. withLang her isteği sarar; fırlatılan hatalar ve 5xx yanıtlar
 // otomatik raporlanır. Kişisel veri gönderilmez: sorgu dizesi, gövde, başlıklar ve kullanıcı kimliği yok.
@@ -90,8 +92,7 @@ export function withErrors(handler: (req: Request) => Response | Promise<Respons
         status: 500,
         headers: {
           "Content-Type": "application/json",
-          "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region",
+          ...cors,
         },
       });
     }

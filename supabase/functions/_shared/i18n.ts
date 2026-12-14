@@ -91,6 +91,35 @@ export function displayTitles(m: {
   return { title, originalTitle: m.title };
 }
 
+/**
+ * Paylaşılan önbelleğe (home_cache) yazılan liste öğeleri için: seçimin ihtiyaç duyduğu ad bilgileri. Önbellekte ad
+ * Otomatik haliyle durur; seçim yanıt verirken withTitles ile uygulanır (bir kullanıcının seçimi önbelleğe geçmez).
+ */
+export function titleNames(meta: Record<string, unknown> | null | undefined): Record<string, unknown> | undefined {
+  if (!meta) return undefined;
+  const en = meta.en && typeof meta.en === "object" ? (meta.en as Record<string, unknown>) : {};
+  const out: Record<string, unknown> = {};
+  for (const k of ["work_title", "orig_title", "local_title"]) if (strOf(meta[k])) out[k] = meta[k];
+  const enOut: Record<string, unknown> = {};
+  for (const k of ["title", "local_title"]) if (strOf(en[k])) enOut[k] = en[k];
+  if (Object.keys(enOut).length) out.en = enOut;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Önbellekten gelen liste öğesi: seçime göre ad ve ikinci satır; `names` yanıttan çıkarılır. */
+export function withTitles<T extends { type: string; title: string; originalTitle?: string | null; names?: unknown }>(
+  item: T,
+): Omit<T, "names"> {
+  const { names, ...rest } = item;
+  const shown = displayTitles({
+    type: item.type,
+    title: item.title,
+    original_title: item.originalTitle ?? null,
+    metadata: (names as Record<string, unknown> | undefined) ?? null,
+  });
+  return { ...rest, ...shown };
+}
+
 /** TMDB dil parametresi (başlık, özet, poster dili). */
 export function tmdbLanguage(): string {
   return lang() === "en" ? "en-US" : "tr-TR";

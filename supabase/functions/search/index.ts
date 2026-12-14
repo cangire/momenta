@@ -3,7 +3,7 @@
 // Aynı anime iki kaynakta da varsa tek kayıt olarak birleştirilir (TMDB kaydına AniList kimliği bağlanır).
 // Sonuçlar katalog önbelleğine (media_items) yazılır ve media_id ile döner.
 
-import { adminClient, getUserId, rateLimited } from "../_shared/http.ts";
+import { adminClient, cors, getUserId, rateLimited } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { searchAudiobooks, searchPodcasts, type PodcastSearchItem } from "../_shared/itunes.ts";
 import { searchComics, type ComicSearchItem } from "../_shared/comics.ts";
@@ -36,10 +36,6 @@ const BOOK_GRACE_MS = 700;
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region",
-};
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
