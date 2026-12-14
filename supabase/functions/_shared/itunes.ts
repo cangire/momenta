@@ -5,6 +5,7 @@ import { region } from "./i18n.ts";
 import { nameMatchScore, titleMatchScore, wordOverlap } from "./text.ts";
 import type { CatalogItem } from "./tmdb.ts";
 import { providerAlert } from "./provider-alert.ts";
+import { podcastGenres } from "./podcast-genres.ts";
 
 /** Apple Podcasts mağazası: isteğin bölgesi (sarılmamış çağrılarda TR). */
 const country = () => region().toLowerCase();
@@ -25,6 +26,7 @@ interface ItPodcast {
   artworkUrl100?: string;
   feedUrl?: string;
   genres?: string[];
+  genreIds?: string[];
   primaryGenreName?: string;
   trackCount?: number;
   releaseDate?: string;
@@ -41,43 +43,9 @@ interface ItEpisode {
   shortDescription?: string;
 }
 
-/** iTunes türlerinin Türkçeleri (sık görülenler); bilinmeyen İngilizce kalır. */
-const GENRES_TR: Record<string, string> = {
-  Arts: "Sanat",
-  Business: "İş",
-  Comedy: "Komedi",
-  Education: "Eğitim",
-  Fiction: "Kurgu",
-  History: "Tarih",
-  "Health & Fitness": "Sağlık",
-  "Kids & Family": "Çocuk ve Aile",
-  Leisure: "Hobi",
-  Music: "Müzik",
-  News: "Haber",
-  "Religion & Spirituality": "Din ve Maneviyat",
-  Science: "Bilim",
-  "Society & Culture": "Toplum ve Kültür",
-  Sports: "Spor",
-  Technology: "Teknoloji",
-  "True Crime": "Suç",
-  "TV & Film": "Dizi ve Film",
-  Politics: "Siyaset",
-  Philosophy: "Felsefe",
-  Documentary: "Belgesel",
-  "Personal Journals": "Kişisel",
-  "Self-Improvement": "Kişisel Gelişim",
-  "Mental Health": "Ruh Sağlığı",
-  Interviews: "Söyleşi",
-  "Music Interviews": "Müzik Söyleşileri",
-  "Daily News": "Günlük Haber",
-  "News Commentary": "Haber Yorum",
-  Economics: "Ekonomi",
-};
-
-const tr = (g: string) => GENRES_TR[g] ?? g;
-
 export function podcastItem(p: ItPodcast): CatalogItem {
-  const genres = [...new Set((p.genres ?? []).filter((g) => g !== "Podcasts").map(tr))].slice(0, 3);
+  // Türler id'den (mağaza dilinden bağımsız) Türkçe; bkz. podcast-genres.ts.
+  const genres = podcastGenres(p.genreIds, p.genres);
   return {
     external_id: `podcast:${p.collectionId}`,
     type: "podcast",
@@ -380,7 +348,9 @@ export async function searchAudiobooks(query: string): Promise<PodcastSearchItem
     })
     .map((a, i) => {
       const match =
-        titleMatchScore([a.collectionName], query) + nameMatchScore(a.artistName, query) + wordOverlap(a.collectionName, query);
+        titleMatchScore([a.collectionName], query) +
+        nameMatchScore(a.artistName, query) +
+        wordOverlap(a.collectionName, query);
       // Sesli kitap yan tür: kitaplardan biraz geride.
       return { item: audiobookItem(a, store), match, score: match + 1 - i * 0.25 };
     })
@@ -400,7 +370,8 @@ export interface AudiobookDetail {
 export function isoDurationMinutes(v: string | null | undefined): number | null {
   const m = v?.match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/);
   if (!m) return null;
-  const min = Number(m[1] ?? 0) * 1440 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) + Math.round(Number(m[4] ?? 0) / 60);
+  const min =
+    Number(m[1] ?? 0) * 1440 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) + Math.round(Number(m[4] ?? 0) / 60);
   return min || null;
 }
 
@@ -426,7 +397,8 @@ export async function getAudiobookDetail(appleUrl: string): Promise<AudiobookDet
     narrators: names(ld.readBy).slice(0, 4),
     durationMinutes: isoDurationMinutes(typeof ld.duration === "string" ? ld.duration : null),
     publisher: typeof ld.provider === "string" ? ld.provider : null,
-    overview: typeof ld.description === "string" ? stripHtml(ld.description.replace(/&lt;/g, "<").replace(/&gt;/g, ">")) : null,
+    overview:
+      typeof ld.description === "string" ? stripHtml(ld.description.replace(/&lt;/g, "<").replace(/&gt;/g, ">")) : null,
   };
 }
 
