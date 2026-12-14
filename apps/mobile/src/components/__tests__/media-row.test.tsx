@@ -34,4 +34,9 @@ describe("MediaRow puanı", () => {
     await render(<MediaRow item={item({})} />);
     expect(screen.queryByText(/★/)).toBeNull();
   });
+
+  it("makalede atıf sayısı gösterilir", async () => {
+    await render(<MediaRow item={item({ type: "article", citations: 1234 })} />);
+    expect(screen.getByText(/atıf/)).toBeTruthy();
+  });
 });

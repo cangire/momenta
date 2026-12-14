@@ -467,6 +467,8 @@ Deno.serve(withLang(async (req) => {
         item.type === "audiobook"
           ? { authors: ((item.metadata.authors as string[] | undefined) ?? []).slice(0, 6) }
           : {}),
+        // Makalede atıf sayısı (OpenAlex; RSS makalelerinde yok).
+        ...(item.type === "article" ? { citations: (item.metadata.citations as number | undefined) ?? null } : {}),
         // YouTube: kanal mı seri mi (kartta alt etiket, kütüphanede durum adları).
         ...(item.type === "youtube" ? { ytKind: item.metadata.yt_kind ?? null } : {}),
         // Manhwa / manhua / one-shot alt etiketi (kartlarda ve arama alt filtresinde).

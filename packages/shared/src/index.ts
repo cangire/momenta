@@ -96,6 +96,8 @@ export interface SearchResult {
   voteCount?: number;
   /** "momenta": kaynağın puanı yok, puan Momenta kullanıcılarının ortalaması (en az 5 oy). */
   ratingSource?: "momenta";
+  /** Makalede atıf sayısı (OpenAlex); RSS makalelerinde yok. */
+  citations?: number | null;
   /** Kitap ve makalede yazarlar (aramada yazar filtresi için). */
   authors?: string[];
   /** Manga / novel alt etiketi: Manhwa (Kore), Manhua (Çin / Tayvan), One-shot, Light novel. */
