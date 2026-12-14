@@ -44,17 +44,46 @@ function yearOk(year: number | null, range: YearRange) {
   return year >= start && year < start + 10;
 }
 
+// Puan filtresinde az oylu puanlar sayılmaz (1 oyla 10,0 alan kitap "8+"ya girmesin).
+function ratingOk(r: SearchResult, min: number) {
+  return !min || ((r.voteAverage ?? 0) >= min && (r.voteCount == null || r.voteCount === 0 || r.voteCount >= 10));
+}
+
 export function applyFilters(results: SearchResult[], f: SearchFilters): SearchResult[] {
   return results.filter(
     (r) =>
       (f.genres.length === 0 || r.genres.some((g) => f.genres.includes(g))) &&
       (f.authors.length === 0 || (r.authors ?? []).some((a) => f.authors.includes(a))) &&
       yearOk(r.year, f.years) &&
-      // Puan filtresinde az oylu puanlar sayılmaz (1 oyla 10,0 alan kitap "8+"ya girmesin).
-      (!f.minRating ||
-        ((r.voteAverage ?? 0) >= f.minRating && (r.voteCount == null || r.voteCount === 0 || r.voteCount >= 10))),
+      ratingOk(r, f.minRating),
   );
 }
+
+/** Yıl ve puan seçenekleri: yalnızca sonuçlarda karşılığı olanlar (müzikte puan, podcastte yıl verisi yok; boş
+ *  sonuç veren seçenek gösterilmez). İlk öğe her zaman "hepsi". */
+export interface FilterOptions {
+  years: YearRange[];
+  ratings: number[];
+}
+
+export function filterOptions(results: SearchResult[]): FilterOptions {
+  return {
+    years: YEAR_ORDER.filter((y) => y === "all" || results.some((r) => yearOk(r.year, y))),
+    ratings: RATINGS.filter((n) => n === 0 || results.some((r) => ratingOk(r, n))),
+  };
+}
+
+/** Seçili türde karşılığı olmayan yıl / puan seçimi yok sayılır (örn. filmde 8+ seçip müziğe geçince). Seçim
+ *  saklanır; karşılığı olan türe dönünce yeniden uygulanır. */
+export function effectiveFilters(f: SearchFilters, o: FilterOptions): SearchFilters {
+  const years = o.years.includes(f.years) ? f.years : "all";
+  const minRating = o.ratings.includes(f.minRating) ? f.minRating : 0;
+  return years === f.years && minRating === f.minRating ? f : { ...f, years, minRating };
+}
+
+/** Filtre ekranında gösterilecek en az bir bölüm var mı. */
+export const hasFilterOptions = (genres: string[], authors: string[], o: FilterOptions) =>
+  genres.length > 0 || authors.length > 0 || o.years.length > 1 || o.ratings.length > 1;
 
 // Tür değil, biçim bildiren etiketler (müzikte Albüm / Şarkı, makalede Makale…): seçeneklerde gösterme.
 const NOT_GENRES = new Set(["Albüm", "Şarkı", "Single", "EP", "Makale", "Kitap", "Podcast", "TV Filmi"]);
@@ -84,6 +113,7 @@ export function SearchFilterSheet({
   visible,
   genres,
   authors = [],
+  options,
   value,
   onChange,
   onClose,
@@ -92,6 +122,7 @@ export function SearchFilterSheet({
   visible: boolean;
   genres: string[];
   authors?: string[];
+  options: FilterOptions;
   value: SearchFilters;
   onChange: (f: SearchFilters) => void;
   onClose: () => void;
@@ -141,29 +172,37 @@ export function SearchFilterSheet({
               </View>
             </>
           ) : null}
-          <Text style={styles.section}>{t("searchFilters.releaseYear")}</Text>
-          <View style={styles.wrap}>
-            {YEAR_ORDER.map((y) => (
-              <Chip
-                key={y}
-                label={yearLabel()[y]}
-                on={value.years === y}
-                onPress={() => onChange({ ...value, years: y })}
-              />
-            ))}
-          </View>
-          <Text style={styles.section}>{t("searchFilters.rating")}</Text>
-          <Text style={styles.hint}>{t("searchFilters.ratingHint")}</Text>
-          <View style={styles.wrap}>
-            {RATINGS.map((r) => (
-              <Chip
-                key={r}
-                label={r === 0 ? t("searchFilters.everything") : `${r}+ ★`}
-                on={value.minRating === r}
-                onPress={() => onChange({ ...value, minRating: r })}
-              />
-            ))}
-          </View>
+          {options.years.length > 1 ? (
+            <>
+              <Text style={styles.section}>{t("searchFilters.releaseYear")}</Text>
+              <View style={styles.wrap}>
+                {options.years.map((y) => (
+                  <Chip
+                    key={y}
+                    label={yearLabel()[y]}
+                    on={value.years === y}
+                    onPress={() => onChange({ ...value, years: y })}
+                  />
+                ))}
+              </View>
+            </>
+          ) : null}
+          {options.ratings.length > 1 ? (
+            <>
+              <Text style={styles.section}>{t("searchFilters.rating")}</Text>
+              <Text style={styles.hint}>{t("searchFilters.ratingHint")}</Text>
+              <View style={styles.wrap}>
+                {options.ratings.map((r) => (
+                  <Chip
+                    key={r}
+                    label={r === 0 ? t("searchFilters.everything") : `${r}+ ★`}
+                    on={value.minRating === r}
+                    onPress={() => onChange({ ...value, minRating: r })}
+                  />
+                ))}
+              </View>
+            </>
+          ) : null}
         </ScrollView>
         <Pressable onPress={onClose} style={styles.apply}>
           <Text style={styles.applyText}>{t("searchFilters.showResults", { count: resultCount })}</Text>

@@ -11,15 +11,7 @@ import {
 } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  SectionList,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, SectionList, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
@@ -34,6 +26,9 @@ import {
   applyFilters,
   NO_FILTERS,
   SearchFilterSheet,
+  effectiveFilters,
+  filterOptions,
+  hasFilterOptions,
   topAuthors,
   topGenres,
   type SearchFilters,
@@ -53,13 +48,13 @@ import {
   peopleGroupDefs,
   SIDE_TYPES,
   sortLabels,
+  sortOptions,
   sortResults,
   type Filter,
   type Sort,
 } from "@/components/search/helpers";
 import { PeopleList } from "@/components/search/people-list";
 import { styles } from "@/components/search/styles";
-
 
 export default function SearchScreen() {
   const media = useMediaMenu();
@@ -153,8 +148,7 @@ export default function SearchScreen() {
   const active = debounced.length >= 2;
   // YouTube araması yüklenirken eski sonuçlar ekranda kalır (liste boşalmasın).
   const current = active && response?.query === debounced ? response : null;
-  const youtubeLoading =
-    youtube && response?.query === debounced && !response.youtube;
+  const youtubeLoading = youtube && response?.query === debounced && !response.youtube;
   const loading = active && current === null;
   const hidden = useHiddenTypes();
   // Kapatılan türler (Ayarlar → İlgilendiğim türler) aramada da gelmez.
@@ -164,9 +158,7 @@ export default function SearchScreen() {
 
   // Yalnızca sonuçlarda gerçekten bulunan türler için çip göster.
   // (React Compiler açık olduğu için useMemo'ya gerek yok.)
-  const availableTypes = MEDIA_TYPES.filter((type) =>
-    results.some((r) => r.type === type),
-  );
+  const availableTypes = MEDIA_TYPES.filter((type) => results.some((r) => r.type === type));
   // Seçili tür yeni aramada yoksa "Tümü"ne dön.
   const peopleGroups = peopleGroupDefs()
     .map((g) => ({ ...g, list: people.filter(g.match) }))
@@ -181,25 +173,14 @@ export default function SearchScreen() {
   const peopleActive = isPeopleKind(activeFilter);
   // Makalelerde ilk tür alanı konudur, müzikte Albüm / Single / EP / Şarkı (sunucu öyle doldurur);
   // mangada alt etiket: Manga / Manhwa / Manhua / One-shot.
-  const subjectOf = (r: SearchResult) =>
-    (activeFilter === "manga" ? r.readFormat : r.genres[0]) ?? null;
+  const subjectOf = (r: SearchResult) => (activeFilter === "manga" ? r.readFormat : r.genres[0]) ?? null;
   const subjects =
-    activeFilter === "article" ||
-    activeFilter === "music" ||
-    activeFilter === "manga"
-      ? [
-          ...new Set(
-            results
-              .filter((r) => r.type === activeFilter && subjectOf(r))
-              .map((r) => subjectOf(r) as string),
-          ),
-        ]
+    activeFilter === "article" || activeFilter === "music" || activeFilter === "manga"
+      ? [...new Set(results.filter((r) => r.type === activeFilter && subjectOf(r)).map((r) => subjectOf(r) as string))]
       : [];
   const activeSubject = subject && subjects.includes(subject) ? subject : null;
   const filtered = activeSubject
-    ? results.filter(
-        (r) => r.type !== activeFilter || subjectOf(r) === activeSubject,
-      )
+    ? results.filter((r) => r.type !== activeFilter || subjectOf(r) === activeSubject)
     : results;
   // Filtre seçenekleri, seçili türdeki sonuçlardan (Kişiler'de filtre yok).
   const inType =
@@ -208,24 +189,26 @@ export default function SearchScreen() {
         filtered.filter((r) => !SIDE_TYPES.has(r.type))
       : filtered.filter((r) => r.type === activeFilter);
   const genreOptions = topGenres(inType);
-  const narrowed = applyFilters(filtered, filters);
+  const authorOptions = topAuthors(
+    activeFilter === "all" || peopleActive ? filtered.filter((r) => isReadType(r.type)) : inType,
+  );
+  // Yıl / puan seçenekleri seçili türün verisinden: verisi olmayan seçenek (müzikte puan, podcastte yıl) gösterilmez,
+  // önceden seçilmişse yok sayılır.
+  const options = filterOptions(activeFilter === "all" || peopleActive ? filtered : inType);
+  const appliedFilters = effectiveFilters(filters, options);
+  const sorts = sortOptions(activeFilter === "all" || peopleActive ? filtered : inType);
+  const appliedSort: Sort = sorts.includes(sort) ? sort : "relevance";
+  const narrowed = applyFilters(filtered, appliedFilters);
   const sections = peopleActive
     ? []
     : groupByType(
-        sortResults(narrowed, sort),
+        sortResults(narrowed, appliedSort),
         activeFilter,
         debounced,
-        people.some((p) =>
-          p.name
-            .toLocaleLowerCase(dateLocale())
-            .includes(debounced.toLocaleLowerCase(dateLocale())),
-        ),
+        people.some((p) => p.name.toLocaleLowerCase(dateLocale()).includes(debounced.toLocaleLowerCase(dateLocale()))),
       );
-  const shownCount =
-    activeFilter === "all"
-      ? narrowed.length
-      : narrowed.filter((r) => r.type === activeFilter).length;
-  const filterCount = activeFilterCount(filters);
+  const shownCount = activeFilter === "all" ? narrowed.length : narrowed.filter((r) => r.type === activeFilter).length;
+  const filterCount = activeFilterCount(appliedFilters);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -244,19 +227,11 @@ export default function SearchScreen() {
         clearButtonMode="while-editing"
       />
       <View style={styles.suggestAnchor}>
-        <SearchSuggestions
-          query={query}
-          visible={suggesting}
-          onPick={() => setSuggesting(false)}
-        />
+        <SearchSuggestions query={query} visible={suggesting} onPick={() => setSuggesting(false)} />
       </View>
-      {loading ? (
-        <ActivityIndicator color={colors.accent} style={styles.spinner} />
-      ) : null}
+      {loading ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {error ? <Text style={styles.message}>{error}</Text> : null}
-      {current && !error && results.length === 0 ? (
-        <Text style={styles.message}>{t("search.noResults")}</Text>
-      ) : null}
+      {current && !error && results.length === 0 ? <Text style={styles.message}>{t("search.noResults")}</Text> : null}
       {results.length > 0 || people.length > 0 ? (
         <ScrollView
           horizontal
@@ -264,22 +239,13 @@ export default function SearchScreen() {
           style={styles.filterScroll}
           contentContainerStyle={styles.filters}
         >
-          {!peopleActive && results.length > 1 ? (
+          {!peopleActive && results.length > 1 && hasFilterOptions(genreOptions, authorOptions, options) ? (
             <Pressable
               onPress={() => setFiltersOpen(true)}
-              style={[
-                styles.filterChip,
-                styles.filterButton,
-                filterCount > 0 && styles.filterChipSelected,
-              ]}
+              style={[styles.filterChip, styles.filterButton, filterCount > 0 && styles.filterChipSelected]}
             >
               <Ionicons name="options-outline" size={15} color={colors.text} />
-              <Text
-                style={[
-                  styles.filterText,
-                  filterCount > 0 && styles.filterTextSelected,
-                ]}
-              >
+              <Text style={[styles.filterText, filterCount > 0 && styles.filterTextSelected]}>
                 {t("search.filter")}
                 {filterCount ? ` · ${filterCount}` : ""}
               </Text>
@@ -287,42 +253,19 @@ export default function SearchScreen() {
           ) : null}
           {
             // Kişi grupları Tümü'nün hemen yanında (satırın sonunda gözden kaçıyordu).
-            (
-              [
-                "all",
-                ...peopleGroups.map((g) => g.key),
-                ...availableTypes,
-              ] as Filter[]
-            ).map((f) => {
+            (["all", ...peopleGroups.map((g) => g.key), ...availableTypes] as Filter[]).map((f) => {
               const selected = f === activeFilter;
               const group = peopleGroups.find((g) => g.key === f);
               const count =
-                f === "all"
-                  ? results.length
-                  : group
-                    ? group.list.length
-                    : results.filter((r) => r.type === f).length;
+                f === "all" ? results.length : group ? group.list.length : results.filter((r) => r.type === f).length;
               return (
                 <Pressable
                   key={f}
                   onPress={() => setFilter(f)}
-                  style={[
-                    styles.filterChip,
-                    selected && styles.filterChipSelected,
-                  ]}
+                  style={[styles.filterChip, selected && styles.filterChipSelected]}
                 >
-                  <Text
-                    style={[
-                      styles.filterText,
-                      selected && styles.filterTextSelected,
-                    ]}
-                  >
-                    {f === "all"
-                      ? t("search.all")
-                      : group
-                        ? group.label
-                        : mediaTypeLabels()[f as MediaType]}{" "}
-                    {count}
+                  <Text style={[styles.filterText, selected && styles.filterTextSelected]}>
+                    {f === "all" ? t("search.all") : group ? group.label : mediaTypeLabels()[f as MediaType]} {count}
                   </Text>
                 </Pressable>
               );
@@ -343,17 +286,9 @@ export default function SearchScreen() {
               <Pressable
                 key={sub ?? "all"}
                 onPress={() => setSubject(sub)}
-                style={[
-                  styles.subjectChip,
-                  selected && styles.filterChipSelected,
-                ]}
+                style={[styles.subjectChip, selected && styles.filterChipSelected]}
               >
-                <Text
-                  style={[
-                    styles.subjectText,
-                    selected && styles.filterTextSelected,
-                  ]}
-                >
+                <Text style={[styles.subjectText, selected && styles.filterTextSelected]}>
                   {sub
                     ? activeFilter === "manga"
                       ? readFormatLabel(sub as ReadFormat)
@@ -367,19 +302,12 @@ export default function SearchScreen() {
           })}
         </ScrollView>
       ) : null}
-      {results.length > 1 && !peopleActive ? (
+      {results.length > 1 && !peopleActive && sorts.length > 1 ? (
         <View style={styles.sortRow}>
           <Text style={styles.sortLabel}>{t("search.sortBy")}</Text>
-          {(Object.keys(sortLabels()) as Sort[]).map((s) => (
+          {sorts.map((s) => (
             <Pressable key={s} onPress={() => setSort(s)} hitSlop={6}>
-              <Text
-                style={[
-                  styles.sortOption,
-                  s === sort && styles.sortOptionSelected,
-                ]}
-              >
-                {sortLabels()[s]}
-              </Text>
+              <Text style={[styles.sortOption, s === appliedSort && styles.sortOptionSelected]}>{sortLabels()[s]}</Text>
             </Pressable>
           ))}
         </View>
@@ -391,40 +319,19 @@ export default function SearchScreen() {
           debounced.length < 2 ? (
             <>
               <Link href="/discover" asChild>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.discoverButton,
-                    pressed && { opacity: 0.7 },
-                  ]}
-                >
-                  <Ionicons
-                    name="options-outline"
-                    size={18}
-                    color={colors.accent}
-                  />
+                <Pressable style={({ pressed }) => [styles.discoverButton, pressed && { opacity: 0.7 }]}>
+                  <Ionicons name="options-outline" size={18} color={colors.accent} />
                   <View style={styles.flex}>
-                    <Text style={styles.discoverTitle}>
-                      {t("discover.entry")}
-                    </Text>
-                    <Text style={styles.discoverHint}>
-                      {t("discover.entryHint")}
-                    </Text>
+                    <Text style={styles.discoverTitle}>{t("discover.entry")}</Text>
+                    <Text style={styles.discoverHint}>{t("discover.entryHint")}</Text>
                   </View>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={18}
-                    color={colors.textMuted}
-                  />
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </Pressable>
               </Link>
               <SuggestionsList />
             </>
           ) : peopleActive ? (
-            <PeopleList
-              people={
-                peopleGroups.find((g) => g.key === activeFilter)?.list ?? []
-              }
-            />
+            <PeopleList people={peopleGroups.find((g) => g.key === activeFilter)?.list ?? []} />
           ) : activeFilter === "all" && filterCount === 0 ? (
             <PeopleRow people={people} />
           ) : filterCount > 0 && shownCount === 0 ? (
@@ -436,8 +343,7 @@ export default function SearchScreen() {
         stickySectionHeadersEnabled={false}
         renderSectionHeader={({ section }) => (
           <Text style={styles.sectionHeader}>
-            {section.title}{" "}
-            <Text style={styles.sectionCount}>{section.data.length}</Text>
+            {section.title} <Text style={styles.sectionCount}>{section.data.length}</Text>
           </Text>
         )}
         renderItem={({ item }) =>
@@ -488,26 +394,17 @@ export default function SearchScreen() {
                 <Pressable
                   onPress={() => setYoutubeFor(debounced)}
                   disabled={youtubeLoading}
-                  style={({ pressed }) => [
-                    styles.youtubeButton,
-                    pressed && { opacity: 0.7 },
-                  ]}
+                  style={({ pressed }) => [styles.youtubeButton, pressed && { opacity: 0.7 }]}
                 >
                   {youtubeLoading ? (
                     <ActivityIndicator size="small" color={colors.textMuted} />
                   ) : (
                     <Ionicons name="logo-youtube" size={16} color="#EF4444" />
                   )}
-                  <Text style={styles.youtubeText}>
-                    {t("search.searchYoutube")}
-                  </Text>
+                  <Text style={styles.youtubeText}>{t("search.searchYoutube")}</Text>
                 </Pressable>
               ) : null}
-              {results.length > 0 ? (
-                <Text style={styles.attribution}>
-                  {t("search.attribution")}
-                </Text>
-              ) : null}
+              {results.length > 0 ? <Text style={styles.attribution}>{t("search.attribution")}</Text> : null}
             </>
           ) : undefined
         }
@@ -515,12 +412,9 @@ export default function SearchScreen() {
       <SearchFilterSheet
         visible={filtersOpen}
         genres={genreOptions}
-        authors={topAuthors(
-          activeFilter === "all" || peopleActive
-            ? filtered.filter((r) => isReadType(r.type))
-            : inType,
-        )}
-        value={filters}
+        authors={authorOptions}
+        options={options}
+        value={appliedFilters}
         onChange={setFilters}
         onClose={() => setFiltersOpen(false)}
         resultCount={shownCount}

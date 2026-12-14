@@ -31,6 +31,16 @@ export const sortLabels = (): Record<Sort, string> => ({
   newest: t("search.sort.newest"),
 });
 
+/** Sıralama seçenekleri: puanı / yılı olmayan türde (müzikte puan, podcastte yıl) o sıralama gösterilmez. */
+export function sortOptions(results: SearchResult[]): Sort[] {
+  return (Object.keys(sortLabels()) as Sort[]).filter(
+    (s) =>
+      s === "relevance" ||
+      (s === "rating" && results.some((r) => (r.voteAverage ?? 0) > 0)) ||
+      (s === "newest" && results.some((r) => r.year != null)),
+  );
+}
+
 /**
  * Ağırlıklı puan (IMDb Top 250'nin kullandığı Bayes formülü): az oy almış 10/10'lar
  * yüzlerce oy almış 8.5'lerin önüne geçmesin.

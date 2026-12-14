@@ -11,11 +11,14 @@ import { getSuggestions, type Suggestion } from "@/lib/suggestions";
 import {
   activeFilterCount,
   applyFilters,
+  effectiveFilters,
+  filterOptions,
   NO_FILTERS,
   SearchFilterSheet,
   topGenres,
   type SearchFilters,
 } from "@/components/search-filters";
+import { sortOptions } from "@/components/search/helpers";
 import { mediaTypeLabels } from "@/lib/labels";
 
 /**
@@ -66,13 +69,19 @@ export function SuggestionsList({
   const types = [...new Set(visible.map((i) => i.type))];
   const activeType = type !== "all" && !types.includes(type) ? "all" : type;
   const byType = visible.filter((i) => activeType === "all" || i.type === activeType);
-  const filteredByType = applyFilters(byType, filters) as typeof byType;
-  const filterCount = activeFilterCount(filters);
+  // Yıl / puan seçenekleri yalnızca verisi olanlardan (bkz. filterOptions).
+  const options = filterOptions(byType);
+  const active = effectiveFilters(filters, options);
+  const filteredByType = applyFilters(byType, active) as typeof byType;
+  // Puanı / yılı olmayan türde o sıralama gösterilmez (bkz. sortOptions).
+  const sorts = sortOptions(byType);
+  const appliedSort = sort === "fit" || sorts.includes(sort) ? sort : "fit";
+  const filterCount = activeFilterCount(active);
   const shown =
-    sort === "fit"
+    appliedSort === "fit"
       ? filteredByType
       : [...filteredByType].sort((a, b) =>
-          sort === "newest"
+          appliedSort === "newest"
             ? (b.year ?? 0) - (a.year ?? 0)
             : (b.voteAverage ?? 0) - (a.voteAverage ?? 0) || (b.year ?? 0) - (a.year ?? 0),
         );
@@ -128,11 +137,13 @@ export function SuggestionsList({
               ["newest", t("suggestions.sortNewest")],
               ["rating", t("suggestions.sortRating")],
             ] as const
-          ).map(([k, label]) => (
-            <Pressable key={k} onPress={() => setSort(k)} hitSlop={6}>
-              <Text style={[styles.sortOption, sort === k && styles.sortOn]}>{label}</Text>
-            </Pressable>
-          ))}
+          )
+            .filter(([k]) => k === "fit" || sorts.includes(k))
+            .map(([k, label]) => (
+              <Pressable key={k} onPress={() => setSort(k)} hitSlop={6}>
+                <Text style={[styles.sortOption, appliedSort === k && styles.sortOn]}>{label}</Text>
+              </Pressable>
+            ))}
         </View>
       ) : null}
 
@@ -181,7 +192,8 @@ export function SuggestionsList({
       <SearchFilterSheet
         visible={filtersOpen}
         genres={topGenres(byType)}
-        value={filters}
+        options={options}
+        value={active}
         onChange={setFilters}
         onClose={() => setFiltersOpen(false)}
         resultCount={filteredByType.length}
