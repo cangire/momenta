@@ -126,7 +126,11 @@ export function playlistItem(p: YtPlaylist): CatalogItem {
 
 export async function getChannels(ids: string[]): Promise<YtChannel[]> {
   if (!ids.length) return [];
-  const d = await yt<{ items?: YtChannel[] }>("channels", { part: "snippet,statistics", id: ids.join(","), maxResults: "50" });
+  const d = await yt<{ items?: YtChannel[] }>("channels", {
+    part: "snippet,statistics",
+    id: ids.join(","),
+    maxResults: "50",
+  });
   return d.items ?? [];
 }
 
@@ -142,7 +146,9 @@ export async function getPlaylists(ids: string[]): Promise<YtPlaylist[]> {
 
 /** "Barış Özcan" → "barisozcan": @kullanıcıadı denemesi için. */
 export function handleGuess(query: string): string | null {
-  const h = normalize(query).replace(/ı/g, "i").replace(/[^a-z0-9._-]/g, "");
+  const h = normalize(query)
+    .replace(/ı/g, "i")
+    .replace(/[^a-z0-9._-]/g, "");
   return h.length >= 3 && h.length <= 30 ? h : null;
 }
 
@@ -165,9 +171,22 @@ export async function youtubeHandleLookup(query: string): Promise<YoutubeSearchI
   const d = await yt<{ items?: YtChannel[] }>("channels", { part: "snippet,statistics", forHandle: `@${handle}` });
   return (d.items ?? []).map((c) => {
     const item = channelItem(c);
-    // Kullanıcı adı birebir tuttu: güçlü eşleşme.
-    return { item, score: Math.max(scoreOf(item, query), 2) };
+    return { item, score: handleScore(item, query) };
   });
+}
+
+/** Büyük kanal sayılan abone sayısı: adı aramayla birebir aynıysa en üste çıkar. */
+const BIG_CHANNEL = 100_000;
+
+/**
+ * @kullanıcıadı ile bulunan kanalın puanı. Kullanıcı adı tuttu: en az güçlü eşleşme (2).
+ * Kanalın adı da aramayla birebir aynıysa ve kanal büyükse ("Hayalhanem", 3 milyon abone) aranan büyük ihtimalle
+ * odur: sanatçı adı aynı olan şarkıların (4) ve dergi makalelerinin önüne geçer.
+ */
+export function handleScore(item: CatalogItem, query: string): number {
+  const subs = (item.metadata.subscribers as number | null) ?? 0;
+  if (titleMatchScore([item.title], query) === 2 && subs >= BIG_CHANNEL) return 4.5;
+  return Math.max(scoreOf(item, query), 2);
 }
 
 /**
@@ -234,7 +253,8 @@ export function parseChannelRss(xml: string): YtVideo[] {
         id,
         title: xmlDecode(e.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? ""),
         date: e.match(/<published>([^<]+)<\/published>/)?.[1] ?? null,
-        thumbUrl: e.match(/<media:thumbnail url="([^"]+)"/)?.[1] ?? (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null),
+        thumbUrl:
+          e.match(/<media:thumbnail url="([^"]+)"/)?.[1] ?? (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null),
       };
     })
     .filter((v) => v.id);
@@ -291,7 +311,13 @@ export async function getPlaylistDetail(playlistId: string, channelId: string | 
     getPlaylists([playlistId]).then((p) => p[0] ?? null),
     yt<{
       items?: {
-        snippet: { title: string; position: number; publishedAt?: string; thumbnails?: Thumbs; resourceId: { videoId: string } };
+        snippet: {
+          title: string;
+          position: number;
+          publishedAt?: string;
+          thumbnails?: Thumbs;
+          resourceId: { videoId: string };
+        };
         contentDetails?: { videoPublishedAt?: string };
       }[];
     }>("playlistItems", { part: "snippet,contentDetails", playlistId, maxResults: "50" }),

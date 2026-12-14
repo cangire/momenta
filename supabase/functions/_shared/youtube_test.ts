@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { channelItem, handleGuess, parseChannelRss, playlistItem } from "./youtube.ts";
+import { channelItem, handleGuess, handleScore, parseChannelRss, playlistItem } from "./youtube.ts";
 import { podcastEvents } from "./episodes.ts";
 
 const RSS = `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/">
@@ -83,4 +83,20 @@ Deno.test("isSpoilerTitle: spoiler olabilecek sahne başlıkları", async () => 
   assertEquals(isSpoilerTitle("Season Finale Scene"), true);
   assertEquals(isSpoilerTitle("Game of Thrones - Khaleesi'nin Karizması"), false);
   assertEquals(isSpoilerTitle("Aemond taunts his nephews"), false);
+});
+
+Deno.test("handleScore: adı birebir tutan büyük kanal en üste, küçük kanal ve kısmi eşleşme değil", () => {
+  const ch = (title: string, subs: string) =>
+    channelItem({
+      id: "UCx",
+      snippet: { title, customUrl: "@x", publishedAt: "2013-01-01T00:00:00Z" },
+      statistics: { subscriberCount: subs, videoCount: "10" },
+    });
+  // Hayalhanem: 3 milyon abone, ad = arama → sanatçı adı aynı olan şarkıların (4) önüne geçer.
+  assertEquals(handleScore(ch("Hayalhanem", "3000000"), "hayalhanem"), 4.5);
+  // Küçük kanal: film / dizi / kitabın önüne geçmesin.
+  const small = handleScore(ch("Dune", "800"), "Dune");
+  assertEquals(small >= 2 && small < 4, true);
+  // Kullanıcı adı tuttu ama ad farklı: güçlü eşleşme, en üst değil.
+  assertEquals(handleScore(ch("Barış Özcan Official", "5000000"), "Barış Özcan") < 4, true);
 });
