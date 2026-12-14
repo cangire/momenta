@@ -3,9 +3,11 @@ import {
   cachedBookResult,
   compactLanguages,
   getWorkLanguages,
+  improveEditions,
   isOffLanguage,
   isOffLanguageItem,
   localEdition,
+  pickFromEditions,
   parsePublishDate,
   parseWorkEnrichment,
   searchOpenLibrary,
@@ -222,4 +224,96 @@ Deno.test("cachedBookResult: katalogdaki Türkçe baskı adı İngilizce kullan�
   // İki dilde de adın içinde geçtiği için eşleşme puanı alır (0.5 + log10(10)).
   assertEquals([tr.score, en.score], [1.5, 1.5]);
   assertEquals(tr.item.genres, []);
+});
+
+Deno.test(
+  "improveEditions: yanlış dilde / Türkçe harfsiz seçilen baskı, dil süzgeçli tek sorguyla düzelir",
+  async () => {
+    const witcher = {
+      key: "/works/OL1W",
+      title: "Ostatnie Życzenie",
+      language: ["pol", "eng"],
+      ...ed("Miecz przeznaczenia", ["ita"]),
+    };
+    const hp = {
+      key: "/works/OL2W",
+      title: "Harry Potter and the Chamber of Secrets",
+      language: ["eng", "tur"],
+      ...ed("Harry Potter ve sirlar odasi", ["tur"]),
+    };
+    const cyrillic = {
+      key: "/works/OL3W",
+      title: "Krew elfów",
+      language: ["pol", "eng"],
+      ...ed("Krew elfów", ["pol"]),
+    };
+    const fine = { key: "/works/OL4W", title: "Dune", language: ["eng", "tur"], ...ed("Dune Çölü", ["tur"]) };
+    const polishOnly = { key: "/works/OL5W", title: "Lalka", language: ["pol"], ...ed("Lalka", ["pol"]) };
+    const stub = stubFetch((url) => {
+      // İkinci adım: hâlâ uygun baskısı olmayan eserin (Kiril etiketli) baskı listesi.
+      if (url.pathname === "/works/OL3W/editions.json") {
+        return { entries: [{ title: "Blood of Elves", languages: [{ key: "/languages/eng" }] }] };
+      }
+      // Yalnızca düzeltilecek eserler istenir; dil süzgeci sorguda.
+      const q = url.searchParams.get("q") ?? "";
+      assertEquals(q.includes("OL4W") || q.includes("OL5W"), false);
+      assertEquals(q.endsWith("AND language:(tur OR eng)"), true);
+      return {
+        docs: [
+          { key: "/works/OL1W", editions: { docs: [{ title: "The Last Wish", language: ["eng"], cover_i: 7 }] } },
+          { key: "/works/OL2W", editions: { docs: [{ title: "Harry Potter ve Sırlar Odası", language: ["tur"] }] } },
+          { key: "/works/OL3W", editions: { docs: [{ title: "Кровь эльфов", language: ["eng"] }] } },
+        ],
+      };
+    });
+    try {
+      const docs = [witcher, hp, cyrillic, fine, polishOnly];
+      await inLang("tr", () => improveEditions(docs));
+      assertEquals(stub.calls.length, 2);
+      const titles = await inLang("tr", () => docs.map((d) => localEdition(d)?.title ?? d.title));
+      assertEquals(titles, ["The Last Wish", "Harry Potter ve Sırlar Odası", "Blood of Elves", "Dune Çölü", "Lalka"]);
+    } finally {
+      stub.restore();
+    }
+  },
+);
+
+Deno.test("improveEditions: Open Library hatasında ilk seçim kalır, düzeltilecek eser yoksa istek yok", async () => {
+  const witcher = { key: "/works/OL1W", title: "Ostatnie Życzenie", language: ["eng"], ...ed("Lalka", ["pol"]) };
+  const stub = stubFetch(() => {
+    throw new Error("ağ yok");
+  });
+  try {
+    await inLang("tr", () => improveEditions([witcher]));
+    assertEquals(witcher.editions.docs[0].title, "Lalka");
+    stub.calls.length = 0;
+    await inLang("tr", () => improveEditions([{ key: "/works/OL9W", title: "X", language: ["pol"] }]));
+    assertEquals(stub.calls.length, 0);
+  } finally {
+    stub.restore();
+  }
+});
+
+Deno.test("pickFromEditions: Kiril etiketliyi atlar, en sık yazım; Türkçede Türkçe harfli baskı önde", async () => {
+  const lw = (title: string, l: string, covers?: number[]) => ({
+    title,
+    languages: [{ key: `/languages/${l}` }],
+    covers,
+  });
+  const entries = [
+    lw("Последнее желание", "eng"),
+    lw("Last Wish", "eng"),
+    lw("The Last Wish", "eng", [5]),
+    lw("The Last Wish", "eng"),
+    lw("Ostatnie życzenie", "pol"),
+  ];
+  assertEquals(await inLang("tr", () => pickFromEditions("Ostatnie Życzenie", entries)), {
+    title: "The Last Wish",
+    language: ["eng"],
+    cover_i: 5,
+  });
+  const tr = [lw("Son Dilek", "tur"), lw("Son Dilek", "tur"), lw("Sön Dılek", "tur"), lw("The Last Wish", "eng")];
+  assertEquals((await inLang("tr", () => pickFromEditions("Ostatnie Życzenie", tr)))?.title, "Sön Dılek");
+  assertEquals((await inLang("en", () => pickFromEditions("Ostatnie Życzenie", tr)))?.title, "The Last Wish");
+  assertEquals(await inLang("tr", () => pickFromEditions("Lalka", [lw("Lalka", "pol")])), null);
 });
