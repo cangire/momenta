@@ -17,7 +17,7 @@ import {
   type ArticleSearchItem,
   type ScholarResult,
 } from "../_shared/openalex.ts";
-import { searchOpenLibrary, searchOpenLibraryAuthors } from "../_shared/openlibrary.ts";
+import { isOffLanguageItem, searchOpenLibrary, searchOpenLibraryAuthors } from "../_shared/openlibrary.ts";
 import { nameMatchScore, titleMatchScore } from "../_shared/text.ts";
 import {
   searchTmdb,
@@ -88,8 +88,12 @@ async function searchCachedBooks(db: SupabaseClient, query: string) {
     .select("id, type, title, original_title, year, poster_url, genres, metadata")
     .eq("type", "book")
     .or(`title.ilike.${pattern},original_title.ilike.${pattern}`)
-    .limit(8);
-  return (data ?? []).map((m) => {
+    .limit(20);
+  // Open Library aramasındaki dil filtresi burada da (dil bilgisi olmayan eski kayıtlar elenmez).
+  const rows = (data ?? [])
+    .filter((m) => !isOffLanguageItem({ title: m.title, metadata: (m.metadata ?? {}) as Record<string, unknown> }, query))
+    .slice(0, 8);
+  return rows.map((m) => {
     const meta = (m.metadata ?? {}) as Record<string, unknown>;
     const votes = typeof meta.vote_count === "number" ? meta.vote_count : 0;
     const item: CatalogItem = {

@@ -103,20 +103,75 @@ function toBookItem(d: OlDoc): CatalogItem {
       pages: d.number_of_pages_median ?? null,
       vote_average: d.ratings_average ? Math.round(d.ratings_average * 20) / 10 : null, // 5 → 10'luk
       vote_count: d.ratings_count ?? 0,
+      // Dil filtresi için (isOffLanguage): katalogdan yapılan yedek aramada da uygulanır.
+      languages: compactLanguages(d.language),
+      edition_count: d.edition_count ?? 0,
     },
   };
 }
 
+/** Baskı dilleri: Türkçe ve İngilizce öne, en fazla 12 (boş dizi = Open Library'de dil yok). */
+export function compactLanguages(langs: string[] | undefined): string[] {
+  const all = langs ?? [];
+  const main: string[] = all.filter((l) => l === "tur" || l === "eng");
+  return [...main, ...all.filter((l) => !main.includes(l))].slice(0, 12);
+}
+
+/** Katalogdaki kitap kaydı (metadata) için dil filtresi; dil bilgisi henüz yoksa elenmez. */
+export function isOffLanguageItem(item: { title: string; metadata: Record<string, unknown> }, query: string): boolean {
+  const m = item.metadata;
+  const arr = (v: unknown) => (Array.isArray(v) ? (v as string[]) : undefined);
+  const num = (v: unknown) => (typeof v === "number" ? v : 0);
+  return isOffLanguage(
+    {
+      title: item.title,
+      author_name: arr(m.authors),
+      language: arr(m.languages),
+      edition_count: num(m.edition_count),
+      ratings_count: num(m.vote_count),
+    },
+    query,
+  );
+}
+
+/**
+ * Eserlerin baskı dilleri ve baskı sayısı, tek istekte (en fazla 40 eser). Gece işi book-details eski katalog
+ * kayıtlarını bununla doldurur.
+ */
+export async function getWorkLanguages(
+  workIds: string[],
+): Promise<Map<string, { languages: string[]; editions: number }>> {
+  const ids = workIds.filter((w) => /^OL\d+W$/.test(w)).slice(0, 40);
+  const out = new Map<string, { languages: string[]; editions: number }>();
+  if (!ids.length) return out;
+  const url = new URL(`${BASE}/search.json`);
+  url.searchParams.set("q", `key:(${ids.map((w) => `"/works/${w}"`).join(" OR ")})`);
+  url.searchParams.set("fields", "key,language,edition_count");
+  url.searchParams.set("limit", "50");
+  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  await providerAlert("openlibrary", res);
+  if (!res.ok) throw new Error(`Open Library hatası: ${res.status}`);
+  const { docs } = (await res.json()) as { docs: { key: string; language?: string[]; edition_count?: number }[] };
+  for (const d of docs) {
+    out.set(d.key.replace("/works/", ""), { languages: compactLanguages(d.language), editions: d.edition_count ?? 0 });
+  }
+  return out;
+}
+
 const TURKISH_LETTERS = /[şçğıöüİ]/;
 /** Çok bilinen eser: dili ne olursa olsun gösterilir (Kafka'nın Almanca adıyla kayıtlı eserleri gibi). */
-const isWellKnown = (d: OlDoc) => (d.edition_count ?? 0) >= 20 || (d.ratings_count ?? 0) >= 20;
+const isWellKnown = (d: Pick<OlDoc, "edition_count" | "ratings_count">) =>
+  (d.edition_count ?? 0) >= 20 || (d.ratings_count ?? 0) >= 20;
 
 /**
  * Arama sonucundan çıkarılacak kitap mı? Open Library Türkçe istense de başka dillerde sonuç döndürüyor
  * ("ekonomi" → Endonezce ders kitapları, "futbol" → İspanyolca) ve eşleşmede Türkçe harfleri yok sayıyor
  * ("aşk" → "Go Ask Alice"). Dili bilinmeyen kayıt ("Suc ve Ceza") çıkarılmaz.
  */
-export function isOffLanguage(d: OlDoc, query: string): boolean {
+export function isOffLanguage(
+  d: Pick<OlDoc, "title" | "author_name" | "language" | "edition_count" | "ratings_count">,
+  query: string,
+): boolean {
   const langs = d.language ?? [];
   if (langs.length === 0 || langs.includes("tur")) return false;
   // Türkçe ya da İngilizce baskısı olmayan, az bilinen kitap.
@@ -153,10 +208,7 @@ export async function searchOpenLibrary(query: string, limit = 8): Promise<BookS
   url.searchParams.set("q", query);
   url.searchParams.set("lang", "tr");
   url.searchParams.set("limit", "25");
-  url.searchParams.set(
-    "fields",
-    DOC_FIELDS,
-  );
+  url.searchParams.set("fields", DOC_FIELDS);
   const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
   await providerAlert("openlibrary", res);
   if (!res.ok) throw new Error(`Open Library hatası: ${res.status}`);
@@ -182,13 +234,26 @@ export async function searchOpenLibrary(query: string, limit = 8): Promise<BookS
 
 // Open Library konuları serbest metin ve İngilizce: bilinen türleri Türkçeye çevir, gürültüyü at.
 const SUBJECTS_TR: [RegExp, string][] = [
-  [/^science fiction/i, "Bilim Kurgu"], [/^fantasy/i, "Fantastik"], [/^romance|love stories/i, "Romantik"],
-  [/^mystery|detective/i, "Polisiye"], [/^thriller|suspense/i, "Gerilim"], [/^horror/i, "Korku"],
-  [/^historical fiction/i, "Tarihi Kurgu"], [/^history/i, "Tarih"], [/^biograph/i, "Biyografi"],
-  [/^poetry/i, "Şiir"], [/^philosophy/i, "Felsefe"], [/^psycholog/i, "Psikoloji"],
-  [/^children|juvenile/i, "Çocuk"], [/^young adult/i, "Gençlik"], [/^classic/i, "Klasik"],
-  [/^dystopia/i, "Distopya"], [/^adventure/i, "Macera"], [/^humou?r/i, "Mizah"],
-  [/^self-help/i, "Kişisel Gelişim"], [/^fiction$/i, "Roman"],
+  [/^science fiction/i, "Bilim Kurgu"],
+  [/^fantasy/i, "Fantastik"],
+  [/^romance|love stories/i, "Romantik"],
+  [/^mystery|detective/i, "Polisiye"],
+  [/^thriller|suspense/i, "Gerilim"],
+  [/^horror/i, "Korku"],
+  [/^historical fiction/i, "Tarihi Kurgu"],
+  [/^history/i, "Tarih"],
+  [/^biograph/i, "Biyografi"],
+  [/^poetry/i, "Şiir"],
+  [/^philosophy/i, "Felsefe"],
+  [/^psycholog/i, "Psikoloji"],
+  [/^children|juvenile/i, "Çocuk"],
+  [/^young adult/i, "Gençlik"],
+  [/^classic/i, "Klasik"],
+  [/^dystopia/i, "Distopya"],
+  [/^adventure/i, "Macera"],
+  [/^humou?r/i, "Mizah"],
+  [/^self-help/i, "Kişisel Gelişim"],
+  [/^fiction$/i, "Roman"],
 ];
 
 function subjectsTr(subjects: string[]): string[] {
@@ -296,24 +361,26 @@ export async function searchOpenLibraryAuthors(query: string): Promise<AuthorRes
   const { docs } = (await res.json()) as {
     docs: { key: string; name: string; work_count?: number; top_work?: string }[];
   };
-  return docs
-    // Bozuk (birden çok yazar birleşmiş, tek kelimelik) kayıtları ve az eserli yazarları atla.
-    .filter(
-      (a) =>
-        (a.work_count ?? 0) >= 15 &&
-        !a.name.includes(",") &&
-        a.name.trim().split(/\s+/).length >= 2 &&
-        nameMatchScore(a.name, query) > 0,
-    )
-    .slice(0, 2)
-    .map((a) => ({
-      id: `ol:${a.key}`,
-      name: a.name,
-      role: L("Yazar", "Author"),
-      photoUrl: `https://covers.openlibrary.org/a/olid/${a.key}-M.jpg?default=false`,
-      knownFor: a.top_work ?? null,
-      score: nameMatchScore(a.name, query) + Math.log10((a.work_count ?? 0) * 10 + 1),
-    }));
+  return (
+    docs
+      // Bozuk (birden çok yazar birleşmiş, tek kelimelik) kayıtları ve az eserli yazarları atla.
+      .filter(
+        (a) =>
+          (a.work_count ?? 0) >= 15 &&
+          !a.name.includes(",") &&
+          a.name.trim().split(/\s+/).length >= 2 &&
+          nameMatchScore(a.name, query) > 0,
+      )
+      .slice(0, 2)
+      .map((a) => ({
+        id: `ol:${a.key}`,
+        name: a.name,
+        role: L("Yazar", "Author"),
+        photoUrl: `https://covers.openlibrary.org/a/olid/${a.key}-M.jpg?default=false`,
+        knownFor: a.top_work ?? null,
+        score: nameMatchScore(a.name, query) + Math.log10((a.work_count ?? 0) * 10 + 1),
+      }))
+  );
 }
 
 export interface AuthorDetail {
@@ -371,9 +438,19 @@ export async function openLibraryTrending(): Promise<CatalogItem[]> {
   await providerAlert("openlibrary", res);
   if (!res.ok) throw new Error(`Open Library hatası: ${res.status}`);
   const { works } = (await res.json()) as {
-    works: { key: string; title: string; author_name?: string[]; author_key?: string[]; first_publish_year?: number; cover_i?: number; edition_count?: number }[];
+    works: {
+      key: string;
+      title: string;
+      author_name?: string[];
+      author_key?: string[];
+      first_publish_year?: number;
+      cover_i?: number;
+      edition_count?: number;
+    }[];
   };
-  return dedupeBooks(works.filter((w) => w.cover_i)).slice(0, 15).map(toBookItem);
+  return dedupeBooks(works.filter((w) => w.cover_i))
+    .slice(0, 15)
+    .map(toBookItem);
 }
 
 /**
