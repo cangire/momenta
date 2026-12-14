@@ -234,6 +234,14 @@ export default function MediaDetailScreen() {
             </Text>
           ))}
           {d.voteAverage ? <Text style={styles.score}>★ {d.voteAverage.toFixed(1)}</Text> : null}
+          {d.momentaRating ? (
+            <Text style={styles.momentaScore}>
+              {t("mediaDetail.momentaRating", {
+                rating: d.momentaRating.rating.toFixed(1),
+                votes: formatNumber(d.momentaRating.votes),
+              })}
+            </Text>
+          ) : null}
         </View>
       </View>
 
@@ -570,6 +578,7 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 24, fontWeight: "800" },
   facts: { color: colors.textSoft, fontSize: 14 },
   score: { color: "#FBBF24", fontSize: 15, fontWeight: "700" },
+  momentaScore: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20, marginTop: 16 },
   chip: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },

@@ -1,6 +1,7 @@
 /** Bu dosyadaki üst düzey anahtarlar ekran / bileşen adlarıdır (ör. settings, signIn). */
 const media = {
   mediaDetail: {
+    momentaRating: "Momenta ★ {rating} · {votes} oy",
     kind: {
       stream: "Abonelikle izle",
       free: "Ücretsiz izle",
@@ -100,6 +101,7 @@ const media = {
     allArrow: "Tümü →",
   },
   search: {
+    momentaScore: "Momenta",
     pick: {
       select: "Birden çok seç",
       hint: "Kütüphanene eklemek istediklerine dokun",

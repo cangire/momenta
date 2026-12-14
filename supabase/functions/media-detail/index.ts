@@ -24,6 +24,7 @@ import { bookStoreLinks, getOpenLibraryDetail, type BookDetail } from "../_share
 import { getSteamStoreDetail, type SteamStoreDetail } from "../_shared/steam.ts";
 import { getTmdbDetail, tmdbLocalized, tmdbProviders, type TmdbDetailResult } from "../_shared/tmdb.ts";
 import { lang, region, withLang, L } from "../_shared/i18n.ts";
+import { momentaRatings } from "../_shared/momenta-rating.ts";
 
 const COUNTRY = "TR";
 /** Bölgeye bağlı olmayan linkler (AniList) bu "ülke" koduyla saklanır. */
@@ -777,6 +778,8 @@ Deno.serve(withLang(async (req) => {
       seasons: num(meta.seasons),
       episodes: num(meta.episodes),
       voteAverage: num(meta.vote_average),
+      // Momenta kullanıcılarının ortalaması (en az 5 oy, gizli hesaplar hariç); kaynağın puanından ayrı gösterilir.
+      momentaRating: (await momentaRatings(db, [media.id])).get(media.id) ?? null,
       cast: (Array.isArray(meta.cast) ? (meta.cast as { character: string | null }[]) : []).map((c) => ({
         ...c,
         character: characterLine(c.character),
