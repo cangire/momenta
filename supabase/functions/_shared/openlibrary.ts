@@ -26,6 +26,8 @@ interface OlDoc {
   ratings_count?: number;
   number_of_pages_median?: number;
   subject?: string[];
+  /** Baskıların dilleri (ISO 639-2: "tur", "eng", "ind"…). */
+  language?: string[];
 }
 
 // Open Library konuları İngilizce ve dağınık ("Fiction, fantasy, general", "Hobbits"): yaygın olanlar Türkçe türlere
@@ -81,7 +83,7 @@ function pickAuthor(d: OlDoc): string | null {
 const baseTitle = (t: string) => normalize(t.split(/\s*[;]\s*|\.\s+/)[0]).replace(/ı/g, "i");
 
 const DOC_FIELDS =
-  "key,title,author_name,author_key,author_alternative_name,first_publish_year,cover_i,edition_count,ratings_average,ratings_count,number_of_pages_median,subject";
+  "key,title,author_name,author_key,author_alternative_name,first_publish_year,cover_i,edition_count,ratings_average,ratings_count,number_of_pages_median,subject,language";
 
 function toBookItem(d: OlDoc): CatalogItem {
   const workId = d.key.replace("/works/", "");
@@ -103,6 +105,29 @@ function toBookItem(d: OlDoc): CatalogItem {
       vote_count: d.ratings_count ?? 0,
     },
   };
+}
+
+const TURKISH_LETTERS = /[şçğıöüİ]/;
+/** Çok bilinen eser: dili ne olursa olsun gösterilir (Kafka'nın Almanca adıyla kayıtlı eserleri gibi). */
+const isWellKnown = (d: OlDoc) => (d.edition_count ?? 0) >= 20 || (d.ratings_count ?? 0) >= 20;
+
+/**
+ * Arama sonucundan çıkarılacak kitap mı? Open Library Türkçe istense de başka dillerde sonuç döndürüyor
+ * ("ekonomi" → Endonezce ders kitapları, "futbol" → İspanyolca) ve eşleşmede Türkçe harfleri yok sayıyor
+ * ("aşk" → "Go Ask Alice"). Dili bilinmeyen kayıt ("Suc ve Ceza") çıkarılmaz.
+ */
+export function isOffLanguage(d: OlDoc, query: string): boolean {
+  const langs = d.language ?? [];
+  if (langs.length === 0 || langs.includes("tur")) return false;
+  // Türkçe ya da İngilizce baskısı olmayan, az bilinen kitap.
+  if (!langs.includes("eng") && !isWellKnown(d)) return true;
+  // Aramadaki Türkçe harfli kelime başlıkta / yazarda harfiyle geçmiyor: harf farkıyla eşleşmiş yabancı kitap.
+  const lower = (s: string) => s.toLocaleLowerCase("tr");
+  const haystack = lower([d.title, ...(d.author_name ?? [])].join(" "));
+  const words = lower(query)
+    .split(/\s+/)
+    .filter((w) => TURKISH_LETTERS.test(w));
+  return words.some((w) => !haystack.includes(w));
 }
 
 /** Aynı kitabın kopya eser kayıtlarını ana başlığa göre tekilleştirir. */
@@ -139,7 +164,7 @@ export async function searchOpenLibrary(query: string, limit = 8): Promise<BookS
 
   // Open Library'de aynı kitabın birden çok "eser" kaydı olabiliyor (ör. üç ayrı "Suç ve Ceza",
   // "Özel Baskı" ekli kopyalar): ana başlığa göre tekilleştir, yazarı olan ve en çok baskısı olanı tut.
-  return dedupeBooks(docs)
+  return dedupeBooks(docs.filter((d) => !isOffLanguage(d, query)))
     .map((d, index) => {
       const item = toBookItem(d);
       const author = pickAuthor(d);
