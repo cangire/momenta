@@ -31,9 +31,11 @@ tamamı: `docs/third-party-terms.md`.
 
 ## Kontroller
 
-- **2026-12-15:** yeni gece işlerinin ilk çalışması. `podcast-years` (07:45 TR) ve `steam-reviews` (08:10 TR)
-  `cron.job_run_details`'ta başarılı mı; yanıtta `found` sayısı makul mü (podcast ~%85, Steam oyunlarının çoğu).
-  Yaklaşık 2026-12-19'da: podcastlerin hepsinde yıl denendi mi, Steam kimlikli oyunların hepsinde özet var mı.
+- **2026-12-15:** yeni gece işlerinin ilk çalışması. `podcast-years` (07:45 TR), `steam-reviews` (08:10 TR) ve
+  `book-details` (08:25 TR) `cron.job_run_details`'ta başarılı mı; yanıtta `found` sayısı makul mü (podcast ~%85,
+  Steam oyunlarının çoğu). Başlangıç (2026-12-14): bilgisi eksik 538 oyun, 711 kitap.
+  Yaklaşık 2026-12-19'da: podcastlerin hepsinde yıl denendi mi, Steam kimlikli oyunların hepsinde özet var mı,
+  oyunlarda tür (%64) / yıl (%77) ve kitaplarda tür (%16) / puan (%38) oranı arttı mı.
 - **~2026-12-25:** `youtube-refresh` gece işi çalışıyor mu, 30 günlük YouTube verisi yenileniyor / siliniyor mu.
 
 ## Ertelenen özellikler
