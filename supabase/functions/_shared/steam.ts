@@ -295,6 +295,16 @@ export async function getSteamReviews(appId: number): Promise<SteamReviews | nul
   return parseSteamReviews(await res.json());
 }
 
+/**
+ * Gece işinin bu turda işleyeceği oyunlar: tür / yılı eksik olanlardan en çok `infoMax` tanesi (mağaza isteği
+ * sınırlı), eksiği olmayanların hepsi. Sınırı aşan eksikli oyunlar hiç işlenmez: denendi işareti düşmez, ertesi gece
+ * listenin başında yeniden gelir (yoksa 30 gün boyunca türsüz kalırlardı).
+ */
+export function pickSteamBatch<T extends { needs_info: boolean }>(rows: T[], infoMax: number): T[] {
+  let info = 0;
+  return rows.filter((r) => !r.needs_info || info++ < infoMax);
+}
+
 /** Kayıttaki özet (metadata.steam_reviews) → sonuçta gösterilecek oran. */
 export function steamPositiveOf(meta: Record<string, unknown> | null | undefined): number | null {
   const r = meta?.steam_reviews as SteamReviews | undefined;

@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { parseSteamReviews, steamGenres, steamPositiveOf } from "./steam.ts";
+import { parseSteamReviews, pickSteamBatch, steamGenres, steamPositiveOf } from "./steam.ts";
 
 const summary = (total_positive: number, total_reviews: number) => ({
   response: {
@@ -30,4 +30,16 @@ Deno.test("Steam türleri katalog adlarına çevrilir, tür olmayanlar atılır"
   assertEquals(steamGenres(["Aksiyon", "Oynaması Ücretsiz", "Erken Erişim"]), ["Aksiyon"]);
   assertEquals(steamGenres(["Indie", "Bağımsız Yapımcı"]), ["Bağımsız"]);
   assertEquals(steamGenres([]), []);
+});
+
+Deno.test("mağaza sınırını aşan eksikli oyunlar bu turda hiç işlenmez", () => {
+  const rows = [
+    { id: "a", needs_info: true },
+    { id: "b", needs_info: false },
+    { id: "c", needs_info: true },
+    { id: "d", needs_info: true },
+    { id: "e", needs_info: false },
+  ];
+  assertEquals(pickSteamBatch(rows, 2).map((r) => r.id), ["a", "b", "c", "e"]);
+  assertEquals(pickSteamBatch(rows, 0).map((r) => r.id), ["b", "e"]);
 });

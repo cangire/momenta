@@ -5,7 +5,7 @@
 
 import { adminClient, internalOnly, json } from "../_shared/http.ts";
 import { withLang } from "../_shared/i18n.ts";
-import { getSteamReviews, getSteamStoreDetail, type SteamReviews } from "../_shared/steam.ts";
+import { getSteamReviews, getSteamStoreDetail, pickSteamBatch, type SteamReviews } from "../_shared/steam.ts";
 
 const BATCH = 200;
 const PARALLEL = 6;
@@ -23,7 +23,7 @@ Deno.serve(
       console.error(error);
       return json({ error: error.message }, 500);
     }
-    const rows = (data as { id: string; steam_appid: number; needs_info: boolean }[]) ?? [];
+    const rows = pickSteamBatch((data as { id: string; steam_appid: number; needs_info: boolean }[]) ?? [], INFO_MAX);
     let found = 0;
     for (let i = 0; i < rows.length; i += PARALLEL) {
       await Promise.all(
@@ -41,7 +41,7 @@ Deno.serve(
     }
 
     let filled = 0;
-    for (const r of rows.filter((x) => x.needs_info).slice(0, INFO_MAX)) {
+    for (const r of rows.filter((x) => x.needs_info)) {
       try {
         const store = await getSteamStoreDetail(r.steam_appid);
         if (store && (store.genres.length || store.year)) {
