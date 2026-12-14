@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { characterNames, comicItem, creditNames, gcdQuery, groupSeries, parseSeries, pickSeries, type GcdSeries } from "./comics.ts";
+import { characterNames, comicItem, creditNames, gcdGenres, gcdQuery, groupSeries, parseSeries, pickSeries, type GcdSeries } from "./comics.ts";
 import { isoDurationMinutes } from "./itunes.ts";
 
 Deno.test("parseSeries: Apple Books başlıkları", () => {
@@ -85,4 +85,13 @@ Deno.test("isoDurationMinutes: Apple Books süreleri", () => {
   assertEquals(isoDurationMinutes("P1DT2H"), 1560);
   assertEquals(isoDurationMinutes("garbage"), null);
   assertEquals(isoDurationMinutes(null), null);
+});
+
+Deno.test("gcdGenres: GCD hikâye türleri → Türkçe tür", () => {
+  assertEquals(gcdGenres("superhero; science fiction"), ["Süper Kahraman", "Bilim Kurgu"]);
+  // Büyük harf, boşluk, tekrar ve bilinmeyen tür.
+  assertEquals(gcdGenres(" Horror-Suspense ;horror; erotica;"), ["Korku"]);
+  assertEquals(gcdGenres("western-frontier, humor"), ["Vahşi Batı", "Komedi"]);
+  assertEquals(gcdGenres(""), []);
+  assertEquals(gcdGenres(null), []);
 });

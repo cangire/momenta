@@ -54,6 +54,8 @@ export interface YtChannel {
     country?: string;
   };
   statistics?: { subscriberCount?: string; videoCount?: string; hiddenSubscriberCount?: boolean };
+  /** Konu kategorileri: Wikipedia adresleri ("https://en.wikipedia.org/wiki/Video_game_culture"). */
+  topicDetails?: { topicCategories?: string[] };
 }
 
 export interface YtPlaylist {
@@ -72,6 +74,91 @@ export interface YtPlaylist {
 const yearOf = (iso?: string) => (iso ? Number(iso.slice(0, 4)) || null : null);
 const n = (v: string | undefined) => (v != null && v !== "" ? Number(v) : null);
 
+/**
+ * YouTube konu kategorisi (Wikipedia başlığı) → katalogdaki Türkçe tür adı. Liste YouTube Data API belgesinden
+ * (channels.topicDetails). Bilinmeyen konu atlanır.
+ */
+const YT_TOPICS: Record<string, string> = {
+  Music: "Müzik",
+  Christian_music: "Müzik",
+  Classical_music: "Klasik",
+  Country_music: "Müzik",
+  Electronic_music: "Elektronik",
+  Hip_hop_music: "Hip-Hop",
+  Independent_music: "Müzik",
+  Jazz: "Caz",
+  Music_of_Asia: "Müzik",
+  Music_of_Latin_America: "Müzik",
+  Pop_music: "Pop",
+  Reggae: "Müzik",
+  Rhythm_and_blues: "Müzik",
+  Rock_music: "Rock",
+  Soul_music: "Müzik",
+  Video_game_culture: "Oyun",
+  Action_game: "Aksiyon",
+  "Action-adventure_game": "Macera",
+  Casual_game: "Oyun",
+  Music_video_game: "Oyun",
+  Puzzle_video_game: "Bulmaca",
+  Racing_video_game: "Yarış",
+  "Role-playing_video_game": "Rol Yapma",
+  Simulation_video_game: "Simülasyon",
+  Sports_game: "Spor",
+  Strategy_video_game: "Strateji",
+  Sport: "Spor",
+  American_football: "Spor",
+  Association_football: "Futbol",
+  Baseball: "Spor",
+  Basketball: "Spor",
+  Boxing: "Dövüş",
+  Cricket: "Spor",
+  Golf: "Spor",
+  Ice_hockey: "Spor",
+  Mixed_martial_arts: "Dövüş",
+  Motorsport: "Otomobil",
+  Professional_wrestling: "Dövüş",
+  Tennis: "Spor",
+  Volleyball: "Spor",
+  Entertainment: "Eğlence",
+  Humour: "Komedi",
+  Film: "Sinema",
+  Performing_arts: "Sahne Sanatları",
+  Television_program: "Televizyon",
+  "Lifestyle_(sociology)": "Yaşam",
+  Fashion: "Moda",
+  Physical_fitness: "Fitness",
+  Food: "Yemek",
+  Hobby: "Hobi",
+  Pet: "Hayvanlar",
+  Physical_attractiveness: "Güzellik",
+  Technology: "Teknoloji",
+  Tourism: "Seyahat",
+  Vehicle: "Otomobil",
+  Society: "Toplum",
+  Business: "İş",
+  Health: "Sağlık",
+  Military: "Savaş",
+  Politics: "Siyaset",
+  Religion: "Din",
+  Knowledge: "Bilim",
+};
+/** Daha özel bir konu varsa gösterilmeyen genel üst konular. */
+const YT_BROAD = new Set(["Eğlence", "Yaşam", "Toplum", "Müzik", "Oyun", "Spor"]);
+
+export function ytTopicGenres(urls: string[] | undefined): string[] {
+  const names = [
+    ...new Set(
+      (urls ?? [])
+        .map((u) => YT_TOPICS[decodeURIComponent(u.split("/wiki/")[1] ?? "")])
+        .filter((x): x is string => !!x),
+    ),
+  ];
+  const specific = names.filter((g) => !YT_BROAD.has(g));
+  // "Oyun" + "Rol Yapma" → ikisi de kalsın (oyun kanalı olduğu belli olsun); diğer genel konular özel olan varken düşer.
+  const keep = names.filter((g) => !YT_BROAD.has(g) || g === "Oyun" || g === "Müzik" || specific.length === 0);
+  return keep.slice(0, 4);
+}
+
 export function channelItem(c: YtChannel): CatalogItem {
   const subs = c.statistics?.hiddenSubscriberCount ? null : n(c.statistics?.subscriberCount);
   const handle = c.snippet.customUrl ?? null;
@@ -82,7 +169,7 @@ export function channelItem(c: YtChannel): CatalogItem {
     original_title: handle,
     year: yearOf(c.snippet.publishedAt),
     poster_url: thumb(c.snippet.thumbnails),
-    genres: [],
+    genres: ytTopicGenres(c.topicDetails?.topicCategories),
     metadata: {
       yt_kind: "channel",
       yt_channel_id: c.id,
@@ -127,7 +214,7 @@ export function playlistItem(p: YtPlaylist): CatalogItem {
 export async function getChannels(ids: string[]): Promise<YtChannel[]> {
   if (!ids.length) return [];
   const d = await yt<{ items?: YtChannel[] }>("channels", {
-    part: "snippet,statistics",
+    part: "snippet,statistics,topicDetails",
     id: ids.join(","),
     maxResults: "50",
   });
@@ -168,7 +255,10 @@ const scoreOf = (item: CatalogItem, query: string, i = 0) =>
 export async function youtubeHandleLookup(query: string): Promise<YoutubeSearchItem[]> {
   const handle = handleGuess(query);
   if (!youtubeEnabled() || !handle) return [];
-  const d = await yt<{ items?: YtChannel[] }>("channels", { part: "snippet,statistics", forHandle: `@${handle}` });
+  const d = await yt<{ items?: YtChannel[] }>("channels", {
+    part: "snippet,statistics,topicDetails",
+    forHandle: `@${handle}`,
+  });
   return (d.items ?? []).map((c) => {
     const item = channelItem(c);
     return { item, score: handleScore(item, query) };
