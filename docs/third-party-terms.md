@@ -161,7 +161,7 @@ Microsoft'tan istek / uyarı gelirse kapatılır.
 
 ## KLIPY (GIF / çıkartma)
 
-Durum: **Uygun** (test anahtarı), yayın için **Production erişimi istenmeli**. Kaynaklar (2026-12-04'te okundu):
+Durum: **Uygun**, Production erişimi onaylandı (aynı anahtar, ~2026-12-07). Kaynaklar (2026-12-04'te okundu):
 [Integration Requirements](https://docs.klipy.com/integration-requirements),
 [Attribution](https://docs.klipy.com/attribution), [GIF API](https://docs.klipy.com/gifs-api/gifs-trending-api),
 [Terms of Service](https://klipy.com/support/terms-services). "KLIPY API Terms" bağlantısı (docs.klipy.com/api-terms)
@@ -172,7 +172,9 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
 
 - **İstekler cihazdan gider:** API istekleri ve medya yüklemeleri kullanıcının uygulamasından doğrudan yapılır; kendi
   sunucumuzdan aracılık (proxy), önbellek ya da CDN yazılı onay olmadan **yasak**. Bu yüzden anahtar uygulamada
-  (`EXPO_PUBLIC_KLIPY_KEY`, `apps/mobile/.env`). Sunucudaki `KLIPY_API_KEY` sırrı şimdilik kullanılmıyor.
+  (`EXPO_PUBLIC_KLIPY_KEY`: yerelde `apps/mobile/.env`, EAS derlemelerinde proje ortam değişkeni; üç ortamda da
+  tanımlı). Anahtar yoksa GIF özellikleri gizlenir (`klipyAvailable`). Sunucudaki `KLIPY_API_KEY` sırrı şimdilik
+  kullanılmıyor.
 - **Medya kopyalanmaz:** Klipy'nin verdiği medya adresleri olduğu gibi kullanılır (parametre değiştirilmez); dosya
   indirilip saklanmaz, yeniden barındırılmaz. Memede yalnızca adres ve `scene = klipy:<slug>` saklanır.
   `moderate-meme` bu yüzden Klipy görselini indirmez, yalnızca yazıyı denetler.
