@@ -10,8 +10,8 @@ describe("discoverSupports", () => {
       expect(discoverSupports(t).rating).toBe(false);
   });
 
-  it("podcastte yıl yok", () => {
-    expect(discoverSupports("podcast").year).toBe(false);
+  it("podcastte yıl var (başlangıç yılı), puan yok", () => {
+    expect(discoverSupports("podcast")).toEqual({ rating: false, year: true });
     expect(discoverSupports("music").year).toBe(true);
   });
 });
@@ -26,13 +26,14 @@ describe("normalizeDiscover", () => {
     });
   });
 
-  it("podcastte yıl ve en yeni sıralaması kalkar", () => {
-    expect(normalizeDiscover({ type: "podcast", years: "2010", minRating: 0, sort: "newest" })).toEqual({
+  it("podcastte yıl ve en yeni kalır, puan sıralaması kalkar", () => {
+    expect(normalizeDiscover({ type: "podcast", years: "2010", minRating: 7, sort: "newest" })).toEqual({
       type: "podcast",
-      years: "all",
+      years: "2010",
       minRating: 0,
-      sort: "popular",
+      sort: "newest",
     });
+    expect(normalizeDiscover({ type: "podcast", years: "all", minRating: 0, sort: "rating" }).sort).toBe("popular");
   });
 
   it("filmde seçimler aynen kalır", () => {

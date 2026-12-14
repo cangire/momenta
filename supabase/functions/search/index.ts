@@ -388,6 +388,16 @@ Deno.serve(withLang(async (req) => {
         youtubeItems.map((y) => y.item),
       ),
     ]);
+    // Podcastte iTunes yıl vermiyor; başlangıç yılı katalogda (RSS'ten, podcast-years) varsa ondan.
+    const podcastMediaIds = podcasts.map((p) => podcastIds.get(p.item.external_id)).filter((id): id is string => !!id);
+    if (podcastMediaIds.length) {
+      const { data: years } = await db.from("media_items").select("id, year").in("id", podcastMediaIds).not("year", "is", null);
+      const yearOf = new Map((years ?? []).map((r) => [r.id as string, r.year as number]));
+      for (const p of podcasts) {
+        const id = podcastIds.get(p.item.external_id);
+        if (id && yearOf.has(id)) p.item.year = yearOf.get(id)!;
+      }
+    }
 
     // Yeni oyunların Steam kimliğini de kaydet — sonradan Steam'den içe aktarılınca aynı kayda düşsün.
     const steamRows = games
