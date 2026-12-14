@@ -53,8 +53,8 @@ export async function loadPerson(db: SupabaseClient, id: string): Promise<Person
           year: item.year,
           posterUrl: item.poster_url,
           genres: item.genres,
-          voteAverage: item.metadata.vote_average ?? null,
-          voteCount: item.metadata.vote_count ?? 0,
+          voteAverage: typeof item.metadata.vote_average === "number" ? item.metadata.vote_average : null,
+          voteCount: typeof item.metadata.vote_count === "number" ? item.metadata.vote_count : 0,
           credit,
         }
       : null;
@@ -158,7 +158,7 @@ export async function loadPerson(db: SupabaseClient, id: string): Promise<Person
       photoUrl: null,
       bio: null,
       born: [sch.institution, `${sch.worksCount} yayın · ${sch.citations.toLocaleString("tr-TR")} atıf`]
-        .filter(isWork)
+        .filter((x): x is string => !!x)
         .join(" · "),
       groups: [
         {
