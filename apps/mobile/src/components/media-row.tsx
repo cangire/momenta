@@ -47,6 +47,9 @@ export function MediaRow({ item, footer }: { item: SearchResult; footer?: ReactN
           {item.type === "article" && item.citations ? (
             <Text>{`  · ${t("mediaDetail.citations", { count: formatNumber(item.citations) })}`}</Text>
           ) : null}
+          {item.type === "game" && item.steamPositive != null ? (
+            <Text>{`  · ${t("search.steamScore", { pct: item.steamPositive })}`}</Text>
+          ) : null}
           {showScore ? (
             <Text style={styles.score}>
               {`  ★ ${item.voteAverage!.toFixed(1)}`}

@@ -39,4 +39,14 @@ describe("MediaRow puanı", () => {
     await render(<MediaRow item={item({ type: "article", citations: 1234 })} />);
     expect(screen.getByText(/atıf/)).toBeTruthy();
   });
+
+  it("oyunda Steam olumlu oranı gösterilir", async () => {
+    await render(<MediaRow item={item({ type: "game", steamPositive: 93 })} />);
+    expect(screen.getByText(/Steam %93/)).toBeTruthy();
+  });
+
+  it("oran yoksa Steam yazmaz", async () => {
+    await render(<MediaRow item={item({ type: "game", steamPositive: null })} />);
+    expect(screen.queryByText(/Steam/)).toBeNull();
+  });
 });

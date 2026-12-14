@@ -98,6 +98,8 @@ export interface SearchResult {
   ratingSource?: "momenta";
   /** Makalede atıf sayısı (OpenAlex); RSS makalelerinde yok. */
   citations?: number | null;
+  /** Oyunda Steam'deki olumlu inceleme oranı (0–100). */
+  steamPositive?: number | null;
   /** Kitap ve makalede yazarlar (aramada yazar filtresi için). */
   authors?: string[];
   /** Manga / novel alt etiketi: Manhwa (Kore), Manhua (Çin / Tayvan), One-shot, Light novel. */
@@ -173,6 +175,8 @@ export interface CastMember {
 export interface MediaDetail extends SearchResult {
   /** Momenta kullanıcılarının ortalama puanı (en az 5 oy, gizli hesaplar hariç). */
   momentaRating?: { rating: number; votes: number } | null;
+  /** Steam inceleme özeti (olumlu oran, toplam inceleme). */
+  steamReviews?: { positivePct: number; total: number } | null;
   overview: string | null;
   /** Sizden gelenler eseri ise eserin kimliği. */
   creationId?: string | null;

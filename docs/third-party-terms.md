@@ -126,6 +126,10 @@ Durum: **Uygun**, kurallara uyulduğu sürece. Kaynak: [Steam Web API Terms of U
   Steam verisi başka bir kaynaktanmış gibi gösterilmez. Steam verisi istenmeyen pazarlama (e-posta, bildirim) için
   kullanılmaz; sponsorlu kartlar Steam tarafından desteklendiğini ima etmez.
 - **Erişim kesilirse** bütün Steam verisi silinir.
+- **İnceleme özeti** (`api.steampowered.com/IUserReviewsService/GetAppReviews`, anahtarsız, Web API şartları
+  kapsamında): oyunlarda yalnızca toplam olumlu / toplam inceleme sayısı okunur ve saklanır (`metadata.steam_reviews`);
+  tek tek incelemeler ve yazarları okunmaz / saklanmaz. Gece işi `steam-reviews` günde en çok 200 istek atar, her oyun
+  30 günde bir yenilenir. "Steam" adıyla gösterilir, başka bir kaynağın puanıymış gibi sunulmaz.
 - **Mağaza uç noktası** (`store.steampowered.com/api/appdetails`, fiyat yedeği, `price-watch` ve `_shared/steam.ts`)
   bu şartların kapsamında değil, belgesiz; istek sınırı yazılı değil. Yalnızca herkese açık fiyat okunur, toplu istek
   küçük tutulur; ana fiyat kaynağı IsThereAnyDeal.

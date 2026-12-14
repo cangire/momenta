@@ -29,6 +29,7 @@ import {
 } from "../_shared/tmdb.ts";
 import { withLang, L } from "../_shared/i18n.ts";
 import { fillMomentaRatings, momentaRatings } from "../_shared/momenta-rating.ts";
+import { steamPositiveOf } from "../_shared/steam.ts";
 
 /** Diğer kaynaklar bittikten sonra Open Library için ek bekleme süresi. */
 const BOOK_GRACE_MS = 700;
@@ -469,6 +470,7 @@ Deno.serve(withLang(async (req) => {
           : {}),
         // Makalede atıf sayısı (OpenAlex; RSS makalelerinde yok).
         ...(item.type === "article" ? { citations: (item.metadata.citations as number | undefined) ?? null } : {}),
+        ...(item.type === "game" ? { steamPositive: steamPositiveOf(item.metadata) } : {}),
         // YouTube: kanal mı seri mi (kartta alt etiket, kütüphanede durum adları).
         ...(item.type === "youtube" ? { ytKind: item.metadata.yt_kind ?? null } : {}),
         // Manhwa / manhua / one-shot alt etiketi (kartlarda ve arama alt filtresinde).
@@ -476,6 +478,15 @@ Deno.serve(withLang(async (req) => {
       })),
       await momentaRatings(db, combined.map((c) => c.id!)),
     );
+    // Oyunlarda Steam inceleme oranı katalogda (steam-reviews gece işi / oyun sayfası); arama kaynağında yok.
+    const steamGameIds = results.filter((r) => r.type === "game").map((r) => r.id);
+    if (steamGameIds.length) {
+      const { data: steamRows } = await db.from("media_items").select("id, metadata->steam_reviews").in("id", steamGameIds);
+      const pctOf = new Map(
+        (steamRows ?? []).map((r) => [r.id as string, steamPositiveOf({ steam_reviews: r.steam_reviews })]),
+      );
+      for (const r of results) if (r.type === "game") (r as { steamPositive?: number | null }).steamPositive = pctOf.get(r.id) ?? null;
+    }
     return json({
       ...(failed.length ? { failedSources: failed } : {}),
       ...(debug
