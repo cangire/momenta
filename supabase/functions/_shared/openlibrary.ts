@@ -52,10 +52,119 @@ export function localEdition(d: Pick<OlDoc, "title" | "editions">): { title: str
   if (!e || !title) return null;
   const langs = e.language ?? [];
   const ok = langs.includes("eng") || (lang() !== "en" && langs.includes("tur"));
-  // Tamamı büyük harf ("TAGEBUCHER 1910-1923") baskı kaydı özensiz: eser adı kalır.
-  if (!ok || title === title.toLocaleUpperCase("tr") || normalize(title) === normalize(d.title)) return null;
+  // Tamamı büyük harf ("TAGEBUCHER 1910-1923") baskı kaydı özensiz: eser adı kalır. Dili yanlış etiketlenmiş baskı
+  // (Kiril alfabesiyle "Последнее желание", dili "eng") da alınmaz.
+  if (!ok || !isLatin(title) || title === title.toLocaleUpperCase("tr") || normalize(title) === normalize(d.title)) {
+    return null;
+  }
   return { title, coverId: e.cover_i ?? null };
 }
+
+/**
+ * Open Library'nin seçtiği baskı aramadaki kelimelere göre değişiyor: Witcher'da İtalyanca / Lehçe baskı, Harry
+ * Potter'da Türkçe harfleri olmayan baskı ("Harry Potter ve sirlar odasi"). Bu eserler için tek toplu sorguyla
+ * yalnızca arayüz dilindeki (Türkçede Türkçe, yoksa İngilizce) baskılar istenir; Open Library o zaman uygun olanı
+ * seçer ("The Last Wish", "Harry Potter ve Sırlar Odası"). Hata ya da gecikmede ilk seçim kalır.
+ */
+export async function improveEditions(docs: OlDoc[]): Promise<void> {
+  const wanted = lang() === "en" ? ["eng"] : ["tur", "eng"];
+  const needs = docs
+    .filter((d) => {
+      if (!d.language?.some((l) => wanted.includes(l))) return false;
+      const local = localEdition(d);
+      if (!local) return true;
+      const picked = d.editions?.docs?.[0];
+      // Türkçe baskı seçilmiş ama adında Türkçe harf yok: düzgün yazılmış başka Türkçe baskı olabilir.
+      return lang() !== "en" && !!picked?.language?.includes("tur") && !TURKISH_LETTERS.test(local.title);
+    })
+    .slice(0, 12);
+  if (!needs.length) return;
+  try {
+    const url = new URL(`${BASE}/search.json`);
+    url.searchParams.set(
+      "q",
+      `key:(${needs.map((d) => `"${d.key}"`).join(" OR ")}) AND language:(${wanted.join(" OR ")})`,
+    );
+    url.searchParams.set("lang", olLang());
+    url.searchParams.set("limit", String(needs.length));
+    url.searchParams.set("fields", "key,editions,editions.title,editions.language,editions.cover_i");
+    const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(EDITIONS_TIMEOUT_MS) });
+    await providerAlert("openlibrary", res);
+    if (!res.ok) return;
+    const { docs: better } = (await res.json()) as { docs: Pick<OlDoc, "key" | "editions">[] };
+    const byKey = new Map(better.map((b) => [b.key, b.editions?.docs?.[0]]));
+    for (const d of needs) {
+      const e = byKey.get(d.key);
+      if (!e) continue;
+      const next = localEdition({ title: d.title, editions: { docs: [e] } });
+      if (!next) continue;
+      const cur = localEdition(d);
+      // Var olan Türkçe seçim yalnızca Türkçe harfli bir adla değişir.
+      if (cur && !TURKISH_LETTERS.test(next.title)) continue;
+      d.editions = { docs: [e] };
+    }
+  } catch (e) {
+    console.warn("Open Library baskı seçimi iyileştirilemedi:", e);
+  }
+
+  // Hâlâ uygun baskısı olmayanlar (Open Library dili yanlış etiketlenmiş baskıyı seçiyor: Kiril "Последнее
+  // желание", dili "eng"): eserin baskı listesinden en sık geçen uygun ad. En fazla 4 eser, paralel.
+  const still = needs.filter((d) => !localEdition(d)).slice(0, 4);
+  await Promise.all(
+    still.map(async (d) => {
+      try {
+        const res = await fetch(`${BASE}${d.key}/editions.json?limit=100`, {
+          headers: HEADERS,
+          signal: AbortSignal.timeout(EDITIONS_TIMEOUT_MS),
+        });
+        if (!res.ok) return;
+        const { entries } = (await res.json()) as { entries?: OlEditionEntry[] };
+        const e = pickFromEditions(d.title, entries ?? []);
+        if (e) d.editions = { docs: [e] };
+      } catch {
+        // ilk seçim kalır
+      }
+    }),
+  );
+}
+
+export interface OlEditionEntry {
+  title?: string;
+  languages?: { key: string }[];
+  covers?: number[];
+}
+
+/**
+ * Baskı listesinden arayüz dilindeki baskı: Türkçede önce Türkçe (Türkçe harfli adlar önde), yoksa İngilizce. Birden
+ * çok yazımda en sık geçen ad ("Last Wish" ×8, "The Last Wish" ×9 → "The Last Wish").
+ */
+export function pickFromEditions(workTitle: string, entries: OlEditionEntry[]): OlEdition | null {
+  const order = lang() === "en" ? ["eng"] : ["tur", "eng"];
+  for (const code of order) {
+    const found = entries
+      .filter((e) => e.languages?.some((l) => l.key === `/languages/${code}`))
+      .map((e) => ({
+        e,
+        local: localEdition({ title: workTitle, editions: { docs: [{ title: e.title, language: [code] }] } }),
+      }))
+      .filter((x): x is { e: OlEditionEntry; local: { title: string; coverId: number | null } } => !!x.local);
+    if (!found.length) continue;
+    const pool =
+      code === "tur" && found.some((x) => TURKISH_LETTERS.test(x.local.title))
+        ? found.filter((x) => TURKISH_LETTERS.test(x.local.title))
+        : found;
+    const counts = new Map<string, number>();
+    for (const x of pool) counts.set(x.local.title, (counts.get(x.local.title) ?? 0) + 1);
+    const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    const pick =
+      pool.find((x) => x.local.title === best && x.e.covers?.some((c) => c > 0)) ??
+      pool.find((x) => x.local.title === best)!;
+    return { title: best, language: [code], cover_i: pick.e.covers?.find((c) => c > 0) };
+  }
+  return null;
+}
+
+const EDITIONS_TIMEOUT_MS = 4000;
 
 /** Baskı adındaki seri / baskı eki: "Harry Potter and the Deathly Hallows (Harry Potter, Book 7)" → ana ad. */
 function cleanEditionTitle(t: string): string {
@@ -198,7 +307,7 @@ export async function getWorkLanguages(
   return out;
 }
 
-const TURKISH_LETTERS = /[şçğıöüİ]/;
+const TURKISH_LETTERS = /[şçğıöüŞÇĞİÖÜ]/;
 /** Çok bilinen eser: dili ne olursa olsun gösterilir (Kafka'nın Almanca adıyla kayıtlı eserleri gibi). */
 const isWellKnown = (d: Pick<OlDoc, "edition_count" | "ratings_count">) =>
   (d.edition_count ?? 0) >= 20 || (d.ratings_count ?? 0) >= 20;
@@ -253,6 +362,7 @@ export async function searchOpenLibrary(query: string, limit = 8): Promise<BookS
   await providerAlert("openlibrary", res);
   if (!res.ok) throw new Error(`Open Library hatası: ${res.status}`);
   const { docs } = (await res.json()) as { docs: OlDoc[] };
+  await improveEditions(docs);
 
   // Open Library'de aynı kitabın birden çok "eser" kaydı olabiliyor (ör. üç ayrı "Suç ve Ceza",
   // "Özel Baskı" ekli kopyalar): ana başlığa göre tekilleştir, yazarı olan ve en çok baskısı olanı tut.
@@ -465,7 +575,7 @@ export async function getOpenLibraryAuthor(authorId: string): Promise<AuthorDeta
     bio: bio?.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim() || null,
     born: [author.birth_date, author.death_date].filter(Boolean).join(" – ") || null,
     photoUrl: photo ? `${COVERS}/${photo}-M.jpg` : null,
-    books: dedupeBooks(works.docs).map(toBookItem),
+    books: await improveEditions(works.docs).then(() => dedupeBooks(works.docs).map(toBookItem)),
   };
 }
 
