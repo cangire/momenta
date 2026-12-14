@@ -19,6 +19,16 @@ export function titleMatchScore(titles: (string | null | undefined)[], query: st
 }
 
 /**
+ * Başlık sorguyla yalnızca kesme işareti silinince eşleşiyor mu? TMDB "dune" aramasında "Anatomie d'une chute"
+ * döndürüyor ("d'une" → "dune"). Gerçek bir eşleşme (titleMatchScore > 0) varsa false.
+ */
+export function apostropheOnlyMatch(titles: (string | null | undefined)[], query: string): boolean {
+  const q = normalize(query).replace(/ /g, "");
+  if (q.length < 3 || titleMatchScore(titles, query) > 0) return false;
+  return titles.some((t) => !!t && /['’]/.test(t) && normalize(t.replace(/['’]/g, "")).split(" ").includes(q));
+}
+
+/**
  * Kişi adı eşleşmesi: sorgudaki her kelime addaki bir kelimenin başı olmalı.
  * "nolan" → Christopher Nolan ✓, Nolan North ✓;  "dune" → Kyra Dune ✓ ama Dune ile ilgili kitaplar değil.
  * Dönen değer: 0 (eşleşmiyor), 1 (tüm kelimeler var), 2 (ad tam olarak sorgu).
