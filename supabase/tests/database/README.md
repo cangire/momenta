@@ -1,7 +1,13 @@
 # Veritabanı kural testleri (pgTAP)
 
-Dosyalar: `rules.test.sql` (tetikleyici kuralları), `privacy.test.sql` (gizli hesap, takip isteği, takip listeleri,
-kilitli gönderi, kart sayaçları).
+Dosyalar:
+- `rules.test.sql`: tetikleyici kuralları.
+- `privacy.test.sql`: gizli hesap, takip isteği, takip listeleri, kilitli gönderi, kart sayaçları.
+- `social_rls.test.sql`: listeler ve paylaşımlar, engelleme / sessize alma, incelemeler ve cevaplar, öneriler ve öneri
+  sohbeti.
+- `groups_rls.test.sql`: sohbet grupları, üyeler (rol yükseltme dahil), mesajlar, grup etkinlikleri, katılım yanıtları.
+- `hygiene.test.sql`: fonksiyon güvenlik temizliği.
+- Veri doldurma işleri: `momenta_ratings`, `podcast_year`, `steam_reviews`, `game_store_fill`, `book_details`.
 
 CI'daki `db` işi her PR'da bütün migration'ları boş bir yerel Postgres'e (Docker) uygular ve bu dosyaları çalıştırır
 (`supabase db start` → `supabase test db`, `supabase/config.jsonc` ile; ~1,5 dk). Böylece hem migration'ların sıfırdan
