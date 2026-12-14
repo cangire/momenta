@@ -14,6 +14,26 @@ export interface DiscoverQuery {
   page: number;
 }
 
+// Katalogda puanı / yılı tutulmayan türler (2026-12-14 ölçümü: bu türlerde puan %0, podcastte yıl %0). Bu türlerde
+// o filtre ve sıralama gösterilmez, gönderilmez; yoksa sonuç boş ya da rastgele sıralı döner.
+const NO_RATING = new Set<MediaType>(["article", "podcast", "music", "comic", "audiobook", "youtube"]);
+const NO_YEAR = new Set<MediaType>(["podcast"]);
+
+export const discoverSupports = (type: MediaType) => ({ rating: !NO_RATING.has(type), year: !NO_YEAR.has(type) });
+
+/** Türün desteklemediği filtre / sıralama varsayılana döner. */
+export function normalizeDiscover<T extends Pick<DiscoverQuery, "type" | "years" | "minRating" | "sort">>(q: T): T {
+  const sup = discoverSupports(q.type);
+  const sort =
+    (q.sort === "rating" && !sup.rating) || (q.sort === "newest" && !sup.year) ? ("popular" as const) : q.sort;
+  return {
+    ...q,
+    years: sup.year ? q.years : "all",
+    minRating: sup.rating ? q.minRating : 0,
+    sort,
+  };
+}
+
 /** Yıl aralığı çipi → sunucunun beklediği başlangıç / bitiş yılı. */
 function yearBounds(y: YearRange): {
   yearFrom: number | null;
@@ -27,13 +47,12 @@ function yearBounds(y: YearRange): {
 }
 
 /** Yazmadan keşif: TMDB / AniList / IGDB ya da kendi kataloğumuz (sunucu türe göre seçer). */
-export async function discover(
-  q: DiscoverQuery,
-): Promise<{
+export async function discover(query: DiscoverQuery): Promise<{
   results: SearchResult[];
   genreOptions: string[];
   hasMore: boolean;
 }> {
+  const q = normalizeDiscover(query);
   const { data, error } = await supabase.functions.invoke<{
     results: SearchResult[];
     genreOptions: string[];

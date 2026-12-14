@@ -2,15 +2,7 @@ import type { MediaType, SearchResult } from "@momenta/shared";
 import { listPerfClip } from "@/lib/list-perf";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
@@ -18,7 +10,7 @@ import { MediaRow } from "@/components/media-row";
 import type { YearRange } from "@/components/search-filters";
 import { colors } from "@/constants/colors";
 import { useHiddenTypes, visibleTypes } from "@/lib/content-types";
-import { discover, type DiscoverSort } from "@/lib/discover";
+import { discover, discoverSupports, normalizeDiscover, type DiscoverSort } from "@/lib/discover";
 import { genreLabel } from "@/lib/genres";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
@@ -40,9 +32,7 @@ export default function DiscoverScreen() {
   const media = useMediaMenu();
   const hidden = useHiddenTypes();
   const types = visibleTypes(hidden).filter((x) => !SKIP.has(x));
-  const [type, setType] = useState<MediaType>(
-    types.includes("movie") ? "movie" : types[0],
-  );
+  const [type, setType] = useState<MediaType>(types.includes("movie") ? "movie" : types[0]);
   const [genres, setGenres] = useState<string[]>([]);
   const [years, setYears] = useState<YearRange>("all");
   const [minRating, setMinRating] = useState(0);
@@ -72,10 +62,7 @@ export default function DiscoverScreen() {
         setData((prev) => ({
           key,
           page,
-          results:
-            page > 1 && prev?.key === key
-              ? [...prev.results, ...r.results]
-              : r.results,
+          results: page > 1 && prev?.key === key ? [...prev.results, ...r.results] : r.results,
           genreOptions: r.genreOptions,
           hasMore: r.hasMore,
           error: false,
@@ -101,6 +88,9 @@ export default function DiscoverScreen() {
   const loadingFirst = current === null || (current.page < page && page === 1);
   const loadingMore = current !== null && current.page < page;
   const genreOptions = options?.type === type ? options.list : [];
+  // Türde verisi olmayan filtre / sıralama gizlenir (müzikte puan, podcastte yıl); seçim saklanır.
+  const sup = discoverSupports(type);
+  const shown = normalizeDiscover({ type, years, minRating, sort });
 
   // Filtre değişince ilk sayfaya dön.
   const change = (fn: () => void) => {
@@ -110,11 +100,7 @@ export default function DiscoverScreen() {
 
   const header = (
     <View style={styles.filters}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-      >
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {types.map((x) => (
           <Chip
             key={x}
@@ -140,63 +126,55 @@ export default function DiscoverScreen() {
                 label={genreLabel(g)}
                 on={genres.includes(g)}
                 onPress={() =>
-                  change(() =>
-                    setGenres((p) =>
-                      p.includes(g)
-                        ? p.filter((x) => x !== g)
-                        : [...p, g].slice(0, 6),
-                    ),
-                  )
+                  change(() => setGenres((p) => (p.includes(g) ? p.filter((x) => x !== g) : [...p, g].slice(0, 6))))
                 }
               />
             ))}
           </View>
         </>
       ) : null}
-      <Text style={styles.section}>{t("searchFilters.releaseYear")}</Text>
-      <View style={styles.wrap}>
-        {YEARS.map((y) => (
-          <Chip
-            key={y}
-            small
-            label={t(`searchFilters.year.${y}`)}
-            on={years === y}
-            onPress={() => change(() => setYears(y))}
-          />
-        ))}
-      </View>
-      <Text style={styles.section}>{t("searchFilters.rating")}</Text>
-      <View style={styles.wrap}>
-        {RATINGS.map((r) => (
-          <Chip
-            key={r}
-            small
-            label={r === 0 ? t("searchFilters.everything") : `${r}+ ★`}
-            on={minRating === r}
-            onPress={() => change(() => setMinRating(r))}
-          />
-        ))}
-      </View>
+      {sup.year ? (
+        <>
+          <Text style={styles.section}>{t("searchFilters.releaseYear")}</Text>
+          <View style={styles.wrap}>
+            {YEARS.map((y) => (
+              <Chip
+                key={y}
+                small
+                label={t(`searchFilters.year.${y}`)}
+                on={shown.years === y}
+                onPress={() => change(() => setYears(y))}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+      {sup.rating ? (
+        <>
+          <Text style={styles.section}>{t("searchFilters.rating")}</Text>
+          <View style={styles.wrap}>
+            {RATINGS.map((r) => (
+              <Chip
+                key={r}
+                small
+                label={r === 0 ? t("searchFilters.everything") : `${r}+ ★`}
+                on={shown.minRating === r}
+                onPress={() => change(() => setMinRating(r))}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
       <View style={styles.sortRow}>
         <Text style={styles.sortLabel}>{t("search.sortBy")}</Text>
-        {SORTS.map((s) => (
-          <Pressable
-            key={s}
-            onPress={() => change(() => setSort(s))}
-            hitSlop={6}
-          >
-            <Text style={[styles.sortOption, s === sort && styles.sortOn]}>
-              {t(`discover.sort.${s}`)}
-            </Text>
+        {SORTS.filter((s) => (s !== "rating" || sup.rating) && (s !== "newest" || sup.year)).map((s) => (
+          <Pressable key={s} onPress={() => change(() => setSort(s))} hitSlop={6}>
+            <Text style={[styles.sortOption, s === shown.sort && styles.sortOn]}>{t(`discover.sort.${s}`)}</Text>
           </Pressable>
         ))}
       </View>
-      {loadingFirst ? (
-        <ActivityIndicator color={colors.accent} style={styles.spinner} />
-      ) : null}
-      {current?.error ? (
-        <Text style={styles.message}>{t("discover.failed")}</Text>
-      ) : null}
+      {loadingFirst ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
+      {current?.error ? <Text style={styles.message}>{t("discover.failed")}</Text> : null}
       {current && !current.error && current.results.length === 0 ? (
         <Text style={styles.message}>{t("discover.empty")}</Text>
       ) : null}
@@ -211,10 +189,7 @@ export default function DiscoverScreen() {
         keyExtractor={(item, i) => `${item.id}-${i}`}
         ListHeaderComponent={header}
         renderItem={({ item }) => (
-          <Link
-            href={{ pathname: "/media/[id]", params: { id: item.id } }}
-            asChild
-          >
+          <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
             <Pressable
               style={({ pressed }) => pressed && { opacity: 0.6 }}
               onLongPress={() => media.open({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind })}
@@ -227,11 +202,7 @@ export default function DiscoverScreen() {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListFooterComponent={
           current?.hasMore ? (
-            <Pressable
-              onPress={() => setPage((p) => p + 1)}
-              disabled={loadingMore}
-              style={styles.more}
-            >
+            <Pressable onPress={() => setPage((p) => p + 1)} disabled={loadingMore} style={styles.more}>
               {loadingMore ? (
                 <ActivityIndicator color={colors.textMuted} />
               ) : (
@@ -247,31 +218,10 @@ export default function DiscoverScreen() {
   );
 }
 
-function Chip({
-  label,
-  on,
-  onPress,
-  small,
-}: {
-  label: string;
-  on: boolean;
-  onPress: () => void;
-  small?: boolean;
-}) {
+function Chip({ label, on, onPress, small }: { label: string; on: boolean; onPress: () => void; small?: boolean }) {
   return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.chip, small && styles.chipSmall, on && styles.chipOn]}
-    >
-      <Text
-        style={[
-          styles.chipText,
-          small && styles.chipTextSmall,
-          on && styles.chipTextOn,
-        ]}
-      >
-        {label}
-      </Text>
+    <Pressable onPress={onPress} style={[styles.chip, small && styles.chipSmall, on && styles.chipOn]}>
+      <Text style={[styles.chipText, small && styles.chipTextSmall, on && styles.chipTextOn]}>{label}</Text>
     </Pressable>
   );
 }
