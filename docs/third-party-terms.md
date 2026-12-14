@@ -204,3 +204,22 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
   Production erişimi istenmeli (sınırsız).
 - **Ticari kullanım:** uygulama içi entegrasyon için ayrıca kısıt görülmedi (genel ToS'taki "kişisel / ticari olmayan"
   maddesi klipy.com sitesini kullananlar için). Açık soru olursa developers@klipy.com.
+
+## MusicBrainz (değerlendirildi, eklenmedi)
+
+Durum: **Kullanılmıyor** (2026-12-14 kararı). Kaynak: [Data License](https://musicbrainz.org/doc/About/Data_License),
+[Rate Limiting](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting), [Supporters](https://metabrainz.org/supporters),
+[Cover Art Archive](https://coverartarchive.org/) (2026-12-14'te okundu).
+
+- **Temel veri CC0** (sanatçı, albüm / release group, kayıt, tarih, ISRC, MBID): ticari kullanım serbest.
+- **Ek veri CC BY-NC-SA 3.0** (puanlar, etiketler, varlıklara verilen tür oyları, açıklamalar): ticari kullanıma
+  kapalı. Momenta ticari olduğu için puan / tür için kullanılamaz.
+- **Kapaklar** (Cover Art Archive) sahiplerinin telifinde, yeniden kullanım lisansı yok.
+- **API:** IP başına ortalama saniyede 1 istek; her istekte iletişim bilgili User-Agent zorunlu; sabit saatli toplu
+  işler ve sürekli yoklama istenmiyor. Ticari kullanıcılardan ücretli destekçi olmaları bekleniyor (fiyat / şart yazılı
+  değil, MetaBrainz'e sorulmalı).
+- **Neden eklenmedi:** kullanılabilir tek kısım (CC0) bizde zaten var. Katalogdaki müziklerin tamamında yıl ve tür
+  Apple Music'ten geliyor; yeniden basım adlı albümlerde de Apple özgün yılı veriyor (örnek karşılaştırmada MusicBrainz
+  ile aynı). Müzikte eksik olan puan, Momenta puanıyla dolduruluyor.
+- **Yeniden değerlendirme:** Apple'da olmayan kayıtlar ya da kimlik eşleştirme (ISRC / MBID) gerekirse yalnızca CC0
+  veriyle, kurallara uyarak ve önce MetaBrainz'e ticari kullanım sorularak.
