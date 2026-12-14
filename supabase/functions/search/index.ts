@@ -27,7 +27,7 @@ import {
   type CompanyResult,
   type PersonResult,
 } from "../_shared/tmdb.ts";
-import { withLang, L } from "../_shared/i18n.ts";
+import { withLang, L, displayTitles } from "../_shared/i18n.ts";
 import { fillMomentaRatings, momentaRatings } from "../_shared/momenta-rating.ts";
 import { steamPositiveOf } from "../_shared/steam.ts";
 
@@ -442,8 +442,7 @@ Deno.serve(withLang(async (req) => {
       combined.map(({ item, id }) => ({
         id: id!,
         type: item.type,
-        title: item.title,
-        originalTitle: item.original_title,
+        ...displayTitles(item),
         year: item.year,
         posterUrl: item.poster_url,
         genres: item.genres,

@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { isLatin, pickTitles, trailerVariant } from "./tmdb.ts";
+import { isLatin, pickTitles, toCatalogItem, trailerVariant } from "./tmdb.ts";
+import { withLang } from "./i18n.ts";
 
 Deno.test("isLatin: Latin alfabesi / rakam / noktalama", () => {
   assertEquals(isLatin("Hunter x Hunter: 2011"), true);
@@ -50,3 +51,20 @@ Deno.test(
     }
   },
 );
+
+Deno.test("toCatalogItem: içerik adı tercihi için orig_title ve local_title", async () => {
+  const godfather = { id: 238, media_type: "movie", title: "Baba", original_title: "The Godfather" };
+  const spirited = { id: 129, media_type: "movie", title: "Ruhların Kaçışı", original_title: "千と千尋の神隠し" };
+  const run = (l: string, r: unknown) =>
+    withLang(() => Response.json(toCatalogItem(r as Parameters<typeof toCatalogItem>[0])))(
+      new Request("http://x", { headers: { "Accept-Language": l } }),
+    ).then((x) => x.json());
+  const tr = await run("tr", godfather);
+  assertEquals([tr.title, tr.metadata.orig_title, tr.metadata.local_title], ["The Godfather", "The Godfather", "Baba"]);
+  // Orijinal ad Latin değil: ad zaten yerel, orig_title / local_title yazılmaz.
+  const jp = await run("tr", spirited);
+  assertEquals([jp.title, jp.metadata.orig_title, jp.metadata.local_title], ["Ruhların Kaçışı", undefined, undefined]);
+  // İngilizce istek: yerel ad en katmanında.
+  const en = await run("en", { ...godfather, title: "The Godfather Part I" });
+  assertEquals([en.metadata.local_title, en.metadata.en.local_title], [undefined, "The Godfather Part I"]);
+});

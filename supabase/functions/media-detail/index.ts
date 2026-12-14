@@ -23,7 +23,7 @@ import { getOpenAlexWork, YOK_TEZ_URL, type ArticleDetail } from "../_shared/ope
 import { bookStoreLinks, getOpenLibraryDetail, type BookDetail } from "../_shared/openlibrary.ts";
 import { getSteamStoreDetail, type SteamStoreDetail, getSteamReviews, type SteamReviews } from "../_shared/steam.ts";
 import { getTmdbDetail, tmdbLocalized, tmdbProviders, type TmdbDetailResult } from "../_shared/tmdb.ts";
-import { lang, region, withLang, L } from "../_shared/i18n.ts";
+import { lang, region, withLang, L, displayTitles } from "../_shared/i18n.ts";
 import { momentaRatings } from "../_shared/momenta-rating.ts";
 
 const COUNTRY = "TR";
@@ -777,15 +777,23 @@ Deno.serve(withLang(async (req) => {
         ? (str((meta.en as Record<string, unknown> | undefined)?.title) ?? str(meta.work_title))
         : null;
 
-    return json({
-      id: media.id,
+    // İçerik adı tercihi (Ayarlar → İçerik adları) en sonda: auto kuralıyla seçilen ad ve ikinci satır üzerine.
+    const names = displayTitles({
       type: media.type,
       title: str(en?.title) ?? bookEn ?? fresh?.title ?? media.title,
       // İngilizce adı özgün adla aynıysa ikinci satır gösterilmez.
-      originalTitle:
+      original_title:
         en?.title && (fresh?.original_title ?? media.original_title) === en.title
           ? null
           : (fresh?.original_title ?? media.original_title),
+      metadata: meta,
+    });
+
+    return json({
+      id: media.id,
+      type: media.type,
+      title: names.title,
+      originalTitle: names.originalTitle,
       year: fresh?.year ?? media.year,
       posterUrl: str(en?.poster_url) ?? fresh?.poster_url ?? media.poster_url,
       genres,

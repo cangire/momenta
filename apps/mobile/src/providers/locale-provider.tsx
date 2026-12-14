@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { colors } from "@/constants/colors";
 import { getLocale, loadLangPref, onLocaleChange, type Lang } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
+import { loadTitleMode, onTitleModeChange, type TitleMode } from "@/lib/title-mode";
 
 /** Bildirim metinleri için kullanıcının dilini profile yazar (sunucu push / bildirim üretirken okur). */
 async function syncProfileLocale(lang: Lang) {
@@ -19,6 +20,8 @@ async function syncProfileLocale(lang: Lang) {
  */
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang | null>(null);
+  // İçerik adı tercihi değişince de ağaç yeniden kurulur: ekranlar verileri yeni adlarla yeniden yükler.
+  const [titleMode, setTitleModeState] = useState<TitleMode | null>(null);
 
   useEffect(() => {
     const off = onLocaleChange((next) => {
@@ -26,6 +29,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       syncProfileLocale(next).catch(() => {});
     });
     loadLangPref().then((l) => setLang(l));
+    const offTitle = onTitleModeChange(setTitleModeState);
+    loadTitleMode().then(setTitleModeState);
     // Oturum açılınca (ya da hesap değişince) profildeki dili güncelle.
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
@@ -34,10 +39,11 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     });
     return () => {
       off();
+      offTitle();
       data.subscription.unsubscribe();
     };
   }, []);
 
-  if (lang === null) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
-  return <Fragment key={lang}>{children}</Fragment>;
+  if (lang === null || titleMode === null) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  return <Fragment key={`${lang}-${titleMode}`}>{children}</Fragment>;
 }

@@ -9,7 +9,7 @@ import { igdbRecentReleases } from "../_shared/igdb.ts";
 import { feedCorner } from "../_shared/feeds.ts";
 import { openLibraryTrending } from "../_shared/openlibrary.ts";
 import { tmdbNowPlaying, tmdbTrendingTv, type CatalogItem } from "../_shared/tmdb.ts";
-import { lang, region, withLang, L } from "../_shared/i18n.ts";
+import { lang, region, withLang, L, displayTitles } from "../_shared/i18n.ts";
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 
@@ -122,8 +122,7 @@ Deno.serve(withLang(async (req) => {
             .map((i) => ({
               id: ids.get(i.external_id),
               type: i.type,
-              title: i.title,
-              originalTitle: i.original_title,
+              ...displayTitles(i),
               year: i.year,
               posterUrl: i.poster_url,
               genres: i.genres,

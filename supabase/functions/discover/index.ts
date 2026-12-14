@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { anilistDiscover, anilistDiscoverGenres } from "../_shared/anilist.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
-import { L, withLang } from "../_shared/i18n.ts";
+import { L, withLang, displayTitles } from "../_shared/i18n.ts";
 import { igdbDiscover, igdbDiscoverGenres } from "../_shared/igdb.ts";
 import { type CatalogItem, type DiscoverParams, tmdbDiscover, tmdbDiscoverGenres } from "../_shared/tmdb.ts";
 import { fillMomentaRatings, momentaRatings } from "../_shared/momenta-rating.ts";
@@ -124,8 +124,7 @@ Deno.serve(withLang(async (req) => {
         return {
           id,
           type: item.type,
-          title: item.title,
-          originalTitle: item.original_title,
+          ...displayTitles(item),
           year: item.year,
           posterUrl: item.poster_url,
           genres: item.genres,

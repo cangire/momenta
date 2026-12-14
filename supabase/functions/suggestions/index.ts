@@ -21,7 +21,7 @@ import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http
 import { aiPausedResponse } from "../_shared/ai-gate.ts";
 import { igdbIdForSteam, igdbSimilar } from "../_shared/igdb.ts";
 import { tmdbRecommendations, type CatalogItem } from "../_shared/tmdb.ts";
-import { withLang, L, lang } from "../_shared/i18n.ts";
+import { withLang, L, lang, displayTitles } from "../_shared/i18n.ts";
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_SEEDS = 10;
@@ -231,8 +231,7 @@ async function compute(
         {
           id,
           type: item.type,
-          title: item.title,
-          originalTitle: item.original_title,
+          ...displayTitles(item),
           year: item.year,
           posterUrl: item.poster_url,
           genres: item.genres,
@@ -289,8 +288,7 @@ async function compute(
         {
           id: m.id,
           type: m.type,
-          title: m.title,
-          originalTitle: m.original_title,
+          ...displayTitles(m),
           year: m.year,
           posterUrl: m.poster_url,
           genres: m.genres ?? [],

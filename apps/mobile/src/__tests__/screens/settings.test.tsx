@@ -5,6 +5,7 @@ import SettingsScreen from "@/app/(app)/settings";
 import { t } from "@/lib/i18n";
 import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
 import { setHideReadReceipts } from "@/lib/social";
+import { getTitleMode, setTitleMode } from "@/lib/title-mode";
 
 jest.mock("react-native-safe-area-context", () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -108,4 +109,19 @@ it("okundu bilgisi: onaydan sonra kapatılır", async () => {
   await pressAlert(t("settings.turnOff"));
   expect(setHideReadReceipts).toHaveBeenCalledWith(true);
   await waitFor(() => expect(screen.getByText(t("settings.off"))).toBeTruthy());
+});
+
+it("içerik adları: seçenekler açılır, seçim kaydedilir", async () => {
+  await setTitleMode("auto");
+  await render(<SettingsScreen />);
+  await fireEvent.press(screen.getByText(t("settings.titleMode")));
+  expect(screen.getByText(t("settings.titleModeLocalHint"))).toBeTruthy();
+  expect(screen.getByRole("radio", { name: new RegExp(t("settings.titleModeAuto")) }).props.accessibilityState).toEqual(
+    {
+      checked: true,
+    },
+  );
+  await fireEvent.press(screen.getByText(t("settings.titleModeLocal")));
+  expect(getTitleMode()).toBe("local");
+  await setTitleMode("auto");
 });

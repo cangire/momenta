@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
 
 import { getLocale, getRegion } from "@/lib/i18n";
+import { getTitleMode } from "@/lib/title-mode";
 import { secureStorage } from "@/lib/secure-storage";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
@@ -29,6 +30,9 @@ export const supabase = createClient(
       fetch: (input, init) => {
         const headers = new Headers(init?.headers);
         headers.set("Accept-Language", getLocale());
+        // İçerik adı tercihi (lib/title-mode.ts): varsayılanda başlık gönderilmez.
+        const mode = getTitleMode();
+        if (mode !== "auto") headers.set("X-Title-Mode", mode);
         // Sunucu fonksiyonlarına bölge (podcast / müzik listeleri); REST isteklerine gerekmez.
         if (String(input instanceof Request ? input.url : input).includes("/functions/v1/")) {
           headers.set("X-Region", getRegion());

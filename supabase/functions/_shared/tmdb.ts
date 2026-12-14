@@ -112,7 +112,14 @@ export function pickTitles(
 export function toCatalogItem(r: TmdbResult): CatalogItem {
   const date = r.release_date || r.first_air_date || "";
   const genreIds = r.genre_ids ?? [];
-  const { title, subtitle } = pickTitles(r.title ?? r.name ?? "", r.original_title ?? r.original_name ?? null);
+  const localTitle = r.title ?? r.name ?? "";
+  const origTitle = r.original_title ?? r.original_name ?? null;
+  const { title, subtitle } = pickTitles(localTitle, origTitle);
+  // İçerik adı tercihi için (i18n.ts shownTitle): Latin alfabesindeki orijinal ad ve istek dilindeki yerel ad.
+  const names = {
+    ...(origTitle && isLatin(origTitle) ? { orig_title: origTitle } : {}),
+    ...(localTitle && localTitle !== title ? { local_title: localTitle } : {}),
+  };
   return {
     external_id: `${r.media_type}:${r.id}`,
     type: isAnime(r) ? "anime" : (r.media_type as "movie" | "tv"),
@@ -128,6 +135,7 @@ export function toCatalogItem(r: TmdbResult): CatalogItem {
       popularity: r.popularity ?? null,
       vote_average: r.vote_average ? Math.round(r.vote_average * 10) / 10 : null,
       vote_count: r.vote_count ?? 0,
+      ...(lang() === "en" ? { orig_title: names.orig_title } : names),
       // İngilizce istekten geldiyse: upsert_media_batch var olan kaydın Türkçe adını / kapağını ezmez, bunu
       // metadata.en'e yazar (İngilizce kullanıcıya bu gösterilir).
       ...(lang() === "en"
@@ -138,6 +146,7 @@ export function toCatalogItem(r: TmdbResult): CatalogItem {
               original_title: subtitle,
               poster_url: r.poster_path ? `${IMAGE_BASE}${r.poster_path}` : null,
               overview: r.overview ?? null,
+              ...(names.local_title ? { local_title: names.local_title } : {}),
             },
           }
         : {}),
