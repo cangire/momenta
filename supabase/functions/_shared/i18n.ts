@@ -82,7 +82,8 @@ export function localMedia(m: { title: string; poster_url: string | null; metada
   const en = lang() === "en" && meta.en && typeof meta.en === "object" ? (meta.en as Record<string, unknown>) : {};
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
   return {
-    title: str(en.title) ?? m.title,
+    // Kitaplarda kayıtlı ad Türkçe baskının adı olabilir: İngilizce katman yoksa eser adı (metadata.work_title).
+    title: str(en.title) ?? (lang() === "en" ? str(meta.work_title) : null) ?? m.title,
     posterUrl: str(en.poster_url) ?? m.poster_url,
     overview: str(en.overview) ?? str(meta.overview),
   };
