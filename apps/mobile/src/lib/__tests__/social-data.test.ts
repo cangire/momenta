@@ -1,0 +1,182 @@
+import {
+  blockUser,
+  canCommentOn,
+  existingRecommendations,
+  follow,
+  getBlockedIds,
+  getInbox,
+  getRelation,
+  markThreadRead,
+  muteUser,
+  report,
+  searchUsers,
+  sendMessage,
+  sendRecommendations,
+  unblockUser,
+  unfollow,
+} from "@/lib/social";
+import { createSupabaseMock } from "@/test-utils/supabase-mock";
+
+const mockDb = createSupabaseMock();
+jest.mock("@/lib/supabase", () => ({
+  get supabase() {
+    return mockDb.supabase;
+  },
+}));
+
+beforeEach(() => mockDb.reset());
+
+describe("searchUsers", () => {
+  it("filtre sözdizimini bozabilecek karakterler atılır, kendim hariç", async () => {
+    await searchUsers("  a%l_i,(x)  ", "me");
+    const c = mockDb.call("from:profiles");
+    expect(c.args("or")).toEqual([["username.ilike.%alix%,display_name.ilike.%alix%"]]);
+    expect(c.args("neq")).toEqual([["id", "me"]]);
+  });
+
+  it("2 harften kısa aramada istek atılmaz", async () => {
+    expect(await searchUsers(" a%", "me")).toEqual([]);
+    expect(mockDb.calls).toHaveLength(0);
+  });
+});
+
+it("getRelation dört ilişkiyi de benim tarafımdan sorgular", async () => {
+  mockDb.respond("from:follows", { data: { follower_id: "me" } });
+  mockDb.respond("from:mutes", { data: { muter_id: "me" } });
+  expect(await getRelation("me", "o")).toEqual({ following: true, blocked: false, muted: true, requested: false });
+  expect(mockDb.call("from:blocks").args("eq")).toEqual([
+    ["blocker_id", "me"],
+    ["blocked_id", "o"],
+  ]);
+  expect(mockDb.call("from:follow_requests").args("eq")).toEqual([
+    ["requester_id", "me"],
+    ["target_id", "o"],
+  ]);
+});
+
+describe("takip", () => {
+  it("gizli hesaba istek gider", async () => {
+    mockDb.respond("rpc:follow_user", { data: "requested" }, { data: "following" });
+    expect(await follow("me", "o")).toBe("requested");
+    expect(await follow("me", "o")).toBe("following");
+    expect(mockDb.call("rpc:follow_user").first("rpc")).toEqual({ p_target: "o" });
+  });
+
+  it("takipten çıkınca bekleyen istek de geri çekilir; hata fırlatılır", async () => {
+    await unfollow("me", "o");
+    expect(mockDb.call("from:follows").args("eq")).toEqual([
+      ["follower_id", "me"],
+      ["following_id", "o"],
+    ]);
+    expect(mockDb.call("from:follow_requests").args("delete")).toHaveLength(1);
+    mockDb.respond("from:follow_requests", { error: { message: "olmadı" } });
+    await expect(unfollow("me", "o")).rejects.toEqual({ message: "olmadı" });
+  });
+});
+
+describe("engelleme / sessize alma / şikâyet", () => {
+  it("çift engelleme ve çift sessize alma sorun değil", async () => {
+    mockDb.respond("from:blocks", { error: { message: "dup", code: "23505" } });
+    mockDb.respond("from:mutes", { error: { message: "dup", code: "23505" } });
+    await expect(blockUser("me", "o")).resolves.toBeUndefined();
+    await expect(muteUser("me", "o")).resolves.toBeUndefined();
+    expect(mockDb.call("from:blocks").first("insert")).toEqual({ blocker_id: "me", blocked_id: "o" });
+  });
+
+  it("engel kaldırma yalnızca benim engelimi siler; engellenenler kümesi", async () => {
+    await unblockUser("me", "o");
+    expect(mockDb.call("from:blocks").args("eq")).toEqual([
+      ["blocker_id", "me"],
+      ["blocked_id", "o"],
+    ]);
+    mockDb.respond("from:blocks", { data: [{ blocked_id: "x" }, { blocked_id: "y" }] });
+    expect(await getBlockedIds("me")).toEqual(new Set(["x", "y"]));
+  });
+
+  it("şikâyet gerekçesi 500 karakterle sınırlanır", async () => {
+    await report("me", "review", "r1", "x".repeat(800));
+    const body = mockDb.call("from:reports").first("insert") as { reason: string; reporter_id: string };
+    expect(body.reason).toHaveLength(500);
+    expect(body.reporter_id).toBe("me");
+  });
+});
+
+describe("öneriler", () => {
+  it("boş alıcı listesinde istek yok; içerik ya da liste hedefi doğru sütuna yazılır", async () => {
+    await sendRecommendations("me", { mediaId: "m1" }, [], "x");
+    expect(mockDb.calls).toHaveLength(0);
+    await sendRecommendations("me", { listId: "l1" }, ["a", "b"], "  ");
+    expect(mockDb.call("from:recommendations").first("insert")).toEqual([
+      { from_user: "me", to_user: "a", media_id: null, list_id: "l1", note: null },
+      { from_user: "me", to_user: "b", media_id: null, list_id: "l1", note: null },
+    ]);
+  });
+
+  it("existingRecommendations kişi başına en yeni sohbeti iki yönde de bulur", async () => {
+    mockDb.respond("from:recommendations", {
+      data: [
+        { id: "r3", from_user: "a", to_user: "me" },
+        { id: "r2", from_user: "me", to_user: "b" },
+        { id: "r1", from_user: "me", to_user: "a" },
+      ],
+    });
+    const m = await existingRecommendations("me", { mediaId: "m1" });
+    expect(m).toEqual(
+      new Map([
+        ["a", { id: "r3", byMe: false }],
+        ["b", { id: "r2", byMe: true }],
+      ]),
+    );
+    expect(mockDb.call("from:recommendations").args("eq")).toEqual([["media_id", "m1"]]);
+  });
+
+  it("gelen kutusunda engellediklerimin önerileri ve silinmiş içerikler görünmez", async () => {
+    const from = (id: string) => ({ id, username: id, display_name: null, avatar_url: null });
+    const media = { id: "m1", type: "movie", title: "Film", poster_url: null, year: 2020 };
+    mockDb.respond("from:recommendations", {
+      data: [
+        { id: "r1", note: null, created_at: "t", read_at: null, from: from("a"), media },
+        { id: "r2", note: null, created_at: "t", read_at: null, from: from("blocked"), media },
+        { id: "r3", note: null, created_at: "t", read_at: null, from: from("a"), media: null },
+      ],
+    });
+    mockDb.respond("from:blocks", { data: [{ blocked_id: "blocked" }] });
+    expect((await getInbox("me")).map((r) => r.id)).toEqual(["r1"]);
+    expect(mockDb.call("from:recommendations").args("eq")).toEqual([["to_user", "me"]]);
+  });
+});
+
+describe("mesajlar", () => {
+  it("sendMessage gönderen olarak beni yazar, metni kırpar", async () => {
+    mockDb.respond("from:recommendation_messages", {
+      data: { id: "x", sender_id: "me", body: "selam", created_at: "t", read_at: null },
+    });
+    await sendMessage("me", "r1", "  selam ");
+    expect(mockDb.call("from:recommendation_messages").first("insert")).toEqual({
+      recommendation_id: "r1",
+      sender_id: "me",
+      body: "selam",
+      meme_id: null,
+    });
+  });
+
+  it("markThreadRead yalnızca karşı tarafın mesajlarını ve bana gelen öneriyi okundu yapar", async () => {
+    await markThreadRead("me", "r1");
+    const msgs = mockDb.call("from:recommendation_messages");
+    expect(msgs.args("neq")).toEqual([["sender_id", "me"]]);
+    expect(mockDb.call("from:recommendations").args("eq")).toEqual([
+      ["id", "r1"],
+      ["to_user", "me"],
+    ]);
+    expect(mockDb.call("from:notifications").args("eq")).toEqual([
+      ["user_id", "me"],
+      ["url", "/recommendation/r1"],
+    ]);
+  });
+});
+
+it("canCommentOn sunucu hata verirse izin verir (sunucu yine denetler)", async () => {
+  mockDb.respond("rpc:can_comment_on", { data: false }, { error: { message: "ağ" } });
+  expect(await canCommentOn("o")).toBe(false);
+  expect(await canCommentOn("o")).toBe(true);
+});

@@ -220,11 +220,18 @@ export async function importLibraryEntries(
 
 const STATUS_RANK: Record<string, number> = { completed: 4, in_progress: 3, planned: 2, dropped: 1 };
 
-/** Başlık anahtarı: büyük/küçük harf, noktalama, ™ ® ve boşluklar fark etmez ("DOOM™ Eternal" = "Doom Eternal"). */
-const titleKey = (type: string, title: string) =>
+/**
+ * Başlık anahtarı: büyük/küçük harf, aksan, noktalama, ™ ® © ve boşluklar fark etmez ("DOOM™ Eternal" = "Doom Eternal",
+ * "INSIDE" = "Inside", "Pokémon" = "Pokemon"). ™ normalize'dan önce atılır (NFKD onu "TM" harflerine açar); I / ı / i
+ * aynı sayılır (Türkçe küçültme "INSIDE"ı "ınsıde", "Inside"ı "ınside" yapıyordu).
+ */
+export const titleKey = (type: string, title: string) =>
   `${type}:${title
-    .toLocaleLowerCase("tr")
+    .replace(/[™®©]/g, "")
     .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/ı/g, "i")
     .replace(/[^\p{L}\p{N}]+/gu, "")}`;
 
 /**
