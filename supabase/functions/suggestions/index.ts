@@ -21,7 +21,7 @@ import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http
 import { aiPausedResponse } from "../_shared/ai-gate.ts";
 import { igdbIdForSteam, igdbSimilar } from "../_shared/igdb.ts";
 import { tmdbRecommendations, type CatalogItem } from "../_shared/tmdb.ts";
-import { withLang, L, lang, displayTitles } from "../_shared/i18n.ts";
+import { withLang, L, lang, displayTitles, titleMode, withTitles } from "../_shared/i18n.ts";
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_SEEDS = 10;
@@ -432,7 +432,7 @@ async function discover(db: SupabaseClient, present: Set<string>, owned: Set<str
     (byKey.get(d.shelf)?.items ?? [])
       .filter((i) => !owned.has(i.id))
       .slice(0, 2)
-      .map((i) => ({ ...i, reason: L(d.reason, d.reasonEn) })),
+      .map((i) => ({ ...withTitles(i), reason: L(d.reason, d.reasonEn) })),
   );
   const out: Suggestion[] = [];
   while (lanes.some((l) => l.length)) for (const l of lanes) if (l.length) out.push(l.shift()!);
@@ -458,7 +458,9 @@ async function popular(db: SupabaseClient): Promise<Suggestion[]> {
     // Makaleler ve henüz çıkmamış (yakında) içerikler popüler öneri değil.
     if (String(row.key).startsWith("articles") || String(row.key).startsWith("upcoming")) continue;
     const shelf = row.payload as { items: Omit<Suggestion, "reason">[] };
-    for (const i of shelf.items.slice(0, 5)) items.push({ ...i, reason: L("Bu hafta popüler", "Popular this week") });
+    for (const i of shelf.items.slice(0, 5)) {
+      items.push({ ...withTitles(i), reason: L("Bu hafta popüler", "Popular this week") });
+    }
   }
   return interleave(items.map((i, n) => ({ ...i, score: -n })));
 }
@@ -527,7 +529,8 @@ Deno.serve(withLang(async (req) => {
       if (seeds.length >= MAX_SEEDS) break;
     }
     // "v2": öneri kuralları değişince eski önbellek kullanılmasın.
-    const seedKey = `v9|${lang()}|` + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
+    // İçerik adı tercihi de anahtarda (öneri listesi adlarla birlikte saklanıyor); Otomatik'te eski anahtar korunur.
+    const seedKey = `v9|${lang()}|${titleMode() === "auto" ? "" : `${titleMode()}|`}` + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
 
     if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
       return json({ results: cached.payload, cached: true });

@@ -6,7 +6,7 @@ import { anilistUpcoming } from "../_shared/anilist.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { igdbUpcoming } from "../_shared/igdb.ts";
 import { tmdbUpcomingMovies, tmdbUpcomingTv, type CatalogItem } from "../_shared/tmdb.ts";
-import { withLang, L, displayTitles } from "../_shared/i18n.ts";
+import { withLang, L, titleNames, withTitles } from "../_shared/i18n.ts";
 
 const TTL_MS = 12 * 60 * 60 * 1000;
 
@@ -29,8 +29,8 @@ function localize(s: Shelf): Shelf {
   return {
     ...s,
     title: L(s.title, SHELF_TITLES_EN[s.key] ?? s.title),
-    items: (s.items as { releaseLabel?: string | null }[]).map((i) => ({
-      ...i,
+    items: (s.items as { type: string; title: string; releaseLabel?: string | null }[]).map((i) => ({
+      ...withTitles(i),
       releaseLabel: i.releaseLabel ? L(i.releaseLabel, i.releaseLabel.replace(/^Tahmini: /, "Expected: ")) : i.releaseLabel,
     })),
   };
@@ -73,7 +73,10 @@ Deno.serve(withLang(async (req) => {
             .map((i) => ({
               id: ids.get(i.external_id),
               type: i.type,
-              ...displayTitles(i),
+              // Önbellek herkes için ortak: ad Otomatik haliyle, seçim yanıtta (withTitles).
+              title: i.title,
+              originalTitle: i.original_title,
+              names: titleNames(i.metadata),
               year: i.year,
               posterUrl: i.poster_url,
               genres: i.genres,

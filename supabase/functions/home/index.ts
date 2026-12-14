@@ -9,7 +9,7 @@ import { igdbRecentReleases } from "../_shared/igdb.ts";
 import { feedCorner } from "../_shared/feeds.ts";
 import { openLibraryTrending } from "../_shared/openlibrary.ts";
 import { tmdbNowPlaying, tmdbTrendingTv, type CatalogItem } from "../_shared/tmdb.ts";
-import { lang, region, withLang, L, displayTitles } from "../_shared/i18n.ts";
+import { lang, region, withLang, L, titleNames, withTitles } from "../_shared/i18n.ts";
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 
@@ -66,6 +66,7 @@ const SHELF_TITLES_EN: Record<string, string> = {
 };
 
 type Shelf = { key: string; title: string; items: unknown[] };
+type CachedItem = { type: string; title: string; originalTitle?: string | null; names?: unknown };
 
 /** Önbellek anahtarı: Türkçe / Türkiye için eski anahtar (önbellek korunur), diğerleri için ek. */
 function cacheKey(def: ShelfDef): string {
@@ -122,7 +123,10 @@ Deno.serve(withLang(async (req) => {
             .map((i) => ({
               id: ids.get(i.external_id),
               type: i.type,
-              ...displayTitles(i),
+              // Önbellek herkes için ortak: ad Otomatik haliyle, seçim yanıtta (withTitles).
+              title: i.title,
+              originalTitle: i.original_title,
+              names: titleNames(i.metadata),
               year: i.year,
               posterUrl: i.poster_url,
               genres: i.genres,
@@ -146,7 +150,7 @@ Deno.serve(withLang(async (req) => {
       .filter((s): s is Shelf => !!s && s.items.length > 0)
       .map((s) => {
         const def = SHELVES.find((d) => d.key === s.key);
-        return { ...s, title: def ? shelfTitle(def) : s.title };
+        return { ...s, title: def ? shelfTitle(def) : s.title, items: (s.items as CachedItem[]).map(withTitles) };
       }),
   });
 }));
