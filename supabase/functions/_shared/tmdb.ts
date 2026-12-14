@@ -2,7 +2,7 @@
 
 import { episodeKind, episodeLabel, markEpisodes } from "./episodes.ts";
 import { L, lang, region, tmdbLanguage } from "./i18n.ts";
-import { nameMatchScore, titleMatchScore } from "./text.ts";
+import { apostropheOnlyMatch, nameMatchScore, titleMatchScore } from "./text.ts";
 import { providerAlert } from "./provider-alert.ts";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -192,7 +192,9 @@ export async function searchTmdb(query: string): Promise<TmdbSearchItem[]> {
  */
 function relevance(r: TmdbResult, titles: string[], query: string, index: number): number {
   // Oy sayısı logaritmik: 10 oy ≈ 1, 1.000 oy ≈ 3, 30.000 oy ≈ 4.5
-  return titleMatchScore(titles, query) + Math.log10((r.vote_count ?? 0) + 1) - index * 0.05;
+  // Yalnızca kesme işareti silinince eşleşen başlık ("d'une" → "dune") yanlış eşleşme: alta it.
+  const falseHit = apostropheOnlyMatch(titles, query) ? 3 : 0;
+  return titleMatchScore(titles, query) + Math.log10((r.vote_count ?? 0) + 1) - index * 0.05 - falseHit;
 }
 
 // ---------------------------------------------------------------------------

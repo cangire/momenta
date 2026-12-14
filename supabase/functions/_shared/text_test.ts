@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { formatMoney as sharedFormatMoney } from "../../../packages/shared/src/index.ts";
-import { formatMoney, nameMatchScore, normalize, titleMatchScore, wordOverlap } from "./text.ts";
+import { apostropheOnlyMatch, formatMoney, nameMatchScore, normalize, titleMatchScore, wordOverlap } from "./text.ts";
 
 Deno.test("normalize: küçük harf, aksan ve noktalama yok (Türkçe İ / ı)", () => {
   assertEquals(normalize("  Amélie: İSTANBUL'da Bir Gün!  "), "amelie istanbul da bir gun");
@@ -40,4 +40,14 @@ Deno.test("formatMoney: paylaşılan paketle aynı sonuç", () => {
   ] as const) {
     assertEquals(formatMoney(c, cur), sharedFormatMoney(c, cur));
   }
+});
+
+Deno.test("apostropheOnlyMatch: kesme işareti silinince oluşan eşleşme yanlış sayılır", () => {
+  assertEquals(apostropheOnlyMatch(["Anatomy of a Fall", "Anatomie d'une chute"], "dune"), true);
+  assertEquals(apostropheOnlyMatch(["L’amour"], "lamour"), true);
+  // Gerçek eşleşme, kesme işaretsiz başlık ya da kısa sorgu: false.
+  assertEquals(apostropheOnlyMatch(["Dune", "Dune: Part Two"], "dune"), false);
+  assertEquals(apostropheOnlyMatch(["Ocean's Eleven"], "ocean's eleven"), false);
+  assertEquals(apostropheOnlyMatch(["Spirited Away", "千と千尋の神隠し"], "ruhların kaçışı"), false);
+  assertEquals(apostropheOnlyMatch(["L'avare"], "la"), false);
 });
