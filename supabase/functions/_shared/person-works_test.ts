@@ -1,9 +1,27 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import { withLang } from "./i18n.ts";
 import { loadPerson, PERSON_ID_RE } from "./person-works.ts";
 import { stubFetch } from "./testing/fetch-stub.ts";
 
 Deno.env.set("TWITCH_CLIENT_ID", "test-id");
 Deno.env.set("TWITCH_CLIENT_SECRET", "test-secret");
+Deno.env.set("TMDB_API_READ_TOKEN", "test-token");
+
+/** fn'i verilen dildeki bir isteğin içinde çalıştırır (L() / lang() o dili döndürür). */
+async function inLang<T>(l: "tr" | "en", fn: () => Promise<T>): Promise<T> {
+  let out: T | undefined;
+  let err: unknown;
+  await withLang(async () => {
+    try {
+      out = await fn();
+    } catch (e) {
+      err = e;
+    }
+    return new Response();
+  })(new Request("http://x/person", { headers: { "Accept-Language": l } }));
+  if (err) throw err;
+  return out as T;
+}
 
 // Kataloğa yazmayı taklit eder: verilen dış kimliklere media kimliği verir, kalanları "yazılamadı" sayar.
 function fakeDb(known: (externalId: string) => boolean = () => true) {
@@ -49,8 +67,8 @@ Deno.test("loadPerson igdb: stüdyo, kuruluş yılı; kataloğa yazılamayan ve 
     assertEquals(p?.born, "Kuruluş: 1996");
     // Yayımladığı oyun yok: grup gösterilmez.
     assertEquals(
-      p?.groups.map((g) => g.title),
-      ["Geliştirdiği"],
+      p?.groups.map((g) => [g.key, g.title]),
+      [["developed", "Geliştirdiği"]],
     );
     assertEquals(p?.groups[0].items, [
       {
@@ -112,6 +130,90 @@ Deno.test("loadPerson oa: akademisyen satırı kurum, yayın ve atıf sayısıyl
     assertEquals(p?.born, "ODTÜ · 40 yayın · 12.345 atıf");
     assertEquals(p?.groups[0].title, "En çok atıf alan yayınlar");
     assertEquals(p?.groups[0].items[0].voteCount, 1200);
+  } finally {
+    stub.restore();
+  }
+});
+
+Deno.test("loadPerson igdb İngilizce: rol, kuruluş ve grup başlıkları çevrilir, anahtar aynı kalır", async () => {
+  const stub = stubFetch((url, body) => {
+    if (url.hostname === "id.twitch.tv") return { access_token: "tok", expires_in: 3600 };
+    if (body.includes("description")) {
+      return [{ id: 9, name: "Valve", developed: [1], published: [2], start_date: Date.UTC(1996, 7, 24) / 1000 }];
+    }
+    return body.includes("(1)") ? [{ id: 1, name: "Half-Life" }] : [{ id: 2, name: "Başka" }];
+  });
+  try {
+    // deno-lint-ignore no-explicit-any
+    const p = await inLang("en", () => loadPerson(fakeDb() as any, "igdb:9"));
+    assertEquals(p?.role, "Studio");
+    assertEquals(p?.born, "Founded: 1996");
+    assertEquals(
+      p?.groups.map((g) => [g.key, g.title]),
+      [
+        ["developed", "Developed"],
+        ["published", "Published"],
+      ],
+    );
+  } finally {
+    stub.restore();
+  }
+});
+
+Deno.test("loadPerson oa İngilizce: sayı biçimi ve yayın / atıf sözcükleri", async () => {
+  const stub = stubFetch((url) =>
+    url.pathname === "/works"
+      ? { results: [] }
+      : { display_name: "Ali", works_count: 40, cited_by_count: 12345, last_known_institutions: [] },
+  );
+  try {
+    // deno-lint-ignore no-explicit-any
+    const p = await inLang("en", () => loadPerson(fakeDb() as any, "oa:A2"));
+    assertEquals(p?.role, "Scholar");
+    assertEquals(p?.born, "40 works · 12,345 citations");
+    assertEquals(p?.groups[0].key, "topCited");
+    assertEquals(p?.groups[0].title, "Most cited works");
+  } finally {
+    stub.restore();
+  }
+});
+
+Deno.test("loadPerson tmdb: en bilinen alan öne gelir (dilden bağımsız), görevler çevrilir", async () => {
+  const credit = (id: number, p: Record<string, unknown>) => ({
+    id,
+    media_type: "movie",
+    title: `Film ${id}`,
+    genre_ids: [],
+    vote_count: 10,
+    ...p,
+  });
+  const stub = stubFetch(() => ({
+    name: "Greta",
+    biography: "Bio",
+    known_for_department: "Acting",
+    combined_credits: {
+      cast: [credit(1, { character: "Rol" })],
+      crew: [credit(2, { job: "Director" }), credit(3, { job: "Executive Producer" })],
+    },
+  }));
+  try {
+    for (const [l, role, titles, exec] of [
+      ["tr", "Oyuncu", ["Oyuncu", "Yönetmen", "Yapımcı"], "Yönetici yapımcı"],
+      ["en", "Actor", ["Actor", "Director", "Producer"], "Executive producer"],
+    ] as const) {
+      // deno-lint-ignore no-explicit-any
+      const p = await inLang(l, () => loadPerson(fakeDb() as any, "tmdb:1"));
+      assertEquals(p?.role, role);
+      assertEquals(
+        p?.groups.map((g) => g.title),
+        [...titles],
+      );
+      assertEquals(
+        p?.groups.map((g) => g.key),
+        ["Acting", "Directing", "Production"],
+      );
+      assertEquals(p?.groups[2].items[0].credit, exec);
+    }
   } finally {
     stub.restore();
   }

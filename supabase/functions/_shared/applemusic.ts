@@ -4,7 +4,7 @@
 // dışında çalınmasına izin vermiyor.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { region } from "./i18n.ts";
+import { L, region } from "./i18n.ts";
 import { nameMatchScore, normalize, titleMatchScore } from "./text.ts";
 import type { CatalogItem } from "./tmdb.ts";
 import { providerAlert } from "./provider-alert.ts";
@@ -243,7 +243,7 @@ export async function searchArtists(db: SupabaseClient | null, query: string): P
     .map((a) => ({
       id: `am:${a.artistId}`,
       name: a.artistName,
-      role: "Sanatçı",
+      role: L("Sanatçı", "Artist"),
       photoUrl: null,
       knownFor: a.primaryGenreName ?? null,
       score: nameMatchScore(a.artistName, query) + 1,

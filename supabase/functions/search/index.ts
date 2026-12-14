@@ -296,7 +296,7 @@ Deno.serve(withLang(async (req) => {
         bookAuthors.push({
           id: `ol:${key}`,
           name,
-          role: "Yazar",
+          role: L("Yazar", "Author"),
           photoUrl: null,
           knownFor: b.item.title,
           score: nameMatchScore(name, query) + 1.5,

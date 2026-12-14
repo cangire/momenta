@@ -7,6 +7,7 @@ import { getArtist } from "./applemusic.ts";
 import { getIgdbCompany } from "./igdb.ts";
 import { getOpenAlexAuthor } from "./openalex.ts";
 import { getOpenLibraryAuthor } from "./openlibrary.ts";
+import { L } from "./i18n.ts";
 import { getTmdbCompany, getTmdbPerson, type CatalogItem } from "./tmdb.ts";
 
 export const PERSON_ID_RE = /^(tmdb:\d{1,10}|tmdbco:\d{1,10}|igdb:\d{1,10}|ol:OL\d{1,12}A|oa:A\d{1,15}|am:\d{1,12})$/;
@@ -31,7 +32,8 @@ export interface PersonPayload {
   photoUrl: string | null;
   bio: string | null;
   born: string | null;
-  groups: { title: string; items: PersonWork[] }[];
+  /** key: dilden bağımsız grup anahtarı (gece işleri buna bakar); title: isteğin dilinde. */
+  groups: { key: string; title: string; items: PersonWork[] }[];
 }
 
 const isWork = (w: PersonWork | null): w is PersonWork => w !== null;
@@ -73,6 +75,7 @@ export async function loadPerson(db: SupabaseClient, id: string): Promise<Person
       bio: p.bio,
       born: p.born,
       groups: p.groups.map((g) => ({
+        key: g.key,
         title: g.title,
         items: g.items.map(({ item, credit }) => toResult(item, ids.get(item.external_id), credit)).filter(isWork),
       })),
@@ -85,13 +88,21 @@ export async function loadPerson(db: SupabaseClient, id: string): Promise<Person
     return {
       id,
       name: c.name,
-      role: "Yapım şirketi",
+      role: L("Yapım şirketi", "Production company"),
       photoUrl: c.logoUrl,
       bio: c.description,
-      born: c.headquarters ? `Merkez: ${c.headquarters}` : null,
+      born: c.headquarters ? `${L("Merkez", "Headquarters")}: ${c.headquarters}` : null,
       groups: [
-        { title: "Filmleri", items: c.movies.map((m) => toResult(m, ids.get(m.external_id), null)).filter(isWork) },
-        { title: "Dizileri", items: c.shows.map((m) => toResult(m, ids.get(m.external_id), null)).filter(isWork) },
+        {
+          key: "movies",
+          title: L("Filmleri", "Movies"),
+          items: c.movies.map((m) => toResult(m, ids.get(m.external_id), null)).filter(isWork),
+        },
+        {
+          key: "shows",
+          title: L("Dizileri", "TV shows"),
+          items: c.shows.map((m) => toResult(m, ids.get(m.external_id), null)).filter(isWork),
+        },
       ].filter((g) => g.items.length > 0),
     };
   }
@@ -103,17 +114,19 @@ export async function loadPerson(db: SupabaseClient, id: string): Promise<Person
     return {
       id,
       name: c.name,
-      role: "Stüdyo",
+      role: L("Stüdyo", "Studio"),
       photoUrl: c.logoUrl,
       bio: c.description,
-      born: c.founded ? `Kuruluş: ${c.founded}` : null,
+      born: c.founded ? `${L("Kuruluş", "Founded")}: ${c.founded}` : null,
       groups: [
         {
-          title: "Geliştirdiği",
+          key: "developed",
+          title: L("Geliştirdiği", "Developed"),
           items: c.developed.map((g) => toResult(g, ids.get(g.external_id), null)).filter(isWork),
         },
         {
-          title: "Yayımladığı",
+          key: "published",
+          title: L("Yayımladığı", "Published"),
           items: c.published.map((g) => toResult(g, ids.get(g.external_id), null)).filter(isWork),
         },
       ].filter((g) => g.items.length > 0),
@@ -128,20 +141,26 @@ export async function loadPerson(db: SupabaseClient, id: string): Promise<Person
     return {
       id,
       name: ar.name,
-      role: "Sanatçı",
+      role: L("Sanatçı", "Artist"),
       photoUrl: ar.photoUrl,
       bio: null,
       born: ar.genre,
       groups: [
         {
-          title: "Popüler şarkılar",
+          key: "topTracks",
+          title: L("Popüler şarkılar", "Top songs"),
           items: ar.topTracks
             .map((t) => toResult(t, ids.get(t.external_id), (t.metadata.album_title as string) ?? null))
             .filter(isWork),
         },
-        { title: "Albümler", items: albums.map((a) => toResult(a, ids.get(a.external_id), null)).filter(isWork) },
         {
-          title: "Single ve EP'ler",
+          key: "albums",
+          title: L("Albümler", "Albums"),
+          items: albums.map((a) => toResult(a, ids.get(a.external_id), null)).filter(isWork),
+        },
+        {
+          key: "singles",
+          title: L("Single ve EP'ler", "Singles & EPs"),
           items: singles.map((a) => toResult(a, ids.get(a.external_id), a.genres[0])).filter(isWork),
         },
       ].filter((g) => g.items.length > 0),
@@ -154,15 +173,22 @@ export async function loadPerson(db: SupabaseClient, id: string): Promise<Person
     return {
       id,
       name: sch.name,
-      role: "Akademisyen",
+      role: L("Akademisyen", "Scholar"),
       photoUrl: null,
       bio: null,
-      born: [sch.institution, `${sch.worksCount} yayın · ${sch.citations.toLocaleString("tr-TR")} atıf`]
+      born: [
+        sch.institution,
+        L(
+          `${sch.worksCount} yayın · ${sch.citations.toLocaleString("tr-TR")} atıf`,
+          `${sch.worksCount} works · ${sch.citations.toLocaleString("en-US")} citations`,
+        ),
+      ]
         .filter((x): x is string => !!x)
         .join(" · "),
       groups: [
         {
-          title: "En çok atıf alan yayınlar",
+          key: "topCited",
+          title: L("En çok atıf alan yayınlar", "Most cited works"),
           items: sch.works.map((w) => toResult(w, ids.get(w.external_id), null)).filter(isWork),
         },
       ],
@@ -174,13 +200,14 @@ export async function loadPerson(db: SupabaseClient, id: string): Promise<Person
   return {
     id,
     name: a.name,
-    role: "Yazar",
+    role: L("Yazar", "Author"),
     photoUrl: a.photoUrl,
     bio: a.bio,
     born: a.born,
     groups: [
       {
-        title: "Kitaplar",
+        key: "books",
+        title: L("Kitaplar", "Books"),
         items: a.books.map((b) => toResult(b, ids.get(b.external_id), null)).filter(isWork),
       },
     ],

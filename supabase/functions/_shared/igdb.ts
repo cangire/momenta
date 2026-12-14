@@ -2,6 +2,7 @@
 
 import { nameMatchScore, titleMatchScore } from "./text.ts";
 import type { CatalogItem } from "./tmdb.ts";
+import { L } from "./i18n.ts";
 import { providerAlert } from "./provider-alert.ts";
 
 const IMAGE = "https://images.igdb.com/igdb/image/upload";
@@ -198,9 +199,9 @@ export async function searchIgdbCompanies(query: string): Promise<StudioResult[]
     .map((c) => ({
       id: `igdb:${c.id}`,
       name: c.name,
-      role: "Stüdyo",
+      role: L("Stüdyo", "Studio"),
       photoUrl: c.logo ? `${IMAGE}/t_logo_med/${c.logo.image_id}.png` : null,
-      knownFor: "Oyun stüdyosu",
+      knownFor: L("Oyun stüdyosu", "Game studio"),
       score: nameMatchScore(c.name, query) + Math.log10(c.developed!.length * 20 + 1),
     }))
     .sort((a, b) => b.score - a.score)

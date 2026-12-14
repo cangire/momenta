@@ -3,6 +3,7 @@
 
 import { nameMatchScore, titleMatchScore, wordOverlap } from "./text.ts";
 import type { CatalogItem } from "./tmdb.ts";
+import { L } from "./i18n.ts";
 import { providerAlert } from "./provider-alert.ts";
 
 const BASE = "https://api.openalex.org";
@@ -223,9 +224,9 @@ export async function searchOpenAlexAuthors(query: string): Promise<ScholarResul
     .map((a) => ({
       id: `oa:${shortId(a.id)}`,
       name: a.display_name,
-      role: "Akademisyen",
+      role: L("Akademisyen", "Scholar"),
       photoUrl: null,
-      knownFor: a.last_known_institutions?.[0]?.display_name ?? `${a.works_count} yayın`,
+      knownFor: a.last_known_institutions?.[0]?.display_name ?? L(`${a.works_count} yayın`, `${a.works_count} works`),
       // Akademisyenler ancak adları gerçekten aranıyorsa öne çıksın.
       score: nameMatchScore(a.display_name, query) + Math.log10(a.cited_by_count + 1) * 0.5,
     }));

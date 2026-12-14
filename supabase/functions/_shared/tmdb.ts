@@ -1,7 +1,7 @@
 // TMDB istemcisi — yalnızca Edge Function'larda çalışır, token telefona gitmez.
 
 import { episodeKind, episodeLabel, markEpisodes } from "./episodes.ts";
-import { lang, region, tmdbLanguage } from "./i18n.ts";
+import { L, lang, region, tmdbLanguage } from "./i18n.ts";
 import { nameMatchScore, titleMatchScore } from "./text.ts";
 import { providerAlert } from "./provider-alert.ts";
 
@@ -367,16 +367,22 @@ export async function getTmdbDetail(type: "movie" | "tv", id: number, country = 
 // ---------------------------------------------------------------------------
 // Kişiler (oyuncu, yönetmen, senarist)
 
-const DEPARTMENT_TR: Record<string, string> = {
-  Acting: "Oyuncu",
-  Directing: "Yönetmen",
-  Writing: "Senarist",
-  Production: "Yapımcı",
-  Sound: "Müzik",
-  Camera: "Görüntü Yönetmeni",
-  Editing: "Kurgu",
-  Creator: "Yaratıcı",
+// TMDB bölümü → görünen rol (isteğin dilinde).
+const DEPARTMENT: Record<string, [string, string]> = {
+  Acting: ["Oyuncu", "Actor"],
+  Directing: ["Yönetmen", "Director"],
+  Writing: ["Senarist", "Writer"],
+  Production: ["Yapımcı", "Producer"],
+  Sound: ["Müzik", "Music"],
+  Camera: ["Görüntü Yönetmeni", "Cinematographer"],
+  Editing: ["Kurgu", "Editor"],
+  Creator: ["Yaratıcı", "Creator"],
 };
+const departmentLabel = (d: string | undefined): string | null => {
+  const pair = DEPARTMENT[d ?? ""];
+  return pair ? L(pair[0], pair[1]) : null;
+};
+const FILM_TV = () => L("Sinema", "Film & TV");
 
 export interface PersonResult {
   id: string;
@@ -406,7 +412,7 @@ export async function searchTmdbPeople(query: string): Promise<PersonResult[]> {
       .map((p) => ({
         id: `tmdb:${p.id}`,
         name: p.name,
-        role: DEPARTMENT_TR[p.known_for_department ?? ""] ?? "Sinema",
+        role: departmentLabel(p.known_for_department) ?? FILM_TV(),
         photoUrl: p.profile_path ? `${PROFILE_BASE}${p.profile_path}` : null,
         knownFor:
           (p.known_for ?? [])
@@ -421,6 +427,8 @@ export async function searchTmdbPeople(query: string): Promise<PersonResult[]> {
 }
 
 export interface PersonGroup {
+  /** Dilden bağımsız anahtar (gece işleri başlığa değil buna bakar). */
+  key: string;
   title: string;
   items: { item: CatalogItem; credit: string | null }[];
 }
@@ -460,7 +468,12 @@ export async function getTmdbPerson(id: number): Promise<TmdbPersonDetail> {
     !(c.genre_ids ?? []).some((g) => NOISE_GENRES.has(g)) &&
     !/^(self|himself|herself|kendisi)\b/i.test(c.character ?? "");
 
-  const group = (title: string, credits: Credit[], creditOf: (c: Credit) => string | null): PersonGroup => {
+  const group = (
+    key: string,
+    title: string,
+    credits: Credit[],
+    creditOf: (c: Credit) => string | null,
+  ): PersonGroup => {
     const seen = new Map<string, { item: CatalogItem; credit: string | null; votes: number }>();
     for (const c of credits.filter(usable)) {
       const item = toCatalogItem(c);
@@ -474,43 +487,46 @@ export async function getTmdbPerson(id: number): Promise<TmdbPersonDetail> {
       seen.set(item.external_id, { item, credit, votes: c.vote_count ?? 0 });
     }
     const items = [...seen.values()].sort((a, b) => b.votes - a.votes).slice(0, 60);
-    return { title, items: items.map(({ item, credit }) => ({ item, credit })) };
+    return { key, title, items: items.map(({ item, credit }) => ({ item, credit })) };
   };
 
   const crew = d.combined_credits.crew;
   const groups = [
     group(
-      "Yönetmen",
+      "Directing",
+      L("Yönetmen", "Director"),
       crew.filter((c) => c.job === "Director"),
       () => null,
     ),
-    group("Oyuncu", d.combined_credits.cast, (c) => c.character?.trim() || null),
+    group("Acting", L("Oyuncu", "Actor"), d.combined_credits.cast, (c) => c.character?.trim() || null),
     group(
-      "Senarist",
+      "Writing",
+      L("Senarist", "Writer"),
       crew.filter((c) => c.department === "Writing"),
       (c) =>
         c.job === "Novel"
-          ? "Roman"
+          ? L("Roman", "Novel")
           : c.job === "Screenplay"
-            ? "Senaryo"
+            ? L("Senaryo", "Screenplay")
             : c.job === "Writer"
-              ? "Yazar"
+              ? L("Yazar", "Writer")
               : (c.job ?? null),
     ),
     group(
-      "Yapımcı",
+      "Production",
+      L("Yapımcı", "Producer"),
       crew.filter((c) => c.job === "Producer" || c.job === "Executive Producer"),
-      (c) => (c.job === "Executive Producer" ? "Yönetici yapımcı" : null),
+      (c) => (c.job === "Executive Producer" ? L("Yönetici yapımcı", "Executive producer") : null),
     ),
   ].filter((g) => g.items.length > 0);
 
   // En çok bilinen alanı öne al (ör. Nolan için Yönetmen, DiCaprio için Oyuncu).
-  const main = DEPARTMENT_TR[d.known_for_department ?? ""];
-  groups.sort((a, b) => (a.title === main ? -1 : b.title === main ? 1 : 0));
+  const main = d.known_for_department;
+  groups.sort((a, b) => (a.key === main ? -1 : b.key === main ? 1 : 0));
 
   return {
     name: d.name,
-    role: main ?? "Sinema",
+    role: departmentLabel(main) ?? FILM_TV(),
     photoUrl: d.profile_path ? `${PROFILE_BASE}${d.profile_path}` : null,
     bio,
     born: [d.birthday, d.place_of_birth].filter(Boolean).join(" · ") || null,
@@ -835,9 +851,9 @@ export async function searchTmdbCompanies(query: string): Promise<CompanyResult[
     .map(({ c, s, works }) => ({
       id: `tmdbco:${c.id}`,
       name: c.name,
-      role: "Yapım şirketi",
+      role: L("Yapım şirketi", "Production company"),
       photoUrl: c.logo_path ? `${LOGO_BASE}${c.logo_path}` : null,
-      knownFor: `${works} yapım${c.origin_country ? ` · ${c.origin_country}` : ""}`,
+      knownFor: `${L(`${works} yapım`, `${works} titles`)}${c.origin_country ? ` · ${c.origin_country}` : ""}`,
       score: s + Math.log10(works + 1),
     }));
 }
