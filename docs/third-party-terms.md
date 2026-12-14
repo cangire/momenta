@@ -129,7 +129,8 @@ Durum: **Uygun**, kurallara uyulduğu sürece. Kaynak: [Steam Web API Terms of U
 - **İnceleme özeti** (`api.steampowered.com/IUserReviewsService/GetAppReviews`, anahtarsız, Web API şartları
   kapsamında): oyunlarda yalnızca toplam olumlu / toplam inceleme sayısı okunur ve saklanır (`metadata.steam_reviews`);
   tek tek incelemeler ve yazarları okunmaz / saklanmaz. Gece işi `steam-reviews` günde en çok 200 istek atar, her oyun
-  30 günde bir yenilenir. "Steam" adıyla gösterilir, başka bir kaynağın puanıymış gibi sunulmaz.
+  30 günde bir yenilenir. Aynı iş türü / yılı eksik oyunlarda mağaza uç noktasından da okur: gecede en çok
+  80 istek, sıralı ve 400 ms aralıkla; yalnızca eksik tür ve yıl yazılır. "Steam" adıyla gösterilir, başka bir kaynağın puanıymış gibi sunulmaz.
 - **Mağaza uç noktası** (`store.steampowered.com/api/appdetails`, fiyat yedeği, `price-watch` ve `_shared/steam.ts`)
   bu şartların kapsamında değil, belgesiz; istek sınırı yazılı değil. Yalnızca herkese açık fiyat okunur, toplu istek
   küçük tutulur; ana fiyat kaynağı IsThereAnyDeal.
