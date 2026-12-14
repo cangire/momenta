@@ -51,7 +51,7 @@ export function podcastItem(p: ItPodcast): CatalogItem {
     type: "podcast",
     title: p.collectionName,
     original_title: p.artistName,
-    // Yıl yerine son bölümün yılı anlamsız; podcastlerde yıl göstermiyoruz.
+    // Son bölümün yılı anlamsız; başlangıç yılı RSS'ten ayrıca yazılır (podcastStartYear, podcast-years).
     year: null,
     poster_url: p.artworkUrl600 ?? p.artworkUrl100 ?? null,
     genres: genres.length ? genres : ["Podcast"],
@@ -109,6 +109,8 @@ export interface PodcastDetail {
   appleUrl: string | null;
   host: string;
   title: string;
+  /** İlk bölümün yılı (RSS'teki en eski bölüm); akış eksikse (yalnızca son bölümler) null. */
+  startYear: number | null;
 }
 
 const stripHtml = (s: string) =>
@@ -133,6 +135,25 @@ function parseDuration(v: string | null): number | null {
 }
 
 /** RSS'ten bölümler (iTunes bölüm vermediğinde yedek). */
+/**
+ * Podcastin başlangıç yılı: RSS'teki en eski bölümün tarihi. Bazı akışlar yalnızca son bölümleri verir; akıştaki bölüm
+ * sayısı Apple'ın bildirdiği toplamın %90'ından azsa yıl bilinmiyor sayılır (yanlış, geç bir yıl yazılmasın).
+ */
+export function podcastStartYear(xml: string, totalEpisodes: number | null, now = new Date()): number | null {
+  const items = xml.split(/<item[\s>]/).slice(1);
+  if (items.length === 0) return null;
+  if (totalEpisodes && items.length < totalEpisodes * 0.9) return null;
+  let oldest = Infinity;
+  for (const item of items) {
+    const raw = tag(item, "pubDate");
+    const t = raw ? Date.parse(raw) : NaN;
+    if (!Number.isNaN(t) && t < oldest) oldest = t;
+  }
+  if (!Number.isFinite(oldest)) return null;
+  const year = new Date(oldest).getUTCFullYear();
+  return year >= 1995 && year <= now.getUTCFullYear() ? year : null;
+}
+
 function episodesFromRss(xml: string): PodcastEpisode[] {
   return xml
     .split(/<item[\s>]/)
@@ -171,12 +192,14 @@ export async function getPodcastDetail(id: number): Promise<PodcastDetail> {
     }));
 
   let overview: string | null = null;
+  let startYear: number | null = null;
   if (show.feedUrl) {
     try {
       const res = await fetch(show.feedUrl, { signal: AbortSignal.timeout(5000) });
       const xml = await res.text();
       // iTunes bazen bölümleri vermiyor: o zaman RSS'teki bölümleri kullan.
       if (episodes.length === 0) episodes.push(...episodesFromRss(xml));
+      startYear = podcastStartYear(xml, show.trackCount ?? null);
       const channel = xml.slice(0, 60_000).split(/<item[\s>]/)[0];
       const m =
         channel.match(/<itunes:summary>([\s\S]*?)<\/itunes:summary>/) ??
@@ -197,6 +220,7 @@ export async function getPodcastDetail(id: number): Promise<PodcastDetail> {
     appleUrl: show.collectionViewUrl ?? null,
     host: show.artistName,
     title: show.collectionName,
+    startYear,
   };
 }
 

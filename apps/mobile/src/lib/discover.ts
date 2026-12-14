@@ -14,10 +14,10 @@ export interface DiscoverQuery {
   page: number;
 }
 
-// Katalogda puanı / yılı tutulmayan türler (2026-12-14 ölçümü: bu türlerde puan %0, podcastte yıl %0). Bu türlerde
-// o filtre ve sıralama gösterilmez, gönderilmez; yoksa sonuç boş ya da rastgele sıralı döner.
+// Katalogda puanı tutulmayan türler (2026-12-14 ölçümü: bu türlerde puan %0). Bu türlerde puan filtresi ve
+// sıralaması gösterilmez, gönderilmez; yoksa sonuç boş döner. Podcast yılı artık RSS'ten (başlangıç yılı) geliyor.
 const NO_RATING = new Set<MediaType>(["article", "podcast", "music", "comic", "audiobook", "youtube"]);
-const NO_YEAR = new Set<MediaType>(["podcast"]);
+const NO_YEAR = new Set<MediaType>([]);
 
 export const discoverSupports = (type: MediaType) => ({ rating: !NO_RATING.has(type), year: !NO_YEAR.has(type) });
 

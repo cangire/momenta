@@ -441,7 +441,8 @@ Deno.serve(withLang(async (req) => {
             ? {}
             : {
                 poster_url: anilist?.posterUrl ?? media.poster_url,
-                year: anilist?.year ?? steam?.year ?? music?.year ?? comic?.yearBegan ?? media.year,
+                year:
+                  anilist?.year ?? steam?.year ?? music?.year ?? comic?.yearBegan ?? podcast?.startYear ?? media.year,
                 ...(comicApple ? { poster_url: comicApple.poster_url ?? media.poster_url } : {}),
                 ...(ytFresh
                   ? { title: ytFresh.title, original_title: ytFresh.original_title, poster_url: ytFresh.poster_url ?? media.poster_url }
