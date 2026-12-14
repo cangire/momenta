@@ -9,7 +9,7 @@ import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http
 import { hiddenPrivateOwners } from "../_shared/private-owners.ts";
 import { isShort, mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import type { TmdbVideo } from "../_shared/tmdb.ts";
-import { lang, region, withLang, L } from "../_shared/i18n.ts";
+import { lang, localMedia, region, withLang, L } from "../_shared/i18n.ts";
 import { isSpoilerTitle, isTrailerTitle, searchScenes, youtubeEnabled, type SceneVideo } from "../_shared/youtube.ts";
 
 /** Fragman listesi bu kadar sonra yeniden çekilir (TMDB / IGDB / AniList ucuz). */
@@ -339,8 +339,8 @@ Deno.serve(withLang(async (req) => {
         sceneReels.push({
           mediaId: m.id,
           type: m.type,
-          title: m.title,
-          posterUrl: m.poster_url,
+          title: localMedia(m).title,
+          posterUrl: localMedia(m).posterUrl,
           year: m.year,
           // Eski sürümler de gösterebilsin diye "kesit" olarak gider; üstteki etiket sahne olduğunu söyler.
           youtubeId: v.key,
@@ -364,15 +364,16 @@ Deno.serve(withLang(async (req) => {
     const m = byId.get(p.id);
     if (!m) continue;
     const meta = m.metadata ?? {};
+    const local = localMedia(m);
     const base = {
       mediaId: m.id,
       type: m.type,
-      title: m.title,
-      posterUrl: m.poster_url,
+      title: local.title,
+      posterUrl: local.posterUrl,
       year: m.year,
       source: p.source,
       reason: p.reason,
-      overview: typeof meta.overview === "string" ? meta.overview.slice(0, 300) : null,
+      overview: local.overview?.slice(0, 300) ?? null,
       creationId: null,
       releaseDate: typeof meta.release_date === "string" ? meta.release_date : null,
       myStatus: myStatus.get(m.id) ?? null,

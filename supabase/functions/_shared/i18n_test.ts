@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { L, lang, langOf, region, regionOf, withLang } from "./i18n.ts";
+import { L, lang, langOf, localMedia, region, regionOf, withLang } from "./i18n.ts";
 
 const req = (h: Record<string, string>) => new Request("http://localhost/home", { headers: h });
 
@@ -22,4 +22,39 @@ Deno.test("withLang: istek boyunca dil ve bölge, hata 500 olarak döner", async
   const res = await failing(req({}));
   assertEquals(res.status, 500);
   assertEquals((await res.json()).error, "internal_error");
+});
+
+Deno.test("localMedia: İngilizce istekte metadata.en, yoksa Türkçe kayıt", async () => {
+  const m = {
+    title: "Kırmızı Bülten",
+    poster_url: "https://tr.jpg",
+    metadata: {
+      overview: "Türkçe özet",
+      en: { title: "Red Notice", poster_url: "https://en.jpg", overview: "English" },
+    },
+  };
+  const bare = { title: "Dexter: New Blood", poster_url: null, metadata: { overview: "Türkçe özet" } };
+  const run = (l: string, f: () => unknown) =>
+    withLang(() => Response.json(f()))(req({ "Accept-Language": l })).then((r) => r.json());
+  assertEquals(await run("en", () => localMedia(m)), {
+    title: "Red Notice",
+    posterUrl: "https://en.jpg",
+    overview: "English",
+  });
+  assertEquals(await run("tr", () => localMedia(m)), {
+    title: "Kırmızı Bülten",
+    posterUrl: "https://tr.jpg",
+    overview: "Türkçe özet",
+  });
+  // İngilizce katman yoksa (ya da boşsa) Türkçe değer.
+  assertEquals(await run("en", () => localMedia(bare)), {
+    title: "Dexter: New Blood",
+    posterUrl: null,
+    overview: "Türkçe özet",
+  });
+  assertEquals(await run("en", () => localMedia({ ...m, metadata: { en: { title: " " } } })), {
+    title: "Kırmızı Bülten",
+    posterUrl: "https://tr.jpg",
+    overview: null,
+  });
 });
