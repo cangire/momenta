@@ -24,8 +24,7 @@ insert into chat_group_messages (group_id, sender_id, body) values
 insert into group_events (id, group_id, created_by, title, starts_at) values
   ('20000000-0000-0000-0000-0000000000e1', '20000000-0000-0000-0000-0000000000a1',
    '20000000-0000-0000-0000-00000000000a', 'Cuma filmi', now() + interval '2 days');
-insert into group_event_rsvps (event_id, user_id, response) values
-  ('20000000-0000-0000-0000-0000000000e1', '20000000-0000-0000-0000-00000000000a', 'yes');
+-- Etkinliği açanın "katılıyorum" yanıtını tetikleyici (group_events_created) yazar.
 
 create function pg_temp.as_user(p uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true);
