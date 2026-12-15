@@ -352,6 +352,16 @@ export function isComicVolume(d: Pick<OlDoc, "title" | "subject">): boolean {
   return subjects.some((x) => COMIC_SUBJECT.test(x)) && (KANA_HANGUL.test(d.title) || VOLUME.test(d.title));
 }
 
+/**
+ * Kitap olmayan / çöp kayıt mı? Open Library'de boyama kitapları, film quiz'leri, defter / günlük ürünleri, çizgi roman
+ * uyarlamaları ve bahis spam'i de "eser" olarak var. "A Journal of the Plague Year" gibi başlıklar kalır (defter yalnızca
+ * başlık sonunda); "Pop Quiz" (roman) kalır.
+ */
+const JUNK_TITLE =
+  /colou?ring book|activity book|sticker book|\btrivia\b|\bquizzes\b|\bquiz\b.*\b(questions|answers|trivia)\b|\b(journal|notebook|planner|sketchbook)$|\bbet(ting)? sites?\b|\bcasino\b|[cç]izgi roman/i;
+
+export const isJunkBook = (d: Pick<OlDoc, "title">) => JUNK_TITLE.test(d.title.trim());
+
 /** Aynı kitabın kopya eser kayıtlarını ana başlığa göre tekilleştirir. */
 function dedupeBooks(docs: OlDoc[]): OlDoc[] {
   const rank = (d: OlDoc) =>
@@ -384,7 +394,7 @@ export async function searchOpenLibrary(query: string, limit = 8): Promise<BookS
 
   // Open Library'de aynı kitabın birden çok "eser" kaydı olabiliyor (ör. üç ayrı "Suç ve Ceza",
   // "Özel Baskı" ekli kopyalar): ana başlığa göre tekilleştir, yazarı olan ve en çok baskısı olanı tut.
-  return dedupeBooks(docs.filter((d) => !isOffLanguage(d, query) && !isComicVolume(d)))
+  return dedupeBooks(docs.filter((d) => !isOffLanguage(d, query) && !isComicVolume(d) && !isJunkBook(d)))
     .map((d, index) => {
       const item = toBookItem(d);
       const author = pickAuthor(d);
