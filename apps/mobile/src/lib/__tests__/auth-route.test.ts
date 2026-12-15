@@ -1,4 +1,4 @@
-import { signInRedirect } from "@/lib/auth-route";
+import { signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
 
 it("oturum kapanınca KVKK / yasal sayfaya değil giriş ekranına", () => {
   expect(signInRedirect(false, false, true, "kvkk")).toEqual({ pending: true, go: true });
@@ -26,4 +26,35 @@ it("zaten giriş akışındaysa ya da oturum açıksa dokunulmaz", () => {
   expect(signInRedirect(false, true, true, "kvkk")).toEqual({ pending: false, go: false });
   expect(signInRedirect(true, false, false, "(app)")).toEqual({ pending: false, go: false });
   expect(signInRedirect(false, true, false, "(app)")).toEqual({ pending: false, go: false });
+});
+
+describe("signedInHome", () => {
+  it("profil yoksa kullanıcı adı, yaş yoksa yaş kontrolü, yoksa uygulama", () => {
+    expect(signedInHome(false, false)).toEqual({ segment: "onboarding", href: "/onboarding" });
+    expect(signedInHome(true, true)).toEqual({ segment: "age-check", href: "/age-check" });
+    expect(signedInHome(true, false)).toEqual({ segment: "(app)", href: "/" });
+  });
+});
+
+describe("signedInRedirect", () => {
+  it("Google ile yeni hesap: dönüş ekranı kapanıp KVKK'ya düşülünce kullanıcı adı ekranına gider", () => {
+    let r = signedInRedirect(false, true, true, "auth-callback", "onboarding");
+    expect(r).toEqual({ pending: true, go: true });
+    // Router kendi yönlendirmesini sonra yaparsa (KVKK) yönlendirme sürer.
+    r = signedInRedirect(r.pending, false, true, "kvkk", "onboarding");
+    expect(r).toEqual({ pending: true, go: true });
+    r = signedInRedirect(r.pending, false, true, "onboarding", "onboarding");
+    expect(r).toEqual({ pending: false, go: false });
+    // Vardıktan sonra yasal metinleri açmak serbest.
+    expect(signedInRedirect(r.pending, false, true, "kvkk", "(app)")).toEqual({ pending: false, go: false });
+  });
+
+  it("uygulama oturum açıkken açıldıysa (çıkış görülmedi) bağlantıyla gelinen ekrana dokunmaz", () => {
+    expect(signedInRedirect(false, false, true, "kvkk", "(app)")).toEqual({ pending: false, go: false });
+  });
+
+  it("oturum yoksa bir şey yapmaz; zaten hedefteyse yönlendirmez", () => {
+    expect(signedInRedirect(true, true, false, "kvkk", "(app)")).toEqual({ pending: false, go: false });
+    expect(signedInRedirect(false, true, true, "(app)", "(app)")).toEqual({ pending: false, go: false });
+  });
 });
