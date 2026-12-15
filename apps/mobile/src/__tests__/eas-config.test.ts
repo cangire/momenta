@@ -1,5 +1,9 @@
-import { readFileSync } from "fs";
-import { join } from "path";
+// Uygulama tsconfig'inde Node tipleri yok: yalnızca gereken kadarı (router-dir.test.ts ile aynı).
+declare const __dirname: string;
+/* eslint-disable @typescript-eslint/no-require-imports */
+const { readFileSync } = require("fs") as { readFileSync(p: string, enc: "utf8"): string };
+const { join } = require("path") as { join(...parts: string[]): string };
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 const root = join(__dirname, "../..");
 const eas = JSON.parse(readFileSync(join(root, "eas.json"), "utf8"));
@@ -13,7 +17,7 @@ describe("eas.json: Android kapalı test gönderimi", () => {
   });
 
   it("servis hesabı anahtarı depoya girmez", () => {
-    const ignored = readFileSync(join(root, ".gitignore"), "utf8").split("\n").map((l) => l.trim());
+    const ignored = readFileSync(join(root, ".gitignore"), "utf8").split("\n").map((l: string) => l.trim());
     expect(ignored).toContain(android.serviceAccountKeyPath.replace(/^\.\//, ""));
   });
 
