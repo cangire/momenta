@@ -64,7 +64,10 @@ Apple Developer hesabında ([developer.apple.com](https://developer.apple.com/ac
 1. Web: giriş ekranında "Google ile devam et" → Google → uygulamaya döner, yeni hesapsa yaş kontrolü ve kullanıcı adı
    ekranı gelir.
 2. Telefon (OTA sonrası): aynısı uygulama içi tarayıcıyla. Apple ile giriş de iki platformda tarayıcıda açılır.
-3. Apple ile açılan bir deneme hesabını Ayarlar'dan sil → `delete-account` logunda `Apple bağlantısı: revoked`.
+3. **Dikkat:** Apple / Google e-postası uygulamadaki bir hesapla aynıysa Supabase girişi o hesaba bağlar, yeni hesap
+   açmaz; o hesabı silmek asıl hesabı siler. Deneme için Apple Kimliği ayarlarından (Parola ve Güvenlik → Apple ile
+   Giriş) Momenta'yı kaldır, sonra Apple ile girişte **E-postamı Gizle**'yi seç: yeni bir hesap açılır.
+4. Apple ile açılan bir deneme hesabını Ayarlar'dan sil → `delete-account` logunda `Apple bağlantısı: revoked`.
    Apple Kimliği ayarlarında (Parola ve Güvenlik → Apple ile Giriş) Momenta artık görünmemeli.
 
 ## Notlar
