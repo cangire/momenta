@@ -2,11 +2,12 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import Constants from "expo-constants";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
 import { colors } from "@/constants/colors";
+import { WEB_SITE_LABEL, WEB_SITE_URL } from "@/constants/site";
 import { getLangPref, setLangPref, t, type LangPref, type TKey } from "@/lib/i18n";
 import { getTitleMode, setTitleMode, TITLE_MODES, type TitleMode } from "@/lib/title-mode";
 import { shareInvite } from "@/lib/invite";
@@ -333,6 +334,17 @@ export default function SettingsScreen() {
           label: t("settings.howTo"),
           href: "/guide",
         },
+        // Web sürümü: bilgisayardan kullanım ve dosya aktarımı (sürükle-bırak). Web'de zaten oradayız.
+        ...(Platform.OS === "web"
+          ? []
+          : [
+              {
+                icon: "desktop-outline" as const,
+                label: t("settings.webVersion"),
+                hint: WEB_SITE_LABEL,
+                onPress: () => void Linking.openURL(WEB_SITE_URL),
+              },
+            ]),
       ],
     },
     {
