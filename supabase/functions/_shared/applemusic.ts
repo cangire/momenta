@@ -383,19 +383,44 @@ export async function artistTopTracks(id: number, limit = 6): Promise<CatalogIte
 }
 
 /** Apple Music'in ülke listesi (en çok çalınanlar); ülke listesi yoksa ABD. Ayrıntılar tek lookup isteğiyle. */
+/** Ana sanatçı: "BLOK3 & Motive", "X feat. Y", "X, Y" → "blok3" / "x". */
+export function leadArtist(name: string): string {
+  return name.split(/\s*(?:&|,|\bfeat\.?|\bft\.|\bve\b)\s*/i)[0].trim().toLowerCase() || name.toLowerCase();
+}
+
+/** Liste sırası korunarak her ana sanatçıdan en fazla `perArtist` şarkı (bir sanatçı listeyi doldurmasın). */
+export function capPerArtist<T>(list: T[], artistOf: (t: T) => string, perArtist = 2, limit = 20): T[] {
+  const count = new Map<string, number>();
+  const out: T[] = [];
+  for (const t of list) {
+    const a = leadArtist(artistOf(t));
+    const n = count.get(a) ?? 0;
+    if (n >= perArtist) continue;
+    count.set(a, n + 1);
+    out.push(t);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/** Ülkenin en çok çalınanları: ilk 100'den sanatçı başına en fazla 2, toplam 20 şarkı. */
 export async function topChart(region: string): Promise<{ items: CatalogItem[]; country: string }> {
   let cc = region.toLowerCase();
-  type Feed = { feed: { results: { id: string }[] } };
+  type Feed = { feed: { results: { id: string; artistName?: string }[] } };
   const feed = (c: string) =>
-    get<Feed>(`https://rss.marketingtools.apple.com/api/v2/${c}/music/most-played/20/songs.json`, 12_000);
+    get<Feed>(`https://rss.marketingtools.apple.com/api/v2/${c}/music/most-played/100/songs.json`, 12_000);
   let f: Feed;
   try {
-    f = await feed(cc);
+    // Apple bazen bir anlık HTML döndürüyor: ABD listesine düşmeden önce bir kez daha dene.
+    f = await feed(cc).catch(() => feed(cc));
   } catch {
     cc = "us";
     f = await feed(cc);
   }
-  const ids = f.feed.results.map((r) => r.id).filter((x) => /^\d+$/.test(x));
+  const ids = capPerArtist(
+    f.feed.results.filter((r) => /^\d+$/.test(r.id)),
+    (r) => r.artistName ?? r.id,
+  ).map((r) => r.id);
   if (!ids.length) return { items: [], country: cc };
   const { results } = await get<{ results: ItSong[] }>(
     `https://itunes.apple.com/lookup?id=${ids.join(",")}&country=${cc}`,

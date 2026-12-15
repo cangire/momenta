@@ -159,14 +159,32 @@ async function loadSource(src: FeedSource): Promise<FeedItem[]> {
 }
 
 /**
- * Makale köşesi: her kaynaktan son yazılar (yayın başına en fazla 3, en yeniler), Türkçe ve İngilizce karışık, yayınlar
- * sırayla. Görseli olan yazılar öne.
+ * Yayın şeritlerini birleştirir: yayınlar sırayla (aynı yayın art arda gelmesin). `firstLang` verilirse o dildeki
+ * yayınların yazıları önce, diğer dildekiler sonra (Türkçe kullanıcıya önce Türkçe kaynaklar).
+ */
+export function mergeLanes<T>(lanes: { lang: "tr" | "en"; items: T[] }[], firstLang?: "tr" | "en"): T[] {
+  const roundRobin = (ls: T[][]) => {
+    const copy = ls.map((l) => [...l]);
+    const out: T[] = [];
+    while (copy.some((l) => l.length)) for (const l of copy) if (l.length) out.push(l.shift()!);
+    return out;
+  };
+  if (!firstLang) return roundRobin(lanes.map((l) => l.items));
+  return [
+    ...roundRobin(lanes.filter((l) => l.lang === firstLang).map((l) => l.items)),
+    ...roundRobin(lanes.filter((l) => l.lang !== firstLang).map((l) => l.items)),
+  ];
+}
+
+/**
+ * Makale köşesi: her kaynaktan son yazılar (yayın başına en fazla 3, en yeniler). Türkçe kullanıcıya önce Türkçe
+ * yayınlar, sonra İngilizceler; yayınlar sırayla. Görseli olan yazılar öne.
  */
 export async function feedCorner(perSource = 3, onlyLang?: "tr" | "en"): Promise<CatalogItem[]> {
   // İngilizce kullanıcıya yalnızca İngilizce yayınlar (Türkçe kullanıcıya ikisi karışık).
   const sources = onlyLang ? FEED_SOURCES.filter((s) => s.lang === onlyLang) : FEED_SOURCES;
   const settled = await Promise.allSettled(sources.map((s) => loadSource(s)));
-  const lanes: CatalogItem[][] = [];
+  const lanes: { lang: "tr" | "en"; items: CatalogItem[] }[] = [];
   for (let i = 0; i < sources.length; i++) {
     const r = settled[i];
     if (r.status !== "fulfilled") {
@@ -176,9 +194,7 @@ export async function feedCorner(perSource = 3, onlyLang?: "tr" | "en"): Promise
     const picked = r.value
       .sort((a, b) => Number(!!b.image) - Number(!!a.image) || (b.published ?? "").localeCompare(a.published ?? ""))
       .slice(0, perSource);
-    lanes.push(await Promise.all(picked.map((f) => feedToItem(sources[i], f))));
+    lanes.push({ lang: sources[i].lang, items: await Promise.all(picked.map((f) => feedToItem(sources[i], f))) });
   }
-  const out: CatalogItem[] = [];
-  while (lanes.some((l) => l.length)) for (const l of lanes) if (l.length) out.push(l.shift()!);
-  return out;
+  return mergeLanes(lanes, onlyLang ? undefined : "tr");
 }
