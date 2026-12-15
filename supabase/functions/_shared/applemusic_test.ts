@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { albumItem, albumTitle, cleanTitle, trackItem } from "./applemusic.ts";
+import { albumItem, albumTitle, capPerArtist, cleanTitle, leadArtist, trackItem } from "./applemusic.ts";
 
 Deno.test("albumTitle: Single / EP eki ayrılır", () => {
   assertEquals(albumTitle("Karma - Single"), { title: "Karma", kind: "Single" });
@@ -45,4 +45,23 @@ Deno.test("cleanTitle: içe aktarma ekleri", () => {
   assertEquals(cleanTitle("Bohemian Rhapsody (Remastered 2011)"), "Bohemian Rhapsody");
   assertEquals(cleanTitle("Shape of You [feat. X]"), "Shape of You");
   assertEquals(cleanTitle("Song - Live at Wembley"), "Song");
+});
+
+Deno.test("leadArtist: ortak şarkılarda ana sanatçı", () => {
+  assertEquals(leadArtist("BLOK3"), "blok3");
+  assertEquals(leadArtist("BLOK3 & Motive"), "blok3");
+  assertEquals(leadArtist("Blok3, Ati242"), "blok3");
+  assertEquals(leadArtist("Dua Lipa feat. DaBaby"), "dua lipa");
+  assertEquals(leadArtist("Sezen Aksu ve Tarkan"), "sezen aksu");
+  // Adın içindeki harfler bölmez.
+  assertEquals(leadArtist("Xavier"), "xavier");
+  assertEquals(leadArtist("Lil Nas X"), "lil nas x");
+  assertEquals(leadArtist("Mavi Gri"), "mavi gri");
+});
+
+Deno.test("capPerArtist: sanatçı başına en fazla 2, sıra korunur, sınır", () => {
+  const list = ["BLOK3", "BLOK3 & Motive", "manifest", "BLOK3", "Mabel Matiz", "blok3", "manifest", "manifest", "Zeki"];
+  assertEquals(capPerArtist(list, (a) => a), ["BLOK3", "BLOK3 & Motive", "manifest", "Mabel Matiz", "manifest", "Zeki"]);
+  assertEquals(capPerArtist(list, (a) => a, 2, 3), ["BLOK3", "BLOK3 & Motive", "manifest"]);
+  assertEquals(capPerArtist(list, (a) => a, 1), ["BLOK3", "manifest", "Mabel Matiz", "Zeki"]);
 });

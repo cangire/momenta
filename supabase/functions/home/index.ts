@@ -38,14 +38,15 @@ const SHELVES: ShelfDef[] = [
   { key: "manga", title: "Gündemdeki mangalar", source: "anilist", load: () => anilistTrendingReads("manga") },
   { key: "novels", title: "Gündemdeki noveller", source: "anilist", load: () => anilistTrendingReads("novel") },
   { key: "games", title: "Yeni çıkan oyunlar", source: "igdb", load: igdbRecentReleases },
-  // Apple Music ülke listesi (Deezer yerine; anahtar değişti, eski önbellek kullanılmaz).
-  { key: "music_am", title: "", source: "applemusic", load: () => topChart(region()).then((r) => r.items), variant: "region" },
+  // Apple Music ülke listesi (Deezer yerine). v2: sanatçı başına en fazla 2 şarkı (anahtar değişti, eski önbellek
+  // kullanılmaz).
+  { key: "music_am_v2", title: "", source: "applemusic", load: () => topChart(region()).then((r) => r.items), variant: "region" },
   { key: "podcasts", title: "", source: "itunes", load: () => topPodcasts(region()), variant: "region" },
   { key: "books", title: "Gündemdeki kitaplar", source: "openlibrary", load: openLibraryTrending },
-  // Anahtar değişince eski önbellek kullanılmaz. v4: akademik veri tabanı yerine seçilmiş bilim / fikir / sol
+  // Anahtar değişince eski önbellek kullanılmaz. v6: Türkçe kullanıcıya önce Türkçe yayınlar. v4: akademik veri tabanı yerine seçilmiş bilim / fikir / sol
   // yayınların güncel yazıları (RSS): Evrim Ağacı, Sarkaç, bianet, Quanta, Aeon, Nautilus, The Conversation…
   {
-    key: "articles_v5",
+    key: "articles_v6",
     title: "Okuma köşesi",
     source: "feeds",
     // İngilizce kullanıcıya yalnızca İngilizce yayınlar.
@@ -62,7 +63,7 @@ const SHELF_TITLES_EN: Record<string, string> = {
   novels: "Trending light novels",
   games: "New game releases",
   books: "Trending books",
-  articles_v5: "Reading corner",
+  articles_v6: "Reading corner",
 };
 
 type Shelf = { key: string; title: string; items: unknown[] };
@@ -79,7 +80,7 @@ function cacheKey(def: ShelfDef): string {
 
 /** Bölgeye bağlı rafların başlığı. */
 function shelfTitle(def: ShelfDef): string {
-  if (def.key === "music_am") {
+  if (def.key === "music_am_v2") {
     const n = regionName(region());
     return L(`Bu hafta en çok dinlenenler · ${n}`, `Most listened to in ${n} this week`);
   }

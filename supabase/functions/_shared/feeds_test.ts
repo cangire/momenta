@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { parseFeed } from "./feeds.ts";
+import { mergeLanes, parseFeed } from "./feeds.ts";
 
 Deno.test("parseFeed: RSS 2.0 öğesi (CDATA, iki kez kodlanmış varlık, görsel, kategori)", () => {
   const xml = `<rss><channel>
@@ -40,4 +40,18 @@ Deno.test("parseFeed: Atom girdisi, http görsel alınmaz, geçersiz tarih null"
   assertEquals(item.published, null);
   assertEquals(item.image, null);
   assertEquals(item.categories, ["Kültür"]);
+});
+
+Deno.test("mergeLanes: Türkçe yayınlar önce, yayınlar sırayla", () => {
+  const lanes = [
+    { lang: "tr" as const, items: ["evrim1", "evrim2"] },
+    { lang: "en" as const, items: ["quanta1", "quanta2"] },
+    { lang: "tr" as const, items: ["bianet1"] },
+    { lang: "en" as const, items: ["jacobin1"] },
+  ];
+  assertEquals(mergeLanes(lanes, "tr"), ["evrim1", "bianet1", "evrim2", "quanta1", "jacobin1", "quanta2"]);
+  // Dil önceliği yoksa (İngilizce kullanıcı, yalnızca İngilizce yayınlar) hepsi sırayla.
+  assertEquals(mergeLanes(lanes), ["evrim1", "quanta1", "bianet1", "jacobin1", "evrim2", "quanta2"]);
+  // Girdi değişmez.
+  assertEquals(lanes[0].items, ["evrim1", "evrim2"]);
 });

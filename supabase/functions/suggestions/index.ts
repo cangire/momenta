@@ -405,8 +405,8 @@ async function aiRank(seeds: Seed[], list: Suggestion[], userId: string): Promis
 // liste yalnızca dizi / anime / oyundan oluşunca uygulama sadece bunlar içinmiş gibi görünüyordu.
 const DISCOVER: { type: string; shelf: string; reason: string; reasonEn: string }[] = [
   { type: "book", shelf: "books", reason: "Keşfet · popüler kitaplar", reasonEn: "Discover · popular books" },
-  { type: "article", shelf: "articles_v5", reason: "Keşfet · okunası yazılar", reasonEn: "Discover · articles worth reading" },
-  { type: "music", shelf: "music", reason: "Keşfet · bu hafta dinlenenler", reasonEn: "Discover · most listened to this week" },
+  { type: "article", shelf: "articles_v6", reason: "Keşfet · okunası yazılar", reasonEn: "Discover · articles worth reading" },
+  { type: "music", shelf: "music_am_v2", reason: "Keşfet · bu hafta dinlenenler", reasonEn: "Discover · most listened to this week" },
   { type: "podcast", shelf: "podcasts", reason: "Keşfet · popüler podcastler", reasonEn: "Discover · popular podcasts" },
   { type: "game", shelf: "games", reason: "Keşfet · yeni oyunlar", reasonEn: "Discover · new games" },
   { type: "anime", shelf: "anime", reason: "Keşfet · bu sezonun animeleri", reasonEn: "Discover · this season's anime" },
