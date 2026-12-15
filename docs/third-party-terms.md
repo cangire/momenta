@@ -229,9 +229,10 @@ Mevcut kaynaklar:
 
 Türkçe "Fikir" / "Siyaset" adayları (hepsinin RSS'i çalışıyor, 2026-12-15):
 
-- **Perspektif** (perspektif.online), Fikir / Siyaset: uzun yazılar, her yazıda görsel. Site notu: "Kaynak gösterilmesi
-  ve link verilmesi kaydıyla kısmen alıntı yapılabilir." Başlık + kısa özet + bağlantı bu izne uyuyor; **en uygun aday**.
-  Görsel izinde geçmiyor.
+- **Perspektif** (perspektif.online), Fikir / Siyaset: **Eklendi** (2026-12-15). Site notu: "Kaynak gösterilmesi ve link
+  verilmesi kaydıyla kısmen alıntı yapılabilir." Kodda: başlık + en fazla 300 karakter özet + yayın adı + bağlantı;
+  **görsel gösterilmez** (izinde geçmiyor, `images: false`). Konu yazının kategorisinden: Siyaset / Jeopolitik →
+  Siyaset, diğerleri Fikir.
 - **Yeni Arayış** (yeniarayis.com), Siyaset / analiz: güncel, görselli. Yalnızca "Copyright ©"; izin istenmeli.
 - **marksist.org**, Siyaset / Teori (Jacobin'e en yakın Türkçe): görsel çoğunlukla yok. "Tüm hakları saklıdır"; izin
   istenmeli.

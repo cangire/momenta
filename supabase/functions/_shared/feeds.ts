@@ -11,12 +11,35 @@ export interface FeedSource {
   /** Yazının türü (filtre / rozet): Bilim, Fikir, Siyaset… */
   topic: string;
   lang: "tr" | "en";
+  /** Yazının konusu akıştaki kategorilerinden (yoksa `topic`). */
+  topicFor?: (categories: string[]) => string;
+  /** false: akıştaki görsel gösterilmez (izin yalnızca metin alıntısını kapsıyorsa; yedek kapak çıkar). */
+  images?: boolean;
+  /** Özetin en fazla uzunluğu (varsayılan 600; izin "kısmen alıntı" ise daha kısa). */
+  summaryMax?: number;
 }
+
+/** Perspektif: kategorisinde "Siyaset" ya da "Jeopolitik" olan yazılar Siyaset, diğerleri Fikir. */
+export const perspektifTopic = (categories: string[]) =>
+  categories.some((c) => /^(siyaset|jeopolitik)$/.test(c.toLocaleLowerCase("tr"))) ? "Siyaset" : "Fikir";
 
 export const FEED_SOURCES: FeedSource[] = [
   { id: "evrimagaci", name: "Evrim Ağacı", url: "https://evrimagaci.org/rss.xml", topic: "Bilim", lang: "tr" },
   { id: "sarkac", name: "Sarkaç", url: "https://sarkac.org/feed/", topic: "Bilim ve Kültür", lang: "tr" },
   { id: "bianet", name: "bianet", url: "https://bianet.org/rss/bianet", topic: "Toplum", lang: "tr" },
+  // İzin: "Kaynak gösterilmesi ve link verilmesi kaydıyla kısmen alıntı yapılabilir" (görseller izinde geçmiyor:
+  // görselsiz). Bkz. docs/third-party-terms.md → Okuma köşesi.
+  {
+    id: "perspektif",
+    name: "Perspektif",
+    url: "https://perspektif.online/feed",
+    topic: "Fikir",
+    lang: "tr",
+    topicFor: perspektifTopic,
+    images: false,
+    // Akışta yazının tamamı var; izin kısmi alıntı olduğu için özet kısa.
+    summaryMax: 300,
+  },
   { id: "quanta", name: "Quanta Magazine", url: "https://www.quantamagazine.org/feed/", topic: "Bilim", lang: "en" },
   { id: "aeon", name: "Aeon", url: "https://aeon.co/feed.rss", topic: "Fikir", lang: "en" },
   { id: "nautilus", name: "Nautilus", url: "https://nautil.us/feed/", topic: "Bilim", lang: "en" },
@@ -135,13 +158,15 @@ export async function feedToItem(src: FeedSource, f: FeedItem): Promise<CatalogI
     title: f.title,
     original_title: src.name, // ikinci satırda yayın
     year: f.published ? new Date(f.published).getFullYear() : null,
-    poster_url: f.image,
-    genres: [src.topic],
+    poster_url: src.images === false ? null : f.image,
+    genres: [src.topicFor ? src.topicFor(f.categories) : src.topic],
     metadata: {
       feed_source: src.id,
       venue: src.name,
       article_url: f.url,
-      overview: f.summary,
+      overview: src.summaryMax && f.summary.length > src.summaryMax
+        ? `${f.summary.slice(0, src.summaryMax).trimEnd()}…`
+        : f.summary,
       published_at: f.published,
       language: src.lang,
       authors: [],
