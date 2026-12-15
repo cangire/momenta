@@ -1,5 +1,5 @@
 -- Kitap olarak düşmüş manga ciltleri silinir; kütüphanede olan korunur, başka kitaplara ve türlere dokunulmaz
--- (20261220030000_books_remove_manga ve 20261220040000_books_remove_manga_2 aynı gövde; burada iki kimlikli küçük örnek).
+-- (20261220030000_books_remove_manga, _manga_2 ve 20261220050000_books_remove_junk aynı gövde; burada iki kimlikli küçük örnek).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(4);

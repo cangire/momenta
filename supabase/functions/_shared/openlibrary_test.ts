@@ -5,6 +5,7 @@ import {
   getWorkLanguages,
   improveEditions,
   isComicVolume,
+  isJunkBook,
   isOffLanguage,
   isOffLanguageItem,
   localEdition,
@@ -340,4 +341,26 @@ Deno.test("isComicVolume: manga / çizgi roman ciltleri çıkar, uyarlaması ola
   assertEquals(isComicVolume({ title: "Suc ve Ceza-Cilt 1", subject: ["Fiction", "Murder"] }), false);
   assertEquals(isComicVolume({ title: "ノルウェイの森", subject: ["Fiction", "Japanese fiction"] }), false);
   assertEquals(isComicVolume({ title: "Kuyucaklı Yusuf" }), false);
+});
+
+Deno.test("isJunkBook: boyama, quiz, defter, çizgi roman uyarlaması ve spam çıkar; gerçek kitaplar kalır", () => {
+  for (const t of [
+    "Red Dead Redemption 2 Coloring Book",
+    "Dinosaur Coloring Book for Kids Ages 3-12",
+    "Saving Private Ryan Quizzes",
+    "Saving Private Ryan Movie Quiz : Saving Private Ryan Questions",
+    "Saving Private Ryan Trivia",
+    "Kurzgesagt Gratitude Journal",
+    "Spirited Away Journal",
+    "dota 2 bet sites",
+    "Suc ve Ceza (Cizgi Roman)",
+  ]) assertEquals(isJunkBook({ title: t }), true, t);
+  for (const t of [
+    "Pop Quiz",
+    "A Journal of the Plague Year",
+    "The Art of the Witcher",
+    "Portal 2 The Official Guide",
+    "Suç ve Ceza",
+    "Kürk Mantolu Madonna",
+  ]) assertEquals(isJunkBook({ title: t }), false, t);
 });
