@@ -31,6 +31,31 @@ export function parseAuthReturn(url: string): { code: string | null; error: stri
 
 const exchanges = new Map<string, Promise<boolean>>();
 
+// Girişin hangi düğmeyle başladığı. Oturumdan güvenilir biçimde okunamıyor: `app_metadata.provider` hesabın ilk açılış
+// yöntemi, bağlı kimliklerin `last_sign_in_at`'i de Supabase'te güncellenmiyor. Telefonda bellekte; web'de sayfa
+// sağlayıcıya yönlendiği için sessionStorage'da (dönüşte auth-callback okur). E-posta onayında not yoktur.
+const PROVIDER_KEY = "momenta:oauth-provider";
+let pendingProvider: OAuthProvider | null = null;
+
+function webStorage(): Storage | null {
+  return Platform.OS === "web" && typeof sessionStorage !== "undefined" ? sessionStorage : null;
+}
+
+export function rememberProvider(provider: OAuthProvider | null): void {
+  pendingProvider = provider;
+  const store = webStorage();
+  if (provider) store?.setItem(PROVIDER_KEY, provider);
+  else store?.removeItem(PROVIDER_KEY);
+}
+
+/** Notu okur ve siler (tek kullanımlık). */
+export function takeProvider(): OAuthProvider | null {
+  const stored = webStorage()?.getItem(PROVIDER_KEY);
+  const provider = pendingProvider ?? (stored === "google" || stored === "apple" ? stored : null);
+  rememberProvider(null);
+  return provider;
+}
+
 /**
  * Kodu bir kez oturuma çevirir. PKCE kodu tek kullanımlık; Android'de dönüş hem tarayıcı akışına hem auth-callback
  * ekranına düşebildiği için aynı kod ikinci kez gönderilmez, ilk sonucun beklenmesi yeter.
@@ -39,8 +64,9 @@ export function exchangeCodeOnce(code: string): Promise<boolean> {
   let pending = exchanges.get(code);
   if (!pending) {
     pending = supabase.auth.exchangeCodeForSession(code).then(async ({ data, error }) => {
+      const provider = takeProvider();
       if (error) return false;
-      await saveAppleToken(data.session).catch((e) => logError(e, "oauth.saveAppleToken"));
+      if (provider === "apple") await saveAppleToken(data.session).catch((e) => logError(e, "oauth.saveAppleToken"));
       return true;
     });
     exchanges.set(code, pending);
@@ -48,23 +74,9 @@ export function exchangeCodeOnce(code: string): Promise<boolean> {
   return pending;
 }
 
-/**
- * Bu girişin hangi sağlayıcıyla yapıldığı: en son giriş yapılan bağlı kimlik. `app_metadata.provider` hesabın *ilk*
- * açılış yöntemidir; aynı e-postalı hesaba bağlanan Apple / Google girişinde "email" kalır.
- */
-export function lastSignInProvider(session: Session): string | null {
-  const ids = session.user.identities ?? [];
-  let best: { provider: string; at: string } | null = null;
-  for (const i of ids) {
-    const at = i.last_sign_in_at ?? i.created_at ?? "";
-    if (!best || at > best.at) best = { provider: i.provider, at };
-  }
-  return best?.provider ?? session.user.app_metadata?.provider ?? null;
-}
-
-/** Apple ile girişte Apple'ın yenileme anahtarını sakla (hesap silinirken Apple bağlantısını kaldırmak için). */
+/** Apple ile girişte (çağıran bilir) Apple'ın yenileme anahtarını sakla: hesap silinirken Apple bağlantısı kaldırılır. */
 export async function saveAppleToken(session: Session | null): Promise<void> {
-  if (!session || lastSignInProvider(session) !== "apple") return;
+  if (!session) return;
   const token = session.provider_refresh_token;
   if (!token) {
     // Supabase anahtarı vermediyse hesap silinirken Apple bağlantısı kaldırılamaz: öğrenmek için kaydet.
@@ -77,6 +89,7 @@ export async function saveAppleToken(session: Session | null): Promise<void> {
 
 export async function signInWithProvider(provider: OAuthProvider): Promise<OAuthResult> {
   const redirectTo = Linking.createURL("auth-callback");
+  rememberProvider(provider);
   if (Platform.OS === "web") {
     // Sayfa sağlayıcıya yönlenir; dönüşü auth-callback ekranı işler.
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
@@ -92,7 +105,10 @@ export async function signInWithProvider(provider: OAuthProvider): Promise<OAuth
     return "error";
   }
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-  if (result.type !== "success") return "cancelled";
+  if (result.type !== "success") {
+    rememberProvider(null);
+    return "cancelled";
+  }
   const { code } = parseAuthReturn(result.url);
   if (!code) return "error";
   return (await exchangeCodeOnce(code)) ? "ok" : "error";

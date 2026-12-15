@@ -1,7 +1,14 @@
 import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
 
-import { exchangeCodeOnce, lastSignInProvider, parseAuthReturn, saveAppleToken, signInWithProvider } from "@/lib/oauth";
+import {
+  exchangeCodeOnce,
+  parseAuthReturn,
+  rememberProvider,
+  saveAppleToken,
+  signInWithProvider,
+  takeProvider,
+} from "@/lib/oauth";
 
 const mockAuth = {
   exchangeCodeForSession: jest.fn(),
@@ -55,16 +62,55 @@ describe("exchangeCodeOnce", () => {
     expect(await exchangeCodeOnce("bad-1")).toBe(false);
   });
 
-  it("Apple ile girişte yenileme anahtarını saklar", async () => {
+  it("Apple düğmesiyle başlayan girişte yenileme anahtarını saklar", async () => {
     mockAuth.exchangeCodeForSession.mockResolvedValue({ data: { session: appleSession("r.tok") }, error: null });
+    rememberProvider("apple");
     expect(await exchangeCodeOnce("apple-1")).toBe(true);
     expect(mockRpc).toHaveBeenCalledWith("save_apple_token", { p_token: "r.tok" });
+  });
+
+  it("Google ya da e-posta onayında Apple anahtarı yazılmaz (oturumda Apple bağlı olsa da)", async () => {
+    mockAuth.exchangeCodeForSession.mockResolvedValue({ data: { session: appleSession("r.google") }, error: null });
+    rememberProvider("google");
+    await exchangeCodeOnce("google-1");
+    await exchangeCodeOnce("email-1");
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("takeProvider", () => {
+  it("not tek kullanımlık; web'de sayfa yönlenmesinden sonra sessionStorage'dan okunur", () => {
+    rememberProvider("apple");
+    expect(takeProvider()).toBe("apple");
+    expect(takeProvider()).toBeNull();
+    const data = new Map<string, string>();
+    const store = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    };
+    Object.defineProperty(globalThis, "sessionStorage", { value: store, configurable: true });
+    try {
+      Platform.OS = "web";
+      rememberProvider("apple");
+      expect(data.get("momenta:oauth-provider")).toBe("apple");
+      // Sayfa sağlayıcıya gidip döndü: bellek sıfırlandı, not sessionStorage'da.
+      jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        (require("react-native") as typeof import("react-native")).Platform.OS = "web";
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const fresh = require("@/lib/oauth") as typeof import("@/lib/oauth");
+        expect(fresh.takeProvider()).toBe("apple");
+      });
+      expect(data.has("momenta:oauth-provider")).toBe(false);
+    } finally {
+      delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
+    }
   });
 });
 
 describe("saveAppleToken", () => {
-  it("Apple dışı girişte ya da anahtar yoksa bir şey yazmaz", async () => {
-    await saveAppleToken({ user: { app_metadata: { provider: "google" } }, provider_refresh_token: "x" } as never);
+  it("anahtar yoksa ya da oturum yoksa bir şey yazmaz", async () => {
     await saveAppleToken(appleSession(undefined));
     await saveAppleToken(null);
     expect(mockRpc).not.toHaveBeenCalled();
@@ -116,40 +162,5 @@ describe("signInWithProvider", () => {
   it("Supabase hata verirse error", async () => {
     mockAuth.signInWithOAuth.mockResolvedValue({ data: { url: null }, error: { message: "provider disabled" } });
     expect(await signInWithProvider("google")).toBe("error");
-  });
-});
-
-describe("lastSignInProvider", () => {
-  it("e-postayla açılmış hesaba bağlanan Apple girişini tanır (app_metadata.provider 'email' kalır)", () => {
-    const session = {
-      provider_refresh_token: "r.linked",
-      user: {
-        app_metadata: { provider: "email" },
-        identities: [
-          { provider: "email", created_at: "2026-11-26T19:26:07Z", last_sign_in_at: "2026-11-26T19:26:07Z" },
-          { provider: "google", created_at: "2026-12-15T17:11:57Z", last_sign_in_at: "2026-12-15T17:11:57Z" },
-          { provider: "apple", created_at: "2026-12-15T17:32:09Z", last_sign_in_at: "2026-12-15T17:32:09Z" },
-        ],
-      },
-    } as never;
-    expect(lastSignInProvider(session)).toBe("apple");
-  });
-
-  it("kimlik listesi yoksa ilk açılış yöntemine döner", () => {
-    expect(lastSignInProvider({ user: { app_metadata: { provider: "google" } } } as never)).toBe("google");
-  });
-
-  it("bağlı hesapta Apple ile girişte anahtar saklanır", async () => {
-    await saveAppleToken({
-      provider_refresh_token: "r.linked",
-      user: {
-        app_metadata: { provider: "email" },
-        identities: [
-          { provider: "email", last_sign_in_at: "2026-11-26T19:26:07Z" },
-          { provider: "apple", last_sign_in_at: "2026-12-15T17:32:09Z" },
-        ],
-      },
-    } as never);
-    expect(mockRpc).toHaveBeenCalledWith("save_apple_token", { p_token: "r.linked" });
   });
 });
