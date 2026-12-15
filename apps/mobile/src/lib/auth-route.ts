@@ -45,3 +45,17 @@ export function signedInRedirect(
   if (!next || segment === target) return { pending: false, go: false };
   return { pending: true, go: true };
 }
+
+/**
+ * İlk açılışta gidilecek ekran (bağlantıyla açılmadıysa): oturum yoksa giriş, varsa signedInHome. Zaten oradaysa null.
+ * Oturum açık ama kullanıcı adı yokken (Google ile açılıp yarıda kalan hesap) uygulama KVKK metninde açılıyordu.
+ */
+export function firstRouteTarget(
+  signedOut: boolean,
+  hasProfile: boolean,
+  needsAge: boolean,
+  segment: string | undefined,
+): string | null {
+  const home = signedOut ? { segment: "sign-in", href: "/sign-in" } : signedInHome(hasProfile, needsAge);
+  return segment === home.segment ? null : home.href;
+}

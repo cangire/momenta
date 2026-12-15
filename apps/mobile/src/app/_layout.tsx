@@ -12,7 +12,7 @@ import { flushEvents, screenEventName, trackDailyOpen, trackEvent } from "@/lib/
 import { t } from "@/lib/i18n";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { useWideWeb, WIDE_MAX_WIDTH } from "@/lib/wide-web";
-import { signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
+import { firstRouteTarget, signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
 import { LocaleProvider } from "@/providers/locale-provider";
 import { installStaleBundleReload } from "@/lib/stale-bundle";
 
@@ -66,23 +66,29 @@ function RootNavigator() {
     if (gateAge && !AGE_FREE.includes(segments[0] ?? "")) router.replace("/age-check");
   }, [gateAge, segments, router]);
 
-  // İlk açılış, oturum yok: korumalı ana sayfaya gidilemeyince Expo Router erişilebilir ilk ekrana (ör. KVKK metni)
-  // düşüyordu; geri düğmesi olmadığı için uygulama "açılmıyor" gibi görünüyordu (App Review, 2026-12-05). Bağlantıyla
-  // açılmadıysa giriş ekranına gönder. Yalnızca bir kez, ilk yüklemede.
+  // İlk açılış: korumalı ana sayfaya gidilemeyince Expo Router erişilebilir ilk ekrana (ör. KVKK metni) düşüyordu;
+  // geri düğmesi olmadığı için uygulama "açılmıyor" gibi görünüyordu (App Review, 2026-12-05). Oturum yoksa giriş
+  // ekranına; oturum açık ama kullanıcı adı / yaş eksikse o ekrana (Google ile açılan yeni hesap, 2026-12-15) gönder.
+  // Bağlantıyla açıldıysa (ör. /kvkk) dokunma. Yalnızca bir kez, ilk yüklemede.
   const firstRoute = useRef(true);
+  const homePending = useRef(false);
   const signedOut = !loading && (session === null || addingAccount);
+  const hasProfileNow = profile !== null;
+  const needsAgeNow = hasProfileNow && (profile.age_band === null || profile.age_band === "under13");
   useEffect(() => {
     if (loading || !firstRoute.current) return;
     firstRoute.current = false;
-    if (!signedOut || segments[0] === "sign-in") return;
-    Linking.getInitialURL().then(
-      (url) => {
-        const path = url ? Linking.parse(url).path : null;
-        if (!path) router.replace("/sign-in");
-      },
-      () => router.replace("/sign-in"),
-    );
-  }, [loading, signedOut, segments, router]);
+    const target = firstRouteTarget(signedOut, hasProfileNow, needsAgeNow, segments[0]);
+    if (!target) return;
+    const go = () => {
+      if (!signedOut) homePending.current = true;
+      router.replace(target as never);
+    };
+    Linking.getInitialURL().then((url) => {
+      const path = url ? Linking.parse(url).path : null;
+      if (!path) go();
+    }, go);
+  }, [loading, signedOut, hasProfileNow, needsAgeNow, segments, router]);
 
   // Çıkış yapınca (ya da hesap eklerken) da aynı sorun: korumalı ekranlar kapanınca erişilebilir ilk ekrana (KVKK
   // metni) düşülüyordu. Oturum kapandığı anda giriş ekranına gönder.
@@ -99,9 +105,6 @@ function RootNavigator() {
   // Giriş yapınca: giriş / dönüş ekranı kapanınca da erişilebilir ilk ekrana (KVKK metni) düşülüyordu (Google ile yeni
   // hesap, 2026-12-15). Çıkış durumu görüldükten sonra oturum açılırsa doğru ekrana (kullanıcı adı, yaş, uygulama) gönder.
   const sawSignedOut = useRef(false);
-  const homePending = useRef(false);
-  const hasProfileNow = profile !== null;
-  const needsAgeNow = hasProfileNow && (profile.age_band === null || profile.age_band === "under13");
   useEffect(() => {
     if (loading) return;
     if (signedOut) {
