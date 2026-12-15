@@ -14,8 +14,11 @@ import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { useWideWeb, WIDE_MAX_WIDTH } from "@/lib/wide-web";
 import { signInRedirect } from "@/lib/auth-route";
 import { LocaleProvider } from "@/providers/locale-provider";
+import { installStaleBundleReload } from "@/lib/stale-bundle";
 
 initSentry();
+// Web yayınından sonra açık kalmış sekme eski sayfa dosyasını bulamazsa bir kez yenilenir.
+if (Platform.OS === "web" && typeof window !== "undefined" && !__DEV__) installStaleBundleReload();
 preloadMemeFonts();
 
 function RootNavigator() {
