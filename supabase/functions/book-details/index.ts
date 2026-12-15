@@ -2,9 +2,12 @@
 // Yalnızca eksik alan yazılır. Her kitap 60 günde bir denenir; önce kütüphanelerde olanlar.
 // Open Library tanıtıcı User-Agent ile saniyede birkaç isteğe izin veriyor: 2'li gruplar, aralıklı.
 // Ayrıca baskı dili olmayan eski kayıtlara dil + baskı sayısı yazılır (arama dil filtresi), 40'lık toplu isteklerle.
+// {"step":"apple"} (08:45 TR): Open Library'den tür / kapak gelmeyen kitaplar Apple Books'ta aranır (gecede 15,
+// istekler arası 3 sn; iTunes dakikada ~20 istek istiyor).
 
 import { adminClient, internalOnly, json } from "../_shared/http.ts";
 import { withLang } from "../_shared/i18n.ts";
+import { findAppleBook } from "../_shared/applebooks.ts";
 import { getWorkEnrichment, getWorkLanguages } from "../_shared/openlibrary.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
@@ -17,6 +20,8 @@ Deno.serve(
     const db = adminClient();
     const denied = await internalOnly(req, db);
     if (denied) return denied;
+    const body = (await req.json().catch(() => ({}))) as { step?: string };
+    if (body.step === "apple") return json(await appleStep(db));
 
     const { data, error } = await db.rpc("books_needing_ol_info", { p_limit: BATCH });
     if (error) {
@@ -72,4 +77,30 @@ async function backfillLanguages(db: SupabaseClient): Promise<number> {
     await new Promise((res) => setTimeout(res, GAP_MS));
   }
   return written;
+}
+
+const APPLE_BATCH = 15;
+const APPLE_GAP_MS = 3000;
+
+/** Open Library'den tür / kapak gelmeyen kitaplar: Apple Books'tan yalnızca eksik alan. */
+async function appleStep(db: SupabaseClient) {
+  const { data, error } = await db.rpc("books_needing_apple_info", { p_limit: APPLE_BATCH });
+  if (error) throw error;
+  const rows = (data as { id: string; title: string; author: string | null }[]) ?? [];
+  const pause = () => new Promise<void>((res) => setTimeout(res, APPLE_GAP_MS));
+  let found = 0;
+  for (const r of rows) {
+    let info = null;
+    try {
+      info = await findAppleBook(r.title, r.author, pause);
+    } catch (e) {
+      // Hız sınırı / ağ hatası: bu gece burada bırak, kalanlar yarın (denenmemiş sayılır).
+      console.error(e);
+      break;
+    }
+    await db.rpc("set_book_apple_info", { p_id: r.id, p_genres: info?.genres ?? [], p_poster: info?.poster ?? null });
+    if (info) found++;
+    await pause();
+  }
+  return { step: "apple", checked: rows.length, found };
 }

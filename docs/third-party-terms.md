@@ -101,6 +101,9 @@ Durum: **Uygun**. Google Books kaldırıldı.
 
 - **İstekler:** tanıtıcı User-Agent ile (`Momenta/1.0 (site)`, kişisel bilgi yok). Gece işi `book-details` eksik tür /
   puanı doldurur: gecede en çok 80 eser (eser başına 2 istek), 2'li gruplar ve 700 ms aralıkla; her kitap 60 günde bir.
+- **Apple Books yedeği:** Open Library'den tür / kapak gelmeyen kitaplar gece `book-details` "apple" adımında Apple
+  Books'ta aranır (önce TR, sonra ABD mağazası; gecede 15 kitap, istekler arası 3 sn: iTunes dakikada ~20 istek).
+  Yalnızca tür (Türkçe türlere eşlenir) ve eksikse kapak alınır; kapak Apple'ın verdiği adresten gösterilir.
 
 ## Comic Vine
 
