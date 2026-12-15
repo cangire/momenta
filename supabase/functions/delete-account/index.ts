@@ -3,10 +3,12 @@
 // zincirleme (on delete cascade) silinir. Avatar dosyaları ayrıca temizlenir.
 // Çalınan bir oturumla silinmesin: son giriş (JWT `amr` zamanı) 15 dakikadan eskiyse `reauth_required` döner ve
 // uygulama yeniden giriş ister. Yaş kapısında kalan hesaplar (yaş bilgisi yok / 13 altı) bu kontrolden muaf.
+// Apple ile giriş yapılmışsa Apple bağlantısı da kaldırılır (App Store kuralı); iptal başarısız olsa da hesap silinir.
 
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { withLang, L } from "../_shared/i18n.ts";
 import { lastAuthAt } from "../_shared/recent-auth.ts";
+import { revokeAppleToken } from "../_shared/apple-revoke.ts";
 
 const RECENT_SECONDS = 15 * 60;
 
@@ -43,6 +45,9 @@ Deno.serve(withLang(async (req) => {
     if (files?.length) {
       await db.storage.from("avatars").remove(files.map((f) => `${userId}/${f.name}`));
     }
+
+    const { data: apple } = await db.from("apple_tokens").select("refresh_token").eq("user_id", userId).maybeSingle();
+    if (apple?.refresh_token) console.log(`Apple bağlantısı: ${await revokeAppleToken(apple.refresh_token)}`);
 
     const { error } = await db.auth.admin.deleteUser(userId);
     if (error) throw error;

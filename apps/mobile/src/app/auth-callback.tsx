@@ -4,12 +4,12 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { exchangeCodeOnce } from "@/lib/oauth";
 import { logError } from "@/lib/report-error";
-import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/i18n";
 
 /**
- * E-posta onay linkinin döndüğü ekran: ?code=… ile oturumu açar.
+ * E-posta onay linkinin ve Google / Apple girişinin döndüğü ekran: ?code=… ile oturumu açar.
  * Başarılıysa AuthProvider oturumu görür ve kullanıcı otomatik olarak uygulamaya yönlenir.
  */
 export default function AuthCallback() {
@@ -19,14 +19,14 @@ export default function AuthCallback() {
 
   useEffect(() => {
     if (!params.code) return;
-    supabase.auth
-      .exchangeCodeForSession(params.code)
-      .then(({ error }) => {
-        if (!error && params.type === "recovery") {
+    // Aynı kod telefonda giriş akışında da kullanılıyor olabilir: tek kez gönderilir (lib/oauth).
+    exchangeCodeOnce(params.code)
+      .then((ok) => {
+        if (ok && params.type === "recovery") {
           router.replace("/new-password");
           return;
         }
-        if (error) {
+        if (!ok) {
           setError(t("authCallback.invalidLink"));
         }
       })

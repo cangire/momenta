@@ -23,6 +23,11 @@ tamamı: `docs/third-party-terms.md`.
 - **Okuma köşesi izinleri.** Sarkaç görselsiz gösteriliyor (görsel için izin istenebilir); Türkçe
   Fikir / Siyaset adayları (Yeni Arayış, marksist.org, Ayrıntı Dergi) için izin e-postası. Ayrıntı:
   `third-party-terms.md` → Okuma köşesi.
+- **Google / Apple ile giriş kurulumu.** Adımlar `docs/oauth-setup.md`: Google Cloud izin ekranı ve Web istemcisi,
+  Apple Services ID + .p8 anahtarı, Supabase sağlayıcıları ve Apple sırları. Kurulunca webde ve telefonda dene, Apple
+  hesabı silmede iptali kontrol et. Sonra: Google düğmesine resmi renkli "G" logosu.
+- **Apple istemci sırrı (her 6 ayda bir).** Supabase'teki Apple sağlayıcısının JWT'si en fazla 6 ay geçerli; kurulum
+  tarihinden 5 ay sonra yenile.
 - **Comic Vine sırrı.** Kullanılmıyor; `COMIC_VINE_API_KEY` Supabase sırlarından silinebilir.
 
 ## Mağaza / yayın

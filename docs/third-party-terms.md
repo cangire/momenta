@@ -248,6 +248,23 @@ Türkçe "Fikir" / "Siyaset" adayları (hepsinin RSS'i çalışıyor, 2026-12-15
   spor / gündem).
 - Akışı bulunamayan: Birikim, Sendika.org, K24, Mesele.
 
+## Google / Apple ile giriş (OAuth)
+
+Durum: **Uygun** (giriş sağlayıcısı; kurulum `docs/oauth-setup.md`). Supabase OAuth, tarayıcı akışı.
+
+- **Alınan veri:** yalnızca `openid`, `email`, `profile` (Google); e-posta ve ad (Apple). Gizlilik politikası ve KVKK
+  metninde yazılı (2026-12-15).
+- **App Store 4.8:** Google ile giriş sunulduğu için Apple ile giriş de sunulur (iOS'ta düğme sırası Apple önce).
+- **App Store 5.1.1(v):** Apple ile açılan hesap silinirken Apple bağlantısı kaldırılır: `apple_tokens` (istemci
+  okuyamaz) + `_shared/apple-revoke.ts` (`delete-account`). Sırlar: `APPLE_TEAM_ID`, `APPLE_KEY_ID`,
+  `APPLE_SERVICES_ID`, `APPLE_PRIVATE_KEY`.
+- **Apple istemci sırrı (Supabase panosu):** .p8'den üretilen JWT en fazla 6 ay geçerli; yenilenmezse Apple ile giriş
+  durur.
+- **Google marka kuralları:** düğmede resmi renkli "G" logosu ve "Google ile devam et" yazısı. Şu an tek renkli simge;
+  resmi logo eklenmeli (`docs/later.md`).
+- **Google OAuth doğrulaması:** yalnızca temel kapsamlar kullanıldığı için Google doğrulaması gerekmez; izin ekranı
+  "Yayınla" ile üretime alınır.
+
 ## MusicBrainz (değerlendirildi, eklenmedi)
 
 Durum: **Kullanılmıyor** (2026-12-14 kararı). Kaynak: [Data License](https://musicbrainz.org/doc/About/Data_License),

@@ -29,6 +29,10 @@ jest.mock("expo-linking", () => ({ createURL: (p: string) => `momenta://${p}` })
 jest.mock("@/components/account-switcher", () => ({ AccountSwitcher: () => null }));
 jest.mock("@/components/captcha", () => ({ Captcha: () => null, captchaEnabled: false }));
 jest.mock("@/components/legal-links", () => ({ LegalLink: () => null }));
+const mockSignInWithProvider = jest.fn();
+jest.mock("@/lib/oauth", () => ({
+  signInWithProvider: (...a: unknown[]) => mockSignInWithProvider(...a),
+}));
 jest.mock("@/providers/auth-provider", () => ({
   useAuth: () => ({ addingAccount: false, setAddingAccount: jest.fn() }),
 }));
@@ -200,5 +204,27 @@ describe("şifremi unuttum", () => {
     await press(t("signIn.savePassword"));
     await show(t("signIn.codeInvalid"));
     expect(mockAuth.updateUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("Google / Apple ile giriş", () => {
+  it("iki düğme de görünür; basınca sağlayıcıyla giriş başlar", async () => {
+    mockSignInWithProvider.mockResolvedValue("ok");
+    await render(<SignInScreen />);
+    press(t("signIn.continueGoogle"));
+    await waitFor(() => expect(mockSignInWithProvider).toHaveBeenCalledWith("google"));
+    press(t("signIn.continueApple"));
+    await waitFor(() => expect(mockSignInWithProvider).toHaveBeenCalledWith("apple"));
+  });
+
+  it("giriş tamamlanamazsa hata yazar, vazgeçilirse yazmaz", async () => {
+    mockSignInWithProvider.mockResolvedValueOnce("cancelled");
+    await render(<SignInScreen />);
+    press(t("signIn.continueGoogle"));
+    await waitFor(() => expect(mockSignInWithProvider).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(t("signIn.oauthFailed"))).toBeNull();
+    mockSignInWithProvider.mockResolvedValueOnce("error");
+    press(t("signIn.continueGoogle"));
+    expect(await screen.findByText(t("signIn.oauthFailed"))).toBeTruthy();
   });
 });

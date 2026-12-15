@@ -1,5 +1,5 @@
 {
-  "updated": "13 Aralık 2026",
+  "updated": "15 Aralık 2026",
   "contact": "cangire126@gmail.com",
   "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya / Ankara, Türkiye",
   "docs": {
@@ -17,6 +17,7 @@
           "h": "Hangi verileri işliyoruz",
           "p": [
             "Hesap: e-posta adresin, kullanıcı adın, görünen adın, profil fotoğrafın ve şifren (şifre yalnızca şifrelenmiş olarak saklanır).",
+            "Google ya da Apple ile giriş (isteğe bağlı): bu yolu seçersen sağlayıcı bize e-posta adresini ve izin verdiysen adını iletir; Apple'da gerçek e-postan yerine Apple'ın yönlendirme adresi olabilir. Google ya da Apple şifren bize gelmez. Apple ile girişte, hesabını sildiğinde Apple bağlantısını da kaldırabilmek için Apple'ın verdiği bir anahtar saklanır; hesabınla birlikte silinir.",
             "Kütüphane ve etkinlik: eklediğin içerikler, durumları, puanların, yorumların, eleştirilerin, listelerin, takip ettiğin kişiler, beğenilerin.",
             "Paylaşımların: eserlerin (metin, görsel, bağlantılar), anlıklar ve kesitler (görsel, video, ses kaydı), yorumların, mesajların ve grup sohbetlerin.",
             "Sesli sohbet: görüşmeler canlı iletilir, kaydedilmez. Kimin hangi odaya katıldığı ve arama bildirimleri tutulur.",
@@ -41,7 +42,7 @@
         {
           "h": "Kimlerle paylaşıyoruz",
           "p": [
-            "Hizmeti sunmamıza yardım eden hizmet sağlayıcılar (veri işleyenler): Supabase (veritabanı, oturum, dosya depolama, sunucu fonksiyonları), RevenueCat (satın alma doğrulama), Apple ve Google (uygulama mağazası, ödeme, bildirim), Expo (bildirim iletimi, uygulama derleme), LiveKit (sesli sohbet iletimi), Anthropic (içerik denetimi, asistan önerileri ve yapay zekâyla meme düzenleme; yalnızca denetlenen ya da düzenlenen metin / görsel gönderilir), Brevo (e-posta gönderimi), Sentry (hata ve çökme takibi), Cloudflare Turnstile (giriş ve kayıtta bot koruması; tarayıcı ve cihaz sinyalleri doğrulama için işlenir, saklanmaz).",
+            "Hizmeti sunmamıza yardım eden hizmet sağlayıcılar (veri işleyenler): Supabase (veritabanı, oturum, dosya depolama, sunucu fonksiyonları), RevenueCat (satın alma doğrulama), Apple ve Google (uygulama mağazası, ödeme, bildirim, isteğe bağlı Google / Apple ile giriş), Expo (bildirim iletimi, uygulama derleme), LiveKit (sesli sohbet iletimi), Anthropic (içerik denetimi, asistan önerileri ve yapay zekâyla meme düzenleme; yalnızca denetlenen ya da düzenlenen metin / görsel gönderilir), Brevo (e-posta gönderimi), Sentry (hata ve çökme takibi), Cloudflare Turnstile (giriş ve kayıtta bot koruması; tarayıcı ve cihaz sinyalleri doğrulama için işlenir, saklanmaz).",
             "İçerik bilgisi aldığımız servislere (TMDB, IGDB, Steam, Xbox, Open Library, Apple, IsThereAnyDeal, YouTube) kişisel verin gönderilmez; yalnızca içerik aramaları ve bağladığın hesaplar için gereken kimlikler iletilir.",
             "Momenta, fragman, sahne ve video aramaları için YouTube API Hizmetleri'ni kullanır. YouTube videolarını izlediğinde YouTube Hizmet Şartları (https://www.youtube.com/t/terms) ve Google Gizlilik Politikası (https://policies.google.com/privacy) geçerlidir. Momenta'nın YouTube verilerine erişimini Google güvenlik ayarlarından (https://security.google.com/settings/security/permissions) kaldırabilirsin.",
             "GIF'ler KLIPY (KIKLIKO, Inc., ABD) tarafından sağlanır. GIF ekranını açtığında ve arama yaptığında istekler doğrudan cihazından KLIPY'ye gider; KLIPY bu sırada IP adresini ve cihaz / uygulama bilgisini görür. Aramaların ve paylaştığın GIF'ler, kim olduğunu göstermeyen sabit bir kodla (hesap kimliğinin geri çevrilemez özeti) KLIPY'ye bildirilir; adın, e-postan ya da hesap kimliğin gönderilmez. KLIPY'nin gizlilik politikası: https://klipy.com/support/privacy-policy",
@@ -160,13 +161,13 @@
         {
           "h": "Hukuki sebepler ve toplama yöntemi",
           "p": [
-            "Verilerin uygulama üzerinden elektronik ortamda toplanır ve KVKK 5/2 (c) sözleşmenin kurulması ve ifası, (ç) hukuki yükümlülük, (e) bir hakkın tesisi ve korunması, (f) meşru menfaat hukuki sebeplerine dayanılarak işlenir."
+            "Verilerin uygulama üzerinden elektronik ortamda toplanır (Google ya da Apple ile giriş yaparsan e-posta adresin ve adın bu sağlayıcılardan alınır) ve KVKK 5/2 (c) sözleşmenin kurulması ve ifası, (ç) hukuki yükümlülük, (e) bir hakkın tesisi ve korunması, (f) meşru menfaat hukuki sebeplerine dayanılarak işlenir."
           ]
         },
         {
           "h": "Aktarım",
           "p": [
-            "Verilerin, hizmetin sunulması için çalıştığımız ve sunucuları yurt dışında (Avrupa Birliği, Amerika Birleşik Devletleri) bulunan hizmet sağlayıcılarına (barındırma, ödeme doğrulama, bildirim, sesli sohbet iletimi, içerik denetimi ve yapay zekâyla düzenleme, e-posta, hata takibi, bot koruması) KVKK'nın 8. ve 9. maddelerine uygun olarak aktarılır. Gizlilik Politikası'nda bu sağlayıcılar listelenmiştir."
+            "Verilerin, hizmetin sunulması için çalıştığımız ve sunucuları yurt dışında (Avrupa Birliği, Amerika Birleşik Devletleri) bulunan hizmet sağlayıcılarına (barındırma, ödeme doğrulama, bildirim, Google / Apple ile giriş, sesli sohbet iletimi, içerik denetimi ve yapay zekâyla düzenleme, e-posta, hata takibi, bot koruması) KVKK'nın 8. ve 9. maddelerine uygun olarak aktarılır. Gizlilik Politikası'nda bu sağlayıcılar listelenmiştir."
           ]
         },
         {
@@ -218,7 +219,7 @@
     }
   },
   "en": {
-    "updated": "December 13, 2026",
+    "updated": "December 15, 2026",
     "contact": "cangire126@gmail.com",
     "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya, Ankara, Türkiye",
     "docs": {
@@ -236,6 +237,7 @@
             "h": "What data we process",
             "p": [
               "Account: your email address, username, display name, profile photo and password (the password is only stored encrypted).",
+              "Sign in with Google or Apple (optional): if you choose this, the provider sends us your email address and, if you allow it, your name; with Apple this may be Apple's relay address instead of your real email. Your Google or Apple password never reaches us. With Apple sign-in we keep a token issued by Apple so we can also remove the Apple connection when you delete your account; it is deleted together with your account.",
               "Library and activity: the titles you add, their statuses, your ratings, reviews, critiques, lists, the people you follow and your likes.",
               "Your posts: your creations (text, images, links), moments and clips (images, video, voice recordings), your comments, messages and group chats.",
               "Voice chat: calls are transmitted live and are not recorded. We keep who joined which room and call notifications.",
@@ -260,7 +262,7 @@
           {
             "h": "Who we share it with",
             "p": [
-              "Service providers that help us run the service (data processors): Supabase (database, sign-in, file storage, server functions), RevenueCat (purchase validation), Apple and Google (app stores, payments, notifications), Expo (notification delivery, app builds), LiveKit (voice chat transmission), Anthropic (content moderation, assistant recommendations and AI meme editing; only the text / image being moderated or edited is sent), Brevo (email delivery), Sentry (error and crash tracking) and Cloudflare Turnstile (bot protection at sign-in and sign-up; browser and device signals are processed for verification, not stored).",
+              "Service providers that help us run the service (data processors): Supabase (database, sign-in, file storage, server functions), RevenueCat (purchase validation), Apple and Google (app stores, payments, notifications, optional sign-in with Google / Apple), Expo (notification delivery, app builds), LiveKit (voice chat transmission), Anthropic (content moderation, assistant recommendations and AI meme editing; only the text / image being moderated or edited is sent), Brevo (email delivery), Sentry (error and crash tracking) and Cloudflare Turnstile (bot protection at sign-in and sign-up; browser and device signals are processed for verification, not stored).",
               "Your personal data is not sent to the services we get title information from (TMDB, IGDB, Steam, Xbox, Open Library, Apple, IsThereAnyDeal, YouTube); only content searches and the IDs needed for the accounts you link are transmitted.",
               "Momenta uses YouTube API Services for trailers, scenes and video search. When you watch YouTube videos, the YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply. You can revoke Momenta's access to YouTube data in your Google security settings (https://security.google.com/settings/security/permissions).",
               "GIFs are provided by KLIPY (KIKLIKO, Inc., USA). When you open the GIF screen or search, requests go directly from your device to KLIPY, which sees your IP address and device / app information. Your searches and the GIFs you share are reported to KLIPY with a fixed code that doesn't identify you (an irreversible hash of your account ID); your name, email and account ID are not sent. KLIPY's privacy policy: https://klipy.com/support/privacy-policy",
@@ -379,13 +381,13 @@
           {
             "h": "Legal grounds and collection method",
             "p": [
-              "Your data is collected electronically through the app and processed on the legal grounds of KVKK Article 5/2 (c) establishment and performance of a contract, (ç) legal obligation, (e) establishment and protection of a right, and (f) legitimate interest."
+              "Your data is collected electronically through the app (if you sign in with Google or Apple, your email address and name are received from that provider) and processed on the legal grounds of KVKK Article 5/2 (c) establishment and performance of a contract, (ç) legal obligation, (e) establishment and protection of a right, and (f) legitimate interest."
             ]
           },
           {
             "h": "Transfers",
             "p": [
-              "Your data is transferred, in accordance with Articles 8 and 9 of KVKK, to the service providers we work with to provide the service and whose servers are abroad (European Union, United States) (hosting, payment validation, notifications, voice chat transmission, content moderation and AI editing, email, error tracking, bot protection). These providers are listed in the Privacy Policy."
+              "Your data is transferred, in accordance with Articles 8 and 9 of KVKK, to the service providers we work with to provide the service and whose servers are abroad (European Union, United States) (hosting, payment validation, notifications, sign-in with Google / Apple, voice chat transmission, content moderation and AI editing, email, error tracking, bot protection). These providers are listed in the Privacy Policy."
             ]
           },
           {
