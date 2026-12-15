@@ -334,6 +334,24 @@ export function isOffLanguage(
   return words.some((w) => !haystack.includes(w));
 }
 
+const COMIC_SUBJECT = /\bmanga\b|graphic novel|comic books?, strips|comics & graphic|cartoons and comics|comic strip/i;
+const MANGA_SUBJECT = /form:manga|east asian style/i;
+const KANA_HANGUL = /[\u3040-\u30ff\uac00-\ud7af]/;
+const VOLUME =
+  /\b(vol\.?|volume|cilt|tome|band)\s*(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b|\s\d{1,3}$|\bthe manga\b|film comics?\b/i;
+
+/**
+ * Manga / çizgi roman cildi mi? Bunların kendi türleri var (manga: AniList, çizgi roman: Apple / GCD); kitap
+ * aramasında gösterilmez. Open Library'de romanların eserleri de uyarlamaları yüzünden "Comic books, strips" konusu
+ * taşıyabiliyor (Dune, Hobbit): yalnızca konu yetmez, başlıkta cilt numarası / Japonca-Korece yazı ya da açık manga
+ * işareti de aranır.
+ */
+export function isComicVolume(d: Pick<OlDoc, "title" | "subject">): boolean {
+  const subjects = (d.subject ?? []).slice(0, 40);
+  if (subjects.some((x) => MANGA_SUBJECT.test(x)) || /\(comic\)/i.test(d.title)) return true;
+  return subjects.some((x) => COMIC_SUBJECT.test(x)) && (KANA_HANGUL.test(d.title) || VOLUME.test(d.title));
+}
+
 /** Aynı kitabın kopya eser kayıtlarını ana başlığa göre tekilleştirir. */
 function dedupeBooks(docs: OlDoc[]): OlDoc[] {
   const rank = (d: OlDoc) =>
@@ -366,7 +384,7 @@ export async function searchOpenLibrary(query: string, limit = 8): Promise<BookS
 
   // Open Library'de aynı kitabın birden çok "eser" kaydı olabiliyor (ör. üç ayrı "Suç ve Ceza",
   // "Özel Baskı" ekli kopyalar): ana başlığa göre tekilleştir, yazarı olan ve en çok baskısı olanı tut.
-  return dedupeBooks(docs.filter((d) => !isOffLanguage(d, query)))
+  return dedupeBooks(docs.filter((d) => !isOffLanguage(d, query) && !isComicVolume(d)))
     .map((d, index) => {
       const item = toBookItem(d);
       const author = pickAuthor(d);
