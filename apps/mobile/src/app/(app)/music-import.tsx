@@ -1,6 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { LibraryStatus, SearchResult } from "@momenta/shared";
 import * as DocumentPicker from "expo-document-picker";
+import { FileDropHint, FileDropOverlay } from "@/components/file-drop-overlay";
+import { type DroppedFile, useFileDrop } from "@/lib/file-drop";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
@@ -81,11 +83,17 @@ export default function MusicImportScreen() {
       copyToCacheDirectory: true,
     });
     if (res.canceled || !res.assets?.[0]) return;
+    await read(res.assets[0]);
+  }
+
+  /** Seçilen ya da (web'de) sürüklenip bırakılan dosyayı okur. */
+  async function read(asset: DocumentPicker.DocumentPickerAsset | DroppedFile) {
+    setError(null);
     setReading(true);
     setParsed(null);
     setMatch(null);
     try {
-      const lib = await parseLibraryFile(res.assets[0]);
+      const lib = await parseLibraryFile(asset);
       if (lib.files.length === 0) {
         setError(source === "spotify" ? t("musicImport.noSpotify") : t("musicImport.noYoutube"));
       } else setParsed(lib);
@@ -95,6 +103,9 @@ export default function MusicImportScreen() {
       setReading(false);
     }
   }
+
+  // Web: dosya pencereye bırakılınca da okunur (eşleştirme / kaydetme sürerken değil).
+  const dragging = useFileDrop((f) => void read(f), !reading && progress === null && !saving && !done);
 
   async function runMatch() {
     if (!parsed) return;
@@ -346,7 +357,10 @@ export default function MusicImportScreen() {
         {parsed && total > 0 ? (
           <Button title={t("musicImport.match")} onPress={runMatch} loading={progress !== null} />
         ) : (
-          <Button title={t("musicImport.pickFile")} onPress={pick} loading={reading} />
+          <>
+            <Button title={t("musicImport.pickFile")} onPress={pick} loading={reading} />
+            <FileDropHint />
+          </>
         )}
         {parsed ? (
           <Pressable onPress={pick} style={styles.secondary} hitSlop={6}>
@@ -354,6 +368,7 @@ export default function MusicImportScreen() {
           </Pressable>
         ) : null}
       </View>
+      <FileDropOverlay visible={dragging} />
     </SafeAreaView>
   );
 }

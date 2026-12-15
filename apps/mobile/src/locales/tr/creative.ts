@@ -365,7 +365,7 @@ const creative = {
     noneSelected: "Seçili içerik yok",
     howTo: "{title} verini nasıl alırsın?",
     privacy:
-      "Dosya telefonunda okunur; sunucuya yalnızca şarkı, albüm, podcast ve sanatçı adları eşleştirme için gönderilir.",
+      "Dosya cihazında okunur; sunucuya yalnızca şarkı, albüm, podcast ve sanatçı adları eşleştirme için gönderilir.",
     foundInFile: "Dosyada bulunanlar",
     cntAlbums: "{count} albüm",
     cntTracks: "{count} şarkı",
@@ -432,7 +432,7 @@ const creative = {
     anilistPlaceholder: "AniList kullanıcı adı",
     pastePlaceholder: "Kızıl Goncalar (2023)\nThe Last of Us\nOppenheimer 2023",
     namesFound: "{count} ad bulundu.",
-    privacy: "Dosya telefonunda okunur; sunucuya yalnızca ad, yıl ve kimlikler eşleştirme için gönderilir.",
+    privacy: "Dosya cihazında okunur; sunucuya yalnızca ad, yıl ve kimlikler eşleştirme için gönderilir.",
     foundInFile: "Dosyada {count} içerik bulundu",
     maxEntries: " (en fazla {max})",
     matching: "Eşleştiriliyor… %{percent}",

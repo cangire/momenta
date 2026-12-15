@@ -4,14 +4,23 @@ import { Tabs } from "expo-router";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 import { useUnread } from "@/providers/unread-provider";
+import { SIDEBAR_WIDTH, useWideWeb } from "@/lib/wide-web";
 
 export default function AppLayout() {
   const { count } = useUnread();
+  // Bilgisayarda (geniş web penceresi) sekmeler solda menü olarak, simgenin yanında adıyla.
+  const wide = useWideWeb();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.border },
+        tabBarPosition: wide ? "left" : "bottom",
+        tabBarLabelPosition: wide ? "beside-icon" : undefined,
+        // Sol menüde etkin sekmenin zemini (varsayılan mavi zeminde vurgu rengi okunmuyor).
+        tabBarActiveBackgroundColor: wide ? colors.surface : undefined,
+        tabBarStyle: wide
+          ? { backgroundColor: colors.bg, borderRightColor: colors.border, width: SIDEBAR_WIDTH, paddingTop: 16 }
+          : { backgroundColor: colors.bg, borderTopColor: colors.border },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
         sceneStyle: { backgroundColor: colors.bg },
