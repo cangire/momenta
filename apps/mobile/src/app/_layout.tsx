@@ -12,6 +12,7 @@ import { flushEvents, screenEventName, trackDailyOpen, trackEvent } from "@/lib/
 import { t } from "@/lib/i18n";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { useWideWeb, WIDE_MAX_WIDTH } from "@/lib/wide-web";
+import { signInRedirect } from "@/lib/auth-route";
 import { LocaleProvider } from "@/providers/locale-provider";
 
 initSentry();
@@ -78,6 +79,18 @@ function RootNavigator() {
       },
       () => router.replace("/sign-in"),
     );
+  }, [loading, signedOut, segments, router]);
+
+  // Çıkış yapınca (ya da hesap eklerken) da aynı sorun: korumalı ekranlar kapanınca erişilebilir ilk ekrana (KVKK
+  // metni) düşülüyordu. Oturum kapandığı anda giriş ekranına gönder.
+  const wasSignedOut = useRef(signedOut);
+  const signInPending = useRef(false);
+  useEffect(() => {
+    if (loading) return;
+    const r = signInRedirect(signInPending.current, wasSignedOut.current, signedOut, segments[0]);
+    wasSignedOut.current = signedOut;
+    signInPending.current = r.pending;
+    if (r.go) router.replace("/sign-in");
   }, [loading, signedOut, segments, router]);
 
   if (loading) {
