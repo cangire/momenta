@@ -51,6 +51,8 @@ const common = {
   fileDrop: {
     overlay: "Dosyayı bırak",
     hint: "ya da dosyayı bu pencereye sürükleyip bırak",
+    webHintA: "Dosya bilgisayarındaysa ",
+    webHintB: "'ı aç, aynı hesapla gir ve dosyayı pencereye sürükleyip bırak.",
   },
 };
 

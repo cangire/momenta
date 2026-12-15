@@ -59,6 +59,7 @@ const account = {
     groupSupport: "Destek",
     sendFeedback: "Geri bildirim gönder",
     sendFeedbackHint: "Hata, öneri",
+    webVersion: "Bilgisayardan kullan",
     howTo: "Nasıl kullanılır?",
     groupAdmin: "Yönetim",
     moderation: "Moderasyon",
@@ -303,7 +304,7 @@ const account = {
       step4: "AniList: yalnızca kullanıcı adın yeter (profil herkese açık olmalı).",
       step5: "MyAnimeList: Profil → Export → Anime List (.xml.gz).",
       step6:
-        "Kütüphanem → Hesap bağlantıları → “Film, dizi, anime aktar” → kaynağı seç, dosyayı ver, kontrol et, “Ekle”.",
+        "Kütüphanem → Hesap bağlantıları → “Film, dizi, anime aktar” → kaynağı seç, dosyayı ver, kontrol et, “Ekle”. Dosya bilgisayardaysa mymomenta.app'te aynı hesapla girip dosyayı sürükleyip bırakabilirsin.",
       go: "Aktarma ekranını aç",
     },
     spotify: {
@@ -314,7 +315,7 @@ const account = {
       step2: "“Verilerini indir” bölümünde yalnızca “Hesap verileri”ni seç ve iste.",
       step3: "Spotify birkaç gün içinde e-postayla indirme bağlantısı yollar; my_spotify_data.zip dosyasını indir.",
       step4:
-        "Kütüphanem → Hesap bağlantıları → “Spotify / YouTube Music'ten aktar” → Spotify → dosyayı seç (zip'i açmana gerek yok).",
+        "Kütüphanem → Hesap bağlantıları → “Spotify / YouTube Music'ten aktar” → Spotify → dosyayı seç (zip'i açmana gerek yok). Dosya bilgisayardaysa mymomenta.app'te aynı hesapla girip dosyayı sürükleyip bırakabilirsin.",
       step5:
         "Eşleşenleri kontrol et, istemediklerini çıkar, “Ekle”. İstersen sanatçıları da takip et; yeni albümleri haber veririz.",
       link1: "Spotify gizlilik sayfası",

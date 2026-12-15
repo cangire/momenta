@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Alert, type AlertButton } from "react-native";
+import { Alert, type AlertButton, Linking } from "react-native";
 
 import SettingsScreen from "@/app/(app)/settings";
+import { WEB_SITE_URL } from "@/constants/site";
 import { t } from "@/lib/i18n";
 import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
 import { setHideReadReceipts } from "@/lib/social";
@@ -124,4 +125,12 @@ it("içerik adları: seçenekler açılır, seçim kaydedilir", async () => {
   await fireEvent.press(screen.getByText(t("settings.titleModeLocal")));
   expect(getTitleMode()).toBe("local");
   await setTitleMode("auto");
+});
+
+it("telefonda “Bilgisayardan kullan” web sitesini açar", async () => {
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  await render(<SettingsScreen />);
+  await fireEvent.press(screen.getByText(t("settings.webVersion")));
+  expect(open).toHaveBeenCalledWith(WEB_SITE_URL);
+  open.mockRestore();
 });

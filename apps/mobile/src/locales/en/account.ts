@@ -60,6 +60,7 @@ const account: Shape<typeof tr> = {
     groupSupport: "Support",
     sendFeedback: "Send feedback",
     sendFeedbackHint: "Bugs, ideas",
+    webVersion: "Use on your computer",
     howTo: "How to use",
     groupAdmin: "Admin",
     moderation: "Moderation",
@@ -305,7 +306,7 @@ const account: Shape<typeof tr> = {
       step4: "AniList: just your username is enough (your profile must be public).",
       step5: "MyAnimeList: Profile → Export → Anime List (.xml.gz).",
       step6:
-        'My Library → Account connections → "Import movies, shows, anime" → pick the source, provide the file, review, "Add".',
+        'My Library → Account connections → "Import movies, shows, anime" → pick the source, provide the file, review, "Add". If the file is on your computer, sign in at mymomenta.app with the same account and drag the file in.',
       go: "Open the import screen",
     },
     spotify: {
@@ -316,7 +317,7 @@ const account: Shape<typeof tr> = {
       step2: 'Under "Download your data", select only "Account data" and request it.',
       step3: "Spotify emails you a download link within a few days; download my_spotify_data.zip.",
       step4:
-        'My Library → Account connections → "Import from Spotify / YouTube Music" → Spotify → pick the file (no need to unzip it).',
+        'My Library → Account connections → "Import from Spotify / YouTube Music" → Spotify → pick the file (no need to unzip it). If the file is on your computer, sign in at mymomenta.app with the same account and drag the file in.',
       step5:
         "Review the matches, remove the ones you don't want, \"Add\". You can also follow the artists; we'll let you know about new albums.",
       link1: "Spotify privacy page",

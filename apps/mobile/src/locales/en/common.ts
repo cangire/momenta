@@ -52,6 +52,8 @@ const common: Shape<typeof tr> = {
   fileDrop: {
     overlay: "Drop the file",
     hint: "or drag and drop the file onto this window",
+    webHintA: "If the file is on your computer, open ",
+    webHintB: ", sign in with the same account and drag the file into the window.",
   },
 };
 
