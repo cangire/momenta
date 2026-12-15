@@ -11,3 +11,7 @@ supabase/.branches/
 
 # App Store inceleme ekran görüntüleri (yerel)
 store-assets/
+
+# Google Play servis hesabı anahtarı (eas submit); depoya girmez. Burada (apps/mobile/.gitignore
+# değil): o dosya uygulamanın fingerprint'ine giriyor, değişirse OTA mevcut derlemelere ulaşmaz.
+apps/mobile/play-service-account.json

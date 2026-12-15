@@ -41,6 +41,3 @@ example
 # generated native folders
 /ios
 /android
-
-# Google Play servis hesabı anahtarı (eas submit); depoya girmez.
-play-service-account.json

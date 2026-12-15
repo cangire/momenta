@@ -16,9 +16,15 @@ describe("eas.json: Android kapalı test gönderimi", () => {
     expect(android.releaseStatus).toBe("completed");
   });
 
-  it("servis hesabı anahtarı depoya girmez", () => {
-    const ignored = readFileSync(join(root, ".gitignore"), "utf8").split("\n").map((l: string) => l.trim());
-    expect(ignored).toContain(android.serviceAccountKeyPath.replace(/^\.\//, ""));
+  it("servis hesabı anahtarı depoya girmez (kök .gitignore'da)", () => {
+    const lines = (p: string) => readFileSync(p, "utf8").split("\n").map((l: string) => l.trim());
+    const key = android.serviceAccountKeyPath.replace(/^\.\//, "");
+    expect(lines(join(root, "../../.gitignore"))).toContain(`apps/mobile/${key}`);
+  });
+
+  it("apps/mobile/.gitignore değişmez (fingerprint'e girer; değişirse OTA mevcut derlemelere ulaşmaz)", () => {
+    const ignored = readFileSync(join(root, ".gitignore"), "utf8");
+    expect(ignored).not.toContain("play-service-account");
   });
 
   it("üretim derlemesi Play için AAB (apk değil) ve production kanalında", () => {
