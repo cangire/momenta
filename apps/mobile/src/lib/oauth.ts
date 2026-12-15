@@ -48,11 +48,29 @@ export function exchangeCodeOnce(code: string): Promise<boolean> {
   return pending;
 }
 
+/**
+ * Bu girişin hangi sağlayıcıyla yapıldığı: en son giriş yapılan bağlı kimlik. `app_metadata.provider` hesabın *ilk*
+ * açılış yöntemidir; aynı e-postalı hesaba bağlanan Apple / Google girişinde "email" kalır.
+ */
+export function lastSignInProvider(session: Session): string | null {
+  const ids = session.user.identities ?? [];
+  let best: { provider: string; at: string } | null = null;
+  for (const i of ids) {
+    const at = i.last_sign_in_at ?? i.created_at ?? "";
+    if (!best || at > best.at) best = { provider: i.provider, at };
+  }
+  return best?.provider ?? session.user.app_metadata?.provider ?? null;
+}
+
 /** Apple ile girişte Apple'ın yenileme anahtarını sakla (hesap silinirken Apple bağlantısını kaldırmak için). */
 export async function saveAppleToken(session: Session | null): Promise<void> {
-  if (!session || session.user.app_metadata?.provider !== "apple") return;
+  if (!session || lastSignInProvider(session) !== "apple") return;
   const token = session.provider_refresh_token;
-  if (!token) return;
+  if (!token) {
+    // Supabase anahtarı vermediyse hesap silinirken Apple bağlantısı kaldırılamaz: öğrenmek için kaydet.
+    logError(new Error("Apple ile girişte provider_refresh_token yok"), "oauth.appleToken");
+    return;
+  }
   const { error } = await supabase.rpc("save_apple_token", { p_token: token });
   if (error) throw error;
 }

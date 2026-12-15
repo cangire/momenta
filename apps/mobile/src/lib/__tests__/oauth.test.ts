@@ -1,7 +1,7 @@
 import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
 
-import { exchangeCodeOnce, parseAuthReturn, saveAppleToken, signInWithProvider } from "@/lib/oauth";
+import { exchangeCodeOnce, lastSignInProvider, parseAuthReturn, saveAppleToken, signInWithProvider } from "@/lib/oauth";
 
 const mockAuth = {
   exchangeCodeForSession: jest.fn(),
@@ -116,5 +116,40 @@ describe("signInWithProvider", () => {
   it("Supabase hata verirse error", async () => {
     mockAuth.signInWithOAuth.mockResolvedValue({ data: { url: null }, error: { message: "provider disabled" } });
     expect(await signInWithProvider("google")).toBe("error");
+  });
+});
+
+describe("lastSignInProvider", () => {
+  it("e-postayla açılmış hesaba bağlanan Apple girişini tanır (app_metadata.provider 'email' kalır)", () => {
+    const session = {
+      provider_refresh_token: "r.linked",
+      user: {
+        app_metadata: { provider: "email" },
+        identities: [
+          { provider: "email", created_at: "2026-11-26T19:26:07Z", last_sign_in_at: "2026-11-26T19:26:07Z" },
+          { provider: "google", created_at: "2026-12-15T17:11:57Z", last_sign_in_at: "2026-12-15T17:11:57Z" },
+          { provider: "apple", created_at: "2026-12-15T17:32:09Z", last_sign_in_at: "2026-12-15T17:32:09Z" },
+        ],
+      },
+    } as never;
+    expect(lastSignInProvider(session)).toBe("apple");
+  });
+
+  it("kimlik listesi yoksa ilk açılış yöntemine döner", () => {
+    expect(lastSignInProvider({ user: { app_metadata: { provider: "google" } } } as never)).toBe("google");
+  });
+
+  it("bağlı hesapta Apple ile girişte anahtar saklanır", async () => {
+    await saveAppleToken({
+      provider_refresh_token: "r.linked",
+      user: {
+        app_metadata: { provider: "email" },
+        identities: [
+          { provider: "email", last_sign_in_at: "2026-11-26T19:26:07Z" },
+          { provider: "apple", last_sign_in_at: "2026-12-15T17:32:09Z" },
+        ],
+      },
+    } as never);
+    expect(mockRpc).toHaveBeenCalledWith("save_apple_token", { p_token: "r.linked" });
   });
 });
