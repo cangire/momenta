@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { mergeLanes, parseFeed } from "./feeds.ts";
+import { feedToItem, FEED_SOURCES, mergeLanes, parseFeed, perspektifTopic } from "./feeds.ts";
 
 Deno.test("parseFeed: RSS 2.0 öğesi (CDATA, iki kez kodlanmış varlık, görsel, kategori)", () => {
   const xml = `<rss><channel>
@@ -54,4 +54,38 @@ Deno.test("mergeLanes: Türkçe yayınlar önce, yayınlar sırayla", () => {
   assertEquals(mergeLanes(lanes), ["evrim1", "quanta1", "bianet1", "jacobin1", "evrim2", "quanta2"]);
   // Girdi değişmez.
   assertEquals(lanes[0].items, ["evrim1", "evrim2"]);
+});
+
+Deno.test("perspektifTopic: Siyaset kategorisi (Türkçe büyük harf) Siyaset, diğerleri Fikir", () => {
+  assertEquals(perspektifTopic(["SİYASET", "abd"]), "Siyaset");
+  assertEquals(perspektifTopic(["ortadoğu", "Siyaset"]), "Siyaset");
+  assertEquals(perspektifTopic(["JEOPOLİTİK", "çin"]), "Siyaset");
+  assertEquals(perspektifTopic(["TOPLUM", "yapay zeka"]), "Fikir");
+  assertEquals(perspektifTopic([]), "Fikir");
+  // "Siyaset" geçen ama başka bir kategori sayılmaz.
+  assertEquals(perspektifTopic(["Siyaset Felsefesi"]), "Fikir");
+});
+
+Deno.test("feedToItem: Perspektif görselsiz, konu kategoriden; diğer yayınlar görselli", async () => {
+  const perspektif = FEED_SOURCES.find((s) => s.id === "perspektif")!;
+  const evrim = FEED_SOURCES.find((s) => s.id === "evrimagaci")!;
+  const f = {
+    title: "Gazze’de Barışın Adı Var",
+    url: "https://perspektif.online/gazze/",
+    published: "2026-12-14T23:27:32.000Z",
+    summary: "Özet",
+    image: "https://perspektif.online/a.jpg",
+    categories: ["SİYASET"],
+  };
+  const p = await feedToItem(perspektif, f);
+  assertEquals(p.poster_url, null);
+  assertEquals(p.genres, ["Siyaset"]);
+  assertEquals(p.original_title, "Perspektif");
+  assertEquals((p.metadata as { language: string }).language, "tr");
+  // Uzun özet kısaltılır (izin kısmi alıntı).
+  const long = await feedToItem(perspektif, { ...f, summary: "a".repeat(600) });
+  assertEquals((long.metadata as { overview: string }).overview, "a".repeat(300) + "…");
+  const e = await feedToItem(evrim, { ...f, categories: [] });
+  assertEquals(e.poster_url, "https://perspektif.online/a.jpg");
+  assertEquals(e.genres, ["Bilim"]);
 });
