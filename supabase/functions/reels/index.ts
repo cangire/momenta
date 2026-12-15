@@ -10,6 +10,7 @@ import { hiddenPrivateOwners } from "../_shared/private-owners.ts";
 import { isShort, mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import type { TmdbVideo } from "../_shared/tmdb.ts";
 import { lang, localMedia, region, withLang, L } from "../_shared/i18n.ts";
+import { spreadByTitle } from "../_shared/reels-order.ts";
 import { isSpoilerTitle, isTrailerTitle, searchScenes, youtubeEnabled, type SceneVideo } from "../_shared/youtube.ts";
 
 /** Fragman listesi bu kadar sonra yeniden çekilir (TMDB / IGDB / AniList ucuz). */
@@ -444,5 +445,6 @@ Deno.serve(withLang(async (req) => {
     }
   }
   const more = (titlesMore || scenesMore || creationsMore) && page + pageCount < MAX_PAGES;
-  return json({ reels: fresh.slice(0, MAX), nextCursor: more ? page + pageCount : null });
+  // Aynı yapımın videoları arka arkaya gelmesin (fragman, kesit, sahne ayrı listelerden karışıyor).
+  return json({ reels: spreadByTitle(fresh).slice(0, MAX), nextCursor: more ? page + pageCount : null });
 }));
