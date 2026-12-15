@@ -9,12 +9,16 @@ import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
+import { useHiddenTypes } from "@/lib/content-types";
 
 const W = 104;
 
 /** Akış > Sana özel'in başında: kişisel öneriler, yan yana posterler (sunucu önbelleğinden, hızlı). */
 export function ForYouPicks() {
-  const [items, setItems] = useState<Suggestion[] | null>(null);
+  const [all, setItems] = useState<Suggestion[] | null>(null);
+  // Kapatılan türler ekranda süzülür: ayar değişince liste yeniden yüklenmeden güncellenir.
+  const hidden = useHiddenTypes();
+  const items = all?.filter((s) => !hidden.has(s.type)) ?? null;
 
   useEffect(() => {
     let cancelled = false;

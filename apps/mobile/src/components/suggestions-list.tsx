@@ -8,6 +8,7 @@ import { t } from "@/lib/i18n";
 import { MediaRow } from "@/components/media-row";
 import { colors } from "@/constants/colors";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
+import { useHiddenTypes } from "@/lib/content-types";
 import {
   activeFilterCount,
   applyFilters,
@@ -65,7 +66,9 @@ export function SuggestionsList({
     }
   }
 
-  const visible = (items ?? []).filter((i) => !exclude?.has(i.id));
+  // Kapatılan türler ekranda süzülür: ayar değişince liste yeniden yüklenmeden güncellenir.
+  const hidden = useHiddenTypes();
+  const visible = (items ?? []).filter((i) => !exclude?.has(i.id) && !hidden.has(i.type));
   const types = [...new Set(visible.map((i) => i.type))];
   const activeType = type !== "all" && !types.includes(type) ? "all" : type;
   const byType = visible.filter((i) => activeType === "all" || i.type === activeType);
