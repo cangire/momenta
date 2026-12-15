@@ -209,6 +209,40 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
 - **Ticari kullanım:** uygulama içi entegrasyon için ayrıca kısıt görülmedi (genel ToS'taki "kişisel / ticari olmayan"
   maddesi klipy.com sitesini kullananlar için). Açık soru olursa developers@klipy.com.
 
+## Okuma köşesi (RSS akışları)
+
+Durum: **Okunmadı / kısmen** (2026-12-15'te sitelerin telif notlarına bakıldı; ayrıntılı şart metinleri okunmadı).
+Kod: `supabase/functions/_shared/feeds.ts` (`FEED_SOURCES`). Gösterilen: yazının başlığı, akıştaki kısa özet, akıştaki
+görsel ve yayının kendi sayfasına bağlantı ("Oku"). Yazının tamamı gösterilmez, saklanmaz.
+
+Genel kural: başlık + kısa özet + kaynak adı + bağlantı yaygın ve düşük riskli. **Görsel** daha riskli: çoğu yayında
+görseller ajans / fotoğrafçı telifinde ve lisans dışı. Açık izin yoksa görsel yerine yedek kapak gösterilmesi önerilir.
+
+Mevcut kaynaklar:
+
+- **Sarkaç:** içerik CC BY-NC 4.0 (Gayri Ticari), **görseller lisans dışı**. Momenta ticari sayıldığı için özet ve görsel
+  gösterimi lisansa uymuyor; izin istenmeli ya da görsel kaldırılıp yalnızca başlık + bağlantı gösterilmeli.
+- **The Conversation:** yazılar yeniden yayın kurallarıyla (Republishing guidelines, CC BY-ND) paylaşılıyor; kurallar
+  ayrıntılı okunmalı (atıf biçimi, görseller hariç olabilir).
+- **Evrim Ağacı, bianet, Quanta, Aeon, Nautilus, Scientific American, Jacobin:** "tüm hakları saklıdır" / © notu;
+  akış kullanımına özel izin ya da yasak görülmedi. Şart metinleri okunmalı.
+
+Türkçe "Fikir" / "Siyaset" adayları (hepsinin RSS'i çalışıyor, 2026-12-15):
+
+- **Perspektif** (perspektif.online), Fikir / Siyaset: uzun yazılar, her yazıda görsel. Site notu: "Kaynak gösterilmesi
+  ve link verilmesi kaydıyla kısmen alıntı yapılabilir." Başlık + kısa özet + bağlantı bu izne uyuyor; **en uygun aday**.
+  Görsel izinde geçmiyor.
+- **Yeni Arayış** (yeniarayis.com), Siyaset / analiz: güncel, görselli. Yalnızca "Copyright ©"; izin istenmeli.
+- **marksist.org**, Siyaset / Teori (Jacobin'e en yakın Türkçe): görsel çoğunlukla yok. "Tüm hakları saklıdır"; izin
+  istenmeli.
+- **Ayrıntı Dergi** (ayrintidergi.com.tr), Fikir: üç ayda bir sayı, akış seyrek (son yazı 2026-07). Telif notu yok;
+  izin istenmeli.
+- **Serbestiyet**, Siyaset: çoğu yazı haber / köşe yazısı. "Kaynak gösterilse dahi, yazının tamamı izin alınmadan
+  kullanılamaz" (kısmi alıntıya açık).
+- Haber ağırlıklı (okuma köşesine uymuyor): Medyascope, Kısa Dalga, Evrensel, Agos, Gazete Duvar (akışta çoğunlukla
+  spor / gündem).
+- Akışı bulunamayan: Birikim, Sendika.org, K24, Mesele.
+
 ## MusicBrainz (değerlendirildi, eklenmedi)
 
 Durum: **Kullanılmıyor** (2026-12-14 kararı). Kaynak: [Data License](https://musicbrainz.org/doc/About/Data_License),

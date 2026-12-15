@@ -20,6 +20,9 @@ tamamı: `docs/third-party-terms.md`.
 - **TMDB yanıtı.** 2026-12-03'te yazıldı, yanıt bekleniyor.
 - **KLIPY reklamları (Ads API).** Kapalı. Açılırsa önce gizlilik etiketleri, ATT ve gizlilik politikası.
 - **Xbox (OpenXBL).** Açık; OpenXBL / Microsoft'tan uyarı gelirse kapatılır (adımlar `third-party-terms.md`'de).
+- **Okuma köşesi izinleri.** Sarkaç (CC BY-NC, görseller lisans dışı) için izin ya da görselsiz gösterim; Türkçe
+  Fikir / Siyaset adayları (Yeni Arayış, marksist.org, Ayrıntı Dergi) için izin e-postası. Ayrıntı:
+  `third-party-terms.md` → Okuma köşesi.
 - **Comic Vine sırrı.** Kullanılmıyor; `COMIC_VINE_API_KEY` Supabase sırlarından silinebilir.
 
 ## Mağaza / yayın
