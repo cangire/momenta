@@ -25,7 +25,17 @@ export const perspektifTopic = (categories: string[]) =>
 
 export const FEED_SOURCES: FeedSource[] = [
   { id: "evrimagaci", name: "Evrim Ağacı", url: "https://evrimagaci.org/rss.xml", topic: "Bilim", lang: "tr" },
-  { id: "sarkac", name: "Sarkaç", url: "https://sarkac.org/feed/", topic: "Bilim ve Kültür", lang: "tr" },
+  // Lisans: CC BY-NC 4.0 (gayri ticari), görseller lisans dışı. Momenta ticari: görsel gösterilmez, özet kısa alıntı.
+  // Bkz. docs/third-party-terms.md → Okuma köşesi.
+  {
+    id: "sarkac",
+    name: "Sarkaç",
+    url: "https://sarkac.org/feed/",
+    topic: "Bilim ve Kültür",
+    lang: "tr",
+    images: false,
+    summaryMax: 300,
+  },
   { id: "bianet", name: "bianet", url: "https://bianet.org/rss/bianet", topic: "Toplum", lang: "tr" },
   // İzin: "Kaynak gösterilmesi ve link verilmesi kaydıyla kısmen alıntı yapılabilir" (görseller izinde geçmiyor:
   // görselsiz). Bkz. docs/third-party-terms.md → Okuma köşesi.

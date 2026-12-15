@@ -220,8 +220,9 @@ görseller ajans / fotoğrafçı telifinde ve lisans dışı. Açık izin yoksa 
 
 Mevcut kaynaklar:
 
-- **Sarkaç:** içerik CC BY-NC 4.0 (Gayri Ticari), **görseller lisans dışı**. Momenta ticari sayıldığı için özet ve görsel
-  gösterimi lisansa uymuyor; izin istenmeli ya da görsel kaldırılıp yalnızca başlık + bağlantı gösterilmeli.
+- **Sarkaç:** içerik CC BY-NC 4.0 (Gayri Ticari), **görseller lisans dışı**. Momenta ticari sayıldığı için 2026-12-15'ten
+  beri **görsel gösterilmez** (`images: false`), özet en fazla 300 karakter (kısa alıntı + kaynak + bağlantı). Özetin de
+  tamamen kalkması için ya da görsel için Sarkaç'tan izin istenebilir.
 - **The Conversation:** yazılar yeniden yayın kurallarıyla (Republishing guidelines, CC BY-ND) paylaşılıyor; kurallar
   ayrıntılı okunmalı (atıf biçimi, görseller hariç olabilir).
 - **Evrim Ağacı, bianet, Quanta, Aeon, Nautilus, Scientific American, Jacobin:** "tüm hakları saklıdır" / © notu;
