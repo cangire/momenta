@@ -72,7 +72,6 @@ Apple Developer hesabında ([developer.apple.com](https://developer.apple.com/ac
 
 ## Notlar
 
-- **Google düğmesi:** Google'ın marka kuralları renkli "G" logosunu istiyor; şu an tek renkli simge var. Resmi logo
-  (Google'ın "Sign in with Google" marka sayfasından) `assets/images/` altına eklenince düğmede kullanılabilir.
+- **Google düğmesi:** Google'ın marka kuralına uygun resmi dört renkli "G" (`assets/images/google-g.svg`).
 - **Uygulama içi doğal giriş** (Face ID'li Apple penceresi, Android hesap seçici) yeni yerel paket ve derleme ister;
   ileride bir derlemeyle eklenebilir.

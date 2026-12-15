@@ -260,8 +260,8 @@ Durum: **Uygun** (giriş sağlayıcısı; kurulum `docs/oauth-setup.md`). Supaba
   `APPLE_SERVICES_ID`, `APPLE_PRIVATE_KEY`.
 - **Apple istemci sırrı (Supabase panosu):** .p8'den üretilen JWT en fazla 6 ay geçerli; yenilenmezse Apple ile giriş
   durur.
-- **Google marka kuralları:** düğmede resmi renkli "G" logosu ve "Google ile devam et" yazısı. Şu an tek renkli simge;
-  resmi logo eklenmeli (`docs/later.md`).
+- **Google marka kuralları:** düğmede resmi dört renkli "G" logosu (`assets/images/google-g.svg`) ve "Google ile devam
+  et" yazısı, beyaz zemin.
 - **Google OAuth doğrulaması:** yalnızca temel kapsamlar kullanıldığı için Google doğrulaması gerekmez; izin ekranı
   "Yayınla" ile üretime alınır.
 
