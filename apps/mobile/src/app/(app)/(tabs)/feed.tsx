@@ -33,6 +33,7 @@ import { appendFeed, getFeed, getForYouFeed, searchUsers } from "@/lib/social";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
+import { useHiddenTypes } from "@/lib/content-types";
 import { useUnread } from "@/providers/unread-provider";
 
 /** Akışın üstünde: "Bir şey paylaş…" (gönderi yazma ekranını açar). */
@@ -162,9 +163,14 @@ export default function FeedScreen() {
   const promoOn = filter === "all";
   // Topluluk küçükken (ya da yeni kullanıcıda) Sana özel boş kalmasın: iki gönderide bir zevkine göre bir öneri,
   // akış çok kısaysa sonda birkaç öneri daha (üstteki şeritte gösterilenler tekrar edilmez).
+  // Kapatılan türler ekranda süzülür (tür yeniden açılınca hemen geri gelsin); üst şerit (ForYouPicks) de aynı süzgeçle
+  // ilk 12'yi gösteriyor.
+  const hiddenTypes = useHiddenTypes();
+  const shownPicks = picks.filter((p) => !hiddenTypes.has(p.type));
   const forYouItems: (FeedGroup | PickItem)[] = (() => {
-    if (filter !== "all" || forYou === null || forYouGroups.length >= 15 || picks.length === 0) return forYouGroups;
-    const pool = picks.length > 12 ? picks.slice(12) : picks;
+    if (filter !== "all" || forYou === null || forYouGroups.length >= 15 || shownPicks.length === 0)
+      return forYouGroups;
+    const pool = shownPicks.length > 12 ? shownPicks.slice(12) : shownPicks;
     const out: (FeedGroup | PickItem)[] = [];
     let p = 0;
     const take = () => {
