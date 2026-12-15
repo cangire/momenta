@@ -1,4 +1,4 @@
-import { signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
+import { firstRouteTarget, signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
 
 it("oturum kapanınca KVKK / yasal sayfaya değil giriş ekranına", () => {
   expect(signInRedirect(false, false, true, "kvkk")).toEqual({ pending: true, go: true });
@@ -56,5 +56,19 @@ describe("signedInRedirect", () => {
   it("oturum yoksa bir şey yapmaz; zaten hedefteyse yönlendirmez", () => {
     expect(signedInRedirect(true, true, false, "kvkk", "(app)")).toEqual({ pending: false, go: false });
     expect(signedInRedirect(false, true, true, "(app)", "(app)")).toEqual({ pending: false, go: false });
+  });
+});
+
+describe("firstRouteTarget", () => {
+  it("oturum açık, kullanıcı adı yok (Google ile yarıda kalan hesap): KVKK yerine kullanıcı adı ekranı", () => {
+    expect(firstRouteTarget(false, false, false, "kvkk")).toBe("/onboarding");
+    expect(firstRouteTarget(false, false, false, "onboarding")).toBeNull();
+  });
+
+  it("oturum yoksa giriş; yaş eksikse yaş kontrolü; her şey tamamsa uygulama", () => {
+    expect(firstRouteTarget(true, false, false, "kvkk")).toBe("/sign-in");
+    expect(firstRouteTarget(true, false, false, "sign-in")).toBeNull();
+    expect(firstRouteTarget(false, true, true, "kvkk")).toBe("/age-check");
+    expect(firstRouteTarget(false, true, false, "(app)")).toBeNull();
   });
 });
