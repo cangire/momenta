@@ -190,9 +190,9 @@ const account: Shape<typeof tr> = {
   authCallback: {
     invalidLink:
       "This confirmation link is invalid or has expired. Make sure you open the link on the phone you signed up with, or try signing in.",
-    failedTitle: "Couldn't confirm your email",
+    failedTitle: "Couldn't sign you in",
     missingLink: "The confirmation link is missing.",
-    confirming: "Confirming your email…",
+    confirming: "Signing you in…",
   },
   authErrors: {
     invalidCredentials: "Incorrect email or password.",
@@ -251,6 +251,11 @@ const account: Shape<typeof tr> = {
     consentB: " and confirm you've read the ",
     consentC: " and the ",
     consentD: ".",
+    or: "or",
+    continueGoogle: "Continue with Google",
+    continueApple: "Continue with Apple",
+    oauthFailed: "Couldn't finish signing in. Try again or sign in with your email.",
+    oauthConsentA: "By continuing with Google or Apple you accept the ",
   },
   guide: {
     lead: "Tap a topic you're curious about.",

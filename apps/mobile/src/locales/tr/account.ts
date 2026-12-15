@@ -189,9 +189,9 @@ const account = {
   authCallback: {
     invalidLink:
       "Bu onay linki geçersiz ya da süresi dolmuş. Linki kayıt olduğun telefonda açtığından emin ol veya giriş yapmayı dene.",
-    failedTitle: "E-posta onaylanamadı",
+    failedTitle: "Giriş tamamlanamadı",
     missingLink: "Onay linki eksik.",
-    confirming: "E-postan onaylanıyor…",
+    confirming: "Giriş yapılıyor…",
   },
   authErrors: {
     invalidCredentials: "E-posta veya şifre hatalı.",
@@ -250,6 +250,11 @@ const account = {
     consentB: "'nı kabul etmiş ve ",
     consentC: " ile ",
     consentD: "'ni okumuş olursun.",
+    or: "ya da",
+    continueGoogle: "Google ile devam et",
+    continueApple: "Apple ile devam et",
+    oauthFailed: "Giriş tamamlanamadı. Tekrar dene ya da e-postanla giriş yap.",
+    oauthConsentA: "Google ya da Apple ile devam ederek ",
   },
   guide: {
     lead: "Merak ettiğin başlığa dokun.",

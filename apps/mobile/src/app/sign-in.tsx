@@ -8,6 +8,7 @@ import { AccountSwitcher } from "@/components/account-switcher";
 import { Captcha, captchaEnabled } from "@/components/captcha";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { LegalLink } from "@/components/legal-links";
+import { SocialSignIn } from "@/components/social-sign-in";
 import { colors } from "@/constants/colors";
 import { authErrorTr } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
@@ -388,6 +389,7 @@ export default function SignInScreen() {
                 }}
               />
             ) : null}
+            <SocialSignIn />
             <Button
               variant="ghost"
               title={isSignIn ? t("signIn.noAccount") : t("signIn.haveAccount")}
