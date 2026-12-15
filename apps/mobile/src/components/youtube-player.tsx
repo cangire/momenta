@@ -143,6 +143,17 @@ export function YouTubePlayer({
     [],
   );
 
+  // Video değişti. Bekleme ↔ etkin geçişinden ÖNCE çalışmalı: kaydırınca ikisi aynı anda değişiyor; önce "oynat"
+  // giderse oynatıcı bir an eski videoyu oynatıyordu (başlık yeni, video eski).
+  useEffect(() => {
+    if (Platform.OS === "web" || loadedRef.current === videoId) return;
+    loadedRef.current = videoId;
+    // Bekleme durumu yeni değerden: bu oynatıcı aynı anda beklemeye geçiyorsa yeni video görünmeden oynatılmasın.
+    ref.current?.injectJavaScript(`tries=0;${syncScript(videoId, standby)}`);
+    if (readyRef.current) startKicking();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca video değişince
+  }, [videoId]);
+
   // Bekleme ↔ etkin: etkin olunca baştan, istenen sesle oynat (yeniden yüklemeden). Beklemedeki oynatıcı videoyu
   // yalnızca hazırlar (cue), OYNATMAZ: YouTube kuralı görünmeyen / arka plandaki oynatıcıda oynatmayı ve aynı ekranda
   // birden fazla kendiliğinden oynayan oynatıcıyı yasaklıyor.
@@ -159,22 +170,12 @@ export function YouTubePlayer({
       ref.current?.injectJavaScript(
         // Duraklatılmış yerden devam etmek yerine yeniden yükle: YouTube'un duraklat / oynat simgesi 2-3 sn ekranda
         // kalmasın. Video önbellekte olduğu için yine hızlı başlar.
-        "try{window.__standby=false;window.wantPlay=true;var p=window.player;if(p){if(window.__muted===false){p.unMute();p.setVolume(100);}p.seekTo(0,true);p.playVideo();window.__ccFor=null;applyCc();setTimeout(function(){try{send('state:'+window.player.getPlayerState());}catch(x){}},250);}}catch(e){}true;",
+        "try{window.__standby=false;window.wantPlay=true;var p=window.player;if(p){if(window.__muted===false){p.unMute();p.setVolume(100);}if(curVid()&&curVid()!==window.__vid){p.loadVideoById(window.__vid);}else{p.seekTo(0,true);p.playVideo();}window.__ccFor=null;applyCc();setTimeout(function(){try{send('state:'+window.player.getPlayerState());}catch(x){}},250);}}catch(e){}true;",
       );
       if (readyRef.current) startKicking();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca bekleme değişince
   }, [standby]);
-
-  useEffect(() => {
-    if (Platform.OS === "web" || loadedRef.current === videoId) return;
-    loadedRef.current = videoId;
-    ref.current?.injectJavaScript(
-      `try{window.__vid='${videoId}';window.wantPlay=${!standbyRef.current};tries=0;if(window.player&&window.player.loadVideoById){if(window.__standby){window.player.cueVideoById('${videoId}');}else{window.player.loadVideoById('${videoId}');}}}catch(e){}true;`,
-    );
-    if (readyRef.current) startKicking();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca video değişince
-  }, [videoId]);
 
   useEffect(() => {
     // Beklemedeki oynatıcı sessiz kalır; istenen ses etkin olunca uygulanır.
@@ -266,11 +267,19 @@ function applyCc(){ var p=window.player; if(!p||!p.setOption) return; try{
   else { p.unloadModule('captions'); } window.__ccFor=window.__vid; }catch(e){} }
 window.__seg=${initialSegment ? `{s:${initialSegment.start},e:${initialSegment.end}}` : "null"};window.__segStarted=false;
 // Bölüm döngüsü ve konum bildirimi.
-setInterval(function(){ var p=window.player; if(!p||!p.getCurrentTime) return; try{ var t=p.getCurrentTime();
+setInterval(function(){ var p=window.player; if(!p||!p.getCurrentTime) return; try{
+  // Ekrandaki oynatıcı istenenden farklı videoyu oynatıyor / yüklüyorsa (kaybolan komut): istenene geç.
+  var st=p.getPlayerState(); if(!window.__standby&&(st===1||st===3)&&curVid()&&curVid()!==window.__vid){ p.loadVideoById(window.__vid); return; }
+  var t=p.getCurrentTime();
   ${reportTime ? "send('time:'+t.toFixed(2));" : ""}
   // Başa sardıktan sonra konum birkaç tur eski kalabiliyor: 800 ms bekle (yoksa ses art arda baştan başlıyor, cızırtı).
   if(window.__seg && p.getPlayerState()===1 && Date.now()-(window.__segAt||0)>800 && (t>=window.__seg.e || t<window.__seg.s-1)){ window.__segAt=Date.now(); p.seekTo(window.__seg.s,true); send('seg'); }
 }catch(e){} },250);
+// Oynatıcının gerçekte yüklü videosu (uygulamanın istediğiyle karşılaştırmak için).
+function curVid(){ try{ var d=window.player&&window.player.getVideoData&&window.player.getVideoData(); return (d&&d.video_id)||''; }catch(e){ return ''; } }
+// Uygulamanın istediği videoya eşitle: oynatıcı hazır olmadan gönderilen komut kaybolmuş olabilir.
+function sync(v,sb){ window.__vid=v; window.__standby=sb; window.wantPlay=!sb; var p=window.player; if(!p||!p.loadVideoById) return;
+  if(curVid()!==v){ if(sb){ p.mute(); p.cueVideoById(v); } else { p.loadVideoById(v); } } }
 var tries=0;
 // iOS bazen ilk otomatik oynatmayı yutuyor: başlamadıysa birkaç kez daha dene.
 function kick(){ if(window.__standby||!window.player||!window.wantPlay||tries>15) return; tries++;
@@ -284,11 +293,11 @@ function onYouTubeIframeAPIReady(){
     host:'https://www.youtube-nocookie.com',
     playerVars:{autoplay:${initialStandby ? 0 : 1},mute:${initialMuted ? 1 : 0},playsinline:1,fs:0,controls:${initialControls ? 1 : 0},modestbranding:1,rel:0,origin:'https://app.momenta.mobile'${initialCc ? `,cc_load_policy:1,cc_lang_pref:'${initialCc}'` : ""}},
     events:{
-      onReady:function(e){if(window.__muted===false&&!window.__standby){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}if(window.__seg){e.target.seekTo(window.__seg.s,true);}if(!window.__standby){e.target.playVideo();}send('ready');setTimeout(kick,500);},
+      onReady:function(e){if(curVid()&&curVid()!==window.__vid){if(window.__standby){e.target.cueVideoById(window.__vid);}else{e.target.loadVideoById(window.__vid);}}if(window.__muted===false&&!window.__standby){e.target.unMute();e.target.setVolume(100);}else{e.target.mute();}if(window.__seg){e.target.seekTo(window.__seg.s,true);}if(!window.__standby){e.target.playVideo();}send('ready');setTimeout(kick,500);},
       onStateChange:function(e){
         // Beklemede: video yalnızca hazırlanır (cue); hiçbir durumda oynatılmaz.
         if(window.__standby){ return; }
-        send('state:'+e.data);
+        send('state:'+e.data+':'+curVid());
         if(e.data===1&&window.__ccFor!==window.__vid){applyCc();}
         if(e.data===1&&window.__seg&&!window.__segStarted){window.__segStarted=true;window.__segAt=Date.now();send('seg');}
         if(e.data===0){try{e.target.seekTo(window.__seg?window.__seg.s:0,true);e.target.playVideo();if(window.__seg)send('seg');}catch(x){}}},
@@ -335,12 +344,21 @@ function onYouTubeIframeAPIReady(){
           }
           if (msg === "ready") {
             readyRef.current = true;
+            // Hazır olmadan gönderilen video komutu kaybolmuş olabilir: istenen videoya eşitle.
+            ref.current?.injectJavaScript(syncScript(loadedRef.current, standbyRef.current));
             startKicking();
             return;
           }
           if (msg.startsWith("state:") && !standbyRef.current) {
-            // 1 = oynuyor, 2 = duraklatıldı, -1 / 5 = başlamadı
-            const st = Number(msg.slice(6));
+            // 1 = oynuyor, 2 = duraklatıldı, -1 / 5 = başlamadı. Sonrası: oynatıcıda gerçekten yüklü video.
+            const [stRaw, actual] = msg.slice(6).split(":");
+            const st = Number(stRaw);
+            // Ekrandaki oynatıcı eski videoyu oynatıyor (başlık yenisini gösterirken): istenen videoyu aç.
+            // Yüklenirken (3) de yakalanır: eski video oynamaya başlamadan.
+            if ((st === 1 || st === 3) && isStaleVideo(actual, loadedRef.current)) {
+              ref.current?.injectJavaScript(syncScript(loadedRef.current, false));
+              return;
+            }
             if (st === 1) {
               startedRef.current = true;
               onPlayingChange?.(true);
@@ -351,6 +369,16 @@ function onYouTubeIframeAPIReady(){
       />
     </View>
   );
+}
+
+/** Oynatıcıda yüklü video istenenden farklı mı? (Bilinmiyorsa farklı sayılmaz.) */
+export function isStaleVideo(actual: string | undefined, wanted: string): boolean {
+  return !!actual && actual !== wanted;
+}
+
+/** Sayfadaki sync(): oynatıcıyı istenen videoya ve bekleme durumuna eşitler. */
+export function syncScript(videoId: string, standby: boolean): string {
+  return `try{sync('${videoId.replace(/[^\w-]/g, "")}',${standby});}catch(e){}true;`;
 }
 
 const styles = StyleSheet.create({
