@@ -26,3 +26,21 @@ describe("eas.json: Android kapalı test gönderimi", () => {
     expect(eas.build.production.channel).toBe("production");
   });
 });
+
+describe("Android App Links (public/.well-known/assetlinks.json)", () => {
+  const links = JSON.parse(readFileSync(join(root, "public/.well-known/assetlinks.json"), "utf8"));
+  const app = JSON.parse(readFileSync(join(root, "app.json"), "utf8")).expo.android;
+
+  it("uygulama paketine ve App Links alanına ait", () => {
+    expect(links[0].relation).toEqual(["delegate_permission/common.handle_all_urls"]);
+    expect(links[0].target.package_name).toBe(app.package);
+    const hosts = app.intentFilters.flatMap((f: { data: { host?: string }[] }) => f.data.map((d) => d.host));
+    expect(hosts).toContain("cangires-team-momenta.expo.app");
+  });
+
+  it("parmak izleri SHA-256 biçiminde (32 bayt, iki noktayla)", () => {
+    const prints: string[] = links[0].target.sha256_cert_fingerprints;
+    expect(prints.length).toBeGreaterThan(0);
+    for (const p of prints) expect(p).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  });
+});

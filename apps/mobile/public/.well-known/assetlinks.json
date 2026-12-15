@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.momenta.mobile",
+      "sha256_cert_fingerprints": [
+        "5C:42:2B:9C:FD:9F:C9:A1:72:17:0E:C9:30:39:4C:04:73:C3:3D:37:D7:1E:02:C7:C9:53:CF:8D:D5:4F:03:9D",
+        "56:5A:AA:6B:59:E3:C0:A6:28:5D:49:00:A5:CE:EB:67:C8:03:4B:93:D8:98:CF:9A:6B:28:1D:69:34:1F:C8:22",
+        "7D:A3:CB:90:6A:EB:17:21:4A:D2:34:3D:E7:D7:0A:98:4E:47:49:C8:A8:69:86:D7:28:AB:F6:1A:86:16:5C:45"
+      ]
+    }
+  }
+]

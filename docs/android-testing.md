@@ -35,10 +35,7 @@ Testçiler tek bir linkten katılır, uygulamayı Play Store'dan kurar ve günce
    ```
 6. **İncelemeye gönder:** kapalı test de Google incelemesinden geçer (genelde birkaç saat, ilkinde birkaç gün sürebilir).
 7. **Katılım linki:** Kapalı test → Testçiler sayfasındaki "Web'de katıl" linkini testçilere gönder (aşağıdaki mesaj).
-8. **Paylaşım linkleri (App Links):**
-   - Play Console → Uygulama bütünlüğü → Uygulama imzalama anahtarı sertifikasından SHA-256 parmak izini al.
-   - `apps/mobile/public/.well-known/assetlinks.json` dosyasını bu parmak iziyle ekleyip web'i yayınla.
-   - O zamana kadar paylaşım linkleri tarayıcıda açılır.
+8. **Paylaşım linkleri (App Links):** `apps/mobile/public/.well-known/assetlinks.json` hazır. İçindeki parmak izlerini Play Console → Derin bağlantılar sayfası verdi. Web yayınlandıktan sonra o sayfada "Doğrulamayı tekrar kontrol et"e bas. İmza anahtarı değişirse dosyayı aynı sayfadaki önerilen içerikle güncelle.
 9. **Bildirimler:** FCM V1 kimlik bilgisi EAS'te tanımlı değilse:
    - `npx eas-cli@latest credentials` → Android → Push Notifications.
    - Firebase'deki servis hesabı anahtarını yükle.
