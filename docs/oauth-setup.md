@@ -34,8 +34,13 @@ Apple Developer hesabında ([developer.apple.com](https://developer.apple.com/ac
    güvenli bir yerde sakla). Key ID'yi not et. Team ID sağ üstte.
 4. Supabase → Authentication → Sign In / Providers → **Apple**: aç.
    - Client IDs: Services ID (`app.momenta.signin`).
-   - Secret Key: Supabase'in panodaki aracıyla ya da Apple'ın talimatıyla .p8'den üretilen JWT.
-   - **Bu JWT en fazla 6 ayda bir yenilenmeli** (`docs/later.md`'de hatırlatma var). Süresi dolarsa Apple ile giriş durur.
+   - Secret Key: .p8'den üretilen JWT. Depodaki betikle üret, doğrudan panoya kopyalanır (terminalde görünmez):
+     ```bash
+     npx -y deno@2 run --allow-read --allow-env scripts/apple-client-secret.ts --team <Team ID> --key <Key ID> --client app.momenta.signin --p8 ~/Gizli/AuthKey_XXXX.p8 | pbcopy
+     ```
+     Sonra Supabase'teki "Secret Key" alanına yapıştır (Cmd+V).
+   - **Bu JWT 180 gün geçerli** (`docs/later.md`'de hatırlatma var): süresi dolmadan aynı komutla yenile. Dolarsa Apple
+     ile giriş durur.
 5. Hesap silinince Apple bağlantısının kaldırılması (App Store kuralı) için Supabase sırları:
    ```bash
    npx -y supabase@latest secrets set APPLE_TEAM_ID=<Team ID> APPLE_KEY_ID=<Key ID> APPLE_SERVICES_ID=app.momenta.signin

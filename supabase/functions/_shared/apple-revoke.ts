@@ -22,14 +22,21 @@ export interface AppleKeys {
   privateKey: string;
 }
 
-/** Apple'ın istediği istemci sırrı (ES256 JWT, 5 dakika geçerli). */
-export async function appleClientSecret(keys: AppleKeys, nowSeconds = Math.floor(Date.now() / 1000)): Promise<string> {
+/**
+ * Apple'ın istediği istemci sırrı (ES256 JWT). İptal isteği için 5 dakika; Supabase'in Apple sağlayıcısına girilen sır
+ * için en fazla 6 ay (scripts/apple-client-secret.ts).
+ */
+export async function appleClientSecret(
+  keys: AppleKeys,
+  nowSeconds = Math.floor(Date.now() / 1000),
+  ttlSeconds = 300,
+): Promise<string> {
   const header = b64url(JSON.stringify({ alg: "ES256", kid: keys.keyId, typ: "JWT" }));
   const payload = b64url(
     JSON.stringify({
       iss: keys.teamId,
       iat: nowSeconds,
-      exp: nowSeconds + 300,
+      exp: nowSeconds + ttlSeconds,
       aud: "https://appleid.apple.com",
       sub: keys.clientId,
     }),

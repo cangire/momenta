@@ -69,3 +69,11 @@ Deno.test("revokeAppleToken: Apple hata verirse 'failed', anahtar yoksa 'skipped
   }
   assertEquals(await revokeAppleToken("r.token", null), "skipped");
 });
+
+Deno.test("appleClientSecret: Supabase için uzun süreli sır (180 gün) Apple'ın 6 ay sınırının altında", async () => {
+  const { keys } = await testKeys();
+  const jwt = await appleClientSecret(keys, 1_800_000_000, 180 * 24 * 3600);
+  const payload = JSON.parse(new TextDecoder().decode(fromB64url(jwt.split(".")[1])));
+  assertEquals(payload.exp - payload.iat, 15_552_000);
+  assert(payload.exp - payload.iat <= 15_777_000);
+});
