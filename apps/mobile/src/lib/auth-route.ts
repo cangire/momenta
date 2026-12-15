@@ -19,3 +19,29 @@ export function signInRedirect(
   if (SIGNED_OUT_SCREENS.includes(segment ?? "")) return { pending: false, go: false };
   return { pending: true, go: true };
 }
+
+/** Oturum açıkken gidilecek ilk ekran: profil yoksa kullanıcı adı seçimi, yaş bilgisi yoksa yaş kontrolü, yoksa uygulama. */
+export function signedInHome(hasProfile: boolean, needsAge: boolean): { segment: string; href: string } {
+  if (!hasProfile) return { segment: "onboarding", href: "/onboarding" };
+  if (needsAge) return { segment: "age-check", href: "/age-check" };
+  return { segment: "(app)", href: "/" };
+}
+
+/**
+ * Girişten sonra doğru ekrana yönlendirme (signInRedirect'in tersi). Google / Apple ve e-posta onayı /auth-callback'e
+ * döner; oturum açılınca o ekran kapanır ve Expo Router erişilebilir ilk ekrana (KVKK metni) düşer. Yalnızca bu oturumda
+ * önce çıkış durumu görüldüyse (gerçek bir giriş) devreye girer; uygulama oturum açıkken açıldığında bağlantıyla gelinen
+ * ekrana dokunmaz. Hedef ekrana varınca biter.
+ */
+export function signedInRedirect(
+  pending: boolean,
+  sawSignedOut: boolean,
+  signedIn: boolean,
+  segment: string | undefined,
+  target: string,
+): { pending: boolean; go: boolean } {
+  if (!signedIn) return { pending: false, go: false };
+  const next = pending || sawSignedOut;
+  if (!next || segment === target) return { pending: false, go: false };
+  return { pending: true, go: true };
+}

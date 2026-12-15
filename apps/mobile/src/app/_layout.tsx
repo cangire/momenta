@@ -12,7 +12,7 @@ import { flushEvents, screenEventName, trackDailyOpen, trackEvent } from "@/lib/
 import { t } from "@/lib/i18n";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { useWideWeb, WIDE_MAX_WIDTH } from "@/lib/wide-web";
-import { signInRedirect } from "@/lib/auth-route";
+import { signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
 import { LocaleProvider } from "@/providers/locale-provider";
 import { installStaleBundleReload } from "@/lib/stale-bundle";
 
@@ -95,6 +95,26 @@ function RootNavigator() {
     signInPending.current = r.pending;
     if (r.go) router.replace("/sign-in");
   }, [loading, signedOut, segments, router]);
+
+  // Giriş yapınca: giriş / dönüş ekranı kapanınca da erişilebilir ilk ekrana (KVKK metni) düşülüyordu (Google ile yeni
+  // hesap, 2026-12-15). Çıkış durumu görüldükten sonra oturum açılırsa doğru ekrana (kullanıcı adı, yaş, uygulama) gönder.
+  const sawSignedOut = useRef(false);
+  const homePending = useRef(false);
+  const hasProfileNow = profile !== null;
+  const needsAgeNow = hasProfileNow && (profile.age_band === null || profile.age_band === "under13");
+  useEffect(() => {
+    if (loading) return;
+    if (signedOut) {
+      sawSignedOut.current = true;
+      homePending.current = false;
+      return;
+    }
+    const home = signedInHome(hasProfileNow, needsAgeNow);
+    const r = signedInRedirect(homePending.current, sawSignedOut.current, true, segments[0], home.segment);
+    sawSignedOut.current = false;
+    homePending.current = r.pending;
+    if (r.go) router.replace(home.href as never);
+  }, [loading, signedOut, hasProfileNow, needsAgeNow, segments, router]);
 
   if (loading) {
     return (
