@@ -217,6 +217,11 @@ describe("Google / Apple ile giriş", () => {
     await waitFor(() => expect(mockSignInWithProvider).toHaveBeenCalledWith("apple"));
   });
 
+  it("Google düğmesinde resmi renkli G logosu var (marka kuralı)", async () => {
+    await render(<SignInScreen />);
+    expect(screen.getByTestId("google-g")).toBeTruthy();
+  });
+
   it("giriş tamamlanamazsa hata yazar, vazgeçilirse yazmaz", async () => {
     mockSignInWithProvider.mockResolvedValueOnce("cancelled");
     await render(<SignInScreen />);

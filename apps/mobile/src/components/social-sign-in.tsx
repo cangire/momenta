@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Image } from "expo-image";
 import { useState } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -75,7 +76,18 @@ function ProviderButton({
         <ActivityIndicator color={fg} />
       ) : (
         <View style={styles.buttonInner}>
-          <Ionicons name={apple ? "logo-apple" : "logo-google"} size={18} color={fg} />
+          {apple ? (
+            <Ionicons name="logo-apple" size={18} color={fg} />
+          ) : (
+            // Google marka kuralı: düğmede resmi dört renkli "G" (tek renkli simge değil).
+            <Image
+              testID="google-g"
+              source={GOOGLE_G}
+              style={styles.googleG}
+              contentFit="contain"
+              accessibilityIgnoresInvertColors
+            />
+          )}
           <Text style={[styles.buttonText, { color: fg }]}>
             {apple ? t("signIn.continueApple") : t("signIn.continueGoogle")}
           </Text>
@@ -84,6 +96,8 @@ function ProviderButton({
     </Pressable>
   );
 }
+
+const GOOGLE_G = require("../../assets/images/google-g.svg");
 
 const styles = StyleSheet.create({
   wrap: { gap: 10, marginTop: 4 },
@@ -102,5 +116,6 @@ const styles = StyleSheet.create({
   },
   buttonInner: { flexDirection: "row", alignItems: "center", gap: 10 },
   buttonText: { fontSize: 16, fontWeight: "600" },
+  googleG: { width: 18, height: 18 },
   consent: { color: colors.textMuted, fontSize: 12, lineHeight: 18, textAlign: "center" },
 });
