@@ -66,6 +66,14 @@ Deno.test("perspektifTopic: Siyaset kategorisi (Türkçe büyük harf) Siyaset, 
   assertEquals(perspektifTopic(["Siyaset Felsefesi"]), "Fikir");
 });
 
+Deno.test("Sarkaç ve Perspektif görselsiz ve kısa özetli (lisans / izin görselleri kapsamıyor)", () => {
+  for (const id of ["sarkac", "perspektif"]) {
+    const s = FEED_SOURCES.find((x) => x.id === id)!;
+    assertEquals(s.images, false);
+    assertEquals(s.summaryMax, 300);
+  }
+});
+
 Deno.test("feedToItem: Perspektif görselsiz, konu kategoriden; diğer yayınlar görselli", async () => {
   const perspektif = FEED_SOURCES.find((s) => s.id === "perspektif")!;
   const evrim = FEED_SOURCES.find((s) => s.id === "evrimagaci")!;
