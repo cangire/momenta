@@ -34,10 +34,11 @@ tamamı: `docs/third-party-terms.md`.
 
 ## Kontroller
 
-- **2026-12-15:** yeni gece işlerinin ilk çalışması. `podcast-years` (07:45 TR), `steam-reviews` (08:10 TR) ve
-  `book-details` (08:25 TR) `cron.job_run_details`'ta başarılı mı; yanıtta `found` sayısı makul mü (podcast ~%85,
-  Steam oyunlarının çoğu). Başlangıç (2026-12-14): bilgisi eksik 538 oyun, 711 kitap.
-  Yaklaşık 2026-12-19'da: podcastlerin hepsinde yıl denendi mi, Steam kimlikli oyunların hepsinde özet var mı,
+- **2026-12-16:** Apple Books adımının ilk çalışması (`book-details-apple`, 08:45 TR). `net._http_response`'ta
+  yanıt (`checked` / `found`, beklenti 15'te ~5–7), Sentry'de iTunes hatası var mı; doldurulan türler mantıklı mı
+  (`metadata->>'apple_checked_at'` bugünkü kitaplar). Kitaplarda tür 2026-12-15'te %26.
+- **2026-12-15 (tamam):** yeni gece işleri ilk gece başarılı (podcast 52/60, Steam 80 dolduruldu, kitap 16 tür / 25
+  puan). Yaklaşık 2026-12-19'da: podcastlerin hepsinde yıl denendi mi, Steam kimlikli oyunların hepsinde özet var mı,
   oyunlarda tür (%64) / yıl (%77) ve kitaplarda tür (%16) / puan (%38) oranı arttı mı.
 - **~2026-12-25:** `youtube-refresh` gece işi çalışıyor mu, 30 günlük YouTube verisi yenileniyor / siliniyor mu.
 
