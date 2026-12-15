@@ -32,11 +32,15 @@ Bu söz yalnızca o PR için merge + deploy + OTA onayıdır; başka PR'ları ka
    parametresini bekler; tersi olursa akış boş görünür).
 4. Değişen function'lar: `npx -y supabase@latest functions deploy <ad> --yes` (iç işler `--no-verify-jwt`;
    `_shared` değiştiyse onu kullanan hepsi). Oturumsuz curl: kullanıcı fonksiyonu 401, iç iş 403.
-5. Fingerprint: `cd apps/mobile && npx eas-cli@latest fingerprint:compare --build-id <son iOS build id>
-   --environment production --non-interactive`. Eşleşmiyorsa **OTA yapma**: yeni native derleme gerekir, kullanıcıya
-   sor (build kotası az).
-6. OTA: `npx eas-cli@latest update --channel production --platform ios --message "<PR başlığı>"
-   --environment production --non-interactive`.
+5. Fingerprint **iki platform için ayrı**: `cd apps/mobile && npx eas-cli@latest fingerprint:compare --build-id
+   <son iOS / son Android production build id> --environment production --non-interactive` (id:
+   `eas build:list --platform <ios|android> --limit 1 --buildProfile production --json`). Eşleşmeyen platforma
+   **OTA yapma**: yeni native derleme gerekir, kullanıcıya sor (build kotası az).
+6. OTA **iki platforma da** (Play kapalı testindeki Android testçileri de bu güncellemelerle ilerler; 2026-12-16'ya
+   kadar yalnızca iOS'a gönderildiği için Android 12 gün geride kalmıştı):
+   `npx eas-cli@latest update --channel production --platform all --message "<PR başlığı>"
+   --environment production --non-interactive`. Çıktıda iki "Runtime version" görünür; her biri o platformun son
+   derlemesinin fingerprint'iyle aynı olmalı. Biri uyuşmuyorsa o platformu `--platform ios|android` ile ayrı yayınla.
 7. Web kontrolü: önizleme sunucusunda ilgili sayfa açılıyor mu (200 / ekran görüntüsü).
 8. **Web sitesi yayını** — yalnızca herkese açık web sayfaları değiştiyse: yasal metinler
    (`constants/legal.json` → /privacy, /terms, /kvkk, /delete-account), paylaşım sayfaları (`src/app/s/…`), AASA:
