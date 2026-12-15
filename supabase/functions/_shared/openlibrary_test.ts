@@ -4,6 +4,7 @@ import {
   compactLanguages,
   getWorkLanguages,
   improveEditions,
+  isComicVolume,
   isOffLanguage,
   isOffLanguageItem,
   localEdition,
@@ -316,4 +317,27 @@ Deno.test("pickFromEditions: Kiril etiketliyi atlar, en sık yazım; Türkçede 
   assertEquals((await inLang("tr", () => pickFromEditions("Ostatnie Życzenie", tr)))?.title, "Sön Dılek");
   assertEquals((await inLang("en", () => pickFromEditions("Ostatnie Życzenie", tr)))?.title, "The Last Wish");
   assertEquals(await inLang("tr", () => pickFromEditions("Lalka", [lw("Lalka", "pol")])), null);
+});
+
+Deno.test("isComicVolume: manga / çizgi roman ciltleri çıkar, uyarlaması olan romanlar kalır (gerçek Open Library konuları)", () => {
+  const comic = ["Comic books, strips", "Graphic novels"];
+  // Manga ve çizgi roman ciltleri.
+  assertEquals(
+    isComicVolume({ title: "Naruto 01", subject: ["Comics & graphic novels, east asian style, manga, fantasy"] }),
+    true,
+  );
+  assertEquals(isComicVolume({ title: "ONE PIECE 1", subject: ["form:manga", "form:graphic novel"] }), true);
+  assertEquals(isComicVolume({ title: "ワンパンマン 1", subject: ["Manga", ...comic] }), true);
+  assertEquals(isComicVolume({ title: "Spirited Away, Volume 3", subject: comic }), true);
+  assertEquals(isComicVolume({ title: "Batman & Robin, Vol 2", subject: comic }), true);
+  assertEquals(isComicVolume({ title: "Maximum Ride. The Manga 1", subject: comic }), true);
+  assertEquals(isComicVolume({ title: "나 혼자만 레벨업 1 (comic)", subject: [] }), true);
+  // Uyarlaması yüzünden çizgi roman konusu taşıyan romanlar, manga hakkında kitaplar, cilt numaralı romanlar.
+  assertEquals(isComicVolume({ title: "Dune", subject: comic }), false);
+  assertEquals(isComicVolume({ title: "The Hobbit", subject: ["Graphic novels", "Fantasy"] }), false);
+  assertEquals(isComicVolume({ title: "Witch & Wizard", subject: ["Comics & graphic novels, manga, fantasy"] }), false);
+  assertEquals(isComicVolume({ title: "How to Draw Manga", subject: ["Manga", "Comic books, strips"] }), false);
+  assertEquals(isComicVolume({ title: "Suc ve Ceza-Cilt 1", subject: ["Fiction", "Murder"] }), false);
+  assertEquals(isComicVolume({ title: "ノルウェイの森", subject: ["Fiction", "Japanese fiction"] }), false);
+  assertEquals(isComicVolume({ title: "Kuyucaklı Yusuf" }), false);
 });
