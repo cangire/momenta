@@ -365,7 +365,7 @@ const creative: Shape<typeof tr> = {
     noneSelected: "No items selected",
     howTo: "How to get your {title} data",
     privacy:
-      "The file is read on your phone; only song, album, podcast and artist names are sent to the server, for matching.",
+      "The file is read on your device; only song, album, podcast and artist names are sent to the server, for matching.",
     foundInFile: "Found in the file",
     cntAlbums: { one: "{count} album", other: "{count} albums" },
     cntTracks: { one: "{count} song", other: "{count} songs" },
@@ -434,7 +434,7 @@ const creative: Shape<typeof tr> = {
     anilistPlaceholder: "AniList username",
     pastePlaceholder: "Breaking Bad (2008)\nThe Last of Us\nOppenheimer 2023",
     namesFound: { one: "{count} name found.", other: "{count} names found." },
-    privacy: "The file is read on your phone; only names, years and IDs are sent to the server, for matching.",
+    privacy: "The file is read on your device; only names, years and IDs are sent to the server, for matching.",
     foundInFile: "{count} items found in the file",
     maxEntries: " (up to {max})",
     matching: "Matching… {percent}%",

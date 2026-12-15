@@ -47,6 +47,11 @@ const common = {
     frameOption: "Çerçeve {n}",
     noFrame: "Çerçevesiz",
   },
+  // Web: dosyayı pencereye sürükle-bırak (aktarım ekranları).
+  fileDrop: {
+    overlay: "Dosyayı bırak",
+    hint: "ya da dosyayı bu pencereye sürükleyip bırak",
+  },
 };
 
 export default common;

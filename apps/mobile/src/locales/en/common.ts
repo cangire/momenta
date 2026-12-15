@@ -49,6 +49,10 @@ const common: Shape<typeof tr> = {
     frameOption: "Frame {n}",
     noFrame: "No frame",
   },
+  fileDrop: {
+    overlay: "Drop the file",
+    hint: "or drag and drop the file onto this window",
+  },
 };
 
 export default common;

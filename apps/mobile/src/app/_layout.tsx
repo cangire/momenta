@@ -11,6 +11,7 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 import { flushEvents, screenEventName, trackDailyOpen, trackEvent } from "@/lib/usage";
 import { t } from "@/lib/i18n";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
+import { useWideWeb, WIDE_MAX_WIDTH } from "@/lib/wide-web";
 import { LocaleProvider } from "@/providers/locale-provider";
 
 initSentry();
@@ -131,9 +132,22 @@ function RootLayout() {
   return (
     <LocaleProvider>
       <AuthProvider>
-        <RootNavigator />
+        <WideFrame>
+          <RootNavigator />
+        </WideFrame>
       </AuthProvider>
     </LocaleProvider>
+  );
+}
+
+/** Bilgisayarda (geniş web penceresi) uygulama ortada, en fazla WIDE_MAX_WIDTH genişlikte; telefonda etkisiz. */
+function WideFrame({ children }: { children: React.ReactNode }) {
+  const wide = useWideWeb();
+  if (!wide) return children;
+  return (
+    <View style={styles.wideOuter}>
+      <View style={styles.wideInner}>{children}</View>
+    </View>
   );
 }
 
@@ -141,6 +155,16 @@ const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24 },
   title: { color: colors.text, fontSize: 20, fontWeight: "700", marginBottom: 8 },
   body: { color: colors.textMuted, fontSize: 15, textAlign: "center", lineHeight: 22 },
+  wideOuter: { flex: 1, backgroundColor: "#08080B", alignItems: "center" },
+  wideInner: {
+    flex: 1,
+    width: "100%",
+    maxWidth: WIDE_MAX_WIDTH,
+    backgroundColor: colors.bg,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
 });
 
 // Sentry: yakalanmamış hatalar ve çökmeler (anahtar yoksa etkisiz).

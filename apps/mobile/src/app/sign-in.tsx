@@ -408,7 +408,8 @@ const styles = StyleSheet.create({
   rule: { color: colors.textMuted, fontSize: 12 },
   ruleOk: { color: "#22C55E" },
   container: { flex: 1, backgroundColor: colors.bg },
-  inner: { flex: 1, padding: 24, justifyContent: "center" },
+  // Bilgisayarda form ekran boyunca uzamasın.
+  inner: { flex: 1, padding: 24, justifyContent: "center", width: "100%", maxWidth: 480, alignSelf: "center" },
   logo: { width: 96, height: 96, marginLeft: -12, marginBottom: 4 },
   title: { color: colors.text, fontSize: 40, fontWeight: "800" },
   slogan: { color: colors.accent, fontSize: 13, fontWeight: "700", letterSpacing: 0.5, marginTop: 2 },

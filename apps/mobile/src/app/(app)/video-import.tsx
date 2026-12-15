@@ -1,6 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { type LibraryStatus } from "@momenta/shared";
 import * as DocumentPicker from "expo-document-picker";
+import { FileDropHint, FileDropOverlay } from "@/components/file-drop-overlay";
+import { type DroppedFile, useFileDrop } from "@/lib/file-drop";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
@@ -112,9 +114,16 @@ export default function VideoImportScreen() {
     setError(null);
     const res = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
     if (res.canceled || !res.assets?.[0]) return;
+    await read(res.assets[0]);
+  }
+
+  /** Seçilen ya da (web'de) sürüklenip bırakılan dosyayı okur. */
+  async function read(asset: DocumentPicker.DocumentPickerAsset | DroppedFile) {
+    if (source === "anilist" || source === "paste") return;
+    setError(null);
     setBusy(true);
     try {
-      const list = await parseVideoFile(source, res.assets[0]);
+      const list = await parseVideoFile(source, asset);
       if (list.length === 0) setError(t("videoImport.noContent"));
       else setEntries(list);
     } catch {
@@ -123,6 +132,10 @@ export default function VideoImportScreen() {
       setBusy(false);
     }
   }
+
+  // Web: dosya pencereye bırakılınca da okunur (dosyalı kaynaklarda; eşleştirme / kaydetme sürerken değil).
+  const fileSource = source !== "anilist" && source !== "paste";
+  const dragging = useFileDrop((f) => void read(f), fileSource && !busy && progress === null && !saving && !done);
 
   async function run() {
     setError(null);
@@ -347,9 +360,13 @@ export default function VideoImportScreen() {
             loading={progress !== null}
           />
         ) : source !== "anilist" && source !== "paste" ? (
-          <Button title={t("videoImport.pickFile")} onPress={pick} loading={busy} />
+          <>
+            <Button title={t("videoImport.pickFile")} onPress={pick} loading={busy} />
+            <FileDropHint />
+          </>
         ) : null}
       </View>
+      <FileDropOverlay visible={dragging} />
     </SafeAreaView>
   );
 }
