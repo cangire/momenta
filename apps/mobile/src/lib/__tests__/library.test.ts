@@ -4,6 +4,7 @@ import { refreshCalendarFor } from "@/lib/calendar";
 import {
   getLibraryEntry,
   importLibraryEntries,
+  listInProgress,
   listLibrary,
   mergeDuplicates,
   removeLibraryEntry,
@@ -190,6 +191,25 @@ describe("listLibrary", () => {
     expect(items[0].track).toEqual({ seasonEpisodes: [10, 8], readTotal: null, ongoing: true, videoSeries: false });
     expect(items[1].track).toBeNull();
     expect(mockDb.call("from:user_library").args("eq")).toEqual([["user_id", "u1"]]);
+  });
+
+  it("listInProgress: yalnızca devam edenler, tekrarlar birleşir, sınır uygulanır", async () => {
+    mockDb.respond("from:user_library", {
+      data: [
+        row({ status: "in_progress", progress_season: 1, progress_episode: 3 }, { id: "a", title: "A" }),
+        row({ status: "in_progress" }, { id: "a2", title: "A" }),
+        row({ status: "in_progress" }, { id: "b", title: "B" }),
+        row({ status: "in_progress" }, { id: "c", title: "C" }),
+      ],
+    });
+    const items = await listInProgress("u1", 2);
+    expect(items.map((i) => i.media.title)).toEqual(["A", "B"]);
+    expect(items[0].progress).toEqual({ season: 1, episode: 3 });
+    expect(mockDb.call("from:user_library").args("eq")).toEqual([
+      ["user_id", "u1"],
+      ["status", "in_progress"],
+    ]);
+    expect(mockDb.call("from:user_library").args("limit")).toEqual([[4]]);
   });
 });
 

@@ -97,6 +97,28 @@
           "project": "momenta-mobile",
           "organization": "momenta-ll"
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "MomentaWidget",
+              "displayName": "Momenta",
+              "description": "Devam ettiklerin ve yaklaşan çıkışlar",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge"],
+                "initialLayout": "./src/widgets/momenta-widget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "initialLayout": "./src/widgets/momenta-widget.android.tsx"
+              }
+            }
+          ]
+        }
       ]
     ],
     "experiments": {

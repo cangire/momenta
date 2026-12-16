@@ -48,6 +48,13 @@ const common = {
     noFrame: "Çerçevesiz",
   },
   // Web: dosyayı pencereye sürükle-bırak (aktarım ekranları).
+  // Ana ekran widget'ı (lib/widget-sync.ts; metinler widget'a hazır gönderilir).
+  widget: {
+    current: "Devam ettiklerin",
+    upcoming: "Yaklaşanlar",
+    empty: "Momenta'da izlediğin, okuduğun ya da oynadığın bir şeye başla; burada görünsün.",
+    signedOut: "Momenta'ya giriş yap.",
+  },
   fileDrop: {
     overlay: "Dosyayı bırak",
     hint: "ya da dosyayı bu pencereye sürükleyip bırak",

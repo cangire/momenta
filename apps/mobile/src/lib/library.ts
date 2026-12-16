@@ -137,41 +137,56 @@ function trackOf(m: NonNullable<LibraryRow["media_items"]>): LibraryItem["track"
   };
 }
 
+const LIBRARY_SELECT =
+  "status, rating, owned, owned_platform, source, updated_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, season_episodes:metadata->season_episodes, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind)";
+
+function toItem(r: LibraryRow): LibraryItem {
+  return {
+    status: r.status,
+    rating: r.rating,
+    updatedAt: r.updated_at,
+    owned: r.owned,
+    ownedPlatform: r.owned_platform,
+    playtimeMinutes: r.playtime_minutes,
+    source: r.source,
+    progress: r.progress_season ? { season: r.progress_season, episode: r.progress_episode ?? 0 } : null,
+    media: {
+      id: r.media_items!.id,
+      type: r.media_items!.type,
+      title: r.media_items!.title,
+      originalTitle: r.media_items!.original_title,
+      year: r.media_items!.year,
+      posterUrl: r.media_items!.poster_url,
+      genres: r.media_items!.genres,
+    },
+    track: r.status === "in_progress" ? trackOf(r.media_items!) : null,
+  };
+}
+
 /** Kullanıcının tüm kütüphanesi, en son güncellenen önce. */
 export async function listLibrary(userId: string): Promise<LibraryItem[]> {
   const { data, error } = await supabase
     .from("user_library")
-    .select(
-      "status, rating, owned, owned_platform, source, updated_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, season_episodes:metadata->season_episodes, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind)",
-    )
+    .select(LIBRARY_SELECT)
     .eq("user_id", userId)
     .order("updated_at", { ascending: false })
     .returns<LibraryRow[]>();
   if (error) throw error;
+  return mergeDuplicates((data ?? []).filter((r) => r.media_items !== null).map(toItem));
+}
 
-  const items: LibraryItem[] = (data ?? [])
-    .filter((r) => r.media_items !== null)
-    .map((r) => ({
-      status: r.status,
-      rating: r.rating,
-      updatedAt: r.updated_at,
-      owned: r.owned,
-      ownedPlatform: r.owned_platform,
-      playtimeMinutes: r.playtime_minutes,
-      source: r.source,
-      progress: r.progress_season ? { season: r.progress_season, episode: r.progress_episode ?? 0 } : null,
-      media: {
-        id: r.media_items!.id,
-        type: r.media_items!.type,
-        title: r.media_items!.title,
-        originalTitle: r.media_items!.original_title,
-        year: r.media_items!.year,
-        posterUrl: r.media_items!.poster_url,
-        genres: r.media_items!.genres,
-      },
-      track: r.status === "in_progress" ? trackOf(r.media_items!) : null,
-    }));
-  return mergeDuplicates(items);
+/** Devam edenler, en son güncellenen önce (ana ekran widget'ı; bütün kütüphaneyi çekmeden). */
+export async function listInProgress(userId: string, limit = 5): Promise<LibraryItem[]> {
+  const { data, error } = await supabase
+    .from("user_library")
+    .select(LIBRARY_SELECT)
+    .eq("user_id", userId)
+    .eq("status", "in_progress")
+    .order("updated_at", { ascending: false })
+    .limit(limit * 2)
+    .returns<LibraryRow[]>();
+  if (error) throw error;
+  return mergeDuplicates((data ?? []).filter((r) => r.media_items !== null).map(toItem)).slice(0, limit);
 }
 
 /**
