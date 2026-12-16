@@ -144,6 +144,12 @@ export default function StatsScreen() {
                   </View>
                 ))}
               </View>
+              <Link href={{ pathname: "/year-summary", params: { year: String(year) } }} asChild>
+                <Pressable style={styles.share}>
+                  <Ionicons name="sparkles" size={16} color={colors.text} />
+                  <Text style={styles.shareText}>{t("yearSummary.open")}</Text>
+                </Pressable>
+              </Link>
               <Pressable onPress={shareYear} style={styles.share}>
                 <Ionicons name="share-outline" size={16} color={colors.text} />
                 <Text style={styles.shareText}>{t("stats.shareSummary")}</Text>
