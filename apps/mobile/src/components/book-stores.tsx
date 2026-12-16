@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 14,
     borderRadius: 12,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
   },
   flex: { flex: 1 },
   compareTitle: { color: colors.text, fontSize: 15, fontWeight: "800" },
@@ -77,5 +77,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   storeText: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  source: { color: colors.textMuted, fontSize: 11, lineHeight: 15 },
+  source: { color: colors.textMuted, fontSize: 12, lineHeight: 15 },
 });

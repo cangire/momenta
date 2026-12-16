@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   newButton: {
     width: 46,
     borderRadius: 12,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     alignItems: "center",
     justifyContent: "center",
   },

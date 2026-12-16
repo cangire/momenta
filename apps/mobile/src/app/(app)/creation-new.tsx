@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
   label: { color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 10 },
   kinds: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   kind: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 7 },
-  kindOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  kindOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   kindText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
   kindTextOn: { color: colors.text },
   area: {

@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   chipScroll: { flexGrow: 0, flexShrink: 0 },
   chips: { gap: 8 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 7 },
-  chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipSelected: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
   chipTextSelected: { color: colors.text },
   sectionHeader: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 20, marginBottom: 4 },

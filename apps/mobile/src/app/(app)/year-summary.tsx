@@ -282,10 +282,10 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingTop: 110, gap: 12, paddingBottom: 40 },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20, textAlign: "center" },
   flex: { flex: 1 },
-  emptyButton: { backgroundColor: colors.accent, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 999 },
+  emptyButton: { backgroundColor: colors.accentFill, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 999 },
   emptyButtonText: { color: colors.text, fontWeight: "800" },
   card: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     borderRadius: 24,
     padding: 24,
     alignItems: "center",
@@ -342,8 +342,8 @@ const styles = StyleSheet.create({
   barCol: { flex: 1, alignItems: "center", gap: 4, height: "100%" },
   barTrack: { flex: 1, width: "100%", justifyContent: "flex-end" },
   bar: { width: "100%", minHeight: 2, borderRadius: 4, backgroundColor: colors.border },
-  barBusy: { backgroundColor: colors.accent },
-  barLabel: { color: colors.textMuted, fontSize: 10, fontWeight: "700" },
+  barBusy: { backgroundColor: colors.accentFill },
+  barLabel: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
   pair: { gap: 10, marginTop: 16 },
   moment: {
     flexDirection: "row",

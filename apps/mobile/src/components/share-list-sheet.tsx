@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   note: { color: colors.textMuted, fontSize: 13, paddingHorizontal: 16 },
   quick: { flexDirection: "row", flexWrap: "wrap", gap: 8, padding: 16, paddingBottom: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.border },
-  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textSoft, fontSize: 13, fontWeight: "600" },
   chipTextOn: { color: colors.text },
   input: {

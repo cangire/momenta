@@ -75,10 +75,10 @@ const styles = StyleSheet.create({
   },
   rowBest: { borderWidth: 1, borderColor: colors.accent },
   shop: { flex: 1, color: colors.text, fontSize: 14, fontWeight: "700" },
-  lowTag: { color: colors.accent, fontSize: 10, fontWeight: "800" },
+  lowTag: { color: colors.accent, fontSize: 11, fontWeight: "800" },
   cut: { color: "#4ade80", fontSize: 13, fontWeight: "800" },
   regular: { color: colors.textMuted, fontSize: 12, textDecorationLine: "line-through" },
   price: { color: colors.text, fontSize: 14, fontWeight: "800" },
   more: { color: colors.accent, fontSize: 13, fontWeight: "700", textAlign: "center", paddingVertical: 4 },
-  source: { color: colors.textMuted, fontSize: 11 },
+  source: { color: colors.textMuted, fontSize: 12 },
 });

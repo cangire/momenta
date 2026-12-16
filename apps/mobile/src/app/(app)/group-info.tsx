@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   label: { color: colors.textSoft, fontSize: 13, fontWeight: "700" },
   name: { color: colors.text, fontSize: 20, fontWeight: "800" },
   renameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  save: { backgroundColor: colors.accent, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 },
+  save: { backgroundColor: colors.accentFill, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 },
   saveText: { color: colors.text, fontWeight: "800" },
   sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 16 },
   section: { color: colors.text, fontSize: 18, fontWeight: "800" },

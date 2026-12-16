@@ -167,6 +167,8 @@ export default function AssistantScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("common.send")}
+            // 40 pt düğme: dokunma alanı 48 pt (iOS 44 / Android 48 en az).
+            hitSlop={4}
             onPress={() => ask(question)}
             disabled={loading || question.trim().length < 3}
             style={styles.send}
@@ -193,7 +195,7 @@ const styles = StyleSheet.create({
   bubble: {
     alignSelf: "flex-end",
     maxWidth: "85%",
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     borderRadius: 14,
     borderBottomRightRadius: 4,
     paddingHorizontal: 12,
@@ -208,10 +210,10 @@ const styles = StyleSheet.create({
   reason: { color: colors.textSoft, fontSize: 13, lineHeight: 18, marginTop: 2 },
   platforms: { flexDirection: "row", gap: 6, flexWrap: "wrap", marginTop: 4 },
   platform: { backgroundColor: colors.bg, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  platformText: { color: colors.text, fontSize: 11, fontWeight: "700" },
+  platformText: { color: colors.text, fontSize: 12, fontWeight: "700" },
   loading: { alignItems: "center", gap: 8, marginTop: 20 },
   error: { color: colors.danger, fontSize: 13, textAlign: "center" },
-  note: { color: colors.textMuted, fontSize: 11, textAlign: "center", marginTop: 10 },
+  note: { color: colors.textMuted, fontSize: 12, textAlign: "center", marginTop: 10 },
   composer: {
     flexDirection: "row",
     alignItems: "center",
@@ -233,7 +235,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     alignItems: "center",
     justifyContent: "center",
   },

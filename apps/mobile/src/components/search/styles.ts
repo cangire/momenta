@@ -20,7 +20,7 @@ export const styles = StyleSheet.create({
   pickActions: { flexDirection: "row", gap: 8 },
   pickButton: {
     flex: 1,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     borderRadius: 12,
     paddingVertical: 11,
     alignItems: "center",
@@ -78,7 +78,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   filterChipSelected: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     borderColor: colors.accent,
   },
   filterText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
@@ -123,7 +123,7 @@ export const styles = StyleSheet.create({
   youtubeText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
   attribution: {
     color: colors.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
     marginTop: 20,
     textAlign: "center",

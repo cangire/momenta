@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   poster: { width: 34, height: 50, borderRadius: 4, backgroundColor: colors.border },
-  label: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
+  label: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
   title: { color: colors.text, fontSize: 15, fontWeight: "700" },
   link: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   done: { color: colors.accent, fontSize: 16, fontWeight: "800" },

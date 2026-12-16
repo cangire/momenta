@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   trackTitleOn: { color: colors.accent, fontWeight: "700" },
   duration: { color: colors.textMuted, fontSize: 12 },
   bar: { height: 3, borderRadius: 2, backgroundColor: colors.border, overflow: "hidden" },
-  barFill: { height: 3, backgroundColor: colors.accent },
+  barFill: { height: 3, backgroundColor: colors.accentFill },
   single: {
     flexDirection: "row",
     alignItems: "center",

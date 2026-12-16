@@ -309,7 +309,7 @@ function clockLabel(iso: string): string {
 }
 
 const styles = StyleSheet.create({
-  status: { color: colors.textMuted, fontSize: 11, textAlign: "right", marginTop: 2, marginRight: 4 },
+  status: { color: colors.textMuted, fontSize: 12, textAlign: "right", marginTop: 2, marginRight: 4 },
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
@@ -333,10 +333,10 @@ const styles = StyleSheet.create({
   bubbleRow: { flexDirection: "row" },
   bubbleRowMine: { justifyContent: "flex-end" },
   bubble: { maxWidth: "80%", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
-  bubbleMine: { backgroundColor: colors.accent, borderBottomRightRadius: 4 },
+  bubbleMine: { backgroundColor: colors.accentFill, borderBottomRightRadius: 4 },
   bubbleOther: { backgroundColor: colors.surface, borderBottomLeftRadius: 4 },
   bubbleText: { color: colors.text, fontSize: 15, lineHeight: 20 },
-  bubbleTime: { color: "rgba(255,255,255,0.6)", fontSize: 10, marginTop: 3, textAlign: "right" },
+  bubbleTime: { color: "rgba(255,255,255,0.6)", fontSize: 12, marginTop: 3, textAlign: "right" },
   error: { color: colors.danger, fontSize: 12, paddingHorizontal: 16 },
   gifBtn: {
     height: 36,
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     alignItems: "center",
     justifyContent: "center",
   },

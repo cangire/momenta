@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   cancel: { color: colors.textMuted, fontSize: 13, textAlign: "center" },
   item: { gap: 4, padding: 12, borderRadius: 12, backgroundColor: colors.surface },
   itemHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  time: { color: colors.textMuted, fontSize: 11, fontWeight: "600" },
+  time: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   body: { color: colors.text, fontSize: 14, lineHeight: 20 },
   link: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
   linkText: { color: colors.accent, fontSize: 13, fontWeight: "700" },

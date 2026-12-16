@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   stat: { width: "31%", flexGrow: 1, padding: 12, borderRadius: 12, backgroundColor: colors.surface, gap: 2 },
   statValue: { color: colors.text, fontSize: 20, fontWeight: "800", marginTop: 4 },
-  statLabel: { color: colors.textMuted, fontSize: 11, fontWeight: "600" },
+  statLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   note: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
   section: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 10 },
   emptyBox: { gap: 12, padding: 16, borderRadius: 12, backgroundColor: colors.surface },
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   metric: { alignItems: "flex-start" },
   metricTop: { flexDirection: "row", alignItems: "center", gap: 4 },
   metricValue: { color: colors.text, fontSize: 14, fontWeight: "700" },
-  metricHint: { color: colors.textMuted, fontSize: 10, marginTop: 1 },
+  metricHint: { color: colors.textMuted, fontSize: 12, marginTop: 1 },
   promo: { flexDirection: "row", alignItems: "center", gap: 6 },
   promoText: { color: colors.textSoft, fontSize: 12, flex: 1 },
 });

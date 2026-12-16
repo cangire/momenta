@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 8 },
   action: { backgroundColor: colors.bg, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
   danger: { backgroundColor: colors.danger },
-  approve: { backgroundColor: colors.accent },
+  approve: { backgroundColor: colors.accentFill },
   status: { color: colors.accent, fontWeight: "800" },
   actionText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   formHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   image: { width: "100%", height: "100%" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
-  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 });

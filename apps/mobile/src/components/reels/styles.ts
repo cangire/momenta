@@ -109,7 +109,7 @@ export const styles = StyleSheet.create({
   fullPrev: { top: 16, left: 24 },
   fullNext: { bottom: 16, left: 24 },
   action: { alignItems: "center", gap: 3, flex: 1, maxWidth: 76 },
-  actionText: { color: colors.text, fontSize: 10.5, fontWeight: "700" },
+  actionText: { color: colors.text, fontSize: 11, fontWeight: "700" },
   nextButton: { position: "absolute", right: 12, padding: 4 },
   hint: { position: "absolute", alignItems: "center", justifyContent: "center", gap: 4, opacity: 0.85 },
   hintRow: { flexDirection: "row", gap: 8 },

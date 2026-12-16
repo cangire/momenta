@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  actionOn: { backgroundColor: colors.accent },
+  actionOn: { backgroundColor: colors.accentFill },
   actionText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   error: { color: colors.danger, fontSize: 13 },
   empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 20 },

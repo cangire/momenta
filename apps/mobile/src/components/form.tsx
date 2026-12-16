@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   button: { borderRadius: 12, paddingVertical: 15, alignItems: "center" },
-  primary: { backgroundColor: colors.accent },
+  primary: { backgroundColor: colors.accentFill },
   ghost: { backgroundColor: "transparent" },
   buttonText: { color: colors.text, fontSize: 16, fontWeight: "700" },
   error: { color: colors.danger, fontSize: 14 },
