@@ -97,8 +97,8 @@ const media: Shape<typeof tr> = {
     importVideo: "Import movies, shows, anime",
     importMusic: "Import from Spotify / YouTube Music",
     importMusicSub: "Your saved songs, albums, artists and podcasts",
-    empty:
-      'Your library is empty. Find something in the Search tab and mark it "Watched", "Watching" or "Want to watch"; or connect your accounts above.',
+    empty: "Your library is empty. Start by picking things you love or bring your history over from elsewhere; you can also add titles one by one from Search.",
+    startTaste: "Pick things you love",
     noMatch: "No matching items.",
     heading: "My library",
     bulkAdd: "+ Bulk add",

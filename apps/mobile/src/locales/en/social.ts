@@ -531,7 +531,10 @@ const social: Shape<typeof tr> = {
     emptyFilter: "Nothing in this filter yet.",
     pickTaste: "Pick your taste",
     emptyFollowing:
-      "Your feed is empty. Find friends above and follow them; what they watch, play, read, listen to and their reviews will show up here.",
+      "Your feed is empty. Follow a few of the people below or search for friends above; what they watch, play, read, listen to and their reviews will show up here.",
+    suggestTitle: "People you may know",
+    suggestSub: "People with taste like yours, or the most active on Momenta.",
+    suggestCommon: { one: "{count} in common", other: "{count} in common" },
   },
   share: {
     profileText: "{name} on Momenta",

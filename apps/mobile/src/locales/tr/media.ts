@@ -94,8 +94,8 @@ const media = {
     importVideo: "Film, dizi, anime aktar",
     importMusic: "Spotify / YouTube Music'ten aktar",
     importMusicSub: "Kayıtlı şarkıların, albümlerin, sanatçıların ve podcastlerin",
-    empty:
-      'Kütüphanen boş. Ara sekmesinden bir şey bul ve "İzledim", "İzliyorum" ya da "İzleyeceğim" olarak işaretle; ya da yukarıdan hesaplarını bağla.',
+    empty: "Kütüphanen boş. Sevdiklerini seçerek başla ya da geçmişini başka bir yerden aktar; Ara sekmesinden tek tek de ekleyebilirsin.",
+    startTaste: "Sevdiklerini seç",
     noMatch: "Eşleşen kayıt yok.",
     heading: "Kütüphanem",
     bulkAdd: "+ Toplu ekle",

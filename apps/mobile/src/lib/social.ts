@@ -78,6 +78,32 @@ export async function getRelation(myId: string, otherId: string) {
   return { following: !!follow.data, blocked: !!block.data, muted: !!mute.data, requested: !!request.data };
 }
 
+export interface PersonSuggestion extends UserSummary {
+  /** Kütüphanede ortak içerik sayısı. */
+  common: number;
+}
+
+interface SuggestionRow {
+  id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  common: number | null;
+}
+
+/** Tanıyabileceğin kişiler (ortak içeriğe, sonra takipçiye göre; gizli / engelli / takip edilenler hariç). */
+export async function suggestPeople(limit = 8): Promise<PersonSuggestion[]> {
+  const { data, error } = await supabase.rpc("suggest_people", { p_limit: limit });
+  if (error) throw error;
+  return ((data ?? []) as SuggestionRow[]).map((r) => ({
+    id: r.id,
+    username: r.username,
+    displayName: r.display_name,
+    avatarUrl: r.avatar_url,
+    common: r.common ?? 0,
+  }));
+}
+
 /** Takip et; hesap gizliyse istek gönderilir ("requested"). */
 export async function follow(_myId: string, otherId: string): Promise<"following" | "requested"> {
   const { data, error } = await supabase.rpc("follow_user", { p_target: otherId });

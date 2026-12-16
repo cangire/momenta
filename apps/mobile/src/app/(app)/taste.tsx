@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { isSquareCover, type SearchResult } from "@momenta/shared";
-import { router } from "expo-router";
+import { Link, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -65,7 +65,9 @@ export default function TasteScreen() {
     setError(null);
     try {
       await importLibraryEntries([...picked].map((mediaId) => ({ mediaId, status: "completed", rating: 9 })));
-      router.replace("/search");
+      // Geldiği yere (çoğunlukla ana sayfa) dön: öneriler artık seçimlere göre.
+      if (router.canGoBack()) router.back();
+      else router.replace("/");
     } catch {
       setError(t("taste.saveFailed"));
       setSaving(false);
@@ -76,6 +78,24 @@ export default function TasteScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.lead}>{t("taste.lead")}</Text>
+        {/* Başka bir uygulamada geçmişi olan için daha hızlı yol: toplu aktarma. */}
+        <View style={styles.imports}>
+          <Text style={styles.importsLabel}>{t("taste.importLead")}</Text>
+          <View style={styles.importRow}>
+            <Link href="/video-import" asChild>
+              <Pressable style={styles.importChip}>
+                <Ionicons name="film" size={15} color="#E50914" />
+                <Text style={styles.importChipText}>{t("taste.importVideo")}</Text>
+              </Pressable>
+            </Link>
+            <Link href="/music-import" asChild>
+              <Pressable style={styles.importChip}>
+                <Ionicons name="musical-notes" size={15} color="#1DB954" />
+                <Text style={styles.importChipText}>{t("taste.importMusic")}</Text>
+              </Pressable>
+            </Link>
+          </View>
+        </View>
         {shelves === null ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
         {(shelves ?? []).map((s) => (
           <View key={s.key} style={styles.block}>
@@ -155,5 +175,18 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 12, fontWeight: "600", marginTop: 4 },
   skip: { alignSelf: "center", padding: 4 },
   skipText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
+  imports: { gap: 8, marginTop: 4 },
+  importsLabel: { color: colors.textMuted, fontSize: 13 },
+  importRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  importChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: colors.surface,
+  },
+  importChipText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   footer: { padding: 20, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 });

@@ -25,6 +25,7 @@ import { isPickItem, PickCard, type PickItem } from "@/components/pick-card";
 import { ForYouPicks } from "@/components/for-you-picks";
 import { JustPosted } from "@/components/just-posted";
 import { PromoCard } from "@/components/promo-card";
+import { PeopleSuggestions } from "@/components/people-suggestions";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
 import { groupFeed, sectionByDay, type FeedGroup } from "@/lib/feed-groups";
@@ -446,7 +447,11 @@ export default function FeedScreen() {
             feed === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
             ) : (
-              <Text style={styles.empty}>{filter === "all" ? t("feed.emptyFollowing") : t("feed.emptyFilter")}</Text>
+              <View style={styles.emptyBox}>
+                <Text style={styles.empty}>{filter === "all" ? t("feed.emptyFollowing") : t("feed.emptyFilter")}</Text>
+                {/* Yeni kullanıcı: kimi takip edeceğini bilmez; benzer zevkte / etkin kişiler tek dokunuşla. */}
+                {filter === "all" ? <PeopleSuggestions onFollowed={() => void load()} /> : null}
+              </View>
             )
           }
         />

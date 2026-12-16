@@ -23,6 +23,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { EmptyLibrary } from "@/components/empty-library";
 import { useMediaMenu } from "@/components/media-menu";
 import { TextField } from "@/components/form";
 import { LibraryPoster, type ProgressHandler } from "@/components/library-poster";
@@ -278,7 +279,7 @@ export default function LibraryScreen() {
     ) : error ? (
       <Text style={styles.message}>{error}</Text>
     ) : items !== null && items.length === 0 ? (
-      <Text style={styles.message}>{t("library.empty")}</Text>
+      <EmptyLibrary />
     ) : q && sections.length === 0 ? (
       <Text style={styles.message}>{t("library.noMatch")}</Text>
     ) : null;

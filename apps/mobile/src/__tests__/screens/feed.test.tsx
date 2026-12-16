@@ -56,6 +56,13 @@ jest.mock("@/components/promo-card", () => ({
 jest.mock("@/components/for-you-picks", () => ({ ForYouPicks: () => null }));
 jest.mock("@/components/just-posted", () => ({ JustPosted: () => null }));
 jest.mock("@/components/user-row", () => ({ UserRow: () => null }));
+jest.mock("@/components/people-suggestions", () => ({
+  PeopleSuggestions: () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text } = require("react-native");
+    return <Text>kişi-önerileri</Text>;
+  },
+}));
 jest.mock("@/components/pick-card", () => ({ isPickItem: () => false, PickCard: () => null }));
 
 const item = (i: number, p: Partial<FeedItem> = {}): FeedItem => ({
@@ -72,6 +79,13 @@ const item = (i: number, p: Partial<FeedItem> = {}): FeedItem => ({
 });
 
 beforeEach(() => jest.clearAllMocks());
+
+it("Takip ettiklerin boşsa tanıyabileceğin kişileri gösterir", async () => {
+  await render(<FeedScreen />);
+  await fireEvent.press(screen.getByText(t("feed.following")));
+  await waitFor(() => expect(screen.getByText(t("feed.emptyFollowing"))).toBeTruthy());
+  expect(screen.getByText("kişi-önerileri")).toBeTruthy();
+});
 
 it("Sana özel boşsa zevk seçmeye yönlendirir", async () => {
   await render(<FeedScreen />);
