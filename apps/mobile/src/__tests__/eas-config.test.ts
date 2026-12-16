@@ -49,6 +49,11 @@ describe("Android App Links (public/.well-known/assetlinks.json)", () => {
     expect(hosts).toEqual(expect.arrayContaining(["mymomenta.app", "www.mymomenta.app"]));
   });
 
+  it("Android'de fiziksel aktivite izni yok (Play sağlık beyanı istemesin; yalnızca ivme sensörü kullanılıyor)", () => {
+    expect(app.blockedPermissions).toContain("android.permission.ACTIVITY_RECOGNITION");
+    expect(app.permissions ?? []).not.toContain("android.permission.ACTIVITY_RECOGNITION");
+  });
+
   it("iOS Universal Links mymomenta.app'i de kapsar", () => {
     const ios = JSON.parse(readFileSync(join(root, "app.json"), "utf8")).expo.ios;
     expect(ios.associatedDomains).toEqual(
