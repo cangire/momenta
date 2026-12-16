@@ -36,6 +36,10 @@ tamamı: `docs/third-party-terms.md`.
   `docs/google-play.md`.
 - **TestFlight 422:** Apple destek talebi 103030570935 (2026-12-01); yanıt gelince bak.
 - **App Store:** 1.0 yalnızca Türkiye'de; diğer ülkeler sonra eklenecek.
+- **Bir sonraki native derlemeye eklenecekler** (OTA ile gönderilemez):
+  - `applinks:mymomenta.app` (iOS associatedDomains) ve Android App Links: paylaşım bağlantısı doğrudan uygulamada
+    açılsın. Worker `/.well-known/apple-app-site-association` ve `assetlinks.json`'ı da sunmalı.
+  - Sallayınca geri bildirim (`expo-sensors`): `requireOptionalNativeModule` ile, eski derlemede sessizce kapalı.
 
 ## Kontroller
 

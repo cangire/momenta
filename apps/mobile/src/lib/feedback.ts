@@ -81,8 +81,11 @@ function deviceContext(): Record<string, string> {
   };
 }
 
-export async function sendFeedback(kind: FeedbackKind, body: string) {
-  const { error } = await supabase.from("feedback").insert({ kind, body: body.trim(), context: deviceContext() });
+/** `extra`: ek bağlam (ör. ana sayfa kartından gelindiyse seçilen ruh hali: `{ mood: "love" }`). */
+export async function sendFeedback(kind: FeedbackKind, body: string, extra: Record<string, string> = {}) {
+  const { error } = await supabase
+    .from("feedback")
+    .insert({ kind, body: body.trim(), context: { ...deviceContext(), ...extra } });
   if (error) throw new Error(error.message);
 }
 
