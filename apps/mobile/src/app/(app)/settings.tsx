@@ -568,7 +568,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     marginLeft: 4,
-    textTransform: "uppercase",
   },
   card: {
     backgroundColor: colors.surface,

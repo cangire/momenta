@@ -220,7 +220,6 @@ export default function HomeScreen() {
             icon="play-circle"
             title={t("home.reels")}
             sub={t("home.reelsSub")}
-            primary
           />
           <Tile
             href="/upcoming"
@@ -263,30 +262,28 @@ function Tile({
   icon,
   title,
   sub,
-  primary = false,
 }: {
   href: "/reels" | "/upcoming" | "/community";
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   sub: string;
-  primary?: boolean;
 }) {
   return (
     // Link asChild + Pressable stil işlevi dış stili uygulamıyor: genişlik dıştaki View'da.
     <View style={styles.tileWrap}>
       <Link href={href} asChild>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
-          <View style={[styles.tile, primary && styles.tilePrimary]}>
+          <View style={styles.tile}>
             <Ionicons
               name={icon}
               size={24}
-              color={primary ? colors.text : colors.accent}
+              color={colors.accent}
             />
             <Text style={styles.tileTitle} numberOfLines={1}>
               {title}
             </Text>
             <Text
-              style={[styles.tileSub, primary && styles.tileSubPrimary]}
+              style={styles.tileSub}
               numberOfLines={1}
             >
               {sub}
@@ -446,7 +443,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     minHeight: 92,
   },
-  tilePrimary: { backgroundColor: colors.accent },
   tileTitle: {
     color: colors.text,
     fontSize: 15,
@@ -454,7 +450,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   tileSub: { color: colors.textMuted, fontSize: 12 },
-  tileSubPrimary: { color: colors.text, opacity: 0.85 },
   upcomingCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -482,8 +477,9 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 14,
     backgroundColor: colors.surface,
+    // Tek vurgu ana sayfadaki duruma özel kartta (yıl özeti / zevk); çubuk sakin kalır, simgesi mor.
     borderWidth: 1,
-    borderColor: colors.accent,
+    borderColor: colors.border,
   },
   askText: { color: colors.textSoft, fontSize: 15, fontWeight: "600" },
   // Yıl özeti kartı: zevk kartından ayrılsın diye koyu mor.

@@ -38,9 +38,8 @@ export const styles = StyleSheet.create({
   },
   topicLabel: {
     color: colors.accent,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
-    textTransform: "uppercase",
   },
   topicTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
   membersRow: { flexDirection: "row", alignItems: "center" },

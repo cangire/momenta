@@ -319,13 +319,16 @@ export default function SearchScreen() {
           debounced.length < 2 ? (
             <>
               <Link href="/discover" asChild>
-                <Pressable style={({ pressed }) => [styles.discoverButton, pressed && { opacity: 0.7 }]}>
-                  <Ionicons name="options-outline" size={18} color={colors.accent} />
-                  <View style={styles.flex}>
-                    <Text style={styles.discoverTitle}>{t("discover.entry")}</Text>
-                    <Text style={styles.discoverHint}>{t("discover.entryHint")}</Text>
+                {/* Link asChild + Pressable'da işlev biçimli stil uygulanmaz: düzen içteki View'da. */}
+                <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                  <View style={styles.discoverButton}>
+                    <Ionicons name="options-outline" size={18} color={colors.accent} />
+                    <View style={styles.flex}>
+                      <Text style={styles.discoverTitle}>{t("discover.entry")}</Text>
+                      <Text style={styles.discoverHint}>{t("discover.entryHint")}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </Pressable>
               </Link>
               <SuggestionsList />

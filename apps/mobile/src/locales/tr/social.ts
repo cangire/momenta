@@ -2,7 +2,7 @@
 const social = {
   communityLib: { sendFailed: "Gönderilemedi, tekrar dene.", linkFallback: "Bağlantı" },
   voiceLib: { connectFailed: "Sesli sohbete bağlanılamadı." },
-  suggestionsLib: { loadFailed: "Öneriler alınamadı" },
+  suggestionsLib: { loadFailed: "Öneriler alınamadı. Bağlantını kontrol edip tekrar dene." },
   timeAgo: { now: "az önce", minutes: "{n} dk önce", hours: "{n} sa önce", days: "{n} gün önce" },
   feedGroups: {
     today: "Bugün",
@@ -188,7 +188,7 @@ const social = {
   reviewsSection: {
     spoilerWarn: "Bu yorum spoiler içeriyor olabilir. İzlemeyenler için işaretlemek ister misin?",
     spoilerMark: "İşaretle",
-    loadFailed: "Yorumlar yüklenemedi.",
+    loadFailed: "Yorumlar yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     deleteTitle: "Yorumu sil",
     deleteBody: "Yorumun kalıcı olarak silinecek.",
     deleteFailed: "Silinemedi",
@@ -242,7 +242,7 @@ const social = {
     connectFailed: "Bağlanılamadı",
   },
   voiceScreen: {
-    statusFailed: "Oda bilgisi alınamadı.",
+    statusFailed: "Oda bilgisi alınamadı. Bağlantını kontrol edip tekrar dene.",
     voiceChat: "Sesli sohbet",
     connectFailed: "Bağlanılamadı, tekrar dene.",
     groupTitle: "{name} · Sesli oda",
@@ -262,7 +262,7 @@ const social = {
     durationM: "{m} dk",
   },
   inbox: {
-    loadFailed: "Öneriler yüklenemedi.",
+    loadFailed: "Öneriler yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     received: "Gelen",
     sent: "Gönderilen",
     groups: "Gruplar",
@@ -317,7 +317,7 @@ const social = {
     pickFriends: "Arkadaş seç",
   },
   groupInfo: {
-    loadFailed: "Grup bilgisi yüklenemedi.",
+    loadFailed: "Grup bilgisi yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     renameFailed: "Ad değiştirilemedi.",
     maxMembers: "Bir grupta en fazla 50 kişi olabilir.",
     addFailed: "Eklenemedi.",
@@ -479,7 +479,7 @@ const social = {
     stats: "İstatistiklerim ve yıl özeti",
     settings: "Ayarlar",
     edit: "Profili düzenle",
-    entries: "kayıt",
+    entries: "kütüphanende",
     owned: "sahip olunan",
     playHours: "saat oyun",
     creations: "Eserlerim",
@@ -504,7 +504,7 @@ const social = {
     upcoming: "Yakında",
     upcomingSub: "Çıkacaklar",
     community: "Sizden",
-    communitySub: "Kullanıcı eserleri",
+    communitySub: "Eserler",
     loadFailed: "Vitrin yüklenemedi. Tekrar denemek için dokun.",
     articlesNote: "Bilim, fikir ve toplum üzerine güncel yazılar",
   },
