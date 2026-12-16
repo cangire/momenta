@@ -89,5 +89,5 @@ const styles = StyleSheet.create({
   card: { width: W },
   poster: { width: W, borderRadius: 10, backgroundColor: colors.surface },
   name: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6 },
-  reason: { color: colors.textMuted, fontSize: 11, marginTop: 2 },
+  reason: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
 });

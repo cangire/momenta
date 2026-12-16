@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  checkboxOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  checkboxOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   checkmark: { color: colors.text, fontSize: 13, fontWeight: "800" },
   spoilerLabel: { color: colors.textSoft, fontSize: 14 },
   composerActions: { flexDirection: "row", gap: 10 },

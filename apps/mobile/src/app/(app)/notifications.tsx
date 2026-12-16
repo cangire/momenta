@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   people: { gap: 14 },
   person: { width: 72, alignItems: "center", gap: 4 },
   personName: { color: colors.text, fontSize: 12, fontWeight: "700", textAlign: "center" },
-  personRole: { color: colors.textMuted, fontSize: 11 },
+  personRole: { color: colors.textMuted, fontSize: 12 },
   separator: { height: 1, backgroundColor: colors.border },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   icon: {
@@ -176,6 +176,6 @@ const styles = StyleSheet.create({
   title: { color: colors.textSoft, fontSize: 15, fontWeight: "600" },
   titleUnread: { color: colors.text, fontWeight: "800" },
   body: { color: colors.textMuted, fontSize: 13 },
-  time: { color: colors.textMuted, fontSize: 11, marginTop: 2 },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent },
+  time: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accentFill },
 });

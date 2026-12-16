@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
   strip: { gap: 8 },
   poster: { borderRadius: 8, backgroundColor: colors.border },
   posterEmpty: { padding: 6, justifyContent: "flex-end" },
-  posterFallback: { color: colors.textSoft, fontSize: 10, fontWeight: "700" },
+  posterFallback: { color: colors.textSoft, fontSize: 11, fontWeight: "700" },
   posterRating: {
     position: "absolute",
     left: 4,
@@ -553,7 +553,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingVertical: 1,
   },
-  posterRatingText: { color: colors.text, fontSize: 10, fontWeight: "800" },
+  posterRatingText: { color: colors.text, fontSize: 11, fontWeight: "800" },
   mediaTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
   meta: { color: colors.textMuted, fontSize: 12 },
   actionsWrap: { gap: 8 },

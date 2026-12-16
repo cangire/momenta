@@ -23,5 +23,5 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     alignSelf: "flex-start",
   },
-  text: { color: "#000", fontSize: 11, fontWeight: "800" },
+  text: { color: "#000", fontSize: 12, fontWeight: "800" },
 });

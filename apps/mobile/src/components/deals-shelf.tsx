@@ -133,5 +133,5 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6 },
   prices: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 2 },
   final: { color: "#34D399", fontSize: 13, fontWeight: "800" },
-  initial: { color: colors.textMuted, fontSize: 11, textDecorationLine: "line-through" },
+  initial: { color: colors.textMuted, fontSize: 12, textDecorationLine: "line-through" },
 });

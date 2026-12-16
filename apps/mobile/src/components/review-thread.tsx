@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   replyMeta: { color: colors.textMuted, fontSize: 12 },
   replyName: { color: colors.text, fontWeight: "700", fontSize: 13 },
   replyBody: { color: colors.textSoft, fontSize: 14, lineHeight: 20, marginTop: 2 },
-  replyAction: { color: colors.textMuted, fontSize: 11, marginTop: 3 },
+  replyAction: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
   spoilerCover: { color: colors.textMuted, fontSize: 13, fontWeight: "600", marginTop: 2 },
   composer: { gap: 6 },
   input: {
@@ -228,6 +228,6 @@ const styles = StyleSheet.create({
   composerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   spoilerToggle: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   spoilerOn: { color: colors.accent },
-  send: { backgroundColor: colors.accent, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 7 },
+  send: { backgroundColor: colors.accentFill, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 7 },
   sendText: { color: colors.text, fontSize: 13, fontWeight: "800" },
 });

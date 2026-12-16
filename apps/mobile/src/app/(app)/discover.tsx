@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   chipSmall: { paddingHorizontal: 11, paddingVertical: 5 },
-  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
   chipTextSmall: { fontSize: 13, fontWeight: "600" },
   chipTextOn: { color: colors.text },

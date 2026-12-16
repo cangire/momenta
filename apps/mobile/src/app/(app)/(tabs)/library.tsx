@@ -509,7 +509,7 @@ const styles = StyleSheet.create({
   sheetTextOn: { color: colors.accent },
   sheetCount: { color: colors.textMuted, fontSize: 14 },
   chipSmall: { paddingHorizontal: 11, paddingVertical: 5 },
-  chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipSelected: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
   chipTextSmall: { fontSize: 13 },
   chipTextSelected: { color: colors.text },

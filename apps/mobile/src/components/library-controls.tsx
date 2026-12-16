@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  statusSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  statusSelected: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   statusText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
   statusTextSelected: { color: colors.text },
   ownedBlock: { gap: 8 },

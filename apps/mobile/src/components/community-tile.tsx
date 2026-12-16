@@ -146,6 +146,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: "rgba(0,0,0,0.7)",
   },
-  stackText: { color: "#fff", fontSize: 10, fontWeight: "800" },
-  kind: { color: colors.textMuted, fontSize: 10, fontWeight: "600", flexShrink: 1 },
+  stackText: { color: "#fff", fontSize: 11, fontWeight: "800" },
+  kind: { color: colors.textMuted, fontSize: 12, fontWeight: "600", flexShrink: 1 },
 });

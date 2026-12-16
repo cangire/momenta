@@ -159,6 +159,9 @@ function TakeControls({
         <Pressable
           onPress={() => (status.playing ? safePause(player) : playFromStart(player, take.rate))}
           style={styles.play}
+          accessibilityRole="button"
+          // 36 pt düğme: dokunma alanı 48 pt.
+          hitSlop={6}
           accessibilityLabel={status.playing ? t("voiceRecorder.stop") : t("voiceRecorder.listen")}
         >
           <Ionicons name={status.playing ? "pause" : "play"} size={18} color={colors.text} />
@@ -214,7 +217,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
   },
   len: { color: colors.textSoft, fontSize: 13, fontWeight: "700" },
   flex: { flex: 1 },
@@ -229,6 +232,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.surface,
   },
-  effectOn: { backgroundColor: colors.accent },
+  effectOn: { backgroundColor: colors.accentFill },
   effectText: { color: colors.text, fontSize: 13, fontWeight: "700" },
 });

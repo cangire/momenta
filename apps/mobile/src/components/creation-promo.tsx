@@ -222,8 +222,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  dayOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  dayOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   dayText: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  dayPrice: { color: colors.text, fontSize: 11, marginTop: 1 },
+  dayPrice: { color: colors.text, fontSize: 12, marginTop: 1 },
   cancel: { color: colors.textMuted, fontSize: 13, textAlign: "center" },
 });

@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     width: HANDLE,
     height: HANDLE,
     borderRadius: HANDLE / 2,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     borderWidth: 3,
     borderColor: "#fff",
   },

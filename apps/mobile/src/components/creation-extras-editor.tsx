@@ -219,6 +219,6 @@ const styles = StyleSheet.create({
   },
   inline: { flexDirection: "row", alignItems: "center", gap: 8 },
   flex: { flex: 1 },
-  hint: { color: colors.textMuted, fontSize: 11, marginTop: 2 },
+  hint: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   addLink: { color: colors.accent, fontSize: 14, fontWeight: "700", marginTop: 2 },
 });

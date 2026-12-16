@@ -86,6 +86,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  accept: { backgroundColor: colors.accent, borderColor: colors.accent },
+  accept: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   buttonText: { color: colors.text, fontSize: 13, fontWeight: "700" },
 });

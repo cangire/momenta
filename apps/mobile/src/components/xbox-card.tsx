@@ -177,6 +177,6 @@ const styles = StyleSheet.create({
   keyInput: { paddingVertical: 10, fontSize: 14 },
   keyButton: { alignSelf: "flex-end" },
   link: { color: colors.accent, fontWeight: "700" },
-  note: { color: colors.textMuted, fontSize: 11 },
+  note: { color: colors.textMuted, fontSize: 12 },
   unlink: { color: colors.textMuted, fontSize: 12, textAlign: "right" },
 });

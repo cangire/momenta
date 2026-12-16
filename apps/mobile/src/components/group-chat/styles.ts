@@ -5,7 +5,7 @@ import { colors } from "@/constants/colors";
 export const styles = StyleSheet.create({
   seen: {
     color: colors.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     alignSelf: "flex-end",
     marginTop: 2,
     marginRight: 4,
@@ -64,14 +64,14 @@ export const styles = StyleSheet.create({
   bubbleCol: { maxWidth: "78%" },
   sender: {
     color: colors.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     marginLeft: 4,
     marginBottom: 2,
     marginTop: 6,
   },
   bubble: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
-  bubbleMine: { backgroundColor: colors.accent, borderBottomRightRadius: 4 },
+  bubbleMine: { backgroundColor: colors.accentFill, borderBottomRightRadius: 4 },
   bubbleOther: { backgroundColor: colors.surface, borderBottomLeftRadius: 4 },
   bubbleText: { color: colors.text, fontSize: 15, lineHeight: 20 },
   bubbleSpoiler: {
@@ -106,7 +106,7 @@ export const styles = StyleSheet.create({
   spoilerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   bubbleTime: {
     color: "rgba(255,255,255,0.55)",
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 3,
     textAlign: "right",
   },
@@ -168,7 +168,7 @@ export const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     alignItems: "center",
     justifyContent: "center",
   },

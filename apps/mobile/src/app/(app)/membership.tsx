@@ -229,9 +229,9 @@ const styles = StyleSheet.create({
   perkText: { flex: 1, color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   active: { color: colors.accent, fontSize: 14, fontWeight: "800" },
   soon: { color: colors.textMuted, fontSize: 14, fontWeight: "700" },
-  buy: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 12, alignItems: "center" },
+  buy: { backgroundColor: colors.accentFill, borderRadius: 12, paddingVertical: 12, alignItems: "center" },
   buyText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   restore: { alignSelf: "center", padding: 6 },
   restoreText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
-  legal: { color: colors.textMuted, fontSize: 11, lineHeight: 16, textAlign: "center" },
+  legal: { color: colors.textMuted, fontSize: 12, lineHeight: 16, textAlign: "center" },
 });
