@@ -7,7 +7,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 
 /** Kullanıcı satırı; dokununca profil sayfası. */
-export function UserRow({ user, right }: { user: UserSummary; right?: ReactNode }) {
+export function UserRow({ user, right, note }: { user: UserSummary; right?: ReactNode; note?: string }) {
   const name = user.displayName ?? user.username;
   return (
     <Link href={{ pathname: "/user/[username]", params: { username: user.username } }} asChild>
@@ -18,7 +18,10 @@ export function UserRow({ user, right }: { user: UserSummary; right?: ReactNode 
             <Text style={styles.name} numberOfLines={1}>
               {name}
             </Text>
-            <Text style={styles.username}>@{user.username}</Text>
+            <Text style={styles.username} numberOfLines={1}>
+              @{user.username}
+              {note ? ` · ${note}` : ""}
+            </Text>
           </View>
           {right}
         </View>

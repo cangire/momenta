@@ -41,3 +41,31 @@ describe("appendFeed", () => {
     expect(appendFeed([a], [aAgain, b]).map(postKey)).toEqual(["post:1", "post:2"]);
   });
 });
+
+describe("suggestPeople", () => {
+  it("suggest_people RPC'sini sınırla çağırır, satırları kullanıcı özetine çevirir", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { supabase } = require("@/lib/supabase");
+    const rpc = jest.fn(() =>
+      Promise.resolve({
+        data: [{ id: "u2", username: "ali", display_name: "Ali", avatar_url: null, common: 3 }],
+        error: null,
+      }),
+    );
+    supabase.rpc = rpc;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { suggestPeople } = require("@/lib/social");
+    await expect(suggestPeople(5)).resolves.toEqual([
+      { id: "u2", username: "ali", displayName: "Ali", avatarUrl: null, common: 3 },
+    ]);
+    expect(rpc).toHaveBeenCalledWith("suggest_people", { p_limit: 5 });
+  });
+  it("hata fırlatır", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { supabase } = require("@/lib/supabase");
+    supabase.rpc = jest.fn(() => Promise.resolve({ data: null, error: new Error("x") }));
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { suggestPeople } = require("@/lib/social");
+    await expect(suggestPeople()).rejects.toThrow("x");
+  });
+});

@@ -532,7 +532,10 @@ const social = {
     emptyFilter: "Bu filtrede henüz bir şey yok.",
     pickTaste: "Zevkini seç",
     emptyFollowing:
-      "Akışın boş. Yukarıdan arkadaşlarını bulup takip et; izledikleri, oynadıkları, okudukları, dinledikleri ve yorumları burada görünür.",
+      "Akışın boş. Aşağıdaki kişilerden birkaçını takip et ya da yukarıdan arkadaşlarını ara; izledikleri, oynadıkları, okudukları, dinledikleri ve yorumları burada görünür.",
+    suggestTitle: "Tanıyabileceğin kişiler",
+    suggestSub: "Zevkleri seninkine benzeyen ya da Momenta'da en etkin olanlar.",
+    suggestCommon: { one: "{count} ortak", other: "{count} ortak" },
   },
   share: {
     profileText: "{name} Momenta'da",
