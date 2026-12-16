@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,10 +8,13 @@ import { logError } from "@/lib/report-error";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { feedbackKindLabels, getMyFeedback, sendFeedback, type Feedback, type FeedbackKind } from "@/lib/feedback";
+import type { Mood } from "@/lib/feedback-prompt";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { success } from "@/lib/haptics";
 import { t, serverMessage } from "@/lib/i18n";
+
+const MOODS: Mood[] = ["love", "ok", "bad"];
 
 const KIND_ICON: Record<FeedbackKind, keyof typeof Ionicons.glyphMap> = {
   bug: "bug-outline",
@@ -28,7 +31,12 @@ const hints = (): Record<FeedbackKind, string> => ({
 /** Geri bildirim: hata / öneri / diğer. Cevaplar burada ve bildirim olarak gelir. */
 export default function FeedbackScreen() {
   const { session } = useAuth();
-  const [kind, setKind] = useState<FeedbackKind>("idea");
+  // Ana sayfadaki "Momenta nasıl gidiyor?" kartından: tür ve ruh hali hazır gelir.
+  const params = useLocalSearchParams<{ kind?: string; mood?: string }>();
+  const mood = MOODS.includes(params.mood as Mood) ? (params.mood as Mood) : null;
+  const [kind, setKind] = useState<FeedbackKind>(
+    params.kind === "bug" || params.kind === "idea" || params.kind === "other" ? params.kind : "idea",
+  );
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +59,7 @@ export default function FeedbackScreen() {
     setSending(true);
     setError(null);
     try {
-      await sendFeedback(kind, body);
+      await sendFeedback(kind, body, mood ? { mood } : {});
       setBody("");
       success();
       load();
@@ -67,7 +75,7 @@ export default function FeedbackScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.lead}>{t("feedback.lead")}</Text>
+        <Text style={styles.lead}>{mood ? t(`feedbackPrompt.lead.${mood}`) : t("feedback.lead")}</Text>
         <View style={styles.kinds}>
           {(Object.keys(kindLabels) as FeedbackKind[]).map((k) => (
             <Pressable key={k} onPress={() => setKind(k)} style={[styles.kind, kind === k && styles.kindOn]}>

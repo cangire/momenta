@@ -19,6 +19,7 @@ import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { DealsShelf } from "@/components/deals-shelf";
+import { FeedbackPromptCard } from "@/components/feedback-prompt-card";
 import { IncomingRecommendations } from "@/components/incoming-recommendations";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -193,6 +194,7 @@ export default function HomeScreen() {
             </Pressable>
           </Link>
         ) : null}
+        <FeedbackPromptCard />
         <IncomingRecommendations />
         {/* Keşfet: üç kısa yol tek satırda (eskiden üç büyük kart ekranın yarısını kaplıyordu). */}
         <View style={styles.tiles}>

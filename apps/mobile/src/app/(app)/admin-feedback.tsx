@@ -23,6 +23,8 @@ const tabs = (): { status: FeedbackStatus | null; label: string }[] => [
 ];
 
 /** Yönetici: kullanıcı geri bildirimleri. Durum değiştir, cevap yaz (kullanıcıya bildirim gider). */
+const MOOD_EMOJI: Record<string, string> = { love: "😍", ok: "🙂", bad: "😕" };
+
 export default function AdminFeedbackScreen() {
   const [tab, setTab] = useState<FeedbackStatus | null>("new");
   const [result, setResult] = useState<{ tab: FeedbackStatus | null; items: Feedback[] } | null>(null);
@@ -86,7 +88,14 @@ function FeedbackCard({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
     }
   }
 
-  const ctx = [f.context.device, f.context.platform && `${f.context.platform} ${f.context.os ?? ""}`, f.context.app]
+  // Ana sayfadaki "nasıl gidiyor?" kartından geldiyse seçilen ruh hali önde.
+  const mood = MOOD_EMOJI[f.context.mood ?? ""];
+  const ctx = [
+    mood,
+    f.context.device,
+    f.context.platform && `${f.context.platform} ${f.context.os ?? ""}`,
+    f.context.app,
+  ]
     .filter(Boolean)
     .join(" · ");
 

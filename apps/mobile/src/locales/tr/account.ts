@@ -502,6 +502,20 @@ const account = {
     thanksBody: "Bildirimin bize ulaştı, inceleyeceğiz.",
     failed: "Gönderilemedi, tekrar dene.",
   },
+  // Ana sayfadaki "nasıl gidiyor?" kartı (lib/feedback-prompt.ts).
+  feedbackPrompt: {
+    title: "Momenta nasıl gidiyor?",
+    sub: "Birkaç gündür kullanıyorsun. Ne düşündüğünü bilmek çok işimize yarar; her mesajı okuyoruz.",
+    love: "Seviyorum",
+    ok: "İdare eder",
+    bad: "Sorun var",
+    close: "Kapat",
+    lead: {
+      love: "Harika! En çok neyi seviyorsun, ne eklenirse daha da iyi olur?",
+      ok: "Neyi daha iyi yapabiliriz? Eksik ya da zor gelen bir şey var mı?",
+      bad: "Üzgünüz. Ne oldu? Ne yapıyordun, ne bekliyordun? Kısaca yazman yeter.",
+    },
+  },
   feedback: {
     kindBug: "Hata",
     kindIdea: "Öneri",

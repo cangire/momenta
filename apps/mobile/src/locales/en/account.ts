@@ -508,6 +508,20 @@ const account: Shape<typeof tr> = {
     thanksBody: "We got your report and will review it.",
     failed: "Couldn't send, try again.",
   },
+  // Ana sayfadaki "nasıl gidiyor?" kartı (lib/feedback-prompt.ts).
+  feedbackPrompt: {
+    title: "How is Momenta going?",
+    sub: "You've been using it for a few days. We'd love to know what you think; we read every message.",
+    love: "Love it",
+    ok: "It's okay",
+    bad: "Something is wrong",
+    close: "Close",
+    lead: {
+      love: "Great! What do you like most, and what would make it even better?",
+      ok: "What could we do better? Is anything missing or hard to use?",
+      bad: "Sorry about that. What happened? What were you doing and what did you expect? A few words are enough.",
+    },
+  },
   feedback: {
     kindBug: "Bug",
     kindIdea: "Suggestion",
