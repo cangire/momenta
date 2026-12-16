@@ -14,6 +14,7 @@ import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { useWideWeb, WIDE_MAX_WIDTH } from "@/lib/wide-web";
 import { firstRouteTarget, signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
 import { LocaleProvider } from "@/providers/locale-provider";
+import { useShakeToFeedback } from "@/lib/shake";
 import { useWidgetSync } from "@/lib/widget-sync";
 import { installStaleBundleReload } from "@/lib/stale-bundle";
 
@@ -26,6 +27,8 @@ function RootNavigator() {
   const { loading, session, profile, addingAccount } = useAuth();
   // Ana ekran widget'ı: oturum açılınca / kapanınca ve uygulama arka plana geçerken güncellenir.
   useWidgetSync(loading ? undefined : session && profile ? session.user.id : null);
+  // Sallayınca geri bildirim (yalnızca oturum açıkken; yeni derlemede).
+  useShakeToFeedback(!!session && !!profile);
 
   useEffect(() => {
     setSentryUser(session?.user.id ?? null);

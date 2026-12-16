@@ -17,7 +17,10 @@ describe("eas.json: Android kapalı test gönderimi", () => {
   });
 
   it("servis hesabı anahtarı depoya girmez (kök .gitignore'da)", () => {
-    const lines = (p: string) => readFileSync(p, "utf8").split("\n").map((l: string) => l.trim());
+    const lines = (p: string) =>
+      readFileSync(p, "utf8")
+        .split("\n")
+        .map((l: string) => l.trim());
     const key = android.serviceAccountKeyPath.replace(/^\.\//, "");
     expect(lines(join(root, "../../.gitignore"))).toContain(`apps/mobile/${key}`);
   });
@@ -42,6 +45,15 @@ describe("Android App Links (public/.well-known/assetlinks.json)", () => {
     expect(links[0].target.package_name).toBe(app.package);
     const hosts = app.intentFilters.flatMap((f: { data: { host?: string }[] }) => f.data.map((d) => d.host));
     expect(hosts).toContain("cangires-team-momenta.expo.app");
+    // Paylaşım bağlantıları mymomenta.app'te (share-worker); dosyaları Worker expo.app'ten sunar.
+    expect(hosts).toEqual(expect.arrayContaining(["mymomenta.app", "www.mymomenta.app"]));
+  });
+
+  it("iOS Universal Links mymomenta.app'i de kapsar", () => {
+    const ios = JSON.parse(readFileSync(join(root, "app.json"), "utf8")).expo.ios;
+    expect(ios.associatedDomains).toEqual(
+      expect.arrayContaining(["applinks:mymomenta.app", "applinks:www.mymomenta.app"]),
+    );
   });
 
   it("parmak izleri SHA-256 biçiminde (32 bayt, iki noktayla)", () => {

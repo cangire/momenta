@@ -127,3 +127,23 @@ Deno.test("handle: paylaşım dışı adresler tam web uygulamasına yönlenir",
   assertEquals(r.headers.get("location"), "https://web.example/kvkk?x=1");
   assertEquals(calls.length, 0);
 });
+
+Deno.test("handle: uygulama bağlantısı dosyaları expo.app'ten JSON olarak, yönlendirmesiz", async () => {
+  const { f, calls } = fakeFetch({ applinks: { details: [] } });
+  const r = await handle(new Request("https://mymomenta.app/.well-known/apple-app-site-association"), env, f);
+  assertEquals(r.status, 200);
+  assertEquals(r.headers.get("content-type"), "application/json");
+  assertEquals(await r.json(), { applinks: { details: [] } });
+  assertEquals(calls[0].url, "https://web.example/.well-known/apple-app-site-association");
+
+  const missing = await handle(
+    new Request("https://mymomenta.app/.well-known/assetlinks.json"),
+    env,
+    fakeFetch({}, 404).f,
+  );
+  assertEquals(missing.status, 404);
+  await missing.body?.cancel();
+
+  const other = await handle(new Request("https://mymomenta.app/.well-known/security.txt"), env, f);
+  assertEquals(other.status, 302);
+});

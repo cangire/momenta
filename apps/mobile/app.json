@@ -18,7 +18,11 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "Sesli odalarda konuşabilmen ve anlıklarına ses kaydedebilmen için Momenta mikrofona erişmek istiyor."
       },
-      "associatedDomains": ["applinks:cangires-team-momenta.expo.app"],
+      "associatedDomains": [
+        "applinks:cangires-team-momenta.expo.app",
+        "applinks:mymomenta.app",
+        "applinks:www.mymomenta.app"
+      ],
       "entitlements": {
         "com.apple.developer.declared-age-range": true
       }
@@ -48,6 +52,16 @@
             {
               "scheme": "https",
               "host": "cangires-team-momenta.expo.app",
+              "pathPrefix": "/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "mymomenta.app",
+              "pathPrefix": "/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.mymomenta.app",
               "pathPrefix": "/s/"
             }
           ],
@@ -96,6 +110,12 @@
           "note": "Kaynak haritası yüklemesi için derlemede SENTRY_AUTH_TOKEN gerekir.",
           "project": "momenta-mobile",
           "organization": "momenta-ll"
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": false
         }
       ],
       [
