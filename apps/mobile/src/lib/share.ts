@@ -3,11 +3,12 @@ import { Share } from "react-native";
 import { trackEvent } from "@/lib/usage";
 
 /**
- * Paylaşılabilir bağlantılar: uygulama dışına (WhatsApp, Instagram, X…) gönderilen bağlantı herkese açık web
- * sayfasına gider (EAS Hosting, `src/app/s/[kind]/[id].tsx`). Uygulama yüklüyse iOS bağlantıyı doğrudan uygulamada
- * açar (Universal Links); değilse önizleme ve App Store düğmesi görünür.
+ * Paylaşılabilir bağlantılar: uygulama dışına (WhatsApp, Instagram, X…) gönderilen bağlantı mymomenta.app'teki hafif
+ * paylaşım sayfasına gider (Cloudflare Worker, `share-worker/`): ~10 KB HTML, bağlantı önizlemesi (og:*), "Uygulamada
+ * aç" ve "Web'de aç". Eski expo.app/s/… bağlantıları tam web uygulamasındaki `src/app/s/[kind]/[id].tsx` ile
+ * çalışmaya devam eder (iOS'ta Universal Links ile uygulamada da açılır).
  */
-export const SHARE_BASE_URL = (process.env.EXPO_PUBLIC_SHARE_URL ?? "https://cangires-team-momenta.expo.app").replace(/\/$/, "");
+export const SHARE_BASE_URL = (process.env.EXPO_PUBLIC_SHARE_URL ?? "https://mymomenta.app").replace(/\/$/, "");
 export const APP_STORE_URL = process.env.EXPO_PUBLIC_APP_STORE_URL ?? null;
 
 export type ShareKind = "user" | "list" | "creation" | "meme";

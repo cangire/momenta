@@ -203,8 +203,11 @@ Comic Vine ve Deezer şartlara uymadığı için çıkarıldı.
   6. iOS OTA gönderilir.
   7. Gerekirse web yayınlanır (`expo export -p web` → `eas deploy --prod`).
   8. Sentry kontrol edilir.
-- **Web:** EAS Hosting'de (`cangires-team-momenta.expo.app`). Paylaşım sayfaları, hukuki sayfalar ve iOS evrensel
+- **Web:** EAS Hosting'de (`cangires-team-momenta.expo.app`). Hukuki sayfalar, tam web uygulaması ve iOS evrensel
   bağlantı dosyası burada.
+- **Paylaşım sayfaları:** `mymomenta.app/s/<tür>/<kimlik>`, Cloudflare Worker (`share-worker/`). Sunucuda üretilen
+  ~10 KB HTML ve bağlantı önizlemesi (og:*); mymomenta.app'teki diğer adresler expo.app'e yönlenir. Yayın:
+  `share-worker/wrangler.toml`.
 - **CI** (`.github/workflows/ci.yml`), her PR'da iki iş çalışır:
   - `check`: tip kontrolü, lint, jest, Deno testleri.
   - `db`: bütün migration'lar boş bir yerel Postgres'e uygulanır, ardından pgTAP kural testleri çalışır.
