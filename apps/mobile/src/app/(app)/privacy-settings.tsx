@@ -159,7 +159,7 @@ export default function PrivacySettingsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 16, paddingTop: 110, gap: 12 },
-  section: { color: colors.textMuted, fontSize: 13, fontWeight: "700", textTransform: "uppercase" },
+  section: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
   card: {
     backgroundColor: colors.surface,
     borderRadius: 14,

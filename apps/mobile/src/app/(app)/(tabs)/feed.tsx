@@ -260,12 +260,6 @@ export default function FeedScreen() {
           <Ionicons name={searchOpen ? "close" : "search"} size={22} color={colors.text} />
           <Text style={styles.iconLabel}>{searchOpen ? t("common.close") : t("feed.searchPeople")}</Text>
         </Pressable>
-        <Link href="/reels" asChild>
-          <Pressable style={styles.icon} hitSlop={8} accessibilityLabel="Reels">
-            <Ionicons name="play-circle-outline" size={23} color={colors.text} />
-            <Text style={styles.iconLabel}>Reels</Text>
-          </Pressable>
-        </Link>
         {klipyAvailable ? (
           <Link href="/gifs" asChild>
             <Pressable style={styles.icon} hitSlop={8} accessibilityLabel={t("klipy.title")}>
@@ -274,12 +268,7 @@ export default function FeedScreen() {
             </Pressable>
           </Link>
         ) : null}
-        <Link href="/community" asChild>
-          <Pressable style={styles.icon} hitSlop={8} accessibilityLabel={t("feed.community")}>
-            <Ionicons name="color-palette-outline" size={22} color={colors.text} />
-            <Text style={styles.iconLabel}>{t("home.community")}</Text>
-          </Pressable>
-        </Link>
+        {/* Reels ve Sizden ana sayfada; burada yalnızca akışa ait işler (kişi ara, GIF, mesajlar). */}
         <Link href="/inbox" asChild>
           <Pressable style={styles.icon} hitSlop={8} accessibilityLabel={t("profile.inbox")}>
             <Ionicons name="paper-plane-outline" size={22} color={colors.text} />

@@ -248,13 +248,15 @@ export default function MemeScreen() {
             }}
             asChild
           >
-            <Pressable style={({ pressed }) => [styles.useSound, pressed && { opacity: 0.7 }]}>
-              <Ionicons name="musical-notes" size={18} color={colors.accent} />
-              <View style={styles.flex}>
-                <Text style={styles.useSoundTitle}>{t("memeDetail.useSound")}</Text>
-                <Text style={styles.useSoundSub}>{t("memeDetail.useSoundSub")}</Text>
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+              <View style={styles.useSound}>
+                <Ionicons name="musical-notes" size={18} color={colors.accent} />
+                <View style={styles.flex}>
+                  <Text style={styles.useSoundTitle}>{t("memeDetail.useSound")}</Text>
+                  <Text style={styles.useSoundSub}>{t("memeDetail.useSoundSub")}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
               </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </Pressable>
           </Link>
         ) : null}

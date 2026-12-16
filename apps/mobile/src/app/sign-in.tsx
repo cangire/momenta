@@ -237,7 +237,7 @@ export default function SignInScreen() {
       <KeyboardAvoidingView behavior="padding" style={styles.inner}>
         <Image source={require("@/assets/images/logo-mark.png")} style={styles.logo} contentFit="contain" />
         <Text style={styles.title}>Momenta</Text>
-        <Text style={styles.slogan}>Every Interest. Every Moment.</Text>
+        <Text style={styles.slogan}>{t("signIn.slogan")}</Text>
         <Text style={styles.subtitle}>{isSignIn ? t("signIn.welcomeBack") : t("signIn.tagline")}</Text>
 
         {mode === "forgot" || mode === "reset" ? (

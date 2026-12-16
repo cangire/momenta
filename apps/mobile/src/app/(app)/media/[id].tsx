@@ -367,10 +367,12 @@ export default function MediaDetailScreen() {
 
       {d.creationId ? (
         <Link href={{ pathname: "/creation/[id]", params: { id: d.creationId } }} asChild>
-          <Pressable style={({ pressed }) => [styles.creationLink, pressed && { opacity: 0.7 }]}>
-            <Ionicons name="color-palette-outline" size={18} color={colors.accent} />
-            <Text style={styles.creationLinkText}>{t("mediaDetail.openCreation")}</Text>
-            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <View style={styles.creationLink}>
+              <Ionicons name="color-palette-outline" size={18} color={colors.accent} />
+              <Text style={styles.creationLinkText}>{t("mediaDetail.openCreation")}</Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+            </View>
           </Pressable>
         </Link>
       ) : null}
