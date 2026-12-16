@@ -4,7 +4,7 @@ import type tr from "@/locales/tr/social";
 const social: Shape<typeof tr> = {
   communityLib: { sendFailed: "Couldn't send, try again.", linkFallback: "Link" },
   voiceLib: { connectFailed: "Couldn't connect to the voice chat." },
-  suggestionsLib: { loadFailed: "Couldn't load suggestions" },
+  suggestionsLib: { loadFailed: "Couldn't load suggestions. Check your connection and try again." },
   timeAgo: { now: "just now", minutes: "{n}m ago", hours: "{n}h ago", days: "{n}d ago" },
   feedGroups: {
     today: "Today",
@@ -190,7 +190,7 @@ const social: Shape<typeof tr> = {
   reviewsSection: {
     spoilerWarn: "This review may contain spoilers. Mark it for people who haven't seen it?",
     spoilerMark: "Mark",
-    loadFailed: "Couldn't load reviews.",
+    loadFailed: "Couldn't load reviews. Check your connection and try again.",
     deleteTitle: "Delete review",
     deleteBody: "Your review will be permanently deleted.",
     deleteFailed: "Couldn't delete",
@@ -245,7 +245,7 @@ const social: Shape<typeof tr> = {
     connectFailed: "Couldn't connect",
   },
   voiceScreen: {
-    statusFailed: "Couldn't get room info.",
+    statusFailed: "Couldn't get room info. Check your connection and try again.",
     voiceChat: "Voice chat",
     connectFailed: "Couldn't connect, try again.",
     groupTitle: "{name} · Voice room",
@@ -265,7 +265,7 @@ const social: Shape<typeof tr> = {
     durationM: "{m} min",
   },
   inbox: {
-    loadFailed: "Couldn't load recommendations.",
+    loadFailed: "Couldn't load recommendations. Check your connection and try again.",
     received: "Received",
     sent: "Sent",
     groups: "Groups",
@@ -319,7 +319,7 @@ const social: Shape<typeof tr> = {
     pickFriends: "Pick friends",
   },
   groupInfo: {
-    loadFailed: "Couldn't load group info.",
+    loadFailed: "Couldn't load group info. Check your connection and try again.",
     renameFailed: "Couldn't rename.",
     maxMembers: "A group can have at most 50 people.",
     addFailed: "Couldn't add.",
@@ -478,7 +478,7 @@ const social: Shape<typeof tr> = {
     stats: "My stats and year in review",
     settings: "Settings",
     edit: "Edit profile",
-    entries: "entries",
+    entries: "in your library",
     owned: "owned",
     playHours: "hours played",
     creations: "My creations",
@@ -503,7 +503,7 @@ const social: Shape<typeof tr> = {
     upcoming: "Coming soon",
     upcomingSub: "Upcoming releases",
     community: "From you",
-    communitySub: "User creations",
+    communitySub: "Creations",
     loadFailed: "Couldn't load the showcase. Tap to try again.",
     articlesNote: "Current writing on science, ideas and society",
   },

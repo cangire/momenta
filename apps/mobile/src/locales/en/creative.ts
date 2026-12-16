@@ -298,7 +298,7 @@ const creative: Shape<typeof tr> = {
     clipLowerMany: "clips",
     stillCount: { one: "{count} moment", other: "{count} moments" },
     clipCount: { one: "{count} clip", other: "{count} clips" },
-    imagesFailed: "Couldn't load images",
+    imagesFailed: "Couldn't load images. Check your connection and try again.",
   },
   memeDetail: {
     removed: "This post has been removed.",

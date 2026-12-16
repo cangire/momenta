@@ -296,7 +296,7 @@ const creative = {
     clipLowerMany: "kesit",
     stillCount: "{count} anlık",
     clipCount: "{count} kesit",
-    imagesFailed: "Görseller alınamadı",
+    imagesFailed: "Görseller alınamadı. Bağlantını kontrol edip tekrar dene.",
   },
   memeDetail: {
     removed: "Bu paylaşım kaldırılmış.",

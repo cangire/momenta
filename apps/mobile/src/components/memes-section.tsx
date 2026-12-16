@@ -130,9 +130,11 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
             ))}
           {groupByScene(memes, scenes).length > SHELF || memes.length > SHELF ? (
             <Link href={{ pathname: "/meme-list", params: { mediaId, title, kind } }} asChild>
-              <Pressable style={({ pressed }) => [styles.card, styles.all, pressed && { opacity: 0.7 }]}>
-                <Ionicons name="grid-outline" size={26} color={colors.text} />
-                <Text style={styles.allText}>{t("common.seeAll")}</Text>
+              <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                <View style={[styles.card, styles.all]}>
+                  <Ionicons name="grid-outline" size={26} color={colors.text} />
+                  <Text style={styles.allText}>{t("common.seeAll")}</Text>
+                </View>
               </Pressable>
             </Link>
           ) : null}

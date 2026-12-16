@@ -99,7 +99,8 @@ export default function ProfileScreen() {
             {counts ? (
               <Text style={styles.username}>
                 <Text style={styles.countValue}>{counts.followers}</Text>{" "}
-                {t("userScreen.followers", { count: counts.followers })} ·{" "}
+                {t("userScreen.followers", { count: counts.followers })}
+                {"   "}
                 <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
               </Text>
             ) : null}
@@ -117,8 +118,9 @@ export default function ProfileScreen() {
           <>
             <View style={styles.summary}>
               <Summary value={totalItems} label={t("profile.entries")} />
-              <Summary value={owned} label={t("profile.owned")} />
-              <Summary value={playHours} label={t("profile.playHours")} />
+              {/* Sıfır olanlar gösterilmez (oyunu / fiziksel kopyası olmayan için boş kutu). */}
+              {owned > 0 ? <Summary value={owned} label={t("profile.owned")} /> : null}
+              {playHours > 0 ? <Summary value={playHours} label={t("profile.playHours")} /> : null}
             </View>
 
             <View style={styles.grid}>

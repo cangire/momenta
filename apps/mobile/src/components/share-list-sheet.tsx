@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   },
   list: { padding: 16, gap: 12 },
   sharedBox: { gap: 10 },
-  section: { color: colors.textMuted, fontSize: 13, fontWeight: "700", textTransform: "uppercase" },
+  section: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   flex: { flex: 1 },
   name: { color: colors.text, fontSize: 15, fontWeight: "700", flexShrink: 1 },

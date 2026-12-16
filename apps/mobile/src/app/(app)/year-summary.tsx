@@ -111,7 +111,7 @@ export default function YearSummaryScreen() {
         {/* Paylaşılan kart: yalnızca bu kartın içindekiler görsele girer. Afiş yok: veri kaynaklarının (TMDB, IGDB…)
             görselleri uygulama dışına paylaşılan bir görsele konmaz; favoriler başlık olarak yazılır. */}
         <View ref={cardRef} collapsable={false} style={styles.card} testID="year-card">
-          <Text style={styles.cardBrand}>MOMENTA</Text>
+          <Text style={styles.cardBrand}>Momenta</Text>
           <Text style={styles.cardYear}>{data.year}</Text>
           <Text style={styles.cardBig}>{t("yearSummary.finished", { count: data.total })}</Text>
           {hours > 0 ? (
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     gap: 8,
     overflow: "hidden",
   },
-  cardBrand: { color: "rgba(255,255,255,0.8)", fontSize: 13, fontWeight: "800", letterSpacing: 4 },
+  cardBrand: { color: "rgba(255,255,255,0.85)", fontSize: 16, fontWeight: "800" },
   cardYear: { color: colors.text, fontSize: 64, fontWeight: "900", lineHeight: 70 },
   cardBig: { color: colors.text, fontSize: 22, fontWeight: "800", textAlign: "center" },
   cardSub: { color: "rgba(255,255,255,0.9)", fontSize: 15, fontWeight: "600", textAlign: "center" },
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
     gap: 4,
     marginVertical: 8,
   },
-  cardFavsTitle: { color: "rgba(255,255,255,0.8)", fontSize: 12, fontWeight: "800", letterSpacing: 1 },
+  cardFavsTitle: { color: "rgba(255,255,255,0.8)", fontSize: 13, fontWeight: "700" },
   cardFav: { color: colors.text, fontSize: 15, fontWeight: "700" },
   cardFooter: { color: "rgba(255,255,255,0.75)", fontSize: 12, fontWeight: "700", marginTop: 6 },
   shareButton: {

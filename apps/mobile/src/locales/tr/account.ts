@@ -20,7 +20,7 @@ const account = {
     resetConfirmBody: "Silinenler geri getirilemez.",
     reset: "Sıfırla",
     resetFailed: "Sıfırlanamadı",
-    tryAgainBody: "Bir sorun oluştu, tekrar dene.",
+    tryAgainBody: "İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene.",
     resetDone: "Hesabın sıfırlandı",
     resetDoneBody: "Temiz bir başlangıç! Zevkini yeniden seçmek ister misin?",
     later: "Sonra",
@@ -223,7 +223,9 @@ const account = {
     alreadyHasAccount: "Bu e-posta ile zaten bir hesap var. Giriş yap ya da başka bir e-posta dene.",
     verificationSent:
       "{email} adresine bir doğrulama e-postası gönderdik. E-postadaki bağlantıya bu telefonda dokun ya da e-postadaki doğrulama kodunu aşağıya gir. Gelmezse spam klasörüne bak.",
-    welcomeBack: "Tekrar hoş geldin.",
+    // Marka sloganı; İngilizcesi "Every Interest. Every Moment."
+    slogan: "Her ilgi. Her an.",
+    welcomeBack: "Hesabınla giriş yap.",
     tagline: "İzlediğin, oynadığın, okuduğun her şey tek yerde.",
     codePlaceholder: "Doğrulama kodu",
     verify: "Doğrula",
@@ -519,7 +521,7 @@ const account = {
     lead: {
       love: "Harika! En çok neyi seviyorsun, ne eklenirse daha da iyi olur?",
       ok: "Neyi daha iyi yapabiliriz? Eksik ya da zor gelen bir şey var mı?",
-      bad: "Üzgünüz. Ne oldu? Ne yapıyordun, ne bekliyordun? Kısaca yazman yeter.",
+      bad: "Ne oldu? Ne yapıyordun, ne bekliyordun? Kısaca yazman yeter.",
     },
   },
   feedback: {
@@ -668,7 +670,7 @@ const account = {
     revoke: "Geri al",
     failed: "İşlem yapılamadı.",
     notFound: "@{username} adında kullanıcı yok.",
-    loadFailed: "Liste yüklenemedi.",
+    loadFailed: "Liste yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     current: "Aktif üyelikler",
     empty: "Aktif üyelik yok.",
     paid: "satın aldı",
@@ -704,7 +706,7 @@ const account = {
     remove: "Kaldır",
     removeTitle: "Yöneticiliği kaldır",
     removeBody: "@{username} artık yönetici olmayacak.",
-    loadFailed: "Liste yüklenemedi.",
+    loadFailed: "Liste yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     result: {
       ok: "Tamam.",
       already: "@{username} zaten yönetici.",
@@ -802,7 +804,7 @@ const account = {
     live: "Yayında",
   },
   notifications: {
-    loadFailed: "Bildirimler yüklenemedi.",
+    loadFailed: "Bildirimler yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     following: "Takip ettiğin kişiler",
     followingEmpty:
       'Bir sanatçının, yönetmenin, stüdyonun ya da yazarın sayfasında "Takip et"e dokun; yeni albümü, filmi, oyunu ya da kitabı çıkınca burada haber verelim.',

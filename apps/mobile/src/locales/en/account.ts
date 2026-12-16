@@ -22,7 +22,7 @@ const account: Shape<typeof tr> = {
     resetConfirmBody: "Deleted items can't be recovered.",
     reset: "Reset",
     resetFailed: "Couldn't reset",
-    tryAgainBody: "Something went wrong, please try again.",
+    tryAgainBody: "That didn't work. Check your connection and try again.",
     resetDone: "Your account was reset",
     resetDoneBody: "A clean start! Would you like to pick your taste again?",
     later: "Later",
@@ -224,7 +224,8 @@ const account: Shape<typeof tr> = {
     alreadyHasAccount: "An account with this email already exists. Sign in or try another email.",
     verificationSent:
       "We sent a verification email to {email}. Tap the link in the email on this phone or enter the verification code below. If it doesn't arrive, check your spam folder.",
-    welcomeBack: "Welcome back.",
+    slogan: "Every Interest. Every Moment.",
+    welcomeBack: "Sign in to your account.",
     tagline: "Everything you watch, play and read, in one place.",
     codePlaceholder: "Verification code",
     verify: "Verify",
@@ -525,7 +526,7 @@ const account: Shape<typeof tr> = {
     lead: {
       love: "Great! What do you like most, and what would make it even better?",
       ok: "What could we do better? Is anything missing or hard to use?",
-      bad: "Sorry about that. What happened? What were you doing and what did you expect? A few words are enough.",
+      bad: "What happened? What were you doing and what did you expect? A few words are enough.",
     },
   },
   feedback: {
@@ -674,7 +675,7 @@ const account: Shape<typeof tr> = {
     revoke: "Remove",
     failed: "Couldn't do that.",
     notFound: "No user named @{username}.",
-    loadFailed: "Couldn't load the list.",
+    loadFailed: "Couldn't load the list. Check your connection and try again.",
     current: "Active memberships",
     empty: "No active memberships.",
     paid: "paid",
@@ -710,7 +711,7 @@ const account: Shape<typeof tr> = {
     remove: "Remove",
     removeTitle: "Remove admin",
     removeBody: "@{username} will no longer be an admin.",
-    loadFailed: "Couldn't load the list.",
+    loadFailed: "Couldn't load the list. Check your connection and try again.",
     result: {
       ok: "Done.",
       already: "@{username} is already an admin.",
@@ -808,7 +809,7 @@ const account: Shape<typeof tr> = {
     live: "Live",
   },
   notifications: {
-    loadFailed: "Couldn't load notifications.",
+    loadFailed: "Couldn't load notifications. Check your connection and try again.",
     following: "People you follow",
     followingEmpty:
       'Tap "Follow" on the page of an artist, director, studio or author; we\'ll let you know here when a new album, movie, game or book comes out.',
