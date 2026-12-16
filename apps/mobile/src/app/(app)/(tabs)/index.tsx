@@ -19,6 +19,7 @@ import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { DealsShelf } from "@/components/deals-shelf";
+import { seasonYear } from "@/lib/year-summary";
 import { FeedbackPromptCard } from "@/components/feedback-prompt-card";
 import { IncomingRecommendations } from "@/components/incoming-recommendations";
 import { FallbackCover } from "@/components/fallback-cover";
@@ -43,6 +44,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [unread, setUnread] = useState(0);
   const [libraryCount, setLibraryCount] = useState<number | null>(null);
+  const summaryYear = seasonYear();
 
   // Bildirimlerden dönünce rozet güncellensin.
   useFocusEffect(
@@ -190,6 +192,21 @@ export default function HomeScreen() {
                   size={18}
                   color={colors.text}
                 />
+              </View>
+            </Pressable>
+          </Link>
+        ) : null}
+        {/* Aralık ve 1–15 Ocak: yıl özeti kartı (kütüphanesinde bir şey olana). */}
+        {summaryYear !== null && (libraryCount ?? 0) > 0 ? (
+          <Link href={{ pathname: "/year-summary", params: { year: String(summaryYear) } }} asChild>
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
+              <View style={styles.yearCard} testID="year-summary-card">
+                <Ionicons name="sparkles" size={22} color={colors.text} />
+                <View style={styles.flex}>
+                  <Text style={styles.tasteTitle}>{t("yearSummary.homeTitle", { year: summaryYear })}</Text>
+                  <Text style={styles.tasteSub}>{t("yearSummary.homeSub")}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.text} />
               </View>
             </Pressable>
           </Link>
@@ -469,6 +486,17 @@ const styles = StyleSheet.create({
     borderColor: colors.accent,
   },
   askText: { color: colors.textSoft, fontSize: 15, fontWeight: "600" },
+  // Yıl özeti kartı: zevk kartından ayrılsın diye koyu mor.
+  yearCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginHorizontal: 20,
+    marginTop: 16,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: "#5B21B6",
+  },
   tasteCard: {
     flexDirection: "row",
     alignItems: "center",

@@ -532,6 +532,16 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="year-summary"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="taste"
           options={{
             headerShown: true,
