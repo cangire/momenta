@@ -7,6 +7,9 @@ describe("shareUrl", () => {
   it("kimliği URL için kodlar", () => {
     expect(shareUrl("user", "a b/ç")).toBe(`${SHARE_BASE_URL}/s/user/a%20b%2F%C3%A7`);
   });
+  it("varsayılan olarak mymomenta.app'teki hafif paylaşım sayfası", () => {
+    if (!process.env.EXPO_PUBLIC_SHARE_URL) expect(SHARE_BASE_URL).toBe("https://mymomenta.app");
+  });
   it("taban adres sonda eğik çizgi taşımaz", () => {
     expect(SHARE_BASE_URL.endsWith("/")).toBe(false);
   });

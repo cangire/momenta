@@ -1,0 +1,29 @@
+# Paylaşım sayfaları Worker'ı (açıklama: src/index.ts).
+#
+# Yayın (repo kökünden):
+#   npx -y wrangler@4 login                                  # bir kez, tarayıcıda Cloudflare hesabıyla
+#   npx -y wrangler@4 deploy --config share-worker/wrangler.toml
+#
+# Cloudflare'de ayrıca: mymomenta.app'teki "Momenta web" yönlendirme kuralı /s/ adreslerini dışarıda bırakmalı
+# (ifade: not starts_with(http.request.uri.path, "/s/")); yönlendirme kuralları Worker'dan önce çalışır.
+# Testler: pnpm -s test:server (share-worker/src/*_test.ts).
+
+name = "momenta-share"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+account_id = "48b5a674bc85dc0a6907eb1593f96738"
+workers_dev = false
+
+routes = [
+  { pattern = "mymomenta.app/s/*", zone_name = "mymomenta.app" },
+  { pattern = "www.mymomenta.app/s/*", zone_name = "mymomenta.app" },
+]
+
+[vars]
+SUPABASE_URL = "https://rehpwcshcvsrjwgoqccy.supabase.co"
+# Herkese açık (yayımlanabilir) anahtar; uygulama paketinde de var. Yalnızca share_preview çağrılır.
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_LrOdRtojb6iibAneCTdeMQ_IiM9xAIR"
+WEB_URL = "https://cangires-team-momenta.expo.app"
+SITE_URL = "https://mymomenta.app"
+FALLBACK_IMAGE = "https://cangires-team-momenta.expo.app/og.png"
+# Uygulama App Store'a çıkınca: APP_STORE_URL = "https://apps.apple.com/..."

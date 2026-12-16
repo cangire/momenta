@@ -23,7 +23,7 @@ jobs:
         with:
           deno-version: v2.x
       # Edge fonksiyon birim testleri + (SUPABASE_URL / SUPABASE_ANON_KEY depo değişkenleri varsa) canlı salt-okuma testleri.
-      - run: deno test --config supabase/tests/deno.json --allow-env --allow-net --allow-read=supabase/functions supabase/functions/_shared/ supabase/tests/
+      - run: deno test --config supabase/tests/deno.json --allow-env --allow-net --allow-read=supabase/functions,share-worker supabase/functions/_shared/ supabase/tests/ share-worker/src/
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
