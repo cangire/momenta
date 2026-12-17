@@ -10,7 +10,15 @@ import { hiddenPrivateOwners } from "../_shared/private-owners.ts";
 import { isShort, mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import type { TmdbVideo } from "../_shared/tmdb.ts";
 import { lang, localMedia, region, withLang, L } from "../_shared/i18n.ts";
-import { type FlaggedScene, pickShorts, spreadByTitle, unflagged } from "../_shared/reels-order.ts";
+import {
+  type FlaggedScene,
+  followedFirst,
+  mixExtras,
+  pickShorts,
+  spreadByTitle,
+  unflagged,
+  weaveLanes,
+} from "../_shared/reels-order.ts";
 import { isSpoilerTitle, isTrailerTitle, searchScenes, youtubeEnabled, type SceneVideo } from "../_shared/youtube.ts";
 
 /** Fragman listesi bu kadar sonra yeniden çekilir (TMDB / IGDB / AniList ucuz). */
@@ -20,6 +28,8 @@ const MAX = 60;
 const PAGE_TITLES = 10;
 const PAGE_SCENES = 3;
 const PAGE_EXTRAS = 2;
+/** Üretici eserleri: sayfa başına bu kadar (ilk videodan hemen sonra, sonra her 3 videoda bir). */
+const PAGE_CREATIONS = 3;
 const MAX_PAGES = 10;
 /** Eski istemciler (cursor göndermeyen): tek seferde bu kadar sayfa. */
 const LEGACY_PAGES = 3;
@@ -172,16 +182,21 @@ Deno.serve(withLang(async (req) => {
   ]);
   const myStatus = new Map((lib ?? []).map((r) => [r.media_id as string, r.status as string]));
 
-  const picks: { id: string; source: Source; reason: string }[] = [];
+  // lane: "list" = kütüphanede "Sonra" denmiş yapım (sana özel şeridin ayrı kolu).
+  const picks: { id: string; source: Source; reason: string; lane?: "list" }[] = [];
   const seen = new Set<string>();
-  const add = (id: string | undefined, source: Source, reason: string) => {
+  const add = (id: string | undefined, source: Source, reason: string, lane?: "list") => {
     if (!id || seen.has(id) || myStatus.get(id) === "completed") return;
     seen.add(id);
-    picks.push({ id, source, reason });
+    picks.push({ id, source, reason, lane });
   };
 
   for (const s of ((sugg?.payload ?? []) as { id: string; reason: string }[]).slice(0, 60)) {
     add(s.id, "for_you", s.reason || L("Sana özel", "Just for you"));
+  }
+  // Listende bekleyenler: "izlesem mi?" kararını fragmanla ver.
+  for (const r of (lib ?? []).filter((x) => x.status === "planned").slice(0, 20)) {
+    add(r.media_id as string, "for_you", L("Listende", "On your list"), "list");
   }
   const shelf = (key: string) =>
     ((shelves ?? []).find((s) => s.key === key)?.payload as { items: { id: string }[] } | undefined)?.items ?? [];
@@ -213,7 +228,12 @@ Deno.serve(withLang(async (req) => {
     userId,
   );
   for (const id of hidden) blocked.add(id);
-  const creationReels: Reel[] = (creations ?? [])
+  // Takip ettiğin üreticilerin eserleri önce.
+  const followed = new Set((followRows ?? []).map((r) => r.following_id as string));
+  const creationReels: Reel[] = followedFirst(
+    (creations ?? []).map((c) => ({ ...c, ownerId: c.user_id as string })),
+    followed,
+  )
     .filter((c) => youtubeId(c.link_url) && c.media_id && !blocked.has(c.user_id))
     .slice(0, 20)
     .map((c) => ({
@@ -249,11 +269,17 @@ Deno.serve(withLang(async (req) => {
     const m = byId.get(p.id);
     return !!m && (p.source === "book" || isRecent(m, p.source === "for_you" ? 5 : 2));
   });
-  // Kaynakları sırayla karıştır: sana özel, yakında, popüler, sana özel… (biri bitince diğerleri sürer).
+  // Kaynakları ağırlıkla karıştır: her turda sana özel iki, listenden bir, yakında bir, popüler bir (biri bitince
+  // diğerleri sürer). Reels bir keşif aracı: kişiye özel olan önde.
   const bySource = (src: Source) => kept.filter((p) => p.source === src);
-  const lanes = [bySource("for_you"), bySource("upcoming"), bySource("popular")];
-  picks.length = 0;
-  while (lanes.some((l) => l.length)) for (const l of lanes) if (l.length) picks.push(l.shift()!);
+  const forYou = bySource("for_you");
+  const lanes = [
+    forYou.filter((p) => p.lane !== "list"),
+    forYou.filter((p) => p.lane === "list"),
+    bySource("upcoming"),
+    bySource("popular"),
+  ];
+  picks.splice(0, picks.length, ...weaveLanes(lanes, [2, 1, 1, 1]));
   const books = bySource("book");
   // Bu sayfanın payı (her havuzdan sırayla).
   const slice = <T>(arr: T[], per: number) => arr.slice(page * per, (page + pageCount) * per);
@@ -481,9 +507,8 @@ Deno.serve(withLang(async (req) => {
     }
   }
 
-  // 3) Karıştır: her 4 videodan sonra bir eser ya da kitap; kaynak sırası korunur.
-  // Fragmanlar arasına her 3 videoda bir kesit.
-  // Fragmanlar arasına: her 2 fragmandan sonra bir sahne, her 3 videoda bir kesit.
+  // 3) Karıştır: fragmanlar arasına her 2 fragmandan sonra bir sahne, her 3 videoda bir kesit; eserler ve kitaplar
+  // aşağıda (mixExtras).
   const trailers = mediaReels.filter((r) => r.source !== "book");
   const videos: Reel[] = [];
   while (trailers.length || clipReels.length || sceneReels.length || shortReels.length) {
@@ -494,13 +519,10 @@ Deno.serve(withLang(async (req) => {
     videos.push(...trailers.splice(0, 1));
     if (clipReels.length) videos.push(clipReels.shift()!);
   }
-  const creationsMore = hasMore(creationReels, PAGE_EXTRAS);
-  const extras = [...slice(creationReels, PAGE_EXTRAS), ...mediaReels.filter((r) => r.source === "book")];
-  const out: Reel[] = [];
-  while ((videos.length || extras.length) && out.length < MAX) {
-    out.push(...videos.splice(0, 4));
-    if (extras.length) out.push(extras.shift()!);
-  }
+  // Üretici eserleri öne: ilki ilk videodan hemen sonra, sonra her 3 videoda bir eser ya da kitap.
+  const creationsMore = hasMore(creationReels, PAGE_CREATIONS);
+  const extras = [...slice(creationReels, PAGE_CREATIONS), ...mediaReels.filter((r) => r.source === "book")];
+  const out: Reel[] = mixExtras(videos, extras, 1, 3, MAX);
   // Aynı video iki kez olmasın (TMDB'de tekrarlanan kayıtlar, fragmanı olmayanın kesiti vb.).
   const seenVideo = new Set<string>();
   const unique = out.filter((r) => {

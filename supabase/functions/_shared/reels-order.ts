@@ -46,3 +46,37 @@ export function pickShorts<T extends { id: string; vids: FlaggedScene[] }>(
 
 /** Dikeyliği bilinmeyen sahneler (önbelleğe bayrak yazılmamış). */
 export const unflagged = (vids: FlaggedScene[]) => vids.filter((v) => v.vertical === undefined);
+
+/**
+ * Kaynakları ağırlıkla sırayla örer: her turda i. listeden `weights[i]` öğe (ör. [2,1,1] → sana özel iki, yakında
+ * bir, popüler bir). Biri bitince diğerleri sürer.
+ */
+export function weaveLanes<T>(lanes: T[][], weights: number[]): T[] {
+  const rest = lanes.map((l) => [...l]);
+  const out: T[] = [];
+  while (rest.some((l) => l.length)) {
+    rest.forEach((l, i) => out.push(...l.splice(0, Math.max(1, weights[i] ?? 1))));
+  }
+  return out;
+}
+
+/** Takip edilen üreticilerin eserleri önce; kendi içinde sıra (en yeni önce) korunur. */
+export function followedFirst<T extends { ownerId: string }>(list: T[], followed: Set<string>): T[] {
+  return [...list.filter((c) => followed.has(c.ownerId)), ...list.filter((c) => !followed.has(c.ownerId))];
+}
+
+/**
+ * Videoların arasına eser / kitap kartı serpiştirir: ilki `first` videodan sonra, sonra her `every` videoda bir.
+ * Video kalmayınca kalan kartlar sona eklenir; toplam `max` öğe.
+ */
+export function mixExtras<T>(videos: T[], extras: T[], first: number, every: number, max: number): T[] {
+  const v = [...videos];
+  const e = [...extras];
+  const out: T[] = [...v.splice(0, first)];
+  if (e.length) out.push(e.shift()!);
+  while ((v.length || e.length) && out.length < max) {
+    out.push(...v.splice(0, every));
+    if (e.length) out.push(e.shift()!);
+  }
+  return out.slice(0, max);
+}
