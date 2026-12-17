@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   dateText: { color: colors.text, fontSize: 11, fontWeight: "800" },
-  title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, minHeight: 34 },
+  title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, lineHeight: 17, minHeight: 34 },
   add: {
     flexDirection: "row",
     alignItems: "center",

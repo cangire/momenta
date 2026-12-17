@@ -88,6 +88,6 @@ const styles = StyleSheet.create({
   row: { paddingHorizontal: 16, gap: 12 },
   card: { width: W },
   poster: { width: W, borderRadius: 10, backgroundColor: colors.surface },
-  name: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6 },
+  name: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, lineHeight: 17, minHeight: 34 },
   reason: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
 });
