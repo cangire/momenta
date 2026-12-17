@@ -131,6 +131,15 @@ export function LibraryPoster({
   );
 }
 
+/** İlk adımın düğme metni: türüne göre bölüm / cilt / sayı / video. */
+function firstStepLabel(type: LibraryItem["media"]["type"]) {
+  if (type === "tv" || type === "anime") return t("libraryPoster.firstEpisode");
+  if (type === "novel") return t("libraryPoster.firstVolume");
+  if (type === "comic") return t("libraryPoster.firstIssue");
+  if (type === "youtube") return t("libraryPoster.firstVideo");
+  return t("libraryPoster.firstChapter");
+}
+
 /** Kart altında "−  S2 · B5  +": dokununca hemen kaydeder, sona gelince içeriği bitirir. */
 function ProgressStepper({ item, onProgress }: { item: LibraryItem; onProgress: ProgressHandler }) {
   const { session } = useAuth();
@@ -157,6 +166,23 @@ function ProgressStepper({ item, onProgress }: { item: LibraryItem; onProgress: 
     } finally {
       setSaving(false);
     }
+  }
+
+  // Hiç başlanmamış: ortadaki "Başla" düğme gibi görünüp bir şey yapmıyordu; tek ve açık bir düğme ("1. bölümü izledim").
+  if (cur.episode === 0 && next && !saving) {
+    return (
+      <Pressable
+        onPress={() => go(next)}
+        hitSlop={6}
+        style={({ pressed }) => [styles.stepper, styles.firstBtn, pressed && { opacity: 0.8 }]}
+        accessibilityRole="button"
+        testID="progress-first"
+      >
+        <Text style={[styles.firstText, failed && { color: colors.danger }]} numberOfLines={1} adjustsFontSizeToFit>
+          {firstStepLabel(type)}
+        </Text>
+      </Pressable>
+    );
   }
 
   return (
@@ -192,6 +218,14 @@ function ProgressStepper({ item, onProgress }: { item: LibraryItem; onProgress: 
 
 const styles = StyleSheet.create({
   stepper: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+  firstBtn: {
+    height: 22,
+    borderRadius: 6,
+    backgroundColor: colors.accent,
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  firstText: { flex: 1, color: colors.text, fontSize: 11, fontWeight: "700", letterSpacing: -0.2, textAlign: "center" },
   stepBtn: {
     width: 24,
     height: 22,

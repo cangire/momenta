@@ -127,6 +127,8 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange, title }: 
           mediaTitle={title}
           initial={mine}
           initialRating={current?.myEntry?.rating ?? null}
+          // Üstteki kütüphane düğmelerinde puan zaten görünüyorsa (kütüphanede, "izleyeceğim" dışında) ikinci kez sorulmaz.
+          showRating={!current?.myEntry || current.myEntry.status === "planned"}
           onCancel={mine ? () => setEditing(false) : undefined}
           onSubmit={async ({ rating, ...input }) => {
             await saveReview(userId, mediaId, input, mine?.id);
@@ -197,9 +199,12 @@ export function ReviewComposer({
   onSubmit,
   onCancel,
   mediaTitle,
+  showRating = true,
 }: {
   initial: Review | null;
   initialRating: number | null;
+  /** Puan seçici; puan aynı ekranda başka yerde soruluyorsa gizlenir (gönderilen puan değişmez). */
+  showRating?: boolean;
   /** Eserin adı: spoiler kontrolü neyin açık edildiğini bilsin. */
   mediaTitle?: string;
   onSubmit: (input: { body: string; hasSpoiler: boolean; rating: number | null }) => Promise<void>;
@@ -254,10 +259,14 @@ export function ReviewComposer({
 
   return (
     <View style={styles.composer}>
-      <Text style={styles.ratingLabel}>
-        {rating ? t("reviewsSection.yourRatingValue", { rating }) : t("reviewsSection.yourRatingOptional")}
-      </Text>
-      <RatingPicker value={rating} onChange={setRating} />
+      {showRating ? (
+        <>
+          <Text style={styles.ratingLabel}>
+            {rating ? t("reviewsSection.yourRatingValue", { rating }) : t("reviewsSection.yourRatingOptional")}
+          </Text>
+          <RatingPicker value={rating} onChange={setRating} />
+        </>
+      ) : null}
       <TextInput
         style={styles.input}
         placeholder={t("reviewsSection.placeholder")}

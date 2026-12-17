@@ -53,7 +53,6 @@ jest.mock("@/components/promo-card", () => ({
     return <Text>sponsorlu</Text>;
   },
 }));
-jest.mock("@/components/for-you-picks", () => ({ ForYouPicks: () => null }));
 jest.mock("@/components/just-posted", () => ({ JustPosted: () => null }));
 jest.mock("@/components/user-row", () => ({ UserRow: () => null }));
 jest.mock("@/components/people-suggestions", () => ({

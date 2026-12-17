@@ -580,6 +580,11 @@ const media = {
     notStarted: "Başla",
     stepBack: "Bir geri al",
     stepForward: "Bir ileri",
+    firstEpisode: "1. bölümü izledim",
+    firstChapter: "1. bölümü okudum",
+    firstVolume: "1. cildi okudum",
+    firstIssue: "1. sayıyı okudum",
+    firstVideo: "1. videoyu izledim",
   },
   musicTracks: {
     previewCredit: "Önizlemeler Apple Music'ten.",
