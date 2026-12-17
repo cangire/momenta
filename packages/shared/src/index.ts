@@ -409,6 +409,8 @@ export interface LibraryItem extends LibraryEntry {
   playtimeMinutes: number | null;
   /** Kaydın nereden geldiği: manual, steam, steam_wishlist, xbox… */
   source: string;
+  /** Kütüphaneye ilk eklendiği an (eski sunucuda yok; "Son eklenen" sıralaması). */
+  addedAt?: string;
   /**
    * Aynı içerik birden çok kayıtla geldiyse (ör. oyun hem Steam'de hem Xbox'ta) tek kartta birleşir:
    * birleşen kayıtların kaynakları / platformları ve içerik kimlikleri.

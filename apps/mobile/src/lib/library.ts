@@ -101,6 +101,7 @@ interface LibraryRow {
   status: LibraryStatus;
   rating: number | null;
   updated_at: string;
+  added_at?: string | null;
   media_items: {
     id: string;
     type: MediaType;
@@ -142,7 +143,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
   const { data, error } = await supabase
     .from("user_library")
     .select(
-      "status, rating, owned, owned_platform, source, updated_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, season_episodes:metadata->season_episodes, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind)",
+      "status, rating, owned, owned_platform, source, updated_at, added_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, season_episodes:metadata->season_episodes, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind)",
     )
     .eq("user_id", userId)
     .order("updated_at", { ascending: false })
@@ -155,6 +156,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
       status: r.status,
       rating: r.rating,
       updatedAt: r.updated_at,
+      addedAt: r.added_at ?? r.updated_at,
       owned: r.owned,
       ownedPlatform: r.owned_platform,
       playtimeMinutes: r.playtime_minutes,
@@ -261,6 +263,8 @@ export function mergeDuplicates(items: LibraryItem[]): LibraryItem[] {
     first.owned = first.owned || item.owned;
     if (!first.track && item.track) first.track = item.track;
     if (!first.progress && item.progress) first.progress = item.progress;
+    // Birleşen kayıtlardan en eskisi: içeriğin kütüphaneye ilk girdiği an.
+    if (item.addedAt && (!first.addedAt || item.addedAt < first.addedAt)) first.addedAt = item.addedAt;
     first.mergedSources = [...new Set([...(first.mergedSources ?? []), item.ownedPlatform ?? item.source])];
     first.mergedMediaIds = [...(first.mergedMediaIds ?? []), item.media.id];
     if (!first.media.posterUrl && item.media.posterUrl)
