@@ -38,9 +38,14 @@ Bu söz yalnızca o PR için merge + deploy + OTA onayıdır; başka PR'ları ka
    **OTA yapma**: yeni native derleme gerekir, kullanıcıya sor (build kotası az).
 6. OTA **iki platforma da** (Play kapalı testindeki Android testçileri de bu güncellemelerle ilerler; 2026-12-16'ya
    kadar yalnızca iOS'a gönderildiği için Android 12 gün geride kalmıştı):
-   `npx eas-cli@latest update --channel production --platform all --message "<PR başlığı>"
-   --environment production --non-interactive`. Çıktıda iki "Runtime version" görünür; her biri o platformun son
-   derlemesinin fingerprint'iyle aynı olmalı. Biri uyuşmuyorsa o platformu `--platform ios|android` ile ayrı yayınla.
+   **Önce `eas.json` production değerlerini ortama aktar** (`--environment` verilince eas-cli `.env`'i okumaz,
+   `EXPO_NO_DOTENV=1`; EAS production ortamında yalnızca KLIPY anahtarı var — aktarılmazsa pakette Supabase olmaz ve
+   uygulama "Supabase ayarlanmamış" ekranında kalır, 2026-12-17'de bu oldu):
+   `eval "$(python3 -I -c "import json,shlex;[print('export %s=%s'%(k,shlex.quote(v))) for k,v in json.load(open('eas.json'))['build']['production']['env'].items()]")" && npx eas-cli@latest update --channel production --platform all --message "<PR başlığı>" --environment production --non-interactive`
+   (apps/mobile içinden). Yayından sonra `dist/_expo/static/js/{android,ios}/entry-*.hbc` içinde `supabase.co`
+   geçtiğini doğrula (`grep -ac supabase.co`; 0 ise yayını hemen düzelt). Çıktıda iki "Runtime version" görünür;
+   her biri o platformun son derlemesinin fingerprint'iyle aynı olmalı. Biri uyuşmuyorsa o platformu
+   `--platform ios|android` ile ayrı yayınla.
 7. Web kontrolü: önizleme sunucusunda ilgili sayfa açılıyor mu (200 / ekran görüntüsü).
 8. **Web sitesi yayını** — uygulama kodu değişen her yayında (web, uygulamanın tam sürümüdür). Site
    **mymomenta.app**'te, Cloudflare Worker `momenta-web` (web-host/wrangler.toml) üzerinden sunulur; yayın
