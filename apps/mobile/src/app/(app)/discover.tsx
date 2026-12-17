@@ -182,12 +182,13 @@ export default function DiscoverScreen() {
       <Link href="/reels" asChild>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }} testID="discover-reels">
           <View style={styles.reels}>
-            <Ionicons name="play-circle" size={28} color={colors.text} />
-            <View style={styles.flex}>
+            <Ionicons name="play-circle" size={20} color={colors.accent} />
+            <Text style={styles.reelsText} numberOfLines={1}>
               <Text style={styles.reelsTitle}>{t("discover.reels")}</Text>
+              {"  "}
               <Text style={styles.reelsSub}>{t("discover.reelsSub")}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.text} />
+            </Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
           </View>
         </Pressable>
       </Link>
@@ -413,17 +414,18 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
   filters: { gap: 10, marginBottom: 12 },
-  flex: { flex: 1 },
   reels: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: colors.accentFill,
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
   },
-  reelsTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
-  reelsSub: { color: colors.text, fontSize: 13, marginTop: 2, opacity: 0.9 },
+  reelsText: { flex: 1 },
+  reelsTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
+  reelsSub: { color: colors.textMuted, fontSize: 13 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   section: {
     color: colors.text,
