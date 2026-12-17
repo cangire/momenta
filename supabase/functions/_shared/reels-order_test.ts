@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { spreadByTitle } from "./reels-order.ts";
+import { pickShorts, spreadByTitle, unflagged } from "./reels-order.ts";
 
 const r = (mediaId: string, kind: string) => ({ mediaId, kind });
 const ids = (l: { mediaId: string; kind: string }[]) => l.map((x) => `${x.mediaId}:${x.kind}`);
@@ -37,4 +37,19 @@ Deno.test("spreadByTitle: aynı yapımın videoları arasında en az `gap` öğe
 Deno.test("spreadByTitle: uygun öğe kalmazsa sona eklenir (video kaybolmaz)", () => {
   const out = spreadByTitle([r("A", "trailer"), r("A", "clip"), r("B", "trailer")], 6, 2);
   assertEquals(ids(out), ["A:trailer", "B:trailer", "A:clip"]);
+});
+
+Deno.test("pickShorts: sayfa başına yapım, yapım başına en fazla 2 dikey sahne; more", () => {
+  const row = (id: string, flags: (boolean | undefined)[]) => ({
+    id,
+    vids: flags.map((vertical, i) => ({ key: `${id}${i}`, name: `${id} ${i}`, vertical })),
+  });
+  const rows = [row("a", [true, false, true, true]), row("b", [false]), row("c", [true]), row("d", [true])];
+  const p0 = pickShorts(rows, 0, 1, 3);
+  assertEquals(p0.picks.map((p) => p.vid.key), ["a0", "a2", "c0"]);
+  assertEquals(p0.more, true);
+  const p1 = pickShorts(rows, 1, 1, 3);
+  assertEquals(p1.picks.map((p) => p.vid.key), ["d0"]);
+  assertEquals(p1.more, false);
+  assertEquals(unflagged(row("e", [true, undefined, false]).vids).map((v) => v.key), ["e1"]);
 });

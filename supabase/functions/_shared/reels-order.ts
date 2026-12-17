@@ -25,3 +25,24 @@ export function spreadByTitle<T extends { mediaId: string }>(list: T[], gap = 6,
   }
   return out;
 }
+
+export type FlaggedScene = { key: string; name: string; views?: number; vertical?: boolean };
+
+/**
+ * Kısa sahneler havuzu (dikey akış): önbellekte sahnesi olan yapımlar sayfalara bölünür (sayfa başına `perPage`
+ * yapım); her yapımdan dikey olduğu bilinen ilk `perTitle` sahne. `more`: sonraki sayfada yapım var mı.
+ */
+export function pickShorts<T extends { id: string; vids: FlaggedScene[] }>(
+  rows: T[],
+  page: number,
+  pageCount: number,
+  perPage: number,
+  perTitle = 2,
+): { picks: { row: T; vid: FlaggedScene }[]; more: boolean } {
+  const titles = rows.slice(page * perPage, (page + pageCount) * perPage);
+  const picks = titles.flatMap((row) => row.vids.filter((v) => v.vertical).slice(0, perTitle).map((vid) => ({ row, vid })));
+  return { picks, more: rows.length > (page + pageCount) * perPage };
+}
+
+/** Dikeyliği bilinmeyen sahneler (önbelleğe bayrak yazılmamış). */
+export const unflagged = (vids: FlaggedScene[]) => vids.filter((v) => v.vertical === undefined);

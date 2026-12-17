@@ -10,7 +10,7 @@ import { hiddenPrivateOwners } from "../_shared/private-owners.ts";
 import { isShort, mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import type { TmdbVideo } from "../_shared/tmdb.ts";
 import { lang, localMedia, region, withLang, L } from "../_shared/i18n.ts";
-import { spreadByTitle } from "../_shared/reels-order.ts";
+import { type FlaggedScene, pickShorts, spreadByTitle, unflagged } from "../_shared/reels-order.ts";
 import { isSpoilerTitle, isTrailerTitle, searchScenes, youtubeEnabled, type SceneVideo } from "../_shared/youtube.ts";
 
 /** Fragman listesi bu kadar sonra yeniden çekilir (TMDB / IGDB / AniList ucuz). */
@@ -32,6 +32,10 @@ const SCENE_SEARCHES_PER_DAY = 12;
 const SCENE_SEARCHES_ALL_PER_DAY = 50;
 const ALL_USERS = "00000000-0000-0000-0000-000000000000";
 const SCENE_V = 1;
+/** Kısa sahneler havuzu: bakılan yapım sayısı, sayfa başına yapım, bir istekte en çok dikeylik sorgusu. */
+const SHORTS_POOL = 120;
+const SHORTS_PER_PAGE = 8;
+const SHORTS_CHECKS_PER_REQUEST = 40;
 
 type Source = "for_you" | "upcoming" | "popular" | "creation" | "book";
 
@@ -79,6 +83,27 @@ async function videosFor(m: MediaRow): Promise<TmdbVideo[]> {
 }
 
 /** En fazla `n` işi aynı anda çalıştır. */
+/**
+ * Sahnelerin dikeyliğini (YouTube Shorts) bilinmeyenler için sor ve önbelleğe (scene_videos.vids[].vertical) yaz.
+ * Önbellekteki tarih korunur: dikeylik sormak sahne listesini tazelemiş sayılmaz.
+ */
+async function flagVertical<V extends { key: string }>(m: MediaRow, vids: V[]): Promise<(V & { vertical?: boolean })[]> {
+  const flagged = vids as (V & { vertical?: boolean })[];
+  const unknown = flagged.filter((v) => v.vertical === undefined);
+  if (!unknown.length) return flagged;
+  const flags = new Map(await Promise.all(unknown.map(async (v) => [v.key, await isShort(v.key)] as const)));
+  const out = flagged.map((v) => (flags.has(v.key) ? { ...v, vertical: flags.get(v.key)! } : v));
+  const meta = m.metadata ?? {};
+  const cache = meta.scene_videos as { vids?: { key: string; vertical?: boolean }[] } | undefined;
+  if (cache?.vids) {
+    const vids = cache.vids.map((v) => (flags.has(v.key) ? { ...v, vertical: flags.get(v.key)! } : v));
+    const db = adminClient();
+    await db.from("media_items").update({ metadata: { ...meta, scene_videos: { ...cache, vids } } }).eq("id", m.id);
+    m.metadata = { ...meta, scene_videos: { ...cache, vids } };
+  }
+  return out;
+}
+
 async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
   const queue = [...items];
   await Promise.all(
@@ -314,10 +339,10 @@ Deno.serve(withLang(async (req) => {
         try {
           const titles = [m.title, m.original_title].filter((t): t is string => !!t && t.length >= 2);
           vids = await searchScenes(titles, { lang: lang(), region: region() });
-          await db
-            .from("media_items")
-            .update({ metadata: { ...meta, scene_videos: { v: SCENE_V, at: new Date().toISOString(), vids } } })
-            .eq("id", m.id);
+          const fresh = { ...meta, scene_videos: { v: SCENE_V, at: new Date().toISOString(), vids } };
+          await db.from("media_items").update({ metadata: fresh }).eq("id", m.id);
+          // Dikeylik yazılırken (flagVertical) yeni sonucun üstüne eskisi yazılmasın.
+          m.metadata = fresh;
         } catch (e) {
           console.warn("Sahne aranamadı:", m.title, String(e).slice(0, 120));
           vids = null;
@@ -328,9 +353,11 @@ Deno.serve(withLang(async (req) => {
       perTitle.push({ cand: c, m, vids: vids.filter((v) => !blockedKeys.has(v.key) && !isTrailerTitle(v.name)) });
     }
     // Dikey sahneler (YouTube Shorts; Gibi'nin sahnelerinin çoğu): dikey kutuda gösterilsin, yatay kutuda küçük kalmasın.
-    const shownKeys = perTitle.flatMap((p) => p.vids.slice(0, 2).map((v) => v.key));
-    const verticalFlags = await Promise.all(shownKeys.map((k) => isShort(k)));
-    const verticalKeys = new Set(shownKeys.filter((_, i) => verticalFlags[i]));
+    // Dikeylik önbelleğe yazılır (her istekte sorulmaz).
+    await pool(perTitle, 4, async (p) => {
+      p.vids = await flagVertical(p.m, p.vids);
+    });
+    const verticalKeys = new Set(perTitle.flatMap((p) => p.vids.filter((v) => (v as FlaggedScene).vertical).map((v) => v.key)));
     // Yapım başına en fazla 2 sahne, yapımlar arasında sırayla.
     for (let round = 0; round < 2; round++) {
       for (const { cand, m, vids } of perTitle) {
@@ -358,6 +385,54 @@ Deno.serve(withLang(async (req) => {
       }
     }
   }
+
+  // 2c) Kısa sahneler havuzu (dikey akış): herkesin aramalarıyla önbelleğe girmiş sahnelerin dikey olanları. YouTube
+  // araması yok; yalnızca dikeylik bir kez sorulup önbelleğe yazılır.
+  const { data: poolRows } = await db
+    .from("media_items")
+    .select("id, type, title, original_title, poster_url, year, metadata")
+    .in("type", ["tv", "anime", "movie"])
+    .not("metadata->scene_videos", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(SHORTS_POOL);
+  const poolTitles = ((poolRows ?? []) as (MediaRow & { original_title: string | null })[])
+    .filter((m) => !sceneSeen.has(m.id))
+    .map((m) => {
+      const meta = m.metadata ?? {};
+      const blocked = new Set((meta.reel_blocked as string[] | undefined) ?? []);
+      const vids = (((meta.scene_videos as { vids?: FlaggedScene[] } | undefined)?.vids ?? []) as FlaggedScene[]).filter(
+        (v) => !blocked.has(v.key) && !isTrailerTitle(v.name),
+      );
+      return { id: m.id, m, vids };
+    })
+    .filter((r) => r.vids.length > 0);
+  // Bu sayfanın yapımlarında dikeyliği bilinmeyenler sorulur (sınırlı).
+  const pageTitles = poolTitles.slice(page * SHORTS_PER_PAGE, (page + pageCount) * SHORTS_PER_PAGE);
+  let checks = 0;
+  await pool(pageTitles, 4, async (r) => {
+    const need = unflagged(r.vids).length;
+    if (!need || checks + need > SHORTS_CHECKS_PER_REQUEST || Date.now() - started > 22_000) return;
+    checks += need;
+    r.vids = await flagVertical(r.m, r.vids);
+  });
+  const shorts = pickShorts(poolTitles, page, pageCount, SHORTS_PER_PAGE);
+  const shortReels: Reel[] = shorts.picks.map(({ row: { m }, vid }) => ({
+    mediaId: m.id,
+    type: m.type,
+    title: localMedia(m).title,
+    posterUrl: localMedia(m).posterUrl,
+    year: m.year,
+    youtubeId: vid.key,
+    videoKind: "clip",
+    vertical: true,
+    source: "popular",
+    reason: L("Sevilen sahne", "Popular scene"),
+    overview: vid.name,
+    ...(isSpoilerTitle(vid.name) ? { spoiler: true } : {}),
+    creationId: null,
+    releaseDate: typeof m.metadata?.release_date === "string" ? m.metadata.release_date : null,
+    myStatus: myStatus.get(m.id) ?? null,
+  }));
 
   const mediaReels: Reel[] = [];
   const clipReels: Reel[] = [];
@@ -411,9 +486,11 @@ Deno.serve(withLang(async (req) => {
   // Fragmanlar arasına: her 2 fragmandan sonra bir sahne, her 3 videoda bir kesit.
   const trailers = mediaReels.filter((r) => r.source !== "book");
   const videos: Reel[] = [];
-  while (trailers.length || clipReels.length || sceneReels.length) {
+  while (trailers.length || clipReels.length || sceneReels.length || shortReels.length) {
     videos.push(...trailers.splice(0, 2));
     if (sceneReels.length) videos.push(sceneReels.shift()!);
+    // Kısa sahneler dikey akışa düşer; yatay akışın sırasını etkilemez.
+    videos.push(...shortReels.splice(0, 2));
     videos.push(...trailers.splice(0, 1));
     if (clipReels.length) videos.push(clipReels.shift()!);
   }
@@ -444,7 +521,7 @@ Deno.serve(withLang(async (req) => {
       [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
     }
   }
-  const more = (titlesMore || scenesMore || creationsMore) && page + pageCount < MAX_PAGES;
+  const more = (titlesMore || scenesMore || creationsMore || shorts.more) && page + pageCount < MAX_PAGES;
   // Aynı yapımın videoları arka arkaya gelmesin (fragman, kesit, sahne ayrı listelerden karışıyor).
   return json({ reels: spreadByTitle(fresh).slice(0, MAX), nextCursor: more ? page + pageCount : null });
 }));
