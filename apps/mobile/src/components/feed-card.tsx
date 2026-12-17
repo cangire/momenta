@@ -10,6 +10,7 @@ import { ListCover } from "@/components/list-card";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
+import { FeedCardMenu } from "@/components/feed-card-menu";
 import { colors } from "@/constants/colors";
 import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
 import { tap } from "@/lib/haptics";
@@ -96,13 +97,16 @@ function Poster({ item, width }: { item: FeedItem; width: number }) {
 export function FeedCard({ group }: { group: FeedGroup }) {
   const item = group.kind === "library" ? (group.items.length === 1 ? group.items[0] : null) : group.item;
   const banner = item?.reposts ? <RepostBanner reposts={item.reposts} /> : null;
-  return banner ? (
+  // Şikâyet / engelleme menüsü (kartın sağ üstünde): kütüphane grubunda kişi aynı, ilk öğe yeterli.
+  const first = group.kind === "library" ? group.items[0] : group.item;
+  return (
     <View>
       {banner}
-      <FeedCardBody group={group} />
+      <View>
+        <FeedCardBody group={group} />
+        {first ? <FeedCardMenu item={first} /> : null}
+      </View>
     </View>
-  ) : (
-    <FeedCardBody group={group} />
   );
 }
 
