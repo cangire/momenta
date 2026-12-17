@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
 import { dateLocale, t } from "@/lib/i18n";
+import { imageFailed, imageLoaded, imageLoadStarted } from "@/lib/image-perf";
 
 /** Aramada çıkan kişiler: yatay kaydırılan kartlar, dokununca kişi sayfası. */
 export function PeopleRow({ people }: { people: PersonSummary[] }) {
@@ -47,6 +48,9 @@ export function PersonAvatar({ name, photoUrl, size }: { name: string; photoUrl:
           source={photoUrl}
           recyclingKey={photoUrl}
           cachePolicy="memory-disk"
+          onLoadStart={() => imageLoadStarted(photoUrl)}
+          onLoad={(e) => imageLoaded(photoUrl, e.cacheType)}
+          onError={() => imageFailed(photoUrl)}
           style={[StyleSheet.absoluteFill, style]}
           contentFit="cover"
         /> : null}
