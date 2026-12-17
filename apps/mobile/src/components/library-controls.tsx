@@ -9,13 +9,32 @@ import { getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/lib
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
-import { libraryStatusLabel, ownedPlatformLabels } from "@/lib/labels";
+import { libraryStatusLabel, ownedPlatformLabels, shortProvider } from "@/lib/labels";
 import { t } from "@/lib/i18n";
 
 const MAIN_STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned"];
 const CHANNEL_STATUSES: LibraryStatus[] = ["in_progress", "planned"];
 
-type Entry = Pick<LibraryEntry, "status" | "rating" | "owned" | "ownedPlatform"> | null;
+type Entry = Pick<LibraryEntry, "status" | "rating" | "owned" | "ownedPlatform" | "watchProvider"> | null;
+
+/** "Nerede izliyorsun?" sorulan türler ve durumlar. */
+const WATCHABLE: MediaType[] = ["movie", "tv", "anime"];
+/** İçeriğin Türkiye'deki platformu bilinmiyorsa gösterilen yaygın platformlar. */
+export const COMMON_WATCH_PROVIDERS = [
+  "Netflix",
+  "Amazon Prime Video",
+  "Disney Plus",
+  "HBO Max",
+  "Exxen",
+  "Gain",
+  "TOD",
+  "Tabii",
+  "puhutv",
+  "TV+",
+  "Apple TV+",
+  "MUBI",
+  "YouTube",
+];
 
 /** Sahiplik seçeneği gösterilen türler (satın alınan şeyler). */
 const OWNABLE: MediaType[] = ["game", "book", "manga", "novel", "comic", "audiobook"];
@@ -32,9 +51,11 @@ interface Props {
   onChange?: () => void;
   /** İçeriğin adı: "Bitirdim" deyince açılan "Nasıldı?" penceresinde. */
   title?: string;
+  /** İçeriğin Türkiye'de izlenebildiği platformlar ("Nerede izliyorsun?" seçenekleri; boşsa yaygın platformlar). */
+  watchOptions?: string[];
 }
 
-export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange, title }: Props) {
+export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange, title, watchOptions }: Props) {
   const { session } = useAuth();
   const userId = session?.user.id;
   // `loadedFor`: kaydın hangi içerik için yüklendiği — başka içeriğe geçince eski veri görünmesin.
@@ -84,7 +105,13 @@ export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange, tit
       return;
     }
     // "İstek listesi"nde puan anlamsız; diğerlerinde mevcut puanı koru.
-    apply({ status, rating: status === "planned" ? null : (entry?.rating ?? null), owned, ownedPlatform });
+    apply({
+      status,
+      rating: status === "planned" ? null : (entry?.rating ?? null),
+      owned,
+      ownedPlatform,
+      watchProvider: entry?.watchProvider,
+    });
     // Yeni bitirildiyse ve henüz yorum yoksa: "Nasıldı?" diye sor (takipçilerin Akış'ına düşer).
     if (status === "completed" && userId && title) {
       supabase
@@ -116,8 +143,23 @@ export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange, tit
   function setRating(next: number | null) {
     // Puan verilen ama listede olmayan içerik "bitirdim" sayılır.
     const status = entry && entry.status !== "planned" ? entry.status : "completed";
-    apply({ status, rating: next, owned, ownedPlatform });
+    apply({ status, rating: next, owned, ownedPlatform, watchProvider: entry?.watchProvider });
   }
+
+  // Seçili olana tekrar basmak seçimi kaldırır.
+  function setWatchProvider(name: string) {
+    if (!entry) return;
+    apply({ ...entry, watchProvider: entry.watchProvider === name ? null : name });
+  }
+
+  const watchProvider = entry?.watchProvider ?? null;
+  const askWatch =
+    WATCHABLE.includes(type) && !!entry && (entry.status === "in_progress" || entry.status === "completed");
+  const watchList = (() => {
+    const base = watchOptions?.length ? watchOptions : COMMON_WATCH_PROVIDERS;
+    // Seçili platform listede yoksa (ör. içerik platformdan kalktı) yine görünsün.
+    return watchProvider && !base.includes(watchProvider) ? [watchProvider, ...base] : base;
+  })();
 
   return (
     <View style={[styles.container, !loaded && styles.loading]} pointerEvents={loaded ? "auto" : "none"}>
@@ -162,6 +204,34 @@ export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange, tit
               ))}
             </View>
           ) : null}
+        </View>
+      ) : null}
+
+      {askWatch ? (
+        <View style={styles.ownedBlock} testID="watch-provider">
+          <Text style={styles.watchLabel}>
+            {watchProvider
+              ? t(entry?.status === "completed" ? "libraryControls.watchedOn" : "libraryControls.watchingOn", {
+                  provider: watchProvider,
+                })
+              : t("libraryControls.whereWatching")}
+          </Text>
+          <View style={styles.platformRow}>
+            {watchList.map((p) => (
+              <Pressable
+                key={p}
+                onPress={() => setWatchProvider(p)}
+                style={[styles.platformChip, watchProvider === p && styles.platformChipOn]}
+                hitSlop={4}
+                accessibilityRole="button"
+                accessibilityState={{ selected: watchProvider === p }}
+              >
+                <Text style={[styles.platformText, watchProvider === p && styles.platformTextOn]}>
+                  {shortProvider(p)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
       ) : null}
 
@@ -240,6 +310,7 @@ const styles = StyleSheet.create({
   ownedText: { color: colors.textSoft, fontSize: 13, fontWeight: "700" },
   ownedTextOn: { color: "#D1FAE5" },
   platformRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  watchLabel: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   platformChip: { borderRadius: 8, backgroundColor: colors.surface, paddingHorizontal: 10, paddingVertical: 5 },
   platformChipOn: { backgroundColor: "#10B981" },
   platformText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },

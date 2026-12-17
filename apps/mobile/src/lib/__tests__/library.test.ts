@@ -36,6 +36,7 @@ describe("getLibraryEntry", () => {
         rating: 8,
         owned: true,
         owned_platform: "steam",
+        watch_provider: "Netflix",
         updated_at: "2026-12-01",
         progress_season: 2,
         progress_episode: null,
@@ -46,6 +47,7 @@ describe("getLibraryEntry", () => {
       rating: 8,
       owned: true,
       ownedPlatform: "steam",
+      watchProvider: "Netflix",
       updatedAt: "2026-12-01",
       progress: { season: 2, episode: 0 },
     });
@@ -76,6 +78,17 @@ describe("saveLibraryEntry", () => {
     await saveLibraryEntry("u1", "m1", { status: "dropped", rating: null, owned: true, ownedPlatform: "ps5" });
     expect(mockDb.call("from:user_library").first("upsert")).toMatchObject({ owned: true, owned_platform: "ps5" });
     expect(refreshCalendarFor).not.toHaveBeenCalled();
+  });
+
+  it("izleme platformu verilince yazılır (null = kaldır), verilmezse dokunulmaz", async () => {
+    await saveLibraryEntry("u1", "m1", { status: "in_progress", rating: null, watchProvider: "Netflix" });
+    expect(mockDb.call("from:user_library").first("upsert")).toMatchObject({ watch_provider: "Netflix" });
+    mockDb.reset();
+    await saveLibraryEntry("u1", "m1", { status: "in_progress", rating: null, watchProvider: null });
+    expect(mockDb.call("from:user_library").first("upsert")).toMatchObject({ watch_provider: null });
+    mockDb.reset();
+    await saveLibraryEntry("u1", "m1", { status: "completed", rating: 8 });
+    expect(mockDb.call("from:user_library").first("upsert")).not.toHaveProperty("watch_provider");
   });
 
   it("hata fırlatılır", async () => {

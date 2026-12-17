@@ -388,6 +388,8 @@ export interface LibraryEntry {
   updatedAt: string;
   /** Dizi / anime ilerlemesi (bölüm 0 = sezona başlanmadı). */
   progress?: { season: number; episode: number } | null;
+  /** Nerede izliyor (isteğe bağlı; ör. "Netflix"). */
+  watchProvider?: string | null;
 }
 
 /** Sahiplik platformları (oyunlar için). */
