@@ -54,3 +54,12 @@ tamamı: `docs/third-party-terms.md`.
 ## Ertelenen özellikler
 
 - **Kutu oyunları (BGG):** lisans / anahtar yüzünden bekliyor; kod `4d961cd`'de.
+- **Rehberden arkadaş bulma.** Ne zaman: kullanıcı sayısı artınca (2026-12-17'de 7 hesap vardı, eşleşme neredeyse
+  sıfır olurdu); o zamana kadar "Arkadaşlarını bul" ekranındaki davet bağlantısı kullanılır. Instagram'dan bulma mümkün
+  değil (takip listeleri dışarı verilmiyor). Gerekenler:
+  - Eşleşecek bilgi: hesaplarda telefon numarası yok, yalnızca e-posta var; rehberler çoğunlukla numara. İsteğe bağlı
+    (doğrulamalı) telefon numarası alanı ya da yalnızca e-postayla eşleşme kararı.
+  - Yerel modül (`expo-contacts`): yeni iOS + Android derlemesi; eski derlemede `requireOptionalNativeModule` ile.
+  - Gizlilik: numara / e-postalar telefonda karartılıp (hash) gönderilir, sunucuda saklanmaz; izin metni amacı söyler.
+  - Belgeler (ben yazarım, sen onaylarsın): gizlilik politikası ve KVKK aydınlatma (`legal.json`, tr + en, `updated`).
+  - Sen: App Store gizlilik etiketi ve Google Play Veri güvenliği formuna "Kişiler".
