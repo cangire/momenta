@@ -137,3 +137,24 @@ it("Filtreleri temizle: seçili hepsi tek dokunuşta kalkar (kayıtlı platform 
   expect(mockSave).toHaveBeenCalledWith([]);
   expect(screen.queryByText(/^Filtreleri temizle|^Filtreyi temizle/)).toBeNull();
 });
+
+it("tür ve platformda Hepsi: seçimleri tek dokunuşta kaldırır, hiçbiri seçili değilken yanık", async () => {
+  mockDiscover.mockResolvedValue({
+    results: [],
+    genreOptions: ["Dram", "Komedi"],
+    hasMore: false,
+    providerOptions: [{ id: 8, name: "Netflix", logoUrl: null }],
+  });
+  await render(<DiscoverScreen />);
+  await act(async () => {});
+  await act(async () => fireEvent.press(screen.getByText("Dram")));
+  expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ genres: ["Dram"], providers: [8] }));
+  // Sırasıyla: tür, ülke, platform, yıl, puan satırlarının "Hepsi"si.
+  const all = screen.getAllByText(t("searchFilters.everything"));
+  expect(all.length).toBe(5);
+  await act(async () => fireEvent.press(all[0]));
+  expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ genres: [] }));
+  await act(async () => fireEvent.press(screen.getAllByText(t("searchFilters.everything"))[2]));
+  expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ providers: [] }));
+  expect(mockSave).toHaveBeenLastCalledWith([]);
+});

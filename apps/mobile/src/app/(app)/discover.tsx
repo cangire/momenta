@@ -191,6 +191,12 @@ export default function DiscoverScreen() {
         <>
           <Text style={styles.section}>{t("discover.genre")}</Text>
           <View style={styles.wrap}>
+            <Chip
+              small
+              label={t("searchFilters.everything")}
+              on={genres.length === 0}
+              onPress={() => change(() => setGenres([]))}
+            />
             {genreOptions.map((g) => (
               <Chip
                 key={g}
@@ -253,6 +259,17 @@ export default function DiscoverScreen() {
         <>
           <Text style={styles.section}>{t("discover.platform")}</Text>
           <View style={styles.wrap}>
+            <Chip
+              small
+              label={t("searchFilters.everything")}
+              on={providers.length === 0}
+              onPress={() =>
+                change(() => {
+                  setProviders([]);
+                  void saveProviders([]);
+                })
+              }
+            />
             {providerOptions.map((pr) => (
               <Chip
                 key={pr.id}
@@ -282,7 +299,7 @@ export default function DiscoverScreen() {
               <Chip
                 key={y}
                 small
-                label={t(`searchFilters.year.${y}`)}
+                label={y === "all" ? t("searchFilters.everything") : t(`searchFilters.year.${y}`)}
                 on={shown.years === y}
                 onPress={() => change(() => setYears(y))}
               />

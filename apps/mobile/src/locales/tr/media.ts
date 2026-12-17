@@ -505,7 +505,7 @@ const media = {
   },
   searchFilters: {
     year: {
-      all: "Tümü",
+      all: "Hepsi",
       "2020": "2020 ve sonrası",
       "2010": "2010'lar",
       "2000": "2000'ler",
