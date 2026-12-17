@@ -172,6 +172,8 @@ const media: Shape<typeof tr> = {
       uk: "Ukrainian",
       fa: "Persian",
       ro: "Romanian",
+      vi: "Vietnamese",
+      th: "Thai",
     },
     countries: {
       TR: "Türkiye",

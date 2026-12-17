@@ -169,6 +169,8 @@ const media = {
       uk: "Ukraynaca",
       fa: "Farsça",
       ro: "Rumence",
+      vi: "Vietnamca",
+      th: "Tayca",
     },
     countries: {
       TR: "Türkiye",

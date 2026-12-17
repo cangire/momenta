@@ -64,6 +64,8 @@ export const DISCOVER_LANGUAGES = [
   "uk",
   "fa",
   "ro",
+  "vi",
+  "th",
 ] as const;
 export type DiscoverLanguage = (typeof DISCOVER_LANGUAGES)[number];
 export const isNamedLanguage = (code: string): code is DiscoverLanguage =>

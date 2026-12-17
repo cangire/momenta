@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { type LibraryItem, isSquareCover } from "@momenta/shared";
+import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -64,6 +65,8 @@ export function LibraryPoster({
   const stepper = !!onProgress && item.status === "in_progress" && isSteppable(item.media.type, item.track);
   const square = isSquareCover(item.media.type);
   const height = square ? width : Math.round(width * 1.5);
+  // Düğmeli kartta kare kapak 2:3 çerçeveye oturur (komşularla hizalı).
+  const framed = stepper && square;
   const meta = showStatus
     ? libraryStatusLabel(item.media.type, item.status)
     : item.media.originalTitle && square
@@ -76,11 +79,23 @@ export function LibraryPoster({
       <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }} onLongPress={onLongPress} delayLongPress={350}>
           <View style={{ width }}>
-            {/* Düğmeli kartlarda kare kapak (podcast, müzik) 2:3 boyuna tamamlanır: düğmeler komşu kartlarla hizalı. */}
-            {stepper && square ? (
-              <View style={{ height: Math.round(width * 1.5) - width }} testID="square-spacer" />
-            ) : null}
-            <View>
+            {/*
+              Düğmeli kartlarda kare kapak (podcast) 2:3 çerçevede: arkası kapağın bulanık hâli, kapak ortada. Kart
+              komşularıyla aynı boyda kalır, düğmeler hizalı; üstte boşluk kalmaz.
+            */}
+            <View style={framed ? [styles.frame, { width, height: Math.round(width * 1.5) }] : undefined}>
+              {framed && item.media.posterUrl ? (
+                <>
+                  <Image
+                    source={item.media.posterUrl}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                    blurRadius={30}
+                    testID="square-backdrop"
+                  />
+                  <View style={[StyleSheet.absoluteFill, styles.frameShade]} />
+                </>
+              ) : null}
               {item.media.posterUrl ? (
                 <PosterImage
                   source={item.media.posterUrl}
@@ -97,7 +112,7 @@ export function LibraryPoster({
                   type={item.media.type}
                   subtitle={item.media.originalTitle}
                   width={width}
-                  height={height}
+                  height={framed ? Math.round(width * 1.5) : height}
                 />
               )}
               {item.rating ? (
@@ -250,6 +265,8 @@ const styles = StyleSheet.create({
   stepOff: { opacity: 0.35 },
   stepText: { flex: 1, color: colors.textMuted, fontSize: 12, fontWeight: "700", textAlign: "center" },
   poster: { borderRadius: 10, backgroundColor: colors.surface },
+  frame: { borderRadius: 10, overflow: "hidden", justifyContent: "center", backgroundColor: colors.surface },
+  frameShade: { backgroundColor: "rgba(0,0,0,0.25)" },
   empty: { borderWidth: 1, borderColor: colors.border, padding: 8, justifyContent: "flex-end" },
   fallback: { color: colors.textSoft, fontSize: 12, fontWeight: "700" },
   badge: {
