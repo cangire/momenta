@@ -85,6 +85,7 @@ const media: Shape<typeof tr> = {
     short: {
       in_progress: "Ongoing",
       playing: "Playing",
+      listening: "Listening",
       backlog: "Up next",
       wishlist: "Wishlist",
       completed: "Done",

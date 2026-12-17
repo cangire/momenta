@@ -55,6 +55,7 @@ const normalize = (s: string) => s.toLocaleLowerCase(dateLocale()).normalize("NF
 const sectionShort = (): Record<LibrarySection, string> => ({
   in_progress: t("library.short.in_progress"),
   playing: t("library.short.playing"),
+  listening: t("library.short.listening"),
   backlog: t("library.short.backlog"),
   wishlist: t("library.short.wishlist"),
   completed: t("library.short.completed"),

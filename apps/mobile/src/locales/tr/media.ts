@@ -82,6 +82,7 @@ const media = {
     short: {
       in_progress: "Devam",
       playing: "Oynuyorum",
+      listening: "Dinliyorum",
       backlog: "Sırada",
       wishlist: "İstek listesi",
       completed: "Bitti",

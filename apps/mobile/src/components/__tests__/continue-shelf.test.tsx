@@ -61,7 +61,7 @@ it("devam edenleri en son güncellenen sırayla gösterir (10'a kadar)", async (
   expect(await screen.findByText("Gibi")).toBeTruthy();
   expect(screen.getByText("Blade Runner 2099")).toBeTruthy();
   expect(screen.getByTestId("continue-shelf")).toBeTruthy();
-  expect(mockList).toHaveBeenCalledWith("u1", 10);
+  expect(mockList).toHaveBeenCalledWith("u1", 20);
 });
 
 it("devam eden yoksa raf hiç görünmez", async () => {
@@ -88,4 +88,22 @@ it("+ ilerlemeyi yerinde günceller; bitirilen içerik raftan düşer", async ()
   await act(async () => fireEvent.press(screen.getByText("bitir Gibi")));
   expect(screen.queryByText("Gibi")).toBeNull();
   expect(screen.getByText("Peep Show")).toBeTruthy();
+});
+
+it("bölüm düğmesi olmayanlar (oyun, müzik, film) rafa girmez; en çok 10 kart", async () => {
+  mockList.mockResolvedValue([
+    item("g", "Dota 2", "game"),
+    item("a", "Gibi"),
+    item("m", "Bir Albüm", "music"),
+    item("f", "Dune", "movie"),
+    item("k", "Berserk", "manga"),
+    ...Array.from({ length: 12 }, (_, i) => item(`t${i}`, `Dizi ${i}`)),
+  ]);
+  await render(<ContinueShelf userId="u1" />);
+  expect(await screen.findByText("Gibi")).toBeTruthy();
+  expect(screen.getByText("Berserk")).toBeTruthy();
+  expect(screen.queryByText("Dota 2")).toBeNull();
+  expect(screen.queryByText("Bir Albüm")).toBeNull();
+  expect(screen.queryByText("Dune")).toBeNull();
+  expect(screen.queryByText("Dizi 8")).toBeNull();
 });
