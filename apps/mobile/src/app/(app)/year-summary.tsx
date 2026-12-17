@@ -1,11 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
-import { Link, Stack, useLocalSearchParams } from "expo-router";
+import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FallbackCover } from "@/components/fallback-cover";
+import { SendToChatSheet } from "@/components/send-to-chat-sheet";
 import { colors } from "@/constants/colors";
 import { genreLabel } from "@/lib/genres";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
@@ -29,13 +30,15 @@ const monthShort = (i: number) =>
 
 /**
  * Yıl özeti: o yıl bitirdiklerin, tahmini süren, sevdiğin türler, en yüksek puanlıların, en yoğun ayın. Üstteki kart
- * görsel olarak paylaşılır (iPhone, ekran görüntüsü modülü olan derleme); olmayan yerde metin paylaşılır.
+ * görsel olarak paylaşılır (iPhone, ekran görüntüsü modülü olan derleme); olmayan yerde metin paylaşılır. Uygulama
+ * içinde de paylaşılır: akışa gönderi (metin hazır gelir, düzenlenebilir) ya da bir sohbete mesaj.
  */
 export default function YearSummaryScreen() {
   const params = useLocalSearchParams<{ year?: string }>();
   const year = Number(params.year) || seasonYear() || new Date().getFullYear();
   const [data, setData] = useState<YearSummary | null | undefined>(undefined);
   const [sharing, setSharing] = useState(false);
+  const [sendingToChat, setSendingToChat] = useState(false);
   const cardRef = useRef<ViewHandle>(null);
 
   useEffect(() => {
@@ -69,6 +72,17 @@ export default function YearSummaryScreen() {
     } finally {
       setSharing(false);
     }
+  }
+
+  function postToFeed() {
+    if (!data) return;
+    trackEvent("action:year_summary.post");
+    router.push({ pathname: "/post-new", params: { body: summaryText(data, genreLabel, { inApp: true }) } });
+  }
+
+  function openChatSheet() {
+    trackEvent("action:year_summary.chat");
+    setSendingToChat(true);
   }
 
   const header = <Stack.Screen options={{ headerTitle: t("yearSummary.title", { year }) }} />;
@@ -145,6 +159,16 @@ export default function YearSummaryScreen() {
             </>
           )}
         </Pressable>
+        <View style={styles.inAppRow}>
+          <Pressable onPress={postToFeed} style={styles.inAppButton} accessibilityRole="button">
+            <Ionicons name="newspaper-outline" size={17} color={colors.text} />
+            <Text style={styles.inAppText}>{t("yearSummary.postToFeed")}</Text>
+          </Pressable>
+          <Pressable onPress={openChatSheet} style={styles.inAppButton} accessibilityRole="button">
+            <Ionicons name="chatbubbles-outline" size={17} color={colors.text} />
+            <Text style={styles.inAppText}>{t("yearSummary.sendToChat")}</Text>
+          </Pressable>
+        </View>
 
         {/* Türe göre */}
         <Text style={styles.section}>{t("yearSummary.byType")}</Text>
@@ -230,6 +254,13 @@ export default function YearSummaryScreen() {
         </View>
         <Text style={styles.hint}>{t("yearSummary.hint")}</Text>
       </ScrollView>
+      {sendingToChat ? (
+        <SendToChatSheet
+          title={t("yearSummary.sendTitle")}
+          body={summaryText(data, genreLabel, { inApp: true })}
+          onClose={() => setSendingToChat(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -317,6 +348,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   shareText: { color: colors.text, fontSize: 15, fontWeight: "800" },
+  inAppRow: { flexDirection: "row", gap: 10 },
+  inAppButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  inAppText: { color: colors.text, fontSize: 14, fontWeight: "700" },
   section: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 16 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   tile: {

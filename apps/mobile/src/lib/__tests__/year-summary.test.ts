@@ -43,15 +43,23 @@ it("hoursOf: dakikayı saate yuvarlar", () => {
   expect(hoursOf(20)).toBe(0);
 });
 
-it("summaryText: türler, saat, türler, favori ve site", () => {
+it("summaryText: türler, saat, türler, favori ve site (paylaşan kendisi: birinci tekil)", () => {
   const text = summaryText(sample, (g) => `[${g}]`);
   expect(text).toContain("2026");
-  expect(text).toContain("2 film izledin");
-  expect(text).toContain("1 oyun oynadın");
+  expect(text).toContain("2 film izledim");
+  expect(text).toContain("1 oyun oynadım");
+  expect(text).not.toContain("izledin");
   expect(text).toContain("25");
   expect(text).toContain("[Drama]");
   expect(text).toContain("Dune");
   expect(text).toContain("mymomenta.app");
+});
+
+it("summaryText uygulama içinde: site adresi yerine okuyana kendi özetinin yeri", () => {
+  const text = summaryText(sample, (g) => g, { inApp: true });
+  expect(text).not.toContain("mymomenta.app");
+  expect(text).toContain("ana sayfadan");
+  expect(text).toContain("2 film izledim");
 });
 
 it("getYearSummary: RPC'yi yılla çağırır, hatada fırlatır", async () => {

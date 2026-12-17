@@ -1,5 +1,5 @@
 import { type SearchResult } from "@momenta/shared";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -16,9 +16,11 @@ const MAX = 1000;
 /**
  * Akıştan gönderi yaz: "Şunu izlediniz mi?", "Kitap kulübümüzün yeni kitabı bu, katılmak için yorum yazın". İsteğe
  * bağlı bir içeriğe bağlanır; spoiler işaretliyse akışta dokunana kadar gizli kalır. Dil denetiminden geçer.
+ * `body` parametresiyle hazır metinle açılır (ör. yıl özeti); kullanıcı düzenleyip paylaşır.
  */
 export default function NewPostScreen() {
-  const [body, setBody] = useState("");
+  const params = useLocalSearchParams<{ body?: string }>();
+  const [body, setBody] = useState(() => (typeof params.body === "string" ? params.body.slice(0, MAX) : ""));
   const [linked, setLinked] = useState<SearchResult | null>(null);
   const [spoiler, setSpoiler] = useState(false);
   const [followersOnly, setFollowersOnly] = useState(false);
@@ -53,7 +55,7 @@ export default function NewPostScreen() {
           placeholder={t("post.placeholder")}
           placeholderTextColor={colors.textMuted}
           multiline
-          autoFocus
+          autoFocus={!params.body}
           style={styles.input}
           maxLength={MAX}
         />
