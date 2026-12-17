@@ -216,14 +216,8 @@ export default function HomeScreen() {
         ) : null}
         <FeedbackPromptCard />
         <IncomingRecommendations />
-        {/* Keşfet: üç kısa yol tek satırda (eskiden üç büyük kart ekranın yarısını kaplıyordu). */}
+        {/* Kısa yollar tek satırda. Reels, içerik dolana kadar Keşfet'te (Ara → Keşfet). */}
         <View style={styles.tiles}>
-          <Tile
-            href="/reels"
-            icon="play-circle"
-            title={t("home.reels")}
-            sub={t("home.reelsSub")}
-          />
           <Tile
             href="/upcoming"
             icon="rocket-outline"
@@ -266,7 +260,7 @@ function Tile({
   title,
   sub,
 }: {
-  href: "/reels" | "/upcoming" | "/community";
+  href: "/upcoming" | "/community";
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   sub: string;
@@ -464,8 +458,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   communityCard: { marginTop: 10 },
-  reelsCard: { backgroundColor: colors.accentFill },
-  reelsSub: { color: colors.text, fontSize: 13, marginTop: 2, opacity: 0.9 },
   upcomingTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
   upcomingSub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   container: { flex: 1, backgroundColor: colors.bg },

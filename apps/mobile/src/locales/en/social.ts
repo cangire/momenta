@@ -507,8 +507,6 @@ const social: Shape<typeof tr> = {
     ask: "What should I watch tonight? Ask the assistant…",
     tasteTitle: "Let's get to know your taste",
     tasteSub: "Pick a few movies, shows, games you love; suggestions will match you.",
-    reels: "Reels",
-    reelsSub: "Trailers",
     upcoming: "Coming soon",
     upcomingSub: "Upcoming releases",
     community: "From you",

@@ -3,7 +3,13 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import DiscoverScreen from "@/app/(app)/discover";
 import { t } from "@/lib/i18n";
 
-jest.mock("expo-router", () => ({ Link: ({ children }: { children: unknown }) => children }));
+const mockHrefs: string[] = [];
+jest.mock("expo-router", () => ({
+  Link: ({ children, href }: { children: unknown; href: string }) => {
+    mockHrefs.push(href);
+    return children;
+  },
+}));
 jest.mock("react-native-safe-area-context", () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   SafeAreaView: require("react-native").View,
@@ -212,4 +218,13 @@ it("tür seçici: tek düğme, pencerede bütün türler; seçili tür işaretli
   await act(async () => fireEvent.press(screen.getByText("Dizi")));
   expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "tv", page: 1 }));
   expect(mockSaveType).toHaveBeenLastCalledWith("tv");
+});
+
+it("en üstte Reels kartı: fragmanlara Keşfet'ten girilir", async () => {
+  await render(<DiscoverScreen />);
+  await act(async () => {});
+  expect(screen.getByTestId("discover-reels")).toBeTruthy();
+  expect(screen.getByText(t("discover.reels"))).toBeTruthy();
+  expect(screen.getByText(t("discover.reelsSub"))).toBeTruthy();
+  expect(mockHrefs).toContain("/reels");
 });
