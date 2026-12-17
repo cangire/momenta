@@ -1,5 +1,5 @@
 import { setLangPref } from "@/lib/i18n";
-import { creationLinkError, libraryStatusLabel, mediaTypeLabels, typeLabelOf } from "@/lib/labels";
+import { creationLinkError, libraryStatusLabel, mediaTypeLabels, typeLabelOf, shortProvider } from "@/lib/labels";
 
 afterEach(() => setLangPref("tr"));
 
@@ -36,4 +36,12 @@ describe("creationLinkError", () => {
     await setLangPref("en");
     expect(creationLinkError("film", "http://youtube.com/x")).toBe("The link must start with https://.");
   });
+});
+
+it("shortProvider: platform adları kartta kısa", () => {
+  expect(shortProvider("Amazon Prime Video")).toBe("Prime Video");
+  expect(shortProvider("Disney Plus")).toBe("Disney+");
+  expect(shortProvider("Apple TV")).toBe("Apple TV+");
+  expect(shortProvider("TOD TV")).toBe("TOD");
+  expect(shortProvider("Exxen")).toBe("Exxen");
 });

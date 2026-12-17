@@ -572,7 +572,10 @@ export async function getTmdbPerson(id: number): Promise<TmdbPersonDetail> {
 
 /** Türkiye'de vizyondaki filmler (popülerliğe göre). */
 export async function tmdbNowPlaying(): Promise<CatalogItem[]> {
-  const d = await tmdbGet<{ results: TmdbResult[] }>("/movie/now_playing", { language: tmdbLanguage(), region: region() });
+  const d = await tmdbGet<{ results: TmdbResult[] }>("/movie/now_playing", {
+    language: tmdbLanguage(),
+    region: region(),
+  });
   return d.results
     .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
     .map((r) => toCatalogItem({ ...r, media_type: "movie" }));
@@ -828,14 +831,17 @@ export async function tmdbReelVideos(type: "movie" | "tv", id: number): Promise<
   const dub = tr.find((x) => trailerVariant(x.name) === "dub");
   const sub = tr.find((x) => trailerVariant(x.name) === "sub");
   const trPicks = dub || sub ? [dub, sub].filter((x): x is (typeof tr)[number] => !!x) : tr.slice(0, 1);
-  for (const v of trPicks) out.push({ key: v.key, kind: "trailer", name: v.name ?? "", lang: "tr", variant: trailerVariant(v.name) });
+  for (const v of trPicks)
+    out.push({ key: v.key, kind: "trailer", name: v.name ?? "", lang: "tr", variant: trailerVariant(v.name) });
   for (const g of ["en", "orig"]) {
     const v = trailers.find((x) => group(x) === g);
     if (v) out.push({ key: v.key, kind: "trailer", name: v.name ?? "", lang: lang(v) });
   }
   // Hiçbir grupta fragman yoksa (dili belirsiz) en iyi fragman.
-  if (!out.length && trailers[0]) out.push({ key: trailers[0].key, kind: "trailer", name: trailers[0].name ?? "", lang: lang(trailers[0]) });
-  for (const c of byType(["Clip"]).slice(0, 2)) out.push({ key: c.key, kind: "clip", name: c.name ?? "", lang: lang(c) });
+  if (!out.length && trailers[0])
+    out.push({ key: trailers[0].key, kind: "trailer", name: trailers[0].name ?? "", lang: lang(trailers[0]) });
+  for (const c of byType(["Clip"]).slice(0, 2))
+    out.push({ key: c.key, kind: "clip", name: c.name ?? "", lang: lang(c) });
   const feat = byType(["Featurette", "Behind the Scenes"])[0];
   if (feat) out.push({ key: feat.key, kind: "featurette", name: feat.name ?? "", lang: lang(feat) });
   return out;
@@ -858,10 +864,9 @@ export interface CompanyResult {
  * stüdyo ve Londra'daki küçük bir şirket); yapım sayısına göre sıralanır ki bilinen öne geçsin.
  */
 export async function searchTmdbCompanies(query: string): Promise<CompanyResult[]> {
-  const d = await tmdbGet<{ results: { id: number; name: string; logo_path: string | null; origin_country: string }[] }>(
-    "/search/company",
-    { query },
-  );
+  const d = await tmdbGet<{
+    results: { id: number; name: string; logo_path: string | null; origin_country: string }[];
+  }>("/search/company", { query });
   const candidates = d.results
     .map((c) => ({ c, s: nameMatchScore(c.name, query) }))
     .filter(({ s }) => s > 0)
@@ -979,12 +984,7 @@ export function tmdbDiscoverQuery(type: "movie" | "tv", p: DiscoverParams, today
     language: tmdbLanguage(),
     include_adult: "false",
     page: String(Math.min(Math.max(p.page, 1), 20)),
-    sort_by:
-      p.sort === "rating"
-        ? "vote_average.desc"
-        : p.sort === "newest"
-          ? `${dateKey}.desc`
-          : "popularity.desc",
+    sort_by: p.sort === "rating" ? "vote_average.desc" : p.sort === "newest" ? `${dateKey}.desc` : "popularity.desc",
     // Az oylu 10 puanlar listeyi doldurmasın. Ülke / platform süzgecinde (ör. Türk dizileri) havuz küçük: eşik düşük.
     "vote_count.gte": p.sort === "rating" || p.minRating ? (p.country || p.providers?.length ? "50" : "200") : "20",
     // Çıkmamışlar karışmasın: üst sınır en fazla bugün.
@@ -1029,18 +1029,23 @@ const TR_PROVIDERS: RegExp[] = [
   /^(hbo max|max|blutv)$/,
   /^exxen$/,
   /^gain$/,
-  /^tod$/,
+  /^tod( tv)?$/,
   /^tabii$/,
   /^puhutv$/,
   /^tv\+$/,
-  /^apple tv(\+| plus)$/,
+  /^apple tv( ?\+| plus)?$/,
   /^mubi$/,
   /^youtube premium$/,
 ];
 
 /** TMDB'nin Türkiye listesinden yaygın platformları seçer; mağaza / kanal kayıtları elenir. Az eşleşirse TMDB sırası. */
 export function pickTrProviders(
-  results: { provider_id: number; provider_name: string; logo_path: string | null; display_priorities?: Record<string, number> }[],
+  results: {
+    provider_id: number;
+    provider_name: string;
+    logo_path: string | null;
+    display_priorities?: Record<string, number>;
+  }[],
 ): WatchProviderOption[] {
   const toOption = (r: (typeof results)[number]) => ({
     id: r.provider_id,
@@ -1050,7 +1055,9 @@ export function pickTrProviders(
   const clean = results.filter((r) => !/channel|store|justwatch|with ads|kids/i.test(r.provider_name));
   const picked: WatchProviderOption[] = [];
   for (const re of TR_PROVIDERS) {
-    const hit = clean.find((r) => re.test(r.provider_name.trim().toLowerCase()) && !picked.some((p) => p.id === r.provider_id));
+    const hit = clean.find(
+      (r) => re.test(r.provider_name.trim().toLowerCase()) && !picked.some((p) => p.id === r.provider_id),
+    );
     if (hit) picked.push(toOption(hit));
   }
   if (picked.length >= 4) return picked;

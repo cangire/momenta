@@ -50,6 +50,8 @@ export function shortProvider(name: string): string {
     "Amazon Prime Video": "Prime Video",
     "Disney Plus": "Disney+",
     "Apple TV Plus": "Apple TV+",
+    "Apple TV": "Apple TV+",
+    "TOD TV": "TOD",
     "YouTube Premium": "YouTube",
   };
   return fixed[name] ?? name;
