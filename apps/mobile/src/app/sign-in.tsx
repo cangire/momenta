@@ -7,8 +7,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AccountSwitcher } from "@/components/account-switcher";
 import { Captcha, captchaEnabled } from "@/components/captcha";
 import { Button, ErrorText, TextField } from "@/components/form";
-import { LegalLink } from "@/components/legal-links";
+
 import { SocialSignIn } from "@/components/social-sign-in";
+import { TermsConsent, useTermsAccepted } from "@/components/terms-consent";
 import { colors } from "@/constants/colors";
 import { authErrorTr } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
@@ -36,6 +37,8 @@ function passwordProblem(p: string): string | null {
 export default function SignInScreen() {
   const { addingAccount, setAddingAccount } = useAuth();
   const [mode, setMode] = useState<Mode>("signIn");
+  // Kullanım Şartları onayı: girişten ve kayıttan önce zorunlu (Apple 1.2).
+  const [accepted, setAccepted] = useTermsAccepted();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -87,6 +90,10 @@ export default function SignInScreen() {
   async function submit() {
     setError(null);
     setInfo(null);
+    if (!accepted) {
+      setError(t("signIn.mustAccept"));
+      return;
+    }
     if (!email.trim() || !password) {
       setError(mode === "signIn" ? t("signIn.credentialsRequiredSignIn") : t("signIn.credentialsRequired"));
       return;
@@ -365,18 +372,8 @@ export default function SignInScreen() {
             <Captcha key={captchaKey} onToken={setCaptchaToken} />
             <ErrorText>{error}</ErrorText>
             {info ? <Text style={styles.info}>{info}</Text> : null}
+            <TermsConsent accepted={accepted} onChange={setAccepted} />
             <Button title={isSignIn ? t("signIn.signIn") : t("signIn.signUp")} onPress={submit} loading={loading} />
-            {!isSignIn ? (
-              <Text style={styles.consent}>
-                {t("signIn.consentA")}
-                <LegalLink doc="terms" />
-                {t("signIn.consentB")}
-                <LegalLink doc="privacy" />
-                {t("signIn.consentC")}
-                <LegalLink doc="kvkk" />
-                {t("signIn.consentD")}
-              </Text>
-            ) : null}
             {isSignIn ? (
               <Button
                 variant="ghost"
@@ -389,7 +386,7 @@ export default function SignInScreen() {
                 }}
               />
             ) : null}
-            <SocialSignIn />
+            <SocialSignIn accepted={accepted} />
             <Button
               variant="ghost"
               title={isSignIn ? t("signIn.noAccount") : t("signIn.haveAccount")}
@@ -418,6 +415,5 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.textMuted, fontSize: 16, marginTop: 8 },
   form: { gap: 12, marginTop: 32 },
   info: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
-  consent: { color: colors.textMuted, fontSize: 12, lineHeight: 18, textAlign: "center" },
   code: { fontSize: 24, letterSpacing: 8, textAlign: "center" },
 });

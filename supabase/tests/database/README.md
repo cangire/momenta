@@ -7,6 +7,7 @@ Dosyalar:
   sohbeti.
 - `groups_rls.test.sql`: sohbet grupları, üyeler (rol yükseltme dahil), mesajlar, grup etkinlikleri, katılım yanıtları.
 - `hygiene.test.sql`: fonksiyon güvenlik temizliği.
+- `block_reports.test.sql`: engelleme yöneticiye şikâyet olarak düşer (Apple 1.2).
 - `meme_motion.test.sql`: hareketli anlık (kesit / kendi videon) yalnızca Üretici üyelikte.
 - Veri doldurma işleri: `momenta_ratings`, `podcast_year`, `steam_reviews`, `game_store_fill`, `book_details`.
 

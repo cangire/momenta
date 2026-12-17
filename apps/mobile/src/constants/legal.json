@@ -1,5 +1,5 @@
 {
-  "updated": "15 Aralık 2026",
+  "updated": "17 Aralık 2026",
   "contact": "destek@mymomenta.app",
   "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya / Ankara, Türkiye",
   "docs": {
@@ -108,8 +108,9 @@
         {
           "h": "Topluluk kuralları",
           "p": [
+            "Uygunsuz içeriğe ve taciz eden (rahatsız eden, tehdit eden) kullanıcılara sıfır tolerans gösteririz. Uygulamaya kaydolmak ve giriş yapmak için bu şartları kabul etmen gerekir.",
             "Hakaret, taciz, nefret söylemi, şiddete teşvik, müstehcenlik, spam, dolandırıcılık ve yanıltıcı içerik yasaktır. İçerikler otomatik olarak ve şikâyet üzerine denetlenir; kurallara aykırı içerikler kaldırılır, tekrar eden ihlallerde hesap kısıtlanabilir ya da kapatılabilir.",
-            "Rahatsız olduğun bir içeriği ya da kişiyi uygulamadan şikâyet edebilir, kişileri engelleyebilirsin. Şikâyetleri 24 saat içinde incelemeyi hedefleriz."
+            "Rahatsız olduğun bir içeriği ya da kişiyi uygulamadan şikâyet edebilir, kişileri engelleyebilirsin. Şikâyetleri 24 saat içinde incelemeyi hedefleriz. Bir paylaşımın menüsünden (⋯) içeriği şikâyet edebilir ya da paylaşanı engelleyebilirsin; engellediğin kişinin paylaşımları akışından hemen kalkar ve engelleme bize de bildirilir. Kurala aykırı içerik kaldırılır, içeriği paylaşan hesap kapatılabilir."
           ]
         },
         {
@@ -219,7 +220,7 @@
     }
   },
   "en": {
-    "updated": "December 15, 2026",
+    "updated": "December 17, 2026",
     "contact": "destek@mymomenta.app",
     "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya, Ankara, Türkiye",
     "docs": {
@@ -328,8 +329,9 @@
           {
             "h": "Community guidelines",
             "p": [
+              "We have zero tolerance for objectionable content and abusive users (harassing or threatening others). You must accept these terms to sign up and sign in.",
               "Insults, harassment, hate speech, incitement to violence, obscenity, spam, fraud and misleading content are prohibited. Content is moderated automatically and upon reports; content that breaks the rules is removed, and repeated violations may lead to the account being restricted or closed.",
-              "You can report content or people that bother you and block people from within the app. We aim to review reports within 24 hours."
+              "You can report content or people that bother you and block people from within the app. We aim to review reports within 24 hours. From a post's menu (⋯) you can report the content or block the person who shared it; a blocked person's posts leave your feed right away and the block is reported to us too. Content that breaks the rules is removed and the account that shared it can be closed."
             ]
           },
           {

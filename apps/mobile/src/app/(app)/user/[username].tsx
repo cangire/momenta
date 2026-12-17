@@ -31,6 +31,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel } from "@/lib/labels";
 import { nounKey } from "@/lib/feed-groups";
 import { shareLink } from "@/lib/share";
+import { markBlocked, markUnblocked } from "@/lib/blocked-store";
 
 const DONE_TYPES: MediaType[] = [
   "movie",
@@ -133,12 +134,20 @@ export default function UserScreen() {
     const toggleBlock = () => {
       if (!myId) return;
       if (relation.blocked) {
+        markUnblocked(user.id);
         unblockUser(myId, user.id).then(reload);
         return;
       }
       Alert.alert(t("userScreen.blockTitle", { name }), t("userScreen.blockBody"), [
         { text: t("common.cancel"), style: "cancel" },
-        { text: t("userScreen.block"), style: "destructive", onPress: () => blockUser(myId, user.id).then(reload) },
+        {
+          text: t("userScreen.block"),
+          style: "destructive",
+          onPress: () => {
+            markBlocked(user.id);
+            blockUser(myId, user.id).then(reload);
+          },
+        },
       ]);
     };
     const toggleMute = () => {

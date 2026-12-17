@@ -103,6 +103,13 @@ const social: Shape<typeof tr> = {
     error: "Couldn't prepare suggestions right now. Try refreshing.",
     empty: "Suggestions get more personal as you add things to your library and rate them.",
   },
+  feedMenu: {
+    more: "More options",
+    report: "Report",
+    block: "Block {name}",
+    blockBody:
+      "Their posts leave your feed right away; you can't follow each other or send recommendations. Blocks are reported to us too.",
+  },
   reportSheet: {
     pickReason: "Pick a reason.",
     thanks: "Thank you",

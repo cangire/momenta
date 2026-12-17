@@ -75,7 +75,11 @@ export default function MembershipScreen() {
             .map((x) => x.product.identifier);
           if (ids.length) setEligible(await trialEligible(userId, ids));
         })
-        .catch(() => setPackages({}));
+        .catch((e) => {
+          // Mağaza ürünleri alınamadı (ağ, App Store / RevenueCat ayarı): kayda geçsin, ekranda tekrar dene çıksın.
+          logError(e, "membership.packages");
+          setPackages({});
+        });
     }
   }, [userId]);
 
@@ -178,7 +182,20 @@ export default function MembershipScreen() {
                   )}
                 </Pressable>
               ) : (
-                <Text style={styles.soon}>{t("membership.notReady")}</Text>
+                <View style={styles.retryRow}>
+                  <Text style={styles.soon}>{t("membership.notReady")}</Text>
+                  <Pressable
+                    onPress={() => {
+                      setPackages(null);
+                      load();
+                    }}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    testID="membership-retry"
+                  >
+                    <Text style={styles.retry}>{t("common.retry")}</Text>
+                  </Pressable>
+                </View>
               )}
             </View>
           );
@@ -199,6 +216,8 @@ export default function MembershipScreen() {
 }
 
 const styles = StyleSheet.create({
+  retryRow: { flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" },
+  retry: { color: colors.accent, fontWeight: "700" },
   trial: {
     flexDirection: "row",
     alignItems: "flex-start",

@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import SignInScreen from "@/app/sign-in";
@@ -39,9 +40,11 @@ jest.mock("@/providers/auth-provider", () => ({
 
 const ok = { data: { user: null, session: null }, error: null };
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   for (const fn of Object.values(mockAuth)) fn.mockResolvedValue(ok);
+  // Kullanım Şartları daha önce onaylanmış (onay kutusunun kendisi aşağıda ayrıca sınanıyor).
+  await AsyncStorage.setItem("momenta.termsAccepted.v2", "1");
 });
 
 const type = (placeholder: string, text: string) =>
@@ -231,5 +234,35 @@ describe("Google / Apple ile giriş", () => {
     mockSignInWithProvider.mockResolvedValueOnce("error");
     press(t("signIn.continueGoogle"));
     expect(await screen.findByText(t("signIn.oauthFailed"))).toBeTruthy();
+  });
+});
+
+describe("Kullanım Şartları onayı (Apple 1.2)", () => {
+  beforeEach(() => AsyncStorage.clear());
+
+  it("onaylanmadan e-postayla giriş yapılamaz; işaretleyince yapılır ve hatırlanır", async () => {
+    await render(<SignInScreen />);
+    await type(t("signIn.emailOrUsername"), "a@b.co");
+    await type(t("signIn.password"), "Sifre123!");
+    await press(t("signIn.signIn"));
+    await show(t("signIn.mustAccept"));
+    expect(mockAuth.signInWithPassword).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId("terms-checkbox"));
+    await press(t("signIn.signIn"));
+    await waitFor(() => expect(mockAuth.signInWithPassword).toHaveBeenCalled());
+    expect(await AsyncStorage.getItem("momenta.termsAccepted.v2")).toBe("1");
+  });
+
+  it("onaylanmadan Google / Apple ile giriş başlamaz", async () => {
+    await render(<SignInScreen />);
+    await fireEvent.press(screen.getByText(t("signIn.continueGoogle")));
+    await show(t("signIn.mustAccept"));
+    expect(mockSignInWithProvider).not.toHaveBeenCalled();
+  });
+
+  it("onay kutusu kayıt ekranında da var", async () => {
+    await render(<SignInScreen />);
+    await press(t("signIn.noAccount"));
+    expect(screen.getByTestId("terms-checkbox")).toBeTruthy();
   });
 });

@@ -102,6 +102,13 @@ const social = {
     error: "Öneriler şu an hazırlanamadı. Yenilemeyi dene.",
     empty: "Kütüphanene birkaç şey ekleyip puan verdikçe öneriler kişiselleşir.",
   },
+  feedMenu: {
+    more: "Diğer seçenekler",
+    report: "Şikâyet et",
+    block: "{name} kişisini engelle",
+    blockBody:
+      "Paylaşımları akışından hemen kalkar; birbirinizi takip edemez, öneri gönderemezsiniz. Engelleme bize de bildirilir.",
+  },
   reportSheet: {
     pickReason: "Bir neden seç.",
     thanks: "Teşekkürler",

@@ -35,6 +35,7 @@ import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
 import { useHiddenTypes } from "@/lib/content-types";
 import { useUnread } from "@/providers/unread-provider";
+import { useBlockedIds } from "@/lib/blocked-store";
 
 /** Akışın üstünde: "Bir şey paylaş…" (gönderi yazma ekranını açar). */
 function Composer() {
@@ -148,14 +149,17 @@ export default function FeedScreen() {
     setMore(older.length >= 30);
   }
 
+  const blockedIds = useBlockedIds();
   const byFilter = (f: FeedItem) =>
-    filter === "reviews"
+    // Engellenen kişinin paylaşımları akışın yenilenmesini beklemeden kalkar.
+    !blockedIds.has(f.user.id) &&
+    (filter === "reviews"
       ? f.kind === "review"
       : filter === "ratings"
         ? f.rating !== null
         : filter === "memes"
           ? f.kind === "meme"
-          : true;
+          : true);
   const sections = sectionByDay(groupFeed((feed ?? []).filter(byFilter)));
   // Sana özel sıralı gelir: güne bölmeden, sırası korunarak.
   const forYouGroups = groupFeed((forYou ?? []).filter(byFilter));

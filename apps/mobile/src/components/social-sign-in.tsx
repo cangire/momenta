@@ -4,17 +4,23 @@ import { useState } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ErrorText } from "@/components/form";
-import { LegalLink } from "@/components/legal-links";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 import { type OAuthProvider, signInWithProvider } from "@/lib/oauth";
 
-/** Giriş ekranında "Google ile devam et" / "Apple ile devam et" ve kapsadığı onay metni. */
-export function SocialSignIn() {
+/**
+ * Giriş ekranında "Google ile devam et" / "Apple ile devam et". Şartlar onaylanmadan başlamaz (onay kutusu giriş
+ * ekranında; `accepted` false iken uyarı gösterilir).
+ */
+export function SocialSignIn({ accepted }: { accepted: boolean }) {
   const [busy, setBusy] = useState<OAuthProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const start = async (provider: OAuthProvider) => {
+    if (!accepted) {
+      setError(t("signIn.mustAccept"));
+      return;
+    }
     setError(null);
     setBusy(provider);
     try {
@@ -40,15 +46,6 @@ export function SocialSignIn() {
       <ProviderButton provider="google" busy={busy} onPress={start} />
       {Platform.OS !== "ios" ? <ProviderButton provider="apple" busy={busy} onPress={start} /> : null}
       <ErrorText>{error}</ErrorText>
-      <Text style={styles.consent}>
-        {t("signIn.oauthConsentA")}
-        <LegalLink doc="terms" />
-        {t("signIn.consentB")}
-        <LegalLink doc="privacy" />
-        {t("signIn.consentC")}
-        <LegalLink doc="kvkk" />
-        {t("signIn.consentD")}
-      </Text>
     </View>
   );
 }
@@ -117,5 +114,4 @@ const styles = StyleSheet.create({
   buttonInner: { flexDirection: "row", alignItems: "center", gap: 10 },
   buttonText: { fontSize: 16, fontWeight: "600" },
   googleG: { width: 18, height: 18 },
-  consent: { color: colors.textMuted, fontSize: 12, lineHeight: 18, textAlign: "center" },
 });
