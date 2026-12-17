@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { pickShorts, spreadByTitle, unflagged } from "./reels-order.ts";
+import { followedFirst, mixExtras, pickShorts, spreadByTitle, unflagged, weaveLanes } from "./reels-order.ts";
 
 const r = (mediaId: string, kind: string) => ({ mediaId, kind });
 const ids = (l: { mediaId: string; kind: string }[]) => l.map((x) => `${x.mediaId}:${x.kind}`);
@@ -52,4 +52,25 @@ Deno.test("pickShorts: sayfa başına yapım, yapım başına en fazla 2 dikey s
   assertEquals(p1.picks.map((p) => p.vid.key), ["d0"]);
   assertEquals(p1.more, false);
   assertEquals(unflagged(row("e", [true, undefined, false]).vids).map((v) => v.key), ["e1"]);
+});
+
+Deno.test("weaveLanes: sana özel iki kat sık, biri bitince diğerleri sürer", () => {
+  const out = weaveLanes([["f1", "f2", "f3", "f4", "f5"], ["u1"], ["p1", "p2"]], [2, 1, 1]);
+  assertEquals(out, ["f1", "f2", "u1", "p1", "f3", "f4", "p2", "f5"]);
+});
+
+Deno.test("followedFirst: takip edilen üreticinin eseri öne geçer, sıra korunur", () => {
+  const c = (id: string, ownerId: string) => ({ id, ownerId });
+  const out = followedFirst([c("a", "x"), c("b", "y"), c("c", "x"), c("d", "z")], new Set(["y", "z"]));
+  assertEquals(out.map((o) => o.id), ["b", "d", "a", "c"]);
+});
+
+Deno.test("mixExtras: ilk eser ilk videodan hemen sonra, sonra her 3 videoda bir", () => {
+  const out = mixExtras(["v1", "v2", "v3", "v4", "v5", "v6", "v7"], ["e1", "e2", "e3"], 1, 3, 60);
+  assertEquals(out, ["v1", "e1", "v2", "v3", "v4", "e2", "v5", "v6", "v7", "e3"]);
+});
+
+Deno.test("mixExtras: video yoksa kartlar yine gelir; üst sınır uygulanır", () => {
+  assertEquals(mixExtras([], ["e1", "e2"], 1, 3, 60), ["e1", "e2"]);
+  assertEquals(mixExtras(["v1", "v2", "v3", "v4"], ["e1"], 1, 3, 3), ["v1", "e1", "v2"]);
 });
