@@ -116,7 +116,7 @@ export default function StatsScreen() {
   const yearTotal = stats.year.reduce((n, y) => n + y.count, 0);
 
   async function shareYear() {
-    const lines = stats!.year.map((y) => `• ${y.count} ${doneLabel(y.type)}`);
+    const lines = stats!.year.map((y) => `• ${y.count} ${t(`stats.shared.${y.type}`)}`);
     for (const g of groups) {
       if (g.key === "watch") lines.push(`• ${t("stats.watchHoursLine", { hours: hours(g.total) })}`);
       if (g.key === "read") lines.push(`• ${t("stats.readHoursLine", { hours: hours(g.total) })}`);

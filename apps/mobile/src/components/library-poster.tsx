@@ -115,7 +115,7 @@ export function LibraryPoster({
               ) : null}
               <SourceBadge item={item} />
             </View>
-            <Text style={styles.title} numberOfLines={2}>
+            <Text style={[styles.title, stepper && styles.titleTwoLines]} numberOfLines={2}>
               {item.media.title}
             </Text>
             {stepper ? null : (
@@ -220,8 +220,9 @@ const styles = StyleSheet.create({
   timeBadge: { right: 5, bottom: 5 },
   sourceBadge: { right: 5, top: 5, paddingHorizontal: 4, paddingVertical: 3 },
   badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
-  // Her zaman iki satır yüksekliği: tek satırlık başlıklarda (ör. "Gibi") alttaki bölüm düğmeleri ve tür etiketi
-  // yanındaki kartlardan yukarıda kalmasın.
-  title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, lineHeight: 17, minHeight: 34 },
+  title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, lineHeight: 17 },
+  // Yalnızca bölüm düğmeli kartta iki satır yüksekliği: tek satırlık başlıkta (ör. "Gibi") − / + düğmeleri yanındaki
+  // kartlardakiyle aynı hizada kalsın. Tür etiketi gibi bilgiler başlığın hemen altında durur (boşluk bırakılmaz).
+  titleTwoLines: { minHeight: 34 },
   meta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
 });

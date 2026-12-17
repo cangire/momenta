@@ -2,14 +2,22 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { Platform, Share } from "react-native";
 
 import YearSummaryScreen from "@/app/(app)/year-summary";
+import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
 import { t } from "@/lib/i18n";
 import { getYearSummary, type YearSummary } from "@/lib/year-summary";
 
+const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   Link: ({ children }: { children: unknown }) => children,
   Stack: { Screen: () => null },
   useLocalSearchParams: () => ({ year: "2026" }),
+  router: {
+    get push() {
+      return mockPush;
+    },
+  },
 }));
+jest.mock("@/lib/groups", () => ({ getMyGroups: jest.fn(), sendGroupMessage: jest.fn() }));
 jest.mock("react-native-safe-area-context", () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   SafeAreaView: require("react-native").View,
@@ -77,4 +85,38 @@ it("yüklenemezse hata metni", async () => {
   jest.mocked(getYearSummary).mockRejectedValue(new Error("ağ"));
   await render(<YearSummaryScreen />);
   await waitFor(() => expect(screen.getByText(t("yearSummary.loadFailed"))).toBeTruthy());
+});
+
+it("akışta paylaş: gönderi ekranı özet metniyle (uygulama içi) açılır", async () => {
+  jest.mocked(getYearSummary).mockResolvedValue(sample);
+  await render(<YearSummaryScreen />);
+  await waitFor(() => expect(screen.getByText(t("yearSummary.postToFeed"))).toBeTruthy());
+  await fireEvent.press(screen.getByText(t("yearSummary.postToFeed")));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: "/post-new", params: { body: expect.any(String) } });
+  const body = mockPush.mock.calls[0][0].params.body as string;
+  expect(body).toContain("2 film izledim");
+  expect(body).not.toContain("mymomenta.app");
+});
+
+it("sohbete gönder: sohbet seçilince özet mesaj olarak gider", async () => {
+  jest.mocked(getYearSummary).mockResolvedValue(sample);
+  jest.mocked(getMyGroups).mockResolvedValue([{ id: "g1", name: "Ayşe", memberCount: 2 } as GroupSummary]);
+  jest.mocked(sendGroupMessage).mockResolvedValue({} as never);
+  await render(<YearSummaryScreen />);
+  await waitFor(() => expect(screen.getByText(t("yearSummary.sendToChat"))).toBeTruthy());
+  await fireEvent.press(screen.getByText(t("yearSummary.sendToChat")));
+  await waitFor(() => expect(screen.getByText("Ayşe")).toBeTruthy());
+  await fireEvent.press(screen.getByText("Ayşe"));
+  await waitFor(() => expect(sendGroupMessage).toHaveBeenCalledWith("g1", expect.stringContaining("izledim"), false));
+});
+
+it("hiç sohbet yoksa yeni sohbet başlatmaya yönlendirir", async () => {
+  jest.mocked(getYearSummary).mockResolvedValue(sample);
+  jest.mocked(getMyGroups).mockResolvedValue([]);
+  await render(<YearSummaryScreen />);
+  await waitFor(() => expect(screen.getByText(t("yearSummary.sendToChat"))).toBeTruthy());
+  await fireEvent.press(screen.getByText(t("yearSummary.sendToChat")));
+  await waitFor(() => expect(screen.getByText(t("yearSummary.noChats"))).toBeTruthy());
+  await fireEvent.press(screen.getByText(t("yearSummary.newChat")));
+  expect(mockPush).toHaveBeenCalledWith("/group-new");
 });
