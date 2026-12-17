@@ -167,6 +167,16 @@ const account = {
     interestsHint: "İlgilenmediklerine dokunup kapat; arama, keşif ve önerilerde gelmezler. Sonradan Ayarlar → İlgilendiğim türler'den değiştirebilirsin.",
     inviterPlaceholder: "Seni kim davet etti? (kullanıcı adı, isteğe bağlı)",
   },
+  findFriends: {
+    title: "Arkadaşlarını bul",
+    lead: "Momenta arkadaşlarınla güzel: kimin ne izlediğini, okuduğunu, oynadığını Akış'ta görürsün. Birkaç kişiyi takip ederek başla.",
+    invite: "Arkadaşlarını davet et",
+    inviteSub: "WhatsApp, Instagram ya da istediğin yerden gönder. Katılınca birbirinizi otomatik takip edersiniz.",
+    search: "Kullanıcı adıyla ara",
+    noResults: "Bu adla kimse bulunamadı.",
+    done: "Tamam",
+    open: "Arkadaşlarını bul",
+  },
   invite: {
     action: "Arkadaşını davet et",
     hint: "Katılınca birbirinizi takip edersiniz",

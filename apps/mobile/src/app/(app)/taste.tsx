@@ -10,6 +10,8 @@ import { FallbackCover } from "@/components/fallback-cover";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { importLibraryEntries } from "@/lib/library";
+import { takeFindFriendsPrompt } from "@/lib/find-friends";
+import { useAuth } from "@/providers/auth-provider";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/i18n";
 
@@ -36,6 +38,7 @@ const titles = (): Record<string, string> => ({
  * "Bunlar ilgini çekebilir" önerileri ilk günden kişiselleşir.
  */
 export default function TasteScreen() {
+  const userId = useAuth().session?.user.id;
   const [shelves, setShelves] = useState<Shelf[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
@@ -60,14 +63,23 @@ export default function TasteScreen() {
       return next;
     });
 
+  // Geldiği yere (çoğunlukla ana sayfa) dön: öneriler artık seçimlere göre. Yeni kullanıcıda önce bir kez
+  // "Arkadaşlarını bul" (kimseyi takip etmeyenin akışı boş kalıyor); atlasa da gösterilir.
+  async function leave() {
+    if (userId && (await takeFindFriendsPrompt(userId))) {
+      router.replace("/find-friends");
+      return;
+    }
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  }
+
   async function save() {
     setSaving(true);
     setError(null);
     try {
       await importLibraryEntries([...picked].map((mediaId) => ({ mediaId, status: "completed", rating: 9 })));
-      // Geldiği yere (çoğunlukla ana sayfa) dön: öneriler artık seçimlere göre.
-      if (router.canGoBack()) router.back();
-      else router.replace("/");
+      await leave();
     } catch {
       setError(t("taste.saveFailed"));
       setSaving(false);
@@ -141,7 +153,7 @@ export default function TasteScreen() {
           onPress={save}
           loading={saving}
         />
-        <Pressable onPress={() => router.back()} style={styles.skip} hitSlop={8}>
+        <Pressable onPress={() => void leave()} style={styles.skip} hitSlop={8}>
           <Text style={styles.skipText}>{t("taste.skip")}</Text>
         </Pressable>
       </View>
