@@ -10,7 +10,16 @@ import { MediaRow } from "@/components/media-row";
 import type { YearRange } from "@/components/search-filters";
 import { colors } from "@/constants/colors";
 import { useHiddenTypes, visibleTypes } from "@/lib/content-types";
-import { discover, discoverSupports, normalizeDiscover, type DiscoverSort } from "@/lib/discover";
+import {
+  DISCOVER_COUNTRIES,
+  discover,
+  discoverSupports,
+  loadSavedProviders,
+  normalizeDiscover,
+  saveProviders,
+  type DiscoverSort,
+  type WatchProviderOption,
+} from "@/lib/discover";
 import { genreLabel } from "@/lib/genres";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
@@ -37,9 +46,23 @@ export default function DiscoverScreen() {
   const [years, setYears] = useState<YearRange>("all");
   const [minRating, setMinRating] = useState(0);
   const [sort, setSort] = useState<DiscoverSort>("popular");
+  const [country, setCountry] = useState<string | null>(null);
+  const [providers, setProviders] = useState<number[]>([]);
   const [page, setPage] = useState(1);
+  const [providerOptions, setProviderOptions] = useState<WatchProviderOption[]>([]);
+
+  // Kayıtlı platformlar (bir kez): "Netflix'im var" her keşifte seçili gelsin.
+  useEffect(() => {
+    let cancelled = false;
+    loadSavedProviders().then((ids) => {
+      if (!cancelled && ids.length) setProviders(ids);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   // Sonuçlar hangi sorguya aitse onunla birlikte tutulur ("yükleniyor" ayrı state olmadan türetilir).
-  const key: Key = JSON.stringify([type, genres, years, minRating, sort]);
+  const key: Key = JSON.stringify([type, genres, years, minRating, sort, country, providers]);
   const [data, setData] = useState<{
     key: Key;
     page: number;
@@ -55,10 +78,11 @@ export default function DiscoverScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    discover({ type, genres, years, minRating, sort, page })
+    discover({ type, genres, years, minRating, sort, page, country, providers })
       .then((r) => {
         if (cancelled) return;
         setOptions({ type, list: r.genreOptions });
+        if (r.providerOptions.length) setProviderOptions(r.providerOptions);
         setData((prev) => ({
           key,
           page,
@@ -82,7 +106,7 @@ export default function DiscoverScreen() {
     return () => {
       cancelled = true;
     };
-  }, [key, page, type, genres, years, minRating, sort]);
+  }, [key, page, type, genres, years, minRating, sort, country, providers]);
 
   const current = data?.key === key ? data : null;
   const loadingFirst = current === null || (current.page < page && page === 1);
@@ -133,6 +157,53 @@ export default function DiscoverScreen() {
           </View>
         </>
       ) : null}
+      {sup.country ? (
+        <>
+          <Text style={styles.section}>{t("discover.country")}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+            <Chip
+              small
+              label={t("searchFilters.everything")}
+              on={country === null}
+              onPress={() => change(() => setCountry(null))}
+            />
+            {DISCOVER_COUNTRIES.map((c) => (
+              <Chip
+                key={c}
+                small
+                label={t(`discover.countries.${c}`)}
+                on={country === c}
+                onPress={() => change(() => setCountry(country === c ? null : c))}
+              />
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+      {sup.providers && providerOptions.length ? (
+        <>
+          <Text style={styles.section}>{t("discover.platform")}</Text>
+          <View style={styles.wrap}>
+            {providerOptions.map((pr) => (
+              <Chip
+                key={pr.id}
+                small
+                label={pr.name}
+                on={providers.includes(pr.id)}
+                onPress={() =>
+                  change(() => {
+                    const next = providers.includes(pr.id)
+                      ? providers.filter((x) => x !== pr.id)
+                      : [...providers, pr.id].slice(0, 8);
+                    setProviders(next);
+                    void saveProviders(next);
+                  })
+                }
+              />
+            ))}
+          </View>
+          <Text style={styles.credit}>{t("discover.platformCredit")}</Text>
+        </>
+      ) : null}
       {sup.year ? (
         <>
           <Text style={styles.section}>{t("searchFilters.releaseYear")}</Text>
@@ -169,9 +240,9 @@ export default function DiscoverScreen() {
         <Text style={styles.sortLabel}>{t("search.sortBy")}</Text>
         {SORTS.filter((s) => (s !== "rating" || sup.rating) && (s !== "newest" || sup.year)).map((s) => (
           <Pressable key={s} onPress={() => change(() => setSort(s))} hitSlop={6}>
-            <Text style={[styles.sortOption, s === shown.sort && styles.sortOn]}>{t(
-                type === "article" && s === "popular" ? "discover.sort.mostCited" : `discover.sort.${s}`,
-              )}</Text>
+            <Text style={[styles.sortOption, s === shown.sort && styles.sortOn]}>
+              {t(type === "article" && s === "popular" ? "discover.sort.mostCited" : `discover.sort.${s}`)}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -252,6 +323,7 @@ const styles = StyleSheet.create({
   chipText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
   chipTextSmall: { fontSize: 13, fontWeight: "600" },
   chipTextOn: { color: colors.text },
+  credit: { color: colors.textMuted, fontSize: 11 },
   sortRow: {
     flexDirection: "row",
     alignItems: "center",

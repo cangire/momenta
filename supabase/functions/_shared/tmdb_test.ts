@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { isLatin, pickTitles, toCatalogItem, trailerVariant } from "./tmdb.ts";
+import { isLatin, pickTitles, tmdbDiscoverQuery, toCatalogItem, trailerVariant } from "./tmdb.ts";
 import { withLang } from "./i18n.ts";
 
 Deno.test("isLatin: Latin alfabesi / rakam / noktalama", () => {
@@ -98,4 +98,30 @@ Deno.test("tmdbLocalized: İngilizce katmanda ad aramadaki kuralla (orijinal ad 
   } finally {
     stub.restore();
   }
+});
+
+const discoverBase = { genres: [], yearFrom: null, yearTo: null, minRating: 0, sort: "popular" as const, page: 1 };
+
+Deno.test("tmdbDiscoverQuery: ülke ve platform süzgeci yoksa eklenmez", () => {
+  const q = tmdbDiscoverQuery("tv", discoverBase, "2026-12-17");
+  assertEquals(q.with_origin_country, undefined);
+  assertEquals(q.with_watch_providers, undefined);
+  assertEquals(q.watch_region, undefined);
+  assertEquals(q["first_air_date.lte"], "2026-12-17");
+});
+
+Deno.test("tmdbDiscoverQuery: Kore dizileri, Netflix ya da Prime'da (Türkiye, abonelik / ücretsiz)", () => {
+  const q = tmdbDiscoverQuery("tv", { ...discoverBase, country: "KR", providers: [8, 119] }, "2026-12-17");
+  assertEquals(q.with_origin_country, "KR");
+  assertEquals(q.with_watch_providers, "8|119");
+  assertEquals(q.watch_region, "TR");
+  assertEquals(q.with_watch_monetization_types, "flatrate|free|ads");
+});
+
+Deno.test("tmdbDiscoverQuery: puan sıralamasında oy eşiği, süzgeç varken düşer (küçük havuz)", () => {
+  assertEquals(tmdbDiscoverQuery("movie", { ...discoverBase, sort: "rating" }, "2026-12-17")["vote_count.gte"], "200");
+  assertEquals(
+    tmdbDiscoverQuery("movie", { ...discoverBase, sort: "rating", country: "TR" }, "2026-12-17")["vote_count.gte"],
+    "50",
+  );
 });

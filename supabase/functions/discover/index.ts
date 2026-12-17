@@ -7,7 +7,13 @@ import { anilistDiscover, anilistDiscoverGenres } from "../_shared/anilist.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { L, withLang, displayTitles } from "../_shared/i18n.ts";
 import { igdbDiscover, igdbDiscoverGenres } from "../_shared/igdb.ts";
-import { type CatalogItem, type DiscoverParams, tmdbDiscover, tmdbDiscoverGenres } from "../_shared/tmdb.ts";
+import {
+  type CatalogItem,
+  type DiscoverParams,
+  tmdbDiscover,
+  tmdbDiscoverGenres,
+  tmdbWatchProviders,
+} from "../_shared/tmdb.ts";
 import { fillMomentaRatings, momentaRatings } from "../_shared/momenta-rating.ts";
 import { steamPositiveOf } from "../_shared/steam.ts";
 
@@ -89,6 +95,11 @@ Deno.serve(withLang(async (req) => {
     minRating: Math.min(Math.max(num(body.minRating) ?? 0, 0), 9),
     sort: body.sort === "rating" || body.sort === "newest" ? body.sort : "popular",
     page: num(body.page) ?? 1,
+    country: typeof body.country === "string" && /^[A-Z]{2}$/.test(body.country) ? body.country : null,
+    providers: (Array.isArray(body.providers) ? body.providers : [])
+      .map((x) => num(x))
+      .filter((x): x is number => x !== null && x > 0)
+      .slice(0, 8),
   };
 
   try {
@@ -100,6 +111,10 @@ Deno.serve(withLang(async (req) => {
           : type === "game"
             ? igdbDiscoverGenres()
             : await catalogGenres(db, type);
+
+    // Film / dizi: Türkiye'deki platformlar (süzgeç seçenekleri); alınamazsa süzgeç gizlenir, keşif sürer.
+    const providerOptions =
+      type === "movie" || type === "tv" ? await tmdbWatchProviders(type).catch(() => []) : [];
 
     let rows: { id: string; item: CatalogItem }[];
     const source = SOURCE[type];
@@ -118,6 +133,7 @@ Deno.serve(withLang(async (req) => {
 
     return json({
       genreOptions,
+      providerOptions,
       hasMore: rows.length >= 20 && p.page < 20,
       results: fillMomentaRatings(rows.map(({ id, item }) => {
         const meta = (item.metadata ?? {}) as Record<string, unknown>;
