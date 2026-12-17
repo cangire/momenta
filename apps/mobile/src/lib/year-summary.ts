@@ -55,9 +55,13 @@ export function busiestMonth(months: number[]): number | null {
 
 export const hoursOf = (minutes: number) => Math.round(minutes / 60);
 
-/** Görsel paylaşılamadığında (Android, web, eski derleme) paylaşılan metin. */
-export function summaryText(s: YearSummary, genreName: (g: string) => string): string {
-  const lines = s.by_type.map((b) => `• ${b.count} ${t(`stats.done.${b.type}`)}`);
+/**
+ * Özetin metni: görsel paylaşılamadığında (Android, web, eski derleme) dışarıya, ayrıca uygulama içinde akışa ve
+ * sohbete. Paylaşan kendisi olduğundan birinci tekil ("film izledim"). Uygulama içinde site adresi yerine okuyana
+ * kendi özetini nereden bulacağı yazılır.
+ */
+export function summaryText(s: YearSummary, genreName: (g: string) => string, opts: { inApp?: boolean } = {}): string {
+  const lines = s.by_type.map((b) => `• ${b.count} ${t(`stats.shared.${b.type}`)}`);
   const h = hoursOf(s.minutes);
   if (h > 0) lines.push(`• ${t("yearSummary.hoursLine", { hours: formatNumber(h) })}`);
   const genres = s.top_genres.slice(0, 3).map((g) => genreName(g.genre));
@@ -69,6 +73,6 @@ export function summaryText(s: YearSummary, genreName: (g: string) => string): s
     ...(genres.length ? ["", t("stats.shareGenres", { genres: genres.join(", ") })] : []),
     ...(top ? [t("yearSummary.shareTop", { title: top.title })] : []),
     "",
-    t("yearSummary.shareFooter"),
+    opts.inApp ? t("yearSummary.inAppFooter") : t("yearSummary.shareFooter"),
   ].join("\n");
 }
