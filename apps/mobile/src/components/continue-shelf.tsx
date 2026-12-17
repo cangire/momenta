@@ -9,6 +9,7 @@ import { colors } from "@/constants/colors";
 import { useHiddenTypes } from "@/lib/content-types";
 import { t } from "@/lib/i18n";
 import { listInProgress } from "@/lib/library";
+import { isSteppable } from "@/lib/progress";
 import { logError } from "@/lib/report-error";
 
 const CARD = 108;
@@ -17,7 +18,7 @@ const LIMIT = 10;
 /**
  * Ana sayfa: "Devam ettiklerin". Uygulamada en sık yapılan iş bölüm / cilt işaretlemek; kütüphaneye ya da içerik
  * sayfasına gitmeden − / + ile yapılır (kartlar kütüphanedekiyle aynı). Ekrana her dönüldüğünde yenilenir; biten
- * içerik raftan düşer. Hiç devam eden yoksa raf görünmez.
+ * içerik raftan düşer. Hiç devam eden yoksa raf görünmez. Bölüm düğmesi olmayanlar (oyun, müzik…) rafa girmez.
  */
 export function ContinueShelf({ userId }: { userId: string }) {
   const [items, setItems] = useState<LibraryItem[]>([]);
@@ -25,8 +26,9 @@ export function ContinueShelf({ userId }: { userId: string }) {
 
   const load = useCallback(() => {
     let cancelled = false;
-    listInProgress(userId, LIMIT)
-      .then((list) => !cancelled && setItems(list))
+    // Yalnızca − / + ile ilerletilen içerikler (dizi, anime, okunanlar, podcast, YouTube serisi); oyun, müzik, film, kitap, makale değil.
+    listInProgress(userId, LIMIT * 2)
+      .then((list) => !cancelled && setItems(list.filter((i) => isSteppable(i.media.type, i.track)).slice(0, LIMIT)))
       .catch((e) => logError(e, "continueShelf.load"));
     return () => {
       cancelled = true;

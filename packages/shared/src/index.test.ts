@@ -84,6 +84,8 @@ describe("librarySectionOf", () => {
   it("devam eden oyun 'oynuyorum', diğerleri durumun kendisi", () => {
     assert.equal(librarySectionOf({ status: "in_progress", owned: false, media: { type: "game" } }), "playing");
     assert.equal(librarySectionOf({ status: "in_progress", owned: false, media: { type: "tv" } }), "in_progress");
+    assert.equal(librarySectionOf({ status: "in_progress", owned: false, media: { type: "music" } }), "listening");
+    assert.equal(librarySectionOf({ status: "completed", owned: false, media: { type: "music" } }), "completed");
     assert.equal(librarySectionOf({ status: "completed", owned: true }), "completed");
     assert.equal(librarySectionOf({ status: "dropped", owned: false }), "dropped");
   });

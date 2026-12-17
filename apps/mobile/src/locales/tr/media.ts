@@ -82,6 +82,7 @@ const media = {
     short: {
       in_progress: "Devam",
       playing: "Oynuyorum",
+      listening: "Dinliyorum",
       backlog: "Sırada",
       wishlist: "İstek listesi",
       completed: "Bitti",
@@ -585,6 +586,7 @@ const media = {
     firstVolume: "1. cildi okudum",
     firstIssue: "1. sayıyı okudum",
     firstVideo: "1. videoyu izledim",
+    firstPodcast: "1. bölümü dinledim",
   },
   musicTracks: {
     previewCredit: "Önizlemeler Apple Music'ten.",

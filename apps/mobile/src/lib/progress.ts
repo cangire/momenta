@@ -15,7 +15,14 @@ export interface ProgressInfo {
 
 /** Bu tür kütüphane kartında artırılıp azaltılabilir mi? */
 export function isSteppable(type: MediaType, info: ProgressInfo | null | undefined): boolean {
-  return type === "tv" || type === "anime" || hasReadProgress(type) || (type === "youtube" && !!info?.videoSeries);
+  // Podcast: bölüm bölüm dinlenir; toplam sürekli değiştiği için sınırsız ilerler, sonunda "bitti" yapılmaz.
+  return (
+    type === "tv" ||
+    type === "anime" ||
+    type === "podcast" ||
+    hasReadProgress(type) ||
+    (type === "youtube" && !!info?.videoSeries)
+  );
 }
 
 /** Sezonlar (okuma serisinde toplam bilinip bitmişse tek "sezon"). */
@@ -66,8 +73,8 @@ export function progressLabel(type: MediaType, info: ProgressInfo | null | undef
     return multi ? t("libraryPoster.progress", { season, episode }) : t("libraryPoster.episode", { n: episode });
   }
   if (episode === 0) return t("libraryPoster.notStarted");
-  const key =
-    type === "novel" ? "volume" : type === "comic" ? "issue" : type === "youtube" ? "video" : "chapter";
+  if (type === "podcast") return t("libraryPoster.episode", { n: episode });
+  const key = type === "novel" ? "volume" : type === "comic" ? "issue" : type === "youtube" ? "video" : "chapter";
   const total = info?.readTotal ? `/${info.readTotal}` : "";
   return `${t(`libraryPoster.${key}`, { n: episode })}${total}`;
 }
