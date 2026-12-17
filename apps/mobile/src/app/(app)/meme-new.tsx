@@ -134,6 +134,8 @@ export default function MemeNewScreen() {
   const [bottom, setBottom] = useState("");
   const [layers, setLayers] = useState<MemeLayer[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  // Katman sürüklenirken sayfa kaymasın (iOS'ta sayfanın kaydırması katmanın dokunmasına rağmen devreye giriyordu).
+  const [layerGesture, setLayerGesture] = useState(false);
   const canvasRef = useRef<ViewHandle>(null);
   const [spoiler, setSpoiler] = useState(false);
   const [voice, setVoice] = useState<VoiceTake | null>(() => preset?.take ?? null);
@@ -253,8 +255,12 @@ export default function MemeNewScreen() {
     setLayers((prev) => prev.map((l) => (l.id === current.id ? { ...l, ...patch } : l)));
   }
   function removeCurrent() {
-    setLayers((prev) => prev.filter((l) => l.id !== selected));
-    setSelected(null);
+    if (selected) removeLayer(selected);
+  }
+  /** Katmanı sil (tuvaldeki "×" ya da paneldeki Sil). */
+  function removeLayer(id: string) {
+    setLayers((prev) => prev.filter((l) => l.id !== id));
+    setSelected((cur) => (cur === id ? null : cur));
   }
   function bringFront() {
     if (!current) return;
@@ -626,7 +632,11 @@ export default function MemeNewScreen() {
         <Stack.Screen
           options={{ headerTitle: mode === "image" ? t("memeNew.headerMoment") : t("memeNew.headerClip") }}
         />
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          scrollEnabled={!layerGesture}
+        >
           {title ? <Text style={styles.lead}>{title}</Text> : null}
           {preset ? (
             <View style={styles.soundNote}>
@@ -676,6 +686,8 @@ export default function MemeNewScreen() {
               selected={selected}
               onSelect={setSelected}
               onChange={(l) => setLayers((prev) => prev.map((x) => (x.id === l.id ? l : x)))}
+              onDelete={removeLayer}
+              onGesture={setLayerGesture}
               canvasRef={canvasRef}
             />
           ) : picked?.klipy ? (
@@ -692,6 +704,8 @@ export default function MemeNewScreen() {
                 selected={selected}
                 onSelect={setSelected}
                 onChange={(l) => setLayers((prev) => prev.map((x) => (x.id === l.id ? l : x)))}
+                onDelete={removeLayer}
+                onGesture={setLayerGesture}
                 canvasRef={canvasRef}
               />
             </View>
