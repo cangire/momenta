@@ -266,3 +266,13 @@ describe("Kullanım Şartları onayı (Apple 1.2)", () => {
     expect(screen.getByTestId("terms-checkbox")).toBeTruthy();
   });
 });
+
+describe("ekran düzeni", () => {
+  it("form kaydırılabilir; kayıt ol bağlantısı her zaman erişilebilir", async () => {
+    await render(<SignInScreen />);
+    const scroll = screen.getByTestId("sign-in-scroll");
+    expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
+    // "Kayıt ol" bağlantısı kaydırılan içeriğin içinde (ekranın dışında kalıp ulaşılamaz olmasın).
+    expect(screen.getByText(t("signIn.noAccount"))).toBeTruthy();
+  });
+});

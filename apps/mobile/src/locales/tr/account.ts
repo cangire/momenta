@@ -215,6 +215,7 @@ const account = {
   },
   signIn: {
     captchaWait: "Robot olmadığını doğrulamamız bitmedi; birkaç saniye bekle.",
+    captchaFailed: "Doğrulama yüklenemedi.",
     ruleLength: "En az 8 karakter",
     ruleLetter: "Harf içeriyor",
     ruleDigit: "Rakam içeriyor",

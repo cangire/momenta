@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import * as Linking from "expo-linking";
 import { useState } from "react";
-import { KeyboardAvoidingView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
@@ -241,162 +241,170 @@ export default function SignInScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView behavior="padding" style={styles.inner}>
-        <Image source={require("@/assets/images/logo-mark.png")} style={styles.logo} contentFit="contain" />
-        <Text style={styles.title}>Momenta</Text>
-        <Text style={styles.slogan}>{t("signIn.slogan")}</Text>
-        <Text style={styles.subtitle}>{isSignIn ? t("signIn.welcomeBack") : t("signIn.tagline")}</Text>
+      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
+        {/* Şart onayı ve sosyal girişle form telefondan uzun: kaydırılmazsa en alttaki "Kayıt ol" görünmüyordu. */}
+        <ScrollView
+          testID="sign-in-scroll"
+          contentContainerStyle={styles.inner}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Image source={require("@/assets/images/logo-mark.png")} style={styles.logo} contentFit="contain" />
+          <Text style={styles.title}>Momenta</Text>
+          <Text style={styles.slogan}>{t("signIn.slogan")}</Text>
+          <Text style={styles.subtitle}>{isSignIn ? t("signIn.welcomeBack") : t("signIn.tagline")}</Text>
 
-        {mode === "forgot" || mode === "reset" ? (
-          <View style={styles.form}>
-            <Text style={styles.info}>
-              {mode === "forgot" ? t("signIn.forgotLead") : (info ?? t("signIn.resetLead"))}
-            </Text>
-            {mode === "forgot" ? (
+          {mode === "forgot" || mode === "reset" ? (
+            <View style={styles.form}>
+              <Text style={styles.info}>
+                {mode === "forgot" ? t("signIn.forgotLead") : (info ?? t("signIn.resetLead"))}
+              </Text>
+              {mode === "forgot" ? (
+                <TextField
+                  placeholder={t("signIn.email")}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  value={email}
+                  onChangeText={setEmail}
+                  onSubmitEditing={sendReset}
+                />
+              ) : (
+                <>
+                  <TextField
+                    placeholder={t("signIn.code")}
+                    keyboardType="number-pad"
+                    textContentType="oneTimeCode"
+                    autoComplete="one-time-code"
+                    maxLength={10}
+                    value={code}
+                    onChangeText={setCode}
+                    style={styles.code}
+                  />
+                  <TextField
+                    placeholder={t("signIn.newPassword")}
+                    secureTextEntry
+                    autoComplete="new-password"
+                    textContentType="newPassword"
+                    value={password}
+                    onChangeText={setPassword}
+                    onSubmitEditing={saveNewPassword}
+                  />
+                  {password ? (
+                    <View style={styles.rules}>
+                      {passwordRules().map((r) => (
+                        <Text key={r.label} style={[styles.rule, r.ok(password) && styles.ruleOk]}>
+                          {r.ok(password) ? "✓" : "•"} {r.label}
+                        </Text>
+                      ))}
+                    </View>
+                  ) : null}
+                </>
+              )}
+              {mode === "forgot" ? <Captcha key={captchaKey} onToken={setCaptchaToken} /> : null}
+              <ErrorText>{error}</ErrorText>
+              {mode === "forgot" ? (
+                <Button title={t("signIn.sendCode")} onPress={sendReset} loading={loading} />
+              ) : (
+                <>
+                  <Button title={t("signIn.savePassword")} onPress={saveNewPassword} loading={loading} />
+                  <Button variant="ghost" title={t("signIn.resendCode")} onPress={sendReset} />
+                </>
+              )}
+              <Button variant="ghost" title={t("signIn.backToSignIn")} onPress={backToSignIn} />
+            </View>
+          ) : mode === "verify" ? (
+            <View style={styles.form}>
+              {info ? <Text style={styles.info}>{info}</Text> : null}
               <TextField
-                placeholder={t("signIn.email")}
+                placeholder={t("signIn.codePlaceholder")}
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="one-time-code"
+                maxLength={10}
+                value={code}
+                onChangeText={setCode}
+                onSubmitEditing={verify}
+                style={styles.code}
+              />
+              <ErrorText>{error}</ErrorText>
+              <Button title={t("signIn.verify")} onPress={verify} loading={loading} />
+              <Button variant="ghost" title={t("signIn.resendCode")} onPress={resend} />
+              <Button
+                variant="ghost"
+                title={t("signIn.backToSignIn")}
+                onPress={() => {
+                  setMode("signIn");
+                  setError(null);
+                  setInfo(null);
+                }}
+              />
+            </View>
+          ) : (
+            <View style={styles.form}>
+              {isSignIn ? <AccountSwitcher /> : null}
+              {addingAccount ? (
+                <Button variant="ghost" title={t("signIn.cancelAddAccount")} onPress={() => setAddingAccount(false)} />
+              ) : null}
+              <TextField
+                placeholder={isSignIn ? t("signIn.emailOrUsername") : t("signIn.email")}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
-                autoComplete="email"
-                textContentType="emailAddress"
+                autoComplete={isSignIn ? "username" : "email"}
+                textContentType={isSignIn ? "username" : "emailAddress"}
                 value={email}
                 onChangeText={setEmail}
-                onSubmitEditing={sendReset}
               />
-            ) : (
-              <>
-                <TextField
-                  placeholder={t("signIn.code")}
-                  keyboardType="number-pad"
-                  textContentType="oneTimeCode"
-                  autoComplete="one-time-code"
-                  maxLength={10}
-                  value={code}
-                  onChangeText={setCode}
-                  style={styles.code}
+              <TextField
+                placeholder={t("signIn.password")}
+                secureTextEntry
+                autoComplete={isSignIn ? "current-password" : "new-password"}
+                textContentType={isSignIn ? "password" : "newPassword"}
+                value={password}
+                onChangeText={setPassword}
+                onSubmitEditing={submit}
+              />
+              {!isSignIn && password ? (
+                <View style={styles.rules}>
+                  {passwordRules().map((r) => (
+                    <Text key={r.label} style={[styles.rule, r.ok(password) && styles.ruleOk]}>
+                      {r.ok(password) ? "✓" : "•"} {r.label}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
+              <Captcha key={captchaKey} onToken={setCaptchaToken} />
+              <ErrorText>{error}</ErrorText>
+              {info ? <Text style={styles.info}>{info}</Text> : null}
+              <TermsConsent accepted={accepted} onChange={setAccepted} />
+              <Button title={isSignIn ? t("signIn.signIn") : t("signIn.signUp")} onPress={submit} loading={loading} />
+              {isSignIn ? (
+                <Button
+                  variant="ghost"
+                  title={t("signIn.forgotPassword")}
+                  onPress={() => {
+                    setMode("forgot");
+                    setError(null);
+                    setInfo(null);
+                    if (!email.includes("@")) setEmail("");
+                  }}
                 />
-                <TextField
-                  placeholder={t("signIn.newPassword")}
-                  secureTextEntry
-                  autoComplete="new-password"
-                  textContentType="newPassword"
-                  value={password}
-                  onChangeText={setPassword}
-                  onSubmitEditing={saveNewPassword}
-                />
-                {password ? (
-                  <View style={styles.rules}>
-                    {passwordRules().map((r) => (
-                      <Text key={r.label} style={[styles.rule, r.ok(password) && styles.ruleOk]}>
-                        {r.ok(password) ? "✓" : "•"} {r.label}
-                      </Text>
-                    ))}
-                  </View>
-                ) : null}
-              </>
-            )}
-            {mode === "forgot" ? <Captcha key={captchaKey} onToken={setCaptchaToken} /> : null}
-            <ErrorText>{error}</ErrorText>
-            {mode === "forgot" ? (
-              <Button title={t("signIn.sendCode")} onPress={sendReset} loading={loading} />
-            ) : (
-              <>
-                <Button title={t("signIn.savePassword")} onPress={saveNewPassword} loading={loading} />
-                <Button variant="ghost" title={t("signIn.resendCode")} onPress={sendReset} />
-              </>
-            )}
-            <Button variant="ghost" title={t("signIn.backToSignIn")} onPress={backToSignIn} />
-          </View>
-        ) : mode === "verify" ? (
-          <View style={styles.form}>
-            {info ? <Text style={styles.info}>{info}</Text> : null}
-            <TextField
-              placeholder={t("signIn.codePlaceholder")}
-              keyboardType="number-pad"
-              textContentType="oneTimeCode"
-              autoComplete="one-time-code"
-              maxLength={10}
-              value={code}
-              onChangeText={setCode}
-              onSubmitEditing={verify}
-              style={styles.code}
-            />
-            <ErrorText>{error}</ErrorText>
-            <Button title={t("signIn.verify")} onPress={verify} loading={loading} />
-            <Button variant="ghost" title={t("signIn.resendCode")} onPress={resend} />
-            <Button
-              variant="ghost"
-              title={t("signIn.backToSignIn")}
-              onPress={() => {
-                setMode("signIn");
-                setError(null);
-                setInfo(null);
-              }}
-            />
-          </View>
-        ) : (
-          <View style={styles.form}>
-            {isSignIn ? <AccountSwitcher /> : null}
-            {addingAccount ? (
-              <Button variant="ghost" title={t("signIn.cancelAddAccount")} onPress={() => setAddingAccount(false)} />
-            ) : null}
-            <TextField
-              placeholder={isSignIn ? t("signIn.emailOrUsername") : t("signIn.email")}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete={isSignIn ? "username" : "email"}
-              textContentType={isSignIn ? "username" : "emailAddress"}
-              value={email}
-              onChangeText={setEmail}
-            />
-            <TextField
-              placeholder={t("signIn.password")}
-              secureTextEntry
-              autoComplete={isSignIn ? "current-password" : "new-password"}
-              textContentType={isSignIn ? "password" : "newPassword"}
-              value={password}
-              onChangeText={setPassword}
-              onSubmitEditing={submit}
-            />
-            {!isSignIn && password ? (
-              <View style={styles.rules}>
-                {passwordRules().map((r) => (
-                  <Text key={r.label} style={[styles.rule, r.ok(password) && styles.ruleOk]}>
-                    {r.ok(password) ? "✓" : "•"} {r.label}
-                  </Text>
-                ))}
-              </View>
-            ) : null}
-            <Captcha key={captchaKey} onToken={setCaptchaToken} />
-            <ErrorText>{error}</ErrorText>
-            {info ? <Text style={styles.info}>{info}</Text> : null}
-            <TermsConsent accepted={accepted} onChange={setAccepted} />
-            <Button title={isSignIn ? t("signIn.signIn") : t("signIn.signUp")} onPress={submit} loading={loading} />
-            {isSignIn ? (
+              ) : null}
+              <SocialSignIn accepted={accepted} />
               <Button
                 variant="ghost"
-                title={t("signIn.forgotPassword")}
+                title={isSignIn ? t("signIn.noAccount") : t("signIn.haveAccount")}
                 onPress={() => {
-                  setMode("forgot");
+                  setMode(isSignIn ? "signUp" : "signIn");
                   setError(null);
-                  setInfo(null);
-                  if (!email.includes("@")) setEmail("");
                 }}
               />
-            ) : null}
-            <SocialSignIn accepted={accepted} />
-            <Button
-              variant="ghost"
-              title={isSignIn ? t("signIn.noAccount") : t("signIn.haveAccount")}
-              onPress={() => {
-                setMode(isSignIn ? "signUp" : "signIn");
-                setError(null);
-              }}
-            />
-          </View>
-        )}
+            </View>
+          )}
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -407,8 +415,9 @@ const styles = StyleSheet.create({
   rule: { color: colors.textMuted, fontSize: 12 },
   ruleOk: { color: "#22C55E" },
   container: { flex: 1, backgroundColor: colors.bg },
-  // Bilgisayarda form ekran boyunca uzamasın.
-  inner: { flex: 1, padding: 24, justifyContent: "center", width: "100%", maxWidth: 480, alignSelf: "center" },
+  flex: { flex: 1 },
+  // Bilgisayarda form ekran boyunca uzamasın. Kısa formda ortada durur, uzunsa kaydırılır.
+  inner: { flexGrow: 1, padding: 24, justifyContent: "center", width: "100%", maxWidth: 480, alignSelf: "center" },
   logo: { width: 96, height: 96, marginLeft: -12, marginBottom: 4 },
   title: { color: colors.text, fontSize: 40, fontWeight: "800" },
   slogan: { color: colors.accent, fontSize: 13, fontWeight: "700", letterSpacing: 0.5, marginTop: 2 },
