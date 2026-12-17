@@ -10,7 +10,7 @@ import { LayerBody } from "@/components/meme-canvas";
 import { MemeVoice } from "@/components/meme-voice";
 import type { TimedOverlay } from "@/components/timed-overlays";
 import { colors } from "@/constants/colors";
-import { dateLocale, t } from "@/lib/i18n";
+import { memeUpper, t } from "@/lib/i18n";
 import { isKlipyUrl } from "@/lib/klipy";
 import { getMemeAudio, getMemeCaption, getMemeFx, type MemeAudio } from "@/lib/meme-audio";
 import { useMemeFonts, type MemeFontName } from "@/lib/meme-fonts";
@@ -95,13 +95,13 @@ export function MemeView({
         <>
           {meme.topText && !isClip ? (
             <Text style={[textStyle, styles.top]} numberOfLines={3} adjustsFontSizeToFit>
-              {meme.topText.toLocaleUpperCase(dateLocale())}
+              {memeUpper(meme.topText)}
             </Text>
           ) : null}
           {fxLayers && width > 0 ? <FxOverlays layers={fxLayers} w={width} h={width / meme.aspect} /> : null}
           {meme.bottomText ? (
             <Text style={[textStyle, styles.bottom]} numberOfLines={3} adjustsFontSizeToFit>
-              {meme.bottomText.toLocaleUpperCase(dateLocale())}
+              {memeUpper(meme.bottomText)}
             </Text>
           ) : null}
           {klipy ? <KlipyWatermark size={width > 200 ? 40 : 28} /> : null}
@@ -198,10 +198,9 @@ export function captionFontStyle(f: CaptionFont, px: number, ink: string, fonts 
   }
 }
 
-/** Büyük harfle yazılan stiller (Türkçe kurallarıyla: i → İ). */
+/** Büyük harfle yazılan stiller (Türkçe yazıda i → İ; İngilizce yazıda I, `memeUpper`). */
 const UPPER: CaptionFont[] = ["meme", "outline", "condensed", "comic", "bubbly"];
-export const captionText = (f: CaptionFont, text: string) =>
-  UPPER.includes(f) ? text.toLocaleUpperCase(dateLocale()) : text;
+export const captionText = (f: CaptionFont, text: string) => (UPPER.includes(f) ? memeUpper(text) : text);
 
 /** Kesit yazı şeridi: seçilen zemin rengi, yazı stili ve hizalamayla (editör önizlemesi de bunu kullanır). */
 export function CaptionBand({

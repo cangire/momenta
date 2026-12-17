@@ -93,6 +93,26 @@ export function dateLocale(): string {
   return current === "en" ? "en-US" : "tr-TR";
 }
 
+const TURKISH_LETTERS = /[ğĞşŞıİçÇöÖüÜ]/;
+const ENGLISH_WORDS = new Set(
+  "the a an and or of to in on at for with my me you your i is are was be when what this that it not no".split(" "),
+);
+
+/**
+ * Meme yazısını büyük harfe çevir. Uygulama Türkçeyken İngilizce yazı da Türkçe kuralla büyütülüyordu
+ * ("me in the morning" → "ME İN THE MORNİNG"). Yazı İngilizceye benziyorsa (Türkçe harf yok, yaygın İngilizce kelime
+ * var) İngilizce kuralla; değilse uygulamanın diliyle ("istanbul" → "İSTANBUL").
+ */
+export function memeUpper(text: string): string {
+  const english =
+    !TURKISH_LETTERS.test(text) &&
+    text
+      .toLowerCase()
+      .split(/[^a-z']+/)
+      .some((w) => ENGLISH_WORDS.has(w));
+  return text.toLocaleUpperCase(english ? "en-US" : dateLocale());
+}
+
 /** Sayıyı seçili dile göre biçimler (1.234 / 1,234). */
 export function formatNumber(n: number, opts?: Intl.NumberFormatOptions): string {
   return n.toLocaleString(dateLocale(), opts);

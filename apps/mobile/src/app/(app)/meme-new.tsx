@@ -20,6 +20,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { Button, ErrorText, TextField } from "@/components/form";
 import { CropBox } from "@/components/crop-box";
 import { MemeCanvas, type MemeLayer } from "@/components/meme-canvas";
+import { TextEditSheet } from "@/components/meme-editor/text-edit-sheet";
 import { TimedOverlayEditor } from "@/components/timed-overlay-editor";
 import type { TimedOverlay } from "@/components/timed-overlays";
 import { BADGES, TEMPLATES, type EditorTemplate, type FilterKey } from "@/lib/editor-presets";
@@ -136,6 +137,9 @@ export default function MemeNewScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   // Katman sürüklenirken sayfa kaymasın (iOS'ta sayfanın kaydırması katmanın dokunmasına rağmen devreye giriyordu).
   const [layerGesture, setLayerGesture] = useState(false);
+  // Yerinde düzenlenen yazı / balon katmanı (tuvalde dokununca ya da yeni yazı eklenince).
+  const [editing, setEditing] = useState<string | null>(null);
+  const editingLayer = layers.find((l) => l.id === editing) ?? null;
   const canvasRef = useRef<ViewHandle>(null);
   const [spoiler, setSpoiler] = useState(false);
   const [voice, setVoice] = useState<VoiceTake | null>(() => preset?.take ?? null);
@@ -249,6 +253,7 @@ export default function MemeNewScreen() {
     const layer: MemeLayer = { x: 0.5, y: 0.5, rotation: 0, ...l, id: newId() };
     setLayers((prev) => [...prev, layer]);
     setSelected(layer.id);
+    return layer.id;
   }
   function update(patch: Partial<MemeLayer>) {
     if (!current) return;
@@ -688,6 +693,7 @@ export default function MemeNewScreen() {
               onChange={(l) => setLayers((prev) => prev.map((x) => (x.id === l.id ? l : x)))}
               onDelete={removeLayer}
               onGesture={setLayerGesture}
+              onEdit={setEditing}
               canvasRef={canvasRef}
             />
           ) : picked?.klipy ? (
@@ -706,6 +712,7 @@ export default function MemeNewScreen() {
                 onChange={(l) => setLayers((prev) => prev.map((x) => (x.id === l.id ? l : x)))}
                 onDelete={removeLayer}
                 onGesture={setLayerGesture}
+                onEdit={setEditing}
                 canvasRef={canvasRef}
               />
             </View>
@@ -892,7 +899,10 @@ export default function MemeNewScreen() {
                 <Tool
                   icon="text"
                   label={t("memeNew.toolText")}
-                  onPress={() => addLayer({ kind: "text", text: t("memeNew.text"), size: 0.09 })}
+                  onPress={() => {
+                    const id = addLayer({ kind: "text", text: t("memeNew.text"), size: 0.09 });
+                    setEditing(id);
+                  }}
                 />
                 <Tool icon="reorder-two-outline" label={t("memeNew.toolClassic")} onPress={addClassic} />
                 {klipyPick ? null : (
@@ -1038,6 +1048,19 @@ export default function MemeNewScreen() {
           ) : null}
           <Text style={styles.rules}>{t("memeNew.rules")}</Text>
         </ScrollView>
+        {editingLayer ? (
+          <TextEditSheet
+            value={editingLayer.text ?? ""}
+            maxLength={editingLayer.kind === "bubble" ? 60 : 140}
+            onChange={(v) =>
+              setLayers((prev) => prev.map((l) => (l.id === editingLayer.id ? { ...l, text: v } : l)))
+            }
+            onClose={(empty) => {
+              if (empty) removeLayer(editingLayer.id);
+              setEditing(null);
+            }}
+          />
+        ) : null}
         <View style={styles.footer}>
           <ErrorText>{error}</ErrorText>
           <Button title={t("common.share")} onPress={share} loading={saving} />
