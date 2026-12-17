@@ -168,6 +168,16 @@ const account: Shape<typeof tr> = {
     interestsHint: "Tap the ones you're not into to turn them off; they won't show up in search, discover or suggestions. You can change this later in Settings → Content I'm into.",
     inviterPlaceholder: "Who invited you? (username, optional)",
   },
+  findFriends: {
+    title: "Find friends",
+    lead: "Momenta is better with friends: see what they watch, read and play in your Feed. Start by following a few people.",
+    invite: "Invite your friends",
+    inviteSub: "Send it via WhatsApp, Instagram or anywhere. When they join, you follow each other automatically.",
+    search: "Search by username",
+    noResults: "No one found with that name.",
+    done: "Done",
+    open: "Find friends",
+  },
   invite: {
     action: "Invite a friend",
     hint: "You'll follow each other when they join",

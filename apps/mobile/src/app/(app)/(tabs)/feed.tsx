@@ -436,6 +436,11 @@ export default function FeedScreen() {
               <View style={styles.emptyBox}>
                 <Text style={styles.empty}>{filter === "all" ? t("feed.emptyFollowing") : t("feed.emptyFilter")}</Text>
                 {/* Yeni kullanıcı: kimi takip edeceğini bilmez; benzer zevkte / etkin kişiler tek dokunuşla. */}
+                {filter === "all" ? (
+                  <Pressable onPress={() => router.push("/find-friends")} style={styles.emptyButton}>
+                    <Text style={styles.emptyButtonText}>{t("findFriends.open")}</Text>
+                  </Pressable>
+                ) : null}
                 {filter === "all" ? <PeopleSuggestions onFollowed={() => void load()} /> : null}
               </View>
             )
