@@ -1,4 +1,5 @@
-// Yakında gelecekler: önümüzdeki aylarda çıkacak en çok beklenen filmler, diziler, animeler ve oyunlar.
+// Yakında gelecekler: önümüzdeki aylarda çıkacak en çok beklenen filmler, diziler, animeler, mangalar, novel'lar ve
+// oyunlar.
 // Ana sayfa vitriniyle aynı düzen: kaynaklar home_cache'te 12 saat tutulur, içerikler media_items'a yazılır
 // (kullanıcı tek dokunuşla İzleyeceğim / Oynayacağım'a ekleyebilsin; çıkış günü takvim bildirimi gelir).
 
@@ -13,7 +14,9 @@ const TTL_MS = 12 * 60 * 60 * 1000;
 const SHELVES: { key: string; title: string; source: string; load: () => Promise<CatalogItem[]> }[] = [
   { key: "upcoming_movies", title: "Vizyona girecek filmler", source: "tmdb", load: tmdbUpcomingMovies },
   { key: "upcoming_tv", title: "Yeni başlayacak diziler", source: "tmdb", load: tmdbUpcomingTv },
-  { key: "upcoming_anime", title: "Yakında başlayacak animeler", source: "anilist", load: anilistUpcoming },
+  { key: "upcoming_anime", title: "Yakında başlayacak animeler", source: "anilist", load: () => anilistUpcoming("anime") },
+  { key: "upcoming_manga", title: "Yakında başlayacak mangalar", source: "anilist", load: () => anilistUpcoming("manga") },
+  { key: "upcoming_novel", title: "Yakında çıkacak novel'lar", source: "anilist", load: () => anilistUpcoming("novel") },
   { key: "upcoming_games", title: "En çok beklenen oyunlar", source: "igdb", load: igdbUpcoming },
 ];
 
@@ -21,6 +24,8 @@ const SHELF_TITLES_EN: Record<string, string> = {
   upcoming_movies: "Upcoming movies",
   upcoming_tv: "Upcoming series",
   upcoming_anime: "Upcoming anime",
+  upcoming_manga: "Upcoming manga",
+  upcoming_novel: "Upcoming novels",
   upcoming_games: "Most anticipated games",
 };
 
