@@ -82,3 +82,16 @@ it("podcastte ilk düğme: 1. bölümü dinledim", async () => {
   );
   expect(screen.getByText(t("libraryPoster.firstPodcast"))).toBeTruthy();
 });
+
+it("izleme platformu kartta kısa adıyla rozet olarak görünür", async () => {
+  await render(
+    <LibraryPoster
+      item={item({
+        watchProvider: "Amazon Prime Video",
+        media: { id: "m9", type: "tv", title: "X" } as LibraryItem["media"],
+      })}
+      width={110}
+    />,
+  );
+  expect(screen.getByText("Prime Video")).toBeTruthy();
+});

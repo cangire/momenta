@@ -473,6 +473,9 @@ const media: Shape<typeof tr> = {
     source: "Turkey prices (TRY equivalent) · IsThereAnyDeal · updated every few hours",
   },
   libraryControls: {
+    whereWatching: "Where are you watching? (optional)",
+    watchingOn: "Watching on {provider}",
+    watchedOn: "Watched on {provider}",
     saveFailed: "Couldn't save, try again.",
     iOwnIt: "I own it",
     boughtBook: "I bought the book",

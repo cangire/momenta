@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 export async function getLibraryEntry(userId: string, mediaId: string): Promise<LibraryEntry | null> {
   const { data, error } = await supabase
     .from("user_library")
-    .select("status, rating, owned, owned_platform, updated_at, progress_season, progress_episode")
+    .select("status, rating, owned, owned_platform, watch_provider, updated_at, progress_season, progress_episode")
     .eq("user_id", userId)
     .eq("media_id", mediaId)
     .maybeSingle();
@@ -18,6 +18,7 @@ export async function getLibraryEntry(userId: string, mediaId: string): Promise<
         rating: data.rating,
         owned: data.owned,
         ownedPlatform: data.owned_platform,
+        watchProvider: data.watch_provider ?? null,
         updatedAt: data.updated_at,
         progress: data.progress_season ? { season: data.progress_season, episode: data.progress_episode ?? 0 } : null,
       }
@@ -28,7 +29,13 @@ export async function getLibraryEntry(userId: string, mediaId: string): Promise<
 export async function saveLibraryEntry(
   userId: string,
   mediaId: string,
-  entry: { status: LibraryStatus; rating: number | null; owned?: boolean; ownedPlatform?: string | null },
+  entry: {
+    status: LibraryStatus;
+    rating: number | null;
+    owned?: boolean;
+    ownedPlatform?: string | null;
+    watchProvider?: string | null;
+  },
 ): Promise<void> {
   const { error } = await supabase.from("user_library").upsert({
     user_id: userId,
@@ -37,6 +44,8 @@ export async function saveLibraryEntry(
     rating: entry.rating,
     // Sahiplik verilmediyse mevcut değere dokunma.
     ...(entry.owned !== undefined ? { owned: entry.owned, owned_platform: entry.ownedPlatform ?? null } : {}),
+    // İzleme platformu verilmediyse mevcut değere dokunma.
+    ...(entry.watchProvider !== undefined ? { watch_provider: entry.watchProvider } : {}),
     // Kullanıcı elle değiştirdi: Steam senkronu artık bu kaydın durumuna dokunmaz.
     source: "manual",
     updated_at: new Date().toISOString(),
@@ -98,6 +107,7 @@ interface LibraryRow {
   progress_episode: number | null;
   owned: boolean;
   owned_platform: string | null;
+  watch_provider?: string | null;
   status: LibraryStatus;
   rating: number | null;
   updated_at: string;
@@ -139,7 +149,7 @@ function trackOf(m: NonNullable<LibraryRow["media_items"]>): LibraryItem["track"
 }
 
 const LIBRARY_SELECT =
-  "status, rating, owned, owned_platform, source, updated_at, added_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, season_episodes:metadata->season_episodes, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind)";
+  "status, rating, owned, owned_platform, watch_provider, source, updated_at, added_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, season_episodes:metadata->season_episodes, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind)";
 
 function toItem(r: LibraryRow): LibraryItem {
   return {
@@ -149,6 +159,7 @@ function toItem(r: LibraryRow): LibraryItem {
     addedAt: r.added_at ?? r.updated_at,
     owned: r.owned,
     ownedPlatform: r.owned_platform,
+    watchProvider: r.watch_provider ?? null,
     playtimeMinutes: r.playtime_minutes,
     source: r.source,
     progress: r.progress_season ? { season: r.progress_season, episode: r.progress_episode ?? 0 } : null,

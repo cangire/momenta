@@ -1017,22 +1017,59 @@ export interface WatchProviderOption {
 
 const providerCache = new Map<string, { at: number; list: WatchProviderOption[] }>();
 
-/** Türkiye'deki izleme platformları (TMDB / JustWatch), Türkiye'deki öncelik sırasıyla ilk 14; 12 saat önbellekte. */
-export async function tmdbWatchProviders(type: "movie" | "tv"): Promise<WatchProviderOption[]> {
-  const hit = providerCache.get(type);
-  if (hit && Date.now() - hit.at < 12 * 3600_000) return hit.list;
-  const d = await tmdbGet<{
-    results: { provider_id: number; provider_name: string; logo_path: string | null; display_priorities?: Record<string, number> }[];
-  }>(`/watch/providers/${type}`, { watch_region: "TR", language: tmdbLanguage() });
-  const list = d.results
+/**
+ * Türkiye'de yaygın platformlar, gösterim sırasıyla (ada göre eşlenir; TMDB kimlikleri değişebiliyor). TMDB'nin kendi
+ * sırası Türkiye'de pek kullanılmayanları (DOCSVILLE, Magellan TV…) öne alıyor, yerlileri (Exxen, Gain…) dışarıda
+ * bırakıyordu.
+ */
+const TR_PROVIDERS: RegExp[] = [
+  /^netflix$/,
+  /^amazon prime video$/,
+  /^disney plus$/,
+  /^(hbo max|max|blutv)$/,
+  /^exxen$/,
+  /^gain$/,
+  /^tod$/,
+  /^tabii$/,
+  /^puhutv$/,
+  /^tv\+$/,
+  /^apple tv(\+| plus)$/,
+  /^mubi$/,
+  /^youtube premium$/,
+];
+
+/** TMDB'nin Türkiye listesinden yaygın platformları seçer; mağaza / kanal kayıtları elenir. Az eşleşirse TMDB sırası. */
+export function pickTrProviders(
+  results: { provider_id: number; provider_name: string; logo_path: string | null; display_priorities?: Record<string, number> }[],
+): WatchProviderOption[] {
+  const toOption = (r: (typeof results)[number]) => ({
+    id: r.provider_id,
+    name: r.provider_name,
+    logoUrl: r.logo_path ? `https://image.tmdb.org/t/p/w92${r.logo_path}` : null,
+  });
+  const clean = results.filter((r) => !/channel|store|justwatch|with ads|kids/i.test(r.provider_name));
+  const picked: WatchProviderOption[] = [];
+  for (const re of TR_PROVIDERS) {
+    const hit = clean.find((r) => re.test(r.provider_name.trim().toLowerCase()) && !picked.some((p) => p.id === r.provider_id));
+    if (hit) picked.push(toOption(hit));
+  }
+  if (picked.length >= 4) return picked;
+  return clean
     .map((r) => ({ r, prio: r.display_priorities?.TR ?? 999 }))
     .sort((a, b) => a.prio - b.prio)
     .slice(0, 14)
-    .map(({ r }) => ({
-      id: r.provider_id,
-      name: r.provider_name,
-      logoUrl: r.logo_path ? `https://image.tmdb.org/t/p/w92${r.logo_path}` : null,
-    }));
+    .map(({ r }) => toOption(r));
+}
+
+/** Türkiye'deki izleme platformları (TMDB / JustWatch), yaygın olanlar önce; 12 saat önbellekte. */
+export async function tmdbWatchProviders(type: "movie" | "tv"): Promise<WatchProviderOption[]> {
+  const hit = providerCache.get(type);
+  if (hit && Date.now() - hit.at < 12 * 3600_000) return hit.list;
+  const d = await tmdbGet<{ results: Parameters<typeof pickTrProviders>[0] }>(`/watch/providers/${type}`, {
+    watch_region: "TR",
+    language: tmdbLanguage(),
+  });
+  const list = pickTrProviders(d.results);
   providerCache.set(type, { at: Date.now(), list });
   return list;
 }

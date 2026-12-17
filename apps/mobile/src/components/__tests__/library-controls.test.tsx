@@ -170,3 +170,60 @@ it("YouTube kanalında 'bitirdim' yok; film gibi türlerde sahiplik yok", async 
   expect(screen.getByText(libraryStatusLabel("youtube", "planned", "channel"))).toBeTruthy();
   expect(screen.queryByText(t("libraryControls.boughtGame"))).toBeNull();
 });
+
+describe("Nerede izliyorsun?", () => {
+  it("izlenen dizide içeriğin platformları çıkar; seçince kaydedilir, tekrar basınca kalkar", async () => {
+    jest.mocked(getLibraryEntry).mockResolvedValue(entry() as never);
+    await render(<LibraryControls mediaId="m1" type="tv" watchOptions={["Netflix", "Amazon Prime Video"]} />);
+    await loaded();
+    expect(await screen.findByText(t("libraryControls.whereWatching"))).toBeTruthy();
+    expect(screen.getByText("Prime Video")).toBeTruthy();
+    expect(screen.queryByText("Exxen")).toBeNull();
+    await press("Netflix");
+    expect(saveLibraryEntry).toHaveBeenLastCalledWith(
+      "me",
+      "m1",
+      expect.objectContaining({ watchProvider: "Netflix" }),
+    );
+    expect(screen.getByText(t("libraryControls.watchingOn", { provider: "Netflix" }))).toBeTruthy();
+    await press("Netflix");
+    expect(saveLibraryEntry).toHaveBeenLastCalledWith("me", "m1", expect.objectContaining({ watchProvider: null }));
+  });
+
+  it("içeriğin platformu bilinmiyorsa yaygın platformlar (Exxen, Gain…)", async () => {
+    jest.mocked(getLibraryEntry).mockResolvedValue(entry({ status: "completed" }) as never);
+    await render(<LibraryControls mediaId="m1" type="movie" watchOptions={[]} />);
+    await loaded();
+    expect(await screen.findByText("Exxen")).toBeTruthy();
+    expect(screen.getByText("Gain")).toBeTruthy();
+  });
+
+  it("durum değişince seçilen platform korunur", async () => {
+    jest.mocked(getLibraryEntry).mockResolvedValue(entry({ watchProvider: "Netflix" }) as never);
+    await render(<LibraryControls mediaId="m1" type="tv" />);
+    await loaded();
+    await screen.findByText(t("libraryControls.watchingOn", { provider: "Netflix" }));
+    await press(label("tv", "completed"));
+    expect(saveLibraryEntry).toHaveBeenLastCalledWith(
+      "me",
+      "m1",
+      expect.objectContaining({ status: "completed", watchProvider: "Netflix" }),
+    );
+  });
+
+  it("listede değilken, istek listesinde ya da oyunda sorulmaz", async () => {
+    await render(<LibraryControls mediaId="m1" type="tv" />);
+    await loaded();
+    expect(screen.queryByTestId("watch-provider")).toBeNull();
+
+    jest.mocked(getLibraryEntry).mockResolvedValue(entry({ status: "planned" }) as never);
+    await render(<LibraryControls mediaId="m1" type="tv" syncKey={1} />);
+    await waitFor(() => expect(getLibraryEntry).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId("watch-provider")).toBeNull();
+
+    jest.mocked(getLibraryEntry).mockResolvedValue(entry() as never);
+    await render(<LibraryControls mediaId="m1" type="game" syncKey={2} />);
+    await waitFor(() => expect(getLibraryEntry).toHaveBeenCalledTimes(3));
+    expect(screen.queryByTestId("watch-provider")).toBeNull();
+  });
+});

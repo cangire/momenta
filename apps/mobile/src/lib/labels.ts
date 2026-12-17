@@ -43,3 +43,14 @@ export const libraryStatusLabel = (type: MediaType, status: LibraryStatus, sub?:
     : sharedLibraryStatusLabel(type, status, getLocale());
 
 export const creationLinkError = (kind: string, url: string) => sharedCreationLinkError(kind, url, getLocale());
+
+/** Platform adının kısa hâli (kart rozeti, çipler): "Amazon Prime Video" → "Prime Video", "Disney Plus" → "Disney+". */
+export function shortProvider(name: string): string {
+  const fixed: Record<string, string> = {
+    "Amazon Prime Video": "Prime Video",
+    "Disney Plus": "Disney+",
+    "Apple TV Plus": "Apple TV+",
+    "YouTube Premium": "YouTube",
+  };
+  return fixed[name] ?? name;
+}

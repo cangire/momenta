@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
-import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
+import { libraryStatusLabel, mediaTypeLabels, shortProvider } from "@/lib/labels";
 import { t } from "@/lib/i18n";
 import { saveProgress } from "@/lib/library";
 import { isSteppable, progressLabel, stepProgress } from "@/lib/progress";
@@ -114,6 +114,13 @@ export function LibraryPoster({
                 </View>
               ) : null}
               <SourceBadge item={item} />
+              {item.watchProvider && !item.owned ? (
+                <View style={[styles.badge, styles.watchBadge]} testID="watch-badge">
+                  <Text style={styles.badgeText} numberOfLines={1}>
+                    {shortProvider(item.watchProvider)}
+                  </Text>
+                </View>
+              ) : null}
             </View>
             <Text style={[styles.title, stepper && styles.titleTwoLines]} numberOfLines={2}>
               {item.media.title}
@@ -254,6 +261,7 @@ const styles = StyleSheet.create({
   ratingBadge: { left: 5, bottom: 5 },
   timeBadge: { right: 5, bottom: 5 },
   sourceBadge: { right: 5, top: 5, paddingHorizontal: 4, paddingVertical: 3 },
+  watchBadge: { right: 5, top: 5, maxWidth: "80%" },
   badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
   title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, lineHeight: 17 },
   // Yalnızca bölüm düğmeli kartta iki satır yüksekliği: tek satırlık başlıkta (ör. "Gibi") − / + düğmeleri yanındaki
