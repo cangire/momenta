@@ -42,13 +42,13 @@ Bu söz yalnızca o PR için merge + deploy + OTA onayıdır; başka PR'ları ka
    --environment production --non-interactive`. Çıktıda iki "Runtime version" görünür; her biri o platformun son
    derlemesinin fingerprint'iyle aynı olmalı. Biri uyuşmuyorsa o platformu `--platform ios|android` ile ayrı yayınla.
 7. Web kontrolü: önizleme sunucusunda ilgili sayfa açılıyor mu (200 / ekran görüntüsü).
-8. **Web sitesi yayını** — yalnızca herkese açık web sayfaları değiştiyse: yasal metinler
-   (`constants/legal.json` → /privacy, /terms, /kvkk, /delete-account), paylaşım sayfaları (`src/app/s/…`), AASA:
-   `cd apps/mobile && rm -rf dist && npx expo export -p web && npx eas-cli@latest deploy --prod --non-interactive`,
-   ardından aynı `dist` ile kendi alan adı: `cd ../.. && npx -y wrangler@4 deploy --config web-host/wrangler.toml`
-   (Worker `momenta-web`, mymomenta.app; expo.app yedek olarak açık kalır).
-   Doğrulama: `mymomenta.app/<sayfa>?v=<n>` ve `cangires-team-momenta.expo.app/<sayfa>?v=<n>` adreslerinde
-   (önbellek atlamak için sorgu ekle) yeni metin görünüyor mu.
+8. **Web sitesi yayını** — uygulama kodu değişen her yayında (web, uygulamanın tam sürümüdür). Site
+   **mymomenta.app**'te, Cloudflare Worker `momenta-web` (web-host/wrangler.toml) üzerinden sunulur; yayın
+   `eas deploy` ile **değil**, wrangler ile (wrangler'a giriş yapılı; ilk deneme zaman aşımına uğrarsa tekrar dene):
+   `cd apps/mobile && rm -rf dist && npx expo export -p web && cd ../.. && npx -y wrangler@4 deploy --config web-host/wrangler.toml`.
+   Doğrulama: `mymomenta.app/<sayfa>?v=<n>` (önbellek atlamak için sorgu ekle) yeni hali gösteriyor mu.
+   - `npx eas-cli@latest deploy --prod` (expo.app) yalnızca AASA / assetlinks (`/.well-known/*`, paylaşım
+     Worker'ı bunları expo.app'ten aktarır) ya da `og.png` değiştiyse; expo.app eski bağlantılar için yedek.
 9. **Sentry yayın kontrolü** (aşağıda): yayından önce yeni üretim hatası var mı; varsa kullanıcıya söyle.
 10. Kullanıcıya: ne yayınlandı, telefonda nasıl denenir ("uygulamayı kapatıp aç"), denenmeyen kısım varsa açıkça.
 
