@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   row: { gap: 12 },
   card: { width: 180, gap: 4 },
   thumb: { width: 180, height: 101, borderRadius: 10, backgroundColor: colors.surface },
-  cardTitle: { color: colors.text, fontSize: 13, fontWeight: "600", lineHeight: 17, minHeight: 34 },
+  cardTitle: { color: colors.text, fontSize: 13, fontWeight: "600", lineHeight: 17 },
   date: { color: colors.textMuted, fontSize: 12 },
   list: { gap: 8 },
   item: { flexDirection: "row", alignItems: "center", gap: 10 },
