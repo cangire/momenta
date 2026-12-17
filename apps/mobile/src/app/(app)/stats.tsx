@@ -393,6 +393,6 @@ const styles = StyleSheet.create({
   topRow: { gap: 12 },
   topCard: { width: 90 },
   topPoster: { width: 90, height: 135, borderRadius: 8, backgroundColor: colors.surface },
-  topTitle: { color: colors.text, fontSize: 12, fontWeight: "700", marginTop: 4 },
+  topTitle: { color: colors.text, fontSize: 12, fontWeight: "700", marginTop: 4, lineHeight: 16, minHeight: 32 },
   topRating: { color: "#FBBF24", fontSize: 12, fontWeight: "800" },
 });

@@ -570,12 +570,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   posterFallback: { color: colors.textSoft, fontSize: 12, fontWeight: "700" },
-  cardTitle: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: "600",
-    marginTop: 6,
-  },
+  cardTitle: { color: colors.text, fontSize: 13, fontWeight: "600", marginTop: 6, lineHeight: 17, minHeight: 34 },
   cardMeta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   cornerHeader: {
     flexDirection: "row",

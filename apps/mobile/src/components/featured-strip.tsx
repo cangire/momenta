@@ -89,6 +89,6 @@ const styles = StyleSheet.create({
   card: { width: W },
   cover: { width: W, height: W, borderRadius: 12, backgroundColor: colors.surface },
   placeholder: { alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.accent },
-  name: { color: colors.text, fontSize: 12, fontWeight: "700", marginTop: 5 },
+  name: { color: colors.text, fontSize: 12, fontWeight: "700", marginTop: 5, lineHeight: 16, minHeight: 32 },
   meta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
 });

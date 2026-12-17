@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   badgeText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
-  name: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6 },
+  name: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, lineHeight: 17, minHeight: 34 },
   prices: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 2 },
   final: { color: "#34D399", fontSize: 13, fontWeight: "800" },
   initial: { color: colors.textMuted, fontSize: 12, textDecorationLine: "line-through" },
