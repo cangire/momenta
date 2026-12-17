@@ -54,6 +54,12 @@ tamamı: `docs/third-party-terms.md`.
 ## Ertelenen özellikler
 
 - **Kutu oyunları (BGG):** lisans / anahtar yüzünden bekliyor; kod `4d961cd`'de.
+- **Yakında: albüm ve kitap rafı.** 2026-12-17'de denendi, veri yetersiz:
+  - iTunes Search 12 tanınmış sanatçıda gelecek tarihli albüm vermedi; Apple Music'in "coming soon" RSS'i yok.
+  - Apple Books'ta 6 yazarın ön siparişleri çoğunlukla başka dillerdeki çeviriler; Türkiye mağazasında hiç yok.
+  - Yarım kalan kod (yazar başına 7 gün önbellek, kişisel raf) `git stash`'te: "Yakında: Apple ön sipariş rafı".
+  - Yeniden bakmak için seçenekler: MusicBrainz (önce MetaBrainz'e sorulur, `third-party-terms.md`) ya da Apple
+    Music API (geliştirici anahtarı). Kütüphanedeki kitapların çıkış günü bildirimi zaten var (Open Library).
 - **Rehberden arkadaş bulma.** Ne zaman: kullanıcı sayısı artınca (2026-12-17'de 7 hesap vardı, eşleşme neredeyse
   sıfır olurdu); o zamana kadar "Arkadaşlarını bul" ekranındaki davet bağlantısı kullanılır. Instagram'dan bulma mümkün
   değil (takip listeleri dışarı verilmiyor). Gerekenler:

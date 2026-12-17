@@ -1,5 +1,12 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { anilistCountryOptions, anilistDiscoverVars, readTypeOf, toAnilistItem, type AnilistMedia } from "./anilist.ts";
+import {
+  anilistCountryOptions,
+  anilistDiscoverVars,
+  anilistUpcoming,
+  readTypeOf,
+  toAnilistItem,
+  type AnilistMedia,
+} from "./anilist.ts";
 import { stubFetch } from "./testing/fetch-stub.ts";
 
 const base: AnilistMedia = {
@@ -98,3 +105,58 @@ Deno.test("anilistCountryOptions: sonucu olmayan ülke çıkmaz", async () => {
     stub.restore();
   }
 });
+
+Deno.test(
+  "anilistUpcoming: manga / novel henüz başlamamışlar; tarih release_date ya da release_label; bayatlar elenir",
+  async () => {
+    const media = (id: number, startDate: Record<string, number | null>, format = "MANGA") => ({
+      id,
+      type: "MANGA",
+      format,
+      title: { romaji: `M${id}`, english: null, native: null },
+      status: "NOT_YET_RELEASED",
+      chapters: null,
+      volumes: null,
+      countryOfOrigin: "JP",
+      startDate,
+      coverImage: { large: "https://x/c.jpg" },
+      genres: ["Action"],
+      averageScore: null,
+      popularity: 100,
+      staff: { edges: [] },
+    });
+    const stub = stubFetch((_url, body) => {
+      const v = JSON.parse(body).variables;
+      assertEquals(v, { type: "MANGA", formats: v.formats });
+      return {
+        data: {
+          Page: {
+            media:
+              v.formats[0] === "NOVEL"
+                ? [media(3, { year: 2027, month: null, day: null }, "NOVEL")]
+                : [
+                    media(1, { year: 2027, month: 2, day: 5 }),
+                    media(2, { year: 2027, month: 3, day: null }),
+                    media(4, { year: 2020, month: null, day: null }),
+                  ],
+          },
+        },
+      };
+    });
+    try {
+      const manga = await anilistUpcoming("manga");
+      assertEquals(
+        manga.map((i) => [i.type, i.metadata.release_date ?? null, i.metadata.release_label ?? null]),
+        [
+          ["manga", "2027-02-05", null],
+          ["manga", null, "3/2027"],
+        ],
+      );
+      const novel = await anilistUpcoming("novel");
+      assertEquals([novel[0].type, novel[0].metadata.release_label], ["novel", "2027"]);
+      assertEquals(JSON.parse(stub.calls[0].body).variables.formats, ["MANGA", "ONE_SHOT"]);
+    } finally {
+      stub.restore();
+    }
+  },
+);

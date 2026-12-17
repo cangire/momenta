@@ -555,20 +555,32 @@ export async function anilistNextEpisode(
     : { kind: "episode", date, label: `${n.episode}. bölüm` };
 }
 
-/** Yakında: henüz başlamamış en popüler animeler (başlangıç tarihi biliniyorsa release_date ile). */
-export async function anilistUpcoming(): Promise<CatalogItem[]> {
-  const data = await gql<{ Page: { media: AnilistMedia[] } }>(
-    `query {
-      Page(perPage: 20) {
-        media(status: NOT_YET_RELEASED, type: ANIME, isAdult: false, sort: [POPULARITY_DESC]) {
-          id title { romaji english native } format seasonYear startDate { year month day }
-          coverImage { large } genres averageScore popularity episodes
-        }
-      }
-    }`,
-    {},
-  );
-  return data.Page.media.map((m) => {
+const UPCOMING_QUERY = `
+query ($type: MediaType, $formats: [MediaFormat]) {
+  Page(perPage: 20) {
+    media(status: NOT_YET_RELEASED, type: $type, format_in: $formats, isAdult: false, sort: [POPULARITY_DESC]) {
+      ${READ_FIELDS} seasonYear episodes
+    }
+  }
+}`;
+
+/** Yakında sorgusunun değişkenleri (ayrı: test edilebilsin). */
+export function anilistUpcomingVars(kind: "anime" | "manga" | "novel") {
+  return {
+    type: kind === "anime" ? "ANIME" : "MANGA",
+    formats: kind === "novel" ? ["NOVEL"] : kind === "manga" ? ["MANGA", "ONE_SHOT"] : undefined,
+  };
+}
+
+/**
+ * Yakında: henüz başlamamış en popüler animeler / mangalar / novel'lar (başlangıç tarihi biliniyorsa release_date,
+ * yalnızca ay / yıl biliniyorsa release_label ile).
+ */
+export async function anilistUpcoming(kind: "anime" | "manga" | "novel" = "anime"): Promise<CatalogItem[]> {
+  const data = await gql<{ Page: { media: AnilistMedia[] } }>(UPCOMING_QUERY, anilistUpcomingVars(kind));
+  // Bayat kayıtlar (ör. 2025'te başlayacağı yazıp hâlâ "çıkmadı" görünenler) elenir.
+  const thisYear = new Date().getUTCFullYear();
+  return data.Page.media.filter((m) => !m.startDate?.year || m.startDate.year >= thisYear).map((m) => {
     const item = toAnilistItem(m);
     const d = m.startDate;
     if (d?.year && d.month && d.day) {

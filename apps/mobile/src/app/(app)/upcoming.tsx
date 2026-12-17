@@ -10,6 +10,7 @@ import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { saveLibraryEntry } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
+import { useHiddenTypes } from "@/lib/content-types";
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel } from "@/lib/labels";
 import { formatDate, t } from "@/lib/i18n";
@@ -46,7 +47,8 @@ function dateText(i: UpcomingItem): string | null {
 const W = 120;
 
 /**
- * Yakında gelecekler: çıkacak filmler, diziler, animeler, oyunlar. "+" ile İzleyeceğim / Oynayacağım'a eklenir;
+ * Yakında gelecekler: çıkacak filmler, diziler, animeler, mangalar, novel'lar, oyunlar. Gizlenen türlerin rafları
+ * gösterilmez. "+" ile İzleyeceğim / Oynayacağım'a eklenir;
  * çıkış günü takvim bildirimi gelir.
  */
 export default function UpcomingScreen() {
@@ -56,6 +58,7 @@ export default function UpcomingScreen() {
   const [error, setError] = useState(false);
   const [inLibrary, setInLibrary] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
+  const hidden = useHiddenTypes();
 
   useEffect(() => {
     if (!userId) return;
@@ -98,58 +101,61 @@ export default function UpcomingScreen() {
         <Text style={styles.lead}>{t("upcoming.lead")}</Text>
         {shelves === null ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
         {error ? <Text style={styles.empty}>{t("upcoming.loadFailed")}</Text> : null}
-        {(shelves ?? []).map((s) => (
-          <View key={s.key} style={styles.shelf}>
-            <Text style={styles.heading}>{s.title}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-              {s.items.map((i) => {
-                const added = inLibrary.has(i.id);
-                const when = dateText(i);
-                return (
-                  <View key={i.id} style={styles.card}>
-                    <Link href={{ pathname: "/media/[id]", params: { id: i.id } }} asChild>
-                      <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
-                        <View>
-                          {i.posterUrl ? (
-                            <PosterImage
-                              source={i.posterUrl}
-                              title={i.title}
-                              type={i.type}
-                              style={styles.poster}
-                              contentFit="cover"
-                              cachePolicy="memory-disk"
-                              transition={150}
-                            />
-                          ) : (
-                            <FallbackCover title={i.title} type={i.type} width={W} height={W * 1.5} />
-                          )}
-                          {when ? (
-                            <View style={styles.date}>
-                              <Text style={styles.dateText}>{when}</Text>
-                            </View>
-                          ) : null}
-                        </View>
-                      </Pressable>
-                    </Link>
-                    <Text style={styles.title} numberOfLines={2}>
-                      {i.title}
-                    </Text>
-                    <Pressable
-                      onPress={() => add(i)}
-                      disabled={added || busy === i.id}
-                      style={[styles.add, added && styles.added]}
-                    >
-                      <Ionicons name={added ? "checkmark" : "add"} size={15} color={colors.text} />
-                      <Text style={styles.addText} numberOfLines={1}>
-                        {added ? t("upcoming.added") : libraryStatusLabel(i.type, "planned")}
+        {(shelves ?? [])
+          .map((s) => ({ ...s, items: s.items.filter((i) => !hidden.has(i.type)) }))
+          .filter((s) => s.items.length > 0)
+          .map((s) => (
+            <View key={s.key} style={styles.shelf}>
+              <Text style={styles.heading}>{s.title}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+                {s.items.map((i) => {
+                  const added = inLibrary.has(i.id);
+                  const when = dateText(i);
+                  return (
+                    <View key={i.id} style={styles.card}>
+                      <Link href={{ pathname: "/media/[id]", params: { id: i.id } }} asChild>
+                        <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                          <View>
+                            {i.posterUrl ? (
+                              <PosterImage
+                                source={i.posterUrl}
+                                title={i.title}
+                                type={i.type}
+                                style={styles.poster}
+                                contentFit="cover"
+                                cachePolicy="memory-disk"
+                                transition={150}
+                              />
+                            ) : (
+                              <FallbackCover title={i.title} type={i.type} width={W} height={W * 1.5} />
+                            )}
+                            {when ? (
+                              <View style={styles.date}>
+                                <Text style={styles.dateText}>{when}</Text>
+                              </View>
+                            ) : null}
+                          </View>
+                        </Pressable>
+                      </Link>
+                      <Text style={styles.title} numberOfLines={2}>
+                        {i.title}
                       </Text>
-                    </Pressable>
-                  </View>
-                );
-              })}
-            </ScrollView>
-          </View>
-        ))}
+                      <Pressable
+                        onPress={() => add(i)}
+                        disabled={added || busy === i.id}
+                        style={[styles.add, added && styles.added]}
+                      >
+                        <Ionicons name={added ? "checkmark" : "add"} size={15} color={colors.text} />
+                        <Text style={styles.addText} numberOfLines={1}>
+                          {added ? t("upcoming.added") : libraryStatusLabel(i.type, "planned")}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          ))}
       </ScrollView>
     </SafeAreaView>
   );
