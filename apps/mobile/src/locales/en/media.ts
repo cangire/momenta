@@ -142,6 +142,8 @@ const media: Shape<typeof tr> = {
     platform: "Where to watch in Türkiye",
     platformCredit: "Platform data from JustWatch; available with a subscription or free.",
     language: "Language",
+    chooseType: "Choose type: {type}",
+    typeTitle: "What do you want to discover?",
     editionLanguage: "Edition language",
     clearFilters: { one: "Clear filter", other: "Clear filters ({count})" },
     languages: {

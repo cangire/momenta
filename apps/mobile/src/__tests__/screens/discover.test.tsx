@@ -27,6 +27,12 @@ jest.mock("@/lib/discover", () => ({
   saveProviders: (ids: number[]) => mockSave(ids),
 }));
 
+/** Tür seçici: düğmeye bas, penceredeki türü seç. */
+async function pickType(label: string) {
+  await act(async () => fireEvent.press(screen.getByLabelText(/^Tür seç/)));
+  await act(async () => fireEvent.press(screen.getAllByText(label).at(-1)!));
+}
+
 beforeEach(() => {
   mockDiscover.mockReset().mockResolvedValue({
     results: [],
@@ -58,7 +64,7 @@ it("filmde ülke ve platform süzgeci; kayıtlı platform (Netflix) seçili geli
 
 it("animede ülke Japonya / Kore / Çin / Tayvan; platform süzgeci yok", async () => {
   await render(<DiscoverScreen />);
-  await act(async () => fireEvent.press(screen.getAllByText(/Anime/)[0]));
+  await pickType("Anime");
   expect(screen.getByText(t("discover.country"))).toBeTruthy();
   expect(screen.getByText(t("discover.countries.TW"))).toBeTruthy();
   expect(screen.queryByText(t("discover.countries.TR"))).toBeNull();
@@ -116,14 +122,14 @@ it("makalede sonucu olan diller; seçince gönderilir, türe geçince sıfırlan
   await act(async () => {});
   expect(screen.queryByText(t("discover.language"))).toBeNull();
 
-  await act(async () => fireEvent.press(screen.getAllByText(/Makale/)[0]));
+  await pickType("Makale");
   expect(screen.getByText(t("discover.language"))).toBeTruthy();
   expect(screen.getByText(t("discover.languages.en"))).toBeTruthy();
   expect(screen.getByText("XX")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByText(t("discover.languages.tr"))));
   expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "article", language: "tr", page: 1 }));
 
-  await act(async () => fireEvent.press(screen.getAllByText(/Film/)[0]));
+  await pickType("Film");
   expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "movie", language: null }));
 });
 
@@ -168,7 +174,7 @@ it("en son bakılan türle açılır; tür değişince kaydedilir", async () => 
   await render(<DiscoverScreen />);
   await act(async () => {});
   expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "anime" }));
-  await act(async () => fireEvent.press(screen.getAllByText(/Dizi/)[0]));
+  await pickType("Dizi");
   expect(mockSaveType).toHaveBeenLastCalledWith("tv");
 });
 
@@ -181,9 +187,29 @@ it("kitapta satır başlığı Baskı dili", async () => {
     languageOptions: ["tr", "en", "de"],
   });
   await render(<DiscoverScreen />);
-  await act(async () => fireEvent.press(screen.getAllByText(/Kitap/)[0]));
+  await pickType("Kitap");
   expect(screen.getByText(t("discover.editionLanguage"))).toBeTruthy();
   expect(screen.getByText(t("discover.languages.de"))).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByText(t("discover.languages.tr"))));
   expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "book", language: "tr" }));
+});
+
+it("tür seçici: tek düğme, pencerede bütün türler; seçili tür işaretli, filtre seçenekleri yana kaymaz", async () => {
+  await render(<DiscoverScreen />);
+  await act(async () => {});
+  type Node = { props: Record<string, unknown>; parent: Node | null };
+  const inHorizontal = (text: string) => {
+    for (let n = screen.getByText(text) as unknown as Node | null; n; n = n.parent) if (n.props.horizontal) return true;
+    return false;
+  };
+  expect(inHorizontal(t("discover.countries.KR"))).toBe(false);
+  expect(inHorizontal("Netflix")).toBe(false);
+  // Kapalıyken yalnızca seçili tür görünür.
+  expect(screen.queryByText("Dizi")).toBeNull();
+  await act(async () => fireEvent.press(screen.getByLabelText(/^Tür seç/)));
+  expect(screen.getByText(t("discover.typeTitle"))).toBeTruthy();
+  expect(screen.getByText("Dizi")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByText("Dizi")));
+  expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "tv", page: 1 }));
+  expect(mockSaveType).toHaveBeenLastCalledWith("tv");
 });

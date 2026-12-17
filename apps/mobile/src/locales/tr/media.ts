@@ -139,6 +139,8 @@ const media = {
     platform: "Türkiye'de nerede",
     platformCredit: "Platform bilgisi JustWatch'tan; abonelikle ya da ücretsiz izlenebilenler.",
     language: "Dil",
+    chooseType: "Tür seç: {type}",
+    typeTitle: "Ne keşfetmek istersin?",
     editionLanguage: "Baskı dili",
     clearFilters: { one: "Filtreyi temizle", other: "Filtreleri temizle ({count})" },
     languages: {
