@@ -55,6 +55,15 @@ export const DISCOVER_LANGUAGES = [
   "hr",
   "fi",
   "ca",
+  "he",
+  "sv",
+  "el",
+  "cs",
+  "hu",
+  "da",
+  "uk",
+  "fa",
+  "ro",
 ] as const;
 export type DiscoverLanguage = (typeof DISCOVER_LANGUAGES)[number];
 export const isNamedLanguage = (code: string): code is DiscoverLanguage =>
@@ -77,8 +86,8 @@ export const discoverSupports = (type: MediaType) => ({
   // Ülke: TMDB (film / dizi) ve AniList (anime / manga / novel); platform yalnızca TMDB'de.
   country: type === "movie" || type === "tv" || ANILIST_TYPES.has(type),
   providers: type === "movie" || type === "tv",
-  // Dil yalnızca makalelerde tutuluyor (OpenAlex).
-  language: type === "article",
+  // Dil: makalede yazı dili (OpenAlex), kitapta baskı dilleri (Open Library).
+  language: type === "article" || type === "book",
 });
 
 /** Türün desteklemediği filtre / sıralama varsayılana döner. */

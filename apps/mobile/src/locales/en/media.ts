@@ -142,6 +142,7 @@ const media: Shape<typeof tr> = {
     platform: "Where to watch in Türkiye",
     platformCredit: "Platform data from JustWatch; available with a subscription or free.",
     language: "Language",
+    editionLanguage: "Edition language",
     clearFilters: { one: "Clear filter", other: "Clear filters ({count})" },
     languages: {
       tr: "Turkish",
@@ -162,6 +163,15 @@ const media: Shape<typeof tr> = {
       hr: "Croatian",
       fi: "Finnish",
       ca: "Catalan",
+      he: "Hebrew",
+      sv: "Swedish",
+      el: "Greek",
+      cs: "Czech",
+      hu: "Hungarian",
+      da: "Danish",
+      uk: "Ukrainian",
+      fa: "Persian",
+      ro: "Romanian",
     },
     countries: {
       TR: "Türkiye",

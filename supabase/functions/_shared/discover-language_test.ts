@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { languageOptions, parseLanguage } from "./discover-language.ts";
+import { isoToMarc, languageOptions, marcToIso, parseLanguage } from "./discover-language.ts";
 
 Deno.test("parseLanguage: yalnızca iki harfli küçük kod", () => {
   assertEquals(parseLanguage("tr"), "tr");
@@ -19,4 +19,21 @@ Deno.test("languageOptions: az içerikli diller elenir; Türkçe ve İngilizce �
   ];
   assertEquals(languageOptions(rows), ["tr", "en", "es"]);
   assertEquals(languageOptions([]), []);
+});
+
+Deno.test("languageOptions: kitapta baskı dilleri (MARC) iki harfe çevrilir, satır başına bir kez sayılır", () => {
+  const rows = [
+    { languages: ["eng", "tur", "eng"] },
+    { languages: ["tur", "ger"] },
+    { languages: ["tur", "ger", "xxx"] },
+    { languages: ["eng", "ger"] },
+    { languages: null },
+  ];
+  assertEquals(languageOptions(rows), ["tr", "de"]);
+  assertEquals(languageOptions(rows, 2), ["tr", "en", "de"]);
+});
+
+Deno.test("marcToIso / isoToMarc", () => {
+  assertEquals([marcToIso("tur"), marcToIso("ger"), marcToIso("xxx")], ["tr", "de", null]);
+  assertEquals([isoToMarc("tr"), isoToMarc("zh"), isoToMarc("xx")], ["tur", "chi", null]);
 });
