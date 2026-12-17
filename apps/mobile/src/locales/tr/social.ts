@@ -491,6 +491,8 @@ const social = {
     all: "Tümü",
   },
   home: {
+    continue: "Devam ettiklerin",
+    continueAll: "Tümü →",
     greeting: "Merhaba",
     greetingName: "Merhaba, {name}",
     calendar: "Takvim",
