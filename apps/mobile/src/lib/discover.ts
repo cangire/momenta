@@ -28,6 +28,16 @@ export interface WatchProviderOption {
 
 /** Ülke süzgecindeki ülkeler (ISO 3166-1); en çok aranan yapım ülkeleri. */
 export const DISCOVER_COUNTRIES = ["TR", "KR", "US", "GB", "JP", "ES", "IN", "FR", "DE", "IT", "MX", "CN"] as const;
+/** Anime / manga / novel (AniList): yalnızca Japonya, Kore (manhwa), Çin (manhua), Tayvan ayrılabiliyor. */
+export const ANILIST_COUNTRIES = ["JP", "KR", "CN", "TW"] as const;
+
+const ANILIST_TYPES = new Set<MediaType>(["anime", "manga", "novel"]);
+
+export type DiscoverCountry = (typeof DISCOVER_COUNTRIES)[number] | (typeof ANILIST_COUNTRIES)[number];
+
+/** Türün sunduğu ülkeler (sunucu hangilerinde sonuç olduğunu söylemezse hepsi). */
+export const discoverCountries = (type: MediaType): readonly DiscoverCountry[] =>
+  type === "movie" || type === "tv" ? DISCOVER_COUNTRIES : ANILIST_TYPES.has(type) ? ANILIST_COUNTRIES : [];
 
 // Katalogda puanı tutulmayan türler (2026-12-14 ölçümü: bu türlerde puan %0). Bu türlerde puan filtresi ve
 // sıralaması gösterilmez, gönderilmez; yoksa sonuç boş döner. Podcast yılı artık RSS'ten (başlangıç yılı) geliyor.
@@ -37,8 +47,8 @@ const NO_YEAR = new Set<MediaType>([]);
 export const discoverSupports = (type: MediaType) => ({
   rating: !NO_RATING.has(type),
   year: !NO_YEAR.has(type),
-  // Ülke ve platform yalnızca TMDB keşfinde (film / dizi) var.
-  country: type === "movie" || type === "tv",
+  // Ülke: TMDB (film / dizi) ve AniList (anime / manga / novel); platform yalnızca TMDB'de.
+  country: type === "movie" || type === "tv" || ANILIST_TYPES.has(type),
   providers: type === "movie" || type === "tv",
 });
 
@@ -72,6 +82,11 @@ export async function discover(query: DiscoverQuery): Promise<{
   results: SearchResult[];
   genreOptions: string[];
   providerOptions: WatchProviderOption[];
+  /**
+   * Seçili tür / alt türde sonucu olan ülkeler. `undefined`: bu yanıtta yok (sonraki sayfalar);
+   * `null`: alınamadı (hepsi gösterilir).
+   */
+  countryOptions?: string[] | null;
   hasMore: boolean;
 }> {
   const q = normalizeDiscover(query);
@@ -80,6 +95,7 @@ export async function discover(query: DiscoverQuery): Promise<{
     results: SearchResult[];
     genreOptions: string[];
     providerOptions?: WatchProviderOption[];
+    countryOptions?: string[] | null;
     hasMore: boolean;
   }>("discover", {
     body: {
@@ -89,7 +105,9 @@ export async function discover(query: DiscoverQuery): Promise<{
       sort: q.sort,
       page: q.page,
       ...yearBounds(q.years),
-      ...(sup.country && q.country ? { country: q.country } : {}),
+      ...(sup.country && q.country && (discoverCountries(q.type) as readonly string[]).includes(q.country)
+        ? { country: q.country }
+        : {}),
       ...(sup.providers && q.providers?.length ? { providers: q.providers } : {}),
     },
   });

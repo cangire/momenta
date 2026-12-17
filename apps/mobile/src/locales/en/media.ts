@@ -154,6 +154,7 @@ const media: Shape<typeof tr> = {
       IT: "Italy",
       MX: "Mexico",
       CN: "China",
+      TW: "Taiwan",
     },
     title: "Discover",
     entry: "Discover with filters",

@@ -3,13 +3,14 @@
 // (daha önce aranmış / eklenmiş içerikler). Sonuçlar katalog önbelleğine yazılır ve media_id ile döner.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { anilistDiscover, anilistDiscoverGenres } from "../_shared/anilist.ts";
+import { anilistCountryOptions, anilistDiscover, anilistDiscoverGenres } from "../_shared/anilist.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { L, withLang, displayTitles } from "../_shared/i18n.ts";
 import { igdbDiscover, igdbDiscoverGenres } from "../_shared/igdb.ts";
 import {
   type CatalogItem,
   type DiscoverParams,
+  tmdbCountryOptions,
   tmdbDiscover,
   tmdbDiscoverGenres,
   tmdbWatchProviders,
@@ -116,6 +117,16 @@ Deno.serve(withLang(async (req) => {
     const providerOptions =
       type === "movie" || type === "tv" ? await tmdbWatchProviders(type).catch(() => []) : [];
 
+    // Seçili tür / alt türde sonucu olan ülkeler (yalnızca ilk sayfada); alınamazsa null → istemci hepsini gösterir.
+    const countryPromise =
+      p.page > 1
+        ? undefined
+        : type === "movie" || type === "tv"
+          ? tmdbCountryOptions(type, p).catch(() => null)
+          : type === "anime" || type === "manga" || type === "novel"
+            ? anilistCountryOptions(type, p).catch(() => null)
+            : null;
+
     let rows: { id: string; item: CatalogItem }[];
     const source = SOURCE[type];
     if (source) {
@@ -131,9 +142,11 @@ Deno.serve(withLang(async (req) => {
       rows = await catalogDiscover(db, type, p);
     }
 
+    const countryOptions = await countryPromise;
     return json({
       genreOptions,
       providerOptions,
+      ...(countryOptions !== undefined ? { countryOptions } : {}),
       hasMore: rows.length >= 20 && p.page < 20,
       results: fillMomentaRatings(rows.map(({ id, item }) => {
         const meta = (item.metadata ?? {}) as Record<string, unknown>;

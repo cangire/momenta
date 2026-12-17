@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { readTypeOf, toAnilistItem, type AnilistMedia } from "./anilist.ts";
+import { anilistCountryOptions, anilistDiscoverVars, readTypeOf, toAnilistItem, type AnilistMedia } from "./anilist.ts";
+import { stubFetch } from "./testing/fetch-stub.ts";
 
 const base: AnilistMedia = {
   id: 105398,
@@ -75,4 +76,25 @@ Deno.test("toAnilistItem: anime eşlemesi değişmedi", () => {
   assertEquals(item.external_id, "anime:105398");
   assertEquals(item.metadata.tmdb_type, "tv");
   assertEquals(item.metadata.episodes, 12);
+});
+
+const discoverP = { genres: [], yearFrom: null, yearTo: null, minRating: 0, sort: "popular", page: 1 };
+
+Deno.test("anilistDiscoverVars: ülke yalnızca AniList'in ayırabildikleri (JP, KR, CN, TW)", () => {
+  assertEquals(anilistDiscoverVars("manga", { ...discoverP, country: "KR" }).country, "KR");
+  assertEquals(anilistDiscoverVars("manga", { ...discoverP, country: "IN" }).country, undefined);
+  assertEquals(anilistDiscoverVars("anime", discoverP).country, undefined);
+});
+
+Deno.test("anilistCountryOptions: sonucu olmayan ülke çıkmaz", async () => {
+  const stub = stubFetch((_url, body) => {
+    const country = JSON.parse(body).variables.country;
+    return { data: { Page: { media: country === "TW" ? [] : [{ id: 1 }] } } };
+  });
+  try {
+    assertEquals(await anilistCountryOptions("novel", { ...discoverP, genres: ["Korku"] }), ["JP", "KR", "CN"]);
+    assertEquals(stub.calls.length, 4);
+  } finally {
+    stub.restore();
+  }
 });

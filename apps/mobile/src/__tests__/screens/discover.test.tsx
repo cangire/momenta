@@ -52,9 +52,50 @@ it("filmde ülke ve platform süzgeci; kayıtlı platform (Netflix) seçili geli
   expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ providers: [8, 119] }));
 });
 
-it("animede ülke ve platform süzgeci yok", async () => {
+it("animede ülke Japonya / Kore / Çin / Tayvan; platform süzgeci yok", async () => {
   await render(<DiscoverScreen />);
   await act(async () => fireEvent.press(screen.getAllByText(/Anime/)[0]));
-  expect(screen.queryByText(t("discover.country"))).toBeNull();
+  expect(screen.getByText(t("discover.country"))).toBeTruthy();
+  expect(screen.getByText(t("discover.countries.TW"))).toBeTruthy();
+  expect(screen.queryByText(t("discover.countries.TR"))).toBeNull();
   expect(screen.queryByText(t("discover.platform"))).toBeNull();
+});
+
+it("yalnızca sonucu olan ülkeler; seçili ülke sonuçsuz kalsa da görünür", async () => {
+  mockDiscover.mockResolvedValue({
+    results: [],
+    genreOptions: [],
+    hasMore: false,
+    providerOptions: [{ id: 119, name: "Amazon Prime Video", logoUrl: null }],
+    countryOptions: ["TR", "KR", "US"],
+  });
+  await render(<DiscoverScreen />);
+  await act(async () => {});
+  expect(screen.getByText(t("discover.countries.KR"))).toBeTruthy();
+  expect(screen.queryByText(t("discover.countries.IN"))).toBeNull();
+
+  await act(async () => fireEvent.press(screen.getByText(t("discover.countries.KR"))));
+  mockDiscover.mockResolvedValue({
+    results: [],
+    genreOptions: [],
+    hasMore: false,
+    providerOptions: [{ id: 119, name: "Amazon Prime Video", logoUrl: null }],
+    countryOptions: ["TR"],
+  });
+  await act(async () => fireEvent.press(screen.getByText("Amazon Prime Video")));
+  expect(screen.getByText(t("discover.countries.KR"))).toBeTruthy();
+  expect(screen.queryByText(t("discover.countries.US"))).toBeNull();
+});
+
+it("bilgi alınamazsa (null) bütün ülkeler", async () => {
+  mockDiscover.mockResolvedValue({
+    results: [],
+    genreOptions: [],
+    hasMore: false,
+    providerOptions: [],
+    countryOptions: null,
+  });
+  await render(<DiscoverScreen />);
+  await act(async () => {});
+  expect(screen.getByText(t("discover.countries.IN"))).toBeTruthy();
 });

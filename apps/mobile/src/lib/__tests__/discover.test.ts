@@ -1,6 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { discover, discoverSupports, loadSavedProviders, normalizeDiscover, saveProviders } from "@/lib/discover";
+import {
+  discover,
+  discoverSupports,
+  loadSavedProviders,
+  normalizeDiscover,
+  saveProviders,
+  discoverCountries,
+} from "@/lib/discover";
 import { supabase } from "@/lib/supabase";
 
 jest.mock("@/lib/supabase", () => ({ supabase: { functions: { invoke: jest.fn() } } }));
@@ -58,11 +65,24 @@ describe("ülke ve platform", () => {
     expect(r.providerOptions).toEqual([]);
   });
 
-  it("diğer türlerde (anime) ülke ve platform gönderilmez", async () => {
+  it("animede ülke (AniList'in ayırabildiği) gönderilir, platform gönderilmez", async () => {
     await discover({ ...base, type: "anime", country: "KR", providers: [8] });
     const body = invoke.mock.calls[0][1].body;
-    expect(body.country).toBeUndefined();
+    expect(body.country).toBe("KR");
     expect(body.providers).toBeUndefined();
+  });
+
+  it("türün sunmadığı ülke gönderilmez (mangada Türkiye, müzikte hiçbiri)", async () => {
+    await discover({ ...base, type: "manga", country: "TR" });
+    expect(invoke.mock.calls[0][1].body).not.toHaveProperty("country");
+    await discover({ ...base, type: "music", country: "KR" });
+    expect(invoke.mock.calls[1][1].body).not.toHaveProperty("country");
+  });
+
+  it("türe göre ülke listesi", () => {
+    expect(discoverCountries("tv")).toContain("IN");
+    expect(discoverCountries("manga")).toEqual(["JP", "KR", "CN", "TW"]);
+    expect(discoverCountries("music")).toEqual([]);
   });
 
   it("seçilmemişse gönderilmez", async () => {
