@@ -1,4 +1,4 @@
-import { releaseTarget } from "@/components/reels/helpers";
+import { releaseTarget, tallMaxWidth } from "@/components/reels/helpers";
 
 describe("releaseTarget", () => {
   const H = 800;
@@ -17,5 +17,13 @@ describe("releaseTarget", () => {
     expect(releaseTarget(-300, 0, undefined, H, 5)).toBe(0);
     expect(releaseTarget(4000 + 300, 5, undefined, H, 5)).toBe(5);
     expect(releaseTarget(0, 0, 4800, H, 3)).toBe(3);
+  });
+});
+
+describe("tallMaxWidth", () => {
+  it("tam ekranda da iki yanda ok sığacak boşluk kalır", () => {
+    const side = (full: boolean) => (390 - tallMaxWidth(390, full)) / 2;
+    expect(side(true)).toBeGreaterThanOrEqual(34);
+    expect(side(false)).toBeGreaterThan(side(true));
   });
 });
