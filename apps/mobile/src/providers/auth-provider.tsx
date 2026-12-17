@@ -2,6 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { setHiddenCache } from "@/lib/hidden-cache";
+import { loadCachedProfile, saveCachedProfile } from "@/lib/profile-cache";
 import { supabase } from "@/lib/supabase";
 
 export interface Profile {
@@ -38,22 +39,27 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-async function fetchProfile(userId: string): Promise<Profile | null> {
-  // Herkese açık sütunlar tablodan, kişisel tercihler (ülke, gizlenen türler) yalnızca sahibine dönen RPC'den.
-  const [{ data: pub, error }, priv] = await Promise.all([
+/** Profil; ağ hatasında `undefined` (bilinmiyor: önbellekteki kalır), profil yoksa null. */
+export async function fetchProfile(userId: string): Promise<Profile | null | undefined> {
+  // Herkese açık sütunlar tablodan, kişisel tercihler (ülke, gizlenen türler) yalnızca sahibine dönen RPC'den;
+  // yaş kaydı da aynı anda (açılışı bekleten art arda istekler yerine tek tur).
+  const [{ data: pub, error }, priv, age] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, username, display_name, avatar_url, is_supporter")
       .eq("id", userId)
       .maybeSingle(),
     supabase.rpc("my_profile_private"),
+    supabase.from("age_checks").select("band").eq("user_id", userId).maybeSingle(),
   ]);
-  if (error) console.warn("Profil alınamadı:", error.message);
+  if (error) {
+    console.warn("Profil alınamadı:", error.message);
+    return undefined;
+  }
   const own = ((priv.data as { country: string | null; hidden_types: string[] | null }[] | null) ?? [])[0];
   const data = pub ? { ...pub, country: own?.country ?? "TR", hidden_types: own?.hidden_types ?? [] } : null;
   setHiddenCache(data?.hidden_types);
   if (!data) return null;
-  const age = await supabase.from("age_checks").select("band").eq("user_id", userId).maybeSingle();
   return { ...data, age_band: age.error ? undefined : ((age.data?.band as Profile["age_band"]) ?? null) };
 }
 
@@ -73,6 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(next);
       if (event === "SIGNED_IN" || event === "SIGNED_OUT") setAddingAccount(false);
       if (!next) {
+        saveCachedProfile(null);
         setProfile(null);
         setProfileFor(null);
         setLoading(false);
@@ -81,9 +88,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Supabase, callback içinde başka bir supabase çağrısını beklemeyi önermiyor;
       // bu yüzden profili bir sonraki tick'te çekiyoruz.
       setTimeout(async () => {
-        const p = await fetchProfile(next.user.id);
+        const uid = next.user.id;
+        // Önce cihazdaki son profil: varsa uygulama sunucuyu beklemeden açılır.
+        const cached = await loadCachedProfile(uid);
+        if (cached) {
+          setHiddenCache(cached.hidden_types);
+          setProfile(cached);
+          setProfileFor(uid);
+          setLoading(false);
+        }
+        const fresh = await fetchProfile(uid);
+        // Ağ hatası: önbellekteki profil kalır (yoksa eskisi gibi profilsiz sayılır).
+        const p = fresh === undefined ? (cached ?? null) : fresh;
+        if (fresh !== undefined) saveCachedProfile(fresh);
         setProfile(p);
-        setProfileFor(next.user.id);
+        setProfileFor(uid);
         setLoading(false);
         // Hesap değiştirme için bu hesabı (güncel yenileme anahtarıyla) cihazda hatırla.
         if (p && next.refresh_token) {
@@ -102,7 +121,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    if (session) setProfile(await fetchProfile(session.user.id));
+    if (!session) return;
+    const fresh = await fetchProfile(session.user.id);
+    if (fresh === undefined) return;
+    saveCachedProfile(fresh);
+    setProfile(fresh);
   }, [session]);
 
   const signOut = useCallback(async () => {
