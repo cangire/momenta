@@ -2,10 +2,11 @@ import type { MediaType, SearchResult } from "@momenta/shared";
 import { listPerfClip } from "@/lib/list-perf";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
+import { TypePicker } from "@/components/type-picker";
 import { MediaRow } from "@/components/media-row";
 import type { YearRange } from "@/components/search-filters";
 import { colors } from "@/constants/colors";
@@ -25,7 +26,7 @@ import {
 } from "@/lib/discover";
 import { genreLabel } from "@/lib/genres";
 import { t } from "@/lib/i18n";
-import { mediaTypeLabels, shortProvider } from "@/lib/labels";
+import { shortProvider } from "@/lib/labels";
 
 const YEARS: YearRange[] = ["all", "2020", "2010", "2000", "1990", "older"];
 const RATINGS = [0, 6, 7, 8, 9];
@@ -176,25 +177,20 @@ export default function DiscoverScreen() {
 
   const header = (
     <View style={styles.filters}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-        {types.map((x) => (
-          <Chip
-            key={x}
-            label={mediaTypeLabels()[x]}
-            on={x === type}
-            onPress={() =>
-              change(() => {
-                setType(x);
-                void saveType(x);
-                setGenres([]);
-                setLanguage(null);
-                // Yeni türde olmayan ülke (ör. filmden mangaya geçerken Türkiye) bırakılır.
-                if (country && !(discoverCountries(x) as readonly string[]).includes(country)) setCountry(null);
-              })
-            }
-          />
-        ))}
-      </ScrollView>
+      <TypePicker
+        types={types}
+        value={type}
+        onChange={(x) =>
+          change(() => {
+            setType(x);
+            void saveType(x);
+            setGenres([]);
+            setLanguage(null);
+            // Yeni türde olmayan ülke (ör. filmden mangaya geçerken Türkiye) bırakılır.
+            if (country && !(discoverCountries(x) as readonly string[]).includes(country)) setCountry(null);
+          })
+        }
+      />
       {genreOptions.length ? (
         <>
           <Text style={styles.section}>{t("discover.genre")}</Text>
@@ -403,7 +399,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
   filters: { gap: 10, marginBottom: 12 },
-  row: { gap: 8 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   section: {
     color: colors.text,
