@@ -77,6 +77,8 @@ const media = {
     noReadLink: "Resmî bir okuma bağlantısı bulamadık.",
   },
   library: {
+    sort: { updated: "Son güncellenen", added: "Son eklenen" },
+    sortLabel: "Sıralama: {sort}. Değiştirmek için dokun.",
     short: {
       in_progress: "Devam",
       playing: "Oynuyorum",

@@ -189,6 +189,8 @@ describe("listLibrary", () => {
     expect(items.map((i) => i.media.id)).toEqual(["a", "b"]);
     expect(items[0].track).toEqual({ seasonEpisodes: [10, 8], readTotal: null, ongoing: true, videoSeries: false });
     expect(items[1].track).toBeNull();
+    // added_at yoksa (eski sunucu) son güncelleme kullanılır.
+    expect(items[0].addedAt).toBe("2026-12-01");
     expect(mockDb.call("from:user_library").args("eq")).toEqual([["user_id", "u1"]]);
   });
 });
@@ -208,6 +210,14 @@ describe("mergeDuplicates", () => {
       ...p,
       media: { id: p.id, type: "game", title: p.title, originalTitle: null, year: null, posterUrl: null, genres: [] },
     }) as LibraryItem;
+
+  it("birleşen kayıtlarda en eski ekleme tarihi kalır", () => {
+    const [merged] = mergeDuplicates([
+      { ...item({ id: "1", title: "Hades" }), addedAt: "2026-05-01" },
+      { ...item({ id: "2", title: "Hades" }), addedAt: "2025-01-01" },
+    ]);
+    expect(merged.addedAt).toBe("2025-01-01");
+  });
 
   it("aynı oyun farklı platformlardan tek kartta: en ileri durum, en yüksek puan, toplam süre", () => {
     const [merged, ...rest] = mergeDuplicates([

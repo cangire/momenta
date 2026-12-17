@@ -80,6 +80,8 @@ const media: Shape<typeof tr> = {
     noReadLink: "We couldn't find an official reading link.",
   },
   library: {
+    sort: { updated: "Recently updated", added: "Recently added" },
+    sortLabel: "Sort: {sort}. Tap to change.",
     short: {
       in_progress: "Ongoing",
       playing: "Playing",
