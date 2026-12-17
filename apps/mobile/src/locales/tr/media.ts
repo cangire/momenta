@@ -136,7 +136,7 @@ const media = {
   },
   discover: {
     reels: "Reels",
-    reelsSub: "Fragmanlar ve kısa videolar: izlesem mi, okusam mı?",
+    reelsSub: "Fragmanlar ve kısa videolar",
     country: "Ülke",
     platform: "Türkiye'de nerede",
     platformCredit: "Platform bilgisi JustWatch'tan; abonelikle ya da ücretsiz izlenebilenler.",

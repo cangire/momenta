@@ -139,7 +139,7 @@ const media: Shape<typeof tr> = {
   },
   discover: {
     reels: "Reels",
-    reelsSub: "Trailers and short videos: worth watching or reading?",
+    reelsSub: "Trailers and short videos",
     country: "Country",
     platform: "Where to watch in Türkiye",
     platformCredit: "Platform data from JustWatch; available with a subscription or free.",
