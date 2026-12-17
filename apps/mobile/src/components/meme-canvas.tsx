@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { useRef, useState, type Ref } from "react";
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
@@ -5,7 +6,7 @@ import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "r
 import { colors } from "@/constants/colors";
 import { FxAnim, FxBubble } from "@/components/fx-layer";
 import { filterOverlay, fontFamily, type FilterKey, type FontKey } from "@/lib/editor-presets";
-import { dateLocale } from "@/lib/i18n";
+import { dateLocale, t } from "@/lib/i18n";
 import type { AnimKey, BubbleKey, BubbleShape, CropRegion } from "@/lib/meme-fx";
 import type { ViewHandle } from "@/lib/snapshot";
 
@@ -64,6 +65,8 @@ export function MemeCanvas({
   region,
   imageAspect,
   hidden,
+  onDelete,
+  onGesture,
 }: {
   /** Boşsa düz arka plan (şablon). */
   imageUrl?: string | null;
@@ -83,6 +86,10 @@ export function MemeCanvas({
   imageAspect?: number;
   /** Resim çekilirken gizlenecek katmanlar (animasyonlular; onlar ayrıca kaydedilir). */
   hidden?: string[];
+  /** Seçili katmanın köşesindeki "×": aşağıdaki panele inmeden sil. */
+  onDelete?: (id: string) => void;
+  /** Katman sürüklenirken / büyütülürken true: sayfa kaydırması kapatılsın (yoksa sayfa da kayıyor). */
+  onGesture?: (active: boolean) => void;
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const r = region && imageAspect ? region : null;
@@ -90,6 +97,7 @@ export function MemeCanvas({
     <View
       ref={canvasRef}
       collapsable={false}
+      testID="meme-canvas"
       style={[
         styles.canvas,
         { aspectRatio: aspect, backgroundColor: background ?? colors.surface },
@@ -128,6 +136,8 @@ export function MemeCanvas({
                 selected={selected === l.id}
                 onSelect={() => onSelect(l.id)}
                 onChange={onChange}
+                onDelete={onDelete ? () => onDelete(l.id) : undefined}
+                onGesture={onGesture}
               />
             ))
         : null}
@@ -142,6 +152,8 @@ function LayerView({
   selected,
   onSelect,
   onChange,
+  onDelete,
+  onGesture,
 }: {
   layer: MemeLayer;
   w: number;
@@ -149,6 +161,8 @@ function LayerView({
   selected: boolean;
   onSelect: () => void;
   onChange: (layer: MemeLayer) => void;
+  onDelete?: () => void;
+  onGesture?: (active: boolean) => void;
 }) {
   // Hareketin başladığı an: katmanın o anki hâli ve parmak konumları (yalnızca olay işleyicilerinde kullanılır).
   const start = useRef<{ layer: MemeLayer; x: number; y: number; dist: number; angle: number; two: boolean } | null>(
@@ -206,21 +220,40 @@ function LayerView({
           { transform: [{ rotate: `${layer.rotation}deg` }], opacity: layer.opacity ?? 1 },
           selected && styles.selected,
         ]}
+        testID={`meme-layer-${layer.id}`}
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
         onResponderTerminationRequest={() => false}
         onResponderGrant={(e) => {
           onSelect();
+          onGesture?.(true);
           begin(e);
         }}
         onResponderMove={move}
         onResponderRelease={() => {
           start.current = null;
+          onGesture?.(false);
+        }}
+        onResponderTerminate={() => {
+          start.current = null;
+          onGesture?.(false);
         }}
       >
         <FxAnim anim={layer.anim}>
           <LayerBody layer={layer} w={w} />
         </FxAnim>
+        {selected && onDelete ? (
+          <Pressable
+            onPress={onDelete}
+            hitSlop={10}
+            style={styles.deleteBadge}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.delete")}
+            testID="layer-delete"
+          >
+            <Ionicons name="close" size={14} color="#fff" />
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -282,6 +315,19 @@ const styles = StyleSheet.create({
   canvas: { width: "100%", overflow: "hidden", borderRadius: 12, backgroundColor: colors.surface },
   anchor: { position: "absolute", alignItems: "center", justifyContent: "center", userSelect: "none" },
   selected: { borderWidth: 1.5, borderColor: colors.accent, borderStyle: "dashed", borderRadius: 4 },
+  deleteBadge: {
+    position: "absolute",
+    top: -11,
+    right: -11,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.danger,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: "#fff",
+  },
   text: {
     userSelect: "none",
     fontWeight: "900",
