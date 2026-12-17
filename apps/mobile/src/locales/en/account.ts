@@ -594,6 +594,7 @@ const account: Shape<typeof tr> = {
     creatorPerk2: "Improve your creation with comments and reviews",
     creatorPerk3: "Your creations on your profile",
     creatorPerk4: "One free promotion a month (in the feed and the Featured strip)",
+    creatorPerk5: "Moving moments: trailer clips, your own video, animated text and stickers; the advanced editor",
     supporterPerk1: "No ads (sponsored cards) in the feed",
     supporterPerk2: "Supporter badge on your profile",
     supporterPerk3: "Helps keep Momenta free",

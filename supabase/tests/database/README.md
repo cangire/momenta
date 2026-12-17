@@ -7,6 +7,7 @@ Dosyalar:
   sohbeti.
 - `groups_rls.test.sql`: sohbet grupları, üyeler (rol yükseltme dahil), mesajlar, grup etkinlikleri, katılım yanıtları.
 - `hygiene.test.sql`: fonksiyon güvenlik temizliği.
+- `meme_motion.test.sql`: hareketli anlık (kesit / kendi videon) yalnızca Üretici üyelikte.
 - Veri doldurma işleri: `momenta_ratings`, `podcast_year`, `steam_reviews`, `game_store_fill`, `book_details`.
 
 CI'daki `db` işi her PR'da bütün migration'ları boş bir yerel Postgres'e (Docker) uygular ve bu dosyaları çalıştırır
