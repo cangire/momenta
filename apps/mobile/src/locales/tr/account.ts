@@ -588,6 +588,7 @@ const account = {
     creatorPerk2: "Yorum ve eleştirilerle eserini geliştir",
     creatorPerk3: "Profilinde eserlerin",
     creatorPerk4: "Ayda bir öne çıkarma ücretsiz (akışta ve Öne çıkanlar şeridinde)",
+    creatorPerk5: "Hareketli anlık: fragman kesiti, kendi videon, animasyonlu yazı ve çıkartma; gelişmiş editör",
     supporterPerk1: "Akışta reklam (sponsorlu kart) yok",
     supporterPerk2: "Profilinde destekçi rozeti",
     supporterPerk3: "Momenta'nın ücretsiz kalmasına katkı",

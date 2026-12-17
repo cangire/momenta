@@ -9,7 +9,7 @@ import { t } from "@/lib/i18n";
 import { ANIMS, BUBBLE_COLORS, BUBBLE_SHAPES, BUBBLES } from "@/lib/meme-fx";
 
 import { styles } from "./styles";
-import { Tool } from "./tool";
+import { ProLock, Tool } from "./tool";
 
 export function LayerPanel({
   current,
@@ -61,13 +61,22 @@ export function LayerPanel({
       ) : null}
       {current.kind !== "image" ? (
         <>
-          <Text style={styles.rowTitle}>{t("memeFx.anim")}</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.rowTitle}>{t("memeFx.anim")}</Text>
+            {!pro ? <ProLock /> : null}
+          </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
             <Pressable onPress={() => update({ anim: undefined })} style={styles.chip}>
               <Text style={[styles.chipText, !current.anim && { color: colors.accent }]}>{t("memeFx.animNone")}</Text>
             </Pressable>
             {ANIMS.map((a) => (
-              <Pressable key={a.key} onPress={() => update({ anim: a.key })} style={styles.chip}>
+              <Pressable
+                key={a.key}
+                testID={`anim-${a.key}`}
+                // Animasyonlu katman Üretici'de; kilit rozetine basınca üyelik sayfası açılır.
+                onPress={() => (pro ? update({ anim: a.key }) : null)}
+                style={[styles.chip, !pro && { opacity: 0.45 }]}
+              >
                 <Text style={[styles.chipText, current.anim === a.key && { color: colors.accent }]}>
                   {t(`memeFx.anims.${a.key}`)}
                 </Text>
@@ -140,17 +149,7 @@ export function LayerPanel({
         </Pressable>
       ) : null}
       <View style={styles.tools}>
-        <Tool
-          icon="remove"
-          label={t("memeNew.smaller")}
-          onPress={() => update({ size: Math.max(0.03, current.size * 0.85) })}
-        />
-        <Tool
-          icon="add"
-          label={t("memeNew.bigger")}
-          onPress={() => update({ size: Math.min(1.5, current.size * 1.15) })}
-        />
-        <Tool icon="refresh" label={t("memeNew.rotate")} onPress={() => update({ rotation: current.rotation + 15 })} />
+        {/* Büyütme / döndürme tuşları yerine tuvalde iki parmak ya da katmanın köşesindeki tutamaç. */}
         <Tool icon="layers-outline" label={t("memeNew.bringFront")} onPress={bringFront} />
         <Tool icon="trash-outline" label={t("common.delete")} onPress={removeCurrent} danger />
       </View>

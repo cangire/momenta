@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
-import { MemeCanvas, type MemeLayer } from "@/components/meme-canvas";
+import { MemeCanvas, pinchLayer, type MemeLayer } from "@/components/meme-canvas";
 
 // Animasyonlar (reanimated) testte yüklenmiyor: içeriği olduğu gibi çiz.
 jest.mock("@/components/fx-layer", () => ({
@@ -23,13 +23,14 @@ async function setup(selected: string | null, layers: MemeLayer[] = [layer]) {
   const onGesture = jest.fn();
   const onSelect = jest.fn();
   const onEdit = jest.fn();
+  const onChange = jest.fn();
   await render(
     <MemeCanvas
       aspect={1}
       layers={layers}
       selected={selected}
       onSelect={onSelect}
-      onChange={() => {}}
+      onChange={onChange}
       onDelete={onDelete}
       onGesture={onGesture}
       onEdit={onEdit}
@@ -39,7 +40,7 @@ async function setup(selected: string | null, layers: MemeLayer[] = [layer]) {
   await fireEvent(screen.getByTestId("meme-canvas"), "layout", {
     nativeEvent: { layout: { width: 300, height: 300 } },
   });
-  return { onDelete, onGesture, onSelect, onEdit };
+  return { onDelete, onGesture, onSelect, onEdit, onChange };
 }
 
 it("seçili katmanın köşesindeki × ile silinir; seçili değilse × yok", async () => {
@@ -100,4 +101,65 @@ it("çıkartmaya dokununca düzenleme açılmaz (yazısı yok)", async () => {
   await fireEvent(body, "responderGrant", at(10, 10));
   await fireEvent(body, "responderRelease", at(10, 10));
   expect(onEdit).not.toHaveBeenCalled();
+});
+
+const two = (a: [number, number], b: [number, number]) => ({
+  nativeEvent: {
+    touches: [
+      { pageX: a[0], pageY: a[1] },
+      { pageX: b[0], pageY: b[1] },
+    ],
+    pageX: a[0],
+    pageY: a[1],
+  },
+});
+
+it("pinchLayer: parmak arası iki katına çıkınca boyut iki katı, 90° dönünce açı +90", () => {
+  const out = pinchLayer({ ...layer, size: 0.1, rotation: 10 }, 50, 0, 100, Math.PI / 2);
+  expect(out.size).toBeCloseTo(0.2);
+  expect(out.rotation).toBeCloseTo(100);
+});
+
+it("tuvalin boş yerinde iki parmakla seçili katman büyür (katmanın üstünde olmasa da)", async () => {
+  const { onChange, onSelect } = await setup("L1");
+  const bg = screen.getByTestId("meme-canvas-bg");
+  await fireEvent(bg, "responderGrant", two([100, 100], [150, 100]));
+  await fireEvent(bg, "responderMove", two([100, 100], [150, 100]));
+  await fireEvent(bg, "responderMove", two([100, 100], [200, 100]));
+  await fireEvent(bg, "responderRelease", two([100, 100], [200, 100]));
+  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: "L1", size: layer.size * 2 }));
+  // Büyütme hareketi seçimi kaldırmaz.
+  expect(onSelect).not.toHaveBeenCalledWith(null);
+});
+
+it("tuvalin boş yerine dokununca seçim kalkar", async () => {
+  const { onSelect, onChange } = await setup("L1");
+  const bg = screen.getByTestId("meme-canvas-bg");
+  await fireEvent(bg, "responderGrant", at(10, 10));
+  await fireEvent(bg, "responderRelease", at(10, 10));
+  expect(onSelect).toHaveBeenCalledWith(null);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("köşe tutamacı tek parmakla büyütür ve döndürür", async () => {
+  const { onChange } = await setup("L1");
+  // Katman 100×100: köşe merkezden (50, 50) uzakta. Merkez (200, 200) olsun → köşe (250, 250).
+  await fireEvent(screen.getByTestId("meme-layer-L1"), "layout", {
+    nativeEvent: { layout: { width: 100, height: 100 } },
+  });
+  const h = screen.getByTestId("layer-handle");
+  await fireEvent(h, "responderGrant", at(250, 250));
+  // Merkezden iki kat uzağa: boyut iki katı, açı aynı.
+  await fireEvent(h, "responderMove", at(300, 300));
+  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ size: layer.size * 2 }));
+  expect(onChange.mock.lastCall[0].rotation).toBeCloseTo(layer.rotation);
+  // Merkez etrafında 90° döndür (aynı uzaklık).
+  await fireEvent(h, "responderMove", at(150, 250));
+  expect(onChange.mock.lastCall[0].rotation).toBeCloseTo(layer.rotation + 90);
+  await fireEvent(h, "responderRelease", at(150, 250));
+});
+
+it("seçili olmayan katmanda tutamaç yok", async () => {
+  await setup(null);
+  expect(screen.queryByTestId("layer-handle")).toBeNull();
 });

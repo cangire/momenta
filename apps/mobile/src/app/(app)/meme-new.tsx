@@ -145,7 +145,11 @@ export default function MemeNewScreen() {
   const [voice, setVoice] = useState<VoiceTake | null>(() => preset?.take ?? null);
   // Sahne dublajı: içeriğin videosundan bir kesit + seslendirme.
   const [videos, setVideos] = useState<MemeVideoChoice[]>([]);
-  const [mode, setMode] = useState<Mode>(modeParam === "dub" || modeParam === "own" ? modeParam : "image");
+  // Üretici üyelik: gelişmiş editör ve hareketli üretim (fragman dublajı, kendi videon, animasyonlu katman).
+  const [pro, setPro] = useState(false);
+  const [pickedMode, setMode] = useState<Mode>(modeParam === "dub" || modeParam === "own" ? modeParam : "image");
+  // Hareketli üretim yalnızca Üretici'de: bağlantıyla kesit modunda açılsa da üretici değilse Anlık'ta kalır.
+  const mode: Mode = pro ? pickedMode : "image";
   const [dub, setDub] = useState<Dub | null>(null);
   // Kendi videon: galeriden video + seslendirme.
   const [own, setOwn] = useState<OwnDub | null>(null);
@@ -164,6 +168,7 @@ export default function MemeNewScreen() {
   // İçerik sayfasından gelinmediyse (Sizden gelenler) kullanıcı memeyi bir içeriğe bağlayabilir.
   const [linked, setLinked] = useState<SearchResult | null>(null);
   const linkedMediaId = mediaId ?? linked?.id ?? null;
+  // Kesit sekmeleri herkese görünür (kilitli): üretici olmayan basınca neden açılmadığı söylenir.
   const modes: Mode[] = [
     "image",
     ...(videos.length > 0 ? (["dub"] as const) : []),
@@ -175,7 +180,6 @@ export default function MemeNewScreen() {
   const [filter, setFilter] = useState<FilterKey>("none");
   const [frame, setFrame] = useState<string | null>(null);
   const [crop, setCrop] = useState<number | null>(null);
-  const [pro, setPro] = useState(false);
   // Videolu memede (kesit / kendi videon): zamanlı yazılar ve kapak seçimi.
   const [overlays, setOverlays] = useState<TimedOverlay[]>([]);
   const [cover, setCover] = useState(0);
@@ -652,11 +656,24 @@ export default function MemeNewScreen() {
           {modes.length > 1 ? (
             <View style={styles.modes}>
               {modes.map((m) => (
-                <Pressable key={m} onPress={() => setMode(m)} style={[styles.modeTab, mode === m && styles.modeOn]}>
+                <Pressable
+                  key={m}
+                  testID={`mode-${m}`}
+                  onPress={() => {
+                    if (m !== "image" && !pro) {
+                      setError(t("editor.lockedMotion"));
+                      return;
+                    }
+                    setError(null);
+                    setMode(m);
+                  }}
+                  style={[styles.modeTab, mode === m && styles.modeOn, m !== "image" && !pro && styles.dim]}
+                >
                   <Ionicons name={MODE_ICON[m]} size={15} color={mode === m ? colors.bg : colors.text} />
                   <Text style={[styles.modeText, mode === m && styles.modeTextOn]} numberOfLines={1}>
                     {t(MODE_LABEL[m])}
                   </Text>
+                  {m !== "image" && !pro ? <Ionicons name="lock-closed" size={12} color={colors.accent} /> : null}
                 </Pressable>
               ))}
             </View>

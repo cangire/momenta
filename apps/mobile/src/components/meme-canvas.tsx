@@ -43,6 +43,19 @@ export interface MemeLayer {
   outline?: boolean;
 }
 
+type Touch = { pageX: number; pageY: number };
+const span = (t: readonly Touch[]) => Math.hypot(t[1].pageX - t[0].pageX, t[1].pageY - t[0].pageY);
+const tilt = (t: readonly Touch[]) => Math.atan2(t[1].pageY - t[0].pageY, t[1].pageX - t[0].pageX);
+
+/** İki parmak hareketi: başlangıçtaki katmana göre büyütme ve döndürme. */
+export function pinchLayer(from: MemeLayer, startDist: number, startAngle: number, dist: number, angle: number) {
+  return {
+    ...from,
+    size: clamp(from.size * (dist / Math.max(1, startDist)), 0.03, 1.5),
+    rotation: from.rotation + ((angle - startAngle) * 180) / Math.PI,
+  };
+}
+
 export const TEXT_COLORS = ["#ffffff", "#000000", "#facc15", "#ef4444", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"];
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -126,7 +139,7 @@ export function MemeCanvas({
       {filterOverlay(filter) ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: filterOverlay(filter)! }]} />
       ) : null}
-      <Pressable style={StyleSheet.absoluteFill} onPress={() => onSelect(null)} />
+      <CanvasTouch layers={layers} selected={selected} onSelect={onSelect} onChange={onChange} onGesture={onGesture} />
       {size.w > 0
         ? layers
             .filter((l) => !hidden?.includes(l.id))
@@ -146,6 +159,65 @@ export function MemeCanvas({
             ))
         : null}
     </View>
+  );
+}
+
+/**
+ * Tuvalin boş yeri: dokununca seçim kalkar; iki parmakla (katmanın üstünde olmasa da) seçili katman büyür / döner.
+ * Küçük bir emojiyi iki parmakla tutmak zordu.
+ */
+function CanvasTouch({
+  layers,
+  selected,
+  onSelect,
+  onChange,
+  onGesture,
+}: {
+  layers: MemeLayer[];
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  onChange: (layer: MemeLayer) => void;
+  onGesture?: (active: boolean) => void;
+}) {
+  const start = useRef<{ layer: MemeLayer; dist: number; angle: number } | null>(null);
+  const pinched = useRef(false);
+  const current = layers.find((l) => l.id === selected) ?? null;
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      testID="meme-canvas-bg"
+      onStartShouldSetResponder={() => true}
+      // Tek parmakla kaydırırken sayfa kaysın (eskisi gibi); iki parmak hareketi başladıysa bırakılmaz.
+      onResponderTerminationRequest={() => !pinched.current}
+      onResponderGrant={() => {
+        pinched.current = false;
+        start.current = null;
+      }}
+      onResponderMove={(e) => {
+        const t = e.nativeEvent.touches;
+        if (!current || t.length < 2) {
+          start.current = null;
+          return;
+        }
+        if (!start.current) {
+          start.current = { layer: current, dist: span(t), angle: tilt(t) };
+          pinched.current = true;
+          onGesture?.(true);
+          return;
+        }
+        const s = start.current;
+        onChange(pinchLayer(s.layer, s.dist, s.angle, span(t), tilt(t)));
+      }}
+      onResponderRelease={() => {
+        if (pinched.current) onGesture?.(false);
+        else onSelect(null);
+        start.current = null;
+      }}
+      onResponderTerminate={() => {
+        if (pinched.current) onGesture?.(false);
+        start.current = null;
+      }}
+    />
   );
 }
 
@@ -172,6 +244,10 @@ function LayerView({
 }) {
   // Parmak yer değiştirdi mi (dokunma mı, sürükleme mi) ve iki parmak kullanıldı mı.
   const moved = useRef(false);
+  // Katmanın döndürülmemiş boyutu (köşe tutamacının merkeze uzaklığı için).
+  const box = useRef({ w: 0, h: 0 });
+  // Köşe tutamacı: tutulduğu andaki katman, katmanın ekrandaki merkezi, parmağın merkeze uzaklığı ve açısı.
+  const handle = useRef<{ layer: MemeLayer; cx: number; cy: number; dist: number; angle: number } | null>(null);
   // Hareketin başladığı an: katmanın o anki hâli ve parmak konumları (yalnızca olay işleyicilerinde kullanılır).
   const start = useRef<{ layer: MemeLayer; x: number; y: number; dist: number; angle: number; two: boolean } | null>(
     null,
@@ -203,13 +279,7 @@ function LayerView({
       return;
     }
     if (s.two && t.length >= 2) {
-      const dist = Math.hypot(t[1].pageX - t[0].pageX, t[1].pageY - t[0].pageY);
-      const angle = Math.atan2(t[1].pageY - t[0].pageY, t[1].pageX - t[0].pageX);
-      onChange({
-        ...s.layer,
-        size: clamp(s.layer.size * (dist / Math.max(1, s.dist)), 0.03, 1.5),
-        rotation: s.layer.rotation + ((angle - s.angle) * 180) / Math.PI,
-      });
+      onChange(pinchLayer(s.layer, s.dist, s.angle, span(t), tilt(t)));
     } else {
       onChange({
         ...s.layer,
@@ -231,6 +301,7 @@ function LayerView({
           selected && styles.selected,
         ]}
         testID={`meme-layer-${layer.id}`}
+        onLayout={(e) => (box.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
         onResponderTerminationRequest={() => false}
@@ -255,6 +326,46 @@ function LayerView({
         <FxAnim anim={layer.anim}>
           <LayerBody layer={layer} w={w} />
         </FxAnim>
+        {selected ? (
+          // Sağ alt köşe: tek parmakla sürükleyince büyür / küçülür ve döner (tuşlara gerek kalmadan).
+          <View
+            style={styles.handle}
+            hitSlop={12}
+            testID="layer-handle"
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderTerminationRequest={() => false}
+            onResponderGrant={(e) => {
+              onGesture?.(true);
+              const rad = (layer.rotation * Math.PI) / 180;
+              const hx = box.current.w / 2;
+              const hy = box.current.h / 2;
+              // Köşenin merkeze göre konumu, katmanın açısıyla döndürülmüş.
+              const vx = hx * Math.cos(rad) - hy * Math.sin(rad);
+              const vy = hx * Math.sin(rad) + hy * Math.cos(rad);
+              const cx = e.nativeEvent.pageX - vx;
+              const cy = e.nativeEvent.pageY - vy;
+              handle.current = { layer, cx, cy, dist: Math.hypot(vx, vy), angle: Math.atan2(vy, vx) };
+            }}
+            onResponderMove={(e) => {
+              const s = handle.current;
+              if (!s) return;
+              const dx = e.nativeEvent.pageX - s.cx;
+              const dy = e.nativeEvent.pageY - s.cy;
+              onChange(pinchLayer(s.layer, s.dist, s.angle, Math.hypot(dx, dy), Math.atan2(dy, dx)));
+            }}
+            onResponderRelease={() => {
+              handle.current = null;
+              onGesture?.(false);
+            }}
+            onResponderTerminate={() => {
+              handle.current = null;
+              onGesture?.(false);
+            }}
+          >
+            <Ionicons name="resize" size={13} color="#fff" />
+          </View>
+        ) : null}
         {selected && onDelete ? (
           <Pressable
             onPress={onDelete}
@@ -328,6 +439,19 @@ const styles = StyleSheet.create({
   canvas: { width: "100%", overflow: "hidden", borderRadius: 12, backgroundColor: colors.surface },
   anchor: { position: "absolute", alignItems: "center", justifyContent: "center", userSelect: "none" },
   selected: { borderWidth: 1.5, borderColor: colors.accent, borderStyle: "dashed", borderRadius: 4 },
+  handle: {
+    position: "absolute",
+    bottom: -11,
+    right: -11,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: "#fff",
+  },
   deleteBadge: {
     position: "absolute",
     top: -11,

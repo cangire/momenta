@@ -43,7 +43,7 @@ KEŞFET
 • Kaç saat izlediğin, okuduğun, oynadığın; hangi diziye ne kadar zaman ayırdığın.
 • En sevdiğin türler, puan dağılımın ve yıl özetin; tek dokunuşla paylaş.
 
-Momenta herkes için ücretsiz. İsteğe bağlı aylık üyelikler: Üretici (kısa film, dizi, animasyon, oyun ve makalelerini paylaş, eserini öne çıkar) ve Destekçi (akışta sponsorlu kart yok, profilde destekçi rozeti). Abonelik, dönem bitmeden en az 24 saat önce iptal edilmezse otomatik yenilenir; App Store hesap ayarlarından yönetilebilir ve iptal edilebilir.
+Momenta herkes için ücretsiz. İsteğe bağlı aylık üyelikler: Üretici (kısa film, dizi, animasyon, oyun ve makalelerini paylaş, eserini öne çıkar; fragman kesitinden ve kendi videondan hareketli anlık, gelişmiş editör) ve Destekçi (akışta sponsorlu kart yok, profilde destekçi rozeti). Abonelik, dönem bitmeden en az 24 saat önce iptal edilmezse otomatik yenilenir; App Store hesap ayarlarından yönetilebilir ve iptal edilebilir.
 
 Gizlilik: https://cangires-team-momenta.expo.app/privacy
 Kullanım koşulları: https://cangires-team-momenta.expo.app/terms
@@ -88,7 +88,7 @@ YOUR STATS
 • How many hours you've spent watching, reading and playing, and on which titles.
 • Favorite genres, rating distribution and your year in review, shareable in one tap.
 
-Momenta is free for everyone. Optional monthly memberships: Creator (share your short films, series, animation, games and articles, and feature your work) and Supporter (no sponsored cards in your feed, supporter badge on your profile). It renews automatically unless cancelled at least 24 hours before the end of the period; manage or cancel it in your App Store account settings.
+Momenta is free for everyone. Optional monthly memberships: Creator (share your short films, series, animation, games and articles, and feature your work; moving moments from trailer clips and your own video, advanced editor) and Supporter (no sponsored cards in your feed, supporter badge on your profile). It renews automatically unless cancelled at least 24 hours before the end of the period; manage or cancel it in your App Store account settings.
 
 Privacy: https://cangires-team-momenta.expo.app/privacy
 Terms: https://cangires-team-momenta.expo.app/terms

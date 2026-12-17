@@ -5,6 +5,7 @@ import { colors } from "@/constants/colors";
 export const THUMB = 96;
 
 export const styles = StyleSheet.create({
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   thumbBadge: {
     position: "absolute",
     top: 4,
