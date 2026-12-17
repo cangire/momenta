@@ -216,6 +216,7 @@ const account: Shape<typeof tr> = {
   },
   signIn: {
     captchaWait: "We're still checking you're not a robot; wait a few seconds.",
+    captchaFailed: "Verification couldn't load.",
     ruleLength: "At least 8 characters",
     ruleLetter: "Contains a letter",
     ruleDigit: "Contains a digit",

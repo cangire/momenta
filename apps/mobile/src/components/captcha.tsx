@@ -1,8 +1,9 @@
-import { useEffect, useId } from "react";
-import { Linking, Platform, StyleSheet, View } from "react-native";
+import { useEffect, useId, useState } from "react";
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 
-import { getLocale } from "@/lib/i18n";
+import { colors } from "@/constants/colors";
+import { getLocale, t } from "@/lib/i18n";
 
 /**
  * Bot koruması: Cloudflare Turnstile. Supabase Auth'ta CAPTCHA açıkken giriş, kayıt ve şifre sıfırlama isteklerine
@@ -39,40 +40,95 @@ export function Captcha({ onToken }: Props) {
   return Platform.OS === "web" ? <WebCaptcha onToken={onToken} /> : <NativeCaptcha onToken={onToken} />;
 }
 
+/** Kutu bu sürede çizilmezse (ağ yavaş, betik yüklenmedi) "Tekrar dene" gösterilir. */
+export const CAPTCHA_READY_TIMEOUT_MS = 10000;
+
+export type CaptchaMessage = { kind: "token"; token: string | null } | { kind: "ready" } | { kind: "error" };
+
+/** Kutudaki sayfanın gönderdiği iletiyi okur: jeton, kutu çizildi ya da Turnstile hatası. */
+export function parseCaptchaMessage(data: string): CaptchaMessage {
+  try {
+    const m = JSON.parse(data) as { token?: string | null; ready?: boolean; error?: boolean };
+    if (m.error) return { kind: "error" };
+    if (m.ready) return { kind: "ready" };
+    return { kind: "token", token: m.token ?? null };
+  } catch {
+    return { kind: "error" };
+  }
+}
+
 function NativeCaptcha({ onToken }: Props) {
+  // Kutu ara sıra yüklenmiyor (Android'de özellikle): hata ya da zaman aşımında boş kutu yerine "Tekrar dene".
+  const [attempt, setAttempt] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (ready || failed) return;
+    const timer = setTimeout(() => setFailed(true), CAPTCHA_READY_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [attempt, ready, failed]);
+
+  const retry = () => {
+    onToken(null);
+    setReady(false);
+    setFailed(false);
+    setAttempt((a) => a + 1);
+  };
+
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;background:transparent;display:flex;justify-content:center}</style>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onl&render=explicit" async defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onl&render=explicit" async defer
+onerror="post({error:true})"></script>
 </head><body><div id="w"></div><script>
 function post(m){window.ReactNativeWebView.postMessage(JSON.stringify(m))}
 function onl(){turnstile.render('#w',{sitekey:${JSON.stringify(CAPTCHA_SITE_KEY)},theme:'dark',
 language:${JSON.stringify(getLocale())},callback:function(t){post({token:t})},
-'expired-callback':function(){post({token:null})},'error-callback':function(){post({token:null})}})}
+'expired-callback':function(){post({token:null})},'error-callback':function(){post({error:true})}});post({ready:true})}
 </script></body></html>`;
   return (
-    <View style={styles.box}>
-      <WebView
-        source={{ html, baseUrl: CAPTCHA_HOST }}
-        style={styles.web}
-        originWhitelist={["*"]}
-        scrollEnabled={false}
-        javaScriptEnabled
-        setSupportMultipleWindows={false}
-        onShouldStartLoadWithRequest={(r) => {
-          if (shouldLoadInCaptcha(r.url, r.isTopFrame)) return true;
-          openOutside(r.url);
-          return false;
-        }}
-        onOpenWindow={(e) => openOutside(e.nativeEvent.targetUrl)}
-        onMessage={(e) => {
-          try {
-            const m = JSON.parse(e.nativeEvent.data) as { token?: string | null };
-            onToken(m.token ?? null);
-          } catch {
-            onToken(null);
-          }
-        }}
-      />
+    <View style={styles.native}>
+      <View style={styles.box}>
+        <WebView
+          key={attempt}
+          testID="captcha-web"
+          source={{ html, baseUrl: CAPTCHA_HOST }}
+          style={styles.web}
+          originWhitelist={["*"]}
+          scrollEnabled={false}
+          javaScriptEnabled
+          // Android WebView üçüncü taraf çerezleri varsayılan olarak engelliyor; Turnstile'ın iç çerçevesi
+          // (challenges.cloudflare.com) bunlar olmadan ara sıra doğrulamayı bitiremiyor.
+          thirdPartyCookiesEnabled
+          setSupportMultipleWindows={false}
+          onShouldStartLoadWithRequest={(r) => {
+            if (shouldLoadInCaptcha(r.url, r.isTopFrame)) return true;
+            openOutside(r.url);
+            return false;
+          }}
+          onOpenWindow={(e) => openOutside(e.nativeEvent.targetUrl)}
+          onError={() => setFailed(true)}
+          onHttpError={() => setFailed(true)}
+          onMessage={(e) => {
+            const m = parseCaptchaMessage(e.nativeEvent.data);
+            if (m.kind === "ready") setReady(true);
+            else if (m.kind === "error") {
+              onToken(null);
+              setFailed(true);
+            } else {
+              setReady(true);
+              onToken(m.token);
+            }
+          }}
+        />
+      </View>
+      {failed ? (
+        <Pressable testID="captcha-retry" onPress={retry} hitSlop={8} accessibilityRole="button">
+          <Text style={styles.retry}>
+            {t("signIn.captchaFailed")} <Text style={styles.retryLink}>{t("common.retry")}</Text>
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -119,7 +175,10 @@ function WebCaptcha({ onToken }: Props) {
 }
 
 const styles = StyleSheet.create({
+  native: { gap: 6 },
   box: { height: 70, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  retry: { color: colors.textMuted, fontSize: 13, textAlign: "center" },
+  retryLink: { color: colors.accent, fontWeight: "700" },
   webBox: { minHeight: 70, alignItems: "center", justifyContent: "center", marginTop: 4, overflow: "visible" },
   web: { width: 310, height: 70, backgroundColor: "transparent" },
 });
