@@ -103,6 +103,8 @@ export function YouTubePlayer({
   const loadedSegRef = useRef(segKey);
   const ref = useRef<WebView>(null);
   const startedRef = useRef(false);
+  // Son oynatıcı durumu (3 = yükleniyor): yüklenen video sesli oynatılmayı kabul etmiştir, sessize geçilmez.
+  const stateRef = useRef<number | null>(null);
   const readyRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadedRef = useRef(videoId);
@@ -113,14 +115,22 @@ export function YouTubePlayer({
     if (standbyRef.current) return;
     if (timerRef.current) clearTimeout(timerRef.current);
     startedRef.current = false;
+    stateRef.current = null;
     let n = 0;
+    let waited = 0;
     const tick = () => {
       if (startedRef.current) return;
+      // Yavaş bağlantıda video yükleniyorsa (3) bekle: deneme sayılmaz (en fazla ~16 sn). Eskiden yükleme 2 sn'yi
+      // geçince "ses reddedildi" sanılıp sessize geçiliyordu ve sonraki bütün videolar da sessiz kalıyordu.
+      if (stateRef.current === 3 && waited++ < 40) {
+        timerRef.current = setTimeout(tick, 400);
+        return;
+      }
       if (n++ > 14) {
         onAutoplayBlocked?.();
         return;
       }
-      // Sesli başlamıyorsa (iOS sesli otomatik oynatmayı engelleyebilir) birkaç denemeden sonra sessize geç.
+      // Oynatma hiç başlamıyorsa (iOS sesli otomatik oynatmayı engelleyebilir) birkaç denemeden sonra sessize geç.
       if (n === 6) {
         ref.current?.injectJavaScript("window.__muted=true;true;");
         onAutoMuted?.();
@@ -353,6 +363,7 @@ function onYouTubeIframeAPIReady(){
             // 1 = oynuyor, 2 = duraklatıldı, -1 / 5 = başlamadı. Sonrası: oynatıcıda gerçekten yüklü video.
             const [stRaw, actual] = msg.slice(6).split(":");
             const st = Number(stRaw);
+            stateRef.current = st;
             // Ekrandaki oynatıcı eski videoyu oynatıyor (başlık yenisini gösterirken): istenen videoyu aç.
             // Yüklenirken (3) de yakalanır: eski video oynamaya başlamadan.
             if ((st === 1 || st === 3) && isStaleVideo(actual, loadedRef.current)) {

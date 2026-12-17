@@ -654,9 +654,6 @@ export default function ReelsScreen() {
                   >
                     <Ionicons name="chevron-forward" size={34} color={colors.text} />
                   </Pressable>
-                  <Text style={styles.landscapeCount}>
-                    {active + 1} / {reels?.length ?? 0}
-                  </Text>
                   {current.youtubeId && muted ? (
                     <Pressable
                       onPress={() => setMuted(false)}
