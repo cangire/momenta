@@ -195,6 +195,10 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
   kullanır. GIF'ten yeni dosya üretmek (kırpma, birleştirme, yeniden kodlama) ya da fotoğraf katmanı basmak, Klipy'nin
   yazılı onayı olmadan **yasak** ("Do not store, mirror, re-host … copies"). Katman ve ayrı ses için yazılı teyit
   istendi (2026-12-13 taslak, kullanıcı gönderecek).
+  - **KLIPY yanıtı (2026-12-17):** "Sen de yap" (aynı GIF'le yeni gönderi) **izinli**; şart: GIF orijinal KLIPY
+    adresinden değişmeden yüklenir ve atıf kalır. GIF üstüne yazı / çıkartma ve GIF'le çalan ses kaydı standart
+    şartlarda açıkça geçmiyor: iki akışın kısa demosu istendi. Karar (kullanıcı, 2026-12-17): onay gelene kadar
+    ikisi de açık kalır, demo gönderilir. KLIPY itiraz ederse KLIPY GIF'inde katman ve ses kapatılır.
 - **Sıra ve karışım:** trend ve arama sonuçları Klipy'nin sırasıyla, araya başka kaynak katılmadan, ayrı bir ızgarada
   gösterilir. Filtreleme yalnızca Partner Panel'den (anahtar kelime / arama engeli, içerik kaldırma).
 - **Atıf:** Klipy Attribution Guideline'a göre (Production onayı için şart sayılıyor):
