@@ -95,3 +95,19 @@ it("izleme platformu kartta kısa adıyla rozet olarak görünür", async () => 
   );
   expect(screen.getByText("Prime Video")).toBeTruthy();
 });
+
+it("düğmeli kartta kare kapak (podcast) 2:3 boyuna tamamlanır; düğmesiz kartta ve dizide boşluk yok", async () => {
+  const podcast = item({
+    progress: null,
+    track: { seasonEpisodes: null, readTotal: null, ongoing: false, videoSeries: false },
+    media: { id: "p1", type: "podcast", title: "Rabarba" } as LibraryItem["media"],
+  });
+  const { rerender } = await render(<LibraryPoster item={podcast} width={110} onProgress={jest.fn()} />);
+  expect(screen.getByTestId("square-spacer").props.style).toEqual({ height: 55 });
+
+  await rerender(<LibraryPoster item={podcast} width={110} />);
+  expect(screen.queryByTestId("square-spacer")).toBeNull();
+
+  await rerender(<LibraryPoster item={item({})} width={110} onProgress={jest.fn()} />);
+  expect(screen.queryByTestId("square-spacer")).toBeNull();
+});

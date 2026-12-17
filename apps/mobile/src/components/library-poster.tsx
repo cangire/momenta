@@ -76,6 +76,10 @@ export function LibraryPoster({
       <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }} onLongPress={onLongPress} delayLongPress={350}>
           <View style={{ width }}>
+            {/* Düğmeli kartlarda kare kapak (podcast, müzik) 2:3 boyuna tamamlanır: düğmeler komşu kartlarla hizalı. */}
+            {stepper && square ? (
+              <View style={{ height: Math.round(width * 1.5) - width }} testID="square-spacer" />
+            ) : null}
             <View>
               {item.media.posterUrl ? (
                 <PosterImage
