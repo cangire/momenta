@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 999,
   },
-  primary: { backgroundColor: colors.accent },
+  primary: { backgroundColor: colors.accentFill },
   secondary: { backgroundColor: colors.surface },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "800" },
   tagline: { color: colors.textMuted, fontSize: 13, textAlign: "center", marginTop: 6 },

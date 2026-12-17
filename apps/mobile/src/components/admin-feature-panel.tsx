@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 15, fontWeight: "800" },
   lead: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
   row: { flexDirection: "row", gap: 8 },
-  chip: { borderRadius: 999, backgroundColor: colors.accent, paddingHorizontal: 14, paddingVertical: 7 },
+  chip: { borderRadius: 999, backgroundColor: colors.accentFill, paddingHorizontal: 14, paddingVertical: 7 },
   chipText: { color: colors.text, fontSize: 13, fontWeight: "800" },
   ok: { color: "#22C55E", fontSize: 13 },
   err: { color: colors.danger, fontSize: 13 },

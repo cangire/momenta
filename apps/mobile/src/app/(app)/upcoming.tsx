@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
   },
   added: { backgroundColor: colors.surface },
   addText: { color: colors.text, fontSize: 12, fontWeight: "700" },

@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.surface },
   cell: { width: 64, paddingVertical: 8, color: colors.text, fontSize: 13, textAlign: "right" },
   dayCell: { width: 52, textAlign: "left" },
-  head: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
+  head: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
   events: { gap: 6 },
   sectionTitle: { color: colors.text, fontSize: 16, fontWeight: "700" },
   eventRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },

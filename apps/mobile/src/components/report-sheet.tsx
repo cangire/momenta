@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 18, fontWeight: "800" },
   muted: { color: colors.textMuted, fontSize: 14 },
   reason: { borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 11 },
-  reasonOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  reasonOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   reasonText: { color: colors.textSoft, fontSize: 15, fontWeight: "600" },
   reasonTextOn: { color: colors.text },
   input: {

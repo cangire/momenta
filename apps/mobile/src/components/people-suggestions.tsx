@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 17, fontWeight: "800" },
   sub: { color: colors.textMuted, fontSize: 13, marginTop: 2, marginBottom: 6 },
   button: { minWidth: 104, alignItems: "center", paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999 },
-  buttonOn: { backgroundColor: colors.accent },
+  buttonOn: { backgroundColor: colors.accentFill },
   buttonOff: { backgroundColor: colors.surface },
   buttonText: { color: colors.text, fontSize: 13, fontWeight: "800" },
 });

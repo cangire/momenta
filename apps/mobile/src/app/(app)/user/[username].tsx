@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   menu: { color: colors.textMuted, fontSize: 18, fontWeight: "800" },
   followButton: {
     marginTop: 18,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: "center",

@@ -200,9 +200,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  stepPlus: { backgroundColor: colors.accent },
+  stepPlus: { backgroundColor: colors.accentFill },
   stepOff: { opacity: 0.35 },
-  stepText: { flex: 1, color: colors.textMuted, fontSize: 11, fontWeight: "700", textAlign: "center" },
+  stepText: { flex: 1, color: colors.textMuted, fontSize: 12, fontWeight: "700", textAlign: "center" },
   poster: { borderRadius: 10, backgroundColor: colors.surface },
   empty: { borderWidth: 1, borderColor: colors.border, padding: 8, justifyContent: "flex-end" },
   fallback: { color: colors.textSoft, fontSize: 12, fontWeight: "700" },
@@ -219,7 +219,9 @@ const styles = StyleSheet.create({
   ratingBadge: { left: 5, bottom: 5 },
   timeBadge: { right: 5, bottom: 5 },
   sourceBadge: { right: 5, top: 5, paddingHorizontal: 4, paddingVertical: 3 },
-  badgeText: { color: colors.text, fontSize: 10, fontWeight: "800" },
-  title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, lineHeight: 17 },
-  meta: { color: colors.textMuted, fontSize: 11, marginTop: 2 },
+  badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
+  // Her zaman iki satır yüksekliği: tek satırlık başlıklarda (ör. "Gibi") alttaki bölüm düğmeleri ve tür etiketi
+  // yanındaki kartlardan yukarıda kalmasın.
+  title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, lineHeight: 17, minHeight: 34 },
+  meta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
 });

@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
   },
   flex: { flex: 1 },
   title: { color: colors.text, fontSize: 15, fontWeight: "800" },

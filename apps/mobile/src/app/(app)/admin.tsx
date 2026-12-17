@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   tab: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 8 },
-  tabOn: { backgroundColor: colors.accent },
+  tabOn: { backgroundColor: colors.accentFill },
   tabText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   ai: { flexDirection: "row", alignItems: "center", gap: 5 },
   aiText: { fontSize: 12, fontWeight: "800" },

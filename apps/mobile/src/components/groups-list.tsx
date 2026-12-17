@@ -118,9 +118,9 @@ const styles = StyleSheet.create({
   preview: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   previewUnread: { color: colors.text, fontWeight: "700" },
   side: { alignItems: "flex-end", gap: 6 },
-  time: { color: colors.textMuted, fontSize: 11 },
+  time: { color: colors.textMuted, fontSize: 12 },
   badge: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     borderRadius: 10,
     minWidth: 20,
     height: 20,

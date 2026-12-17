@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   thumbOn: { borderWidth: 3, borderColor: colors.accent },
-  videoLabel: { color: colors.textMuted, fontSize: 11, fontWeight: "600" },
+  videoLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   playerVertical: { width: "58%", aspectRatio: 9 / 16, alignSelf: "center" },
   player: {
     width: "100%",
@@ -505,7 +505,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     borderRadius: 999,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
   },
   stop: { backgroundColor: "#7f1d1d" },
   secondary: {
@@ -546,6 +546,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.surface,
   },
-  effectOn: { backgroundColor: colors.accent },
+  effectOn: { backgroundColor: colors.accentFill },
   effectText: { color: colors.text, fontSize: 13, fontWeight: "700" },
 });

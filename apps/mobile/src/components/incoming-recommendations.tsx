@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     borderWidth: 2,
     borderColor: colors.bg,
   },

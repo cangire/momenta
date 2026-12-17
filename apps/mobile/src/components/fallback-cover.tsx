@@ -93,5 +93,5 @@ const styles = StyleSheet.create({
   text: { padding: 10, gap: 4 },
   title: { color: "#FFFFFF", fontSize: 13, fontWeight: "800", lineHeight: 17 },
   titleSmall: { fontSize: 11, lineHeight: 14 },
-  subtitle: { color: "rgba(255,255,255,0.8)", fontSize: 10, fontWeight: "600" },
+  subtitle: { color: "rgba(255,255,255,0.8)", fontSize: 11, fontWeight: "600" },
 });

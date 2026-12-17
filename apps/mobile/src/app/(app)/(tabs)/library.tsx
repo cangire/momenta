@@ -9,7 +9,7 @@ import {
   type MediaType,
 } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -32,6 +32,7 @@ import { SteamCard } from "@/components/steam-card";
 import { XboxCard } from "@/components/xbox-card";
 import { colors } from "@/constants/colors";
 import { listLibrary } from "@/lib/library";
+import { getLibrarySort, type LibrarySort, setLibrarySort, sortLibrary } from "@/lib/library-sort";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { librarySectionLabels, mediaTypeLabels } from "@/lib/labels";
@@ -68,6 +69,20 @@ export default function LibraryScreen() {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [statusOpen, setStatusOpen] = useState(false);
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>("all");
+  // Son güncellenen (varsayılan) ⇄ son eklenen; seçim cihazda hatırlanır.
+  const [sort, setSort] = useState<LibrarySort>("updated");
+  useEffect(() => {
+    let cancelled = false;
+    void getLibrarySort().then((s) => !cancelled && setSort(s));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const toggleSort = () => {
+    const next: LibrarySort = sort === "updated" ? "added" : "updated";
+    setSort(next);
+    void setLibrarySort(next);
+  };
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const [showLinks, setShowLinks] = useState<boolean | null>(null);
@@ -128,7 +143,7 @@ export default function LibraryScreen() {
     setLimit(PAGE);
   }
 
-  const all = items ?? [];
+  const all = sortLibrary(items ?? [], sort);
   const availableTypes = MEDIA_TYPES.filter((mt) => all.some((i) => i.media.type === mt));
   const activeType: TypeFilter = typeFilter !== "all" && !availableTypes.includes(typeFilter) ? "all" : typeFilter;
   const q = normalize(query.trim());
@@ -147,8 +162,8 @@ export default function LibraryScreen() {
   const sections = LIBRARY_SECTION_ORDER.filter((key) => activeSection === "all" || key === activeSection)
     .map((key) => {
       const matching = visible.filter((i) => librarySectionOf(i) === key);
-      // Oynadıklarım: en çok oynanan önce.
-      if (key === "playing") matching.sort((x, y) => (y.playtimeMinutes ?? 0) - (x.playtimeMinutes ?? 0));
+      // Oynadıklarım: en çok oynanan önce (son eklenen seçiliyse ona uyulur).
+      if (key === "playing" && sort === "updated") matching.sort((x, y) => (y.playtimeMinutes ?? 0) - (x.playtimeMinutes ?? 0));
       const shown = q ? matching.length : activeSection === "all" ? PREVIEW : limit;
       return { key, title: librarySectionLabels()[key], total: matching.length, data: matching.slice(0, shown) };
     })
@@ -176,18 +191,30 @@ export default function LibraryScreen() {
           count={(f) => (f === "all" ? all.length : all.filter((i) => i.media.type === f).length)}
           onSelect={setTypeFilter}
           leading={
-            availableSections.length > 1 ? (
+            <>
+              {availableSections.length > 1 ? (
+                <Pressable
+                  onPress={() => setStatusOpen(true)}
+                  style={[styles.chip, styles.statusChip, activeSection !== "all" && styles.chipSelected]}
+                >
+                  <Ionicons name="options-outline" size={15} color={colors.text} />
+                  <Text style={[styles.chipText, activeSection !== "all" && styles.chipTextSelected]}>
+                    {activeSection === "all" ? t("library.status") : sectionShort()[activeSection]}
+                  </Text>
+                  <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
+                </Pressable>
+              ) : null}
               <Pressable
-                onPress={() => setStatusOpen(true)}
-                style={[styles.chip, styles.statusChip, activeSection !== "all" && styles.chipSelected]}
+                onPress={toggleSort}
+                style={[styles.chip, styles.statusChip]}
+                accessibilityRole="button"
+                accessibilityLabel={t("library.sortLabel", { sort: t(`library.sort.${sort}`) })}
+                testID="library-sort"
               >
-                <Ionicons name="options-outline" size={15} color={colors.text} />
-                <Text style={[styles.chipText, activeSection !== "all" && styles.chipTextSelected]}>
-                  {activeSection === "all" ? t("library.status") : sectionShort()[activeSection]}
-                </Text>
-                <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
+                <Ionicons name="swap-vertical" size={15} color={colors.text} />
+                <Text style={styles.chipText}>{t(`library.sort.${sort}`)}</Text>
               </Pressable>
-            ) : null
+            </>
           }
         />
       ) : null}
@@ -509,7 +536,7 @@ const styles = StyleSheet.create({
   sheetTextOn: { color: colors.accent },
   sheetCount: { color: colors.textMuted, fontSize: 14 },
   chipSmall: { paddingHorizontal: 11, paddingVertical: 5 },
-  chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipSelected: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
   chipTextSmall: { fontSize: 13 },
   chipTextSelected: { color: colors.text },
