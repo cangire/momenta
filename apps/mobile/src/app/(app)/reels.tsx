@@ -48,7 +48,7 @@ import {
   type TrailerPrefs,
 } from "@/lib/trailer-lang";
 import { Action } from "@/components/reels/action";
-import { mediaTypeOf, releaseTarget, SOURCE_ICON, ytThumb, type OnViewable } from "@/components/reels/helpers";
+import { mediaTypeOf, releaseTarget, SOURCE_ICON, tallMaxWidth, ytThumb, type OnViewable } from "@/components/reels/helpers";
 import { ShareSheet } from "@/components/reels/share-sheet";
 import { styles } from "@/components/reels/styles";
 import { SWIPE_HINT_KEY, SwipeHint } from "@/components/reels/swipe-hint";
@@ -161,9 +161,9 @@ export default function ReelsScreen() {
   let tallH = tallAvailH;
   let tallW = (tallH * 9) / 16;
   // Kısa videoda oynatıcı dokunma alır (YouTube kuralı: işlevi ve bağlantıları engellenmez), kaydırma videonun
-  // dışından: iki yanda başparmak sığacak boşluk kalsın. Tam ekranda video neredeyse tam genişlik; kaydırma için
-  // videonun üstünde / altında boşluk kalır.
-  const tallMaxW = pW * (tallFull ? 0.94 : 0.64);
+  // dışından: iki yanda başparmak sığacak boşluk kalsın. Tam ekranda video daha geniş, yine de iki yanda önceki /
+  // sonraki okları sığar (~%9'ar).
+  const tallMaxW = tallMaxWidth(pW, tallFull);
   if (tallW > tallMaxW) {
     tallW = tallMaxW;
     tallH = (tallW * 16) / 9;
@@ -463,8 +463,9 @@ export default function ReelsScreen() {
           ) : null}
         </View>
 
-        {vertical && !tallFull ? (
-          // Kısa videoda yan boşluklar: solda önceki, sağda sonraki (dokununca geçer; kaydırma da çalışır).
+        {vertical ? (
+          // Kısa videoda (tam ekranda da) yan boşluklar: solda önceki, sağda sonraki (dokununca geçer; kaydırma da
+          // çalışır).
           <>
             <Pressable
               onPress={() => go(-1)}

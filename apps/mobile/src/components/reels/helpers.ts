@@ -31,3 +31,9 @@ export function releaseTarget(y: number, startIndex: number, targetY: number | u
   if (Math.abs(moved) > pageH * 0.15) return clamp(startIndex + Math.sign(moved));
   return clamp(startIndex);
 }
+
+/**
+ * Kısa videonun en büyük genişliği: iki yanda kaydırma ve önceki / sonraki okları için boşluk kalır (normalde ~%18,
+ * tam ekranda ~%9 her yanda; oklar 30 pt).
+ */
+export const tallMaxWidth = (pageW: number, full: boolean) => pageW * (full ? 0.82 : 0.64);
