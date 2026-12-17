@@ -586,6 +586,7 @@ const media = {
     firstVolume: "1. cildi okudum",
     firstIssue: "1. sayıyı okudum",
     firstVideo: "1. videoyu izledim",
+    firstPodcast: "1. bölümü dinledim",
   },
   musicTracks: {
     previewCredit: "Önizlemeler Apple Music'ten.",

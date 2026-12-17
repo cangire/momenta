@@ -1,4 +1,5 @@
 import { isSteppable, progressLabel, stepProgress, type ProgressInfo } from "@/lib/progress";
+import { t } from "@/lib/i18n";
 
 const info = (p: Partial<ProgressInfo> = {}): ProgressInfo => ({
   seasonEpisodes: null,
@@ -10,10 +11,12 @@ const info = (p: Partial<ProgressInfo> = {}): ProgressInfo => ({
 
 describe("isSteppable", () => {
   it("dizi, anime ve okuma serileri artırılabilir", () => {
-    for (const type of ["tv", "anime", "manga", "novel", "comic"] as const) expect(isSteppable(type, null)).toBe(true);
+    for (const type of ["tv", "anime", "manga", "novel", "comic", "podcast"] as const)
+      expect(isSteppable(type, null)).toBe(true);
   });
   it("film, oyun, kitap artırılamaz", () => {
-    for (const type of ["movie", "game", "book", "music"] as const) expect(isSteppable(type, null)).toBe(false);
+    for (const type of ["movie", "game", "book", "music", "article", "audiobook"] as const)
+      expect(isSteppable(type, null)).toBe(false);
   });
   it("YouTube yalnızca video serisiyse", () => {
     expect(isSteppable("youtube", info())).toBe(false);
@@ -84,5 +87,23 @@ describe("progressLabel", () => {
     expect(progressLabel("novel", null, { season: 1, episode: 3 } as never)).toBe("Cilt 3");
     expect(progressLabel("comic", null, { season: 1, episode: 7 } as never)).toBe("#7");
     expect(progressLabel("youtube", null, { season: 1, episode: 2 } as never)).toBe("Video 2");
+  });
+});
+
+describe("podcast", () => {
+  it("bölüm bölüm ilerler, toplam olmadığı için hiç 'bitti' olmaz", () => {
+    expect(stepProgress("podcast", info(), { season: 1, episode: 0 }, 1)).toEqual({
+      season: 1,
+      episode: 1,
+      done: false,
+    });
+    expect(stepProgress("podcast", info(), { season: 1, episode: 250 }, 1)).toEqual({
+      season: 1,
+      episode: 251,
+      done: false,
+    });
+  });
+  it("etiket: 'N. bölüm'", () => {
+    expect(progressLabel("podcast", info(), { season: 1, episode: 12 })).toBe(t("libraryPoster.episode", { n: 12 }));
   });
 });

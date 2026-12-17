@@ -594,6 +594,7 @@ const media: Shape<typeof tr> = {
     firstVolume: "Read volume 1",
     firstIssue: "Read issue 1",
     firstVideo: "Watched video 1",
+    firstPodcast: "Listened to episode 1",
   },
   musicTracks: {
     previewCredit: "Previews from Apple Music.",

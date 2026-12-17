@@ -26,7 +26,7 @@ export function ContinueShelf({ userId }: { userId: string }) {
 
   const load = useCallback(() => {
     let cancelled = false;
-    // Yalnızca − / + ile ilerletilen içerikler (dizi, anime, okunanlar, YouTube serisi); oyun, müzik, film vb. değil.
+    // Yalnızca − / + ile ilerletilen içerikler (dizi, anime, okunanlar, podcast, YouTube serisi); oyun, müzik, film, kitap, makale değil.
     listInProgress(userId, LIMIT * 2)
       .then((list) => !cancelled && setItems(list.filter((i) => isSteppable(i.media.type, i.track)).slice(0, LIMIT)))
       .catch((e) => logError(e, "continueShelf.load"));

@@ -137,6 +137,7 @@ function firstStepLabel(type: LibraryItem["media"]["type"]) {
   if (type === "novel") return t("libraryPoster.firstVolume");
   if (type === "comic") return t("libraryPoster.firstIssue");
   if (type === "youtube") return t("libraryPoster.firstVideo");
+  if (type === "podcast") return t("libraryPoster.firstPodcast");
   return t("libraryPoster.firstChapter");
 }
 

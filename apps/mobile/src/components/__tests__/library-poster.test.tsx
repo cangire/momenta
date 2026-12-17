@@ -67,3 +67,18 @@ it("okunan türde düğme metni türüne göre (manga: 1. bölümü okudum)", as
   );
   expect(screen.getByText(t("libraryPoster.firstChapter"))).toBeTruthy();
 });
+
+it("podcastte ilk düğme: 1. bölümü dinledim", async () => {
+  await render(
+    <LibraryPoster
+      item={item({
+        progress: null,
+        track: { seasonEpisodes: null, readTotal: null, ongoing: false, videoSeries: false },
+        media: { id: "p1", type: "podcast", title: "Rabarba" } as LibraryItem["media"],
+      })}
+      width={110}
+      onProgress={jest.fn()}
+    />,
+  );
+  expect(screen.getByText(t("libraryPoster.firstPodcast"))).toBeTruthy();
+});
