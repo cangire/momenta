@@ -96,18 +96,27 @@ it("izleme platformu kartta kısa adıyla rozet olarak görünür", async () => 
   expect(screen.getByText("Prime Video")).toBeTruthy();
 });
 
-it("düğmeli kartta kare kapak (podcast) 2:3 boyuna tamamlanır; düğmesiz kartta ve dizide boşluk yok", async () => {
+it("düğmeli kartta kare kapak (podcast) bulanık arka planlı 2:3 çerçevede; düğmesiz kartta ve dizide çerçeve yok", async () => {
   const podcast = item({
     progress: null,
     track: { seasonEpisodes: null, readTotal: null, ongoing: false, videoSeries: false },
-    media: { id: "p1", type: "podcast", title: "Rabarba" } as LibraryItem["media"],
+    media: { id: "p1", type: "podcast", title: "Rabarba", posterUrl: "https://x/p.jpg" } as LibraryItem["media"],
   });
   const { rerender } = await render(<LibraryPoster item={podcast} width={110} onProgress={jest.fn()} />);
-  expect(screen.getByTestId("square-spacer").props.style).toEqual({ height: 55 });
+  expect(screen.getByTestId("square-backdrop")).toBeTruthy();
+  expect(screen.queryByTestId("square-spacer")).toBeNull();
 
   await rerender(<LibraryPoster item={podcast} width={110} />);
-  expect(screen.queryByTestId("square-spacer")).toBeNull();
+  expect(screen.queryByTestId("square-backdrop")).toBeNull();
 
-  await rerender(<LibraryPoster item={item({})} width={110} onProgress={jest.fn()} />);
-  expect(screen.queryByTestId("square-spacer")).toBeNull();
+  await rerender(
+    <LibraryPoster
+      item={item({
+        media: { id: "m1", type: "tv", title: "Gibi", posterUrl: "https://x/t.jpg" } as LibraryItem["media"],
+      })}
+      width={110}
+      onProgress={jest.fn()}
+    />,
+  );
+  expect(screen.queryByTestId("square-backdrop")).toBeNull();
 });
