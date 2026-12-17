@@ -588,6 +588,11 @@ const media: Shape<typeof tr> = {
     notStarted: "Start",
     stepBack: "One back",
     stepForward: "One forward",
+    firstEpisode: "Watched episode 1",
+    firstChapter: "Read chapter 1",
+    firstVolume: "Read volume 1",
+    firstIssue: "Read issue 1",
+    firstVideo: "Watched video 1",
   },
   musicTracks: {
     previewCredit: "Previews from Apple Music.",
