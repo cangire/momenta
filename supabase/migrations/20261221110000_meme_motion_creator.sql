@@ -20,6 +20,8 @@ begin
 end $$;
 revoke execute on function memes_motion_creator() from public, anon, authenticated;
 
-drop trigger if exists memes_motion_creator on memes;
-create trigger memes_motion_creator before insert on memes
+-- Adı "memes_aa_…": aynı türden tetikleyiciler ada göre sırayla çalışır; üyelik kontrolü görsel / video
+-- kontrollerinden (memes_audio_check, memes_before_insert) önce gelsin ki üye olmayan doğru nedeni görsün.
+drop trigger if exists memes_aa_motion_creator on memes;
+create trigger memes_aa_motion_creator before insert on memes
   for each row execute function memes_motion_creator();
