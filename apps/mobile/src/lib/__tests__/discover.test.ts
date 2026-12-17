@@ -21,7 +21,13 @@ describe("discoverSupports", () => {
   });
 
   it("podcastte yıl var (başlangıç yılı), puan yok", () => {
-    expect(discoverSupports("podcast")).toEqual({ rating: false, year: true, country: false, providers: false });
+    expect(discoverSupports("podcast")).toEqual({
+      rating: false,
+      year: true,
+      country: false,
+      providers: false,
+      language: false,
+    });
     expect(discoverSupports("music").year).toBe(true);
   });
 });
@@ -77,6 +83,13 @@ describe("ülke ve platform", () => {
     expect(invoke.mock.calls[0][1].body).not.toHaveProperty("country");
     await discover({ ...base, type: "music", country: "KR" });
     expect(invoke.mock.calls[1][1].body).not.toHaveProperty("country");
+  });
+
+  it("makalede dil gönderilir, diğer türlerde gönderilmez", async () => {
+    await discover({ ...base, type: "article", language: "tr" });
+    expect(invoke.mock.calls[0][1].body.language).toBe("tr");
+    await discover({ ...base, type: "book", language: "tr" });
+    expect(invoke.mock.calls[1][1].body).not.toHaveProperty("language");
   });
 
   it("türe göre ülke listesi", () => {
