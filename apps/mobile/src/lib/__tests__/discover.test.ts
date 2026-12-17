@@ -1,4 +1,7 @@
-import { discoverSupports, normalizeDiscover } from "@/lib/discover";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+import { discover, discoverSupports, loadSavedProviders, normalizeDiscover, saveProviders } from "@/lib/discover";
+import { supabase } from "@/lib/supabase";
 
 jest.mock("@/lib/supabase", () => ({ supabase: { functions: { invoke: jest.fn() } } }));
 
@@ -11,7 +14,7 @@ describe("discoverSupports", () => {
   });
 
   it("podcastte yıl var (başlangıç yılı), puan yok", () => {
-    expect(discoverSupports("podcast")).toEqual({ rating: false, year: true });
+    expect(discoverSupports("podcast")).toEqual({ rating: false, year: true, country: false, providers: false });
     expect(discoverSupports("music").year).toBe(true);
   });
 });
@@ -39,5 +42,40 @@ describe("normalizeDiscover", () => {
   it("filmde seçimler aynen kalır", () => {
     const q = { type: "movie" as const, years: "2000" as const, minRating: 7, sort: "rating" as const };
     expect(normalizeDiscover(q)).toEqual(q);
+  });
+});
+
+describe("ülke ve platform", () => {
+  const invoke = supabase.functions.invoke as jest.Mock;
+  const base = { genres: [], years: "all" as const, minRating: 0, sort: "popular" as const, page: 1 };
+  beforeEach(() => invoke.mockReset().mockResolvedValue({ data: { results: [], genreOptions: [], hasMore: false } }));
+
+  it("film / dizide ülke ve platform gönderilir; platform seçenekleri yoksa boş liste", async () => {
+    const r = await discover({ ...base, type: "tv", country: "KR", providers: [8, 119] });
+    expect(invoke.mock.calls[0][1].body).toEqual(
+      expect.objectContaining({ type: "tv", country: "KR", providers: [8, 119] }),
+    );
+    expect(r.providerOptions).toEqual([]);
+  });
+
+  it("diğer türlerde (anime) ülke ve platform gönderilmez", async () => {
+    await discover({ ...base, type: "anime", country: "KR", providers: [8] });
+    const body = invoke.mock.calls[0][1].body;
+    expect(body.country).toBeUndefined();
+    expect(body.providers).toBeUndefined();
+  });
+
+  it("seçilmemişse gönderilmez", async () => {
+    await discover({ ...base, type: "movie", country: null, providers: [] });
+    const body = invoke.mock.calls[0][1].body;
+    expect(body).not.toHaveProperty("country");
+    expect(body).not.toHaveProperty("providers");
+  });
+
+  it("seçilen platformlar telefonda hatırlanır", async () => {
+    await AsyncStorage.clear();
+    expect(await loadSavedProviders()).toEqual([]);
+    await saveProviders([8, 337]);
+    expect(await loadSavedProviders()).toEqual([8, 337]);
   });
 });

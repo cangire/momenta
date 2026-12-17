@@ -8,6 +8,8 @@ const common = {
   close: "Kapat",
   send: "Gönder",
   share: "Paylaş",
+  copiedTitle: "Panoya kopyalandı",
+  copiedBody: "Paylaşmak istediğin yere yapıştırabilirsin.",
   retry: "Tekrar dene",
   continue: "Devam",
   yes: "Evet",

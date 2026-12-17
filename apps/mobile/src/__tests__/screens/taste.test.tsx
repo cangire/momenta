@@ -35,6 +35,9 @@ jest.mock("@/lib/supabase", () => ({
   },
 }));
 jest.mock("@/lib/library", () => ({ importLibraryEntries: jest.fn(() => Promise.resolve()) }));
+jest.mock("@/providers/auth-provider", () => ({ useAuth: () => ({ session: { user: { id: "u1" } } }) }));
+const mockPrompt = jest.fn((_userId: string) => Promise.resolve(false));
+jest.mock("@/lib/find-friends", () => ({ takeFindFriendsPrompt: (id: string) => mockPrompt(id) }));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -64,4 +67,22 @@ it("geri gidilecek yer yoksa ana sayfaya geçer", async () => {
   await fireEvent.press(screen.getAllByText("Dune").at(-1)!);
   await fireEvent.press(screen.getByText(t("taste.saveLoved", { count: 1 })));
   await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/"));
+});
+
+it("yeni kullanıcıda kaydettikten sonra bir kez Arkadaşlarını bul'a geçer", async () => {
+  mockPrompt.mockResolvedValueOnce(true);
+  await render(<TasteScreen />);
+  await waitFor(() => expect(screen.getAllByText("Dune").length).toBeGreaterThan(0));
+  await fireEvent.press(screen.getAllByText("Dune").at(-1)!);
+  await fireEvent.press(screen.getByText(t("taste.saveLoved", { count: 1 })));
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/find-friends"));
+  expect(mockPrompt).toHaveBeenCalledWith("u1");
+  expect(mockRouter.back).not.toHaveBeenCalled();
+});
+
+it("zevk seçimini atlayan yeni kullanıcı da Arkadaşlarını bul'u görür", async () => {
+  mockPrompt.mockResolvedValueOnce(true);
+  await render(<TasteScreen />);
+  await fireEvent.press(screen.getByText(t("taste.skip")));
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/find-friends"));
 });

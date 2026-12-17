@@ -1,5 +1,5 @@
 import { useEffect, useId } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Linking, Platform, StyleSheet, View } from "react-native";
 import { WebView } from "react-native-webview";
 
 import { getLocale } from "@/lib/i18n";
@@ -18,6 +18,21 @@ export const captchaEnabled = CAPTCHA_SITE_KEY.length > 0;
 const CAPTCHA_HOST = "https://cangires-team-momenta.expo.app";
 
 type Props = { onToken: (token: string | null) => void };
+
+/**
+ * Telefondaki küçük doğrulama kutusunda (310×70) yalnızca Turnstile'ın kendisi yüklenir. Kutudaki menü / "Gizlilik",
+ * "Şartlar", "Sorun giderme" bağlantıları kutunun içinde açılırsa sayfa sığmaz ve giriş ekranı karışır; bunlar
+ * telefonun tarayıcısında açılır. Turnstile'ın iç çerçeveleri (challenges.cloudflare.com) serbest.
+ */
+export function shouldLoadInCaptcha(url: string, isTopFrame: boolean | undefined): boolean {
+  if (isTopFrame === false) return true;
+  if (url === "about:blank" || url.startsWith("data:")) return true;
+  return url === CAPTCHA_HOST || url.startsWith(`${CAPTCHA_HOST}/`);
+}
+
+function openOutside(url: string) {
+  if (/^https?:\/\//.test(url)) Linking.openURL(url).catch(() => {});
+}
 
 export function Captcha({ onToken }: Props) {
   if (!captchaEnabled) return null;
@@ -42,6 +57,13 @@ language:${JSON.stringify(getLocale())},callback:function(t){post({token:t})},
         originWhitelist={["*"]}
         scrollEnabled={false}
         javaScriptEnabled
+        setSupportMultipleWindows={false}
+        onShouldStartLoadWithRequest={(r) => {
+          if (shouldLoadInCaptcha(r.url, r.isTopFrame)) return true;
+          openOutside(r.url);
+          return false;
+        }}
+        onOpenWindow={(e) => openOutside(e.nativeEvent.targetUrl)}
         onMessage={(e) => {
           try {
             const m = JSON.parse(e.nativeEvent.data) as { token?: string | null };
@@ -91,10 +113,13 @@ function WebCaptcha({ onToken }: Props) {
       if (widget && w.turnstile) w.turnstile.remove(widget);
     };
   }, [id, onToken]);
-  return <View nativeID={id} style={styles.box} />;
+  // Webde kutu menü / sorun giderme açılınca büyüyebilir: sabit yükseklik yerine en az 70, form aşağı kayar
+  // (altındaki "Giriş yap" düğmesinin üstüne taşmaz).
+  return <View nativeID={id} style={styles.webBox} />;
 }
 
 const styles = StyleSheet.create({
   box: { height: 70, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  webBox: { minHeight: 70, alignItems: "center", justifyContent: "center", marginTop: 4, overflow: "visible" },
   web: { width: 310, height: 70, backgroundColor: "transparent" },
 });

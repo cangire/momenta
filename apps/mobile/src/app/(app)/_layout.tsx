@@ -553,6 +553,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="find-friends"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("findFriends.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="admin"
           options={{
             headerShown: true,

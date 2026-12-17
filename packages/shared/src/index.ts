@@ -336,12 +336,14 @@ export function libraryStatusLabel(type: MediaType, status: LibraryStatus, lang:
  * Kütüphane ekranındaki bölümler. "planned" ikiye ayrılır:
  * sahip olunanlar "Sırada bekleyenler" (aldım, başlamadım), olmayanlar "İstek listesi".
  */
-export type LibrarySection = "in_progress" | "playing" | "backlog" | "wishlist" | "completed" | "dropped";
+export type LibrarySection = "in_progress" | "playing" | "listening" | "backlog" | "wishlist" | "completed" | "dropped";
 
 export const LIBRARY_SECTION_LABELS_TR: Record<LibrarySection, string> = {
   in_progress: "Devam edenler",
   // Oyun pek "biten" bir şey değil (tekrar oynanır, rekabetçiler hiç bitmez): oynananlar ayrı rafta.
   playing: "Oynadıklarım",
+  // Müzik de bölüm bölüm ilerlenen bir şey değil: dinlenenler ayrı rafta.
+  listening: "Dinlediklerim",
   backlog: "Sırada bekleyenler",
   wishlist: "İstek listesi",
   completed: "Bitirdiklerim",
@@ -351,6 +353,7 @@ export const LIBRARY_SECTION_LABELS_TR: Record<LibrarySection, string> = {
 export const LIBRARY_SECTION_LABELS_EN: Record<LibrarySection, string> = {
   in_progress: "In progress",
   playing: "Playing",
+  listening: "Listening",
   backlog: "Backlog",
   wishlist: "Wishlist",
   completed: "Finished",
@@ -360,6 +363,7 @@ export const LIBRARY_SECTION_LABELS_EN: Record<LibrarySection, string> = {
 export const LIBRARY_SECTION_ORDER: LibrarySection[] = [
   "in_progress",
   "playing",
+  "listening",
   "backlog",
   "wishlist",
   "completed",
@@ -371,6 +375,7 @@ export function librarySectionOf(
 ): LibrarySection {
   if (entry.status === "planned") return entry.owned ? "backlog" : "wishlist";
   if (entry.status === "in_progress" && entry.media?.type === "game") return "playing";
+  if (entry.status === "in_progress" && entry.media?.type === "music") return "listening";
   return entry.status;
 }
 
@@ -383,6 +388,8 @@ export interface LibraryEntry {
   updatedAt: string;
   /** Dizi / anime ilerlemesi (bölüm 0 = sezona başlanmadı). */
   progress?: { season: number; episode: number } | null;
+  /** Nerede izliyor (isteğe bağlı; ör. "Netflix"). */
+  watchProvider?: string | null;
 }
 
 /** Sahiplik platformları (oyunlar için). */

@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
-import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
+import { libraryStatusLabel, mediaTypeLabels, shortProvider } from "@/lib/labels";
 import { t } from "@/lib/i18n";
 import { saveProgress } from "@/lib/library";
 import { isSteppable, progressLabel, stepProgress } from "@/lib/progress";
@@ -114,6 +114,13 @@ export function LibraryPoster({
                 </View>
               ) : null}
               <SourceBadge item={item} />
+              {item.watchProvider && !item.owned ? (
+                <View style={[styles.badge, styles.watchBadge]} testID="watch-badge">
+                  <Text style={styles.badgeText} numberOfLines={1}>
+                    {shortProvider(item.watchProvider)}
+                  </Text>
+                </View>
+              ) : null}
             </View>
             <Text style={[styles.title, stepper && styles.titleTwoLines]} numberOfLines={2}>
               {item.media.title}
@@ -129,6 +136,16 @@ export function LibraryPoster({
       {stepper ? <ProgressStepper item={item} onProgress={onProgress!} /> : null}
     </View>
   );
+}
+
+/** İlk adımın düğme metni: türüne göre bölüm / cilt / sayı / video. */
+function firstStepLabel(type: LibraryItem["media"]["type"]) {
+  if (type === "tv" || type === "anime") return t("libraryPoster.firstEpisode");
+  if (type === "novel") return t("libraryPoster.firstVolume");
+  if (type === "comic") return t("libraryPoster.firstIssue");
+  if (type === "youtube") return t("libraryPoster.firstVideo");
+  if (type === "podcast") return t("libraryPoster.firstPodcast");
+  return t("libraryPoster.firstChapter");
 }
 
 /** Kart altında "−  S2 · B5  +": dokununca hemen kaydeder, sona gelince içeriği bitirir. */
@@ -157,6 +174,23 @@ function ProgressStepper({ item, onProgress }: { item: LibraryItem; onProgress: 
     } finally {
       setSaving(false);
     }
+  }
+
+  // Hiç başlanmamış: ortadaki "Başla" düğme gibi görünüp bir şey yapmıyordu; tek ve açık bir düğme ("1. bölümü izledim").
+  if (cur.episode === 0 && next && !saving) {
+    return (
+      <Pressable
+        onPress={() => go(next)}
+        hitSlop={6}
+        style={({ pressed }) => [styles.stepper, styles.firstBtn, pressed && { opacity: 0.8 }]}
+        accessibilityRole="button"
+        testID="progress-first"
+      >
+        <Text style={[styles.firstText, failed && { color: colors.danger }]} numberOfLines={1} adjustsFontSizeToFit>
+          {firstStepLabel(type)}
+        </Text>
+      </Pressable>
+    );
   }
 
   return (
@@ -192,6 +226,14 @@ function ProgressStepper({ item, onProgress }: { item: LibraryItem; onProgress: 
 
 const styles = StyleSheet.create({
   stepper: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+  firstBtn: {
+    height: 22,
+    borderRadius: 6,
+    backgroundColor: colors.accent,
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  firstText: { flex: 1, color: colors.text, fontSize: 11, fontWeight: "700", letterSpacing: -0.2, textAlign: "center" },
   stepBtn: {
     width: 24,
     height: 22,
@@ -219,6 +261,7 @@ const styles = StyleSheet.create({
   ratingBadge: { left: 5, bottom: 5 },
   timeBadge: { right: 5, bottom: 5 },
   sourceBadge: { right: 5, top: 5, paddingHorizontal: 4, paddingVertical: 3 },
+  watchBadge: { right: 5, top: 5, maxWidth: "80%" },
   badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
   title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, lineHeight: 17 },
   // Yalnızca bölüm düğmeli kartta iki satır yüksekliği: tek satırlık başlıkta (ör. "Gibi") − / + düğmeleri yanındaki

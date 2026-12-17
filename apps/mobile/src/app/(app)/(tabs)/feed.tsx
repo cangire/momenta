@@ -22,7 +22,6 @@ import { t } from "@/lib/i18n";
 import { TextField } from "@/components/form";
 import { FeedCard } from "@/components/feed-card";
 import { isPickItem, PickCard, type PickItem } from "@/components/pick-card";
-import { ForYouPicks } from "@/components/for-you-picks";
 import { JustPosted } from "@/components/just-posted";
 import { PromoCard } from "@/components/promo-card";
 import { PeopleSuggestions } from "@/components/people-suggestions";
@@ -163,15 +162,14 @@ export default function FeedScreen() {
   // İlk kart 3. gönderiden sonra, sonra her 6 gönderide bir (filtre seçiliyken kart yok); akış kısaysa sonda bir kart.
   const promoOn = filter === "all";
   // Topluluk küçükken (ya da yeni kullanıcıda) Sana özel boş kalmasın: iki gönderide bir zevkine göre bir öneri,
-  // akış çok kısaysa sonda birkaç öneri daha (üstteki şeritte gösterilenler tekrar edilmez).
-  // Kapatılan türler ekranda süzülür (tür yeniden açılınca hemen geri gelsin); üst şerit (ForYouPicks) de aynı süzgeçle
-  // ilk 12'yi gösteriyor.
+  // akış çok kısaysa sonda birkaç öneri daha. (Üstteki öneri şeridi kalktı: aynı liste Ara'da var.)
+  // Kapatılan türler ekranda süzülür (tür yeniden açılınca hemen geri gelsin).
   const hiddenTypes = useHiddenTypes();
   const shownPicks = picks.filter((p) => !hiddenTypes.has(p.type));
   const forYouItems: (FeedGroup | PickItem)[] = (() => {
     if (filter !== "all" || forYou === null || forYouGroups.length >= 15 || shownPicks.length === 0)
       return forYouGroups;
-    const pool = shownPicks.length > 12 ? shownPicks.slice(12) : shownPicks;
+    const pool = shownPicks;
     const out: (FeedGroup | PickItem)[] = [];
     let p = 0;
     const take = () => {
@@ -371,7 +369,6 @@ export default function FeedScreen() {
             <>
               {postedCard}
               <Composer />
-              <ForYouPicks />
               {chips}
             </>
           }
@@ -439,6 +436,11 @@ export default function FeedScreen() {
               <View style={styles.emptyBox}>
                 <Text style={styles.empty}>{filter === "all" ? t("feed.emptyFollowing") : t("feed.emptyFilter")}</Text>
                 {/* Yeni kullanıcı: kimi takip edeceğini bilmez; benzer zevkte / etkin kişiler tek dokunuşla. */}
+                {filter === "all" ? (
+                  <Pressable onPress={() => router.push("/find-friends")} style={styles.emptyButton}>
+                    <Text style={styles.emptyButtonText}>{t("findFriends.open")}</Text>
+                  </Pressable>
+                ) : null}
                 {filter === "all" ? <PeopleSuggestions onFollowed={() => void load()} /> : null}
               </View>
             )

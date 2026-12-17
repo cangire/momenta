@@ -260,6 +260,11 @@ export default function MediaDetailScreen() {
         syncKey={syncKey}
         onChange={bumpSync}
         title={d.title}
+        watchOptions={[
+          ...new Set(
+            d.availability.filter((a) => !a.global && (a.kind === "stream" || a.kind === "free")).map((a) => a.provider),
+          ),
+        ]}
       />
       <EpisodeProgress
         mediaId={d.id}

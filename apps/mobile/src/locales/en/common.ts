@@ -10,6 +10,8 @@ const common: Shape<typeof tr> = {
   close: "Close",
   send: "Send",
   share: "Share",
+  copiedTitle: "Copied to clipboard",
+  copiedBody: "Paste it wherever you want to share it.",
   retry: "Try again",
   continue: "Continue",
   yes: "Yes",

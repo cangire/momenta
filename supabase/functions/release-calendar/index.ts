@@ -1,4 +1,4 @@
-// Takvim işi (pg_cron, her sabah 07:00 TR): kütüphanelerdeki içeriklerin yaklaşan tarihlerini tazeler
+// Takvim işi (pg_cron, her akşam 19:00 TR): kütüphanelerdeki içeriklerin yaklaşan tarihlerini tazeler
 // ve günü gelen olaylar için içeriği kütüphanesinde tutanlara bildirim yazar.
 // Gövdeye güvenmez; bir içerik 20 saatte bir taranır, tekrar çağrılması zararsızdır.
 

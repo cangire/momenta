@@ -19,6 +19,7 @@ import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { DealsShelf } from "@/components/deals-shelf";
+import { ContinueShelf } from "@/components/continue-shelf";
 import { seasonYear } from "@/lib/year-summary";
 import { FeedbackPromptCard } from "@/components/feedback-prompt-card";
 import { IncomingRecommendations } from "@/components/incoming-recommendations";
@@ -178,6 +179,8 @@ export default function HomeScreen() {
             </View>
           </Pressable>
         </Link>
+        {/* En sık yapılan iş: devam edilenlerde bölüm işaretlemek (kütüphaneye gitmeden). */}
+        {userId ? <ContinueShelf userId={userId} /> : null}
         {libraryCount !== null && libraryCount < 5 ? (
           <Link href="/taste" asChild>
             <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>

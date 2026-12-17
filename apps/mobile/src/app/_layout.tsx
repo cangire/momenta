@@ -1,7 +1,7 @@
 import * as Linking from "expo-linking";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
-import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, AppState, Platform, Share, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
 import { preloadMemeFonts } from "@/lib/meme-fonts";
@@ -17,10 +17,17 @@ import { LocaleProvider } from "@/providers/locale-provider";
 import { useShakeToFeedback } from "@/lib/shake";
 import { useWidgetSync } from "@/lib/widget-sync";
 import { installStaleBundleReload } from "@/lib/stale-bundle";
+import { installWebAlert } from "@/lib/web-alert";
+import { installWebShare } from "@/lib/web-share";
 
 initSentry();
 // Web yayınından sonra açık kalmış sekme eski sayfa dosyasını bulamazsa bir kez yenilenir.
 if (Platform.OS === "web" && typeof window !== "undefined" && !__DEV__) installStaleBundleReload();
+// Alert.alert ve Share.share webde boş / desteksiz: tarayıcının pencereleri ve panoya kopyalama (lib/web-*.ts).
+if (Platform.OS === "web" && typeof window !== "undefined") {
+  installWebAlert(Alert);
+  installWebShare(Share);
+}
 preloadMemeFonts();
 
 function RootNavigator() {
