@@ -38,10 +38,11 @@ tamamı: `docs/third-party-terms.md`.
   `docs/google-play.md`.
 - **TestFlight 422:** Apple destek talebi 103030570935 (2026-12-01); yanıt gelince bak.
 - **App Store:** 1.0 yalnızca Türkiye'de; diğer ülkeler sonra eklenecek.
-- **Bir sonraki native derlemeye eklenecekler** (OTA ile gönderilemez):
-  - `applinks:mymomenta.app` (iOS associatedDomains) ve Android App Links: paylaşım bağlantısı doğrudan uygulamada
-    açılsın. Worker `/.well-known/apple-app-site-association` ve `assetlinks.json`'ı da sunmalı.
-  - Sallayınca geri bildirim (`expo-sensors`): `requireOptionalNativeModule` ile, eski derlemede sessizce kapalı.
+- **Bir sonraki native derleme** (PR `feat/home-widget`, taslak): ana ekran widget'ı, `mymomenta.app` uygulama
+  bağlantıları, sallayınca geri bildirim. **Main'e girince fingerprint değişir**: yeni derlemeler dağıtılana kadar
+  main'den OTA gönderilemez, bu yüzden derlemeden hemen önce birleştir. iOS'ta yeni widget uzantısı
+  (`app.momenta.mobile.ExpoWidgetsTarget`) ve App Group (`group.app.momenta.mobile`); EAS build Apple hesabıyla giriş
+  isteyip oluşturur. Derlemeden sonra: gerçek telefonda widget (oturum açık), sallama ve mymomenta.app bağlantısı.
 
 ## Kontroller
 

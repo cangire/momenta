@@ -516,6 +516,12 @@ const account = {
     failed: "Gönderilemedi, tekrar dene.",
   },
   // Ana sayfadaki "nasıl gidiyor?" kartı (lib/feedback-prompt.ts).
+  // Sallayınca geri bildirim (lib/shake.ts).
+  shake: {
+    title: "Geri bildirim göndermek ister misin?",
+    body: "Telefonu salladın. Bir hata ya da garip bir şey gördüysen hemen yazabilirsin.",
+    open: "Yaz",
+  },
   feedbackPrompt: {
     title: "Momenta nasıl gidiyor?",
     sub: "Birkaç gündür kullanıyorsun. Ne düşündüğünü bilmek çok işimize yarar; her mesajı okuyoruz.",

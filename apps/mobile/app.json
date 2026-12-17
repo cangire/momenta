@@ -2,7 +2,7 @@
   "expo": {
     "name": "Momenta",
     "slug": "momenta",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "momenta",
@@ -18,7 +18,11 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "Sesli odalarda konuşabilmen ve anlıklarına ses kaydedebilmen için Momenta mikrofona erişmek istiyor."
       },
-      "associatedDomains": ["applinks:cangires-team-momenta.expo.app"],
+      "associatedDomains": [
+        "applinks:cangires-team-momenta.expo.app",
+        "applinks:mymomenta.app",
+        "applinks:www.mymomenta.app"
+      ],
       "entitlements": {
         "com.apple.developer.declared-age-range": true
       }
@@ -40,6 +44,7 @@
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ],
+      "blockedPermissions": ["android.permission.ACTIVITY_RECOGNITION"],
       "intentFilters": [
         {
           "action": "VIEW",
@@ -48,6 +53,16 @@
             {
               "scheme": "https",
               "host": "cangires-team-momenta.expo.app",
+              "pathPrefix": "/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "mymomenta.app",
+              "pathPrefix": "/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.mymomenta.app",
               "pathPrefix": "/s/"
             }
           ],
@@ -96,6 +111,34 @@
           "note": "Kaynak haritası yüklemesi için derlemede SENTRY_AUTH_TOKEN gerekir.",
           "project": "momenta-mobile",
           "organization": "momenta-ll"
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": false
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "MomentaWidget",
+              "displayName": "Momenta",
+              "description": "Devam ettiklerin ve yaklaşan çıkışlar",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge"],
+                "initialLayout": "./src/widgets/momenta-widget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "initialLayout": "./src/widgets/momenta-widget.android.tsx"
+              }
+            }
+          ]
         }
       ]
     ],

@@ -521,6 +521,12 @@ const account: Shape<typeof tr> = {
     failed: "Couldn't send, try again.",
   },
   // Ana sayfadaki "nasıl gidiyor?" kartı (lib/feedback-prompt.ts).
+  // Sallayınca geri bildirim (lib/shake.ts).
+  shake: {
+    title: "Send feedback?",
+    body: "You shook your phone. If something looks wrong, you can tell us right away.",
+    open: "Write",
+  },
   feedbackPrompt: {
     title: "How is Momenta going?",
     sub: "You've been using it for a few days. We'd love to know what you think; we read every message.",

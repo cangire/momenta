@@ -5,8 +5,8 @@
 #   npx -y wrangler@4 deploy --config share-worker/wrangler.toml
 #
 # Web uygulamasının kendisi mymomenta.app/* rotasıyla `momenta-web` Worker'ında (web-host/wrangler.toml); bu Worker'ın
-# daha belirgin /s/* rotası önce gelir. Eski "Momenta web" yönlendirme kuralı (expo.app'e 302) 2026-12-17'de kapatıldı;
-# geri açılırsa site yeniden expo.app'e yönlenir.
+# daha belirgin /s/* ve /.well-known/* rotaları önce gelir. Eski "Momenta web" yönlendirme kuralı (expo.app'e 302)
+# 2026-12-17'de kapatıldı; geri açılırsa site yeniden expo.app'e yönlenir (kural /s/ ve /.well-known/'ı dışarıda bırakır).
 # Testler: pnpm -s test:server (share-worker/src/*_test.ts).
 
 name = "momenta-share"
@@ -18,6 +18,9 @@ workers_dev = false
 routes = [
   { pattern = "mymomenta.app/s/*", zone_name = "mymomenta.app" },
   { pattern = "www.mymomenta.app/s/*", zone_name = "mymomenta.app" },
+  # Uygulama bağlantısı doğrulama dosyaları (src/index.ts → WELL_KNOWN).
+  { pattern = "mymomenta.app/.well-known/*", zone_name = "mymomenta.app" },
+  { pattern = "www.mymomenta.app/.well-known/*", zone_name = "mymomenta.app" },
 ]
 
 [vars]

@@ -31,8 +31,23 @@ export async function fetchPreview(env: Env, kind: string, id: string, f: typeof
   return d && typeof d === "object" && d.kind ? d : null;
 }
 
+/**
+ * Uygulama bağlantısı doğrulama dosyaları (iOS Universal Links, Android App Links). Apple ve Google yönlendirme
+ * izlemez: dosya mymomenta.app'in kendisinden, JSON olarak dönmeli. İçerik tek yerde (expo.app'teki public/.well-known).
+ */
+export const WELL_KNOWN = new Set(["/.well-known/apple-app-site-association", "/.well-known/assetlinks.json"]);
+
+async function wellKnown(path: string, env: Env, f: typeof fetch): Promise<Response> {
+  const res = await f(`${env.WEB_URL}${path}`);
+  if (!res.ok) return new Response("Not found", { status: 404 });
+  return new Response(await res.text(), {
+    headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" },
+  });
+}
+
 export async function handle(req: Request, env: Env, f: typeof fetch = fetch): Promise<Response> {
   const url = new URL(req.url);
+  if (WELL_KNOWN.has(url.pathname)) return wellKnown(url.pathname, env, f);
   const share = parseSharePath(url.pathname);
   if (!share || (req.method !== "GET" && req.method !== "HEAD")) {
     return Response.redirect(`${env.WEB_URL}${url.pathname}${url.search}`, 302);
