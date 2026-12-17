@@ -18,6 +18,8 @@ export interface DiscoverQuery {
   country?: string | null;
   /** Türkiye'de bu platformlardan birinde (TMDB sağlayıcı kimlikleri); yalnızca film / dizi. */
   providers?: number[];
+  /** Makale dili (ISO 639-1, ör. "tr"). */
+  language?: string | null;
 }
 
 export interface WatchProviderOption {
@@ -32,6 +34,31 @@ export const DISCOVER_COUNTRIES = ["TR", "KR", "US", "GB", "JP", "ES", "IN", "FR
 export const ANILIST_COUNTRIES = ["JP", "KR", "CN", "TW"] as const;
 
 const ANILIST_TYPES = new Set<MediaType>(["anime", "manga", "novel"]);
+
+/** Adı yerelleştirilmiş diller (makale dil süzgeci); listede olmayan kod büyük harfle gösterilir. */
+export const DISCOVER_LANGUAGES = [
+  "tr",
+  "en",
+  "es",
+  "pt",
+  "fr",
+  "de",
+  "it",
+  "id",
+  "ar",
+  "ru",
+  "ja",
+  "ko",
+  "zh",
+  "nl",
+  "pl",
+  "hr",
+  "fi",
+  "ca",
+] as const;
+export type DiscoverLanguage = (typeof DISCOVER_LANGUAGES)[number];
+export const isNamedLanguage = (code: string): code is DiscoverLanguage =>
+  (DISCOVER_LANGUAGES as readonly string[]).includes(code);
 
 export type DiscoverCountry = (typeof DISCOVER_COUNTRIES)[number] | (typeof ANILIST_COUNTRIES)[number];
 
@@ -50,6 +77,8 @@ export const discoverSupports = (type: MediaType) => ({
   // Ülke: TMDB (film / dizi) ve AniList (anime / manga / novel); platform yalnızca TMDB'de.
   country: type === "movie" || type === "tv" || ANILIST_TYPES.has(type),
   providers: type === "movie" || type === "tv",
+  // Dil yalnızca makalelerde tutuluyor (OpenAlex).
+  language: type === "article",
 });
 
 /** Türün desteklemediği filtre / sıralama varsayılana döner. */
@@ -87,6 +116,8 @@ export async function discover(query: DiscoverQuery): Promise<{
    * `null`: alınamadı (hepsi gösterilir).
    */
   countryOptions?: string[] | null;
+  /** Makalede sonucu olan diller (ilk sayfada); `null`: alınamadı. */
+  languageOptions?: string[] | null;
   hasMore: boolean;
 }> {
   const q = normalizeDiscover(query);
@@ -96,6 +127,7 @@ export async function discover(query: DiscoverQuery): Promise<{
     genreOptions: string[];
     providerOptions?: WatchProviderOption[];
     countryOptions?: string[] | null;
+    languageOptions?: string[] | null;
     hasMore: boolean;
   }>("discover", {
     body: {
@@ -109,6 +141,7 @@ export async function discover(query: DiscoverQuery): Promise<{
         ? { country: q.country }
         : {}),
       ...(sup.providers && q.providers?.length ? { providers: q.providers } : {}),
+      ...(sup.language && q.language ? { language: q.language } : {}),
     },
   });
   if (error || !data) throw error ?? new Error("discover_failed");
@@ -130,4 +163,20 @@ export async function loadSavedProviders(): Promise<number[]> {
 
 export async function saveProviders(ids: number[]) {
   await AsyncStorage.setItem(PROVIDERS_KEY, JSON.stringify(ids.slice(0, 8))).catch(() => {});
+}
+
+const TYPE_KEY = "discover.type";
+
+/** En son bakılan tür: Keşfet bir dahaki açılışta onunla başlar. Geçersiz / gizli türse null. */
+export async function loadSavedType(allowed: readonly MediaType[]): Promise<MediaType | null> {
+  try {
+    const raw = await AsyncStorage.getItem(TYPE_KEY);
+    return raw && (allowed as readonly string[]).includes(raw) ? (raw as MediaType) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveType(type: MediaType) {
+  await AsyncStorage.setItem(TYPE_KEY, type).catch(() => {});
 }

@@ -12,14 +12,18 @@ jest.mock("@/components/media-menu", () => ({ useMediaMenu: () => ({ open: jest.
 jest.mock("@/components/media-row", () => ({ MediaRow: () => null }));
 jest.mock("@/lib/content-types", () => ({
   useHiddenTypes: () => new Set(),
-  visibleTypes: () => ["movie", "tv", "anime"],
+  visibleTypes: () => ["movie", "tv", "anime", "article"],
 }));
 const mockDiscover = jest.fn();
+const mockSavedType = jest.fn(() => Promise.resolve(null as string | null));
+const mockSaveType = jest.fn();
 const mockSave = jest.fn();
 jest.mock("@/lib/discover", () => ({
   ...jest.requireActual("@/lib/discover"),
   discover: (q: unknown) => mockDiscover(q),
   loadSavedProviders: () => Promise.resolve([8]),
+  loadSavedType: () => mockSavedType(),
+  saveType: (x: string) => mockSaveType(x),
   saveProviders: (ids: number[]) => mockSave(ids),
 }));
 
@@ -47,7 +51,7 @@ it("filmde ülke ve platform süzgeci; kayıtlı platform (Netflix) seçili geli
   await act(async () => fireEvent.press(screen.getByText(t("discover.countries.KR"))));
   expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ country: "KR", page: 1 }));
 
-  await act(async () => fireEvent.press(screen.getByText("Amazon Prime Video")));
+  await act(async () => fireEvent.press(screen.getByText("Prime Video")));
   expect(mockSave).toHaveBeenCalledWith([8, 119]);
   expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ providers: [8, 119] }));
 });
@@ -82,7 +86,7 @@ it("yalnızca sonucu olan ülkeler; seçili ülke sonuçsuz kalsa da görünür"
     providerOptions: [{ id: 119, name: "Amazon Prime Video", logoUrl: null }],
     countryOptions: ["TR"],
   });
-  await act(async () => fireEvent.press(screen.getByText("Amazon Prime Video")));
+  await act(async () => fireEvent.press(screen.getByText("Prime Video")));
   expect(screen.getByText(t("discover.countries.KR"))).toBeTruthy();
   expect(screen.queryByText(t("discover.countries.US"))).toBeNull();
 });
@@ -98,4 +102,72 @@ it("bilgi alınamazsa (null) bütün ülkeler", async () => {
   await render(<DiscoverScreen />);
   await act(async () => {});
   expect(screen.getByText(t("discover.countries.IN"))).toBeTruthy();
+});
+
+it("makalede sonucu olan diller; seçince gönderilir, türe geçince sıfırlanır", async () => {
+  mockDiscover.mockResolvedValue({
+    results: [],
+    genreOptions: [],
+    hasMore: false,
+    providerOptions: [],
+    languageOptions: ["tr", "en", "xx"],
+  });
+  await render(<DiscoverScreen />);
+  await act(async () => {});
+  expect(screen.queryByText(t("discover.language"))).toBeNull();
+
+  await act(async () => fireEvent.press(screen.getAllByText(/Makale/)[0]));
+  expect(screen.getByText(t("discover.language"))).toBeTruthy();
+  expect(screen.getByText(t("discover.languages.en"))).toBeTruthy();
+  expect(screen.getByText("XX")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByText(t("discover.languages.tr"))));
+  expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "article", language: "tr", page: 1 }));
+
+  await act(async () => fireEvent.press(screen.getAllByText(/Film/)[0]));
+  expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "movie", language: null }));
+});
+
+it("Filtreleri temizle: seçili hepsi tek dokunuşta kalkar (kayıtlı platform dahil); seçim yoksa görünmez", async () => {
+  await render(<DiscoverScreen />);
+  await act(async () => {});
+  // Kayıtlı platform (Netflix) seçili geliyor: 1 filtre.
+  expect(screen.getByText(t("discover.clearFilters", { count: 1 }))).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByText(t("discover.countries.KR"))));
+  await act(async () => fireEvent.press(screen.getByText("9+ ★")));
+  await act(async () => fireEvent.press(screen.getByText(t("discover.clearFilters", { count: 3 }))));
+  expect(mockDiscover).toHaveBeenLastCalledWith(
+    expect.objectContaining({ country: null, providers: [], minRating: 0, years: "all", genres: [], page: 1 }),
+  );
+  expect(mockSave).toHaveBeenCalledWith([]);
+  expect(screen.queryByText(/^Filtreleri temizle|^Filtreyi temizle/)).toBeNull();
+});
+
+it("tür ve platformda Hepsi: seçimleri tek dokunuşta kaldırır, hiçbiri seçili değilken yanık", async () => {
+  mockDiscover.mockResolvedValue({
+    results: [],
+    genreOptions: ["Dram", "Komedi"],
+    hasMore: false,
+    providerOptions: [{ id: 8, name: "Netflix", logoUrl: null }],
+  });
+  await render(<DiscoverScreen />);
+  await act(async () => {});
+  await act(async () => fireEvent.press(screen.getByText("Dram")));
+  expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ genres: ["Dram"], providers: [8] }));
+  // Sırasıyla: tür, ülke, platform, yıl, puan satırlarının "Hepsi"si.
+  const all = screen.getAllByText(t("searchFilters.everything"));
+  expect(all.length).toBe(5);
+  await act(async () => fireEvent.press(all[0]));
+  expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ genres: [] }));
+  await act(async () => fireEvent.press(screen.getAllByText(t("searchFilters.everything"))[2]));
+  expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ providers: [] }));
+  expect(mockSave).toHaveBeenLastCalledWith([]);
+});
+
+it("en son bakılan türle açılır; tür değişince kaydedilir", async () => {
+  mockSavedType.mockResolvedValueOnce("anime");
+  await render(<DiscoverScreen />);
+  await act(async () => {});
+  expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "anime" }));
+  await act(async () => fireEvent.press(screen.getAllByText(/Dizi/)[0]));
+  expect(mockSaveType).toHaveBeenLastCalledWith("tv");
 });

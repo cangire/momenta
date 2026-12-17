@@ -17,6 +17,7 @@ import {
 } from "../_shared/tmdb.ts";
 import { fillMomentaRatings, momentaRatings } from "../_shared/momenta-rating.ts";
 import { steamPositiveOf } from "../_shared/steam.ts";
+import { languageOptions, parseLanguage } from "../_shared/discover-language.ts";
 
 const TYPES = [
   "movie", "tv", "anime", "manga", "novel", "game", "book", "comic", "audiobook", "music", "podcast", "article", "youtube",
@@ -50,13 +51,25 @@ async function catalogGenres(db: SupabaseClient, type: DiscoverType): Promise<st
   return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24).map(([g]) => g);
 }
 
+/** Dil bilgisi tutulan türler (makaleler: OpenAlex). */
+const LANGUAGE_TYPES = new Set<DiscoverType>(["article"]);
+
+/** Seçili alt türde sonucu olan diller (en az 3 içerik). */
+async function catalogLanguages(db: SupabaseClient, type: DiscoverType, genres: string[]): Promise<string[]> {
+  let q = db.from("media_items").select("language:metadata->>language").eq("type", type);
+  if (genres.length) q = q.overlaps("genres", genres);
+  const { data } = await q.limit(5000);
+  return languageOptions((data ?? []) as { language: string | null }[]);
+}
+
 /** Kendi kataloğumuzdan keşif (dış kaynağın keşif ucu olmayan türler). */
-async function catalogDiscover(db: SupabaseClient, type: DiscoverType, p: DiscoverParams) {
+async function catalogDiscover(db: SupabaseClient, type: DiscoverType, p: DiscoverParams & { language?: string | null }) {
   let q = db
     .from("media_items")
     .select("id, type, title, original_title, year, poster_url, genres, metadata")
     .eq("type", type);
   if (p.genres.length) q = q.overlaps("genres", p.genres);
+  if (p.language) q = q.eq("metadata->>language", p.language);
   if (p.yearFrom) q = q.gte("year", p.yearFrom);
   if (p.yearTo) q = q.lte("year", p.yearTo);
   if (p.minRating) q = q.gte("metadata->vote_average", p.minRating);
@@ -139,14 +152,21 @@ Deno.serve(withLang(async (req) => {
       const ids = await upsert(db, source, items);
       rows = items.filter((i) => ids.get(i.external_id)).map((i) => ({ id: ids.get(i.external_id)!, item: i }));
     } else {
-      rows = await catalogDiscover(db, type, p);
+      rows = await catalogDiscover(db, type, {
+        ...p,
+        language: LANGUAGE_TYPES.has(type) ? parseLanguage(body.language) : null,
+      });
     }
 
     const countryOptions = await countryPromise;
+    // Makalede dil seçenekleri (yalnızca ilk sayfada).
+    const languages =
+      LANGUAGE_TYPES.has(type) && p.page <= 1 ? await catalogLanguages(db, type, p.genres).catch(() => null) : undefined;
     return json({
       genreOptions,
       providerOptions,
       ...(countryOptions !== undefined ? { countryOptions } : {}),
+      ...(languages !== undefined ? { languageOptions: languages } : {}),
       hasMore: rows.length >= 20 && p.page < 20,
       results: fillMomentaRatings(rows.map(({ id, item }) => {
         const meta = (item.metadata ?? {}) as Record<string, unknown>;

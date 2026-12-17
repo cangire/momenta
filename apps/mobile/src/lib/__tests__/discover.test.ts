@@ -7,6 +7,8 @@ import {
   normalizeDiscover,
   saveProviders,
   discoverCountries,
+  loadSavedType,
+  saveType,
 } from "@/lib/discover";
 import { supabase } from "@/lib/supabase";
 
@@ -21,7 +23,13 @@ describe("discoverSupports", () => {
   });
 
   it("podcastte yıl var (başlangıç yılı), puan yok", () => {
-    expect(discoverSupports("podcast")).toEqual({ rating: false, year: true, country: false, providers: false });
+    expect(discoverSupports("podcast")).toEqual({
+      rating: false,
+      year: true,
+      country: false,
+      providers: false,
+      language: false,
+    });
     expect(discoverSupports("music").year).toBe(true);
   });
 });
@@ -79,6 +87,13 @@ describe("ülke ve platform", () => {
     expect(invoke.mock.calls[1][1].body).not.toHaveProperty("country");
   });
 
+  it("makalede dil gönderilir, diğer türlerde gönderilmez", async () => {
+    await discover({ ...base, type: "article", language: "tr" });
+    expect(invoke.mock.calls[0][1].body.language).toBe("tr");
+    await discover({ ...base, type: "book", language: "tr" });
+    expect(invoke.mock.calls[1][1].body).not.toHaveProperty("language");
+  });
+
   it("türe göre ülke listesi", () => {
     expect(discoverCountries("tv")).toContain("IN");
     expect(discoverCountries("manga")).toEqual(["JP", "KR", "CN", "TW"]);
@@ -90,6 +105,14 @@ describe("ülke ve platform", () => {
     const body = invoke.mock.calls[0][1].body;
     expect(body).not.toHaveProperty("country");
     expect(body).not.toHaveProperty("providers");
+  });
+
+  it("son bakılan tür hatırlanır; gizli / geçersiz tür yok sayılır", async () => {
+    await AsyncStorage.clear();
+    expect(await loadSavedType(["movie", "manga"])).toBeNull();
+    await saveType("manga");
+    expect(await loadSavedType(["movie", "manga"])).toBe("manga");
+    expect(await loadSavedType(["movie", "tv"])).toBeNull();
   });
 
   it("seçilen platformlar telefonda hatırlanır", async () => {

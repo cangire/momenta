@@ -12,17 +12,20 @@ import { colors } from "@/constants/colors";
 import { useHiddenTypes, visibleTypes } from "@/lib/content-types";
 import {
   discoverCountries,
+  isNamedLanguage,
   discover,
   discoverSupports,
   loadSavedProviders,
+  loadSavedType,
   normalizeDiscover,
   saveProviders,
+  saveType,
   type DiscoverSort,
   type WatchProviderOption,
 } from "@/lib/discover";
 import { genreLabel } from "@/lib/genres";
 import { t } from "@/lib/i18n";
-import { mediaTypeLabels } from "@/lib/labels";
+import { mediaTypeLabels, shortProvider } from "@/lib/labels";
 
 const YEARS: YearRange[] = ["all", "2020", "2010", "2000", "1990", "older"];
 const RATINGS = [0, 6, 7, 8, 9];
@@ -48,23 +51,32 @@ export default function DiscoverScreen() {
   const [sort, setSort] = useState<DiscoverSort>("popular");
   const [country, setCountry] = useState<string | null>(null);
   const [providers, setProviders] = useState<number[]>([]);
+  const [language, setLanguage] = useState<string | null>(null);
+  // Makalede sonucu olan diller: hangi tür + alt tür için geldiyse onunla.
+  const [languageOptions, setLanguageOptions] = useState<{ key: Key; list: string[] } | null>(null);
   const [page, setPage] = useState(1);
   const [providerOptions, setProviderOptions] = useState<WatchProviderOption[]>([]);
   // Sonucu olan ülkeler: hangi tür + süzgeç için geldiyse onunla (ülke seçimi hariç).
   const [countryOptions, setCountryOptions] = useState<{ key: Key; list: string[] } | null>(null);
 
-  // Kayıtlı platformlar (bir kez): "Netflix'im var" her keşifte seçili gelsin.
+  // Bir kez: en son bakılan tür ve kayıtlı platformlar ("Netflix'im var" her keşifte seçili gelsin).
+  const typesKey = types.join(",");
   useEffect(() => {
     let cancelled = false;
+    loadSavedType(typesKey.split(",") as MediaType[]).then((saved) => {
+      if (!cancelled && saved) setType(saved);
+    });
     loadSavedProviders().then((ids) => {
       if (!cancelled && ids.length) setProviders(ids);
     });
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca açılışta
   }, []);
   // Sonuçlar hangi sorguya aitse onunla birlikte tutulur ("yükleniyor" ayrı state olmadan türetilir).
-  const key: Key = JSON.stringify([type, genres, years, minRating, sort, country, providers]);
+  const key: Key = JSON.stringify([type, genres, years, minRating, sort, country, providers, language]);
+  const languageKey: Key = JSON.stringify([type, genres]);
   const countryKey: Key = JSON.stringify([type, genres, years, minRating, providers]);
   const [data, setData] = useState<{
     key: Key;
@@ -81,13 +93,15 @@ export default function DiscoverScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    discover({ type, genres, years, minRating, sort, page, country, providers })
+    discover({ type, genres, years, minRating, sort, page, country, providers, language })
       .then((r) => {
         if (cancelled) return;
         setOptions({ type, list: r.genreOptions });
         if (r.providerOptions.length) setProviderOptions(r.providerOptions);
         if (r.countryOptions !== undefined)
           setCountryOptions(r.countryOptions ? { key: countryKey, list: r.countryOptions } : null);
+        if (r.languageOptions !== undefined)
+          setLanguageOptions(r.languageOptions ? { key: languageKey, list: r.languageOptions } : null);
         setData((prev) => ({
           key,
           page,
@@ -111,7 +125,7 @@ export default function DiscoverScreen() {
     return () => {
       cancelled = true;
     };
-  }, [key, countryKey, page, type, genres, years, minRating, sort, country, providers]);
+  }, [key, countryKey, languageKey, page, type, genres, years, minRating, sort, country, providers, language]);
 
   const current = data?.key === key ? data : null;
   const loadingFirst = current === null || (current.page < page && page === 1);
@@ -122,6 +136,32 @@ export default function DiscoverScreen() {
   const shown = normalizeDiscover({ type, years, minRating, sort });
   // Yalnızca seçili tür / alt türde sonucu olan ülkeler (ör. Hint animasyon dizisi yoksa Hindistan yok); seçili ülke
   // her zaman görünür kalır ki kaldırılabilsin. Bilgi gelene kadar (ya da alınamazsa) türün bütün ülkeleri.
+  // Seçili süzgeç sayısı (türün gösterdikleri); "Süzgeçleri temizle" hepsini tek dokunuşta kaldırır.
+  const activeFilters =
+    genres.length +
+    (shown.years !== "all" ? 1 : 0) +
+    (shown.minRating ? 1 : 0) +
+    (sup.country && country ? 1 : 0) +
+    (sup.providers ? providers.length : 0) +
+    (sup.language && language ? 1 : 0);
+  const clearFilters = () =>
+    change(() => {
+      setGenres([]);
+      setYears("all");
+      setMinRating(0);
+      setCountry(null);
+      setLanguage(null);
+      if (sup.providers && providers.length) {
+        setProviders([]);
+        void saveProviders([]);
+      }
+    });
+
+  // Seçili dil sonuçsuz kalsa da görünür (kaldırılabilsin).
+  const languages = (() => {
+    const list = languageOptions?.key === languageKey ? languageOptions.list : [];
+    return language && !list.includes(language) ? [...list, language] : list;
+  })();
   const countries = (() => {
     const all = discoverCountries(type);
     const avail = countryOptions?.key === countryKey ? countryOptions.list : null;
@@ -145,7 +185,9 @@ export default function DiscoverScreen() {
             onPress={() =>
               change(() => {
                 setType(x);
+                void saveType(x);
                 setGenres([]);
+                setLanguage(null);
                 // Yeni türde olmayan ülke (ör. filmden mangaya geçerken Türkiye) bırakılır.
                 if (country && !(discoverCountries(x) as readonly string[]).includes(country)) setCountry(null);
               })
@@ -157,6 +199,12 @@ export default function DiscoverScreen() {
         <>
           <Text style={styles.section}>{t("discover.genre")}</Text>
           <View style={styles.wrap}>
+            <Chip
+              small
+              label={t("searchFilters.everything")}
+              on={genres.length === 0}
+              onPress={() => change(() => setGenres([]))}
+            />
             {genreOptions.map((g) => (
               <Chip
                 key={g}
@@ -193,15 +241,48 @@ export default function DiscoverScreen() {
           </ScrollView>
         </>
       ) : null}
+      {sup.language && languages.length ? (
+        <>
+          <Text style={styles.section}>{t("discover.language")}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+            <Chip
+              small
+              label={t("searchFilters.everything")}
+              on={language === null}
+              onPress={() => change(() => setLanguage(null))}
+            />
+            {languages.map((l) => (
+              <Chip
+                key={l}
+                small
+                label={isNamedLanguage(l) ? t(`discover.languages.${l}`) : l.toUpperCase()}
+                on={language === l}
+                onPress={() => change(() => setLanguage(language === l ? null : l))}
+              />
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
       {sup.providers && providerOptions.length ? (
         <>
           <Text style={styles.section}>{t("discover.platform")}</Text>
           <View style={styles.wrap}>
+            <Chip
+              small
+              label={t("searchFilters.everything")}
+              on={providers.length === 0}
+              onPress={() =>
+                change(() => {
+                  setProviders([]);
+                  void saveProviders([]);
+                })
+              }
+            />
             {providerOptions.map((pr) => (
               <Chip
                 key={pr.id}
                 small
-                label={pr.name}
+                label={shortProvider(pr.name)}
                 on={providers.includes(pr.id)}
                 onPress={() =>
                   change(() => {
@@ -226,7 +307,7 @@ export default function DiscoverScreen() {
               <Chip
                 key={y}
                 small
-                label={t(`searchFilters.year.${y}`)}
+                label={y === "all" ? t("searchFilters.everything") : t(`searchFilters.year.${y}`)}
                 on={shown.years === y}
                 onPress={() => change(() => setYears(y))}
               />
@@ -259,6 +340,11 @@ export default function DiscoverScreen() {
             </Text>
           </Pressable>
         ))}
+        {activeFilters ? (
+          <Pressable onPress={clearFilters} hitSlop={6} style={styles.clear} accessibilityRole="button">
+            <Text style={styles.clearText}>{t("discover.clearFilters", { count: activeFilters })}</Text>
+          </Pressable>
+        ) : null}
       </View>
       {loadingFirst ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {current?.error ? <Text style={styles.message}>{t("discover.failed")}</Text> : null}
@@ -338,6 +424,8 @@ const styles = StyleSheet.create({
   chipTextSmall: { fontSize: 13, fontWeight: "600" },
   chipTextOn: { color: colors.text },
   credit: { color: colors.textMuted, fontSize: 11 },
+  clear: { marginLeft: "auto" },
+  clearText: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   sortRow: {
     flexDirection: "row",
     alignItems: "center",
