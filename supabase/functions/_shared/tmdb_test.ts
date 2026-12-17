@@ -158,3 +158,17 @@ Deno.test("pickTrProviders: az eşleşirse TMDB sırası (mağazalar yine elenir
   ]);
   assertEquals(list, [{ id: 9, name: "Foo", logoUrl: "https://image.tmdb.org/t/p/w92/f.jpg" }]);
 });
+
+Deno.test("pickTrProviders: TMDB'deki farklı adlar eşlenir (TOD TV, Apple TV)", () => {
+  const r = (id: number, name: string) => ({ provider_id: id, provider_name: name, logo_path: null });
+  const names = pickTrProviders([
+    r(8, "Netflix"),
+    r(119, "Amazon Prime Video"),
+    r(337, "Disney Plus"),
+    r(1950, "TOD TV"),
+    r(350, "Apple TV"),
+    r(2, "Apple TV Store"),
+    r(2300, "Turk On Video Amazon Channel"),
+  ]).map((p) => p.name);
+  assertEquals(names, ["Netflix", "Amazon Prime Video", "Disney Plus", "TOD TV", "Apple TV"]);
+});
