@@ -1,7 +1,7 @@
 import * as Linking from "expo-linking";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
-import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, AppState, Platform, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
 import { preloadMemeFonts } from "@/lib/meme-fonts";
@@ -15,10 +15,13 @@ import { useWideWeb, WIDE_MAX_WIDTH } from "@/lib/wide-web";
 import { firstRouteTarget, signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
 import { LocaleProvider } from "@/providers/locale-provider";
 import { installStaleBundleReload } from "@/lib/stale-bundle";
+import { installWebAlert } from "@/lib/web-alert";
 
 initSentry();
 // Web yayınından sonra açık kalmış sekme eski sayfa dosyasını bulamazsa bir kez yenilenir.
 if (Platform.OS === "web" && typeof window !== "undefined" && !__DEV__) installStaleBundleReload();
+// react-native-web'de Alert.alert boş: onay / bilgi pencereleri tarayıcının pencereleriyle (lib/web-alert.ts).
+if (Platform.OS === "web" && typeof window !== "undefined") installWebAlert(Alert);
 preloadMemeFonts();
 
 function RootNavigator() {
