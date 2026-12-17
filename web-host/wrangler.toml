@@ -1,0 +1,23 @@
+# Web uygulamasını mymomenta.app'te sunan Worker (yalnızca statik dosyalar; betik yok).
+# Expo web çıktısı `output: "single"` (tek sayfa): bilinmeyen adresler index.html'e düşer.
+# Paylaşım sayfaları (/s/*) ve /.well-known/* daha belirgin rotalarla `momenta-share` Worker'ında kalır.
+#
+# Yayın (repo kökünden):
+#   cd apps/mobile && rm -rf dist && npx expo export -p web && cd ../..
+#   npx -y wrangler@4 deploy --config web-host/wrangler.toml
+#
+# Statik dosya istekleri ücretsiz ve sınırsızdır. expo.app (EAS Hosting) yedek olarak açık kalır.
+
+name = "momenta-web"
+compatibility_date = "2026-12-01"
+account_id = "48b5a674bc85dc0a6907eb1593f96738"
+workers_dev = false
+
+routes = [
+  { pattern = "mymomenta.app/*", zone_name = "mymomenta.app" },
+  { pattern = "www.mymomenta.app/*", zone_name = "mymomenta.app" },
+]
+
+[assets]
+directory = "../apps/mobile/dist"
+not_found_handling = "single-page-application"

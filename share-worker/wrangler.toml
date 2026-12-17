@@ -4,8 +4,9 @@
 #   npx -y wrangler@4 login                                  # bir kez, tarayıcıda Cloudflare hesabıyla
 #   npx -y wrangler@4 deploy --config share-worker/wrangler.toml
 #
-# Cloudflare'de ayrıca: mymomenta.app'teki "Momenta web" yönlendirme kuralı /s/ adreslerini dışarıda bırakmalı
-# (ifade: not starts_with(http.request.uri.path, "/s/")); yönlendirme kuralları Worker'dan önce çalışır.
+# Web uygulamasının kendisi mymomenta.app/* rotasıyla `momenta-web` Worker'ında (web-host/wrangler.toml); bu Worker'ın
+# daha belirgin /s/* rotası önce gelir. Eski "Momenta web" yönlendirme kuralı (expo.app'e 302) 2026-12-17'de kapatıldı;
+# geri açılırsa site yeniden expo.app'e yönlenir.
 # Testler: pnpm -s test:server (share-worker/src/*_test.ts).
 
 name = "momenta-share"
