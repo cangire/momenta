@@ -1,5 +1,14 @@
+import { stubFetch } from "./testing/fetch-stub.ts";
 import { assertEquals } from "jsr:@std/assert@1";
-import { isLatin, pickTitles, pickTrProviders, tmdbDiscoverQuery, toCatalogItem, trailerVariant } from "./tmdb.ts";
+import {
+  isLatin,
+  pickTitles,
+  pickTrProviders,
+  tmdbCountryOptions,
+  tmdbDiscoverQuery,
+  toCatalogItem,
+  trailerVariant,
+} from "./tmdb.ts";
 import { withLang } from "./i18n.ts";
 
 Deno.test("isLatin: Latin alfabesi / rakam / noktalama", () => {
@@ -171,4 +180,33 @@ Deno.test("pickTrProviders: TMDB'deki farklı adlar eşlenir (TOD TV, Apple TV)"
     r(2300, "Turk On Video Amazon Channel"),
   ]).map((p) => p.name);
   assertEquals(names, ["Netflix", "Amazon Prime Video", "Disney Plus", "TOD TV", "Apple TV"]);
+});
+
+Deno.test("tmdbCountryOptions: yalnızca sonucu olan ülkeler, seçili tür ve platformla; önbellekte", async () => {
+  Deno.env.set("TMDB_API_READ_TOKEN", "test");
+  const stub = stubFetch((url) => ({
+    total_results: ["IN", "MX", "CN"].includes(url.searchParams.get("with_origin_country") ?? "") ? 0 : 5,
+  }));
+  try {
+    const p = {
+      genres: ["Animasyon"],
+      yearFrom: null,
+      yearTo: null,
+      minRating: 0,
+      sort: "rating" as const,
+      page: 3,
+      country: "KR",
+      providers: [8],
+    };
+    const list = await tmdbCountryOptions("tv", p);
+    assertEquals(list, ["TR", "KR", "US", "GB", "JP", "ES", "FR", "DE", "IT"]);
+    assertEquals(stub.calls.length, 12);
+    const q = stub.calls[0].url.searchParams;
+    assertEquals([q.get("page"), q.get("with_watch_providers"), q.get("with_genres") !== null], ["1", "8", true]);
+    // Aynı süzgeç (sayfa / sıralama / seçili ülke farklı): yeniden sorulmaz.
+    await tmdbCountryOptions("tv", { ...p, page: 1, sort: "popular", country: null });
+    assertEquals(stub.calls.length, 12);
+  } finally {
+    stub.restore();
+  }
 });

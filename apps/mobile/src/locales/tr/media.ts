@@ -151,6 +151,7 @@ const media = {
       IT: "İtalya",
       MX: "Meksika",
       CN: "Çin",
+      TW: "Tayvan",
     },
     title: "Keşfet",
     entry: "Filtreyle keşfet",

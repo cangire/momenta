@@ -645,22 +645,41 @@ const GENRES_EN = Object.fromEntries(Object.entries(GENRES_TR).map(([en, tr]) =>
 
 const DISCOVER_QUERY = `
 query ($page: Int, $type: MediaType, $formats: [MediaFormat], $genres: [String], $from: FuzzyDateInt,
-       $to: FuzzyDateInt, $score: Int, $sort: [MediaSort]) {
+       $to: FuzzyDateInt, $score: Int, $sort: [MediaSort], $country: CountryCode) {
   Page(page: $page, perPage: 20) {
     media(type: $type, format_in: $formats, genre_in: $genres, startDate_greater: $from, startDate_lesser: $to,
-          averageScore_greater: $score, sort: $sort, isAdult: false) {
+          averageScore_greater: $score, sort: $sort, countryOfOrigin: $country, isAdult: false) {
       ${READ_FIELDS} seasonYear episodes
     }
   }
 }`;
 
-/** Yazmadan keşif (anime / manga / novel): tür, yıl, en düşük puan, sıralama. */
-export async function anilistDiscover(
-  kind: "anime" | "manga" | "novel",
-  p: { genres: string[]; yearFrom: number | null; yearTo: number | null; minRating: number; sort: string; page: number },
-): Promise<CatalogItem[]> {
+/** Keşifte sunulan yapım ülkeleri (anime / manga / novel): Japonya, Kore (manhwa), Çin (manhua), Tayvan. */
+export const ANILIST_DISCOVER_COUNTRIES = ["JP", "KR", "CN", "TW"];
+
+const COUNTRY_QUERY = `
+query ($type: MediaType, $formats: [MediaFormat], $genres: [String], $from: FuzzyDateInt, $to: FuzzyDateInt,
+       $score: Int, $country: CountryCode) {
+  Page(page: 1, perPage: 1) {
+    media(type: $type, format_in: $formats, genre_in: $genres, startDate_greater: $from, startDate_lesser: $to,
+          averageScore_greater: $score, countryOfOrigin: $country, isAdult: false) { id }
+  }
+}`;
+
+type AnilistDiscoverParams = {
+  genres: string[];
+  yearFrom: number | null;
+  yearTo: number | null;
+  minRating: number;
+  sort: string;
+  page: number;
+  country?: string | null;
+};
+
+/** AniList keşif değişkenleri (ayrı: test edilebilsin). */
+export function anilistDiscoverVars(kind: "anime" | "manga" | "novel", p: AnilistDiscoverParams) {
   const genres = p.genres.map((g) => GENRES_EN[g]).filter(Boolean);
-  const data = await gql<{ Page: { media: AnilistMedia[] } }>(DISCOVER_QUERY, {
+  return {
     page: Math.min(Math.max(p.page, 1), 20),
     type: kind === "anime" ? "ANIME" : "MANGA",
     formats: kind === "novel" ? ["NOVEL"] : kind === "manga" ? ["MANGA", "ONE_SHOT"] : undefined,
@@ -670,7 +689,39 @@ export async function anilistDiscover(
     // AniList 100 üzerinden; "8+" → 79'dan büyük.
     score: p.minRating ? p.minRating * 10 - 1 : undefined,
     sort: p.sort === "rating" ? ["SCORE_DESC"] : p.sort === "newest" ? ["START_DATE_DESC"] : ["POPULARITY_DESC"],
-  });
+    country: p.country && ANILIST_DISCOVER_COUNTRIES.includes(p.country) ? p.country : undefined,
+  };
+}
+
+const anilistCountryCache = new Map<string, { at: number; list: string[] }>();
+
+/** Seçili tür / alt tür / yıl / puanla sonucu olan ülkeler; 6 saat önbellekte. */
+export async function anilistCountryOptions(
+  kind: "anime" | "manga" | "novel",
+  p: AnilistDiscoverParams,
+): Promise<string[]> {
+  const { page: _page, sort: _sort, country: _country, ...vars } = anilistDiscoverVars(kind, { ...p, country: null });
+  const cacheKey = JSON.stringify([kind, vars]);
+  const hit = anilistCountryCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < 6 * 3600_000) return hit.list;
+  const found = await Promise.all(
+    ANILIST_DISCOVER_COUNTRIES.map((country) =>
+      gql<{ Page: { media: { id: number }[] } }>(COUNTRY_QUERY, { ...vars, country })
+        .then((d) => d.Page.media.length > 0)
+        .catch(() => true), // Hata: ülke gizlenmesin.
+    ),
+  );
+  const list = ANILIST_DISCOVER_COUNTRIES.filter((_, i) => found[i]);
+  anilistCountryCache.set(cacheKey, { at: Date.now(), list });
+  return list;
+}
+
+/** Yazmadan keşif (anime / manga / novel): tür, yıl, en düşük puan, sıralama. */
+export async function anilistDiscover(
+  kind: "anime" | "manga" | "novel",
+  p: AnilistDiscoverParams,
+): Promise<CatalogItem[]> {
+  const data = await gql<{ Page: { media: AnilistMedia[] } }>(DISCOVER_QUERY, anilistDiscoverVars(kind, p));
   // AniList, anime sonuçlarında type alanını "ANIME" döndürür; toAnilistItem MANGA dışını anime sayar.
   return data.Page.media.map(toAnilistItem);
 }

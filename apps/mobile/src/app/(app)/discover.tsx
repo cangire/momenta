@@ -11,7 +11,7 @@ import type { YearRange } from "@/components/search-filters";
 import { colors } from "@/constants/colors";
 import { useHiddenTypes, visibleTypes } from "@/lib/content-types";
 import {
-  DISCOVER_COUNTRIES,
+  discoverCountries,
   discover,
   discoverSupports,
   loadSavedProviders,
@@ -50,6 +50,8 @@ export default function DiscoverScreen() {
   const [providers, setProviders] = useState<number[]>([]);
   const [page, setPage] = useState(1);
   const [providerOptions, setProviderOptions] = useState<WatchProviderOption[]>([]);
+  // Sonucu olan ülkeler: hangi tür + süzgeç için geldiyse onunla (ülke seçimi hariç).
+  const [countryOptions, setCountryOptions] = useState<{ key: Key; list: string[] } | null>(null);
 
   // Kayıtlı platformlar (bir kez): "Netflix'im var" her keşifte seçili gelsin.
   useEffect(() => {
@@ -63,6 +65,7 @@ export default function DiscoverScreen() {
   }, []);
   // Sonuçlar hangi sorguya aitse onunla birlikte tutulur ("yükleniyor" ayrı state olmadan türetilir).
   const key: Key = JSON.stringify([type, genres, years, minRating, sort, country, providers]);
+  const countryKey: Key = JSON.stringify([type, genres, years, minRating, providers]);
   const [data, setData] = useState<{
     key: Key;
     page: number;
@@ -83,6 +86,8 @@ export default function DiscoverScreen() {
         if (cancelled) return;
         setOptions({ type, list: r.genreOptions });
         if (r.providerOptions.length) setProviderOptions(r.providerOptions);
+        if (r.countryOptions !== undefined)
+          setCountryOptions(r.countryOptions ? { key: countryKey, list: r.countryOptions } : null);
         setData((prev) => ({
           key,
           page,
@@ -106,7 +111,7 @@ export default function DiscoverScreen() {
     return () => {
       cancelled = true;
     };
-  }, [key, page, type, genres, years, minRating, sort, country, providers]);
+  }, [key, countryKey, page, type, genres, years, minRating, sort, country, providers]);
 
   const current = data?.key === key ? data : null;
   const loadingFirst = current === null || (current.page < page && page === 1);
@@ -115,6 +120,13 @@ export default function DiscoverScreen() {
   // Türde verisi olmayan filtre / sıralama gizlenir (müzikte puan, podcastte yıl); seçim saklanır.
   const sup = discoverSupports(type);
   const shown = normalizeDiscover({ type, years, minRating, sort });
+  // Yalnızca seçili tür / alt türde sonucu olan ülkeler (ör. Hint animasyon dizisi yoksa Hindistan yok); seçili ülke
+  // her zaman görünür kalır ki kaldırılabilsin. Bilgi gelene kadar (ya da alınamazsa) türün bütün ülkeleri.
+  const countries = (() => {
+    const all = discoverCountries(type);
+    const avail = countryOptions?.key === countryKey ? countryOptions.list : null;
+    return all.filter((c) => !avail || avail.includes(c) || c === country);
+  })();
 
   // Filtre değişince ilk sayfaya dön.
   const change = (fn: () => void) => {
@@ -134,6 +146,8 @@ export default function DiscoverScreen() {
               change(() => {
                 setType(x);
                 setGenres([]);
+                // Yeni türde olmayan ülke (ör. filmden mangaya geçerken Türkiye) bırakılır.
+                if (country && !(discoverCountries(x) as readonly string[]).includes(country)) setCountry(null);
               })
             }
           />
@@ -167,7 +181,7 @@ export default function DiscoverScreen() {
               on={country === null}
               onPress={() => change(() => setCountry(null))}
             />
-            {DISCOVER_COUNTRIES.map((c) => (
+            {countries.map((c) => (
               <Chip
                 key={c}
                 small

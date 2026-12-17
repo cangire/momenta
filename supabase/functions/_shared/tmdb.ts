@@ -1009,6 +1009,33 @@ export async function tmdbDiscover(type: "movie" | "tv", p: DiscoverParams): Pro
   return d.results.map((r) => toCatalogItem({ ...r, media_type: type })).filter((i) => i.type === type);
 }
 
+/** Keşifte sunulan yapım ülkeleri (film / dizi), gösterim sırasıyla. */
+export const TMDB_DISCOVER_COUNTRIES = ["TR", "KR", "US", "GB", "JP", "ES", "IN", "FR", "DE", "IT", "MX", "CN"];
+
+const countryCache = new Map<string, { at: number; list: string[] }>();
+
+/**
+ * Seçili tür / alt tür / yıl / puan / platformla sonucu olan ülkeler (ör. Hint animasyon dizisi yoksa Hindistan çıkmaz).
+ * Ülke başına bir TMDB isteği; 6 saat önbellekte.
+ */
+export async function tmdbCountryOptions(type: "movie" | "tv", p: DiscoverParams): Promise<string[]> {
+  const base = { ...p, country: null, page: 1, sort: "popular" as const };
+  const cacheKey = JSON.stringify([type, base.genres, base.yearFrom, base.yearTo, base.minRating, base.providers ?? []]);
+  const hit = countryCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < 6 * 3600_000) return hit.list;
+  const today = isoDay(0);
+  const counts = await Promise.all(
+    TMDB_DISCOVER_COUNTRIES.map((c) =>
+      tmdbGet<{ total_results: number }>(`/discover/${type}`, tmdbDiscoverQuery(type, { ...base, country: c }, today))
+        .then((d) => d.total_results)
+        .catch(() => 1), // Hata: ülke gizlenmesin.
+    ),
+  );
+  const list = TMDB_DISCOVER_COUNTRIES.filter((_, i) => counts[i] > 0);
+  countryCache.set(cacheKey, { at: Date.now(), list });
+  return list;
+}
+
 export interface WatchProviderOption {
   id: number;
   name: string;
