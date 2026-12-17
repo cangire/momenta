@@ -138,6 +138,8 @@ const media: Shape<typeof tr> = {
       "Movie and TV data comes from TMDB, anime, manga and novel data from AniList, game data from IGDB, book data from Open Library, article data from OpenAlex, music data from Apple Music, and podcast and audiobook data from Apple, comic data from Apple Books and the Grand Comics Database (CC BY-SA 4.0). This product uses the TMDB API but is not endorsed or certified by TMDB.",
   },
   discover: {
+    reels: "Reels",
+    reelsSub: "Trailers and short videos: worth watching or reading?",
     country: "Country",
     platform: "Where to watch in Türkiye",
     platformCredit: "Platform data from JustWatch; available with a subscription or free.",

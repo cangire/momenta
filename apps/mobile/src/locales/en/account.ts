@@ -428,7 +428,7 @@ const account: Shape<typeof tr> = {
     reels: {
       title: "Reels",
       step1:
-        "The Reels tile on the home screen: trailers and scene clips scroll vertically; they start with sound and pause when you tap.",
+        "The Reels card at the top of Search → Discover: trailers and scene clips scroll vertically; they start with sound and pause when you tap.",
       step2:
         "Turn your phone sideways and the video goes full screen; while sideways, swipe up / down to go to the next one.",
       step3: 'On every video, add it to your list or send it to a friend or group with "shall we watch this?".',

@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MediaType, SearchResult } from "@momenta/shared";
 import { listPerfClip } from "@/lib/list-perf";
 import { Link } from "expo-router";
@@ -177,6 +178,19 @@ export default function DiscoverScreen() {
 
   const header = (
     <View style={styles.filters}>
+      {/* Reels burada: fragmanlarla "izlesem mi, okusam mı?" kararı. */}
+      <Link href="/reels" asChild>
+        <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }} testID="discover-reels">
+          <View style={styles.reels}>
+            <Ionicons name="play-circle" size={28} color={colors.text} />
+            <View style={styles.flex}>
+              <Text style={styles.reelsTitle}>{t("discover.reels")}</Text>
+              <Text style={styles.reelsSub}>{t("discover.reelsSub")}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.text} />
+          </View>
+        </Pressable>
+      </Link>
       <TypePicker
         types={types}
         value={type}
@@ -399,6 +413,17 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
   filters: { gap: 10, marginBottom: 12 },
+  flex: { flex: 1 },
+  reels: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.accentFill,
+  },
+  reelsTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
+  reelsSub: { color: colors.text, fontSize: 13, marginTop: 2, opacity: 0.9 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   section: {
     color: colors.text,

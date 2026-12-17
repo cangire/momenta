@@ -135,6 +135,8 @@ const media = {
       "Film ve dizi verileri TMDB'den, anime, manga ve novel verileri AniList'ten, oyun verileri IGDB'den, kitap verileri Open Library'den, makale verileri OpenAlex'ten, müzik verileri Apple Music'ten, podcast ve sesli kitap verileri Apple'dan, çizgi roman verileri Apple Books ve Grand Comics Database'den (CC BY-SA 4.0) alınmaktadır. Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamıştır.",
   },
   discover: {
+    reels: "Reels",
+    reelsSub: "Fragmanlar ve kısa videolar: izlesem mi, okusam mı?",
     country: "Ülke",
     platform: "Türkiye'de nerede",
     platformCredit: "Platform bilgisi JustWatch'tan; abonelikle ya da ücretsiz izlenebilenler.",

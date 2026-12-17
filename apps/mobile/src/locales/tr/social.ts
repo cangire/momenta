@@ -508,8 +508,6 @@ const social = {
     ask: "Bu akşam ne izlesem? Asistana sor…",
     tasteTitle: "Zevkini tanıyalım",
     tasteSub: "Sevdiğin birkaç film, dizi, oyun seç; öneriler sana göre olsun.",
-    reels: "Reels",
-    reelsSub: "Fragmanlar",
     upcoming: "Yakında",
     upcomingSub: "Çıkacaklar",
     community: "Sizden",

@@ -424,7 +424,7 @@ const account = {
     reels: {
       title: "Reels",
       step1:
-        "Ana sayfadaki Reels kutucuğu: fragmanlar ve sahne kesitleri dikey kaydırılır; sesli başlar, dokununca durur.",
+        "Ara → Keşfet'in en üstündeki Reels kartı: fragmanlar ve sahne kesitleri dikey kaydırılır; sesli başlar, dokununca durur.",
       step2:
         "Telefonu yan çevirince video tam ekran olur; yan dururken yukarı / aşağı kaydırarak sonrakine geçebilirsin.",
       step3: "Her videoda listene ekle, arkadaşına ya da grubuna “bunu izleyelim mi?” diye gönder.",
