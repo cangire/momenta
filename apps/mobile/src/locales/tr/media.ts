@@ -139,6 +139,7 @@ const media = {
     platform: "Türkiye'de nerede",
     platformCredit: "Platform bilgisi JustWatch'tan; abonelikle ya da ücretsiz izlenebilenler.",
     language: "Dil",
+    editionLanguage: "Baskı dili",
     clearFilters: { one: "Filtreyi temizle", other: "Filtreleri temizle ({count})" },
     languages: {
       tr: "Türkçe",
@@ -159,6 +160,15 @@ const media = {
       hr: "Hırvatça",
       fi: "Fince",
       ca: "Katalanca",
+      he: "İbranice",
+      sv: "İsveççe",
+      el: "Yunanca",
+      cs: "Çekçe",
+      hu: "Macarca",
+      da: "Danca",
+      uk: "Ukraynaca",
+      fa: "Farsça",
+      ro: "Rumence",
     },
     countries: {
       TR: "Türkiye",

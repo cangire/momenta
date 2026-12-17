@@ -87,11 +87,13 @@ describe("ülke ve platform", () => {
     expect(invoke.mock.calls[1][1].body).not.toHaveProperty("country");
   });
 
-  it("makalede dil gönderilir, diğer türlerde gönderilmez", async () => {
+  it("makalede ve kitapta dil gönderilir, diğer türlerde gönderilmez", async () => {
     await discover({ ...base, type: "article", language: "tr" });
     expect(invoke.mock.calls[0][1].body.language).toBe("tr");
     await discover({ ...base, type: "book", language: "tr" });
-    expect(invoke.mock.calls[1][1].body).not.toHaveProperty("language");
+    expect(invoke.mock.calls[1][1].body.language).toBe("tr");
+    await discover({ ...base, type: "music", language: "tr" });
+    expect(invoke.mock.calls[2][1].body).not.toHaveProperty("language");
   });
 
   it("türe göre ülke listesi", () => {

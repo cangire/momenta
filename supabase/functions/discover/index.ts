@@ -17,7 +17,7 @@ import {
 } from "../_shared/tmdb.ts";
 import { fillMomentaRatings, momentaRatings } from "../_shared/momenta-rating.ts";
 import { steamPositiveOf } from "../_shared/steam.ts";
-import { languageOptions, parseLanguage } from "../_shared/discover-language.ts";
+import { isoToMarc, languageOptions, parseLanguage } from "../_shared/discover-language.ts";
 
 const TYPES = [
   "movie", "tv", "anime", "manga", "novel", "game", "book", "comic", "audiobook", "music", "podcast", "article", "youtube",
@@ -51,15 +51,18 @@ async function catalogGenres(db: SupabaseClient, type: DiscoverType): Promise<st
   return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24).map(([g]) => g);
 }
 
-/** Dil bilgisi tutulan türler (makaleler: OpenAlex). */
-const LANGUAGE_TYPES = new Set<DiscoverType>(["article"]);
+/** Dil bilgisi tutulan türler: makale (yazı dili, OpenAlex), kitap (baskı dilleri, Open Library). */
+const LANGUAGE_TYPES = new Set<DiscoverType>(["article", "book"]);
 
 /** Seçili alt türde sonucu olan diller (en az 3 içerik). */
 async function catalogLanguages(db: SupabaseClient, type: DiscoverType, genres: string[]): Promise<string[]> {
-  let q = db.from("media_items").select("language:metadata->>language").eq("type", type);
+  let q = db
+    .from("media_items")
+    .select(type === "book" ? "languages:metadata->languages" : "language:metadata->>language")
+    .eq("type", type);
   if (genres.length) q = q.overlaps("genres", genres);
   const { data } = await q.limit(5000);
-  return languageOptions((data ?? []) as { language: string | null }[]);
+  return languageOptions((data ?? []) as { language?: string | null; languages?: unknown }[]);
 }
 
 /** Kendi kataloğumuzdan keşif (dış kaynağın keşif ucu olmayan türler). */
@@ -69,7 +72,12 @@ async function catalogDiscover(db: SupabaseClient, type: DiscoverType, p: Discov
     .select("id, type, title, original_title, year, poster_url, genres, metadata")
     .eq("type", type);
   if (p.genres.length) q = q.overlaps("genres", p.genres);
-  if (p.language) q = q.eq("metadata->>language", p.language);
+  if (p.language) {
+    // Kitap: o dilde baskısı olanlar; makale: o dilde yazılanlar.
+    const marc = type === "book" ? isoToMarc(p.language) : null;
+    if (type === "book") q = marc ? q.filter("metadata->languages", "cs", JSON.stringify([marc])) : q.eq("id", "00000000-0000-0000-0000-000000000000");
+    else q = q.eq("metadata->>language", p.language);
+  }
   if (p.yearFrom) q = q.gte("year", p.yearFrom);
   if (p.yearTo) q = q.lte("year", p.yearTo);
   if (p.minRating) q = q.gte("metadata->vote_average", p.minRating);

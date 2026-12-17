@@ -12,7 +12,7 @@ jest.mock("@/components/media-menu", () => ({ useMediaMenu: () => ({ open: jest.
 jest.mock("@/components/media-row", () => ({ MediaRow: () => null }));
 jest.mock("@/lib/content-types", () => ({
   useHiddenTypes: () => new Set(),
-  visibleTypes: () => ["movie", "tv", "anime", "article"],
+  visibleTypes: () => ["movie", "tv", "anime", "article", "book"],
 }));
 const mockDiscover = jest.fn();
 const mockSavedType = jest.fn(() => Promise.resolve(null as string | null));
@@ -170,4 +170,20 @@ it("en son bakılan türle açılır; tür değişince kaydedilir", async () => 
   expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "anime" }));
   await act(async () => fireEvent.press(screen.getAllByText(/Dizi/)[0]));
   expect(mockSaveType).toHaveBeenLastCalledWith("tv");
+});
+
+it("kitapta satır başlığı Baskı dili", async () => {
+  mockDiscover.mockResolvedValue({
+    results: [],
+    genreOptions: [],
+    hasMore: false,
+    providerOptions: [],
+    languageOptions: ["tr", "en", "de"],
+  });
+  await render(<DiscoverScreen />);
+  await act(async () => fireEvent.press(screen.getAllByText(/Kitap/)[0]));
+  expect(screen.getByText(t("discover.editionLanguage"))).toBeTruthy();
+  expect(screen.getByText(t("discover.languages.de"))).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByText(t("discover.languages.tr"))));
+  expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "book", language: "tr" }));
 });

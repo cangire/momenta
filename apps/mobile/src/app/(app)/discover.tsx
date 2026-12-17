@@ -243,7 +243,7 @@ export default function DiscoverScreen() {
       ) : null}
       {sup.language && languages.length ? (
         <>
-          <Text style={styles.section}>{t("discover.language")}</Text>
+          <Text style={styles.section}>{t(type === "book" ? "discover.editionLanguage" : "discover.language")}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
             <Chip
               small
