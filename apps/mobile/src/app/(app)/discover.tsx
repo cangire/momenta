@@ -222,7 +222,7 @@ export default function DiscoverScreen() {
       {sup.country ? (
         <>
           <Text style={styles.section}>{t("discover.country")}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+          <View style={styles.wrap}>
             <Chip
               small
               label={t("searchFilters.everything")}
@@ -238,13 +238,13 @@ export default function DiscoverScreen() {
                 onPress={() => change(() => setCountry(country === c ? null : c))}
               />
             ))}
-          </ScrollView>
+          </View>
         </>
       ) : null}
       {sup.language && languages.length ? (
         <>
           <Text style={styles.section}>{t(type === "book" ? "discover.editionLanguage" : "discover.language")}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+          <View style={styles.wrap}>
             <Chip
               small
               label={t("searchFilters.everything")}
@@ -260,7 +260,7 @@ export default function DiscoverScreen() {
                 onPress={() => change(() => setLanguage(language === l ? null : l))}
               />
             ))}
-          </ScrollView>
+          </View>
         </>
       ) : null}
       {sup.providers && providerOptions.length ? (

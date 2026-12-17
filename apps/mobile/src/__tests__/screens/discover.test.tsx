@@ -187,3 +187,16 @@ it("kitapta satır başlığı Baskı dili", async () => {
   await act(async () => fireEvent.press(screen.getByText(t("discover.languages.tr"))));
   expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "book", language: "tr" }));
 });
+
+it("yalnızca içerik türü satırı yana kayar; filtre seçenekleri alt alta sarılır", async () => {
+  await render(<DiscoverScreen />);
+  await act(async () => {});
+  type Node = { props: Record<string, unknown>; parent: Node | null };
+  const inHorizontal = (text: string) => {
+    for (let n = screen.getByText(text) as unknown as Node | null; n; n = n.parent) if (n.props.horizontal) return true;
+    return false;
+  };
+  expect(inHorizontal("Film")).toBe(true);
+  expect(inHorizontal(t("discover.countries.KR"))).toBe(false);
+  expect(inHorizontal("Netflix")).toBe(false);
+});
