@@ -81,12 +81,6 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 22,
   },
-  landscapeCount: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: "600",
-    opacity: 0.8,
-  },
   landscapeTitle: {
     position: "absolute",
     top: 16,

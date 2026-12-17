@@ -94,3 +94,32 @@ it("yüklenirken (3) de eski video yakalanır", async () => {
   await send("state:3:AAA");
   expect(syncs()).toEqual([syncScript("BBB", false)]);
 });
+
+describe("sesli başlatma", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const muteCmd = () => injected.filter((s) => s === "window.__muted=true;true;");
+
+  it("video yükleniyorsa (3) sessize geçmez; oynamaya başlayınca bırakır", async () => {
+    const onAutoMuted = jest.fn();
+    await render(<YouTubePlayer muted={false} videoId="AAA" onAutoMuted={onAutoMuted} />);
+    await send("ready");
+    await send("state:3:AAA");
+    await act(() => jest.advanceTimersByTime(6000));
+    expect(onAutoMuted).not.toHaveBeenCalled();
+    expect(muteCmd()).toEqual([]);
+    await send("state:1:AAA");
+    await act(() => jest.advanceTimersByTime(6000));
+    expect(onAutoMuted).not.toHaveBeenCalled();
+  });
+
+  it("oynatma hiç başlamıyorsa (ses reddedildi) birkaç denemeden sonra sessize geçer", async () => {
+    const onAutoMuted = jest.fn();
+    await render(<YouTubePlayer muted={false} videoId="AAA" onAutoMuted={onAutoMuted} />);
+    await send("ready");
+    await send("state:-1:AAA");
+    await act(() => jest.advanceTimersByTime(3000));
+    expect(onAutoMuted).toHaveBeenCalledTimes(1);
+    expect(muteCmd().length).toBe(1);
+  });
+});
