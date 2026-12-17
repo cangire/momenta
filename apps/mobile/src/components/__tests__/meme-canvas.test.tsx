@@ -18,26 +18,28 @@ const layer: MemeLayer = {
   rotation: 0,
 } as MemeLayer;
 
-async function setup(selected: string | null) {
+async function setup(selected: string | null, layers: MemeLayer[] = [layer]) {
   const onDelete = jest.fn();
   const onGesture = jest.fn();
   const onSelect = jest.fn();
+  const onEdit = jest.fn();
   await render(
     <MemeCanvas
       aspect={1}
-      layers={[layer]}
+      layers={layers}
       selected={selected}
       onSelect={onSelect}
       onChange={() => {}}
       onDelete={onDelete}
       onGesture={onGesture}
+      onEdit={onEdit}
     />,
   );
   // Tuvalin boyutu ölçülünce katmanlar çizilir.
   await fireEvent(screen.getByTestId("meme-canvas"), "layout", {
     nativeEvent: { layout: { width: 300, height: 300 } },
   });
-  return { onDelete, onGesture, onSelect };
+  return { onDelete, onGesture, onSelect, onEdit };
 }
 
 it("seçili katmanın köşesindeki × ile silinir; seçili değilse × yok", async () => {
@@ -63,4 +65,39 @@ it("sürükleme başlayınca ve bitince bildirir (sayfa kaydırması kapatılsı
   await fireEvent(body, "responderGrant", touch);
   await fireEvent(body, "responderTerminate", touch);
   expect(onGesture).toHaveBeenLastCalledWith(false);
+});
+
+const at = (x: number, y: number, fingers = 1) => ({
+  nativeEvent: { touches: Array.from({ length: fingers }, () => ({ pageX: x, pageY: y })), pageX: x, pageY: y },
+});
+
+it("yazıya sürüklemeden dokununca yerinde düzenleme açılır", async () => {
+  const text = { ...layer, id: "T1", kind: "text", text: "Merhaba" } as MemeLayer;
+  const { onEdit } = await setup(null, [text]);
+  const body = screen.getByTestId("meme-layer-T1");
+  await fireEvent(body, "responderGrant", at(10, 10));
+  await fireEvent(body, "responderMove", at(12, 11));
+  await fireEvent(body, "responderRelease", at(12, 11));
+  expect(onEdit).toHaveBeenCalledWith("T1");
+});
+
+it("yazı sürüklenince ya da iki parmakla tutulunca düzenleme açılmaz", async () => {
+  const text = { ...layer, id: "T1", kind: "text", text: "Merhaba" } as MemeLayer;
+  const { onEdit } = await setup(null, [text]);
+  const body = screen.getByTestId("meme-layer-T1");
+  await fireEvent(body, "responderGrant", at(10, 10));
+  await fireEvent(body, "responderMove", at(60, 40));
+  await fireEvent(body, "responderRelease", at(60, 40));
+  await fireEvent(body, "responderGrant", at(10, 10));
+  await fireEvent(body, "responderMove", at(10, 10, 2));
+  await fireEvent(body, "responderRelease", at(10, 10));
+  expect(onEdit).not.toHaveBeenCalled();
+});
+
+it("çıkartmaya dokununca düzenleme açılmaz (yazısı yok)", async () => {
+  const { onEdit } = await setup(null);
+  const body = screen.getByTestId("meme-layer-L1");
+  await fireEvent(body, "responderGrant", at(10, 10));
+  await fireEvent(body, "responderRelease", at(10, 10));
+  expect(onEdit).not.toHaveBeenCalled();
 });

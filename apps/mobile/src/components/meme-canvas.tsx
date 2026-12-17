@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "r
 import { colors } from "@/constants/colors";
 import { FxAnim, FxBubble } from "@/components/fx-layer";
 import { filterOverlay, fontFamily, type FilterKey, type FontKey } from "@/lib/editor-presets";
-import { dateLocale, t } from "@/lib/i18n";
+import { memeUpper, t } from "@/lib/i18n";
 import type { AnimKey, BubbleKey, BubbleShape, CropRegion } from "@/lib/meme-fx";
 import type { ViewHandle } from "@/lib/snapshot";
 
@@ -67,6 +67,7 @@ export function MemeCanvas({
   hidden,
   onDelete,
   onGesture,
+  onEdit,
 }: {
   /** Boşsa düz arka plan (şablon). */
   imageUrl?: string | null;
@@ -90,6 +91,8 @@ export function MemeCanvas({
   onDelete?: (id: string) => void;
   /** Katman sürüklenirken / büyütülürken true: sayfa kaydırması kapatılsın (yoksa sayfa da kayıyor). */
   onGesture?: (active: boolean) => void;
+  /** Yazıya / balona sürüklemeden dokununca: yazıyı yerinde düzenle. */
+  onEdit?: (id: string) => void;
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const r = region && imageAspect ? region : null;
@@ -138,6 +141,7 @@ export function MemeCanvas({
                 onChange={onChange}
                 onDelete={onDelete ? () => onDelete(l.id) : undefined}
                 onGesture={onGesture}
+                onEdit={onEdit && (l.kind === "text" || l.kind === "bubble") ? () => onEdit(l.id) : undefined}
               />
             ))
         : null}
@@ -154,6 +158,7 @@ function LayerView({
   onChange,
   onDelete,
   onGesture,
+  onEdit,
 }: {
   layer: MemeLayer;
   w: number;
@@ -163,7 +168,10 @@ function LayerView({
   onChange: (layer: MemeLayer) => void;
   onDelete?: () => void;
   onGesture?: (active: boolean) => void;
+  onEdit?: () => void;
 }) {
+  // Parmak yer değiştirdi mi (dokunma mı, sürükleme mi) ve iki parmak kullanıldı mı.
+  const moved = useRef(false);
   // Hareketin başladığı an: katmanın o anki hâli ve parmak konumları (yalnızca olay işleyicilerinde kullanılır).
   const start = useRef<{ layer: MemeLayer; x: number; y: number; dist: number; angle: number; two: boolean } | null>(
     null,
@@ -185,6 +193,8 @@ function LayerView({
   function move(e: GestureResponderEvent) {
     const t = e.nativeEvent.touches;
     let s = start.current;
+    if (t.length >= 2 || (s && Math.hypot(e.nativeEvent.pageX - s.x, e.nativeEvent.pageY - s.y) > 6))
+      moved.current = true;
     // Parmak sayısı değişti: yeni başlangıç noktası al (zıplamasın).
     if (!s || t.length >= 2 !== s.two) {
       begin(e);
@@ -227,12 +237,15 @@ function LayerView({
         onResponderGrant={(e) => {
           onSelect();
           onGesture?.(true);
+          moved.current = false;
           begin(e);
         }}
         onResponderMove={move}
         onResponderRelease={() => {
           start.current = null;
           onGesture?.(false);
+          // Sürüklemeden dokunuldu: yazıyı yerinde düzenle.
+          if (!moved.current) onEdit?.();
         }}
         onResponderTerminate={() => {
           start.current = null;
@@ -305,7 +318,7 @@ export function LayerBody({ layer, w }: { layer: Omit<MemeLayer, "id" | "x" | "y
           layer.boxed && styles.boxed,
         ]}
       >
-        {upper ? (layer.text ?? "").toLocaleUpperCase(dateLocale()) : layer.text}
+        {upper ? memeUpper(layer.text ?? "") : layer.text}
       </Text>
     );
   }
