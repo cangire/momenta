@@ -5,6 +5,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { imageFailed, imageLoaded, imageLoadStarted } from "@/lib/image-perf";
 
 const ICONS: Partial<Record<MediaType, keyof typeof Ionicons.glyphMap>> = {
   movie: "film",
@@ -53,7 +54,16 @@ export function PosterImage({
         {...rest}
         source={source}
         style={style}
+        onLoadStart={() => {
+          imageLoadStarted(source);
+          rest.onLoadStart?.();
+        }}
+        onLoad={(e) => {
+          imageLoaded(source, e.cacheType);
+          rest.onLoad?.(e);
+        }}
         onError={(e) => {
+          imageFailed(source);
           setFailed({ src: source, step: header ? 1 : 2 });
           rest.onError?.(e);
         }}
