@@ -16,8 +16,10 @@ import {
   discover,
   discoverSupports,
   loadSavedProviders,
+  loadSavedType,
   normalizeDiscover,
   saveProviders,
+  saveType,
   type DiscoverSort,
   type WatchProviderOption,
 } from "@/lib/discover";
@@ -57,15 +59,20 @@ export default function DiscoverScreen() {
   // Sonucu olan ülkeler: hangi tür + süzgeç için geldiyse onunla (ülke seçimi hariç).
   const [countryOptions, setCountryOptions] = useState<{ key: Key; list: string[] } | null>(null);
 
-  // Kayıtlı platformlar (bir kez): "Netflix'im var" her keşifte seçili gelsin.
+  // Bir kez: en son bakılan tür ve kayıtlı platformlar ("Netflix'im var" her keşifte seçili gelsin).
+  const typesKey = types.join(",");
   useEffect(() => {
     let cancelled = false;
+    loadSavedType(typesKey.split(",") as MediaType[]).then((saved) => {
+      if (!cancelled && saved) setType(saved);
+    });
     loadSavedProviders().then((ids) => {
       if (!cancelled && ids.length) setProviders(ids);
     });
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca açılışta
   }, []);
   // Sonuçlar hangi sorguya aitse onunla birlikte tutulur ("yükleniyor" ayrı state olmadan türetilir).
   const key: Key = JSON.stringify([type, genres, years, minRating, sort, country, providers, language]);
@@ -178,6 +185,7 @@ export default function DiscoverScreen() {
             onPress={() =>
               change(() => {
                 setType(x);
+                void saveType(x);
                 setGenres([]);
                 setLanguage(null);
                 // Yeni türde olmayan ülke (ör. filmden mangaya geçerken Türkiye) bırakılır.

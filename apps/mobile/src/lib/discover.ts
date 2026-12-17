@@ -164,3 +164,19 @@ export async function loadSavedProviders(): Promise<number[]> {
 export async function saveProviders(ids: number[]) {
   await AsyncStorage.setItem(PROVIDERS_KEY, JSON.stringify(ids.slice(0, 8))).catch(() => {});
 }
+
+const TYPE_KEY = "discover.type";
+
+/** En son bakılan tür: Keşfet bir dahaki açılışta onunla başlar. Geçersiz / gizli türse null. */
+export async function loadSavedType(allowed: readonly MediaType[]): Promise<MediaType | null> {
+  try {
+    const raw = await AsyncStorage.getItem(TYPE_KEY);
+    return raw && (allowed as readonly string[]).includes(raw) ? (raw as MediaType) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveType(type: MediaType) {
+  await AsyncStorage.setItem(TYPE_KEY, type).catch(() => {});
+}

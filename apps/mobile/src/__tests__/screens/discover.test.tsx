@@ -15,11 +15,15 @@ jest.mock("@/lib/content-types", () => ({
   visibleTypes: () => ["movie", "tv", "anime", "article"],
 }));
 const mockDiscover = jest.fn();
+const mockSavedType = jest.fn(() => Promise.resolve(null as string | null));
+const mockSaveType = jest.fn();
 const mockSave = jest.fn();
 jest.mock("@/lib/discover", () => ({
   ...jest.requireActual("@/lib/discover"),
   discover: (q: unknown) => mockDiscover(q),
   loadSavedProviders: () => Promise.resolve([8]),
+  loadSavedType: () => mockSavedType(),
+  saveType: (x: string) => mockSaveType(x),
   saveProviders: (ids: number[]) => mockSave(ids),
 }));
 
@@ -157,4 +161,13 @@ it("tür ve platformda Hepsi: seçimleri tek dokunuşta kaldırır, hiçbiri se�
   await act(async () => fireEvent.press(screen.getAllByText(t("searchFilters.everything"))[2]));
   expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ providers: [] }));
   expect(mockSave).toHaveBeenLastCalledWith([]);
+});
+
+it("en son bakılan türle açılır; tür değişince kaydedilir", async () => {
+  mockSavedType.mockResolvedValueOnce("anime");
+  await render(<DiscoverScreen />);
+  await act(async () => {});
+  expect(mockDiscover).toHaveBeenLastCalledWith(expect.objectContaining({ type: "anime" }));
+  await act(async () => fireEvent.press(screen.getAllByText(/Dizi/)[0]));
+  expect(mockSaveType).toHaveBeenLastCalledWith("tv");
 });

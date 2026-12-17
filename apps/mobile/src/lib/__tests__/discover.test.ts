@@ -7,6 +7,8 @@ import {
   normalizeDiscover,
   saveProviders,
   discoverCountries,
+  loadSavedType,
+  saveType,
 } from "@/lib/discover";
 import { supabase } from "@/lib/supabase";
 
@@ -103,6 +105,14 @@ describe("ülke ve platform", () => {
     const body = invoke.mock.calls[0][1].body;
     expect(body).not.toHaveProperty("country");
     expect(body).not.toHaveProperty("providers");
+  });
+
+  it("son bakılan tür hatırlanır; gizli / geçersiz tür yok sayılır", async () => {
+    await AsyncStorage.clear();
+    expect(await loadSavedType(["movie", "manga"])).toBeNull();
+    await saveType("manga");
+    expect(await loadSavedType(["movie", "manga"])).toBe("manga");
+    expect(await loadSavedType(["movie", "tv"])).toBeNull();
   });
 
   it("seçilen platformlar telefonda hatırlanır", async () => {
