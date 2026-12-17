@@ -490,6 +490,8 @@ const social: Shape<typeof tr> = {
     all: "All",
   },
   home: {
+    continue: "Continue",
+    continueAll: "See all →",
     greeting: "Hello",
     greetingName: "Hello, {name}",
     calendar: "Calendar",
