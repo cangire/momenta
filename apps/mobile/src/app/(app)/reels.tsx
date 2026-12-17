@@ -48,7 +48,7 @@ import {
   type TrailerPrefs,
 } from "@/lib/trailer-lang";
 import { Action } from "@/components/reels/action";
-import { mediaTypeOf, SOURCE_ICON, ytThumb, type OnViewable } from "@/components/reels/helpers";
+import { mediaTypeOf, releaseTarget, SOURCE_ICON, ytThumb, type OnViewable } from "@/components/reels/helpers";
 import { ShareSheet } from "@/components/reels/share-sheet";
 import { styles } from "@/components/reels/styles";
 import { SWIPE_HINT_KEY, SwipeHint } from "@/components/reels/swipe-hint";
@@ -119,7 +119,8 @@ export default function ReelsScreen() {
   const [error, setError] = useState(false);
   const loadingMore = useRef(false);
   const [active, setActive] = useState(0);
-  // Sesli başlar; kullanıcı kapatabilir (iPhone izin vermezse oynatıcı sessize geçer).
+  // Hep sesli başlar; ses düzeyi telefonun tuşlarıyla. iPhone sesli başlatmaya izin vermezse oynatıcı sessize geçer,
+  // o zaman "Sesi aç" düğmesi görünür.
   const [muted, setMuted] = useState(false);
   // Kısa videolar tam ekran: başlık, bilgiler ve düğme satırı gizlenir, video ekranı doldurur; kaydırma aynı.
   const [tallFull, setTallFull] = useState(false);
@@ -162,7 +163,7 @@ export default function ReelsScreen() {
   // Kısa videoda oynatıcı dokunma alır (YouTube kuralı: işlevi ve bağlantıları engellenmez), kaydırma videonun
   // dışından: iki yanda başparmak sığacak boşluk kalsın. Tam ekranda video neredeyse tam genişlik; kaydırma için
   // videonun üstünde / altında boşluk kalır.
-  const tallMaxW = pW * (tallFull ? 0.94 : 0.72);
+  const tallMaxW = pW * (tallFull ? 0.94 : 0.64);
   if (tallW > tallMaxW) {
     tallW = tallMaxW;
     tallH = (tallW * 16) / 9;
@@ -412,12 +413,9 @@ export default function ReelsScreen() {
             onPress={() => cycleTrailerLang(item)}
           />
         ) : null}
-        {item.youtubeId ? (
-          <Action
-            icon={muted ? "volume-mute-outline" : "volume-high-outline"}
-            label={muted ? t("reels.muted") : t("reels.sound")}
-            onPress={() => setMuted((m) => !m)}
-          />
+        {/* Ses düzeyi telefonun tuşlarıyla; düğme yalnızca iPhone sesli başlatmayı reddedip sessize geçtiyse. */}
+        {item.youtubeId && muted ? (
+          <Action icon="volume-mute-outline" label={t("reels.soundOn")} onPress={() => setMuted(false)} />
         ) : null}
       </View>
     );
@@ -464,6 +462,27 @@ export default function ReelsScreen() {
             <Image source={item.posterUrl} style={StyleSheet.absoluteFill} contentFit="contain" />
           ) : null}
         </View>
+
+        {vertical && !tallFull ? (
+          // Kısa videoda yan boşluklar: solda önceki, sağda sonraki (dokununca geçer; kaydırma da çalışır).
+          <>
+            <Pressable
+              onPress={() => go(-1)}
+              disabled={active === 0}
+              style={[styles.gutter, { left: 0, top: f.top, width: f.left, height: f.height }]}
+              accessibilityLabel={t("reels.previous")}
+            >
+              <Ionicons name="chevron-up" size={30} color={colors.text} style={{ opacity: active === 0 ? 0.25 : 0.85 }} />
+            </Pressable>
+            <Pressable
+              onPress={() => go(1)}
+              style={[styles.gutter, { left: f.left + f.width, top: f.top, width: pW - f.left - f.width, height: f.height }]}
+              accessibilityLabel={t("reels.next")}
+            >
+              <Ionicons name="chevron-down" size={30} color={colors.text} style={{ opacity: 0.85 }} />
+            </Pressable>
+          </>
+        ) : null}
 
         {vertical && tallFull ? null : vertical ? (
           // Dikey: videonun altında tek satır başlık ve bilgi.
@@ -551,7 +570,18 @@ export default function ReelsScreen() {
               setDragging(true);
               swiped();
             }}
-            onMomentumScrollEnd={() => setDragging(false)}
+            // Parmak kalkınca hedef sayfa belli: video, kayma animasyonu bitmeden başlasın.
+            onScrollEndDrag={(e) => {
+              const n = e.nativeEvent;
+              setActive(
+                releaseTarget(n.contentOffset.y, active, n.targetContentOffset?.y, pH, (reels?.length ?? 1) - 1),
+              );
+            }}
+            onMomentumScrollEnd={(e) => {
+              setDragging(false);
+              const i = Math.round(e.nativeEvent.contentOffset.y / pH);
+              if (reels && i >= 0 && i < reels.length) setActive(i);
+            }}
             viewabilityConfig={{ itemVisiblePercentThreshold: 70 }}
             windowSize={3}
             renderItem={({ item }) => renderPage(item)}
@@ -627,13 +657,13 @@ export default function ReelsScreen() {
                   <Text style={styles.landscapeCount}>
                     {active + 1} / {reels?.length ?? 0}
                   </Text>
-                  {current.youtubeId ? (
+                  {current.youtubeId && muted ? (
                     <Pressable
-                      onPress={() => setMuted((m) => !m)}
+                      onPress={() => setMuted(false)}
                       hitSlop={12}
-                      accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
+                      accessibilityLabel={t("reels.soundOn")}
                     >
-                      <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
+                      <Ionicons name="volume-mute" size={24} color={colors.text} />
                     </Pressable>
                   ) : null}
                 </View>
@@ -717,14 +747,14 @@ export default function ReelsScreen() {
             </Pressable>
           )}
           {tallFull && shownFeed === "tall" ? (
-            current?.youtubeId ? (
+            current?.youtubeId && muted ? (
               <Pressable
-                onPress={() => setMuted((m) => !m)}
+                onPress={() => setMuted(false)}
                 style={[styles.feedTabs, { top: insets.top + 8 }]}
                 hitSlop={10}
-                accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
+                accessibilityLabel={t("reels.soundOn")}
               >
-                <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
+                <Ionicons name="volume-mute" size={24} color={colors.text} />
               </Pressable>
             ) : null
           ) : (tallCount > 0 || more) && (wideCount > 0 || more) ? (
@@ -834,14 +864,16 @@ export default function ReelsScreen() {
               >
                 <Ionicons name="contract-outline" size={26} color={colors.text} />
               </Pressable>
-              <Pressable
-                onPress={() => setMuted((m) => !m)}
-                style={[styles.fullButton, styles.fullMute]}
-                hitSlop={12}
-                accessibilityLabel={muted ? t("reels.soundOn") : t("reels.soundOff")}
-              >
-                <Ionicons name={muted ? "volume-mute" : "volume-high"} size={24} color={colors.text} />
-              </Pressable>
+              {muted ? (
+                <Pressable
+                  onPress={() => setMuted(false)}
+                  style={[styles.fullButton, styles.fullMute]}
+                  hitSlop={12}
+                  accessibilityLabel={t("reels.soundOn")}
+                >
+                  <Ionicons name="volume-mute" size={24} color={colors.text} />
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
         </View>

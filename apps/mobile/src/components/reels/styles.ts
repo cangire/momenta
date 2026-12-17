@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 import { colors } from "@/constants/colors";
 
 export const styles = StyleSheet.create({
+  gutter: { position: "absolute", alignItems: "center", justifyContent: "center" },
   fullCover: { backgroundColor: "#000" },
   spoilerCover: { alignItems: "center", justifyContent: "center", gap: 10, overflow: "hidden" },
   spoilerText: { color: "#fff", fontSize: 15, fontWeight: "700", textAlign: "center", paddingHorizontal: 24 },
