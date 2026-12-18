@@ -107,9 +107,12 @@ const creative: Shape<typeof tr> = {
   },
   memeFx: {
     ai: "Tell the AI",
-    aiHint: "E.g. \"crop to the face, write 'me on Mondays' below, make it shake, add a shocked bubble\"",
+    aiHint:
+      "E.g. \"crop to the face, put a crown on their head, add a cat next to them, write 'me on Mondays' below, make it shake\"",
     aiPlaceholder: "What should I do?",
     aiSend: "Apply",
+    aiLocked: "Edit by typing: add stickers, write text, crop, animate. Part of the Creator membership.",
+    aiLockedCta: "See the Creator membership →",
     aiUndo: "Undo",
     aiFailed: "The AI couldn't edit this right now.",
     aiNeedSnapshot: "AI editing needs the latest version of the app.",

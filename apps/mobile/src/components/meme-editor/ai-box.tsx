@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
 import { Button, TextField } from "@/components/form";
@@ -15,6 +16,7 @@ export function AiBox({
   aiBusy,
   aiReply,
   runAi,
+  locked = false,
 }: {
   aiHistory: unknown[];
   undoAi: () => void;
@@ -23,7 +25,24 @@ export function AiBox({
   aiBusy: boolean;
   aiReply: string | null;
   runAi: () => void;
+  /** Üretici üyeliği yoksa: kutu yerine kısa tanıtım ve üyelik bağlantısı. */
+  locked?: boolean;
 }) {
+  if (locked) {
+    return (
+      <Pressable onPress={() => router.push("/membership")} testID="ai-locked" accessibilityRole="button">
+        <View style={styles.aiBox}>
+          <View style={styles.aiHead}>
+            <Ionicons name="sparkles" size={16} color={colors.accent} />
+            <Text style={[styles.rowTitle, styles.flex]}>{t("memeFx.ai")}</Text>
+            <Ionicons name="lock-closed" size={14} color={colors.accent} />
+          </View>
+          <Text style={styles.muted}>{t("memeFx.aiLocked")}</Text>
+          <Text style={[styles.chipText, { color: colors.accent }]}>{t("memeFx.aiLockedCta")}</Text>
+        </View>
+      </Pressable>
+    );
+  }
   return (
     <View style={styles.aiBox}>
       <View style={styles.aiHead}>

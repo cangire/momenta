@@ -105,9 +105,11 @@ const creative = {
   },
   memeFx: {
     ai: "Yapay zekâya söyle",
-    aiHint: "Ör. \"yüzü kırp, altına 'pazartesi ben' yaz, sallansın, şaşkınlık balonu ekle\"",
+    aiHint: "Ör. \"yüzü kırp, kafasına taç koy, yanına kedi ekle, altına 'pazartesi ben' yaz, sallansın\"",
     aiPlaceholder: "Ne yapayım?",
     aiSend: "Uygula",
+    aiLocked: "Yazarak düzenle: simge ekle, yazı yaz, kırp, hareket ver. Üretici üyeliğinde.",
+    aiLockedCta: "Üretici üyeliğine bak →",
     aiUndo: "Geri al",
     aiFailed: "Yapay zekâ şu an düzenleyemedi.",
     aiNeedSnapshot: "Yapay zekâ düzenlemesi için uygulamanın yeni sürümü gerekli.",

@@ -1,4 +1,4 @@
-// Meme editöründe yazıyla düzenleme (Claude Haiku 5.5): kullanıcı "yüzü kırp, altına şunu yaz, sallansın, şaşkınlık
+// Meme editöründe yazıyla düzenleme (Claude Haiku 5.5), yalnızca Üretici üyelerde: kullanıcı "yüzü kırp, altına şunu yaz, sallansın, şaşkınlık
 // balonu ekle" gibi bir komut yazar; model görsele (tuvalin o anki resmi) ve mevcut katmanlara bakıp düzenleme
 // adımlarını JSON olarak döner. Görsel üretilmez / değiştirilmez: adımları uygulama mevcut editörde uygular, kullanıcı
 // sonucu elle düzeltebilir ya da geri alabilir. Kullanıcı başına ortak günlük yapay zekâ sınırı (ai_usage) ve kısa
@@ -11,6 +11,7 @@ import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http
 import { aiPausedResponse } from "../_shared/ai-gate.ts";
 import { L, lang, withLang } from "../_shared/i18n.ts";
 import { logAi } from "../_shared/ai-log.ts";
+import { hasCreatorMembership } from "../_shared/membership.ts";
 
 const MODEL = "claude-haiku-5-5";
 const DAILY_LIMIT = 30;
@@ -31,12 +32,16 @@ BOYUT (size, tuval genişliğine oranla): yazı 0.06–0.14 (uzun yazıda küç�
 ADIMLAR ("ops", sırayla uygulanır):
 - "crop": görüntüde gösterilen tuvale göre x, y (sol üst köşe), w, h (0–1). Kırpma yeni tuvali belirler; aynı yanıtta eklediğin katmanların konumu KIRPILMIŞ yeni tuvale göredir. Mevcut katmanlar tuvale göre konumlandığı için yerinde kalır. "Yüzü / kişiyi / şunu kırp" denince o nesneyi biraz pay bırakarak saran kutuyu ver. Emin olamadığın nesnede makul bir tahmin ver; kullanıcı kutuyu elle düzeltebilir.
 - "add_text": text, x, y, size, color, boxed (renkli kutu içinde mi; klasik meme yazısı için false). Klasik üst / alt meme yazısı: y 0.1 ve 0.9, color white, boxed false.
-- "add_sticker": text alanına TEK emoji, x, y, size.
+- "add_sticker": text alanına TEK emoji, x, y, size, rotation (−45…45, eğik dursun istenirse).
+  NESNE / SİMGE EKLEME: "kedi ekle, taç tak, kalp koy, gözlük tak" gibi isteklerde en uygun emojiyi seç (kedi 🐱 ya da 🐈, köpek 🐶, taç 👑, gözlük 🕶️, şapka 🎩, kalp ❤️, ateş 🔥, yıldız ⭐, para 💸, gözyaşı 😭, kafatası 💀, parti 🎉…). Yerleşimi resme bakarak yap: "kafasına / başına" → başın hemen üstüne; "gözüne / gözlük" → gözlerin üstüne, yüz boyutuna göre; "eline" → elin yanına; "yanına" → kişinin yanındaki boş alana; konum söylenmediyse kişinin yüzünü kapatmayan boş bir alana.
+  SAYI: "iki kedi", "kediler" → istenen sayıda (en fazla 8) ayrı add_sticker, üst üste binmesin. "Kalp / yıldız / para yağmuru, her yer konfeti" → 5–8 küçük (0.06–0.10) simge, tuvale dağınık, istersen anim "float".
 - "add_bubble": abartılı çizgi roman tepki balonu. bubble: ${BUBBLES.join(", ")} (shock=şaşkınlık, lol=gülme, cry=ağlama, angry=sinir, love=aşk, dead=öldüm/çok komik, fire=efsane, sus=şüphe). text: balondaki kısa, abartılı, BÜYÜK HARF tepki (1–4 kelime, istersen sonunda bir emoji). Balonu ilgili kişinin başının yanına / üstüne koy, yüzün üstüne değil.
   shape: ${SHAPES.join(", ")} (speech=konuşma, thought=düşünce bulutu / iç ses, shout=sivri patlama / bağırma / şok, whisper=fısıltı, box=anlatım kutusu; ör. "Bu sırada..." gibi). Uygun olanı seç; null ise türe göre varsayılan kullanılır.
   color: balon zemini (white, yellow, red, pink, purple, blue, green; black kullanma) ya da null (türün rengi).
-- "update": id ile mevcut katmanı değiştir; yalnızca değişen alanları doldur (diğerleri null).
+- "update": id ile mevcut katmanı değiştir; yalnızca değişen alanları doldur (diğerleri null). "Büyüt / küçült / sola kaydır / döndür / rengini değiştir" bununla yapılır.
 - "remove": id ile katmanı sil.
+- "duplicate": id ile katmanın bir kopyasını ekle; x, y kopyanın yeri (null ise biraz kaydırılır). "Çoğalt, bir tane daha" için.
+- "front" / "back": id ile katmanı en öne / en arkaya al (üst üste binen katmanlarda).
 Her adımda "anim" alanı: katmanın döngüdeki animasyonu (${ANIMS.join(", ")}) ya da "none" (animasyonu kaldır) ya da null (dokunma). shake=titreme/şok, bounce=zıplama/heyecan, pulse=büyüyüp küçülme/vurgu, wobble=sallanma, flash=yanıp sönme, float=süzülme. "Animasyonlaştır / hareketli yap" deniyorsa uygun olanı seç.
 Kullanılmayan alanlar null.
 
@@ -48,7 +53,7 @@ KURALLAR:
 - "reply": kullanıcıya ne yaptığını anlatan tek kısa cümle (en fazla 15 kelime).`;
 
 const Op = z.object({
-  type: z.enum(["crop", "add_text", "add_sticker", "add_bubble", "update", "remove"]),
+  type: z.enum(["crop", "add_text", "add_sticker", "add_bubble", "update", "remove", "duplicate", "front", "back"]),
   id: z.string().nullable(),
   text: z.string().nullable(),
   x: z.number().nullable(),
@@ -86,6 +91,13 @@ Deno.serve(withLang(async (req) => {
   const db = adminClient();
   const userId = await getUserId(req, db);
   if (!userId) return json({ error: L("Giriş gerekli", "Sign-in required") }, 401);
+  // Yapay zekâ düzenlemesi Üretici üyeliğinde (uygulama kutuyu kilitli gösterir; bu, istemciyi atlayanlar için).
+  if (!(await hasCreatorMembership(db, userId))) {
+    return json(
+      { error: L("Yapay zekâyla düzenleme Üretici üyeliğinde.", "AI editing is part of the Creator membership."), code: "creator_required" },
+      403,
+    );
+  }
 
   let input: Record<string, unknown>;
   try {
@@ -144,8 +156,8 @@ Deno.serve(withLang(async (req) => {
     }
     const plan = response.parsed_output;
     console.log(`meme-ai: ${plan.ops.length} adım, in=${response.usage.input_tokens} out=${response.usage.output_tokens}`);
-    // Sınırlar: en fazla 12 adım; sayılar aralıkta, yazılar kısa.
-    const ops = plan.ops.slice(0, 12).map((o) => ({
+    // Sınırlar: en fazla 20 adım (simge yağmuru 8 adım tutar); sayılar aralıkta, yazılar kısa.
+    const ops = plan.ops.slice(0, 20).map((o) => ({
       ...o,
       id: o.id ? o.id.slice(0, 20) : null,
       text: o.text ? o.text.slice(0, 120) : null,

@@ -34,6 +34,7 @@ const plans = (): { id: Plan; title: string; icon: keyof typeof Ionicons.glyphMa
       t("membership.creatorPerk3"),
       t("membership.creatorPerk4"),
       t("membership.creatorPerk5"),
+      t("membership.creatorPerk6"),
     ],
   },
   {
