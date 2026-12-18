@@ -34,15 +34,18 @@ tamamı: `docs/third-party-terms.md`.
 
 ## Mağaza / yayın
 
-- **Google Play:** ön plan hizmeti (foreground service) açıklama videosu ve abonelik ürünleri. Kayıt metinleri:
+- **Google Play:** ön plan hizmeti (foreground service) açıklama videosu ve abonelik ürünleri (önce Play Console'da
+  Google Payments satıcı hesabı gerekiyor; sende, 2026-12-18; sonra iki abonelik + RevenueCat bağlantısı benden). Kayıt metinleri:
   `docs/google-play.md`.
 - **TestFlight 422:** Apple destek talebi 103030570935 (2026-12-01); yanıt gelince bak.
 - **App Store:** 1.0 yalnızca Türkiye'de; diğer ülkeler sonra eklenecek.
-- **Bir sonraki native derleme** (PR `feat/home-widget`, taslak): ana ekran widget'ı, `mymomenta.app` uygulama
-  bağlantıları, sallayınca geri bildirim. **Main'e girince fingerprint değişir**: yeni derlemeler dağıtılana kadar
-  main'den OTA gönderilemez, bu yüzden derlemeden hemen önce birleştir. iOS'ta yeni widget uzantısı
-  (`app.momenta.mobile.ExpoWidgetsTarget`) ve App Group (`group.app.momenta.mobile`); EAS build Apple hesabıyla giriş
-  isteyip oluşturur. Derlemeden sonra: gerçek telefonda widget (oturum açık), sallama ve mymomenta.app bağlantısı.
+- **Bir sonraki native derleme** (Android versionCode 6 + iOS build 12; kota az, işleri biriktirip tek seferde):
+  - **Editörde arka plan silme ve birleştirme:** fotoğraftaki kişiyi / nesneyi telefonda ayır (iOS Vision "konu
+    ayırma", Android ML Kit Subject Segmentation), kesilen kişiyi başka fotoğrafa / fragman karesine yapıştır, kendi
+    fotoğrafından çıkartma yap. Dış servis yok: maliyet sıfır, fotoğraf telefondan çıkmaz, gizlilik metni değişmez.
+    Üretici üyeliğinde (editör yapay zekâsı gibi). Yerel modül: eski derlemede `requireOptionalNativeModule` ile gizle.
+  - Derlemeden önce main'e gir (fingerprint değişir; dağıtılana kadar main'den OTA gitmez). Derlemeden sonra
+    gerçek telefonda dene.
 
 ## Kontroller
 
@@ -72,3 +75,12 @@ tamamı: `docs/third-party-terms.md`.
   - Gizlilik: numara / e-postalar telefonda karartılıp (hash) gönderilir, sunucuda saklanmaz; izin metni amacı söyler.
   - Belgeler (ben yazarım, sen onaylarsın): gizlilik politikası ve KVKK aydınlatma (`legal.json`, tr + en, `updated`).
   - Sen: App Store gizlilik etiketi ve Google Play Veri güvenliği formuna "Kişiler".
+- **Yapay zekâyla resim çizme / değiştirme** ("gerçek bir kedi çiz", yüz değiştirme). Ne zaman: Üretici aboneleri
+  gelip gelir oluşunca ve moderasyon düzeni oturunca. Bugünkü editör yapay zekâsı (Claude) resim üretmez, yalnızca
+  yazı / emoji / balon / kırpma / animasyon adımları verir (#341). Gerekenler:
+  - Resim modeli sağlayıcısı seçimi (anahtar sende); resim başına maliyet → Üretici'de aylık hak sınırı.
+  - Kötüye kullanım: gerçek kişilerin yüzünü değiştirme ve müstehcen / şiddet üretimi engellenir; üretilenlere
+    "yapay zekâ ile düzenlendi" etiketi; şikâyet akışı mevcut.
+  - Belgeler (ben yazarım, sen onaylarsın): gizlilik politikası ve KVKK (yeni veri işleyen, fotoğrafların yurt dışına
+    aktarımı), kullanım şartlarına yapay zekâ içeriği kuralı.
+  - Sen: App Store gizlilik etiketi ve Google Play Veri güvenliği formu.
