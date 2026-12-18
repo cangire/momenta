@@ -789,6 +789,7 @@ export default function MemeNewScreen() {
               aiBusy={aiBusy}
               aiReply={aiReply}
               runAi={runAi}
+              locked={!pro}
             />
           ) : null}
 

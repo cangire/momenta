@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 
 /** Sunucunun (meme-ai) döndürdüğü düzenleme adımı; kullanılmayan alanlar null. */
 export interface MemeAiOp {
-  type: "crop" | "add_text" | "add_sticker" | "add_bubble" | "update" | "remove";
+  type: "crop" | "add_text" | "add_sticker" | "add_bubble" | "update" | "remove" | "duplicate" | "front" | "back";
   id: string | null;
   text: string | null;
   x: number | null;
@@ -110,6 +110,24 @@ export function applyMemeAiOps(
       region = absolute ? composeRegion(null, inner) : composeRegion(region, inner);
     } else if (o.type === "remove") {
       layers = layers.filter((l) => l.id !== o.id);
+    } else if (o.type === "front" || o.type === "back") {
+      const l = layers.find((x) => x.id === o.id);
+      if (!l) continue;
+      const rest = layers.filter((x) => x.id !== o.id);
+      // Arka plan fotoğrafı katman değil; "en arka" katmanların en altı demek.
+      layers = o.type === "front" ? [...rest, l] : [l, ...rest];
+      selected = l.id;
+    } else if (o.type === "duplicate") {
+      const l = layers.find((x) => x.id === o.id);
+      if (!l) continue;
+      const copy: MemeLayer = {
+        ...l,
+        id: newId(),
+        x: o.x ?? Math.min(0.92, l.x + 0.08),
+        y: o.y ?? Math.min(0.92, l.y + 0.08),
+      };
+      layers.push(copy);
+      selected = copy.id;
     } else if (o.type === "update") {
       layers = layers.map((l) => {
         if (l.id !== o.id) return l;

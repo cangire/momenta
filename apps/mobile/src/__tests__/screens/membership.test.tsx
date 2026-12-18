@@ -40,3 +40,9 @@ it("ürünler yüklenemezse hata kaydedilir ve tekrar denenebilir (App Review 2.
   await fireEvent.press(screen.getAllByTestId("membership-retry")[0]);
   await waitFor(() => expect(mockGetPackages).toHaveBeenCalledTimes(2));
 });
+
+it("Üretici avantajlarında yapay zekâyla düzenleme yazar", async () => {
+  mockGetPackages.mockResolvedValueOnce({});
+  await render(<MembershipScreen />);
+  expect(await screen.findByText(t("membership.creatorPerk6"), { exact: false })).toBeTruthy();
+});
