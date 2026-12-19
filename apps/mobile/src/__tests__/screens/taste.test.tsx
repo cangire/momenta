@@ -27,6 +27,8 @@ jest.mock("@/lib/supabase", () => ({
           data: {
             shelves: [
               { key: "movies", items: [{ id: "m1", type: "movie", title: "Dune", posterUrl: null }] },
+              { key: "novels", items: [{ id: "n1", type: "novel", title: "Overlord", posterUrl: null }] },
+              { key: "podcasts", items: [{ id: "p1", type: "podcast", title: "Rest Is History", posterUrl: null }] },
               { key: "unknown", items: [] },
             ],
           },
@@ -35,13 +37,35 @@ jest.mock("@/lib/supabase", () => ({
   },
 }));
 jest.mock("@/lib/library", () => ({ importLibraryEntries: jest.fn(() => Promise.resolve()) }));
-jest.mock("@/providers/auth-provider", () => ({ useAuth: () => ({ session: { user: { id: "u1" } } }) }));
+let mockHiddenTypes: string[] = [];
+jest.mock("@/providers/auth-provider", () => ({
+  useAuth: () => ({ session: { user: { id: "u1" } }, profile: { hidden_types: mockHiddenTypes } }),
+}));
 const mockPrompt = jest.fn((_userId: string) => Promise.resolve(false));
 jest.mock("@/lib/find-friends", () => ({ takeFindFriendsPrompt: (id: string) => mockPrompt(id) }));
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockHrefs.length = 0;
+  mockHiddenTypes = [];
+});
+
+it("ilk girişte kapatılan türlerin rafları ve aktarma kısa yolu gelmez", async () => {
+  mockHiddenTypes = ["novel", "podcast", "music"];
+  await render(<TasteScreen />);
+  await waitFor(() => expect(screen.getAllByText("Dune").length).toBeGreaterThan(0));
+  expect(screen.queryByText("Overlord")).toBeNull();
+  expect(screen.queryByText("Rest Is History")).toBeNull();
+  expect(screen.queryByText(t("taste.novels"))).toBeNull();
+  expect(screen.queryByText(t("taste.podcasts"))).toBeNull();
+  expect(mockHrefs).toContain("/video-import");
+  expect(mockHrefs).not.toContain("/music-import");
+});
+
+it("türler kapatılmadıysa hepsini gösterir", async () => {
+  await render(<TasteScreen />);
+  await waitFor(() => expect(screen.getAllByText("Overlord").length).toBeGreaterThan(0));
+  expect(screen.getAllByText("Rest Is History").length).toBeGreaterThan(0);
 });
 
 it("aktarma kısa yollarını gösterir", async () => {
