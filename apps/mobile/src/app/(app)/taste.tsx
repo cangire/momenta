@@ -9,6 +9,7 @@ import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { useHiddenTypes } from "@/lib/content-types";
 import { importLibraryEntries } from "@/lib/library";
 import { takeFindFriendsPrompt } from "@/lib/find-friends";
 import { useAuth } from "@/providers/auth-provider";
@@ -43,6 +44,13 @@ export default function TasteScreen() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // İlk girişte kapattığı türler (novel, podcast...) burada da gelmez; boş kalan raf kalkar.
+  const hidden = useHiddenTypes();
+  const visibleShelves = (shelves ?? [])
+    .map((s) => ({ ...s, items: s.items.filter((i) => !hidden.has(i.type)) }))
+    .filter((s) => s.items.length > 0);
+  const showVideoImport = !hidden.has("movie") || !hidden.has("tv");
+  const showMusicImport = !hidden.has("music");
 
   useEffect(() => {
     let cancelled = false;
@@ -94,22 +102,26 @@ export default function TasteScreen() {
         <View style={styles.imports}>
           <Text style={styles.importsLabel}>{t("taste.importLead")}</Text>
           <View style={styles.importRow}>
-            <Link href="/video-import" asChild>
-              <Pressable style={styles.importChip}>
-                <Ionicons name="film" size={15} color="#E50914" />
-                <Text style={styles.importChipText}>{t("taste.importVideo")}</Text>
-              </Pressable>
-            </Link>
-            <Link href="/music-import" asChild>
-              <Pressable style={styles.importChip}>
-                <Ionicons name="musical-notes" size={15} color="#1DB954" />
-                <Text style={styles.importChipText}>{t("taste.importMusic")}</Text>
-              </Pressable>
-            </Link>
+            {showVideoImport ? (
+              <Link href="/video-import" asChild>
+                <Pressable style={styles.importChip}>
+                  <Ionicons name="film" size={15} color="#E50914" />
+                  <Text style={styles.importChipText}>{t("taste.importVideo")}</Text>
+                </Pressable>
+              </Link>
+            ) : null}
+            {showMusicImport ? (
+              <Link href="/music-import" asChild>
+                <Pressable style={styles.importChip}>
+                  <Ionicons name="musical-notes" size={15} color="#1DB954" />
+                  <Text style={styles.importChipText}>{t("taste.importMusic")}</Text>
+                </Pressable>
+              </Link>
+            ) : null}
           </View>
         </View>
         {shelves === null ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
-        {(shelves ?? []).map((s) => (
+        {visibleShelves.map((s) => (
           <View key={s.key} style={styles.block}>
             <Text style={styles.section}>{titles()[s.key]}</Text>
             <View style={styles.grid}>
