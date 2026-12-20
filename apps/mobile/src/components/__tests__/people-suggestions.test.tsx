@@ -26,6 +26,7 @@ const people = [
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(follow).mockImplementation(() => Promise.resolve("following"));
   jest.mocked(suggestPeople).mockResolvedValue(people);
 });
 
@@ -93,5 +94,49 @@ describe("PeopleStrip (akıştaki yatay şerit)", () => {
     await render(<PeopleStrip />);
     await waitFor(() => expect(suggestPeople).toHaveBeenCalled());
     expect(screen.queryByTestId("people-strip")).toBeNull();
+  });
+});
+
+describe("takip düğmesi beklemeden değişir", () => {
+  // Sunucu cevabı testin sonunda gelir: o ana kadar düğme iyimser durumda kalmalı.
+  let resolvers: ((v: "following") => void)[] = [];
+  const slowFollow = () =>
+    jest.mocked(follow).mockImplementation(() => new Promise((r) => resolvers.push(r as (v: "following") => void)));
+  beforeEach(() => {
+    resolvers = [];
+  });
+
+  it("sunucu cevabı gelmeden 'takip ediliyor' olur; aynı anda iki kişi takip edilebilir", async () => {
+    slowFollow();
+    await render(<PeopleStrip />);
+    await waitFor(() => expect(screen.getAllByText(t("userScreen.follow"))).toHaveLength(2));
+    fireEvent.press(screen.getAllByText(t("userScreen.follow"))[0]);
+    await waitFor(() => expect(screen.getByText(t("userScreen.followingBtn"))).toBeTruthy());
+    expect(resolvers).toHaveLength(1);
+    fireEvent.press(screen.getByText(t("userScreen.follow")));
+    await waitFor(() => expect(screen.getAllByText(t("userScreen.followingBtn"))).toHaveLength(2));
+    expect(follow).toHaveBeenCalledTimes(2);
+    resolvers.forEach((r) => r("following"));
+  });
+
+  it("cevap beklenirken aynı kişiye ikinci basış yok sayılır", async () => {
+    slowFollow();
+    await render(<PeopleStrip />);
+    await waitFor(() => expect(screen.getAllByText(t("userScreen.follow"))).toHaveLength(2));
+    fireEvent.press(screen.getAllByText(t("userScreen.follow"))[0]);
+    await waitFor(() => expect(screen.getByText(t("userScreen.followingBtn"))).toBeTruthy());
+    fireEvent.press(screen.getByText(t("userScreen.followingBtn")));
+    await waitFor(() => expect(screen.getByText(t("userScreen.followingBtn"))).toBeTruthy());
+    expect(unfollow).not.toHaveBeenCalled();
+    resolvers.forEach((r) => r("following"));
+  });
+
+  it("hata olursa eski hâline döner", async () => {
+    jest.mocked(follow).mockRejectedValueOnce(new Error("ağ"));
+    await render(<PeopleStrip />);
+    await waitFor(() => expect(screen.getAllByText(t("userScreen.follow"))).toHaveLength(2));
+    await fireEvent.press(screen.getAllByText(t("userScreen.follow"))[0]);
+    await waitFor(() => expect(screen.getAllByText(t("userScreen.follow"))).toHaveLength(2));
+    expect(screen.queryByText(t("userScreen.followingBtn"))).toBeNull();
   });
 });

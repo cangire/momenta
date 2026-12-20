@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -24,7 +24,9 @@ function useSuggestions(limit: number, onFollowed?: () => void) {
   const myId = session?.user.id ?? null;
   const [people, setPeople] = useState<PersonSuggestion[] | null>(null);
   const [states, setStates] = useState<Record<string, FollowState>>({});
-  const [busy, setBusy] = useState<string | null>(null);
+  // Sunucu cevabı beklenen kişiler: düğme beklemeden değişir (iyimser), aynı kişiye ikinci basış cevap gelene kadar
+  // yok sayılır; diğer kişiler aynı anda takip edilebilir.
+  const pending = useRef(new Set<string>());
 
   useEffect(() => {
     let cancelled = false;
@@ -40,63 +42,46 @@ function useSuggestions(limit: number, onFollowed?: () => void) {
   }, [limit]);
 
   async function toggle(p: PersonSuggestion) {
-    if (!myId || busy) return;
+    if (!myId || pending.current.has(p.id)) return;
     const current = states[p.id] ?? "none";
-    setBusy(p.id);
+    const set = (v: FollowState) => setStates((s) => ({ ...s, [p.id]: v }));
+    pending.current.add(p.id);
+    set(current === "none" ? "following" : "none");
     try {
-      if (current === "none") {
-        const next = await follow(myId, p.id);
-        setStates((s) => ({ ...s, [p.id]: next }));
-      } else {
-        await unfollow(myId, p.id);
-        setStates((s) => ({ ...s, [p.id]: "none" }));
-      }
+      if (current === "none") set(await follow(myId, p.id));
+      else await unfollow(myId, p.id);
       onFollowed?.();
     } catch (e) {
+      set(current);
       logError(e, "peopleSuggestions.follow");
     } finally {
-      setBusy(null);
+      pending.current.delete(p.id);
     }
   }
 
-  return { people, states, busy, toggle };
+  return { people, states, toggle };
 }
 
-function FollowButton({
-  state,
-  busy,
-  onPress,
-  compact,
-}: {
-  state: FollowState;
-  busy: boolean;
-  onPress: () => void;
-  compact?: boolean;
-}) {
+function FollowButton({ state, onPress, compact }: { state: FollowState; onPress: () => void; compact?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
-      disabled={busy}
       accessibilityRole="button"
       style={[styles.button, compact && styles.buttonCompact, state === "none" ? styles.buttonOn : styles.buttonOff]}
     >
-      {busy ? (
-        <ActivityIndicator size="small" color={colors.text} />
-      ) : (
-        <Text style={styles.buttonText}>
-          {state === "none"
-            ? t("userScreen.follow")
-            : state === "requested"
-              ? t("userScreen.requested")
-              : t("userScreen.followingBtn")}
-        </Text>
-      )}
+      <Text style={styles.buttonText}>
+        {state === "none"
+          ? t("userScreen.follow")
+          : state === "requested"
+            ? t("userScreen.requested")
+            : t("userScreen.followingBtn")}
+      </Text>
     </Pressable>
   );
 }
 
 export function PeopleSuggestions({ onFollowed }: { onFollowed?: () => void }) {
-  const { people, states, busy, toggle } = useSuggestions(8, onFollowed);
+  const { people, states, toggle } = useSuggestions(8, onFollowed);
 
   if (people === null) return <ActivityIndicator color={colors.accent} style={styles.spinner} />;
   if (people.length === 0) return null;
@@ -112,7 +97,7 @@ export function PeopleSuggestions({ onFollowed }: { onFollowed?: () => void }) {
             key={p.id}
             user={p}
             note={p.common > 0 ? t("feed.suggestCommon", { count: p.common }) : undefined}
-            right={<FollowButton state={state} busy={busy === p.id} onPress={() => toggle(p)} />}
+            right={<FollowButton state={state} onPress={() => toggle(p)} />}
           />
         );
       })}
@@ -125,7 +110,7 @@ export function PeopleSuggestions({ onFollowed }: { onFollowed?: () => void }) {
  * kart yerinde kalır (geri alınabilir); akış hemen yenilenmez, kaydırma yeri kaybolmasın. "Tümü" Arkadaşlarını bul'a gider.
  */
 export function PeopleStrip() {
-  const { people, states, busy, toggle } = useSuggestions(10);
+  const { people, states, toggle } = useSuggestions(10);
   if (!people || people.length === 0) return null;
   return (
     <View style={styles.strip} testID="people-strip">
@@ -153,7 +138,7 @@ export function PeopleStrip() {
                   </View>
                 </Pressable>
               </Link>
-              <FollowButton state={states[p.id] ?? "none"} busy={busy === p.id} onPress={() => toggle(p)} compact />
+              <FollowButton state={states[p.id] ?? "none"} onPress={() => toggle(p)} compact />
             </View>
           );
         })}
