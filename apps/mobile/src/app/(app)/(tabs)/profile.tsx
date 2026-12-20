@@ -78,6 +78,7 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.topBar}>
+          <TopIcon icon="person-add-outline" label={t("findFriends.open")} href="/find-friends" />
           <TopIcon icon="chatbubbles-outline" label={t("profile.inbox")} href="/inbox" />
           <TopIcon icon="stats-chart-outline" label={t("profile.stats")} href="/stats" />
           <Pressable

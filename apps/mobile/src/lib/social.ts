@@ -104,6 +104,16 @@ export async function suggestPeople(limit = 8): Promise<PersonSuggestion[]> {
   }));
 }
 
+/** Takip ettiğim kişi sayısı (akıştaki öneri şeridi için). */
+export async function myFollowingCount(myId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from("follows")
+    .select("following_id", { count: "exact", head: true })
+    .eq("follower_id", myId);
+  if (error) throw error;
+  return count ?? 0;
+}
+
 /** Takip et; hesap gizliyse istek gönderilir ("requested"). */
 export async function follow(_myId: string, otherId: string): Promise<"following" | "requested"> {
   const { data, error } = await supabase.rpc("follow_user", { p_target: otherId });

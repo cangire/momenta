@@ -542,6 +542,7 @@ const social = {
       "Akışın boş. Aşağıdaki kişilerden birkaçını takip et ya da yukarıdan arkadaşlarını ara; izledikleri, oynadıkları, okudukları, dinledikleri ve yorumları burada görünür.",
     suggestTitle: "Tanıyabileceğin kişiler",
     suggestSub: "Zevkleri seninkine benzeyen ya da Momenta'da en etkin olanlar.",
+    suggestAll: "Tümü",
     suggestCommon: { one: "{count} ortak", other: "{count} ortak" },
   },
   share: {
