@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import FeedScreen from "@/app/(app)/(tabs)/feed";
 import type { FeedGroup } from "@/lib/feed-groups";
 import { t } from "@/lib/i18n";
-import { getFeed, getForYouFeed } from "@/lib/social";
+import { getFeed, getForYouFeed, myFollowingCount } from "@/lib/social";
 
 jest.mock("react-native-safe-area-context", () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -27,6 +27,7 @@ jest.mock("@/lib/social", () => ({
   getFeed: jest.fn(() => Promise.resolve([])),
   getForYouFeed: jest.fn(() => Promise.resolve([])),
   searchUsers: jest.fn(() => Promise.resolve([])),
+  myFollowingCount: jest.fn(() => Promise.resolve(50)),
 }));
 const mockPromos = [{ id: "p1" }];
 jest.mock("@/lib/ads", () => ({
@@ -56,6 +57,11 @@ jest.mock("@/components/promo-card", () => ({
 jest.mock("@/components/just-posted", () => ({ JustPosted: () => null }));
 jest.mock("@/components/user-row", () => ({ UserRow: () => null }));
 jest.mock("@/components/people-suggestions", () => ({
+  PeopleStrip: () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text } = require("react-native");
+    return <Text>kişi-şeridi</Text>;
+  },
   PeopleSuggestions: () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Text } = require("react-native");
@@ -124,4 +130,38 @@ it("Takip edilenler sekmesi kendi akışını gösterir", async () => {
   await render(<FeedScreen />);
   await fireEvent.press(screen.getByText(t("feed.following")));
   await waitFor(() => expect(screen.getByText(/kart:r-u5-m5/)).toBeTruthy());
+});
+
+describe("Tanıyabileceğin kişiler şeridi", () => {
+  it("az kişiyi takip edene Sana özel akışında gösterilir", async () => {
+    jest.mocked(myFollowingCount).mockResolvedValue(3);
+    jest.mocked(getForYouFeed).mockResolvedValue([1, 2, 3, 4, 5, 6, 7].map((i) => item(i)));
+    await render(<FeedScreen />);
+    await waitFor(() => expect(screen.getByText("kişi-şeridi")).toBeTruthy());
+  });
+
+  it("Takip ettiklerin akışında da gösterilir", async () => {
+    jest.mocked(myFollowingCount).mockResolvedValue(0);
+    jest.mocked(getFeed).mockResolvedValue([1, 2].map((i) => item(i)));
+    await render(<FeedScreen />);
+    await fireEvent.press(screen.getByText(t("feed.following")));
+    await waitFor(() => expect(screen.getByText("kişi-şeridi")).toBeTruthy());
+  });
+
+  it("çok kişiyi takip edene gösterilmez", async () => {
+    jest.mocked(myFollowingCount).mockResolvedValue(10);
+    jest.mocked(getForYouFeed).mockResolvedValue([1, 2, 3, 4, 5, 6].map((i) => item(i)));
+    await render(<FeedScreen />);
+    await waitFor(() => expect(screen.getAllByText(/^kart:/).length).toBeGreaterThan(0));
+    expect(screen.queryByText("kişi-şeridi")).toBeNull();
+  });
+
+  it("filtre seçiliyken gösterilmez", async () => {
+    jest.mocked(myFollowingCount).mockResolvedValue(1);
+    jest.mocked(getForYouFeed).mockResolvedValue([1, 2, 3].map((i) => item(i, { rating: 8 })));
+    await render(<FeedScreen />);
+    await waitFor(() => expect(screen.getByText("kişi-şeridi")).toBeTruthy());
+    await fireEvent.press(screen.getByText(t("feed.ratings")));
+    await waitFor(() => expect(screen.queryByText("kişi-şeridi")).toBeNull());
+  });
 });

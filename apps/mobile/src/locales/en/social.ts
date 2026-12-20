@@ -541,6 +541,7 @@ const social: Shape<typeof tr> = {
       "Your feed is empty. Follow a few of the people below or search for friends above; what they watch, play, read, listen to and their reviews will show up here.",
     suggestTitle: "People you may know",
     suggestSub: "People with taste like yours, or the most active on Momenta.",
+    suggestAll: "See all",
     suggestCommon: { one: "{count} in common", other: "{count} in common" },
   },
   share: {

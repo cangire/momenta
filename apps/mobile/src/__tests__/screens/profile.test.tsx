@@ -93,3 +93,8 @@ it("istatistik yüklenemezse boş özetle açılır", async () => {
   await render(<ProfileScreen />);
   await waitFor(() => expect(screen.getByText(t("profile.entries"))).toBeTruthy());
 });
+
+it("üstte Arkadaşlarını bul girişi var", async () => {
+  await render(<ProfileScreen />);
+  await waitFor(() => expect(screen.getByLabelText(t("findFriends.open"))).toBeTruthy());
+});

@@ -24,12 +24,13 @@ import { FeedCard } from "@/components/feed-card";
 import { isPickItem, PickCard, type PickItem } from "@/components/pick-card";
 import { JustPosted } from "@/components/just-posted";
 import { PromoCard } from "@/components/promo-card";
-import { PeopleSuggestions } from "@/components/people-suggestions";
+import { PeopleStrip, PeopleSuggestions } from "@/components/people-suggestions";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
 import { groupFeed, sectionByDay, type FeedGroup } from "@/lib/feed-groups";
+import { FEW_FOLLOWS, isPeopleStripItem, sectionsWithPeopleStrip, withPeopleStrip } from "@/lib/people-strip";
 import { getFeedPromos, isPromoItem, isPromoSlot, withPromos, type Promo } from "@/lib/ads";
-import { appendFeed, getFeed, getForYouFeed, searchUsers } from "@/lib/social";
+import { appendFeed, getFeed, getForYouFeed, myFollowingCount, searchUsers } from "@/lib/social";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
@@ -82,9 +83,14 @@ export default function FeedScreen() {
   const [promos, setPromos] = useState<Promo[]>([]);
   // Sana özel kısa kalırsa araya serpiştirilen öneriler (zevkine göre içerikler).
   const [picks, setPicks] = useState<Suggestion[]>([]);
+  // Az kişiyi takip ediyorsa (FEW_FOLLOWS'tan az) akışın arasında "Tanıyabileceğin kişiler" şeridi.
+  const [fewFollows, setFewFollows] = useState(false);
 
   const load = useCallback(async () => {
     if (!myId) return;
+    myFollowingCount(myId)
+      .then((n) => setFewFollows(n < FEW_FOLLOWS))
+      .catch(() => {});
     const [items, picks] = await Promise.all([getFeed(), getForYouFeed().catch(() => [] as FeedItem[])]);
     setFeed(items);
     setMore(items.length === 30);
@@ -118,6 +124,9 @@ export default function FeedScreen() {
         getSuggestions()
           .then((p) => !cancelled && setPicks(p))
           .catch((e) => logError(e, "feed.load"));
+        myFollowingCount(myId)
+          .then((n) => !cancelled && setFewFollows(n < FEW_FOLLOWS))
+          .catch(() => {});
         refreshUnread();
       }
       return () => {
@@ -194,7 +203,9 @@ export default function FeedScreen() {
       const x = g as Partial<FeedGroup> & { item?: { meme?: { imageUrl?: string } | null } };
       return x.kind === "meme" && /(^|\.)ytimg\.com\//.test(x.item?.meme?.imageUrl ?? "");
     });
-  const forYouList = withPromos(forYouItems, promoOn && !hasYouTube(forYouItems) ? promos : [], 6);
+  const forYouPromoted = withPromos(forYouItems, promoOn && !hasYouTube(forYouItems) ? promos : [], 6).list;
+  const showStrip = fewFollows && filter === "all";
+  const forYouList = showStrip ? withPeopleStrip(forYouPromoted) : forYouPromoted;
   const followingAds = promoOn && !hasYouTube(sections.flatMap((sec) => sec.data));
   const followingSections = (() => {
     let used = 0;
@@ -215,7 +226,7 @@ export default function FeedScreen() {
     if (followingAds && used === 0 && last && promos.length > 0) {
       last.data.push({ promo: promos[0], key: `promo-${promos[0].id}` });
     }
-    return out;
+    return showStrip ? sectionsWithPeopleStrip(out) : out;
   })();
   const current = tab === "forYou" ? forYou : feed;
 
@@ -353,7 +364,7 @@ export default function FeedScreen() {
       ) : tab === "forYou" ? (
         <FlatList
           {...listPerfClip}
-          data={forYouList.list}
+          data={forYouList}
           keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}
           onEndReached={loadMore}
@@ -377,7 +388,9 @@ export default function FeedScreen() {
             </>
           }
           renderItem={({ item }) =>
-            isPromoItem(item) ? (
+            isPeopleStripItem(item) ? (
+              <PeopleStrip />
+            ) : isPromoItem(item) ? (
               <PromoCard promo={item.promo} />
             ) : isPickItem(item) ? (
               <PickCard pick={item.pick} />
@@ -432,7 +445,15 @@ export default function FeedScreen() {
             </>
           }
           renderSectionHeader={({ section }) => <Text style={styles.day}>{section.title}</Text>}
-          renderItem={({ item }) => (isPromoItem(item) ? <PromoCard promo={item.promo} /> : <FeedCard group={item} />)}
+          renderItem={({ item }) =>
+            isPeopleStripItem(item) ? (
+              <PeopleStrip />
+            ) : isPromoItem(item) ? (
+              <PromoCard promo={item.promo} />
+            ) : (
+              <FeedCard group={item} />
+            )
+          }
           ListEmptyComponent={
             feed === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
