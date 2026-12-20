@@ -24,6 +24,12 @@ yeni kullanıcı içeriği türü · yapay zekâya veri gönderme · ödeme, üy
 6. **Mağaza formları**: App Store gizlilik etiketleri ve Google Play Veri güvenliği formu değişiyor mu
    (yeni veri türü ya da yeni amaç varsa).
 7. **Yaş**: 16+ kapısı yeni özelliği kapsıyor mu.
+8. **Kampanya / pazarlama iletisi** (push, e-posta, SMS ile üyelik, indirim, sponsorlu içerik tanıtımı): önceden alınmış,
+   ayrı ve varsayılanı kapalı onay olmadan gönderilmez; her iletide kolay ret yolu olur, gerekirse İYS kaydı yapılır.
+   Kullanıcının kendi takip ettiği şeylerin bildirimleri (çıkış, fiyat alarmı, mesaj, kendi başvurusu) bu kapsamda değil.
+9. **Ödeme**: yeni ücretli ürün ya da ödeme yeri `PurchaseInfo` (satıcı, vergi dahil fiyat, hizmetin başlaması, iade,
+   şikâyet yolu) ve fiyat / yenileme / iptal bilgisini ödeme düğmesinin yanında gösterir.
+10. **Supabase RLS**: yeni tablo `enable row level security` ile açılır; politikası yoksa yalnızca sunucu erişir.
 
 # Sonucu sunma
 

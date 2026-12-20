@@ -595,6 +595,13 @@ const account: Shape<typeof tr> = {
     months: { one: "{count} month", other: "{count} months" },
     years: { one: "{count} year", other: "{count} years" },
   },
+  purchaseInfo: {
+    seller: "Seller: {controller} · {contact}",
+    terms:
+      "Prices include taxes. The service starts as soon as you confirm the purchase in the store. Payment and refunds are handled by the App Store / Google Play; you can request a refund from the store's refund page.",
+    complaints:
+      "For complaints and requests: {contact}. As a consumer you keep your right to apply to consumer arbitration committees or consumer courts.",
+  },
   membership: {
     creator: "Creator",
     supporter: "Supporter",
