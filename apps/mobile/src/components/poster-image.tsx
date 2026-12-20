@@ -63,7 +63,9 @@ export function PosterImage({
           rest.onLoad?.(e);
         }}
         onError={(e) => {
-          imageFailed(source);
+          // Steam'de dikey kapağın olmaması beklenen bir durum (yaklaşık %7): yatay görsele geçilir, bildirilmez.
+          // Yatay görsel de yüklenemezse bildirilir.
+          if (!header) imageFailed(source);
           setFailed({ src: source, step: header ? 1 : 2 });
           rest.onError?.(e);
         }}
@@ -78,7 +80,10 @@ export function PosterImage({
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           blurRadius={24}
-          onError={() => setFailed({ src: source, step: 2 })}
+          onError={() => {
+            imageFailed(header);
+            setFailed({ src: source, step: 2 });
+          }}
         />
         <View style={styles.shade} />
         <Image source={header} style={styles.header} contentFit="contain" />

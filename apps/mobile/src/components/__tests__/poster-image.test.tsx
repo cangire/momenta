@@ -21,6 +21,7 @@ jest.mock("expo-image", () => ({
 }));
 beforeEach(() => {
   mockProps = [];
+  jest.clearAllMocks();
 });
 const last = () => mockProps[mockProps.length - 1];
 
@@ -41,4 +42,24 @@ it("yüklenemeyen görseli bildirir ve yedek kapağa geçer", async () => {
   await act(async () => last().onError({ error: "x" }));
   expect(mockFailed).toHaveBeenCalledWith(URL);
   expect(await screen.findByText("Gibi")).toBeTruthy();
+});
+
+const STEAM = "https://shared.steamstatic.com/store_item_assets/steam/apps/462960/library_600x900.jpg";
+const STEAM_HEADER = "https://shared.steamstatic.com/store_item_assets/steam/apps/462960/header.jpg";
+
+it("Steam dikey kapağı yoksa yatay görsele geçer ve bildirmez", async () => {
+  await render(<PosterImage source={STEAM} title="Caveman World" type="game" />);
+  await act(async () => last().onError({ error: "404" }));
+  expect(mockFailed).not.toHaveBeenCalled();
+  expect(mockProps.some((p) => p.source === STEAM_HEADER)).toBe(true);
+});
+
+it("Steam yatay görseli de yüklenemezse bildirir ve başlıklı kapağa geçer", async () => {
+  await render(<PosterImage source={STEAM} title="Silinmiş Oyun" type="game" />);
+  await act(async () => last().onError({ error: "404" }));
+  const header = mockProps.find((p) => p.source === STEAM_HEADER)!;
+  await act(async () => header.onError({ error: "404" }));
+  expect(mockFailed).toHaveBeenCalledTimes(1);
+  expect(mockFailed).toHaveBeenCalledWith(STEAM_HEADER);
+  expect(await screen.findByText("Silinmiş Oyun")).toBeTruthy();
 });
