@@ -1,5 +1,5 @@
 {
-  "updated": "17 Aralık 2026",
+  "updated": "20 Aralık 2026",
   "contact": "destek@mymomenta.app",
   "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya / Ankara, Türkiye",
   "docs": {
@@ -119,7 +119,8 @@
             "Üretici ve Destekçi üyelikleri aylık otomatik yenilenen aboneliklerdir. Ücret, satın almayı onayladığında App Store / Google Play hesabından alınır ve abonelik, dönem bitiminden en az 24 saat önce iptal edilmezse aynı ücretle yenilenir. Aboneliğini mağaza hesabının ayarlarından yönetebilir ve iptal edebilirsin.",
             "Ücretsiz deneme sunulan aboneliklerde deneme bitmeden iptal edersen ücret alınmaz; iptal etmezsen deneme sonunda abonelik ücreti alınır. Denemenin kullanılmayan kısmı abonelik satın alındığında geçersiz olur.",
             "Öne çıkarma tek seferlik bir satın almadır; başvurun onaylandıktan sonra ödenir ve seçtiğin süre boyunca eserin ilgili kullanıcılara sponsorlu olarak gösterilir. Gösterim sayısı garanti edilmez.",
-            "İadeler Apple / Google'ın iade politikalarına tabidir."
+            "İadeler Apple / Google'ın iade politikalarına tabidir.",
+            "Satıcı: {controller}. İletişim: {contact}. Fiyatlara vergiler dahildir; hizmet, satın almayı mağazada onayladığın anda başlar. Şikâyet ve taleplerini {contact} adresine iletebilirsin; tüketici olarak Tüketici Hakem Heyeti'ne ya da Tüketici Mahkemesi'ne başvurma hakkın saklıdır."
           ]
         },
         {
@@ -220,7 +221,7 @@
     }
   },
   "en": {
-    "updated": "December 17, 2026",
+    "updated": "December 20, 2026",
     "contact": "destek@mymomenta.app",
     "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya, Ankara, Türkiye",
     "docs": {
@@ -340,7 +341,8 @@
               "Creator and Supporter memberships are monthly auto-renewing subscriptions. Payment is charged to your App Store / Google Play account when you confirm the purchase, and the subscription renews at the same price unless canceled at least 24 hours before the end of the period. You can manage and cancel your subscription in your store account settings.",
               "For subscriptions with a free trial, you won't be charged if you cancel before the trial ends; otherwise the subscription fee is charged at the end of the trial. Any unused part of the trial is forfeited when you purchase a subscription.",
               "A promotion is a one-time purchase; it is paid after your request is approved, and your creation is shown as sponsored to relevant users for the period you choose. The number of impressions is not guaranteed.",
-              "Refunds are subject to Apple / Google refund policies."
+              "Refunds are subject to Apple / Google refund policies.",
+              "Seller: {controller}. Contact: {contact}. Prices include taxes; the service starts as soon as you confirm the purchase in the store. Send complaints and requests to {contact}; as a consumer you keep your right to apply to consumer arbitration committees or consumer courts."
             ]
           },
           {

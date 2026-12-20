@@ -9,6 +9,7 @@ import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { getMyCreationPromo, getPromoFreeAvailable, requestCreationPromo, type CreationPromo } from "@/lib/ads";
 import { formatDate, t } from "@/lib/i18n";
+import { PurchaseInfo } from "@/components/purchase-info";
 import { buyPromo, getPromoProducts, purchasesAvailable, type PromoDays } from "@/lib/purchases";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -139,6 +140,7 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
           ) : (
             <Text style={styles.muted}>{t("creationPromo.payUnavailable")}</Text>
           )}
+          {!waiting && purchasesAvailable && products[unpaidDays] ? <PurchaseInfo /> : null}
           <ErrorText>{error}</ErrorText>
         </View>
       ) : running && promo ? (

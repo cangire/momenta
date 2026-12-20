@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 import type { PurchasesPackage } from "react-native-purchases";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { LegalLinks } from "@/components/legal-links";
+import { PurchaseInfo } from "@/components/purchase-info";
 import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
 import {
@@ -210,7 +210,7 @@ export default function MembershipScreen() {
           </Pressable>
         ) : null}
         <Text style={styles.legal}>{t("membership.legal")}</Text>
-        <LegalLinks style={styles.legal} />
+        <PurchaseInfo />
       </ScrollView>
     </SafeAreaView>
   );

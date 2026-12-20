@@ -589,6 +589,13 @@ const account = {
     months: "{count} ay",
     years: "{count} yıl",
   },
+  purchaseInfo: {
+    seller: "Satıcı: {controller} · {contact}",
+    terms:
+      "Fiyatlara vergiler dahildir. Hizmet, satın almayı mağazada onayladığın anda başlar. Ödeme ve iade App Store / Google Play üzerinden yapılır; iade talebini mağazanın iade sayfasından iletebilirsin.",
+    complaints:
+      "Şikâyet ve talepler için {contact}. Tüketici olarak Tüketici Hakem Heyeti'ne ya da Tüketici Mahkemesi'ne başvurma hakkın saklıdır.",
+  },
   membership: {
     creator: "Üretici",
     supporter: "Destekçi",
