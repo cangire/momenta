@@ -12,6 +12,14 @@ import {
   restoreBackup,
   type MomentaBackup,
 } from "@/lib/data-export";
+import {
+  bandFromBirthYear,
+  MIN_AGE,
+  parseBirthYear,
+  requestSystemAge,
+  saveAgeBand,
+  systemAgeAvailable,
+} from "@/lib/age";
 import { acceptInvite, pendingInviter } from "@/lib/invite";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
@@ -26,6 +34,10 @@ export default function OnboardingScreen() {
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [inviter, setInviter] = useState("");
+  // Yaş (13+): sistem sinyali olan cihazda (iOS 26+, Android) hesap açılınca Apple / Google'a sorulur; olmayanda
+  // doğum yılı burada istenir (ayrı yaş ekranı yalnızca ikisi de sonuç vermezse açılır).
+  const [askYear] = useState(() => !systemAgeAvailable());
+  const [birthYear, setBirthYear] = useState("");
   // Hızlı kurulum: önceki hesabın "Verilerimi indir" dosyası. Ad önceden dolar; profil oluşunca veriler yüklenir.
   const [backup, setBackup] = useState<MomentaBackup | null>(null);
   // "Neyle ilgileniyorsun?": hepsi açık başlar; kapatılanlar arama, keşif ve önerilerde gelmez.
@@ -112,6 +124,11 @@ export default function OnboardingScreen() {
       setError(t("onboarding.errFormat"));
       return;
     }
+    const year = askYear ? parseBirthYear(birthYear) : null;
+    if (askYear && year === null) {
+      setError(t("ageCheck.badYear"));
+      return;
+    }
     if (!session) return;
     setLoading(true);
     setError(null);
@@ -132,6 +149,16 @@ export default function OnboardingScreen() {
             : error.message,
       );
       return;
+    }
+    // Yaş kaydı: başarısız olursa ya da sistem sinyali gelmezse yaş ekranı açılır (kapı _layout'ta).
+    try {
+      if (year !== null) await saveAgeBand(bandFromBirthYear(year), "self");
+      else {
+        const sys = await requestSystemAge();
+        if (sys) await saveAgeBand(sys.band, sys.source);
+      }
+    } catch (e) {
+      logError(e, "onboarding.age");
     }
     // Hesap oluştu; yedek / davet başarısız olsa da devam edilir ama kullanıcı bilgilendirilir.
     if (backup) {
@@ -184,6 +211,19 @@ export default function OnboardingScreen() {
             autoCapitalize="none"
             autoCorrect={false}
           />
+          {askYear ? (
+            <>
+              <TextField
+                placeholder={t("onboarding.birthYearPlaceholder")}
+                value={birthYear}
+                onChangeText={(v) => setBirthYear(v.replace(/\D/g, "").slice(0, 4))}
+                keyboardType="number-pad"
+                maxLength={4}
+                testID="onboarding-birth-year"
+              />
+              <Text style={styles.backupNote}>{t("onboarding.birthYearNote", { age: MIN_AGE })}</Text>
+            </>
+          ) : null}
           <Text style={styles.section}>{t("onboarding.interestsTitle")}</Text>
           <View style={styles.chips}>
             {MEDIA_TYPES.map((type) => {

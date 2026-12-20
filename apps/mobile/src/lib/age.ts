@@ -50,6 +50,13 @@ export function bandFromBirthYear(year: number, now = new Date()): AgeBand {
   return now.getFullYear() - year >= MIN_AGE ? "13+" : "under13";
 }
 
+/** Yazılan doğum yılını doğrular: 4 haneli, 1900 ile bu yıl arasında. Geçersizse null. */
+export function parseBirthYear(input: string, now = new Date()): number | null {
+  if (!/^\d{4}$/.test(input.trim())) return null;
+  const y = Number.parseInt(input, 10);
+  return y >= 1900 && y <= now.getFullYear() ? y : null;
+}
+
 /** Sunucuya kaydeder; 13 yaş altı kaydı istemciden geri alınamaz (dönen değer geçerli bant). */
 export async function saveAgeBand(band: AgeBand, source: AgeSource): Promise<AgeBand> {
   const { data, error } = await supabase.rpc("set_age_band", { p_band: band, p_source: source });

@@ -5,7 +5,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
-import { bandFromBirthYear, MIN_AGE, requestSystemAge, saveAgeBand, systemAgeAvailable } from "@/lib/age";
+import {
+  bandFromBirthYear,
+  MIN_AGE,
+  parseBirthYear,
+  requestSystemAge,
+  saveAgeBand,
+  systemAgeAvailable,
+} from "@/lib/age";
 import { t } from "@/lib/i18n";
 import { deleteAccount } from "@/lib/profile";
 import { useAuth } from "@/providers/auth-provider";
@@ -43,9 +50,8 @@ export default function AgeCheckScreen() {
   }
 
   async function submitYear() {
-    const y = Number.parseInt(year, 10);
-    const now = new Date().getFullYear();
-    if (!Number.isFinite(y) || y < 1900 || y > now) {
+    const y = parseBirthYear(year);
+    if (y === null) {
       setError(t("ageCheck.badYear"));
       return;
     }

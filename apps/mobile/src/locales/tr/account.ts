@@ -166,6 +166,8 @@ const account = {
     interestsTitle: "Neyle ilgileniyorsun?",
     interestsHint: "İlgilenmediklerine dokunup kapat; arama, keşif ve önerilerde gelmezler. Sonradan Ayarlar → İlgilendiğim türler'den değiştirebilirsin.",
     inviterPlaceholder: "Seni kim davet etti? (kullanıcı adı, isteğe bağlı)",
+    birthYearPlaceholder: "Doğum yılın (örn. 2001)",
+    birthYearNote: "Momenta {age} yaş ve üzeri içindir. Yalnızca yaş sınırı için sorulur, saklanmaz.",
   },
   findFriends: {
     title: "Arkadaşlarını bul",
