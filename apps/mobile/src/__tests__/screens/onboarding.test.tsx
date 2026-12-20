@@ -29,6 +29,15 @@ jest.mock("@/lib/data-export", () => ({
   restoreBackup: jest.fn(() => Promise.resolve()),
   backupSize: () => ({}),
 }));
+const mockAge = { system: true };
+const mockRequestSystemAge = jest.fn(() => Promise.resolve(null as { band: string; source: string } | null));
+const mockSaveAgeBand = jest.fn((_band: string, _source: string) => Promise.resolve("13+"));
+jest.mock("@/lib/age", () => ({
+  ...jest.requireActual("@/lib/age"),
+  systemAgeAvailable: () => mockAge.system,
+  requestSystemAge: () => mockRequestSystemAge(),
+  saveAgeBand: (band: string, source: string) => mockSaveAgeBand(band, source),
+}));
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn(), showError: jest.fn() }));
 const mockAuth = {
   session: { user: { id: "me" } },
@@ -38,6 +47,7 @@ const mockAuth = {
 jest.mock("@/providers/auth-provider", () => ({ useAuth: () => mockAuth }));
 
 beforeEach(() => {
+  mockAge.system = true;
   mockDb.reset();
   jest.clearAllMocks();
 });
@@ -116,4 +126,68 @@ it("davet bağlantısından gelen kişi önceden dolar; davet hata verse de hesa
   await waitFor(() => expect(mockAuth.refreshProfile).toHaveBeenCalled());
   expect(acceptInvite).toHaveBeenCalledWith("ali");
   expect(showError).toHaveBeenCalledWith(expect.any(Error), "onboarding.acceptInvite", t("onboarding.inviteFailed"));
+});
+
+const typeYear = (v: string) => fireEvent.changeText(screen.getByTestId("onboarding-birth-year"), v);
+
+it("sistem yaş sinyali varsa doğum yılı sorulmaz; hesap açılınca Apple / Google'a sorulur", async () => {
+  mockRequestSystemAge.mockResolvedValueOnce({ band: "13+", source: "apple" });
+  await render(<OnboardingScreen />);
+  expect(screen.queryByTestId("onboarding-birth-year")).toBeNull();
+  await typeUsername("can");
+  await save();
+  await waitFor(() => expect(mockAuth.refreshProfile).toHaveBeenCalled());
+  expect(mockSaveAgeBand).toHaveBeenCalledWith("13+", "apple");
+});
+
+it("sistem sinyali paylaşılmazsa yaş kaydedilmez (yaş ekranı açılır)", async () => {
+  await render(<OnboardingScreen />);
+  await typeUsername("can");
+  await save();
+  await waitFor(() => expect(mockAuth.refreshProfile).toHaveBeenCalled());
+  expect(mockSaveAgeBand).not.toHaveBeenCalled();
+});
+
+describe("sistem yaş sinyali yokken", () => {
+  beforeEach(() => {
+    mockAge.system = false;
+  });
+
+  it("doğum yılı boş ya da geçersizse hesap açılmaz", async () => {
+    await render(<OnboardingScreen />);
+    await typeUsername("can");
+    await typeYear("18");
+    await save();
+    await show(t("ageCheck.badYear"));
+    expect(mockDb.count("from:profiles")).toBe(0);
+    expect(mockSaveAgeBand).not.toHaveBeenCalled();
+  });
+
+  it("doğum yılı yaş bandı olarak kaydedilir; sisteme sorulmaz", async () => {
+    await render(<OnboardingScreen />);
+    await typeUsername("can");
+    await typeYear("2001");
+    await save();
+    await waitFor(() => expect(mockAuth.refreshProfile).toHaveBeenCalled());
+    expect(mockSaveAgeBand).toHaveBeenCalledWith("13+", "self");
+    expect(mockRequestSystemAge).not.toHaveBeenCalled();
+  });
+
+  it("13 yaş altı yıl kaydedilir (kapı hesabı kilitler)", async () => {
+    await render(<OnboardingScreen />);
+    await typeUsername("can");
+    await typeYear(String(new Date().getFullYear() - 8));
+    await save();
+    await waitFor(() => expect(mockAuth.refreshProfile).toHaveBeenCalled());
+    expect(mockSaveAgeBand).toHaveBeenCalledWith("under13", "self");
+  });
+
+  it("yaş kaydı hata verse de hesap açılır", async () => {
+    mockSaveAgeBand.mockRejectedValueOnce(new Error("ağ"));
+    await render(<OnboardingScreen />);
+    await typeUsername("can");
+    await typeYear("1995");
+    await save();
+    await waitFor(() => expect(mockAuth.refreshProfile).toHaveBeenCalled());
+  });
 });

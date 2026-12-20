@@ -167,6 +167,8 @@ const account: Shape<typeof tr> = {
     interestsTitle: "What are you into?",
     interestsHint: "Tap the ones you're not into to turn them off; they won't show up in search, discover or suggestions. You can change this later in Settings → Content I'm into.",
     inviterPlaceholder: "Who invited you? (username, optional)",
+    birthYearPlaceholder: "Birth year (e.g. 2001)",
+    birthYearNote: "Momenta is for ages {age} and up. Only used to check the age limit, not stored.",
   },
   findFriends: {
     title: "Find friends",
