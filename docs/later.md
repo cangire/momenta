@@ -18,6 +18,8 @@ tamamı: `docs/third-party-terms.md`.
   kullanım). İzin gelirse kapaklar için önbellekli bir Worker yolu yazılır; gelmezse bugünkü gibi kalır.
 - **Yayınevi / kitapçı izin e-postaları.** Taslaklar ve adres listesi: `docs/yayinevi-email.md` (yeni Türkçe kitapların
   bilgisi ve kapağı).
+- **ISBNdb (yeni Türkçe kitaplar, hızlı kapaklar).** Kod hazır, taslak PR #364'te bekliyor; ayda 14,99 $ olduğu için
+  uygulama gelir getirince yeniden değerlendirilecek. Açmak için: abonelik + `ISBNDB_API_KEY` sırrı + PR.
 - **AniList başvurusu.** Aylık gelir 150 $'a yaklaşınca, bekleyen diğer başvurularla birlikte.
 - **IGDB ortaklığı.** Bekleme listesindeyiz; başvurular en geç Ocak'ta açılacak, IGDB yazacak. Yazınca ortaklığı
   tamamla (veri dökümleri açılır).
