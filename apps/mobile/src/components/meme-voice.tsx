@@ -3,6 +3,7 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioPlay
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { colors } from "@/constants/colors";
 import { DubPlayer } from "@/components/dub-player";
 import { LazyOwnVideoPlayer } from "@/components/own-video-lazy";
 import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
@@ -164,6 +165,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "rgba(0,0,0,0.6)",
   },
-  on: { backgroundColor: "#7C3AED" },
+  on: { backgroundColor: colors.accentFill },
   badge: { width: 24, height: 24, borderRadius: 12, right: 6, bottom: 6 },
 });

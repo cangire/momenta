@@ -194,20 +194,20 @@ ${text ? `<p class="body">${esc(text)}</p>` : ""}
 </div>`;
 }
 
-const CSS = `*{box-sizing:border-box}html{background:#0E0E12;color-scheme:dark}
-body{margin:0;background:#0E0E12;color:#fff;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+const CSS = `*{box-sizing:border-box}html{background:#2B0D14;color-scheme:dark}
+body{margin:0;background:#2B0D14;color:#FBEFEA;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 main{max-width:560px;margin:0 auto;padding:24px 16px 40px;display:flex;flex-direction:column;gap:20px}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px}.brand img{width:36px;height:36px;border-radius:8px}
-.card{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;background:#1F1F27}
+.card{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;background:#421B25}
 h1{margin:0;font-size:22px;line-height:1.25;font-weight:800;overflow-wrap:anywhere}
-p{margin:0}.muted{color:#A1A1AA;font-size:14px}.meta{color:#E4E4E7;font-size:13px}.body{color:#E4E4E7;font-size:15px;overflow-wrap:anywhere}
+p{margin:0}.muted{color:#CFA5A3;font-size:14px}.meta{color:#EBD3CE;font-size:13px}.body{color:#EBD3CE;font-size:15px;overflow-wrap:anywhere}
 .avatar{width:72px;height:72px;border-radius:50%;object-fit:cover}
-.covers{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.cover{width:64px;height:96px;border-radius:8px;object-fit:cover;background:#0E0E12}
-.hero{width:100%;aspect-ratio:16/9;border-radius:12px;object-fit:cover;background:#0E0E12}.hero.meme{object-fit:contain}
+.covers{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.cover{width:64px;height:96px;border-radius:8px;object-fit:cover;background:#2B0D14}
+.hero{width:100%;aspect-ratio:16/9;border-radius:12px;object-fit:cover;background:#2B0D14}.hero.meme{object-fit:contain}
 ol{margin:0;padding:0;list-style-position:inside;font-size:14px}li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .actions{display:flex;flex-direction:column;gap:10px}
-.btn{display:block;text-align:center;padding:14px;border-radius:999px;font-weight:800;text-decoration:none;color:#fff;background:#1F1F27}
-.btn.primary{background:#8B5CF6}.tagline{color:#A1A1AA;font-size:13px;text-align:center;margin-top:6px}`;
+.btn{display:block;text-align:center;padding:14px;border-radius:999px;font-weight:800;text-decoration:none;color:#FBEFEA;background:#421B25}
+.btn.primary{background:#B93C1A}.tagline{color:#CFA5A3;font-size:13px;text-align:center;margin-top:6px}`;
 
 export function renderPage(
   share: { kind: ShareKind; id: string } | null,
@@ -235,7 +235,7 @@ export function renderPage(
 <meta property="og:url" content="${esc(config.siteUrl + path)}">
 <meta property="og:image" content="${esc(image)}">
 <meta name="twitter:card" content="${s.image ? "summary_large_image" : "summary"}">
-<meta name="theme-color" content="#0E0E12">
+<meta name="theme-color" content="#2B0D14">
 <link rel="icon" href="${esc(config.webUrl)}/favicon.ico">
 <style>${CSS}</style>
 </head>

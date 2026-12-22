@@ -18,10 +18,10 @@ import type { MomentaWidgetProps } from "./widget-props";
  */
 const MomentaWidget = (props: MomentaWidgetProps, environment: WidgetEnvironment) => {
   "widget";
-  const BG = "#0E0E12";
-  const ACCENT = "#A78BFA";
-  const TEXT = "#FFFFFF";
-  const MUTED = "#A1A1AA";
+  const BG = "#2B0D14";
+  const ACCENT = "#FF7A4F";
+  const TEXT = "#FBEFEA";
+  const MUTED = "#CFA5A3";
   const family = environment.widgetFamily;
   const current = props.current ?? [];
   const upcoming = props.upcoming ?? [];
