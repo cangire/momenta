@@ -22,7 +22,7 @@ interface Action {
   can_appeal: boolean;
 }
 
-const TYPES = ["meme", "creation", "review", "reply", "comment"] as const;
+const TYPES = ["meme", "creation", "review", "reply", "comment", "post", "poll"] as const;
 const ACTIONS = ["removed", "unlinked", "spoiler"] as const;
 const STATUS_COLOR = { pending: colors.accent, accepted: colors.ok, rejected: colors.danger };
 

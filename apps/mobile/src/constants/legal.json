@@ -1,5 +1,5 @@
 {
-  "updated": "20 Aralık 2026",
+  "updated": "22 Aralık 2026",
   "contact": "destek@mymomenta.app",
   "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya / Ankara, Türkiye",
   "docs": {
@@ -19,7 +19,7 @@
             "Hesap: e-posta adresin, kullanıcı adın, görünen adın, profil fotoğrafın ve şifren (şifre yalnızca şifrelenmiş olarak saklanır).",
             "Google ya da Apple ile giriş (isteğe bağlı): bu yolu seçersen sağlayıcı bize e-posta adresini ve izin verdiysen adını iletir; Apple'da gerçek e-postan yerine Apple'ın yönlendirme adresi olabilir. Google ya da Apple şifren bize gelmez. Apple ile girişte, hesabını sildiğinde Apple bağlantısını da kaldırabilmek için Apple'ın verdiği bir anahtar saklanır; hesabınla birlikte silinir.",
             "Kütüphane ve etkinlik: eklediğin içerikler, durumları, puanların, yorumların, eleştirilerin, listelerin, takip ettiğin kişiler, beğenilerin.",
-            "Paylaşımların: eserlerin (metin, görsel, bağlantılar), anlıklar ve kesitler (görsel, video, ses kaydı), yorumların, mesajların ve grup sohbetlerin.",
+            "Paylaşımların: eserlerin (metin, görsel, bağlantılar), anlıklar ve kesitler (görsel, video, ses kaydı), yorumların, mesajların, grup sohbetlerin, açtığın anketler ve verdiğin oylar.",
             "Sesli sohbet: görüşmeler canlı iletilir, kaydedilmez. Kimin hangi odaya katıldığı ve arama bildirimleri tutulur.",
             "Cihaz: bildirim göndermek için bildirim ve arama (VoIP) anahtarları, cihaz türü.",
             "Bağladığın hesaplar: Steam ya da Xbox hesabını bağlarsan oyun kütüphanen ve oynama süren; içe aktardığın müzik dosyalarındaki liste bilgileri.",
@@ -46,7 +46,7 @@
             "İçerik bilgisi aldığımız servislere (TMDB, IGDB, Steam, Xbox, Open Library, Apple, IsThereAnyDeal, YouTube) kişisel verin gönderilmez; yalnızca içerik aramaları ve bağladığın hesaplar için gereken kimlikler iletilir.",
             "Momenta, fragman, sahne ve video aramaları için YouTube API Hizmetleri'ni kullanır. YouTube videolarını izlediğinde YouTube Hizmet Şartları (https://www.youtube.com/t/terms) ve Google Gizlilik Politikası (https://policies.google.com/privacy) geçerlidir. Momenta'nın YouTube verilerine erişimini Google güvenlik ayarlarından (https://security.google.com/settings/security/permissions) kaldırabilirsin.",
             "GIF'ler KLIPY (KIKLIKO, Inc., ABD) tarafından sağlanır. GIF ekranını açtığında ve arama yaptığında istekler doğrudan cihazından KLIPY'ye gider; KLIPY bu sırada IP adresini ve cihaz / uygulama bilgisini görür. Aramaların ve paylaştığın GIF'ler, kim olduğunu göstermeyen sabit bir kodla (hesap kimliğinin geri çevrilemez özeti) KLIPY'ye bildirilir; adın, e-postan ya da hesap kimliğin gönderilmez. KLIPY'nin gizlilik politikası: https://klipy.com/support/privacy-policy",
-            "Herkese açık olanlar: profilin, herkese açık listelerin, yorumların, paylaşımların, yeniden gönderilerin ve beğeni sayıları diğer kullanıcılara görünür. Mesajların yalnızca karşı taraf / grup üyeleri tarafından görülür. Bir gönderiyi \"Yalnızca takipçilerim\" olarak paylaşırsan onu yalnızca takipçilerin görür ve yeniden gönderilemez. Ayarlar → Gizlilik'ten kimlerin yorum yazabileceğini (herkes ya da yalnızca takipçilerin) seçebilirsin. Aynı ekrandan hesabını gizli yapabilirsin: o zaman seni takip etmek için istek gönderilir, takipçin olmayanlar yalnızca adını, fotoğrafını ve takipçi sayılarını görür. Takip istekleri kabul ya da reddedilene, hesabın silinene kadar saklanır ve veri dışa aktarımına dahildir.",
+            "Herkese açık olanlar: profilin, herkese açık listelerin, yorumların, paylaşımların, yeniden gönderilerin ve beğeni sayıları diğer kullanıcılara görünür. Mesajların yalnızca karşı taraf / grup üyeleri tarafından görülür. Grup sohbetindeki bir ankette verdiğin oy o grubun üyelerine adınla görünür; akıştaki anketlerde yalnızca oy sayıları görünür, kimin neye oy verdiği diğer kullanıcılara gösterilmez. Bir gönderiyi \"Yalnızca takipçilerim\" olarak paylaşırsan onu yalnızca takipçilerin görür ve yeniden gönderilemez. Ayarlar → Gizlilik'ten kimlerin yorum yazabileceğini (herkes ya da yalnızca takipçilerin) seçebilirsin. Aynı ekrandan hesabını gizli yapabilirsin: o zaman seni takip etmek için istek gönderilir, takipçin olmayanlar yalnızca adını, fotoğrafını ve takipçi sayılarını görür. Takip istekleri kabul ya da reddedilene, hesabın silinene kadar saklanır ve veri dışa aktarımına dahildir.",
             "Yasal zorunluluk hâlinde yetkili kurumlarla."
           ]
         },
@@ -156,7 +156,7 @@
         {
           "h": "İşlenen veriler ve amaçlar",
           "p": [
-            "Kimlik ve iletişim (kullanıcı adı, görünen ad, e-posta), kullanıcı işlem verileri (kütüphane, puanlar, yorumlar, mesajlar, paylaşımlar, beğeniler, takipler), görsel ve işitsel veriler (profil fotoğrafı, yüklediğin görsel / video / ses), işlem güvenliği verileri (oturum, cihaz bildirim anahtarları, hata kayıtları) ve müşteri işlem verileri (abonelik ve satın alma durumu).",
+            "Kimlik ve iletişim (kullanıcı adı, görünen ad, e-posta), kullanıcı işlem verileri (kütüphane, puanlar, yorumlar, mesajlar, paylaşımlar, beğeniler, takipler, anketler ve anket oyları), görsel ve işitsel veriler (profil fotoğrafı, yüklediğin görsel / video / ses), işlem güvenliği verileri (oturum, cihaz bildirim anahtarları, hata kayıtları) ve müşteri işlem verileri (abonelik ve satın alma durumu).",
             "Bu veriler; üyelik sözleşmesinin kurulması ve ifası, hizmetin sunulması ve kişiselleştirilmesi, topluluk güvenliğinin ve içerik denetiminin sağlanması, bilgi güvenliği ve hukuki yükümlülüklerin yerine getirilmesi amaçlarıyla işlenir."
           ]
         },
@@ -208,7 +208,7 @@
         {
           "h": "Neler silinir",
           "p": [
-            "Profilin, kullanıcı adın, kütüphanen, puanların, yorumların, eleştirilerin, listelerin, paylaşımların (eserler, anlıklar, kesitler), mesajların ve grup sohbetlerin, yüklediğin dosyalar, bağladığın hesaplar (Steam, Xbox) ve cihazının bildirim anahtarları."
+            "Profilin, kullanıcı adın, kütüphanen, puanların, yorumların, eleştirilerin, listelerin, paylaşımların (eserler, anlıklar, kesitler), mesajların ve grup sohbetlerin, anketlerin ve oyların, yüklediğin dosyalar, bağladığın hesaplar (Steam, Xbox) ve cihazının bildirim anahtarları."
           ]
         },
         {
@@ -221,7 +221,7 @@
     }
   },
   "en": {
-    "updated": "December 20, 2026",
+    "updated": "December 22, 2026",
     "contact": "destek@mymomenta.app",
     "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya, Ankara, Türkiye",
     "docs": {
@@ -241,7 +241,7 @@
               "Account: your email address, username, display name, profile photo and password (the password is only stored encrypted).",
               "Sign in with Google or Apple (optional): if you choose this, the provider sends us your email address and, if you allow it, your name; with Apple this may be Apple's relay address instead of your real email. Your Google or Apple password never reaches us. With Apple sign-in we keep a token issued by Apple so we can also remove the Apple connection when you delete your account; it is deleted together with your account.",
               "Library and activity: the titles you add, their statuses, your ratings, reviews, critiques, lists, the people you follow and your likes.",
-              "Your posts: your creations (text, images, links), moments and clips (images, video, voice recordings), your comments, messages and group chats.",
+              "Your posts: your creations (text, images, links), moments and clips (images, video, voice recordings), your comments, messages, group chats, the polls you start and the votes you cast.",
               "Voice chat: calls are transmitted live and are not recorded. We keep who joined which room and call notifications.",
               "Device: notification and call (VoIP) tokens used to send notifications, and the device type.",
               "Linked accounts: if you link your Steam or Xbox account, your game library and playtime; list information from music files you import.",
@@ -268,7 +268,7 @@
               "Your personal data is not sent to the services we get title information from (TMDB, IGDB, Steam, Xbox, Open Library, Apple, IsThereAnyDeal, YouTube); only content searches and the IDs needed for the accounts you link are transmitted.",
               "Momenta uses YouTube API Services for trailers, scenes and video search. When you watch YouTube videos, the YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply. You can revoke Momenta's access to YouTube data in your Google security settings (https://security.google.com/settings/security/permissions).",
               "GIFs are provided by KLIPY (KIKLIKO, Inc., USA). When you open the GIF screen or search, requests go directly from your device to KLIPY, which sees your IP address and device / app information. Your searches and the GIFs you share are reported to KLIPY with a fixed code that doesn't identify you (an irreversible hash of your account ID); your name, email and account ID are not sent. KLIPY's privacy policy: https://klipy.com/support/privacy-policy",
-              "Public information: your profile, public lists, reviews, posts, reposts and like counts are visible to other users. Your messages are only seen by the other person / group members. If you share a post as \"Only my followers\", only your followers see it and it can't be reposted. In Settings → Privacy you can choose who can comment (everyone or only your followers). On the same screen you can make your account private: people then send a request to follow you, and non-followers only see your name, photo and follower counts. Follow requests are kept until accepted or declined, or until your account is deleted, and are included in your data export.",
+              "Public information: your profile, public lists, reviews, posts, reposts and like counts are visible to other users. Your messages are only seen by the other person / group members. In a group chat poll, your vote is shown with your name to the members of that group; in feed polls only the vote counts are shown, and other users are not shown who voted for what. If you share a post as \"Only my followers\", only your followers see it and it can't be reposted. In Settings → Privacy you can choose who can comment (everyone or only your followers). On the same screen you can make your account private: people then send a request to follow you, and non-followers only see your name, photo and follower counts. Follow requests are kept until accepted or declined, or until your account is deleted, and are included in your data export.",
               "With competent authorities where legally required."
             ]
           },
@@ -378,7 +378,7 @@
           {
             "h": "Data processed and purposes",
             "p": [
-              "Identity and contact (username, display name, email), user transaction data (library, ratings, reviews, messages, posts, likes, follows), visual and audio data (profile photo, images / video / audio you upload), transaction security data (sessions, device notification tokens, error logs) and customer transaction data (subscription and purchase status).",
+              "Identity and contact (username, display name, email), user transaction data (library, ratings, reviews, messages, posts, likes, follows, polls and poll votes), visual and audio data (profile photo, images / video / audio you upload), transaction security data (sessions, device notification tokens, error logs) and customer transaction data (subscription and purchase status).",
               "This data is processed to establish and perform the membership agreement, provide and personalize the service, ensure community safety and content moderation, and fulfill information security and legal obligations."
             ]
           },
@@ -430,7 +430,7 @@
           {
             "h": "What is deleted",
             "p": [
-              "Your profile, username, library, ratings, reviews, critiques, lists, posts (works, moments, clips), messages and group chats, uploaded files, connected accounts (Steam, Xbox) and your device's notification tokens."
+              "Your profile, username, library, ratings, reviews, critiques, lists, posts (works, moments, clips), messages and group chats, polls and votes, uploaded files, connected accounts (Steam, Xbox) and your device's notification tokens."
             ]
           },
           {

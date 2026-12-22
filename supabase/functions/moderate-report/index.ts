@@ -40,6 +40,7 @@ const TABLE: Record<string, string> = {
   meme: "memes",
   creation: "creations",
   post: "posts",
+  poll: "polls",
 };
 /** Spoiler olarak işaretlenebilen tablolar. */
 const SPOILER_OK = new Set(["review", "reply", "meme", "creation", "post"]);

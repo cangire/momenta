@@ -16,7 +16,7 @@ interface Report {
   id: string;
   created_at: string;
   reason: string;
-  target_type: "user" | "review" | "reply" | "meme" | "creation" | "comment";
+  target_type: "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post" | "poll";
   target_id: string;
   reporter: string;
   target_user: string | null;
@@ -60,6 +60,8 @@ const typeLabels = (): Record<string, string> => ({
   meme: t("admin.typeMeme"),
   creation: t("admin.typeCreation"),
   comment: t("admin.typeComment"),
+  post: t("admin.typePost"),
+  poll: t("admin.typePoll"),
   user: t("admin.typeUser"),
 });
 const deleteLabels = (): Record<string, string> => ({
@@ -67,6 +69,8 @@ const deleteLabels = (): Record<string, string> => ({
   meme: t("admin.deletePost"),
   creation: t("admin.deletePost"),
   comment: t("admin.deleteReview"),
+  post: t("admin.deletePost"),
+  poll: t("admin.deletePoll"),
 });
 
 /** Moderasyon (yalnızca yöneticiler): açık şikâyetler; yorumu sil, şikâyeti kapat, profile git. */

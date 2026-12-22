@@ -23,6 +23,8 @@ const TABLES: [string, string, string?][] = [
   ["comments", "user_id"],
   ["comment_likes", "user_id"],
   ["posts", "user_id"],
+  ["polls", "user_id"],
+  ["poll_votes", "user_id", "*, media:media_items(title, type)"],
   ["post_likes", "user_id"],
   ["library_likes", "user_id"],
   ["reposts", "user_id"],

@@ -656,6 +656,9 @@ const account: Shape<typeof tr> = {
     typeCreation: "From you",
     typeComment: "Comment (From you)",
     typeUser: "User",
+    typePost: "Post",
+    typePoll: "Poll",
+    deletePoll: "Delete poll",
     deleteReview: "Delete review",
     deletePost: "Delete post",
     queue: "Queue",
@@ -868,6 +871,8 @@ const account: Shape<typeof tr> = {
       review: "Review",
       reply: "Reply",
       comment: "Comment",
+      post: "Post",
+      poll: "Poll",
       other: "Post",
     },
     action: {

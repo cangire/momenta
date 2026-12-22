@@ -21,8 +21,9 @@ import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
-import { GroupEvents } from "@/components/group-events";
+import { GroupEvents, type PlanRequest } from "@/components/group-events";
 import { MemePicker } from "@/components/meme-picker";
+import { PollSheet } from "@/components/poll-sheet";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -63,6 +64,9 @@ export default function GroupChatScreen() {
   const [spoiler, setSpoiler] = useState(false);
   const [sending, setSending] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [polling, setPolling] = useState(false);
+  // Anketin kazananı için açılacak etkinlik; her basışta yeni nesne.
+  const [planRequest, setPlanRequest] = useState<PlanRequest | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<FlatList<GroupMessage>>(null);
@@ -394,6 +398,7 @@ export default function GroupChatScreen() {
                     ? { id: group.media.id, title: group.media.title }
                     : null
                 }
+                request={planRequest}
               />
               {messages.length === 0 ? (
                 <Text style={styles.empty}>{t("groupChat.empty")}</Text>
@@ -410,6 +415,9 @@ export default function GroupChatScreen() {
               revealed={revealed}
               setRevealed={setRevealed}
               seen={seen}
+              onPlan={(o) =>
+                setPlanRequest({ id: o.id, title: o.title, type: o.type })
+              }
             />
           )}
         />
@@ -443,6 +451,19 @@ export default function GroupChatScreen() {
             accessibilityLabel={t("recommendationChat.sendGif")}
           >
             <Text style={styles.gifText}>GIF</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setPolling(true)}
+            style={styles.pollBtn}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t("poll.new")}
+          >
+            <Ionicons
+              name="podium-outline"
+              size={20}
+              color={colors.textMuted}
+            />
           </Pressable>
           <TextInput
             style={styles.input}
@@ -481,6 +502,19 @@ export default function GroupChatScreen() {
         mediaId={group.media?.id}
         mediaTitle={group.media?.title}
       />
+      {polling ? (
+        <PollSheet
+          groupId={id}
+          onClose={() => setPolling(false)}
+          onCreated={() => {
+            setPolling(false);
+            // Canlı bağlantı kopuksa da anket hemen görünsün.
+            getGroupMessages(id)
+              .then(setMessages)
+              .catch((e) => logError(e, "group.load"));
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

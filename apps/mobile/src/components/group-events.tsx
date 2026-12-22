@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { SearchResult } from "@momenta/shared";
+import type { MediaType, SearchResult } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -70,6 +70,16 @@ function nextDays(n: number) {
   return out;
 }
 
+/** Dışarıdan (biten anketten) istenen plan. */
+export interface PlanRequest {
+  id: string;
+  title: string;
+  type: MediaType;
+}
+
+/** Birlikte izlenen türler izleme planı, diğerleri sesli tartışma olarak açılır. */
+const WATCHED: MediaType[] = ["movie", "tv", "anime", "youtube"];
+
 /**
  * Grup sohbetinin üstünde: yaklaşan izleme planları (katılım düğmeleriyle) ve "İzleme planla".
  * `media`: grubun konusu varsa plan ona bağlanır.
@@ -79,11 +89,14 @@ export function GroupEvents({
   groupName,
   myId,
   media,
+  request = null,
 }: {
   groupId: string;
   groupName: string;
   myId: string | undefined;
   media: { id: string; title: string } | null;
+  /** Yeni bir nesne gelince plan penceresi o içerikle açılır. */
+  request?: PlanRequest | null;
 }) {
   const [events, setEvents] = useState<GroupEvent[]>([]);
   const [open, setOpen] = useState(false);
@@ -117,6 +130,16 @@ export function GroupEvents({
       cancelled = true;
     };
   }, [groupId]);
+
+  const [handled, setHandled] = useState<PlanRequest | null>(null);
+  if (request && request !== handled) {
+    setHandled(request);
+    setKind(WATCHED.includes(request.type) ? "watch" : "meeting");
+    setTopic({ id: request.id, title: request.title });
+    setTitle("");
+    setError(null);
+    setOpen(true);
+  }
 
   const days = nextDays(30);
   const defaultTitle =

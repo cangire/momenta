@@ -212,7 +212,7 @@ export async function getBlockedIds(myId: string): Promise<Set<string>> {
   return new Set((data ?? []).map((b) => b.blocked_id));
 }
 
-export type ReportTarget = "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post";
+export type ReportTarget = "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post" | "poll";
 
 export async function report(myId: string, targetType: ReportTarget, targetId: string, reason: string) {
   const { error } = await supabase

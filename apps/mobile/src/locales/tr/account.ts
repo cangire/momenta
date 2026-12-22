@@ -650,6 +650,9 @@ const account = {
     typeCreation: "Sizden gelenler",
     typeComment: "Yorum (Sizden gelenler)",
     typeUser: "Kullanıcı",
+    typePost: "Gönderi",
+    typePoll: "Anket",
+    deletePoll: "Anketi sil",
     deleteReview: "Yorumu sil",
     deletePost: "Paylaşımı sil",
     queue: "Kuyruk",
@@ -863,6 +866,8 @@ const account = {
       review: "Yorum",
       reply: "Cevap",
       comment: "Yorum",
+      post: "Gönderi",
+      poll: "Anket",
       other: "Paylaşım",
     },
     action: {

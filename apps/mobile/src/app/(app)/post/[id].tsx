@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CommunityComments } from "@/components/community-comments";
 import { PersonAvatar } from "@/components/people-row";
+import { PollCard } from "@/components/poll-card";
 import { PosterImage } from "@/components/poster-image";
 import { Pressable } from "@/components/pressable";
 import { ReportSheet } from "@/components/report-sheet";
@@ -142,6 +143,7 @@ export default function PostScreen() {
             </Pressable>
           </Link>
         ) : null}
+        {hidden ? null : <PollCard postId={p.id} />}
         <CommunityComments targetType="post" targetId={p.id} ownerId={p.user.id} spoilerGuard={guard} />
       </ScrollView>
       <ReportSheet

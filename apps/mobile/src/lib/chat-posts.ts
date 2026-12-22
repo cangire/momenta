@@ -4,9 +4,9 @@ import type { Href } from "expo-router";
 import { postTarget, type PostType } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
 
-/** Sohbet mesajındaki paylaşım bağı. */
+/** Sohbet mesajındaki paylaşım bağı; "poll" kendi kartıyla çizilir (poll-card.tsx). */
 export interface ChatPostRef {
-  type: PostType;
+  type: PostType | "poll";
   id: string;
 }
 

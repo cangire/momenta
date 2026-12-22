@@ -31,7 +31,7 @@ export function ReportSheet({
 }: {
   visible: boolean;
   onClose: () => void;
-  targetType: "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post";
+  targetType: "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post" | "poll";
   targetId: string;
   title: string;
 }) {

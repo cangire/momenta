@@ -1,0 +1,87 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+
+import { PollSheet } from "@/components/poll-sheet";
+import { t } from "@/lib/i18n";
+import { createPoll } from "@/lib/polls";
+
+jest.mock("react-native-safe-area-context", () => ({
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  SafeAreaView: require("react-native").View,
+}));
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/polls", () => ({ ...jest.requireActual("@/lib/polls"), createPoll: jest.fn() }));
+jest.mock("@/components/media-link-picker", () => ({
+  MediaSearchSheet: ({ onPick }: { onPick: (m: unknown) => void }) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text } = require("react-native");
+    return [1, 2, 3, 4, 5, 6, 7].map((n) => (
+      <Text
+        key={n}
+        onPress={() => onPick({ id: `m${n}`, type: "movie", title: `Film ${n}`, posterUrl: "https://x/a.jpg" })}
+      >
+        {`seç ${n}`}
+      </Text>
+    ));
+  },
+}));
+
+const pick = async (...ns: number[]) => {
+  await fireEvent.press(screen.getByText(t("poll.addOption")));
+  for (const n of ns) await fireEvent.press(screen.getByText(`seç ${n}`));
+};
+const removeLabel = (n: number) => t("poll.removeOption", { title: `Film ${n}` });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(createPoll).mockResolvedValue({ id: "p1", postId: null });
+});
+
+it("sohbete hazır soruyla anket açar", async () => {
+  const onCreated = jest.fn();
+  await render(<PollSheet groupId="g1" onClose={jest.fn()} onCreated={onCreated} />);
+  expect(screen.getByText(t("poll.namesVisible"))).toBeTruthy();
+  expect(screen.queryByText(t("post.followersOnly"))).toBeNull();
+  await fireEvent.press(screen.getByText(t("poll.askWatch")));
+  await pick(1, 2);
+  await fireEvent.press(screen.getByText(t("poll.day")));
+  await fireEvent.press(screen.getByText(t("poll.start")));
+  await waitFor(() => expect(onCreated).toHaveBeenCalled());
+  expect(createPoll).toHaveBeenCalledWith({
+    question: t("poll.askWatch"),
+    mediaIds: ["m1", "m2"],
+    hours: 24,
+    groupId: "g1",
+    followersOnly: false,
+  });
+});
+
+it("eksik soru ya da tek içerikle açılmaz", async () => {
+  await render(<PollSheet onClose={jest.fn()} onCreated={jest.fn()} />);
+  await fireEvent.press(screen.getByText(t("poll.start")));
+  expect(screen.getByText(t("poll.needQuestion"))).toBeTruthy();
+  await fireEvent.press(screen.getByText(t("poll.askRead")));
+  await pick(1);
+  await fireEvent.press(screen.getByText(t("poll.start")));
+  expect(screen.getByText(t("poll.needOptions"))).toBeTruthy();
+  expect(createPoll).not.toHaveBeenCalled();
+});
+
+it("en çok 6 içerik; dokununca çıkar", async () => {
+  await render(<PollSheet onClose={jest.fn()} onCreated={jest.fn()} />);
+  await pick(1, 2, 3, 4, 5, 6, 7);
+  expect(screen.getByLabelText(removeLabel(6))).toBeTruthy();
+  expect(screen.queryByLabelText(removeLabel(7))).toBeNull();
+  await fireEvent.press(screen.getByLabelText(removeLabel(1)));
+  expect(screen.queryByLabelText(removeLabel(1))).toBeNull();
+});
+
+it("denetimden geçmeyen sorunun nedeni gösterilir", async () => {
+  jest.mocked(createPoll).mockRejectedValue(new Error("Bu metin uygun değil"));
+  const onCreated = jest.fn();
+  await render(<PollSheet onClose={jest.fn()} onCreated={onCreated} />);
+  await fireEvent.press(screen.getByText(t("poll.askRead")));
+  await pick(1, 2);
+  await fireEvent.press(screen.getByText(t("poll.start")));
+  expect(await screen.findByText("Bu metin uygun değil")).toBeTruthy();
+  expect(onCreated).not.toHaveBeenCalled();
+});

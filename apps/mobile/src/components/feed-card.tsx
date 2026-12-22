@@ -7,6 +7,7 @@ import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/pressable";
 import { ReactionButton } from "@/components/reaction-button";
 import { dateLocale, t } from "@/lib/i18n";
+import { PollCard } from "@/components/poll-card";
 import { PosterImage } from "@/components/poster-image";
 import { ListCover } from "@/components/list-card";
 import { MemeView } from "@/components/meme-view";
@@ -521,6 +522,7 @@ function PostFeedCard({ item }: { item: FeedItem }) {
           </Pressable>
         </Link>
       ) : null}
+      {hidden ? null : <PollCard postId={id} />}
       <ActionBar item={item} commentHref={{ pathname: "/post/[id]", params: { id } }} />
     </View>
   );

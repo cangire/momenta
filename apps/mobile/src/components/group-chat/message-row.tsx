@@ -7,11 +7,13 @@ import { ChatGifView } from "@/components/chat-gif";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { PosterImage } from "@/components/poster-image";
+import { PollCard } from "@/components/poll-card";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import type { GroupMember, GroupMessage } from "@/lib/groups";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
+import type { PollOption } from "@/lib/polls";
 import { timeAgoTr } from "@/lib/reviews";
 
 import { ChatPostCard } from "./post-card";
@@ -27,6 +29,7 @@ export function GroupMessageRow({
   revealed,
   setRevealed,
   seen,
+  onPlan,
 }: {
   item: GroupMessage;
   prevSenderId: string | undefined;
@@ -36,6 +39,8 @@ export function GroupMessageRow({
   revealed: Set<string>;
   setRevealed: Dispatch<SetStateAction<Set<string>>>;
   seen: Map<string, string>;
+  /** Biten anketin kazananı için etkinlik aç. */
+  onPlan: (o: PollOption) => void;
 }) {
   const mine = item.senderId === myId;
   const sender = members.get(item.senderId);
@@ -44,6 +49,7 @@ export function GroupMessageRow({
   const showSender = !mine && prevSenderId !== item.senderId;
   // Spoiler herkes için (gönderen dahil) kapalı başlar; dokununca açılır / kapanır.
   const hidden = item.hasSpoiler && !revealed.has(item.id);
+  const poll = item.post?.type === "poll" ? item.post : null;
   return (
     <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
       {!mine ? (
@@ -116,9 +122,11 @@ export function GroupMessageRow({
               <MemeView meme={item.meme} radius={10} />
             </View>
           ) : null}
-          {!hidden && item.post ? <ChatPostCard post={item.post} /> : null}
+          {!hidden && poll ? <PollCard pollId={poll.id} onPlan={onPlan} /> : null}
+          {!hidden && item.post && !poll ? <ChatPostCard post={item.post} /> : null}
           {!hidden && item.gif ? <ChatGifView gif={item.gif} /> : null}
-          {hidden || !item.body ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
+          {/* Anketin sorusu kartta; mesaj metni eski sürümler için. */}
+          {hidden || poll || !item.body ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
           <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
         </Pressable>
         {mine && isLastMine ? <SeenLabel seen={seen} at={item.createdAt} others={members.size - 1} /> : null}

@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { type SearchResult } from "@momenta/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -6,6 +7,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText } from "@/components/form";
 import { MediaLinkPicker } from "@/components/media-link-picker";
+import { PollSheet } from "@/components/poll-sheet";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { createPost } from "@/lib/community";
 import { tap } from "@/lib/haptics";
@@ -24,6 +27,7 @@ export default function NewPostScreen() {
   const [linked, setLinked] = useState<SearchResult | null>(null);
   const [spoiler, setSpoiler] = useState(false);
   const [followersOnly, setFollowersOnly] = useState(false);
+  const [polling, setPolling] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +66,14 @@ export default function NewPostScreen() {
         <Text style={styles.count}>
           {body.length}/{MAX}
         </Text>
+        <Pressable onPress={() => setPolling(true)} accessibilityRole="button" style={styles.poll}>
+          <Ionicons name="podium-outline" size={18} color={colors.accent} />
+          <View style={styles.flex}>
+            <Text style={styles.rowTitle}>{t("poll.new")}</Text>
+            <Text style={styles.muted}>{t("poll.feedHint")}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </Pressable>
         <MediaLinkPicker value={linked} onChange={setLinked} hint={t("post.linkHint")} />
         <View style={styles.row}>
           <View style={styles.flex}>
@@ -80,6 +92,15 @@ export default function NewPostScreen() {
         <ErrorText>{error}</ErrorText>
         <Button title={sending ? t("post.sharing") : t("post.share")} onPress={share} loading={sending} />
       </ScrollView>
+      {polling ? (
+        <PollSheet
+          onClose={() => setPolling(false)}
+          onCreated={() => {
+            setPolling(false);
+            router.back();
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -100,6 +121,15 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   count: { color: colors.textMuted, fontSize: 12, alignSelf: "flex-end", marginTop: -8 },
+  poll: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   flex: { flex: 1, gap: 2 },
   rowTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },

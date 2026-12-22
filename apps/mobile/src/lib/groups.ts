@@ -139,7 +139,7 @@ const toMessage = (m: {
   meme?: MemeImage | null;
   gif?: ChatGif | null;
   media?: GroupMessage["media"];
-  post_type?: PostType | null;
+  post_type?: PostType | "poll" | null;
   post_id?: string | null;
 }): GroupMessage => ({
   id: m.id,

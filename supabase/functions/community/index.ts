@@ -4,6 +4,7 @@
 import { adminClient, cors, getUserId, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
 import { creationLinkError } from "../_shared/creation-link.ts";
 import { moderate } from "../_shared/moderation.ts";
+import { parsePoll } from "../_shared/poll-input.ts";
 import { withLang, L, localesOf, pick } from "../_shared/i18n.ts";
 
 const KINDS = ["article", "book", "film", "series", "animation", "game", "music"];
@@ -393,6 +394,31 @@ Deno.serve(
         return json({ error: L("Paylaşılamadı.", "Couldn't share.") }, 500);
       }
       return json({ id: data.id });
+    }
+
+    // Anket: soru ve 2-6 içerik; sohbete (groupId) ya da akışa gönderi olarak.
+    if (input.action === "poll") {
+      const poll = parsePoll(input);
+      if ("error" in poll) return json({ error: poll.error }, 400);
+      const limited = await rateLimited(db, userId, "poll", 20, 86400);
+      if (limited) return limited;
+      const verdict = await moderate(`ANKET SORUSU: ${poll.question}`);
+      if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
+      const { data, error } = await db.rpc("create_poll", {
+        p_user: userId,
+        p_body: poll.question,
+        p_media: poll.mediaIds,
+        p_hours: poll.hours,
+        p_group: poll.groupId,
+        p_followers_only: poll.followersOnly,
+      });
+      if (error) {
+        if (error.message === "poll_group")
+          return json({ error: L("Bu sohbete erişimin yok.", "You don't have access to this chat.") }, 403);
+        console.error(error);
+        return json({ error: L("Anket açılamadı.", "Couldn't start the poll.") }, 500);
+      }
+      return json(data);
     }
 
     if (input.action === "comment") {

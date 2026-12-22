@@ -122,6 +122,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 2,
   },
+  pollBtn: { width: 32, height: 38, alignItems: "center", justifyContent: "center" },
   gifText: { color: colors.textMuted, fontSize: 12, fontWeight: "900" },
   mediaCard: {
     flexDirection: "row",

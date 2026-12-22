@@ -69,7 +69,7 @@ export async function getCreation(id: string): Promise<Creation | null> {
 }
 
 /** Sunucu fonksiyonu hata mesajını (ör. dil denetimi gerekçesi) okunur biçimde döndürür. */
-async function invokeCommunity<T>(body: Record<string, unknown>): Promise<T> {
+export async function invokeCommunity<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke<T>("community", { body });
   if (error) {
     let message = t("communityLib.sendFailed");
