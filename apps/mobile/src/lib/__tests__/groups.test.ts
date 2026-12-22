@@ -55,6 +55,13 @@ it("getMyGroups: içerik / liste bağı ve son mesaj eşlenir, okunmamış sayı
   });
 });
 
+it("getMyGroups: yazısız son mesaj da son mesaj sayılır", async () => {
+  mockDb.respond("rpc:my_groups", {
+    data: [{ id: "g1", name: "Film", unread: 0, last_message: "", last_message_at: "2026-12-01", last_sender: "Elif" }],
+  });
+  expect((await getMyGroups())[0].lastMessage).toMatchObject({ body: "", sender: "Elif" });
+});
+
 it("createGroup ve addMembers RPC argümanları", async () => {
   mockDb.respond("rpc:create_chat_group", { data: "g1" });
   mockDb.respond("rpc:add_group_members", { data: 2 });
@@ -112,6 +119,7 @@ describe("mesajlar", () => {
       meme: null,
       gif: null,
       media: null,
+      post: null,
     });
     expect(mockDb.call("from:chat_group_messages").args("limit")).toEqual([[300]]);
   });
@@ -124,6 +132,21 @@ describe("mesajlar", () => {
     );
     expect((await getGroupMessages("g1")).map((m) => m.id)).toEqual(["1"]);
     expect(mockDb.call("from:chat_group_messages", 1).first("select")).not.toContain("gif");
+  });
+
+  it("sunucuda paylaşım sütunları yoksa onlarsız yeniden sorar; varsa bağ eşlenir", async () => {
+    mockDb.respond("from:chat_group_messages", {
+      data: [{ ...row("1"), body: "", post_type: "review", post_id: "r1" }],
+    });
+    expect((await getGroupMessages("g1"))[0].post).toEqual({ type: "review", id: "r1" });
+    mockDb.reset();
+    mockDb.respond(
+      "from:chat_group_messages",
+      { error: { message: "column chat_group_messages.post_type does not exist" } },
+      { data: [row("1")] },
+    );
+    expect((await getGroupMessages("g1")).map((m) => m.id)).toEqual(["1"]);
+    expect(mockDb.call("from:chat_group_messages", 1).first("select")).not.toContain("post_type");
   });
 
   it("sendGroupMessage metni kırpar, boş bağlantıları null yazar", async () => {

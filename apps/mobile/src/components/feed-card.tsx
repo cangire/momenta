@@ -11,9 +11,11 @@ import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { FeedCardMenu } from "@/components/feed-card-menu";
+import { SendToChatSheet } from "@/components/send-to-chat-sheet";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { bigPoster } from "@/lib/big-poster";
+import { sendPostToChat } from "@/lib/chat-posts";
 import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
 import { tap } from "@/lib/haptics";
 import {
@@ -199,7 +201,7 @@ function FeedCardBody({ group }: { group: FeedGroup }) {
 }
 
 /**
- * Kartın altı: beğen, yorum, yeniden gönder (sayılarıyla). Sayılar akış yüklenince toplu istenir. Listelerde beğeni,
+ * Kartın altı: beğen, yorum, yeniden gönder (sayılarıyla), sohbete gönder. Sayılar akış yüklenince toplu istenir. Listelerde beğeni,
  * yorumda (henüz) yorum düğmesi yok; kendi gönderini yeniden gönderemezsin.
  */
 function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }) {
@@ -207,6 +209,7 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
   const myId = session?.user.id;
   const key = postKey(item);
   const withComments = !!commentHref;
+  const [sending, setSending] = useState(false);
   const [stats, setStats] = useState<{ key: string; s: PostStats; previews: CommentPreviews | null } | null>(null);
   // Ekrana her dönüşte yenilenir: yorum sayfasından ya da başka karttan dönünce sayılar ve son yorumlar güncel olsun.
   useFocusEffect(
@@ -311,7 +314,25 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
             {!mine && s.reposts ? ` · ${s.reposts}` : ""}
           </Text>
         </Pressable>
+        <Pressable
+          onPress={() => setSending(true)}
+          hitSlop={10}
+          style={styles.actionSend}
+          accessibilityRole="button"
+          accessibilityLabel={t("sendToChat.postTitle")}
+          testID="send-post"
+        >
+          <Ionicons name="paper-plane-outline" size={17} color={colors.textMuted} />
+        </Pressable>
       </View>
+      {sending ? (
+        <SendToChatSheet
+          title={t("sendToChat.postTitle")}
+          sentBody={(name) => t("sendToChat.postSent", { name })}
+          onSend={(groupId) => sendPostToChat(groupId, item)}
+          onClose={() => setSending(false)}
+        />
+      ) : null}
       {previews && commentHref ? <CommentPreviewList previews={previews} href={commentHref} myId={myId} /> : null}
     </View>
   );
@@ -652,6 +673,8 @@ const styles = StyleSheet.create({
   previewName: { color: colors.text, fontWeight: "700" },
   previewHidden: { color: colors.textMuted, fontStyle: "italic" },
   action: { flexDirection: "row", alignItems: "center", gap: 5 },
+  // Yalnız simge, satırın sağ ucunda.
+  actionSend: { marginLeft: "auto" },
   actionText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   banner: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingBottom: 6 },
   bannerText: { color: colors.textMuted, fontSize: 12, fontWeight: "600", flexShrink: 1 },

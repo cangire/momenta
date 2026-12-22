@@ -262,12 +262,7 @@ const media: Shape<typeof tr> = {
     postToFeed: "Post to feed",
     sendToChat: "Send to a chat",
     sendTitle: "Send your summary to a chat",
-    noChats: "You don't have any chats yet.",
-    newChat: "Start a new chat",
-    sentTitle: "Sent",
     sentBody: "Your summary was sent to {name}.",
-    goChat: "Go to chat",
-    sendFailed: "Couldn't send. Check your connection and try again.",
     inAppFooter: "How was yours? Find your year summary on the home screen.",
   },
   stats: {

@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FallbackCover } from "@/components/fallback-cover";
 import { SendToChatSheet } from "@/components/send-to-chat-sheet";
+import { sendGroupMessage } from "@/lib/groups";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { genreLabel } from "@/lib/genres";
@@ -258,7 +259,8 @@ export default function YearSummaryScreen() {
       {sendingToChat ? (
         <SendToChatSheet
           title={t("yearSummary.sendTitle")}
-          body={summaryText(data, genreLabel, { inApp: true })}
+          sentBody={(name) => t("yearSummary.sentBody", { name })}
+          onSend={(groupId) => sendGroupMessage(groupId, summaryText(data, genreLabel, { inApp: true }), false)}
           onClose={() => setSendingToChat(false)}
         />
       ) : null}

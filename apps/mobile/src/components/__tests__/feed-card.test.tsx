@@ -2,6 +2,7 @@ import type { FeedItem } from "@momenta/shared";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { FeedCard, isWide } from "@/components/feed-card";
+import { sendPostToChat } from "@/lib/chat-posts";
 import type { FeedGroup } from "@/lib/feed-groups";
 
 jest.mock("expo-router", () => ({
@@ -11,6 +12,13 @@ jest.mock("expo-router", () => ({
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/providers/auth-provider", () => ({ useAuth: () => ({ session: { user: { id: "me" } } }) }));
 jest.mock("@/lib/social", () => ({ postKey: () => "k", postStats: jest.fn(), commentPreviews: jest.fn() }));
+jest.mock("@/components/send-to-chat-sheet", () => ({
+  SendToChatSheet: ({ onSend }: { onSend: (id: string) => void }) => {
+    onSend("g1");
+    return null;
+  },
+}));
+jest.mock("@/lib/chat-posts", () => ({ sendPostToChat: jest.fn() }));
 jest.mock("@/components/meme-view", () => ({ MemeView: () => null }));
 jest.mock("@/components/feed-card-menu", () => ({ FeedCardMenu: () => null }));
 
@@ -51,4 +59,12 @@ it("kapağı ya da metni olmayan yorum küçük kartta kalır", async () => {
   expect(screen.queryByTestId("wide-review")).toBeNull();
   expect(screen.getByText("Nefesimi tuttum.")).toBeTruthy();
   expect(isWide(review({ body: null as never }))).toBe(false);
+});
+
+it("Gönder düğmesi paylaşımı seçilen sohbete yollar", async () => {
+  const g = review();
+  await render(<FeedCard group={g} />);
+  expect(sendPostToChat).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByTestId("send-post"));
+  expect(sendPostToChat).toHaveBeenCalledWith("g1", (g as { item: FeedItem }).item);
 });

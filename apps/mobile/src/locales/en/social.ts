@@ -365,6 +365,20 @@ const social: Shape<typeof tr> = {
     own: "My own creation",
     ownSub: "Short film, series, animation, game, music, book, article",
   },
+  sendToChat: {
+    noChats: "You don't have any chats yet.",
+    newChat: "Start a new chat",
+    sentTitle: "Sent",
+    goChat: "Go to chat",
+    sendFailed: "Couldn't send. Check your connection and try again.",
+    postTitle: "Send post to a chat",
+    postSent: "The post was sent to {name}.",
+  },
+  chatPost: {
+    loadFailed: "Couldn't load. Tap to try again.",
+    unavailable: "This post was deleted or isn't visible to you.",
+    open: "Open {name}'s post",
+  },
   groupChat: {
     seenAll: "Seen by everyone",
     seenBy: "Seen by {n}",

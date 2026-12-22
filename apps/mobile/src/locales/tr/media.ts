@@ -259,12 +259,7 @@ const media = {
     postToFeed: "Akışta paylaş",
     sendToChat: "Sohbete gönder",
     sendTitle: "Özetini sohbete gönder",
-    noChats: "Henüz bir sohbetin yok.",
-    newChat: "Yeni sohbet başlat",
-    sentTitle: "Gönderildi",
     sentBody: "Özetin {name} sohbetine gönderildi.",
-    goChat: "Sohbete git",
-    sendFailed: "Gönderilemedi. Bağlantını kontrol edip tekrar dene.",
     inAppFooter: "Seninki nasıl? Yıl özetine ana sayfadan bakabilirsin.",
   },
   stats: {

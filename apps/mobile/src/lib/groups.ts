@@ -1,5 +1,7 @@
 import type { ChatGif, MediaType, MemeImage, UserSummary } from "@momenta/shared";
 
+import type { ChatPostRef } from "@/lib/chat-posts";
+import type { PostType } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
 
 export interface GroupSummary {
@@ -26,6 +28,8 @@ export interface GroupMessage {
   gif?: ChatGif | null;
   /** Paylaşılan içerik (Reels'ten "bunu izleyelim mi?"). */
   media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null } | null;
+  /** Akıştan gönderilen paylaşımın bağı; içeriği kart açılırken bakanın yetkisiyle okunur (lib/chat-posts). */
+  post?: ChatPostRef | null;
 }
 
 export interface GroupMember extends UserSummary {
@@ -66,8 +70,9 @@ export async function getMyGroups(): Promise<GroupSummary[]> {
     list: r.list_id ? { id: r.list_id, title: r.list_title ?? "" } : null,
     memberCount: r.member_count,
     memberAvatars: r.member_avatars ?? [],
-    lastMessage: r.last_message
-      ? { body: r.last_message, at: r.last_message_at!, sender: r.last_sender ?? "", spoiler: !!r.last_spoiler }
+    // Yazısız mesajda (GIF, içerik, paylaşım) gövde boş: yine de son mesaj sayılır.
+    lastMessage: r.last_message_at
+      ? { body: r.last_message ?? "", at: r.last_message_at, sender: r.last_sender ?? "", spoiler: !!r.last_spoiler }
       : null,
     unread: Number(r.unread),
     updatedAt: r.updated_at,
@@ -134,6 +139,8 @@ const toMessage = (m: {
   meme?: MemeImage | null;
   gif?: ChatGif | null;
   media?: GroupMessage["media"];
+  post_type?: PostType | null;
+  post_id?: string | null;
 }): GroupMessage => ({
   id: m.id,
   senderId: m.sender_id,
@@ -143,22 +150,33 @@ const toMessage = (m: {
   meme: m.meme ?? null,
   gif: m.gif ?? null,
   media: m.media ?? null,
+  post: m.post_type && m.post_id ? { type: m.post_type, id: m.post_id } : null,
 });
 
-// `gif` sütunu sunucuda henüz yoksa onsuz sorgula (yalnızca yedek; migration güncellemeden önce yayınlanır).
+// Sunucuda henüz olmayan sütunsuz sorgula (yalnızca yedek; migration güncellemeden önce yayınlanır).
 let hasGifColumn = true;
-const groupColumns = () => `id, sender_id, body, has_spoiler, created_at, meme, media${hasGifColumn ? ", gif" : ""}`;
+let hasPostColumns = true;
+const groupColumns = () =>
+  `id, sender_id, body, has_spoiler, created_at, meme, media${hasGifColumn ? ", gif" : ""}${hasPostColumns ? ", post_type, post_id" : ""}`;
+
+/** Hata eksik bir sütundansa onu sorgudan çıkarır; yeniden denemeye değerse true. */
+function dropMissingColumn(message: string): boolean {
+  if (hasPostColumns && /post_(type|id)/.test(message)) {
+    hasPostColumns = false;
+    return true;
+  }
+  if (hasGifColumn && /gif/.test(message)) {
+    hasGifColumn = false;
+    return true;
+  }
+  return false;
+}
 
 export async function getGroupMessages(groupId: string): Promise<GroupMessage[]> {
-  const first = await groupMessagesQuery(groupId);
-  if (first.error && hasGifColumn && /gif/.test(first.error.message)) {
-    hasGifColumn = false;
-    const retry = await groupMessagesQuery(groupId);
-    if (retry.error) throw retry.error;
-    return ((retry.data ?? []) as unknown as Parameters<typeof toMessage>[0][]).reverse().map(toMessage);
-  }
-  if (first.error) throw first.error;
-  return ((first.data ?? []) as unknown as Parameters<typeof toMessage>[0][]).reverse().map(toMessage);
+  let res = await groupMessagesQuery(groupId);
+  while (res.error && dropMissingColumn(res.error.message)) res = await groupMessagesQuery(groupId);
+  if (res.error) throw res.error;
+  return ((res.data ?? []) as unknown as Parameters<typeof toMessage>[0][]).reverse().map(toMessage);
 }
 
 function groupMessagesQuery(groupId: string) {

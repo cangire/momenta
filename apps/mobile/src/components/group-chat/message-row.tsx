@@ -13,6 +13,7 @@ import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { timeAgoTr } from "@/lib/reviews";
 
+import { ChatPostCard } from "./post-card";
 import { SeenLabel } from "./seen-label";
 import { styles } from "./styles";
 
@@ -114,6 +115,7 @@ export function GroupMessageRow({
               <MemeView meme={item.meme} radius={10} />
             </View>
           ) : null}
+          {!hidden && item.post ? <ChatPostCard post={item.post} /> : null}
           {!hidden && item.gif ? <ChatGifView gif={item.gif} /> : null}
           {hidden || !item.body ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
           <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>

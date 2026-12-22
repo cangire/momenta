@@ -1,21 +1,31 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, Text } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { styles } from "@/components/reels/styles";
 import { colors } from "@/constants/colors";
 import { success } from "@/lib/haptics";
-import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
+import { getMyGroups, type GroupSummary } from "@/lib/groups";
 import { t } from "@/lib/i18n";
 import { logError } from "@/lib/report-error";
 
 /**
- * Hazır bir metni (ör. yıl özeti) sohbetlerinden birine gönder. Birebir sohbetler de grup olarak tutulduğu için
+ * Bir şeyi (yıl özeti, akıştaki paylaşım) sohbetlerinden birine gönder; ne gönderileceğini `onSend` belirler. Birebir sohbetler de grup olarak tutulduğu için
  * "özelden atmak" da buradan; hiç sohbet yoksa yeni sohbet başlatma.
  */
-export function SendToChatSheet({ title, body, onClose }: { title: string; body: string; onClose: () => void }) {
+export function SendToChatSheet({
+  title,
+  sentBody,
+  onSend,
+  onClose,
+}: {
+  title: string;
+  /** Gönderilince gösterilen cümle. */
+  sentBody: (chatName: string) => string;
+  onSend: (groupId: string) => Promise<unknown>;
+  onClose: () => void;
+}) {
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
   const [sending, setSending] = useState<string | null>(null);
 
@@ -35,19 +45,19 @@ export function SendToChatSheet({ title, body, onClose }: { title: string; body:
   async function send(g: GroupSummary) {
     setSending(g.id);
     try {
-      await sendGroupMessage(g.id, body, false);
+      await onSend(g.id);
       success();
       onClose();
-      Alert.alert(t("yearSummary.sentTitle"), t("yearSummary.sentBody", { name: g.name }), [
+      Alert.alert(t("sendToChat.sentTitle"), sentBody(g.name), [
         { text: t("common.ok") },
         {
-          text: t("yearSummary.goChat"),
+          text: t("sendToChat.goChat"),
           onPress: () => router.push({ pathname: "/group/[id]", params: { id: g.id } }),
         },
       ]);
     } catch (e) {
       logError(e, "sendToChat.send");
-      Alert.alert(t("yearSummary.sendFailed"));
+      Alert.alert(t("sendToChat.sendFailed"));
     } finally {
       setSending(null);
     }
@@ -69,7 +79,7 @@ export function SendToChatSheet({ title, body, onClose }: { title: string; body:
             {groups === null ? (
               <ActivityIndicator color={colors.accent} />
             ) : groups.length === 0 ? (
-              <Text style={styles.sheetSub}>{t("yearSummary.noChats")}</Text>
+              <Text style={styles.sheetSub}>{t("sendToChat.noChats")}</Text>
             ) : (
               groups.slice(0, 10).map((g) => (
                 <Pressable
@@ -101,7 +111,7 @@ export function SendToChatSheet({ title, body, onClose }: { title: string; body:
               style={({ pressed }) => [styles.option, pressed && { opacity: 0.7 }]}
             >
               <Ionicons name="add-circle-outline" size={22} color={colors.accent} />
-              <Text style={styles.optionText}>{t("yearSummary.newChat")}</Text>
+              <Text style={styles.optionText}>{t("sendToChat.newChat")}</Text>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </Pressable>
           </SafeAreaView>
@@ -110,3 +120,20 @@ export function SendToChatSheet({ title, body, onClose }: { title: string; body:
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 },
+  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 12 },
+  sheetSub: { color: colors.textMuted, fontSize: 14, marginBottom: 12 },
+  option: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 8,
+  },
+  optionText: { flex: 1, color: colors.text, fontSize: 15, fontWeight: "700" },
+});

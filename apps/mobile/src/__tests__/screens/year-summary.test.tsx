@@ -116,7 +116,7 @@ it("hiç sohbet yoksa yeni sohbet başlatmaya yönlendirir", async () => {
   await render(<YearSummaryScreen />);
   await waitFor(() => expect(screen.getByText(t("yearSummary.sendToChat"))).toBeTruthy());
   await fireEvent.press(screen.getByText(t("yearSummary.sendToChat")));
-  await waitFor(() => expect(screen.getByText(t("yearSummary.noChats"))).toBeTruthy());
-  await fireEvent.press(screen.getByText(t("yearSummary.newChat")));
+  await waitFor(() => expect(screen.getByText(t("sendToChat.noChats"))).toBeTruthy());
+  await fireEvent.press(screen.getByText(t("sendToChat.newChat")));
   expect(mockPush).toHaveBeenCalledWith("/group-new");
 });

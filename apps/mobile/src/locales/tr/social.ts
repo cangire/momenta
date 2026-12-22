@@ -363,6 +363,20 @@ const social = {
     own: "Kendi eserim",
     ownSub: "Kısa film, dizi, animasyon, oyun, müzik, kitap, makale",
   },
+  sendToChat: {
+    noChats: "Henüz bir sohbetin yok.",
+    newChat: "Yeni sohbet başlat",
+    sentTitle: "Gönderildi",
+    goChat: "Sohbete git",
+    sendFailed: "Gönderilemedi. Bağlantını kontrol edip tekrar dene.",
+    postTitle: "Paylaşımı sohbete gönder",
+    postSent: "Paylaşım {name} sohbetine gönderildi.",
+  },
+  chatPost: {
+    loadFailed: "Yüklenemedi. Tekrar denemek için dokun.",
+    unavailable: "Bu paylaşım silinmiş ya da sana açık değil.",
+    open: "{name} paylaşımını aç",
+  },
   groupChat: {
     seenAll: "Herkes gördü",
     seenBy: "{n} kişi gördü",
