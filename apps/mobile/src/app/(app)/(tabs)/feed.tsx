@@ -234,7 +234,14 @@ export default function FeedScreen() {
           ] as const
         ).map(([key, label]) => (
           <Pressable key={key} onPress={() => setFilter(key)} style={[styles.chip, filter === key && styles.chipOn]}>
-            <Text style={[styles.chipText, filter === key && styles.chipTextOn]}>{label}</Text>
+            <Text
+              style={[styles.chipText, filter === key && styles.chipTextOn]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              {label}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -571,13 +578,17 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   composerText: { color: colors.textMuted, fontSize: 15, flex: 1 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center", marginTop: 14, marginBottom: 6 },
+  // Dört süzgeç tek satırda, sayfa genişliğini paylaşır; kaydırma ve alt satır yok.
+  chips: { flexDirection: "row", gap: 4, marginTop: 14, marginBottom: 6 },
   chip: {
+    flexGrow: 1,
+    flexShrink: 1,
+    alignItems: "center",
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: 4,
+    paddingVertical: 7,
   },
   chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },

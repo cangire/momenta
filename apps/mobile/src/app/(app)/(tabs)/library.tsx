@@ -43,8 +43,9 @@ type TypeFilter = "all" | MediaType;
 type SectionFilter = "all" | LibrarySection;
 
 const COLUMNS = 3;
-/** "Hepsi" görünümünde her bölümden gösterilen kapak: iki sıra; kalanı "Tümü" ile. */
-const PREVIEW = COLUMNS * 2;
+/** "Hepsi" görünümünde her bölüm rafındaki kart sayısı. */
+const PREVIEW = 15;
+const SHELF_CARD = 108;
 const GAP = 10;
 /** Tek bölüm seçiliyken kaydırdıkça eklenen kayıt sayısı. */
 const PAGE = 30;
@@ -375,12 +376,16 @@ export default function LibraryScreen() {
                   </Pressable>
                 ) : null}
               </View>
-              <View style={styles.shelfGrid}>
-                {section.data.map((item) => (
+              <FlatList
+                horizontal
+                data={section.data}
+                keyExtractor={(i) => i.media.id}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.shelfRow}
+                renderItem={({ item }) => (
                   <LibraryPoster
-                    key={item.media.id}
                     item={item}
-                    width={cell}
+                    width={SHELF_CARD}
                     onProgress={onProgress}
                     onLongPress={() =>
                       media.open({
@@ -391,8 +396,8 @@ export default function LibraryScreen() {
                       })
                     }
                   />
-                ))}
-              </View>
+                )}
+              />
             </View>
           )}
         />
@@ -476,6 +481,6 @@ const styles = StyleSheet.create({
   shelf: { marginTop: 18 },
   shelfHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   sectionHeaderInline: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
-  shelfGrid: { flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 16 },
+  shelfRow: { gap: 12 },
   gridRow: { gap: GAP, marginBottom: 16 },
 });
