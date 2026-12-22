@@ -18,6 +18,7 @@ const media = {
       igdb: "oyun bilgileri IGDB'den",
       steam: "Steam fiyatları Steam'den",
       openlibrary: "kitap bilgileri Open Library'den",
+      isbndb: "Türkçe baskı bilgileri ISBNdb'den",
       openalex: "makale bilgileri OpenAlex'ten (CC0)",
       itunes: "podcast bilgileri ve bölümler Apple Podcasts'ten",
       applemusic: "müzik bilgileri ve önizlemeler Apple Music'ten",

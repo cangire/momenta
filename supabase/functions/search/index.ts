@@ -18,6 +18,14 @@ import {
   type ScholarResult,
 } from "../_shared/openalex.ts";
 import { cachedBookResult, isOffLanguageItem, searchOpenLibrary, searchOpenLibraryAuthors } from "../_shared/openlibrary.ts";
+import {
+  isbndbEnabled,
+  isbndbItem,
+  knownWorks,
+  matchWorks,
+  searchIsbndb,
+  type IsbndbWork,
+} from "../_shared/isbndb.ts";
 import { nameMatchScore, titleMatchScore } from "../_shared/text.ts";
 import {
   searchTmdb,
@@ -230,6 +238,19 @@ Deno.serve(withLang(async (req) => {
         }),
       ]);
 
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    // ISBNdb (yeni Türkçe kitaplar, hızlı kapaklar): günlük hak sınırlı. Aranan şey başka bir türde birebir varsa
+    // (film, oyun…) yalnızca kitap da birebir eşleşirse sorulur.
+    const isbndb = () =>
+      searchIsbndb(db, query).catch((e) => {
+        console.warn("ISBNdb araması başarısız:", e);
+        return [] as IsbndbWork[];
+      });
+    const exact = (list: { item: CatalogItem }[]) =>
+      list.some((x) => titleMatchScore([x.item.title, x.item.original_title], query) === 2);
+    const elsewhere = [tmdb, anilist.anime, anilist.reads, games].some(exact);
+    const earlyWorks = isbndbEnabled(query) && !elsewhere ? isbndb() : null;
+
     const LATE = Symbol("late");
     const grace = () => new Promise<typeof LATE>((r) => setTimeout(() => r(LATE), BOOK_GRACE_MS));
     const [books, authors] = await Promise.all([
@@ -246,7 +267,6 @@ Deno.serve(withLang(async (req) => {
     const strict = <T extends { name: string }>(list: T[]) =>
       multiWord ? list : list.filter((p) => p.name.toLocaleLowerCase("tr") === query.trim().toLocaleLowerCase("tr"));
 
-    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     let cachedBooks: Awaited<ReturnType<typeof searchCachedBooks>> = [];
     if (books === LATE || books === null) {
       cachedBooks = await searchCachedBooks(db, query);
@@ -266,6 +286,32 @@ Deno.serve(withLang(async (req) => {
       }
     }
     const freshBooks = books === LATE || books === null ? [] : books;
+
+    const works = earlyWorks
+      ? await earlyWorks
+      : isbndbEnabled(query) && exact([...freshBooks, ...cachedBooks])
+        ? await isbndb()
+        : [];
+    const { matched, rest: newWorks } = matchWorks<{ item: CatalogItem; score: number; id?: string }>(works, [
+      ...freshBooks,
+      ...cachedBooks,
+    ]);
+    const workIds = await knownWorks(db, works);
+    // Daha önce yalnızca ISBNdb'den bilinen kitap şimdi Open Library'de de çıktı: aynı kayda bağla, ikinci kayıt açılmasın.
+    await Promise.all(
+      matched
+        .filter((m) => !m.book.id && workIds.has(m.work.externalId))
+        .map((m) =>
+          db
+            .rpc("isbndb_adopt", {
+              p_id: workIds.get(m.work.externalId)!,
+              p_ol_external_id: m.book.item.external_id,
+            })
+            .then(({ error }) => {
+              if (error) console.warn("ISBNdb kitabı Open Library'ye bağlanamadı:", error.message);
+            }),
+        ),
+    );
 
     // Open Library yazar araması çok yavaş (≈10 sn) ve çoğu zaman bekleme süresine yetişmiyor: yazar kartı, kitap
     // sonuçlarındaki yazardan (adı aramayla eşleşiyorsa) oluşturulur — "agatha christie" → Agatha Christie (Yazar).
@@ -375,6 +421,33 @@ Deno.serve(withLang(async (req) => {
         youtubeItems.map((y) => y.item),
       ),
     ]);
+    // ISBNdb: eşleşen kitaba kapak / tanıtım yazılır; kalanların bilinmeyenleri kataloğa eklenir.
+    const attach = matched
+      .map(({ work, book }) => ({
+        id: book.id ?? bookIds.get(book.item.external_id),
+        external_id: work.externalId,
+        isbn: work.isbn,
+        cover: work.cover,
+        overview: work.overview,
+      }))
+      .filter((x) => x.id);
+    const [newWorkIds] = await Promise.all([
+      upsert(db, "isbndb", newWorks.filter((w) => !workIds.has(w.externalId)).map(isbndbItem)),
+      attach.length
+        ? db.rpc("isbndb_attach", { p_items: attach }).then(({ error }) => {
+            if (error) console.warn("ISBNdb kapağı yazılamadı:", error.message);
+          })
+        : null,
+    ]);
+    const shownBooks = new Set([...bookIds.values(), ...cachedBooks.map((b) => b.id)]);
+    const workBooks = newWorks
+      .map((w) => ({
+        item: isbndbItem(w),
+        score: w.score,
+        id: workIds.get(w.externalId) ?? newWorkIds.get(w.externalId),
+      }))
+      .filter((w) => w.id && !shownBooks.has(w.id));
+
     // Podcastte iTunes yıl vermiyor; başlangıç yılı katalogda (RSS'ten, podcast-years) varsa ondan.
     const podcastMediaIds = podcasts.map((p) => podcastIds.get(p.item.external_id)).filter((id): id is string => !!id);
     if (podcastMediaIds.length) {
@@ -423,6 +496,7 @@ Deno.serve(withLang(async (req) => {
       ...games.map((g) => ({ item: g.item, score: g.score, id: gameIds.get(g.item.external_id) })),
       ...freshBooks.map((b) => ({ item: b.item, score: b.score, id: bookIds.get(b.item.external_id) })),
       ...cachedBooks,
+      ...workBooks,
       ...articles.map((a) => ({ item: a.item, score: a.score, id: articleIds.get(a.item.external_id) })),
       ...music.map((m) => ({ item: m.item, score: m.score, id: musicIds.get(m.item.external_id) })),
       ...podcasts.map((p) => ({ item: p.item, score: p.score, id: podcastIds.get(p.item.external_id) })),

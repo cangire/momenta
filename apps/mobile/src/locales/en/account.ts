@@ -714,6 +714,7 @@ const account: Shape<typeof tr> = {
     igdb: "Game information and covers",
     anilist: "Anime, manga and light novel information",
     openlibrary: "Book information, authors and covers",
+    isbndb: "Turkish book information and covers",
     openalex: "Article information (CC0)",
     apple: "Music information and 30-second previews, charts, podcasts, audiobooks; comic covers and descriptions",
     gcd: "Comic credits (publisher, issues, writers / artists, characters), CC BY-SA 4.0",

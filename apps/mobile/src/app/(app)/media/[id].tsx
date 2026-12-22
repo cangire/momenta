@@ -62,6 +62,7 @@ function attributionText(sources: string[]): string {
   if (sources.includes("igdb")) parts.push(t("mediaDetail.attribution.igdb"));
   if (sources.includes("steam")) parts.push(t("mediaDetail.attribution.steam"));
   if (sources.includes("openlibrary")) parts.push(t("mediaDetail.attribution.openlibrary"));
+  if (sources.includes("isbndb")) parts.push(t("mediaDetail.attribution.isbndb"));
   if (sources.includes("openalex")) parts.push(t("mediaDetail.attribution.openalex"));
   if (sources.includes("itunes")) parts.push(t("mediaDetail.attribution.itunes"));
   if (sources.includes("applemusic")) parts.push(t("mediaDetail.attribution.applemusic"));

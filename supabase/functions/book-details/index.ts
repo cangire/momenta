@@ -4,11 +4,13 @@
 // Ayrıca baskı dili olmayan eski kayıtlara dil + baskı sayısı yazılır (arama dil filtresi), 40'lık toplu isteklerle.
 // {"step":"apple"} (08:45 TR): Open Library'den tür / kapak gelmeyen kitaplar Apple Books'ta aranır (gecede 15,
 // istekler arası 3 sn; iTunes dakikada ~20 istek istiyor).
+// {"step":"isbndb-exit"} (zamanlanmaz, elle): ISBNdb aboneliği bitince, isbndb_purge()'den önce. Yalnızca ISBNdb'den
+// bilinen kitaplar ISBN'le Open Library'de aranır; bulunanın bilgisi oraya geçer. `next` dönerse {"after": next} ile sürer.
 
 import { adminClient, internalOnly, json } from "../_shared/http.ts";
 import { withLang } from "../_shared/i18n.ts";
 import { findAppleBook } from "../_shared/applebooks.ts";
-import { getWorkEnrichment, getWorkLanguages } from "../_shared/openlibrary.ts";
+import { findOpenLibraryByIsbn, getWorkEnrichment, getWorkLanguages } from "../_shared/openlibrary.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 const BATCH = 80;
@@ -20,8 +22,9 @@ Deno.serve(
     const db = adminClient();
     const denied = await internalOnly(req, db);
     if (denied) return denied;
-    const body = (await req.json().catch(() => ({}))) as { step?: string };
+    const body = (await req.json().catch(() => ({}))) as { step?: string; after?: string };
     if (body.step === "apple") return json(await appleStep(db));
+    if (body.step === "isbndb-exit") return json(await isbndbExitStep(db, body.after ?? null));
 
     const { data, error } = await db.rpc("books_needing_ol_info", { p_limit: BATCH });
     if (error) {
@@ -77,6 +80,34 @@ async function backfillLanguages(db: SupabaseClient): Promise<number> {
     await new Promise((res) => setTimeout(res, GAP_MS));
   }
   return written;
+}
+
+const EXIT_BATCH = 60;
+
+async function isbndbExitStep(db: SupabaseClient, after: string | null) {
+  const { data, error } = await db.rpc("isbndb_only_books", { p_limit: EXIT_BATCH, p_after: after });
+  if (error) throw error;
+  const rows = (data as { id: string; isbn: string }[]) ?? [];
+  let adopted = 0;
+  for (const r of rows) {
+    const item = await findOpenLibraryByIsbn(r.isbn).catch(() => null);
+    if (item) {
+      const { data: ok, error: e } = await db.rpc("isbndb_adopt", { p_id: r.id, p_ol_external_id: item.external_id });
+      if (e) throw e;
+      if (ok) {
+        const { error: e2 } = await db.rpc("upsert_media_batch", { p_source: "openlibrary", p_items: [item] });
+        if (e2) throw e2;
+        adopted++;
+      }
+    }
+    await new Promise((res) => setTimeout(res, GAP_MS));
+  }
+  return {
+    step: "isbndb-exit",
+    checked: rows.length,
+    adopted,
+    next: rows.length === EXIT_BATCH ? rows[rows.length - 1].id : null,
+  };
 }
 
 const APPLE_BATCH = 15;

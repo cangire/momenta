@@ -14,6 +14,7 @@ tamamı: `docs/third-party-terms.md`.
 - **IsThereAnyDeal teyit e-postası.** Taslak: `docs/api-requests.md`. İstek listesi indirim bildirimi (`price-watch`)
   ITAD'ın Waitlist'ine benziyor; "rakip değil" teyidi istenecek. Gönderilene ve yanıt gelene kadar fiyat özelliği
   büyütülmez (ayrı fiyat sayfası, fiyat geçmişi, mağaza bazlı uyarı yok).
+- **ISBNdb aboneliği.** Bırakılırsa 30 gün içinde veri silinmeli: adımlar `third-party-terms.md` → ISBNdb.
 - **AniList başvurusu.** Aylık gelir 150 $'a yaklaşınca, bekleyen diğer başvurularla birlikte.
 - **IGDB ortaklığı.** Bekleme listesindeyiz; başvurular en geç Ocak'ta açılacak, IGDB yazacak. Yazınca ortaklığı
   tamamla (veri dökümleri açılır).

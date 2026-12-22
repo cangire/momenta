@@ -106,6 +106,23 @@ Durum: **Uygun**. Google Books kaldırıldı.
   Books'ta aranır (önce TR, sonra ABD mağazası; gecede 15 kitap, istekler arası 3 sn: iTunes dakikada ~20 istek).
   Yalnızca tür (Türkçe türlere eşlenir) ve eksikse kapak alınır; kapak Apple'ın verdiği adresten gösterilir.
 
+## ISBNdb (yeni Türkçe kitaplar, kapaklar)
+
+Durum: **Uygun**, abonelik sürdükçe ([şartlar](https://isbndb.com/terms-and-conditions), 2026-12-23'te okundu). Ticari
+ve ücretli uygulamada gösterme ve önbelleğe alma izinli. Kod: `_shared/isbndb.ts`, `20261223090000_isbndb.sql`.
+
+- **Toplu çekim yok:** veriyi sistemli çekip katalog oluşturmak yasak. Yalnızca kullanıcı arayınca istenir; gece işiyle
+  kitap doldurulmaz, veri dışarı toplu verilmez, başka ürün ya da veri madenciliği için kullanılmaz.
+- **Hak:** Basic planda günde 5.000 sonuç, saniyede 1 istek. `isbndb_claim` 4.500'de durur; aynı arama 30 gün
+  önbellekten gelir. Sınırı aşmak için ikinci hesap / anahtar açılmaz.
+- **Anahtar:** yalnızca Supabase sırrı `ISBNDB_API_KEY`. Sır silinirse özellik kapanır, arama Open Library ile sürer.
+- **Abonelik biterse 30 gün içinde bütün ISBNdb verisi silinir** (yalnızca çıplak ISBN kalabilir). Sırayla: sırrı sil →
+  `book-details` fonksiyonunu `{"step":"isbndb-exit"}` ile çağır (`next` dönerse `{"after": next}` ile sürdür) →
+  `select isbndb_purge();`. Open Library'de bulunamayan kitabın adı "ISBN …" olur; kullanıcının puanı ve notu kalır.
+- **Kaldırma bildirimi:** ISBNdb bir kaydı kaldırdığını bildirirse 14 gün içinde `select isbndb_purge('<isbn>');`.
+- **Kapak ve tanıtım yazısı** hakları yayıncınındır; ISBNdb bunlar için izin vermiş sayılmaz. Hak sahibi isterse kaldırılır.
+- **"Kapak yok" görseli** boyutundan tanınır (3.531 / 8.841 bayt) ve kullanılmaz.
+
 ## Comic Vine
 
 Durum: **Uygun değil** (yalnızca ticari olmayan kullanım). Kodda kullanılmıyor; `COMIC_VINE_API_KEY` sırrı

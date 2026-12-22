@@ -410,6 +410,20 @@ export async function searchOpenLibrary(query: string, limit = 8): Promise<BookS
     .slice(0, limit);
 }
 
+/** ISBN'i bu olan kitabın eser kaydı (ISBNdb'den çıkış: kitabın bilgisi Open Library'ye geçirilir). */
+export async function findOpenLibraryByIsbn(isbn: string): Promise<CatalogItem | null> {
+  const url = new URL(`${BASE}/search.json`);
+  url.searchParams.set("q", `isbn:${isbn}`);
+  url.searchParams.set("lang", olLang());
+  url.searchParams.set("limit", "1");
+  url.searchParams.set("fields", DOC_FIELDS);
+  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  await providerAlert("openlibrary", res);
+  if (!res.ok) throw new Error(`Open Library hatası: ${res.status}`);
+  const d = ((await res.json()) as { docs: OlDoc[] }).docs[0];
+  return d ? toBookItem(d) : null;
+}
+
 // Open Library konuları serbest metin ve İngilizce: bilinen türleri Türkçeye çevir, gürültüyü at.
 const SUBJECTS_TR: [RegExp, string][] = [
   [/^science fiction/i, "Bilim Kurgu"],

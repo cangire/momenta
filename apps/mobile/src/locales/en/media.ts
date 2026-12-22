@@ -20,6 +20,7 @@ const media: Shape<typeof tr> = {
       igdb: "game info from IGDB",
       steam: "Steam prices from Steam",
       openlibrary: "book info from Open Library",
+      isbndb: "Turkish edition info from ISBNdb",
       openalex: "article info from OpenAlex (CC0)",
       itunes: "podcast info and episodes from Apple Podcasts",
       applemusic: "music info and previews from Apple Music",

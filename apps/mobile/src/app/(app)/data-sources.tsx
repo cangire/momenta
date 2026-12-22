@@ -17,6 +17,7 @@ const SOURCES: { name: string; what: TKey; url: string }[] = [
   { name: "IGDB", what: "dataSources.igdb", url: "https://www.igdb.com" },
   { name: "AniList", what: "dataSources.anilist", url: "https://anilist.co" },
   { name: "Open Library", what: "dataSources.openlibrary", url: "https://openlibrary.org" },
+  { name: "ISBNdb", what: "dataSources.isbndb", url: "https://isbndb.com" },
   { name: "OpenAlex", what: "dataSources.openalex", url: "https://openalex.org" },
   { name: "Apple (Apple Music, Podcasts, Books)", what: "dataSources.apple", url: "https://www.apple.com/itunes/" },
   { name: "Grand Comics Database", what: "dataSources.gcd", url: "https://www.comics.org" },

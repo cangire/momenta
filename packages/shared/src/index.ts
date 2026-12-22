@@ -30,6 +30,7 @@ export type ExternalSource =
   | "igdb"
   | "steam"
   | "openlibrary"
+  | "isbndb"
   | "openalex"
   | "applemusic"
   | "itunes"

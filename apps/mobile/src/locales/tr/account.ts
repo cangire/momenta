@@ -709,6 +709,7 @@ const account = {
     igdb: "Oyun bilgileri ve kapakları",
     anilist: "Anime, manga ve light novel bilgileri",
     openlibrary: "Kitap bilgileri, yazarlar ve kapaklar",
+    isbndb: "Türkçe kitap bilgileri ve kapaklar",
     openalex: "Makale bilgileri (CC0)",
     apple: "Müzik bilgileri ve 30 saniyelik önizlemeler, ülke listeleri, podcast, sesli kitap; çizgi roman kapakları ve özetleri",
     gcd: "Çizgi roman künyeleri (yayınevi, sayılar, yazar / çizer, karakterler), CC BY-SA 4.0",

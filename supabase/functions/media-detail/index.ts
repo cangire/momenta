@@ -322,7 +322,8 @@ Deno.serve(withLang(async (req) => {
       }
 
       // Bu türlerin temel bilgisi aramada kataloğa yazılır: detay kaynağı düşse de sayfa açılır.
-      const searchFilled = media.type === "audiobook" || media.type === "comic" || media.type === "youtube";
+      const searchFilled =
+        meta.isbndb_only === true || media.type === "audiobook" || media.type === "comic" || media.type === "youtube";
 
       if (!tmdb && !anilist && !steam && !igdbDetail && !book && !article && !music && !podcast && !searchFilled) {
         throw new Error("Hiçbir kaynaktan detay alınamadı");
@@ -337,6 +338,7 @@ Deno.serve(withLang(async (req) => {
           steam?.overview ??
           igdbDetail?.overview ??
           book?.overview ??
+          (typeof meta.isbndb_overview === "string" ? meta.isbndb_overview : null) ??
           article?.overview ??
           music?.overview ??
           podcast?.overview ??
@@ -564,7 +566,7 @@ Deno.serve(withLang(async (req) => {
           })),
         );
       }
-      if (book) {
+      if (book || meta.isbndb_only === true) {
         const author = Array.isArray(meta.authors) ? (meta.authors[0] as string) : null;
         await replaceAvailability(
           db,
@@ -751,6 +753,7 @@ Deno.serve(withLang(async (req) => {
       ...(meta.steam_appid ? ["steam"] : []),
       ...(meta.igdb_id ? ["igdb"] : []),
       ...(meta.ol_work_id ? ["openlibrary"] : []),
+      ...(meta.isbndb_isbn ? ["isbndb"] : []),
       ...(meta.openalex_id ? ["openalex"] : []),
       ...(meta.apple_music_id ? ["applemusic"] : []),
       ...(meta.itunes_id ? [media.type === "audiobook" ? "applebooks" : "itunes"] : []),
@@ -797,7 +800,8 @@ Deno.serve(withLang(async (req) => {
       year: fresh?.year ?? media.year,
       posterUrl: str(en?.poster_url) ?? fresh?.poster_url ?? media.poster_url,
       genres,
-      overview: str(en?.overview) ?? str(meta.overview),
+      // Türkçe arayüzde kitabın Türkçe tanıtımı (ISBNdb) Open Library'nin çoğu İngilizce özetinden önce gelir.
+      overview: str(en?.overview) ?? (lang() === "en" ? null : str(meta.isbndb_overview)) ?? str(meta.overview),
       // Sizden gelenler eseri: uygulamada eser sayfasına bağlantı.
       creationId: str(meta.creation_id),
       tagline: en ? str(en.tagline) : str(meta.tagline),
