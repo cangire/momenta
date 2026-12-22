@@ -2,7 +2,7 @@
 #
 # Yerelde: npx -y wrangler@4 dev --config poll-worker/wrangler.toml
 # Yayın (repo kökünden): npx -y wrangler@4 deploy --config poll-worker/wrangler.toml
-# Kaldırma: npx -y wrangler@4 delete --config poll-worker/wrangler.toml   (oylar da silinir)
+# Kaldırma: npx -y wrangler@4 delete --config poll-worker/wrangler.toml   (oylar D1'de kalır: wrangler d1 delete momenta-anket)
 # Sonuçlar: https://mymomenta.app/anket/sonuc
 # Testler: pnpm -s test:server
 
@@ -21,10 +21,14 @@ routes = [
 [assets]
 directory = "public"
 
-[[durable_objects.bindings]]
-name = "POLL"
-class_name = "Poll"
+# Kimlik yazılmaz: ilk yayında wrangler veritabanını kendisi oluşturur, sonrakilerde aynısını kullanır.
+# (Durable Object denenmişti; hesapta workers.dev alt alan adı istediği için D1'e geçildi.)
+[[d1_databases]]
+binding = "DB"
+database_name = "momenta-anket"
 
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["Poll"]
+# Otomatik doldurmayı yavaşlatır; adres hiçbir yere yazılmaz. Mobil operatörlerde çok kişi aynı adresten çıkar.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "3501"
+simple = { limit = 30, period = 60 }

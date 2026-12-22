@@ -34,18 +34,3 @@ export function tally(rows: { gece: string | null; gunduz: string | null; n: num
   }
   return r;
 }
-
-/** Saatte bir adresten en çok `max` istek. Yalnızca bellekte; adres hiçbir yere yazılmaz. */
-export function createLimiter(max: number, windowMs = 3_600_000) {
-  let start = 0;
-  let seen = new Map<string, number>();
-  return (key: string, now: number): boolean => {
-    if (now - start > windowMs) {
-      start = now;
-      seen = new Map();
-    }
-    const n = (seen.get(key) ?? 0) + 1;
-    seen.set(key, n);
-    return n <= max;
-  };
-}

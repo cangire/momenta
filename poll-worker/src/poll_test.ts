@@ -2,11 +2,20 @@ import { assertEquals, assertMatch, assertStringIncludes } from "jsr:@std/assert
 
 import { type Env, handle } from "./index.ts";
 import { MODES } from "./options.ts";
-import { createLimiter, parseVote, tally } from "./votes.ts";
+import { parseVote, tally } from "./votes.ts";
 
 const voter = "0b7e4a52-1111-4222-8333-444455556666";
-const env = (seen: Request[] = []): Env => ({
-  POLL: { idFromName: (n) => n, get: () => ({ fetch: (r) => (seen.push(r), Promise.resolve(new Response("{}"))) }) },
+const env = (seen: unknown[][] = [], success = true): Env => ({
+  DB: {
+    prepare: () => ({
+      bind(...args) {
+        seen.push(args);
+        return this;
+      },
+    }),
+    batch: (list) => Promise.resolve(list.map(() => ({ results: [{ gece: "C", gunduz: null, n: 4 }] }))),
+  },
+  LIMIT: { limit: () => Promise.resolve({ success }) },
 });
 const req = (path: string, init?: RequestInit) => new Request(`https://mymomenta.app${path}`, init);
 
@@ -26,11 +35,6 @@ Deno.test("sayım: modlar ayrı, oy almayan seçenek 0", () => {
   assertEquals([r.toplam, r.gece.A, r.gunduz.C, r.gunduz.A], [5, 5, 3, 0]);
 });
 
-Deno.test("sınır: saat dolunca sıfırlanır, adresler ayrı sayılır", () => {
-  const allow = createLimiter(1, 1000);
-  assertEquals([allow("a", 5000), allow("a", 5001), allow("b", 5002), allow("a", 7000)], [true, false, true, true]);
-});
-
 Deno.test("sayfa: bütün seçenekler, önizleme görseli ve betik izni; ?fbclid ile de açılır", async () => {
   const res = await handle(req("/anket?fbclid=1"), env());
   const html = await res.text();
@@ -40,13 +44,18 @@ Deno.test("sayfa: bütün seçenekler, önizleme görseli ve betik izni; ?fbclid
   assertStringIncludes(res.headers.get("content-security-policy")!, `'nonce-${nonce}'`);
 });
 
-Deno.test("oy yalnızca kendi sayfamızdan kabul edilir; diğer adresler ankete döner", async () => {
-  const seen: Request[] = [];
-  const post = (origin: string) => req("/anket/oy", { method: "POST", headers: { origin }, body: "{}" });
-  assertEquals((await handle(post("https://baska.site"), env(seen))).status, 403);
+Deno.test("oy yalnızca kendi sayfamızdan ve sınır içinde yazılır; diğer adresler ankete döner", async () => {
+  const seen: unknown[][] = [];
+  const post = (origin: string, body: unknown) =>
+    req("/anket/oy", { method: "POST", headers: { origin }, body: JSON.stringify(body) });
+  const own = "https://mymomenta.app";
+  assertEquals((await handle(post("https://baska.site", { voter, gece: "C" }), env(seen))).status, 403);
+  assertEquals((await handle(post(own, { voter }), env(seen))).status, 400);
+  assertEquals((await handle(post(own, { voter, gece: "C" }), env(seen, false))).status, 429);
   assertEquals(seen.length, 0);
-  assertEquals((await handle(post("https://mymomenta.app"), env(seen))).status, 200);
-  assertEquals(seen.length, 1);
+  const ok = await handle(post(own, { voter, gece: "C" }), env(seen));
+  assertEquals([ok.status, (await ok.json()).gece.C], [200, 4]);
+  assertEquals(seen[0].slice(0, 3), [voter, "C", null]);
   assertMatch((await handle(req("/anketler"), env())).headers.get("location")!, /\/anket$/);
 });
 
