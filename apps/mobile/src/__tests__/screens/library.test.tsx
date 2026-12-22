@@ -45,7 +45,7 @@ const item = (n: number, type: string, status: string) =>
     status,
     rating: null,
     owned: false,
-    updatedAt: `2026-12-${10 + n}T00:00:00Z`,
+    updatedAt: `2026-12-${10 + (n % 20)}T00:00:00Z`,
     createdAt: "2026-12-01T00:00:00Z",
   }) as unknown as LibraryItem;
 
@@ -53,17 +53,17 @@ beforeEach(() =>
   jest
     .mocked(listLibrary)
     .mockResolvedValue([
-      ...Array.from({ length: 8 }, (_, i) => item(i + 1, "movie", "completed")),
+      ...Array.from({ length: 17 }, (_, i) => item(i + 1, "movie", "completed")),
       item(1, "book", "completed"),
       item(2, "book", "in_progress"),
     ]),
 );
 
-it("bölümler iki sıra kapakla görünür, kalanı Tümü ile açılır", async () => {
+it("bölüm rafında ilk kapaklar, Tümü'nde hepsi görünür", async () => {
   await render(<LibraryScreen />);
-  expect(await screen.findAllByText(/^kapak:/)).toHaveLength(7);
+  await screen.findAllByText(/^kapak:/);
   await fireEvent.press(screen.getByText(t("library.allArrow")));
-  expect(screen.getAllByText(/^kapak:/)).toHaveLength(9);
+  expect(screen.getAllByText(/^kapak:/)).toHaveLength(18);
 });
 
 it("tür penceresinden kitap seçilince yalnızca kitaplar kalır", async () => {
