@@ -608,8 +608,27 @@ export async function getOpenLibraryAuthor(authorId: string): Promise<AuthorDeta
 }
 
 /** Open Library'de bu hafta en çok ilgi görenler. */
+/** Gündemdeki kitaplarda son kaç yılın kitapları öne alınır. */
+export const RECENT_BOOK_YEARS = 10;
+
+/**
+ * Open Library'nin haftalık listesi çoğunlukla on yıllardır okunan klasiklerle dolu (1936, 1937, 1998…). Son
+ * {@link RECENT_BOOK_YEARS} yılın kitapları sıralarını koruyarak öne alınır; yer kalırsa eskiler eklenir.
+ */
+export function preferRecentBooks<T extends { first_publish_year?: number }>(
+  works: T[],
+  limit: number,
+  now = new Date(),
+): T[] {
+  const since = now.getFullYear() - RECENT_BOOK_YEARS;
+  const recent = works.filter((w) => (w.first_publish_year ?? 0) >= since);
+  const older = works.filter((w) => (w.first_publish_year ?? 0) < since);
+  return [...recent, ...older].slice(0, limit);
+}
+
 export async function openLibraryTrending(): Promise<CatalogItem[]> {
-  const res = await fetch(`${BASE}/trending/weekly.json?limit=20`, {
+  // Yeni kitaplardan yeterince bulmak için geniş liste istenir (60'ta 2016 ve sonrası ~23 kitap).
+  const res = await fetch(`${BASE}/trending/weekly.json?limit=60`, {
     headers: HEADERS,
     signal: AbortSignal.timeout(8000),
   });
@@ -626,9 +645,7 @@ export async function openLibraryTrending(): Promise<CatalogItem[]> {
       edition_count?: number;
     }[];
   };
-  return dedupeBooks(works.filter((w) => w.cover_i))
-    .slice(0, 15)
-    .map(toBookItem);
+  return preferRecentBooks(dedupeBooks(works.filter((w) => w.cover_i)), 15).map(toBookItem);
 }
 
 /**

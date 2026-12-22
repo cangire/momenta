@@ -10,6 +10,7 @@ import {
   isOffLanguageItem,
   localEdition,
   pickFromEditions,
+  preferRecentBooks,
   parsePublishDate,
   parseWorkEnrichment,
   searchOpenLibrary,
@@ -363,4 +364,22 @@ Deno.test("isJunkBook: boyama, quiz, defter, çizgi roman uyarlaması ve spam ç
     "Suç ve Ceza",
     "Kürk Mantolu Madonna",
   ]) assertEquals(isJunkBook({ title: t }), false, t);
+});
+
+Deno.test("preferRecentBooks: son 10 yılın kitapları sırasıyla öne, eskiler sona", () => {
+  const now = new Date("2026-12-22");
+  const works = [
+    { t: "Atomic Habits", first_publish_year: 2018 },
+    { t: "48 Laws of Power", first_publish_year: 1998 },
+    { t: "How to Win Friends", first_publish_year: 1936 },
+    { t: "Fourth Wing", first_publish_year: 2023 },
+    { t: "Yılsız" },
+    { t: "Sunrise on the Reaping", first_publish_year: 2025 },
+  ];
+  assertEquals(
+    preferRecentBooks(works, 4, now).map((w) => w.t),
+    ["Atomic Habits", "Fourth Wing", "Sunrise on the Reaping", "48 Laws of Power"],
+  );
+  assertEquals(preferRecentBooks(works, 10, now).length, 6);
+  assertEquals(preferRecentBooks([{ t: "Eski", first_publish_year: 2016 }], 5, now).length, 1);
 });
