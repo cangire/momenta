@@ -5,8 +5,9 @@ import {
   follow,
   getBlockedIds,
   getInbox,
+  getMessages,
   getRelation,
-  markThreadRead,
+  markThreadsRead,
   muteUser,
   report,
   searchUsers,
@@ -160,18 +161,34 @@ describe("mesajlar", () => {
     });
   });
 
-  it("markThreadRead yalnızca karşı tarafın mesajlarını ve bana gelen öneriyi okundu yapar", async () => {
-    await markThreadRead("me", "r1");
+  it("markThreadsRead yalnızca karşı tarafın mesajlarını ve bana gelen önerileri okundu yapar", async () => {
+    await markThreadsRead("me", ["r1", "r2"]);
     const msgs = mockDb.call("from:recommendation_messages");
     expect(msgs.args("neq")).toEqual([["sender_id", "me"]]);
-    expect(mockDb.call("from:recommendations").args("eq")).toEqual([
-      ["id", "r1"],
-      ["to_user", "me"],
-    ]);
-    expect(mockDb.call("from:notifications").args("eq")).toEqual([
-      ["user_id", "me"],
-      ["url", "/recommendation/r1"],
-    ]);
+    expect(msgs.args("in")).toEqual([["recommendation_id", ["r1", "r2"]]]);
+    const recs = mockDb.call("from:recommendations");
+    expect(recs.args("in")).toEqual([["id", ["r1", "r2"]]]);
+    expect(recs.args("eq")).toEqual([["to_user", "me"]]);
+    const notes = mockDb.call("from:notifications");
+    expect(notes.args("eq")).toEqual([["user_id", "me"]]);
+    expect(notes.args("in")).toEqual([["url", ["/recommendation/r1", "/recommendation/r2"]]]);
+  });
+
+  it("markThreadsRead boş listede istek atmaz", async () => {
+    await markThreadsRead("me", []);
+    expect(mockDb.calls).toHaveLength(0);
+  });
+
+  it("getMessages çok öneride istekleri böler, mesajları eskiden yeniye birleştirir", async () => {
+    const row = (id: string, at: string) => ({ id, recommendation_id: "r", sender_id: "o", body: id, created_at: at });
+    mockDb.respond(
+      "from:recommendation_messages",
+      { data: [row("c", "2026-12-03"), row("a", "2026-12-01")] },
+      { data: [row("b", "2026-12-02")] },
+    );
+    const got = await getMessages(Array.from({ length: 61 }, (_, i) => `r${i}`));
+    expect(got.map((m) => m.id)).toEqual(["a", "b", "c"]);
+    expect(mockDb.calls).toHaveLength(2);
   });
 });
 

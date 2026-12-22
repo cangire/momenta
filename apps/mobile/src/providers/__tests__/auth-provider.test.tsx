@@ -7,7 +7,7 @@ import { AuthProvider, useAuth, type Profile } from "@/providers/auth-provider";
 jest.mock("@/lib/hidden-cache", () => ({ setHiddenCache: jest.fn() }));
 
 // Sunucudaki profil isteği: testte elle çözülür / hata verdirilir.
-let mockProfileReply: (r: { data: unknown; error: unknown }) => void = () => {};
+let mockProfileReply: ((r: { data: unknown; error: unknown }) => void) | null = null;
 jest.mock("@/lib/supabase", () => {
   const chain = (table: string) => {
     const q: Record<string, unknown> = {};
@@ -49,7 +49,16 @@ function Probe() {
   return <Text>{loading ? "loading" : (profile?.username ?? "none")}</Text>;
 }
 
-beforeEach(() => AsyncStorage.clear());
+beforeEach(() => {
+  mockProfileReply = null;
+  return AsyncStorage.clear();
+});
+
+/** İstek gerçekten başlayınca yanıtla (sabit süre beklemek yoğun makinede yetmiyordu). */
+async function replyProfile(r: { data: unknown; error: unknown }) {
+  await waitFor(() => expect(mockProfileReply).not.toBeNull());
+  mockProfileReply!(r);
+}
 
 it("cihazdaki profille sunucuyu beklemeden açılır", async () => {
   await AsyncStorage.setItem("momenta.profile.v1", JSON.stringify(cached));
@@ -70,7 +79,7 @@ it("ağ hatasında önbellekteki profil kalır (profil oluşturma ekranına dü�
     </AuthProvider>,
   );
   await waitFor(() => expect(screen.getByText("can")).toBeTruthy());
-  mockProfileReply({ data: null, error: { message: "Network request failed" } });
+  await replyProfile({ data: null, error: { message: "Network request failed" } });
   await new Promise((r) => setTimeout(r, 10));
   expect(screen.getByText("can")).toBeTruthy();
 });
@@ -81,9 +90,9 @@ it("önbellek yoksa sunucuyu bekler, gelen profili saklar", async () => {
       <Probe />
     </AuthProvider>,
   );
-  await new Promise((r) => setTimeout(r, 5));
+  await waitFor(() => expect(mockProfileReply).not.toBeNull());
   expect(screen.getByText("loading")).toBeTruthy();
-  mockProfileReply({ data: { ...cached, username: "yeni" }, error: null });
+  await replyProfile({ data: { ...cached, username: "yeni" }, error: null });
   await waitFor(() => expect(screen.getByText("yeni")).toBeTruthy());
   expect(JSON.parse((await AsyncStorage.getItem("momenta.profile.v1")) ?? "{}").username).toBe("yeni");
 });

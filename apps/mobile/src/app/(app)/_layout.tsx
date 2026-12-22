@@ -86,7 +86,7 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
-            headerTitle: t("appLayout.recommendations"),
+            headerTitle: t("appLayout.messages"),
             headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
           }}

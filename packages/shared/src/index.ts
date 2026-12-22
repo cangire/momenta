@@ -584,6 +584,8 @@ export const threadPoster = (t: RecommendationThread) => t.media?.posterUrl ?? t
 
 export interface ChatMessage {
   id: string;
+  /** Mesajın altına yazıldığı öneri. */
+  recommendationId: string;
   senderId: string;
   body: string;
   createdAt: string;

@@ -10,7 +10,8 @@ import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
-import { unreadOf, useUnread } from "@/providers/unread-provider";
+import { unreadOf } from "@/lib/conversations";
+import { useUnread } from "@/providers/unread-provider";
 
 /** Raftaki en fazla içerik; hepsi "Tümü" ile öneri kutusunda. */
 const MAX = 10;

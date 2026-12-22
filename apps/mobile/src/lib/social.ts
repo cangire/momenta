@@ -644,28 +644,42 @@ export async function getThreads(myId: string): Promise<RecommendationThread[]> 
     list: r.list_id
       ? { id: r.list_id, title: r.list_title ?? "", count: r.list_count ?? 0, covers: r.list_covers ?? [] }
       : null,
-    lastMessage: r.last_message
-      ? { body: r.last_message, at: r.last_message_at!, fromMe: r.last_sender_id === myId }
+    // Yazısız GIF'te metin boş gelir; mesaj yine de vardır.
+    lastMessage: r.last_message_at
+      ? { body: r.last_message ?? "", at: r.last_message_at, fromMe: r.last_sender_id === myId }
       : null,
     unread: Number(r.unread),
   }));
 }
 
-export async function getMessages(recId: string): Promise<ChatMessage[]> {
+/** İstek adresi uzamasın diye öneri kimlikleri bu boyda parçalara bölünür. */
+const ID_CHUNK = 60;
+/** Parça başına en son bu kadar mesaj. */
+const MESSAGE_LIMIT = 500;
+
+/** Verilen önerilerin (bir kişiyle olan bütün önerilerin) mesajları, eskiden yeniye. */
+export async function getMessages(recIds: string[]): Promise<ChatMessage[]> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < recIds.length; i += ID_CHUNK) chunks.push(recIds.slice(i, i + ID_CHUNK));
+  const parts = await Promise.all(chunks.map(messagesOf));
+  return parts.flat().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+async function messagesOf(recIds: string[]): Promise<ChatMessage[]> {
   const query = () =>
     supabase
       .from("recommendation_messages")
       .select(messageColumns())
-      .eq("recommendation_id", recId)
-      .order("created_at")
-      .limit(500);
+      .in("recommendation_id", recIds)
+      .order("created_at", { ascending: false })
+      .limit(MESSAGE_LIMIT);
   let { data, error } = await query();
   if (gifColumnMissing(error)) ({ data, error } = await query());
   if (error) throw error;
   return ((data ?? []) as unknown as MessageRow[]).map(toChatMessage);
 }
 
-const MESSAGE_COLUMNS = "id, sender_id, body, created_at, read_at, seen_at, meme, gif";
+const MESSAGE_COLUMNS = "id, recommendation_id, sender_id, body, created_at, read_at, seen_at, meme, gif";
 // `gif` sütunu sunucuda henüz yoksa (migration uygulama güncellemesinden önce yayınlanır; bu yalnızca yedek) onsuz sorgula.
 let hasGifColumn = true;
 const messageColumns = () => (hasGifColumn ? MESSAGE_COLUMNS : MESSAGE_COLUMNS.replace(", gif", ""));
@@ -676,6 +690,7 @@ function gifColumnMissing(error: { message?: string } | null): boolean {
 }
 interface MessageRow {
   id: string;
+  recommendation_id: string;
   sender_id: string;
   body: string;
   created_at: string;
@@ -686,6 +701,7 @@ interface MessageRow {
 }
 const toChatMessage = (m: MessageRow): ChatMessage => ({
   id: m.id,
+  recommendationId: m.recommendation_id,
   senderId: m.sender_id,
   body: m.body,
   createdAt: m.created_at,
@@ -717,46 +733,61 @@ export async function sendMessage(
   return toChatMessage(data as unknown as MessageRow);
 }
 
-/** Konuşmadaki karşı tarafın mesajlarını ve (alıcıysan) önerinin kendisini okundu yap. */
-export async function markThreadRead(myId: string, recId: string) {
+/** Bu önerilerin altındaki karşı taraf mesajlarını ve (alıcıysan) önerilerin kendisini okundu yap. */
+export async function markThreadsRead(myId: string, recIds: string[]) {
+  if (recIds.length === 0) return;
   const now = new Date().toISOString();
   await Promise.all([
     supabase
       .from("recommendation_messages")
       .update({ read_at: now })
-      .eq("recommendation_id", recId)
+      .in("recommendation_id", recIds)
       .neq("sender_id", myId)
       .is("read_at", null),
-    supabase.from("recommendations").update({ read_at: now }).eq("id", recId).eq("to_user", myId).is("read_at", null),
+    supabase.from("recommendations").update({ read_at: now }).in("id", recIds).eq("to_user", myId).is("read_at", null),
     // Bu sohbetin zildeki bildirimleri de (öneri + mesajlar) okundu sayılsın.
     supabase
       .from("notifications")
       .update({ read_at: now })
       .eq("user_id", myId)
-      .eq("url", `/recommendation/${recId}`)
+      .in(
+        "url",
+        recIds.map((id) => `/recommendation/${id}`),
+      )
       .is("read_at", null),
   ]);
 }
 
-/** Yeni mesajları canlı dinle; dönen fonksiyon aboneliği kapatır. */
-export function subscribeMessages(
-  recId: string,
-  onMessage: (m: ChatMessage) => void,
-  /** Mesaj güncellendi (karşı taraf okudu: readAt doldu). */
-  onUpdate?: (m: ChatMessage) => void,
+/**
+ * Bir kişiyle olan sohbeti canlı dinle; dönen fonksiyon aboneliği kapatır. Mesajlar öneriye göre süzülmez
+ * (sunucu yalnızca bana ait olanları yollar); hangi sohbete ait olduğuna çağıran `recommendationId` ile bakar.
+ */
+export function subscribeConversation(
+  myId: string,
+  otherId: string,
+  on: {
+    message: (m: ChatMessage) => void;
+    /** Mesaj güncellendi (karşı taraf okudu: seenAt doldu). */
+    update: (m: ChatMessage) => void;
+    /** Bu kişiden yeni bir öneri geldi. */
+    recommendation: () => void;
+  },
 ): () => void {
-  const filter = `recommendation_id=eq.${recId}`;
+  const table = "recommendation_messages";
   const channel = supabase
-    .channel(`rec-chat:${recId}`)
-    .on(
-      "postgres_changes",
-      { event: "INSERT", schema: "public", table: "recommendation_messages", filter },
-      (payload) => onMessage(toChatMessage(payload.new as MessageRow)),
+    .channel(`rec-chat:${otherId}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table }, (payload) =>
+      on.message(toChatMessage(payload.new as MessageRow)),
+    )
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table }, (payload) =>
+      on.update(toChatMessage(payload.new as MessageRow)),
     )
     .on(
       "postgres_changes",
-      { event: "UPDATE", schema: "public", table: "recommendation_messages", filter },
-      (payload) => onUpdate?.(toChatMessage(payload.new as MessageRow)),
+      { event: "INSERT", schema: "public", table: "recommendations", filter: `to_user=eq.${myId}` },
+      (payload) => {
+        if ((payload.new as { from_user?: string }).from_user === otherId) on.recommendation();
+      },
     )
     .subscribe();
   return () => {

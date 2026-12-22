@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { type ChatGif, type ChatMessage, type RecommendationThread } from "@momenta/shared";
+import { threadTitle, type ChatGif, type ChatMessage, type RecommendationThread } from "@momenta/shared";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -16,39 +16,44 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Pressable } from "@/components/pressable";
 import { formatDate, formatTime, t } from "@/lib/i18n";
-import { PosterImage } from "@/components/poster-image";
-import { ListCover } from "@/components/list-card";
+import { RecommendationCard } from "@/components/recommendation-card";
 import { ChatGifView } from "@/components/chat-gif";
 import { MemePicker } from "@/components/meme-picker";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";
+import { buildTimeline, currentTopic, mergeMessages, unreadOf, type TimelineItem } from "@/lib/conversations";
 import { timeAgoTr } from "@/lib/reviews";
 import {
   getHideReadReceipts,
   getMessages,
   getThreads,
-  markThreadRead,
+  markThreadsRead,
   sendMessage,
-  subscribeMessages,
+  subscribeConversation,
 } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
-import { mediaTypeLabels } from "@/lib/labels";
 
-/** Bir önerinin altındaki sohbet: üstte önerilen içerik, altta canlı mesajlar. */
+/**
+ * Bir kişiyle olan sohbet: aranızdaki bütün öneriler ve mesajlar tek zaman çizgisinde. Adres hâlâ bir öneriye ait
+ * (bildirimler ve eski bağlantılar çalışsın); o önerinin karşı tarafıyla olan sohbet açılır.
+ */
 export default function RecommendationChat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
   const myId = session?.user.id;
   const { refresh: refreshUnread } = useUnread();
-  const [thread, setThread] = useState<RecommendationThread | null | undefined>(undefined);
+  // undefined: yükleniyor, null: bulunamadı.
+  const [threads, setThreads] = useState<RecommendationThread[] | null | undefined>(undefined);
+  /** Yanıtlanan öneri; seçilmediyse mesaj sohbetin son konusuna yazılır. */
+  const [replyId, setReplyId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const listRef = useRef<FlatList<ChatMessage>>(null);
+  const listRef = useRef<FlatList<TimelineItem>>(null);
   // Kendi son mesajın: altında "Görüldü" / "Gönderildi" yazar.
   const lastMineId = messages.findLast((m) => m.senderId === myId)?.id;
   // "Görüldü bilgisi"ni kapatan kişi başkalarınınkini de görmez (karşılıklı).
@@ -65,38 +70,58 @@ export default function RecommendationChat() {
   useEffect(() => {
     if (!myId) return;
     let cancelled = false;
-    Promise.all([getThreads(myId), getMessages(id)])
-      .then(([threads, msgs]) => {
-        if (cancelled) return;
-        setThread(threads.find((t) => t.id === id) ?? null);
-        setMessages(msgs);
-        // Okundu yazıldıktan sonra rozetler güncellensin.
-        Promise.resolve(markThreadRead(myId, id)).then(refreshUnread);
-      })
-      .catch(() => !cancelled && setThread(null));
+    let ids = new Set<string>();
+    let unsubscribe: (() => void) | null = null;
+    // Okundu yazıldıktan sonra rozetler güncellensin.
+    const read = (recIds: string[]) => Promise.resolve(markThreadsRead(myId, recIds)).then(refreshUnread);
 
-    // Karşı tarafın yeni mesajları anında gelsin; kendi gönderdiğimiz zaten listede.
-    const unsubscribe = subscribeMessages(
-      id,
-      (m) => {
-        setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-        if (m.senderId !== myId) Promise.resolve(markThreadRead(myId, id)).then(refreshUnread);
-      },
-      // Karşı taraf okuyunca "Görüldü" anında görünsün.
-      (m) => setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, readAt: m.readAt, seenAt: m.seenAt } : x))),
-    );
+    const load = async (first: boolean) => {
+      const all = await getThreads(myId);
+      const opened = all.find((x) => x.id === id);
+      if (cancelled) return;
+      if (!opened) {
+        setThreads((prev) => prev ?? null);
+        return;
+      }
+      const mine = all.filter((x) => x.other.id === opened.other.id);
+      ids = new Set(mine.map((x) => x.id));
+      // Mesajlar yüklenirken gelenler de kaçmasın diye önce dinlemeye başla.
+      unsubscribe ??= subscribeConversation(myId, opened.other.id, {
+        message: (m) => {
+          if (!ids.has(m.recommendationId)) return;
+          setMessages((prev) => mergeMessages(prev, [m]));
+          if (m.senderId !== myId) read([m.recommendationId]);
+        },
+        // Karşı taraf okuyunca "Görüldü" anında görünsün.
+        update: (m) =>
+          setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, readAt: m.readAt, seenAt: m.seenAt } : x))),
+        recommendation: () => void load(false).catch(() => {}),
+      });
+      const loaded = await getMessages([...ids]);
+      if (cancelled) return;
+      setThreads(mine);
+      setMessages((prev) => mergeMessages(loaded, prev));
+      // Eski bir önerinin bağlantısından gelindiyse yanıt o öneriye yazılsın.
+      if (first && currentTopic(buildTimeline(mine, loaded)) !== id) setReplyId(id);
+      read(mine.filter((x) => x.id === id || unreadOf(x) > 0).map((x) => x.id));
+    };
+    load(true).catch(() => !cancelled && setThreads((prev) => prev ?? null));
+
     return () => {
       cancelled = true;
-      unsubscribe();
+      unsubscribe?.();
     };
   }, [id, myId, refreshUnread]);
+
+  const timeline = buildTimeline(threads ?? [], messages);
+  const target = replyId ?? currentTopic(timeline) ?? id;
 
   async function send(attach?: { memeId?: string; gif?: ChatGif; q?: string }) {
     if (!myId || (!body.trim() && !attach?.memeId && !attach?.gif)) return;
     setSending(true);
     setError(null);
     try {
-      const m = await sendMessage(myId, id, body, attach);
+      const m = await sendMessage(myId, target, body, attach);
       if (attach?.gif) {
         klipyShared(
           attach.gif.kind === "sticker" ? "stickers" : "gifs",
@@ -105,8 +130,9 @@ export default function RecommendationChat() {
           attach.q,
         );
       }
-      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+      setMessages((prev) => mergeMessages(prev, [m]));
       setBody("");
+      setReplyId(null);
     } catch {
       setError(t("recommendationChat.sendFailed"));
     } finally {
@@ -114,14 +140,14 @@ export default function RecommendationChat() {
     }
   }
 
-  if (thread === undefined) {
+  if (threads === undefined) {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.accent} />
       </View>
     );
   }
-  if (thread === null) {
+  if (threads === null) {
     return (
       <View style={styles.center}>
         <Text style={styles.muted}>{t("recommendationChat.notFound")}</Text>
@@ -129,15 +155,18 @@ export default function RecommendationChat() {
     );
   }
 
-  const other = thread.other.displayName ?? thread.other.username;
+  const person = threads[0].other;
+  const other = person.displayName ?? person.username;
+  const targetThread = threads.find((x) => x.id === target);
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       {/* Birebir sesli sohbet */}
       <Stack.Screen
         options={{
+          headerTitle: other,
           headerRight: () => (
-            <Link href={{ pathname: "/voice", params: { kind: "dm", id: thread.other.id, name: other } }} asChild>
+            <Link href={{ pathname: "/voice", params: { kind: "dm", id: person.id, name: other } }} asChild>
               <Pressable hitSlop={8} accessibilityLabel={t("recommendationChat.voiceCall")}>
                 <Ionicons name="call-outline" size={22} color={colors.text} />
               </Pressable>
@@ -152,78 +181,15 @@ export default function RecommendationChat() {
       >
         <FlatList
           ref={listRef}
-          data={messages}
-          keyExtractor={(m) => m.id}
+          data={timeline}
+          keyExtractor={(x) => x.key}
           contentContainerStyle={styles.list}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-          ListHeaderComponent={
-            <View style={styles.header}>
-              <Text style={styles.headerText}>
-                {(() => {
-                  // Adı kalın yazmak için cümleyi ad yerinde böl.
-                  const [before, after] = t(
-                    thread.direction === "received" ? "recommendationChat.fromThem" : "recommendationChat.toThem",
-                    { name: "\u0000" },
-                  ).split("\u0000");
-                  return (
-                    <>
-                      {before}
-                      <Text style={styles.bold}>{other}</Text>
-                      {after}
-                    </>
-                  );
-                })()}
-                {"  "}
-                <Text style={styles.muted}>{timeAgoTr(thread.createdAt)}</Text>
-              </Text>
-              {thread.media ? (
-                <Link href={{ pathname: "/media/[id]", params: { id: thread.media.id } }} asChild>
-                  <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
-                    <View style={styles.media}>
-                      {thread.media.posterUrl ? (
-                        <PosterImage
-                          source={thread.media.posterUrl}
-                          title={thread.media.title}
-                          type={thread.media.type}
-                          style={styles.poster}
-                          contentFit="cover"
-                        />
-                      ) : (
-                        <View style={styles.poster} />
-                      )}
-                      <View style={styles.flex}>
-                        <Text style={styles.mediaTitle} numberOfLines={2}>
-                          {thread.media.title}
-                        </Text>
-                        <Text style={styles.muted}>
-                          {[mediaTypeLabels()[thread.media.type], thread.media.year].filter(Boolean).join(" · ")}
-                        </Text>
-                      </View>
-                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-                    </View>
-                  </Pressable>
-                </Link>
-              ) : thread.list ? (
-                <Link href={{ pathname: "/list/[id]", params: { id: thread.list.id } }} asChild>
-                  <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
-                    <View style={styles.media}>
-                      <ListCover covers={thread.list.covers} size={60} />
-                      <View style={styles.flex}>
-                        <Text style={styles.mediaTitle} numberOfLines={2}>
-                          {thread.list.title}
-                        </Text>
-                        <Text style={styles.muted}>{t("inbox.listMeta", { count: thread.list.count })}</Text>
-                      </View>
-                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-                    </View>
-                  </Pressable>
-                </Link>
-              ) : null}
-              {thread.note ? <Text style={styles.note}>“{thread.note}”</Text> : null}
-              {messages.length === 0 ? <Text style={styles.empty}>{t("recommendationChat.empty")}</Text> : null}
-            </View>
-          }
-          renderItem={({ item }) => {
+          renderItem={({ item: row }) => {
+            if (row.kind === "rec") {
+              return <RecommendationCard thread={row.thread} onReply={() => setReplyId(row.thread.id)} />;
+            }
+            const item = row.message;
             const mine = item.senderId === myId;
             // Durum yalnızca kendi son mesajının altında: "Görüldü · saat" ya da "Gönderildi".
             const status =
@@ -234,6 +200,14 @@ export default function RecommendationChat() {
                 : null;
             return (
               <View>
+                {row.about ? (
+                  <View style={[styles.about, mine && styles.aboutMine]}>
+                    <Ionicons name="arrow-undo-outline" size={12} color={colors.textMuted} />
+                    <Text style={styles.aboutText} numberOfLines={1}>
+                      {threadTitle(row.about)}
+                    </Text>
+                  </View>
+                ) : null}
                 <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
                   <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
                     {item.meme ? (
@@ -253,6 +227,16 @@ export default function RecommendationChat() {
         />
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
+        {replyId && targetThread ? (
+          <View style={styles.replying}>
+            <Text style={styles.replyingText} numberOfLines={1}>
+              {t("recommendationChat.replyingTo", { title: threadTitle(targetThread) })}
+            </Text>
+            <Pressable onPress={() => setReplyId(null)} hitSlop={10} accessibilityLabel={t("common.close")}>
+              <Ionicons name="close" size={18} color={colors.textMuted} />
+            </Pressable>
+          </View>
+        ) : null}
         <View style={styles.composer}>
           <Pressable
             onPress={() => setPicking(true)}
@@ -292,8 +276,8 @@ export default function RecommendationChat() {
         onClose={() => setPicking(false)}
         onPick={(memeId) => send({ memeId })}
         onPickGif={(gif, q) => send({ gif, q })}
-        mediaId={thread.media?.id}
-        mediaTitle={thread.media?.title}
+        mediaId={targetThread?.media?.id}
+        mediaTitle={targetThread?.media?.title}
       />
     </SafeAreaView>
   );
@@ -314,22 +298,18 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
   list: { padding: 16, paddingTop: 100, gap: 6 },
-  header: { gap: 10, marginBottom: 12 },
-  headerText: { color: colors.textSoft, fontSize: 14 },
-  bold: { color: colors.text, fontWeight: "800" },
   muted: { color: colors.textMuted, fontSize: 12 },
-  media: {
+  about: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6, marginBottom: 3, maxWidth: "80%" },
+  aboutMine: { alignSelf: "flex-end" },
+  aboutText: { color: colors.textMuted, fontSize: 12, fontWeight: "600", flexShrink: 1 },
+  replying: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: 10,
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 10,
   },
-  poster: { width: 48, height: 72, borderRadius: 6, backgroundColor: colors.border },
-  mediaTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
-  note: { color: colors.textSoft, fontSize: 14, fontStyle: "italic" },
-  empty: { color: colors.textMuted, fontSize: 13, textAlign: "center", marginTop: 8 },
+  replyingText: { flex: 1, color: colors.textSoft, fontSize: 13, fontWeight: "600" },
   bubbleRow: { flexDirection: "row" },
   bubbleRowMine: { justifyContent: "flex-end" },
   bubble: { maxWidth: "80%", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },

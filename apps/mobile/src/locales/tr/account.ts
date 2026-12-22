@@ -101,7 +101,7 @@ const account = {
     back: "Geri",
     editProfile: "Profili düzenle",
     bulkAdd: "Toplu ekle",
-    recommendations: "Öneriler",
+    messages: "Mesajlar",
     importScreen: "Film, dizi, anime aktar",
     importMusic: "Müzik kitaplığını aktar",
     guide: "Kullanım rehberi",
@@ -365,14 +365,14 @@ const account = {
       step1: "Öneri yalnızca karşılıklı takipleştiğin arkadaşlarına gönderilir (yabancılardan spam gelmesin diye).",
       step2: "Bir içeriğin sayfasında “Arkadaşına öner”e dokun, kişileri seç, istersen not ekle.",
       step3: "Arkadaşının ana sayfasında “Sana önerilenler” rafında görünür; Akış sekmesinde kırmızı rozet çıkar.",
-      step4: "Her önerinin altında bir sohbet açılır: ne düşündüğünüzü orada konuşursunuz. Yeni mesajlar anında gelir.",
+      step4: "Aynı kişiyle bütün önerileriniz ve mesajlarınız tek sohbette durur. Belirli bir öneriye yazmak için kartındaki “Yanıtla”ya dokun.",
       step5: "Aynı şeyi aynı kişiye tekrar önermeye çalışırsan seni var olan sohbete yönlendiririz.",
-      go: "Önerilerimi aç",
+      go: "Mesajları aç",
     },
     groups: {
       title: "Grup sohbeti (kitap kulübü, film gecesi)",
       step1:
-        "Bir kitabın, filmin ya da makalenin sayfasında “Grup sohbeti”ne dokun (ya da Öneriler → Gruplar → Yeni grup).",
+        "Bir kitabın, filmin ya da makalenin sayfasında “Grup sohbeti”ne dokun (ya da Mesajlar → Gruplar → Yeni grup).",
       step2:
         "Gruba bir ad ver, karşılıklı takipleştiğin arkadaşlarını seç. Sonradan da kişi ekleyebilirsin (en fazla 50).",
       step3: "Sonu ya da sürprizi anlatacaksan mesajını göz simgesiyle spoiler işaretle; diğerleri dokununca görür.",

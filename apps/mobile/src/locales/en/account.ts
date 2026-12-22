@@ -102,7 +102,7 @@ const account: Shape<typeof tr> = {
     back: "Back",
     editProfile: "Edit profile",
     bulkAdd: "Bulk add",
-    recommendations: "Recommendations",
+    messages: "Messages",
     importScreen: "Import movies, shows, anime",
     importMusic: "Import music library",
     guide: "User guide",
@@ -369,14 +369,13 @@ const account: Shape<typeof tr> = {
       step2: 'On an item\'s page, tap "Recommend to a friend", pick people, and add a note if you like.',
       step3:
         'It shows up in your friend\'s "Recommended to you" shelf on the home screen; a red badge appears on the Feed tab.',
-      step4:
-        "A chat opens under each recommendation: you talk about what you think there. New messages arrive instantly.",
+      step4: "All recommendations and messages with the same person stay in one chat. To write about a specific one, tap “Reply” on its card.",
       step5: "If you try to recommend the same thing to the same person again, we'll take you to the existing chat.",
-      go: "Open my recommendations",
+      go: "Open messages",
     },
     groups: {
       title: "Group chat (book club, movie night)",
-      step1: 'On a book, movie or article page, tap "Group chat" (or Recommendations → Groups → New group).',
+      step1: 'On a book, movie or article page, tap "Group chat" (or Messages → Groups → New group).',
       step2: "Name the group and pick friends you follow each other with. You can add more people later (up to 50).",
       step3:
         "If you're going to give away the ending or a surprise, mark your message as a spoiler with the eye icon; others see it when they tap.",
