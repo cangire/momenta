@@ -97,6 +97,6 @@ export function FeedCardMenu({ item, onImage = false }: { item: FeedItem; onImag
 
 const styles = StyleSheet.create({
   // Kapağın üstünde her görselde seçilsin.
-  onImage: { backgroundColor: "rgba(43,13,20,0.7)", borderRadius: 999 },
+  onImage: { backgroundColor: "rgba(26,8,13,0.7)", borderRadius: 999 },
   button: { position: "absolute", top: 8, right: 8, padding: 6, zIndex: 2 },
 });

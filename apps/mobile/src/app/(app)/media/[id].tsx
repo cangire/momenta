@@ -585,7 +585,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 48 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24 },
   hero: { height: 240, backgroundColor: colors.surface },
-  heroShade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(43,13,20,0.5)" },
+  heroShade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(26,8,13,0.5)" },
   header: { flexDirection: "row", gap: 16, paddingHorizontal: 20, marginTop: -60 },
   poster: { width: 110, height: 165, borderRadius: 10, backgroundColor: colors.surface },
   posterSquare: { height: 110 },

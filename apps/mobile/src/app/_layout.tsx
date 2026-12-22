@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24 },
   title: { color: colors.text, fontSize: 20, fontFamily: fonts.display, marginBottom: 8 },
   body: { color: colors.textMuted, fontSize: 15, textAlign: "center", lineHeight: 22 },
-  wideOuter: { flex: 1, backgroundColor: "#1D070C", alignItems: "center" },
+  wideOuter: { flex: 1, backgroundColor: "#0F0407", alignItems: "center" },
   wideInner: {
     flex: 1,
     width: "100%",
