@@ -30,7 +30,7 @@ import {
 import { withLang, L, displayTitles } from "../_shared/i18n.ts";
 import { fillMomentaRatings, momentaRatings } from "../_shared/momenta-rating.ts";
 import { steamPositiveOf } from "../_shared/steam.ts";
-import { parseSearchTypes, tmdbKind, wantsAny } from "../_shared/search-types.ts";
+import { isAnimeFilm, matchesTypes, parseSearchTypes, tmdbKind, wantsAny } from "../_shared/search-types.ts";
 
 /** Diğer kaynaklar bittikten sonra Open Library için ek bekleme süresi. */
 const BOOK_GRACE_MS = 700;
@@ -239,7 +239,7 @@ Deno.serve(withLang(async (req) => {
       ]);
 
     // TMDB ve AniList birden çok türü birlikte döner: istenmeyenler kataloğa da yazılmasın.
-    const tmdb = types ? tmdbAll.filter((x) => types!.has(x.item.type)) : tmdbAll;
+    const tmdb = types ? tmdbAll.filter((x) => matchesTypes(types!, x.item)) : tmdbAll;
     const anilist = types
       ? {
           anime: anilistAll.anime.filter((x) => types!.has(x.item.type)),
@@ -472,6 +472,8 @@ Deno.serve(withLang(async (req) => {
         // Makalede atıf sayısı (OpenAlex; RSS makalelerinde yok).
         ...(item.type === "article" ? { citations: (item.metadata.citations as number | undefined) ?? null } : {}),
         ...(item.type === "game" ? { steamPositive: steamPositiveOf(item.metadata) } : {}),
+        // Film arayan da görsün diye (uygulamadaki tür süzgeci).
+        ...(isAnimeFilm(item) ? { animeFilm: true } : {}),
         // YouTube: kanal mı seri mi (kartta alt etiket, kütüphanede durum adları).
         ...(item.type === "youtube" ? { ytKind: item.metadata.yt_kind ?? null } : {}),
         // Manhwa / manhua / one-shot alt etiketi (kartlarda ve arama alt filtresinde).

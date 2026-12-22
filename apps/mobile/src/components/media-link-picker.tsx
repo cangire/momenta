@@ -116,7 +116,13 @@ export function MediaSearchSheet({
         })
         .then(
           ({ data }) =>
-            !cancelled && setResult({ q, items: (data?.results ?? []).filter((r) => !only || only.includes(r.type)) }),
+            !cancelled &&
+            setResult({
+              q,
+              items: (data?.results ?? []).filter(
+                (r) => !only || only.includes(r.type) || (r.animeFilm && only.includes("movie")),
+              ),
+            }),
         )
         .catch(() => !cancelled && setResult({ q, items: [] }));
     }, 350);

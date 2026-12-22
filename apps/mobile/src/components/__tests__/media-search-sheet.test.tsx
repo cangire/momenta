@@ -36,3 +36,11 @@ it("tür verilmezse hepsi aranır", async () => {
   expect(await screen.findByText("game 2")).toBeTruthy();
   expect(mockDb.call("fn:search").first("invoke")).toEqual({ body: { query: "dune" } });
 });
+
+it("film seçiliyken anime filmi görünür, anime dizisi görünmez", async () => {
+  mockDb.respond("fn:search", { data: { results: [{ ...hit("1", "anime"), animeFilm: true }, hit("2", "anime")] } });
+  await render(<MediaSearchSheet types={["movie"]} onClose={jest.fn()} onPick={jest.fn()} />);
+  await fireEvent.changeText(screen.getByPlaceholderText(mediaTypeLabels().movie), "ruh");
+  expect(await screen.findByText("anime 1")).toBeTruthy();
+  expect(screen.queryByText("anime 2")).toBeNull();
+});

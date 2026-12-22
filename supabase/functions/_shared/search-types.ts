@@ -29,5 +29,13 @@ export function tmdbKind(types: Set<string> | null): "multi" | "movie" | "tv" {
   return types.has("movie") ? "movie" : "tv";
 }
 
+/** Japon animasyon filmi: Momenta'da türü anime, TMDB'de film (Ruhların Kaçışı). */
+export const isAnimeFilm = (item: { type: string; metadata: Record<string, unknown> }) =>
+  item.type === "anime" && item.metadata.tmdb_type === "movie";
+
+/** Sonuç istenen türlerden mi? Film arayan anime filmlerini de görür. */
+export const matchesTypes = (types: Set<string>, item: { type: string; metadata: Record<string, unknown> }) =>
+  types.has(item.type) || (types.has("movie") && isAnimeFilm(item));
+
 /** Bu türlerden en az biri isteniyor mu? */
 export const wantsAny = (types: Set<string> | null, ...of: string[]) => !types || of.some((x) => types.has(x));

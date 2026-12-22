@@ -104,6 +104,8 @@ export interface SearchResult {
   authors?: string[];
   /** Manga / novel alt etiketi: Manhwa (Kore), Manhua (Çin / Tayvan), One-shot, Light novel. */
   readFormat?: ReadFormat | null;
+  /** Japon animasyon filmi (türü anime): yalnızca film arayana da gösterilir. */
+  animeFilm?: boolean;
   /** YouTube: kanal mı seri (oynatma listesi) mi. */
   ytKind?: YoutubeKind | null;
 }

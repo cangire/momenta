@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 
-import { parseSearchTypes, tmdbKind, wantsAny } from "./search-types.ts";
+import { matchesTypes, parseSearchTypes, tmdbKind, wantsAny } from "./search-types.ts";
 
 Deno.test("tür verilmezse ya da tanınmazsa hepsi aranır", () => {
   for (const x of [undefined, null, "movie", [], ["x", 3]]) assertEquals(parseSearchTypes(x), null);
@@ -20,4 +20,13 @@ Deno.test("tek başına film ya da dizi kendi ucunda aranır", () => {
   assertEquals(tmdbKind(new Set(["tv", "book"])), "tv");
   assertEquals(tmdbKind(new Set(["movie", "tv"])), "multi");
   assertEquals(tmdbKind(new Set(["movie", "anime"])), "multi");
+});
+
+Deno.test("film arayan Japon animasyon filmlerini de görür, anime dizilerini görmez", () => {
+  const film = { type: "anime", metadata: { tmdb_type: "movie" } };
+  const series = { type: "anime", metadata: { tmdb_type: "tv" } };
+  assert(matchesTypes(new Set(["movie"]), film));
+  assert(!matchesTypes(new Set(["movie"]), series));
+  assert(!matchesTypes(new Set(["tv"]), film));
+  assert(matchesTypes(new Set(["anime"]), film) && matchesTypes(new Set(["anime"]), series));
 });
