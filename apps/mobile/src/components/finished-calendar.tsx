@@ -115,7 +115,7 @@ export function FinishedCalendar({ userId }: { userId: string }) {
                 accessibilityLabel={
                   top ? `${d} ${monthName(cursor.m)}, ${items.map((i) => i.title).join(", ")}` : undefined
                 }
-                style={[styles.cell, date === today && styles.cellToday, date === selected && styles.cellOn]}
+                style={styles.cell}
               >
                 {top?.posterUrl ? (
                   <PosterImage
@@ -127,6 +127,10 @@ export function FinishedCalendar({ userId }: { userId: string }) {
                 ) : null}
                 <Text style={[styles.day, top && styles.dayOn]}>{d}</Text>
                 {items.length > 1 ? <Text style={styles.more}>+{items.length - 1}</Text> : null}
+                {/* Çerçeve ayrı katmanda: hücrenin boyunu değiştirmesin. */}
+                {date === today || date === selected ? (
+                  <View style={[styles.ring, date === selected && styles.ringOn]} />
+                ) : null}
               </Pressable>
             );
           })}
@@ -159,8 +163,8 @@ const styles = StyleSheet.create({
   weekday: { flex: 1, color: colors.textMuted, fontSize: 12, fontWeight: "600", textAlign: "center" },
   blank: { flex: 1 },
   cell: { flex: 1, aspectRatio: 0.69, borderRadius: 5, backgroundColor: colors.surface, overflow: "hidden" },
-  cellToday: { borderWidth: 2, borderColor: colors.accent },
-  cellOn: { borderWidth: 2, borderColor: colors.text },
+  ring: { ...StyleSheet.absoluteFill, borderWidth: 2, borderRadius: 5, borderColor: colors.accent },
+  ringOn: { borderColor: colors.text },
   day: { color: colors.textMuted, fontSize: 12, fontWeight: "600", paddingHorizontal: 5, paddingVertical: 2 },
   dayOn: {
     alignSelf: "flex-start",
