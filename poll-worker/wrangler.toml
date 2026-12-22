@@ -1,0 +1,30 @@
+# Renk anketi (açıklama: src/index.ts). Web uygulamasından, paylaşım sayfalarından ve Supabase'den bağımsızdır.
+#
+# Yerelde: npx -y wrangler@4 dev --config poll-worker/wrangler.toml
+# Yayın (repo kökünden): npx -y wrangler@4 deploy --config poll-worker/wrangler.toml
+# Kaldırma: npx -y wrangler@4 delete --config poll-worker/wrangler.toml   (oylar da silinir)
+# Sonuçlar: https://mymomenta.app/anket/sonuc
+# Testler: pnpm -s test:server
+
+name = "momenta-anket"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+account_id = "48b5a674bc85dc0a6907eb1593f96738"
+workers_dev = false
+
+# Sonda * var: sosyal medya bağlantıya ?fbclid=… ekler, rota sorgu dizesiyle de eşleşmeli.
+routes = [
+  { pattern = "mymomenta.app/anket*", zone_name = "mymomenta.app" },
+  { pattern = "www.mymomenta.app/anket*", zone_name = "mymomenta.app" },
+]
+
+[assets]
+directory = "public"
+
+[[durable_objects.bindings]]
+name = "POLL"
+class_name = "Poll"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Poll"]
