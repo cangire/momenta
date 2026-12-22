@@ -377,7 +377,12 @@ const social = {
     askPlay: "Hangisini oynayalım?",
     askListen: "Hangisini dinleyelim?",
     questionPlaceholder: "Ya da kendi sorunu yaz",
-    questionFirst: "Önce soruyu seç; arama ona göre yapılır.",
+    questionFirst: "Seçenek eklemek için önce soruyu seç. Hangi türlerde arayacağımızı soru belirler.",
+    searchIn: "Bu soruya göre aranacak: {types}.",
+    searchAll: "Hepsinde ara",
+    searchingAll: "Bütün türlerde aranacak, biraz daha yavaş olabilir.",
+    topicUnknown:
+      "Sorudan türü anlayamadık, bütün türlerde aranacak ve daha yavaş olabilir. Hızlı aramak için hazır sorulardan birini seç.",
     options: "Seçenekler ({count}/{max})",
     addOption: "İçerik ekle",
     removeOption: "{title} seçeneğini çıkar",

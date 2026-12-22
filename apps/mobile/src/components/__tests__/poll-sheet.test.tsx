@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 
 import { PollSheet } from "@/components/poll-sheet";
 import { t } from "@/lib/i18n";
+import { mediaTypeLabels } from "@/lib/labels";
 import { createPoll } from "@/lib/polls";
 
 jest.mock("react-native-safe-area-context", () => ({
@@ -106,5 +107,18 @@ it("önce soru sorulur; arama sorunun türlerine bakar, kendi sorusunda hepsine"
   await fireEvent.press(screen.getByText(t("poll.addOption")));
   expect(screen.getByText("türler:movie,tv,anime,youtube")).toBeTruthy();
   await fireEvent.changeText(screen.getByPlaceholderText(t("poll.questionPlaceholder")), "Tatilde ne yapalım?");
+  expect(screen.getByText("türler:hepsi")).toBeTruthy();
+});
+
+it("yazılan benzer soru da türü belirler; anlaşılmazsa uyarır, istenirse hepsinde aranır", async () => {
+  await render(<PollSheet onClose={jest.fn()} onCreated={jest.fn()} />);
+  const input = screen.getByPlaceholderText(t("poll.questionPlaceholder"));
+  await fireEvent.changeText(input, "Tatilde ne yapalım?");
+  expect(screen.getByText(t("poll.topicUnknown"))).toBeTruthy();
+  await fireEvent.changeText(input, "Bu akşam ne oynasak?");
+  expect(screen.getByText(t("poll.searchIn", { types: mediaTypeLabels().game }))).toBeTruthy();
+  await fireEvent.press(screen.getByText(t("poll.searchAll")));
+  expect(screen.getByText(t("poll.searchingAll"))).toBeTruthy();
+  await fireEvent.press(screen.getByText(t("poll.addOption")));
   expect(screen.getByText("türler:hepsi")).toBeTruthy();
 });

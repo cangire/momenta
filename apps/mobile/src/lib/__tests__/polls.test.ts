@@ -1,6 +1,15 @@
 import { t } from "@/lib/i18n";
 import { getLibraryEntry, saveLibraryEntry } from "@/lib/library";
-import { getPoll, planWinner, pollPercent, pollTimeLeft, pollWinners, votePoll, type Poll } from "@/lib/polls";
+import {
+  getPoll,
+  planWinner,
+  pollPercent,
+  pollTimeLeft,
+  pollWinners,
+  votePoll,
+  type Poll,
+  pollTypes,
+} from "@/lib/polls";
 import { supabase } from "@/lib/supabase";
 
 jest.mock("@/lib/supabase", () => ({ supabase: { rpc: jest.fn() } }));
@@ -76,4 +85,24 @@ it("kazananı eklerken var olan kayda dokunmaz", async () => {
   jest.mocked(getLibraryEntry).mockResolvedValueOnce(null);
   expect(await planWinner("me", "a")).toBe(true);
   expect(saveLibraryEntry).toHaveBeenCalledWith("me", "a", { status: "planned", rating: null });
+});
+
+describe("pollTypes", () => {
+  const watch = ["movie", "tv", "anime", "youtube"];
+  const read = ["book", "novel", "manga", "comic", "article"];
+  it.each([
+    ["Hangisini izleyelim?", watch],
+    ["BU AKŞAM NE İZLESEK", watch],
+    ["Which movie tonight?", watch],
+    ["Sıradaki kitabımız", read],
+    ["What should we read?", read],
+    ["Hangi oyunu oynasak", ["game"]],
+    ["Yolda ne dinleyelim", ["music", "podcast", "audiobook"]],
+    ["Kitap mı film mi?", [...watch, ...read]],
+  ])("%s", (q, types) => expect(pollTypes(q)).toEqual(types));
+
+  it.each(["", "Okulda ne yapalım?", "Nerede dinlenelim?", "Romantik bir şey", "Which playlist?"])(
+    "konu anlaşılmaz: %s",
+    (q) => expect(pollTypes(q)).toBeUndefined(),
+  );
 });

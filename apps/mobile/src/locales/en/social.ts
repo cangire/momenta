@@ -380,7 +380,12 @@ const social: Shape<typeof tr> = {
     askPlay: "Which one should we play?",
     askListen: "Which one should we listen to?",
     questionPlaceholder: "Or write your own question",
-    questionFirst: "Pick the question first; the search follows it.",
+    questionFirst: "Pick a question first to add options. The question decides which types we search.",
+    searchIn: "Searching for this question: {types}.",
+    searchAll: "Search everything",
+    searchingAll: "Searching all types, which may be a bit slower.",
+    topicUnknown:
+      "We couldn't tell the type from your question, so all types are searched and it may be slower. For a faster search, pick one of the ready questions.",
     options: "Options ({count}/{max})",
     addOption: "Add title",
     removeOption: "Remove {title}",

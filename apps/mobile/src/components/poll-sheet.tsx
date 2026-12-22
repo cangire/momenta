@@ -13,6 +13,7 @@ import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { success } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
+import { mediaTypeLabels } from "@/lib/labels";
 import {
   createPoll,
   POLL_HOURS,
@@ -52,6 +53,17 @@ export function PollSheet({
   const [error, setError] = useState<string | null>(null);
   // Önce soru: seçenek araması sorunun türlerine göre daralır.
   const asked = question.trim().length >= 2;
+  /** Soru seçilmeden "İçerik ekle"ye basıldı: uyarı öne çıkar. */
+  const [nudged, setNudged] = useState(false);
+  /** Kişi, sorunun türleriyle yetinmeyip hepsinde aramak istedi. */
+  const [searchAll, setSearchAll] = useState(false);
+  const topicTypes = pollTypes(question);
+  const types = searchAll ? undefined : topicTypes;
+
+  function ask(text: string) {
+    setQuestion(text);
+    setSearchAll(false);
+  }
 
   function toggle(m: SearchResult) {
     setOptions((prev) =>
@@ -104,12 +116,12 @@ export function PollSheet({
           <Text style={styles.label}>{t("poll.question")}</Text>
           <View style={styles.chips}>
             {presets().map((q) => (
-              <Chip key={q} label={q} on={question === q} onPress={() => setQuestion(q)} />
+              <Chip key={q} label={q} on={question === q} onPress={() => ask(q)} />
             ))}
           </View>
           <TextInput
             value={question}
-            onChangeText={setQuestion}
+            onChangeText={ask}
             placeholder={t("poll.questionPlaceholder")}
             placeholderTextColor={colors.textMuted}
             maxLength={POLL_QUESTION_MAX}
@@ -143,10 +155,9 @@ export function PollSheet({
             ))}
             {options.length < POLL_MAX ? (
               <Pressable
-                onPress={() => setPicking(true)}
-                disabled={!asked}
+                onPress={() => (asked ? setPicking(true) : setNudged(true))}
                 accessibilityRole="button"
-                accessibilityState={{ disabled: !asked }}
+                accessibilityHint={asked ? undefined : t("poll.questionFirst")}
                 style={[styles.poster, styles.add, !asked && styles.addOff]}
               >
                 <Ionicons name="add" size={24} color={colors.accent} />
@@ -154,7 +165,22 @@ export function PollSheet({
               </Pressable>
             ) : null}
           </View>
-          {asked ? null : <Text style={styles.muted}>{t("poll.questionFirst")}</Text>}
+          {!asked ? (
+            <Text style={[styles.muted, nudged && styles.warn]} accessibilityLiveRegion="polite">
+              {t("poll.questionFirst")}
+            </Text>
+          ) : types ? (
+            <View style={styles.scope}>
+              <Text style={styles.muted}>
+                {t("poll.searchIn", { types: types.map((x) => mediaTypeLabels()[x]).join(", ") })}
+              </Text>
+              <Pressable onPress={() => setSearchAll(true)} hitSlop={10} accessibilityRole="button">
+                <Text style={styles.scopeLink}>{t("poll.searchAll")}</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Text style={styles.muted}>{searchAll ? t("poll.searchingAll") : t("poll.topicUnknown")}</Text>
+          )}
 
           <Text style={styles.label}>{t("poll.duration")}</Text>
           <View style={styles.chips}>
@@ -184,7 +210,7 @@ export function PollSheet({
           <MediaSearchSheet
             title={t("poll.pickTitle", { count: options.length, max: POLL_MAX })}
             picked={new Set(options.map((o) => o.id))}
-            types={pollTypes(question)}
+            types={types}
             onPick={toggle}
             onClose={() => setPicking(false)}
           />
@@ -247,6 +273,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   addOff: { opacity: 0.45 },
+  warn: { color: colors.danger, fontWeight: "700" },
+  scope: { gap: 6, alignItems: "flex-start" },
+  scopeLink: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   addText: { color: colors.text, fontSize: 12, fontWeight: "700", textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 6 },
   flex: { flex: 1, gap: 2 },
