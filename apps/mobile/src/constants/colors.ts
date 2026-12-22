@@ -1,13 +1,12 @@
-/** Gece görünümü ("Salon"): bordo zemin, sıcak turuncu vurgu. Kontrast oranları bg üstünde ölçüldü. */
+/** Gece görünümü ("Salon"): bordo zemin, sıcak turuncu vurgu. Kontrastlar testle korunur. */
 export const colors = {
-  bg: "#2B0D14",
-  surface: "#421B25",
-  border: "#5E3340",
+  bg: "#1A080D",
+  surface: "#2D131B",
+  border: "#472631",
   text: "#FBEFEA",
-  /** 8,2:1 */
   textMuted: "#CFA5A3",
   textSoft: "#EBD3CE",
-  /** Vurgu: yazı, simge, çizgi (7,0:1). Üstüne yazı gelirse `bg` rengi kullanılır (7,0:1). */
+  /** Vurgu: yazı, simge, çizgi. Üstüne yazı gelirse `bg` rengi kullanılır. */
   accent: "#FF7A4F",
   /** Üstünde `text` rengi yazı / simge olan dolgular (düğmeler, rozetler, seçili çipler): 5,0:1. */
   accentFill: "#B93C1A",
