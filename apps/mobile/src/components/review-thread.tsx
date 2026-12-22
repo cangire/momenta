@@ -102,7 +102,11 @@ export function ReviewThread({
     <View style={styles.container}>
       <View style={styles.actions}>
         <Pressable onPress={toggleLike} hitSlop={8} style={styles.action}>
-          <Ionicons name={liked ? "heart" : "heart-outline"} size={18} color={liked ? "#F43F5E" : colors.textMuted} />
+          <Ionicons
+            name={liked ? "heart" : "heart-outline"}
+            size={18}
+            color={liked ? colors.danger : colors.textMuted}
+          />
           {likes > 0 ? <Text style={[styles.actionText, liked && styles.liked]}>{likes}</Text> : null}
         </Pressable>
         <Pressable onPress={toggleOpen} hitSlop={8} style={styles.action}>
@@ -206,7 +210,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 18 },
   action: { flexDirection: "row", alignItems: "center", gap: 5 },
   actionText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
-  liked: { color: "#F43F5E" },
+  liked: { color: colors.danger },
   thread: { gap: 10, borderLeftWidth: 2, borderLeftColor: colors.border, paddingLeft: 10, marginTop: 2 },
   reply: { flexDirection: "row", gap: 8 },
   replyMeta: { color: colors.textMuted, fontSize: 12 },

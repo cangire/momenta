@@ -618,7 +618,7 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1, gap: 4 },
   mediaTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
-  rating: { color: "#FBBF24", fontSize: 13, fontWeight: "700" },
+  rating: { color: colors.star, fontSize: 13, fontWeight: "700" },
   body: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   spoiler: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
 });

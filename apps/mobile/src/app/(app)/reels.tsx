@@ -20,7 +20,8 @@ import {
 } from "react-native-safe-area-context";
 
 import { YouTubePlayer } from "@/components/youtube-player";
-import { colors } from "@/constants/colors";
+// Zemin hep siyah: gündüz görünümünde de gece renkleri.
+import { night as colors } from "@/constants/colors";
 import { removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { lockPortrait, unlockOrientation } from "@/lib/orientation";
 import {

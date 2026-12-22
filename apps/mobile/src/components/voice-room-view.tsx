@@ -121,7 +121,7 @@ function Person({ participant }: { participant: Participant }) {
         )}
         {!participant.isMicrophoneEnabled ? (
           <View style={styles.mutedBadge}>
-            <Ionicons name="mic-off" size={12} color="#fff" />
+            <Ionicons name="mic-off" size={12} color={colors.text} />
           </View>
         ) : null}
       </View>
@@ -151,7 +151,7 @@ function Control({
         <Ionicons
           name={icon}
           size={26}
-          color="#fff"
+          color={off ? colors.bg : colors.text}
           style={danger ? { transform: [{ rotate: "135deg" }] } : undefined}
         />
       </View>
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 22, padding: 24 },
   person: { width: 96, alignItems: "center", gap: 8 },
   avatarRing: { padding: 4, borderRadius: 52, borderWidth: 3, borderColor: "transparent" },
-  speaking: { borderColor: "#4ade80" },
+  speaking: { borderColor: colors.ok },
   avatar: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.surface },
   initials: { alignItems: "center", justifyContent: "center" },
   initialsText: { color: colors.text, fontSize: 28, fontFamily: fonts.display },
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
-  controlOff: { backgroundColor: "#7f1d1d" },
+  controlOff: { backgroundColor: colors.text },
   controlDanger: { backgroundColor: colors.dangerFill },
   controlText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
 });

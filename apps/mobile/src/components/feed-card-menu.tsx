@@ -59,7 +59,7 @@ export function FeedCardMenu({ item, onImage = false }: { item: FeedItem; onImag
         accessibilityLabel={t("feedMenu.more")}
         testID="feed-card-menu"
       >
-        <Ionicons name="ellipsis-horizontal" size={18} color={onImage ? colors.text : colors.textMuted} />
+        <Ionicons name="ellipsis-horizontal" size={18} color={onImage ? colors.onImage : colors.textMuted} />
       </Pressable>
       <ActionMenu
         title={open ? name : null}

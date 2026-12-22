@@ -11,6 +11,7 @@ import { Button, ErrorText, TextField } from "@/components/form";
 import { SocialSignIn } from "@/components/social-sign-in";
 import { TermsConsent, useTermsAccepted } from "@/components/terms-consent";
 import { colors } from "@/constants/colors";
+import { LOGO_MARK } from "@/constants/logo";
 import { fonts } from "@/constants/fonts";
 import { authErrorTr } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
@@ -250,7 +251,7 @@ export default function SignInScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Image source={require("@/assets/images/logo-mark.png")} style={styles.logo} contentFit="contain" />
+          <Image source={LOGO_MARK} style={styles.logo} contentFit="contain" />
           <Text style={styles.title}>Momenta</Text>
           <Text style={styles.slogan}>{t("signIn.slogan")}</Text>
           <Text style={styles.subtitle}>{isSignIn ? t("signIn.welcomeBack") : t("signIn.tagline")}</Text>
@@ -414,7 +415,7 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   rules: { gap: 2, paddingHorizontal: 4 },
   rule: { color: colors.textMuted, fontSize: 12 },
-  ruleOk: { color: "#22C55E" },
+  ruleOk: { color: colors.ok },
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   // Bilgisayarda form ekran boyunca uzamasın. Kısa formda ortada durur, uzunsa kaydırılır.

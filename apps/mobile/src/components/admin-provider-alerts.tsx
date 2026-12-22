@@ -28,7 +28,7 @@ export function AdminProviderAlerts() {
       <Text style={styles.title}>{t("adminProviders.title")}</Text>
       {rows.length === 0 ? (
         <View style={styles.line}>
-          <Ionicons name="checkmark-circle" size={16} color="#22C55E" />
+          <Ionicons name="checkmark-circle" size={16} color={colors.ok} />
           <Text style={styles.ok}>{t("adminProviders.none")}</Text>
         </View>
       ) : (

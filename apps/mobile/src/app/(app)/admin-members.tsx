@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
   chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  ok: { color: "#22C55E", fontSize: 13 },
+  ok: { color: colors.ok, fontSize: 13 },
   section: { color: colors.text, fontSize: 17, fontWeight: "800", marginTop: 10 },
   empty: { color: colors.textMuted, fontSize: 14 },
   row: { backgroundColor: colors.surface, borderRadius: 12, padding: 12, gap: 6 },

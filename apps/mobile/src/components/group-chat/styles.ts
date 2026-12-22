@@ -105,7 +105,8 @@ export const styles = StyleSheet.create({
   leaveConfirm: { backgroundColor: colors.dangerFill },
   spoilerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   bubbleTime: {
-    color: "rgba(255,255,255,0.55)",
+    color: colors.text,
+    opacity: 0.7,
     fontSize: 12,
     marginTop: 3,
     textAlign: "right",
@@ -134,7 +135,7 @@ export const styles = StyleSheet.create({
   mediaPoster: { width: 48, height: 72, borderRadius: 6 },
   mediaCardText: { flex: 1, justifyContent: "center", gap: 3 },
   mediaCardTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
-  mediaCardMeta: { color: "rgba(255,255,255,0.7)", fontSize: 12 },
+  mediaCardMeta: { color: colors.textSoft, fontSize: 12 },
   memeBubble: { width: 220, marginBottom: 4 },
   composer: {
     flexDirection: "row",

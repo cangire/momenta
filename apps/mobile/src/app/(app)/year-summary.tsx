@@ -324,10 +324,10 @@ const styles = StyleSheet.create({
     gap: 8,
     overflow: "hidden",
   },
-  cardBrand: { color: "rgba(255,255,255,0.85)", fontSize: 16, fontWeight: "800" },
+  cardBrand: { color: colors.text, fontSize: 16, fontWeight: "800" },
   cardYear: { color: colors.text, fontSize: 64, fontFamily: fonts.display, lineHeight: 70 },
   cardBig: { color: colors.text, fontSize: 22, fontFamily: fonts.display, textAlign: "center" },
-  cardSub: { color: "rgba(255,255,255,0.9)", fontSize: 15, fontWeight: "600", textAlign: "center" },
+  cardSub: { color: colors.text, fontSize: 15, fontWeight: "600", textAlign: "center" },
   cardFavs: {
     alignSelf: "stretch",
     backgroundColor: "rgba(0,0,0,0.18)",
@@ -336,9 +336,9 @@ const styles = StyleSheet.create({
     gap: 4,
     marginVertical: 8,
   },
-  cardFavsTitle: { color: "rgba(255,255,255,0.8)", fontSize: 13, fontWeight: "700" },
+  cardFavsTitle: { color: colors.text, fontSize: 13, fontWeight: "700" },
   cardFav: { color: colors.text, fontSize: 15, fontWeight: "700" },
-  cardFooter: { color: "rgba(255,255,255,0.75)", fontSize: 12, fontWeight: "700", marginTop: 6 },
+  cardFooter: { color: colors.text, fontSize: 12, fontWeight: "700", marginTop: 6 },
   shareButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   barCol: { flex: 1, alignItems: "center", gap: 4, height: "100%" },
   barTrack: { flex: 1, width: "100%", justifyContent: "flex-end" },
   bar: { width: "100%", minHeight: 2, borderRadius: 4, backgroundColor: colors.border },
-  barBusy: { backgroundColor: colors.accentFill },
+  barBusy: { backgroundColor: colors.accent },
   barLabel: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
   pair: { gap: 10, marginTop: 16 },
   moment: {

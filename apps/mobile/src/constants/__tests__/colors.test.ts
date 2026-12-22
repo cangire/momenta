@@ -1,4 +1,4 @@
-import { colors } from "@/constants/colors";
+import { day, night, type Palette } from "@/constants/colors";
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -12,19 +12,24 @@ function contrast(a: string, b: string) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// WCAG AA: normal yazı en az 4,5:1.
-it.each([
-  ["text", "bg"],
-  ["text", "surface"],
-  ["textSoft", "surface"],
-  ["textMuted", "bg"],
-  ["textMuted", "surface"],
-  ["accent", "bg"],
-  ["accent", "surface"],
+// WCAG AA: normal yazı en az 4,5:1. İki görünümde de aynı çiftler kullanılır.
+const PAIRS: [keyof Palette, keyof Palette][] = [
+  ...(["text", "textSoft", "textMuted", "accent", "danger", "ok", "star"] as const).flatMap((fg) => [
+    [fg, "bg"] as [keyof Palette, keyof Palette],
+    [fg, "surface"] as [keyof Palette, keyof Palette],
+  ]),
   ["bg", "accent"],
-  ["danger", "bg"],
+  ["bg", "text"],
   ["text", "accentFill"],
   ["text", "dangerFill"],
-] as const)("%s yazısı %s üstünde okunur", (fg, bg) => {
-  expect(contrast(colors[fg], colors[bg])).toBeGreaterThanOrEqual(4.5);
+  ["text", "okFill"],
+];
+
+describe.each([
+  ["gece", night],
+  ["gündüz", day],
+])("%s görünümü", (_name, p) => {
+  it.each(PAIRS)("%s yazısı %s üstünde okunur", (fg, bg) => {
+    expect(contrast(p[fg], p[bg])).toBeGreaterThanOrEqual(4.5);
+  });
 });

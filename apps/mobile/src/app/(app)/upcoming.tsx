@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
-  dateText: { color: colors.text, fontSize: 11, fontWeight: "800" },
+  dateText: { color: colors.onImage, fontSize: 11, fontWeight: "800" },
   title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, minHeight: 34 },
   add: {
     flexDirection: "row",

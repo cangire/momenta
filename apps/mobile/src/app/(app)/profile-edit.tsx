@@ -65,7 +65,7 @@ export default function ProfileEditScreen() {
           <PersonAvatar name={displayName || profile.username} photoUrl={avatarUrl} size={110} />
           {uploading ? (
             <View style={styles.overlay}>
-              <ActivityIndicator color={colors.text} />
+              <ActivityIndicator color={colors.onImage} />
             </View>
           ) : null}
         </Pressable>

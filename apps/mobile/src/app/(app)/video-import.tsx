@@ -185,7 +185,7 @@ export default function VideoImportScreen() {
   if (done) {
     return (
       <SafeAreaView style={styles.center} edges={["bottom"]}>
-        <Ionicons name="checkmark-circle" size={56} color="#34D399" />
+        <Ionicons name="checkmark-circle" size={56} color={colors.ok} />
         <Text style={styles.doneText}>{done}</Text>
         <Button title={t("videoImport.goLibrary")} onPress={() => router.replace("/library")} />
       </SafeAreaView>
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   privacy: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
   progress: { gap: 6 },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: "hidden" },
-  barFill: { height: 6, backgroundColor: colors.accentFill },
+  barFill: { height: 6, backgroundColor: colors.accent },
   footer: { padding: 20, gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   summary: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   block: { gap: 4 },
@@ -416,6 +416,6 @@ const styles = StyleSheet.create({
   pasteBlock: { gap: 10 },
   pasteInput: { minHeight: 160, textAlignVertical: "top" },
   statusRow: { flexDirection: "row", gap: 8 },
-  myRating: { color: "#FBBF24", fontSize: 12, fontWeight: "700" },
+  myRating: { color: colors.star, fontSize: 12, fontWeight: "700" },
   doneText: { color: colors.text, fontSize: 16, fontWeight: "700", textAlign: "center" },
 });

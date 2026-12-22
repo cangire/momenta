@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
+import { LOGO_MARK } from "@/constants/logo";
 import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 import { rememberInviter } from "@/lib/invite";
@@ -73,7 +74,7 @@ export default function SharePage() {
       <Stack.Screen options={{ headerShown: false, title: data ? titleOf(data) : "Momenta" }} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.brand}>
-          <Image source={require("@/assets/images/logo-mark.png")} style={styles.logo} contentFit="contain" />
+          <Image source={LOGO_MARK} style={styles.logo} contentFit="contain" />
           <Text style={styles.brandName}>Momenta</Text>
         </View>
 
@@ -85,7 +86,7 @@ export default function SharePage() {
         <View style={styles.actions}>
           {deepLink ? (
             <Pressable style={[styles.button, styles.primary]} onPress={() => Linking.openURL(deepLink)}>
-              <Ionicons name="open-outline" size={18} color="#fff" />
+              <Ionicons name="open-outline" size={18} color={colors.text} />
               <Text style={styles.buttonText}>{t("share.openInApp")}</Text>
             </Pressable>
           ) : null}
@@ -215,6 +216,6 @@ const styles = StyleSheet.create({
   },
   primary: { backgroundColor: colors.accentFill },
   secondary: { backgroundColor: colors.surface },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  buttonText: { color: colors.text, fontSize: 16, fontWeight: "800" },
   tagline: { color: colors.textMuted, fontSize: 13, textAlign: "center", marginTop: 6 },
 });

@@ -1,17 +1,59 @@
-/** Gece görünümü ("Salon"): bordo zemin, sıcak turuncu vurgu. Kontrast oranları bg üstünde ölçüldü. */
-export const colors = {
+import { themeMode } from "@/lib/theme";
+
+/**
+ * Gece görünümü ("Salon"): bordo zemin, sıcak turuncu vurgu. Kontrastlar `__tests__/colors.test.ts` ile korunur.
+ * Hep koyu kalan ekranlar (Reels gibi siyah zemin) doğrudan bunu kullanır.
+ */
+export const night = {
   bg: "#2B0D14",
   surface: "#421B25",
   border: "#5E3340",
   text: "#FBEFEA",
-  /** 8,2:1 */
   textMuted: "#CFA5A3",
   textSoft: "#EBD3CE",
-  /** Vurgu: yazı, simge, çizgi (7,0:1). Üstüne yazı gelirse `bg` rengi kullanılır (7,0:1). */
+  /** Vurgu: yazı, simge, çizgi, ince çubuk. Üstüne yazı gelirse `bg` rengi kullanılır. */
   accent: "#FF7A4F",
-  /** Üstünde `text` rengi yazı / simge olan dolgular (düğmeler, rozetler, seçili çipler): 5,0:1. */
+  /** Üstünde `text` rengi yazı / simge olan dolgular (düğmeler, rozetler, seçili çipler). */
   accentFill: "#B93C1A",
   danger: "#FF7D93",
-  /** Üstünde yazı olan kırmızı dolgular (rozetler, silme düğmesi): 5,2:1. */
+  /** Üstünde `text` rengi yazı olan kırmızı dolgular (rozetler, silme düğmesi). */
   dangerFill: "#C2264B",
-} as const;
+  /** Olumlu durum: yazı, simge. */
+  ok: "#34D399",
+  /** Üstünde `text` rengi yazı olan yeşil dolgu. */
+  okFill: "#065F46",
+  /** Puan ve uyarı sarısı: yazı, simge. Kapağın üstündeki koyu rozetlerde sabit #FBBF24 kalır. */
+  star: "#FBBF24",
+  /** Fotoğraf ya da koyu perde üstündeki yazı; iki görünümde de açık. */
+  onImage: "#FBEFEA",
+  /** Görselin üstüne sayfa renginde perde (üstündeki yazı `text`). */
+  shade: "rgba(43,13,20,0.5)",
+  veil: "rgba(43,13,20,0.88)",
+  /** Geniş ekranda uygulamanın iki yanı. */
+  outer: "#1D070C",
+};
+
+export type Palette = typeof night;
+
+/** Gündüz görünümü ("Günlük"): nane zemin, koyu yeşil yazı, kiremit vurgu. Dolgular açık; yazıları yine `text`. */
+export const day: Palette = {
+  bg: "#D9E6DC",
+  surface: "#C6D8CB",
+  border: "#A3BDAD",
+  text: "#10322A",
+  textMuted: "#3A5A50",
+  textSoft: "#24463C",
+  accent: "#9C2F0C",
+  accentFill: "#F2946B",
+  danger: "#A01238",
+  dangerFill: "#F29AA8",
+  ok: "#0A5C35",
+  okFill: "#86CFA8",
+  star: "#6F4700",
+  onImage: "#FBEFEA",
+  shade: "rgba(217,230,220,0.55)",
+  veil: "rgba(217,230,220,0.9)",
+  outer: "#C2D3C7",
+};
+
+export const colors: Palette = themeMode === "day" ? day : night;

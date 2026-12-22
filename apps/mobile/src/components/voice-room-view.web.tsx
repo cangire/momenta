@@ -120,7 +120,7 @@ export default function VoiceRoomView({ url, token, onLeave }: { url: string; to
               )}
               {p.muted ? (
                 <View style={styles.mutedBadge}>
-                  <Ionicons name="mic-off" size={12} color="#fff" />
+                  <Ionicons name="mic-off" size={12} color={colors.text} />
                 </View>
               ) : null}
             </View>
@@ -133,7 +133,7 @@ export default function VoiceRoomView({ url, token, onLeave }: { url: string; to
       <View style={styles.controls}>
         <Pressable onPress={toggleMic} style={styles.control}>
           <View style={[styles.controlButton, !micOn && styles.controlOff]}>
-            <Ionicons name={micOn ? "mic" : "mic-off"} size={26} color="#fff" />
+            <Ionicons name={micOn ? "mic" : "mic-off"} size={26} color={micOn ? colors.text : colors.bg} />
           </View>
           <Text style={styles.controlText}>{micOn ? t("voiceRoom.mute") : t("voiceRoom.unmute")}</Text>
         </Pressable>
@@ -145,7 +145,7 @@ export default function VoiceRoomView({ url, token, onLeave }: { url: string; to
           style={styles.control}
         >
           <View style={[styles.controlButton, styles.controlDanger]}>
-            <Ionicons name="call" size={26} color="#fff" style={{ transform: [{ rotate: "135deg" }] }} />
+            <Ionicons name="call" size={26} color={colors.text} style={{ transform: [{ rotate: "135deg" }] }} />
           </View>
           <Text style={styles.controlText}>{t("voiceRoom.leave")}</Text>
         </Pressable>
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   error: { color: colors.textMuted, width: "100%", textAlign: "center" },
   person: { width: 96, alignItems: "center", gap: 8 },
   avatarRing: { padding: 4, borderRadius: 52, borderWidth: 3, borderColor: "transparent" },
-  speaking: { borderColor: "#4ade80" },
+  speaking: { borderColor: colors.ok },
   avatar: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.surface },
   initials: { alignItems: "center", justifyContent: "center" },
   initialsText: { color: colors.text, fontSize: 28, fontFamily: fonts.display },
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
-  controlOff: { backgroundColor: "#7f1d1d" },
+  controlOff: { backgroundColor: colors.text },
   controlDanger: { backgroundColor: colors.dangerFill },
   controlText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
 });

@@ -294,6 +294,6 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.textMuted, fontSize: 16, marginTop: 8 },
   form: { gap: 12, marginTop: 32 },
   hint: { color: colors.danger, fontSize: 13, marginTop: -6, marginLeft: 4 },
-  hintOk: { color: "#22C55E" },
+  hintOk: { color: colors.ok },
   backupNote: { color: colors.textSoft, fontSize: 13, marginLeft: 4 },
 });

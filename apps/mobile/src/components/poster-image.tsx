@@ -92,7 +92,7 @@ export function PosterImage({
   }
   return (
     <View style={[style as object, styles.box, styles.center]}>
-      <Ionicons name={(type && ICONS[type]) || "image-outline"} size={22} color="rgba(255,255,255,0.85)" />
+      <Ionicons name={(type && ICONS[type]) || "image-outline"} size={22} color={colors.textMuted} />
       {title ? (
         <Text style={styles.title} numberOfLines={3}>
           {title}

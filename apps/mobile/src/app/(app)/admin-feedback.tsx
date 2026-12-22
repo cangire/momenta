@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   aiRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   aiLabel: { color: colors.accent, fontSize: 12, fontWeight: "800" },
   aiChip: { color: colors.textSoft, fontSize: 12, fontWeight: "700", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.surface, overflow: "hidden" },
-  aiChipHot: { color: "#fff", backgroundColor: colors.dangerFill },
+  aiChipHot: { color: colors.text, backgroundColor: colors.dangerFill },
   aiText: { color: colors.textSoft, fontSize: 13, lineHeight: 18 },
   aiMeta: { color: colors.textMuted, fontSize: 12 },
   aiPending: { color: colors.textMuted, fontSize: 12, fontStyle: "italic" },

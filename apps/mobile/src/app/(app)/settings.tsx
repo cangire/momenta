@@ -9,6 +9,7 @@ import { AccountSwitcher } from "@/components/account-switcher";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { WEB_SITE_LABEL, WEB_SITE_URL } from "@/constants/site";
+import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { getLangPref, setLangPref, t, type LangPref, type TKey } from "@/lib/i18n";
 import { getTitleMode, setTitleMode, TITLE_MODES, type TitleMode } from "@/lib/title-mode";
 import { shareInvite } from "@/lib/invite";
@@ -31,6 +32,13 @@ type Row = {
 };
 
 const LANG_PREFS: LangPref[] = ["system", "tr", "en"];
+
+const THEME_TEXT: Record<ThemePref, TKey> = {
+  system: "settings.themeSystem",
+  night: "settings.themeNight",
+  day: "settings.themeDay",
+};
+const THEME_PREFS = Object.keys(THEME_TEXT) as ThemePref[];
 
 const TITLE_MODE_TEXT: Record<TitleMode, { label: TKey; hint: TKey }> = {
   auto: { label: "settings.titleModeAuto", hint: "settings.titleModeAutoHint" },
@@ -85,6 +93,7 @@ export default function SettingsScreen() {
       setExporting(false);
     }
   }
+  const [pickingTheme, setPickingTheme] = useState(false);
   const [pickingLang, setPickingLang] = useState(false);
   const [pickingTitles, setPickingTitles] = useState(false);
   const [hideReceipts, setHideReceipts] = useState<boolean | null>(null);
@@ -297,6 +306,12 @@ export default function SettingsScreen() {
           onPress: () => setSwitching(true),
         },
         {
+          icon: "contrast-outline",
+          label: t("settings.theme"),
+          hint: t(THEME_TEXT[getThemePref()]),
+          onPress: () => setPickingTheme(true),
+        },
+        {
           icon: "language-outline",
           label: t("settings.language"),
           hint: langLabel(getLangPref()),
@@ -491,6 +506,36 @@ export default function SettingsScreen() {
           <Pressable style={styles.switchSheet} onPress={() => {}} accessible={false}>
             <Text style={styles.switchTitle}>{t("settings.accounts")}</Text>
             <AccountSwitcher currentUserId={session?.user.id} onDone={() => setSwitching(false)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
+      <Modal visible={pickingTheme} transparent animationType="slide" onRequestClose={() => setPickingTheme(false)}>
+        <Pressable
+          style={styles.switchBackdrop}
+          onPress={() => setPickingTheme(false)}
+          accessible={false}
+          onAccessibilityEscape={() => setPickingTheme(false)}
+        >
+          <Pressable style={styles.switchSheet} onPress={() => {}} accessible={false}>
+            <Text style={styles.switchTitle}>{t("settings.theme")}</Text>
+            <View style={styles.card}>
+              {THEME_PREFS.map((p, i) => (
+                <Pressable
+                  key={p}
+                  onPress={() => {
+                    setPickingTheme(false);
+                    setThemePref(p).catch((e) => logError(e, "settings.theme"));
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: getThemePref() === p }}
+                  style={({ pressed }) => [styles.row, i > 0 && styles.rowBorder, pressed && { opacity: 0.6 }]}
+                >
+                  <Text style={[styles.label, styles.flex]}>{t(THEME_TEXT[p])}</Text>
+                  {getThemePref() === p ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
+                </Pressable>
+              ))}
+            </View>
+            <Text style={styles.hint}>{t("settings.themeHint")}</Text>
           </Pressable>
         </Pressable>
       </Modal>

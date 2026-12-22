@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
   yearGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   yearItem: { minWidth: "28%" },
   yearNumber: { color: colors.text, fontSize: 28, fontFamily: fonts.display },
-  yearLabel: { color: "rgba(255,255,255,0.85)", fontSize: 12, fontWeight: "600" },
+  yearLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   share: {
     flexDirection: "row",
     alignItems: "center",
@@ -395,11 +395,11 @@ const styles = StyleSheet.create({
   bars: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", height: 120, marginTop: 6 },
   barCol: { alignItems: "center", flex: 1, gap: 4 },
   barCount: { color: colors.textMuted, fontSize: 11 },
-  bar: { width: 16, borderRadius: 4, backgroundColor: "#FBBF24" },
+  bar: { width: 16, borderRadius: 4, backgroundColor: colors.star },
   barLabel: { color: colors.textSoft, fontSize: 12, fontWeight: "700" },
   topRow: { gap: 12 },
   topCard: { width: 90 },
   topPoster: { width: 90, height: 135, borderRadius: 8, backgroundColor: colors.surface },
   topTitle: { color: colors.text, fontSize: 12, fontWeight: "700", marginTop: 4 },
-  topRating: { color: "#FBBF24", fontSize: 12, fontWeight: "800" },
+  topRating: { color: colors.star, fontSize: 12, fontWeight: "800" },
 });

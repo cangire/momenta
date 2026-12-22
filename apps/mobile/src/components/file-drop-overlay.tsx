@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: "rgba(43,13,20,0.88)",
+    backgroundColor: colors.veil,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 10,

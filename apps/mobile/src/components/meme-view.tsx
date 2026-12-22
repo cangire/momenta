@@ -88,7 +88,7 @@ export function MemeView({
       />
       {hidden ? (
         <Pressable style={styles.spoiler} onPress={() => setRevealed(true)}>
-          <Ionicons name="eye-off-outline" size={22} color={colors.text} />
+          <Ionicons name="eye-off-outline" size={22} color={colors.onImage} />
           <Text style={styles.spoilerText}>{t("memeView.spoiler")}</Text>
         </Pressable>
       ) : (
@@ -267,5 +267,5 @@ const styles = StyleSheet.create({
   top: { top: "4%" },
   bottom: { bottom: "4%" },
   spoiler: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: 6 },
-  spoilerText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  spoilerText: { color: colors.onImage, fontSize: 13, fontWeight: "700" },
 });

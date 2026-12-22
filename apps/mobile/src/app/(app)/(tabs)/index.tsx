@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentFill,
   },
   tasteTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
-  tasteSub: { color: "rgba(255,255,255,0.85)", fontSize: 12, marginTop: 2 },
+  tasteSub: { color: colors.text, fontSize: 12, marginTop: 2 },
   topRow: {
     flexDirection: "row",
     alignItems: "center",

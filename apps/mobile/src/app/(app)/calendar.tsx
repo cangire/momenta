@@ -256,7 +256,7 @@ export default function CalendarScreen() {
                         <Ionicons
                           name={meet.kind === "meeting" ? "mic" : "people"}
                           size={10}
-                          color="#fff"
+                          color={colors.text}
                         />
                       </View>
                     ) : null}
@@ -552,6 +552,7 @@ const styles = StyleSheet.create({
   dayPast: { color: colors.textMuted, fontWeight: "500" },
   dayTodayText: { color: colors.accent, fontWeight: "900" },
   dayOnPoster: {
+    color: colors.onImage,
     fontWeight: "900",
     textShadowColor: "#000",
     textShadowOffset: { width: 0, height: 0 },
@@ -561,7 +562,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.accentFill,
+    backgroundColor: colors.accent,
     marginTop: 4,
   },
   more: {

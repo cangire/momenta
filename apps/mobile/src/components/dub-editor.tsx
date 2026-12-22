@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.accentFill,
   },
-  stop: { backgroundColor: "#7f1d1d" },
+  stop: { backgroundColor: colors.dangerFill },
   secondary: {
     flexDirection: "row",
     alignItems: "center",
@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 2,
-    backgroundColor: "#fff",
+    backgroundColor: colors.text,
   },
   row: { flexDirection: "row", alignItems: "center" },
   flex: { flex: 1 },

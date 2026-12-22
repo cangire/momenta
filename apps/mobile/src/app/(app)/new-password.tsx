@@ -91,5 +91,5 @@ const styles = StyleSheet.create({
   form: { padding: 24, paddingTop: 110, gap: 12 },
   rules: { gap: 2, paddingHorizontal: 4 },
   rule: { color: colors.textMuted, fontSize: 12 },
-  ruleOk: { color: "#22C55E" },
+  ruleOk: { color: colors.ok },
 });

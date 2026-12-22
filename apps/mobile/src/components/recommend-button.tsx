@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     padding: 12,
   },
-  done: { color: "#34D399", fontSize: 14, fontWeight: "700" },
+  done: { color: colors.ok, fontSize: 14, fontWeight: "700" },
   already: { color: colors.textMuted, fontSize: 13, fontStyle: "italic" },
   goChat: {
     flexDirection: "row",

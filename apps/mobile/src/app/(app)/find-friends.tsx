@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 16,
     borderRadius: 14,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
   },
   flex: { flex: 1 },
   inviteTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },

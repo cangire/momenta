@@ -67,7 +67,7 @@ export function DealsShelf() {
   return (
     <View style={styles.shelf}>
       <View style={styles.header}>
-        <Ionicons name="pricetag" size={17} color="#34D399" />
+        <Ionicons name="pricetag" size={17} color={colors.ok} />
         <Text style={styles.title}>{t("dealsShelf.title")}</Text>
         <Text style={styles.count}>{deals.length}</Text>
       </View>
@@ -133,6 +133,6 @@ const styles = StyleSheet.create({
   badgeText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   name: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6 },
   prices: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 2 },
-  final: { color: "#34D399", fontSize: 13, fontWeight: "800" },
+  final: { color: colors.ok, fontSize: 13, fontWeight: "800" },
   initial: { color: colors.textMuted, fontSize: 12, textDecorationLine: "line-through" },
 });

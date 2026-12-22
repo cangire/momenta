@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   meta: { color: colors.textMuted, fontSize: 12 },
   status: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
-  statusDone: { color: "#4ade80" },
+  statusDone: { color: colors.ok },
   body: { color: colors.text, fontSize: 14, lineHeight: 20 },
   reply: { gap: 4, padding: 10, borderRadius: 10, borderLeftWidth: 3, borderLeftColor: colors.accent },
   replyLabel: { color: colors.accent, fontSize: 12, fontWeight: "800" },

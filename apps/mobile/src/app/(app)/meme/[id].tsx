@@ -163,7 +163,7 @@ export default function MemeScreen() {
             <Ionicons name="share-outline" size={20} color={colors.text} />
           </Pressable>
           <Pressable onPress={toggleStar} style={styles.action} hitSlop={8} accessibilityLabel={t("memeDetail.star")}>
-            <Ionicons name={starred ? "star" : "star-outline"} size={21} color={starred ? "#FBBF24" : colors.text} />
+            <Ionicons name={starred ? "star" : "star-outline"} size={21} color={starred ? colors.star : colors.text} />
             <Text style={styles.actionText}>{starred ? t("memeDetail.starred") : t("memeDetail.star")}</Text>
           </Pressable>
           <Link

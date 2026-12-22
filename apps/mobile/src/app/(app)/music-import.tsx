@@ -163,7 +163,7 @@ export default function MusicImportScreen() {
   if (done) {
     return (
       <SafeAreaView style={styles.center} edges={["bottom"]}>
-        <Ionicons name="checkmark-circle" size={56} color="#34D399" />
+        <Ionicons name="checkmark-circle" size={56} color={colors.ok} />
         <Text style={styles.doneText}>{done}</Text>
         <Button title={t("musicImport.goLibrary")} onPress={() => router.replace("/library")} />
       </SafeAreaView>
@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 10 },
   progressBlock: { gap: 6 },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: "hidden" },
-  barFill: { height: 6, backgroundColor: colors.accentFill },
+  barFill: { height: 6, backgroundColor: colors.accent },
   footer: { padding: 20, gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   secondary: { alignItems: "center" },
   summary: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },

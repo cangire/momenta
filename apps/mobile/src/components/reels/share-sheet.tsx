@@ -5,7 +5,8 @@ import { ActivityIndicator, Alert, Modal, Pressable, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { RecommendButton } from "@/components/recommend-button";
-import { colors } from "@/constants/colors";
+// Zemin hep siyah: gündüz görünümünde de gece renkleri.
+import { night as colors } from "@/constants/colors";
 import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
 import { t } from "@/lib/i18n";
 import { togetherQuestion, type Reel } from "@/lib/reels";

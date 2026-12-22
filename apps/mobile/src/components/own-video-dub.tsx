@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.accentFill,
   },
-  stop: { backgroundColor: "#7f1d1d" },
+  stop: { backgroundColor: colors.dangerFill },
   secondary: {
     flexDirection: "row",
     alignItems: "center",
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
   secondaryText: { color: colors.text, fontSize: 14, fontWeight: "700" },
   primaryText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   recDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#ef4444" },
-  stopSquare: { width: 12, height: 12, borderRadius: 2, backgroundColor: "#fff" },
+  stopSquare: { width: 12, height: 12, borderRadius: 2, backgroundColor: colors.text },
   effects: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   effect: {
     flexDirection: "row",

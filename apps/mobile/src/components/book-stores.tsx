@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
   compareTitle: { color: colors.text, fontSize: 15, fontWeight: "800" },
-  compareSub: { color: "rgba(255,255,255,0.85)", fontSize: 12, marginTop: 1 },
+  compareSub: { color: colors.text, fontSize: 12, marginTop: 1 },
   stores: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   store: {
     flexDirection: "row",

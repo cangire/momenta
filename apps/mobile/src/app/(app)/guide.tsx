@@ -51,7 +51,7 @@ const topics = (): Topic[] => [
   {
     key: "steam",
     icon: "logo-steam",
-    iconColor: "#C7D5E0",
+    iconColor: colors.textSoft,
     title: t("guide.steam.title"),
     steps: [t("guide.steam.step1"), t("guide.steam.step2"), t("guide.steam.step3"), t("guide.steam.step4")],
     links: [{ label: t("guide.steam.link1"), url: "https://steamcommunity.com/my/edit/settings" }],
@@ -60,7 +60,7 @@ const topics = (): Topic[] => [
   {
     key: "xbox",
     icon: "logo-xbox",
-    iconColor: "#5DC21E",
+    iconColor: colors.ok,
     title: t("guide.xbox.title"),
     intro: t("guide.xbox.intro"),
     steps: [t("guide.xbox.step1"), t("guide.xbox.step2"), t("guide.xbox.step3"), t("guide.xbox.step4")],

@@ -178,5 +178,5 @@ const styles = StyleSheet.create({
   titleUnread: { color: colors.text, fontWeight: "800" },
   body: { color: colors.textMuted, fontSize: 13 },
   time: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accentFill },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent },
 });

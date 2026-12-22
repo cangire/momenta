@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  toggleOn: { backgroundColor: "#B45309", borderColor: "#B45309" },
+  toggleOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   toggleText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   send: { backgroundColor: colors.accentFill, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 8 },
   sendText: { color: colors.text, fontSize: 14, fontWeight: "800" },

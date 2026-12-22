@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text } from "react-native";
 
-import { colors } from "@/constants/colors";
+// Zemin hep siyah: gündüz görünümünde de gece renkleri.
+import { night as colors } from "@/constants/colors";
 
 import { styles } from "./styles";
 

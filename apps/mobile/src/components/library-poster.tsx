@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   firstBtn: {
     height: 22,
     borderRadius: 6,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     justifyContent: "center",
     paddingHorizontal: 3,
   },
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   timeBadge: { right: 5, bottom: 5 },
   sourceBadge: { right: 5, top: 5, paddingHorizontal: 4, paddingVertical: 3 },
   watchBadge: { right: 5, top: 5, maxWidth: "80%" },
-  badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
+  badgeText: { color: colors.onImage, fontSize: 11, fontWeight: "800" },
   title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, lineHeight: 17 },
   // Yalnızca bölüm düğmeli kartta iki satır yüksekliği: tek satırlık başlıkta (ör. "Gibi") − / + düğmeleri yanındaki
   // kartlardakiyle aynı hizada kalsın. Tür etiketi gibi bilgiler başlığın hemen altında durur (boşluk bırakılmaz).

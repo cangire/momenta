@@ -41,8 +41,8 @@ interface LogEntry {
 
 const aiLabels = (): Record<string, { text: string; color: string; icon: keyof typeof Ionicons.glyphMap }> => ({
   pending: { text: t("admin.aiPending"), color: colors.textMuted, icon: "hourglass-outline" },
-  ok: { text: t("admin.aiOk"), color: "#22C55E", icon: "checkmark-circle" },
-  unsure: { text: t("admin.aiUnsure"), color: "#FBBF24", icon: "help-circle" },
+  ok: { text: t("admin.aiOk"), color: colors.ok, icon: "checkmark-circle" },
+  unsure: { text: t("admin.aiUnsure"), color: colors.star, icon: "help-circle" },
   violation: { text: t("admin.aiViolation"), color: colors.danger, icon: "alert-circle" },
   error: { text: t("admin.aiError"), color: colors.textMuted, icon: "warning-outline" },
 });
@@ -145,7 +145,7 @@ export default function AdminScreen() {
                   name={e.action === "removed" ? "trash" : e.action === "unlinked" ? "unlink" : "eye-off"}
                   size={16}
                   color={
-                    e.action === "removed" ? colors.danger : e.action === "unlinked" ? colors.textMuted : "#FBBF24"
+                    e.action === "removed" ? colors.danger : e.action === "unlinked" ? colors.textMuted : colors.star
                   }
                 />
                 <Text style={styles.kind}>

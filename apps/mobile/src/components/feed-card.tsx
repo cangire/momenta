@@ -40,7 +40,7 @@ function Stars({ rating }: { rating: number }) {
           key={i}
           name={stars >= i ? "star" : stars >= i - 0.5 ? "star-half" : "star-outline"}
           size={13}
-          color="#FBBF24"
+          color={colors.star}
         />
       ))}
       <Text style={styles.ratingNumber}>{rating}/10</Text>
@@ -640,7 +640,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingVertical: 1,
   },
-  posterRatingText: { color: colors.text, fontSize: 11, fontWeight: "800" },
+  posterRatingText: { color: colors.onImage, fontSize: 11, fontWeight: "800" },
   mediaTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
   meta: { color: colors.textMuted, fontSize: 12 },
   actionsWrap: { gap: 8 },

@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   optionOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
-  ownedOn: { backgroundColor: "#065F46", borderColor: "#10B981" },
+  ownedOn: { backgroundColor: colors.okFill, borderColor: colors.okFill },
   optionText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
   optionTextOn: { color: colors.text },
   platforms: { marginTop: 4 },

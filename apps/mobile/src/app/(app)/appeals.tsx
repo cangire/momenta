@@ -23,7 +23,7 @@ interface Action {
 
 const TYPES = ["meme", "creation", "review", "reply", "comment"] as const;
 const ACTIONS = ["removed", "unlinked", "spoiler"] as const;
-const STATUS_COLOR = { pending: colors.accent, accepted: "#22C55E", rejected: colors.danger };
+const STATUS_COLOR = { pending: colors.accent, accepted: colors.ok, rejected: colors.danger };
 
 const typeLabel = (type: string) => {
   const k = TYPES.find((x) => x === type);

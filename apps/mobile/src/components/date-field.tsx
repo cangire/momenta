@@ -5,6 +5,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native
 
 import { TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { themeMode } from "@/lib/theme";
 import { isoToTr, parseTrDate } from "@/lib/community";
 import { dateLocale, formatDate, t } from "@/lib/i18n";
 
@@ -108,7 +109,7 @@ export function DateField({
               mode="date"
               display="inline"
               locale={dateLocale()}
-              themeVariant="dark"
+              themeVariant={themeMode === "day" ? "light" : "dark"}
               accentColor={colors.accent}
               onChange={(_, date) => date && setDraft(date)}
             />

@@ -2,8 +2,11 @@ import type { ChatGif } from "@momenta/shared";
 import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 
+import { themeMode } from "@/lib/theme";
+
 const WATERMARK = require("../../assets/klipy/watermark.png");
-const POWERED_BY = require("../../assets/klipy/powered-by.png");
+const POWERED_BY =
+  themeMode === "day" ? require("../../assets/klipy/powered-by-day.png") : require("../../assets/klipy/powered-by.png");
 
 /** Klipy'nin önerdiği filigran: gönderilen GIF / çıkartmanın sol alt köşesinde yarı saydam "KLIPY" (görsele basılmaz). */
 export function KlipyWatermark({ size = 34 }: { size?: number }) {
@@ -18,7 +21,7 @@ export function KlipyWatermark({ size = 34 }: { size?: number }) {
   );
 }
 
-/** Seçicide arama kutusunun yanında "Powered by KLIPY" logosu (Klipy marka dosyası, koyu zemin için). */
+/** Seçicide arama kutusunun yanında "Powered by KLIPY" logosu (Klipy marka dosyası; koyu ve açık zemin için iki sürüm). */
 export function PoweredByKlipy({ height = 17 }: { height?: number }) {
   return (
     <Image

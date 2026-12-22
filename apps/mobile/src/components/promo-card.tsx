@@ -29,7 +29,7 @@ export function PromoCard({ promo }: { promo: Promo }) {
       >
         <View style={styles.card}>
           <View style={styles.label}>
-            <Ionicons name="pricetag" size={13} color="#22C55E" />
+            <Ionicons name="pricetag" size={13} color={colors.ok} />
             <Text style={[styles.labelText, styles.deal]}>{t("promoCard.dealLabel")}</Text>
           </View>
           <View style={styles.row}>
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   },
   label: { flexDirection: "row", alignItems: "center", gap: 5 },
   labelText: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
-  deal: { color: "#22C55E" },
+  deal: { color: colors.ok },
   image: { width: "100%", aspectRatio: 16 / 9, borderRadius: 14, backgroundColor: colors.surface },
   row: { flexDirection: "row", gap: 12 },
   poster: { width: 80, height: 110, borderRadius: 8, backgroundColor: colors.surface },
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   body: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   prices: { flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 2 },
   old: { color: colors.textMuted, fontSize: 13, textDecorationLine: "line-through" },
-  price: { color: "#22C55E", fontSize: 17, fontWeight: "900" },
+  price: { color: colors.ok, fontSize: 17, fontWeight: "900" },
   cta: {
     flexDirection: "row",
     alignItems: "center",

@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   bubbleMine: { backgroundColor: colors.accentFill, borderBottomRightRadius: 4 },
   bubbleOther: { backgroundColor: colors.surface, borderBottomLeftRadius: 4 },
   bubbleText: { color: colors.text, fontSize: 15, lineHeight: 20 },
-  bubbleTime: { color: "rgba(255,255,255,0.6)", fontSize: 12, marginTop: 3, textAlign: "right" },
+  bubbleTime: { color: colors.text, opacity: 0.7, fontSize: 12, marginTop: 3, textAlign: "right" },
   error: { color: colors.danger, fontSize: 12, paddingHorizontal: 16 },
   gifBtn: {
     height: 36,

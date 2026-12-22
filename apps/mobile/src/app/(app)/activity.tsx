@@ -132,5 +132,5 @@ const styles = StyleSheet.create({
   media: { flexDirection: "row", gap: 14, alignItems: "center" },
   poster: { width: 90, height: 135, borderRadius: 8 },
   title: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
-  rating: { color: "#FBBF24", fontSize: 14, fontWeight: "700" },
+  rating: { color: colors.star, fontSize: 14, fontWeight: "700" },
 });

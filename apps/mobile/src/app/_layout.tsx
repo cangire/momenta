@@ -8,6 +8,7 @@ import { ActivityIndicator, Alert, AppState, Platform, Share, StyleSheet, Text, 
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { preloadMemeFonts } from "@/lib/meme-fonts";
+import { applySystemTheme } from "@/lib/theme";
 import { lockPortrait } from "@/lib/orientation";
 import { initSentry, Sentry, setSentryUser } from "@/lib/sentry";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -32,6 +33,7 @@ if (Platform.OS === "web" && typeof window !== "undefined") {
   installWebShare(Share);
 }
 preloadMemeFonts();
+applySystemTheme(colors.bg);
 
 function RootNavigator() {
   const { loading, session, profile, addingAccount } = useAuth();
@@ -215,7 +217,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24 },
   title: { color: colors.text, fontSize: 20, fontFamily: fonts.display, marginBottom: 8 },
   body: { color: colors.textMuted, fontSize: 15, textAlign: "center", lineHeight: 22 },
-  wideOuter: { flex: 1, backgroundColor: "#1D070C", alignItems: "center" },
+  wideOuter: { flex: 1, backgroundColor: colors.outer, alignItems: "center" },
   wideInner: {
     flex: 1,
     width: "100%",

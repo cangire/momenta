@@ -246,7 +246,7 @@ export function GroupEvents({
               asChild
             >
               <Pressable style={styles.joinButton}>
-                <Ionicons name="mic" size={15} color="#fff" />
+                <Ionicons name="mic" size={15} color={colors.text} />
                 <Text style={styles.joinText}>
                   {t("groupEvents.joinVoice")}
                 </Text>
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.accentFill,
   },
-  joinText: { color: "#fff", fontWeight: "800", fontSize: 14 },
+  joinText: { color: colors.text, fontWeight: "800", fontSize: 14 },
   flex: { flex: 1, gap: 2 },
   card: {
     backgroundColor: colors.surface,

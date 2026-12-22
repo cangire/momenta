@@ -336,6 +336,6 @@ const styles = StyleSheet.create({
   },
   nextOff: { opacity: 0.4 },
   nextText: { color: colors.text, fontSize: 15, fontWeight: "800" },
-  done: { color: "#34D399", fontSize: 13, fontWeight: "700", textAlign: "center" },
+  done: { color: colors.ok, fontSize: 13, fontWeight: "700", textAlign: "center" },
   error: { color: colors.danger, fontSize: 12 },
 });
