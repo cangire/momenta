@@ -11,17 +11,19 @@ jest.mock("react-native-safe-area-context", () => ({
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/polls", () => ({ ...jest.requireActual("@/lib/polls"), createPoll: jest.fn() }));
 jest.mock("@/components/media-link-picker", () => ({
-  MediaSearchSheet: ({ onPick }: { onPick: (m: unknown) => void }) => {
+  MediaSearchSheet: ({ onPick, types }: { onPick: (m: unknown) => void; types?: string[] }) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Text } = require("react-native");
-    return [1, 2, 3, 4, 5, 6, 7].map((n) => (
-      <Text
-        key={n}
-        onPress={() => onPick({ id: `m${n}`, type: "movie", title: `Film ${n}`, posterUrl: "https://x/a.jpg" })}
-      >
-        {`seç ${n}`}
-      </Text>
-    ));
+    return [<Text key="t">{`türler:${types?.join(",") ?? "hepsi"}`}</Text>].concat(
+      [1, 2, 3, 4, 5, 6, 7].map((n) => (
+        <Text
+          key={n}
+          onPress={() => onPick({ id: `m${n}`, type: "movie", title: `Film ${n}`, posterUrl: "https://x/a.jpg" })}
+        >
+          {`seç ${n}`}
+        </Text>
+      )),
+    );
   },
 }));
 
@@ -75,6 +77,7 @@ it("eksik soru ya da tek içerikle açılmaz", async () => {
 
 it("en çok 6 içerik; dokununca çıkar", async () => {
   await render(<PollSheet onClose={jest.fn()} onCreated={jest.fn()} />);
+  await fireEvent.press(screen.getByText(t("poll.askWatch")));
   await pick(1, 2, 3, 4, 5, 6, 7);
   expect(screen.getByLabelText(removeLabel(6))).toBeTruthy();
   expect(screen.queryByLabelText(removeLabel(7))).toBeNull();
@@ -91,4 +94,17 @@ it("denetimden geçmeyen sorunun nedeni gösterilir", async () => {
   await fireEvent.press(screen.getByText(t("poll.start")));
   expect(await screen.findByText("Bu metin uygun değil")).toBeTruthy();
   expect(onCreated).not.toHaveBeenCalled();
+});
+
+it("önce soru sorulur; arama sorunun türlerine bakar, kendi sorusunda hepsine", async () => {
+  await render(<PollSheet onClose={jest.fn()} onCreated={jest.fn()} />);
+  await fireEvent.press(screen.getByText(t("poll.addOption")));
+  expect(screen.queryByText(/^türler:/)).toBeNull();
+  expect(screen.getByText(t("poll.questionFirst"))).toBeTruthy();
+  await fireEvent.press(screen.getByText(t("poll.askWatch")));
+  expect(screen.queryByText(t("poll.questionFirst"))).toBeNull();
+  await fireEvent.press(screen.getByText(t("poll.addOption")));
+  expect(screen.getByText("türler:movie,tv,anime,youtube")).toBeTruthy();
+  await fireEvent.changeText(screen.getByPlaceholderText(t("poll.questionPlaceholder")), "Tatilde ne yapalım?");
+  expect(screen.getByText("türler:hepsi")).toBeTruthy();
 });

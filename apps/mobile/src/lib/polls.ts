@@ -1,13 +1,27 @@
 import type { MediaType } from "@momenta/shared";
 
 import { invokeCommunity } from "@/lib/community";
-import { t } from "@/lib/i18n";
+import { t, type TKey } from "@/lib/i18n";
 import { getLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
 
 export const POLL_MIN = 2;
 export const POLL_MAX = 6;
 export const POLL_QUESTION_MAX = 200;
+/** Hazır sorular ve seçenek ararken bakılan türler: "Hangisini izleyelim?" sorusunda oyun aranmaz. */
+export const POLL_TOPICS = [
+  { ask: "poll.askWatch", types: ["movie", "tv", "anime", "youtube"] },
+  { ask: "poll.askRead", types: ["book", "novel", "manga", "comic", "article"] },
+  { ask: "poll.askPlay", types: ["game"] },
+  { ask: "poll.askListen", types: ["music", "podcast", "audiobook"] },
+] as const satisfies readonly { ask: TKey; types: readonly MediaType[] }[];
+
+/** Hazır sorunun türleri; kendi sorusunda undefined (bütün türler aranır). */
+export const pollTypes = (question: string): MediaType[] | undefined => {
+  const types = POLL_TOPICS.find((x) => t(x.ask) === question.trim())?.types;
+  return types && [...types];
+};
+
 /** Seçilebilen süreler (saat); sunucudaki poll-input.ts ile aynı. */
 export const POLL_HOURS = [24, 72, 168] as const;
 export type PollHours = (typeof POLL_HOURS)[number];

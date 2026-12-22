@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
-import { type SearchResult } from "@momenta/shared";
+import { type MediaType, type SearchResult } from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -89,31 +89,42 @@ export function MediaSearchSheet({
   onPick,
   picked,
   title = t("mediaLink.link"),
+  types,
 }: {
   onClose: () => void;
   onPick: (m: SearchResult) => void;
   picked?: Set<string>;
   title?: string;
+  /** Verilirse yalnızca bu türler aranır (daha az kaynak, daha hızlı). */
+  types?: MediaType[];
 }) {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<{ q: string; items: SearchResult[] } | null>(null);
   const q = query.trim();
   const items = result?.q === q ? result.items : null;
 
+  const typeKey = types?.join(",") ?? "";
+
   useEffect(() => {
     if (q.length < 2) return;
     let cancelled = false;
+    const only = typeKey ? typeKey.split(",") : null;
     const timer = setTimeout(() => {
       supabase.functions
-        .invoke<{ results: SearchResult[] }>("search", { body: { query: q } })
-        .then(({ data }) => !cancelled && setResult({ q, items: data?.results ?? [] }))
+        .invoke<{ results: SearchResult[] }>("search", {
+          body: only ? { query: q, types: only } : { query: q },
+        })
+        .then(
+          ({ data }) =>
+            !cancelled && setResult({ q, items: (data?.results ?? []).filter((r) => !only || only.includes(r.type)) }),
+        )
         .catch(() => !cancelled && setResult({ q, items: [] }));
     }, 350);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [q]);
+  }, [q, typeKey]);
 
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -130,7 +141,7 @@ export function MediaSearchSheet({
         </View>
         <TextInput
           style={styles.input}
-          placeholder={t("mediaLink.searchPlaceholder")}
+          placeholder={types ? types.map((x) => mediaTypeLabels()[x]).join(", ") : t("mediaLink.searchPlaceholder")}
           placeholderTextColor={colors.textMuted}
           value={query}
           onChangeText={setQuery}

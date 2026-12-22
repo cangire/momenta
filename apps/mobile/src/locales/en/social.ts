@@ -380,6 +380,7 @@ const social: Shape<typeof tr> = {
     askPlay: "Which one should we play?",
     askListen: "Which one should we listen to?",
     questionPlaceholder: "Or write your own question",
+    questionFirst: "Pick the question first; the search follows it.",
     options: "Options ({count}/{max})",
     addOption: "Add title",
     removeOption: "Remove {title}",

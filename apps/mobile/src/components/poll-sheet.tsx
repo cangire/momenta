@@ -13,9 +13,18 @@ import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { success } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
-import { createPoll, POLL_HOURS, POLL_MAX, POLL_MIN, POLL_QUESTION_MAX, type PollHours } from "@/lib/polls";
+import {
+  createPoll,
+  POLL_HOURS,
+  POLL_MAX,
+  POLL_MIN,
+  POLL_QUESTION_MAX,
+  POLL_TOPICS,
+  pollTypes,
+  type PollHours,
+} from "@/lib/polls";
 
-const presets = () => [t("poll.askWatch"), t("poll.askRead"), t("poll.askPlay"), t("poll.askListen")];
+const presets = () => POLL_TOPICS.map((x) => t(x.ask));
 const hourLabel = (h: PollHours) => (h === 24 ? t("poll.day") : t("poll.days", { count: h / 24 }));
 
 /**
@@ -41,6 +50,8 @@ export function PollSheet({
   const [picking, setPicking] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Önce soru: seçenek araması sorunun türlerine göre daralır.
+  const asked = question.trim().length >= 2;
 
   function toggle(m: SearchResult) {
     setOptions((prev) =>
@@ -133,14 +144,17 @@ export function PollSheet({
             {options.length < POLL_MAX ? (
               <Pressable
                 onPress={() => setPicking(true)}
+                disabled={!asked}
                 accessibilityRole="button"
-                style={[styles.poster, styles.add]}
+                accessibilityState={{ disabled: !asked }}
+                style={[styles.poster, styles.add, !asked && styles.addOff]}
               >
                 <Ionicons name="add" size={24} color={colors.accent} />
                 <Text style={styles.addText}>{t("poll.addOption")}</Text>
               </Pressable>
             ) : null}
           </View>
+          {asked ? null : <Text style={styles.muted}>{t("poll.questionFirst")}</Text>}
 
           <Text style={styles.label}>{t("poll.duration")}</Text>
           <View style={styles.chips}>
@@ -170,6 +184,7 @@ export function PollSheet({
           <MediaSearchSheet
             title={t("poll.pickTitle", { count: options.length, max: POLL_MAX })}
             picked={new Set(options.map((o) => o.id))}
+            types={pollTypes(question)}
             onPick={toggle}
             onClose={() => setPicking(false)}
           />
@@ -231,6 +246,7 @@ const styles = StyleSheet.create({
     borderStyle: "dashed",
     borderColor: colors.border,
   },
+  addOff: { opacity: 0.45 },
   addText: { color: colors.text, fontSize: 12, fontWeight: "700", textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 6 },
   flex: { flex: 1, gap: 2 },

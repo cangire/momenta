@@ -377,6 +377,7 @@ const social = {
     askPlay: "Hangisini oynayalım?",
     askListen: "Hangisini dinleyelim?",
     questionPlaceholder: "Ya da kendi sorunu yaz",
+    questionFirst: "Önce soruyu seç; arama ona göre yapılır.",
     options: "Seçenekler ({count}/{max})",
     addOption: "İçerik ekle",
     removeOption: "{title} seçeneğini çıkar",

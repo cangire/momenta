@@ -58,7 +58,12 @@ begin
   end if;
   if p_group is not null and p_recommendation is not null then raise exception 'poll_group'; end if;
   if p_recommendation is not null then
-    if not is_recommendation_participant(p_recommendation, p_user) then raise exception 'poll_group'; end if;
+    -- Sunucu rolüyle çağrılır; is_recommendation_participant yalnızca oturumdaki kişiye cevap verir, denetim burada.
+    if not exists (
+      select 1 from recommendations r
+      where r.id = p_recommendation and p_user in (r.from_user, r.to_user)
+        and not is_blocked_between(r.from_user, r.to_user)
+    ) then raise exception 'poll_group'; end if;
   elsif p_group is not null then
     if not is_group_member(p_group, p_user) then raise exception 'poll_group'; end if;
   else
