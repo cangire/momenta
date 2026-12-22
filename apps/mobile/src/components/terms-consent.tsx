@@ -70,5 +70,6 @@ const styles = StyleSheet.create({
   },
   boxOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   text: { flex: 1, color: colors.textMuted, fontSize: 12.5, lineHeight: 18 },
-  strong: { color: colors.text, fontWeight: "700" },
+  // Aynı ton, yalnızca kalın: parlak renkte onay cümlesinin önüne geçiyordu.
+  strong: { fontWeight: "700" },
 });
