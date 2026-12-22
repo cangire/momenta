@@ -9,33 +9,28 @@ export const POLL_MIN = 2;
 export const POLL_MAX = 6;
 export const POLL_QUESTION_MAX = 200;
 /**
- * Hazır sorular ve seçenek ararken bakılan türler: "Hangisini izleyelim?" sorusunda oyun aranmaz. `words`: kendi
- * sorusunu yazanın konusunu tanımak için; `starts` sözcük başı (Türkçe ekler için), `words` tam sözcük.
+ * Hazır sorular ve seçenek ararken bakılan türler: "Hangisini izleyelim?" sorusunda oyun aranmaz. Kendi sorusunu
+ * yazanın konusu fiilden tanınır: `starts` sözcük başı (Türkçe ekler için), `words` tam sözcük.
  */
 export const POLL_TOPICS = [
   {
     ask: "poll.askWatch",
     types: ["movie", "tv", "anime", "youtube"],
-    starts: ["izle", "seyre", "film", "dizi", "anime"],
-    words: ["watch", "watching", "movie", "movies", "series"],
+    starts: ["izle", "seyre"],
+    words: ["watch", "watching"],
   },
   {
     ask: "poll.askRead",
     types: ["book", "novel", "manga", "comic", "article"],
-    starts: ["oku", "kitap", "kitab", "roman", "manga", "makale"],
-    words: ["read", "reading", "book", "books", "novel", "novels", "comic", "comics", "article", "articles"],
+    starts: ["oku"],
+    words: ["read", "reading"],
   },
-  {
-    ask: "poll.askPlay",
-    types: ["game"],
-    starts: ["oyna", "oyun"],
-    words: ["play", "playing", "game", "games"],
-  },
+  { ask: "poll.askPlay", types: ["game"], starts: ["oyna"], words: ["play", "playing"] },
   {
     ask: "poll.askListen",
     types: ["music", "podcast", "audiobook"],
-    starts: ["dinle", "şarki", "müzi", "albüm", "podcast"],
-    words: ["listen", "listening", "song", "songs", "album", "albums", "music", "audiobook", "audiobooks"],
+    starts: ["dinle"],
+    words: ["listen", "listening"],
   },
 ] as const satisfies readonly {
   ask: TKey;
@@ -44,23 +39,47 @@ export const POLL_TOPICS = [
   words: readonly string[];
 }[];
 
+/** Adı doğrudan geçen tür: "Hangi filmi izleyelim?" → yalnızca film. */
+const TYPE_WORDS: { types: MediaType[]; starts: string[]; words: string[] }[] = [
+  { types: ["movie"], starts: ["film"], words: ["movie", "movies"] },
+  { types: ["tv"], starts: ["dizi"], words: ["series"] },
+  { types: ["anime"], starts: ["anime"], words: [] },
+  { types: ["book"], starts: ["kitap", "kitab"], words: ["book", "books"] },
+  { types: ["book", "novel"], starts: ["roman"], words: ["novel", "novels"] },
+  { types: ["manga"], starts: ["manga"], words: [] },
+  { types: ["comic"], starts: [], words: ["comic", "comics"] },
+  { types: ["article"], starts: ["makale"], words: ["article", "articles"] },
+  { types: ["game"], starts: ["oyun"], words: ["game", "games"] },
+  { types: ["music"], starts: ["şarki", "müzi", "albüm"], words: ["song", "songs", "album", "albums", "music"] },
+  { types: ["podcast"], starts: ["podcast"], words: [] },
+  { types: ["audiobook"], starts: ["audiobook"], words: [] },
+];
+
 /** Konu sözcüğüyle aynı başlayan ama ilgisiz olanlar: okul, dinlenmek, romantik. */
 const NOT_TOPIC = ["okul", "dinlen", "romant"];
 
-/**
- * Sorunun türleri; hazır soruyu seçmeyip benzerini yazan da ("Bu akşam ne izlesek?") hızlı arasın diye sözcüklere
- * bakılır. Birden çok konu geçerse türler birleşir; konu anlaşılmazsa undefined (bütün türler aranır).
- */
-export function pollTypes(question: string): MediaType[] | undefined {
+export interface PollScope {
+  /** Konunun bütün türleri (düğme olarak sunulur); boşsa konu anlaşılmadı. */
+  all: MediaType[];
+  /** Adı geçen türler (başta seçili gelir); boşsa konunun hepsi. */
+  focus: MediaType[];
+}
+
+/** Sorudan aranacak türler. Hazır soruyu seçmeyip benzerini yazan da ("Bu akşam ne izlesek?") hızlı arasın. */
+export function pollScope(question: string): PollScope {
   const words = question
     .replace(/[İIı]/g, "i")
     .toLowerCase()
+    // Birleşik adlar ayrı sözcüklere bölünüp başka türe benzemesin.
+    .replace(/sesli kitap|sesli kitab|audio book/g, "audiobook")
+    .replace(/çizgi roman\p{L}*/gu, "comic")
     .split(/[^\p{L}]+/u)
     .filter((w) => !NOT_TOPIC.some((x) => w.startsWith(x)));
-  const types = POLL_TOPICS.filter((topic) =>
-    words.some((w) => topic.starts.some((x) => w.startsWith(x)) || (topic.words as readonly string[]).includes(w)),
-  ).flatMap((topic): MediaType[] => [...topic.types]);
-  return types.length ? types : undefined;
+  const hit = (x: { starts: readonly string[]; words: readonly string[] }) =>
+    words.some((w) => x.starts.some((s) => w.startsWith(s)) || x.words.includes(w));
+  const focus = [...new Set(TYPE_WORDS.filter(hit).flatMap((x) => x.types))];
+  const topics = POLL_TOPICS.filter((topic) => hit(topic) || topic.types.some((ty) => focus.includes(ty)));
+  return { all: topics.flatMap((topic): MediaType[] => [...topic.types]), focus };
 }
 
 /** Seçilebilen süreler (saat); sunucudaki poll-input.ts ile aynı. */

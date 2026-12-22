@@ -30,7 +30,7 @@ import {
 import { withLang, L, displayTitles } from "../_shared/i18n.ts";
 import { fillMomentaRatings, momentaRatings } from "../_shared/momenta-rating.ts";
 import { steamPositiveOf } from "../_shared/steam.ts";
-import { parseSearchTypes, wantsAny } from "../_shared/search-types.ts";
+import { parseSearchTypes, tmdbKind, wantsAny } from "../_shared/search-types.ts";
 
 /** Diğer kaynaklar bittikten sonra Open Library için ek bekleme süresi. */
 const BOOK_GRACE_MS = 700;
@@ -184,7 +184,7 @@ Deno.serve(withLang(async (req) => {
       comics,
       youtubeItems,
     ] = await Promise.all([
-        wants("movie", "tv", "anime") ? searchTmdb(query) : [],
+        wants("movie", "tv", "anime") ? searchTmdb(query, tmdbKind(types)) : [],
         !wants("anime", "manga", "novel") ? { anime: [], reads: [] } : searchAnilistAll(query).catch((e) => {
           console.warn("AniList araması başarısız:", e);
           return { anime: [] as AnilistSearchItem[], reads: [] as AnilistSearchItem[] };

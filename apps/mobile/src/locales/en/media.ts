@@ -633,6 +633,7 @@ const media: Shape<typeof tr> = {
     link: "Link to a title",
     hint: "Optional: movie, show, game… Your post also appears on that title's page.",
     searchPlaceholder: "Search movies, shows, games, books…",
+    noResultsInTypes: "No results in the types you picked. You can add another type and search again.",
     noResults: "No results.",
   },
   libraryPoster: {

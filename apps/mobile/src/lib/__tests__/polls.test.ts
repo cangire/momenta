@@ -8,7 +8,7 @@ import {
   pollWinners,
   votePoll,
   type Poll,
-  pollTypes,
+  pollScope,
 } from "@/lib/polls";
 import { supabase } from "@/lib/supabase";
 
@@ -87,22 +87,25 @@ it("kazananı eklerken var olan kayda dokunmaz", async () => {
   expect(saveLibraryEntry).toHaveBeenCalledWith("me", "a", { status: "planned", rating: null });
 });
 
-describe("pollTypes", () => {
+describe("pollScope", () => {
   const watch = ["movie", "tv", "anime", "youtube"];
   const read = ["book", "novel", "manga", "comic", "article"];
+  const listen = ["music", "podcast", "audiobook"];
   it.each([
-    ["Hangisini izleyelim?", watch],
-    ["BU AKŞAM NE İZLESEK", watch],
-    ["Which movie tonight?", watch],
-    ["Sıradaki kitabımız", read],
-    ["What should we read?", read],
-    ["Hangi oyunu oynasak", ["game"]],
-    ["Yolda ne dinleyelim", ["music", "podcast", "audiobook"]],
-    ["Kitap mı film mi?", [...watch, ...read]],
-  ])("%s", (q, types) => expect(pollTypes(q)).toEqual(types));
+    ["Hangisini izleyelim?", watch, []],
+    ["BU AKŞAM NE İZLESEK", watch, []],
+    ["Which movie tonight?", watch, ["movie"]],
+    ["Hangi diziye başlayalım", watch, ["tv"]],
+    ["Sıradaki kitabımız", read, ["book"]],
+    ["Hangi çizgi romanı okuyalım", read, ["comic"]],
+    ["Hangi oyunu oynasak", ["game"], ["game"]],
+    ["Yolda ne dinleyelim", listen, []],
+    ["Hangi sesli kitabı dinleyelim", listen, ["audiobook"]],
+    ["Kitap mı film mi?", [...watch, ...read], ["movie", "book"]],
+  ])("%s", (q, all, focus) => expect(pollScope(q)).toEqual({ all, focus }));
 
   it.each(["", "Okulda ne yapalım?", "Nerede dinlenelim?", "Romantik bir şey", "Which playlist?"])(
     "konu anlaşılmaz: %s",
-    (q) => expect(pollTypes(q)).toBeUndefined(),
+    (q) => expect(pollScope(q)).toEqual({ all: [], focus: [] }),
   );
 });

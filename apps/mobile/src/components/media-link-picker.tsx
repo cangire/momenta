@@ -158,7 +158,7 @@ export function MediaSearchSheet({
             q.length >= 2 && items === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
             ) : q.length >= 2 ? (
-              <Text style={styles.empty}>{t("mediaLink.noResults")}</Text>
+              <Text style={styles.empty}>{types ? t("mediaLink.noResultsInTypes") : t("mediaLink.noResults")}</Text>
             ) : undefined
           }
           renderItem={({ item }) => (

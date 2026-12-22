@@ -625,6 +625,7 @@ const media = {
     link: "İçeriğe bağla",
     hint: "İsteğe bağlı: film, dizi, oyun… Paylaşımın o içeriğin sayfasında da görünür.",
     searchPlaceholder: "Film, dizi, oyun, kitap ara…",
+    noResultsInTypes: "Seçtiğin türlerde sonuç yok. Başka tür de seçip tekrar arayabilirsin.",
     noResults: "Sonuç yok.",
   },
   libraryPoster: {

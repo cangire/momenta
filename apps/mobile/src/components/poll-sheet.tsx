@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { SearchResult } from "@momenta/shared";
+import { MEDIA_TYPES, type MediaType, type SearchResult } from "@momenta/shared";
 import { useState } from "react";
 import { Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -21,7 +21,7 @@ import {
   POLL_MIN,
   POLL_QUESTION_MAX,
   POLL_TOPICS,
-  pollTypes,
+  pollScope,
   type PollHours,
 } from "@/lib/polls";
 
@@ -55,14 +55,24 @@ export function PollSheet({
   const asked = question.trim().length >= 2;
   /** Soru seçilmeden "İçerik ekle"ye basıldı: uyarı öne çıkar. */
   const [nudged, setNudged] = useState(false);
-  /** Kişi, sorunun türleriyle yetinmeyip hepsinde aramak istedi. */
-  const [searchAll, setSearchAll] = useState(false);
-  const topicTypes = pollTypes(question);
-  const types = searchAll ? undefined : topicTypes;
+  /** Kişinin elle seçtiği türler; null: soruda adı geçenler. */
+  const [picks, setPicks] = useState<MediaType[] | null>(null);
+  /** Sorunun konusu dışındaki türler de gösterilsin mi? */
+  const [allTypes, setAllTypes] = useState(false);
+  const scope = pollScope(question);
+  const choices = allTypes || !scope.all.length ? [...MEDIA_TYPES] : scope.all;
+  const chosen = picks ?? scope.focus;
+  // Hiçbiri seçili değilse sunulanların hepsi; konu da yoksa süzgeçsiz.
+  const types = chosen.length ? chosen : choices.length < MEDIA_TYPES.length ? choices : undefined;
+
+  function toggleType(ty: MediaType) {
+    setPicks(chosen.includes(ty) ? chosen.filter((x) => x !== ty) : [...chosen, ty]);
+  }
 
   function ask(text: string) {
     setQuestion(text);
-    setSearchAll(false);
+    setPicks(null);
+    setAllTypes(false);
   }
 
   function toggle(m: SearchResult) {
@@ -128,6 +138,42 @@ export function PollSheet({
             style={styles.input}
           />
 
+          {asked ? (
+            <>
+              <Text style={styles.label}>{t("poll.typesLabel")}</Text>
+              <View style={styles.chips}>
+                {choices.length > 1 ? (
+                  <Chip label={t("poll.allTypes")} on={!chosen.length} onPress={() => setPicks([])} />
+                ) : null}
+                {choices.map((ty) => (
+                  <Chip
+                    key={ty}
+                    label={mediaTypeLabels()[ty]}
+                    on={choices.length === 1 || chosen.includes(ty)}
+                    onPress={() => toggleType(ty)}
+                  />
+                ))}
+              </View>
+              {choices.length < MEDIA_TYPES.length ? (
+                <Pressable
+                  onPress={() => setAllTypes(true)}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  style={styles.more}
+                >
+                  <Text style={styles.moreText}>{t("poll.otherTypes")}</Text>
+                </Pressable>
+              ) : null}
+              <Text style={styles.muted}>
+                {!scope.all.length && !chosen.length ? t("poll.topicUnknown") : t("poll.typesHint")}
+              </Text>
+            </>
+          ) : (
+            <Text style={[styles.muted, nudged && styles.warn]} accessibilityLiveRegion="polite">
+              {t("poll.questionFirst")}
+            </Text>
+          )}
+
           <Text style={styles.label}>{t("poll.options", { count: options.length, max: POLL_MAX })}</Text>
           <View style={styles.options}>
             {options.map((o) => (
@@ -165,22 +211,6 @@ export function PollSheet({
               </Pressable>
             ) : null}
           </View>
-          {!asked ? (
-            <Text style={[styles.muted, nudged && styles.warn]} accessibilityLiveRegion="polite">
-              {t("poll.questionFirst")}
-            </Text>
-          ) : types ? (
-            <View style={styles.scope}>
-              <Text style={styles.muted}>
-                {t("poll.searchIn", { types: types.map((x) => mediaTypeLabels()[x]).join(", ") })}
-              </Text>
-              <Pressable onPress={() => setSearchAll(true)} hitSlop={10} accessibilityRole="button">
-                <Text style={styles.scopeLink}>{t("poll.searchAll")}</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Text style={styles.muted}>{searchAll ? t("poll.searchingAll") : t("poll.topicUnknown")}</Text>
-          )}
 
           <Text style={styles.label}>{t("poll.duration")}</Text>
           <View style={styles.chips}>
@@ -274,8 +304,8 @@ const styles = StyleSheet.create({
   },
   addOff: { opacity: 0.45 },
   warn: { color: colors.danger, fontWeight: "700" },
-  scope: { gap: 6, alignItems: "flex-start" },
-  scopeLink: { color: colors.accent, fontSize: 13, fontWeight: "700" },
+  more: { alignSelf: "flex-start" },
+  moreText: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   addText: { color: colors.text, fontSize: 12, fontWeight: "700", textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 6 },
   flex: { flex: 1, gap: 2 },

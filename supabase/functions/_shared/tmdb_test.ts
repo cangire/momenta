@@ -61,6 +61,23 @@ Deno.test(
   },
 );
 
+Deno.test("searchTmdb: yalnızca film aranınca film ucu; tür bilgisi gelmese de film sayılır", async () => {
+  Deno.env.set("TMDB_API_READ_TOKEN", "test");
+  const { stubFetch } = await import("./testing/fetch-stub.ts");
+  const { searchTmdb } = await import("./tmdb.ts");
+  let path = "";
+  const stub = stubFetch((url: string | URL | Request) => {
+    path = new URL(url instanceof Request ? url.url : url).pathname;
+    return { results: [{ id: 3, title: "Dune", original_title: "Dune", vote_count: 300 }] };
+  });
+  try {
+    assertEquals((await searchTmdb("dune", "movie")).map((r) => r.item.type), ["movie"]);
+    assertEquals(path, "/3/search/movie");
+  } finally {
+    stub.restore();
+  }
+});
+
 Deno.test("toCatalogItem: içerik adı tercihi için orig_title ve local_title", async () => {
   const godfather = { id: 238, media_type: "movie", title: "Baba", original_title: "The Godfather" };
   const spirited = { id: 129, media_type: "movie", title: "Ruhların Kaçışı", original_title: "千と千尋の神隠し" };

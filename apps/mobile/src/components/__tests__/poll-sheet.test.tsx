@@ -110,15 +110,27 @@ it("önce soru sorulur; arama sorunun türlerine bakar, kendi sorusunda hepsine"
   expect(screen.getByText("türler:hepsi")).toBeTruthy();
 });
 
-it("yazılan benzer soru da türü belirler; anlaşılmazsa uyarır, istenirse hepsinde aranır", async () => {
+it("tür düğmeleri aramayı daraltır; konu dışı tür de eklenebilir", async () => {
+  await render(<PollSheet onClose={jest.fn()} onCreated={jest.fn()} />);
+  await fireEvent.press(screen.getByText(t("poll.askWatch")));
+  expect(screen.queryByText(mediaTypeLabels().game)).toBeNull();
+  await fireEvent.press(screen.getByText(mediaTypeLabels().movie));
+  await fireEvent.press(screen.getByText(t("poll.addOption")));
+  expect(screen.getByText("türler:movie")).toBeTruthy();
+  await fireEvent.press(screen.getByText(t("poll.otherTypes")));
+  await fireEvent.press(screen.getByText(mediaTypeLabels().game));
+  expect(screen.getByText("türler:movie,game")).toBeTruthy();
+  await fireEvent.press(screen.getByText(t("poll.allTypes")));
+  expect(screen.getByText("türler:hepsi")).toBeTruthy();
+});
+
+it("yazılan soruda adı geçen tür seçili gelir; anlaşılmazsa uyarır", async () => {
   await render(<PollSheet onClose={jest.fn()} onCreated={jest.fn()} />);
   const input = screen.getByPlaceholderText(t("poll.questionPlaceholder"));
   await fireEvent.changeText(input, "Tatilde ne yapalım?");
   expect(screen.getByText(t("poll.topicUnknown"))).toBeTruthy();
-  await fireEvent.changeText(input, "Bu akşam ne oynasak?");
-  expect(screen.getByText(t("poll.searchIn", { types: mediaTypeLabels().game }))).toBeTruthy();
-  await fireEvent.press(screen.getByText(t("poll.searchAll")));
-  expect(screen.getByText(t("poll.searchingAll"))).toBeTruthy();
   await fireEvent.press(screen.getByText(t("poll.addOption")));
   expect(screen.getByText("türler:hepsi")).toBeTruthy();
+  await fireEvent.changeText(input, "Hangi filmi izleyelim?");
+  expect(screen.getByText("türler:movie")).toBeTruthy();
 });

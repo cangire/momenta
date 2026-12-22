@@ -200,8 +200,9 @@ export interface TmdbSearchItem {
   score: number;
 }
 
-export async function searchTmdb(query: string): Promise<TmdbSearchItem[]> {
-  const data = await tmdbGet<{ results: TmdbResult[] }>("/search/multi", {
+/** `kind`: yalnızca film ya da yalnızca dizi aranırsa o uca gidilir; 20 sonucun hepsi istenen türden olur. */
+export async function searchTmdb(query: string, kind: "multi" | "movie" | "tv" = "multi"): Promise<TmdbSearchItem[]> {
+  const data = await tmdbGet<{ results: TmdbResult[] }>(`/search/${kind}`, {
     query,
     language: tmdbLanguage(),
     include_adult: "false",
@@ -209,6 +210,8 @@ export async function searchTmdb(query: string): Promise<TmdbSearchItem[]> {
   });
 
   return data.results
+    // Tek tür uçları media_type döndürmez.
+    .map((r) => (kind === "multi" ? r : { ...r, media_type: kind }))
     .filter((r) => r.media_type === "movie" || r.media_type === "tv")
     .map((r, index) => {
       const item = toCatalogItem(r);

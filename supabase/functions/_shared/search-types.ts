@@ -23,5 +23,11 @@ export function parseSearchTypes(input: unknown): Set<string> | null {
   return types.size ? types : null;
 }
 
+/** TMDB ucu: yalnızca film ya da yalnızca dizi isteniyorsa kendi ucu (anime ikisinde de olabilir: karma arama). */
+export function tmdbKind(types: Set<string> | null): "multi" | "movie" | "tv" {
+  if (!types || types.has("anime") || types.has("movie") === types.has("tv")) return "multi";
+  return types.has("movie") ? "movie" : "tv";
+}
+
 /** Bu türlerden en az biri isteniyor mu? */
 export const wantsAny = (types: Set<string> | null, ...of: string[]) => !types || of.some((x) => types.has(x));
