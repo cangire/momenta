@@ -51,8 +51,15 @@ it("sohbete hazır soruyla anket açar", async () => {
     mediaIds: ["m1", "m2"],
     hours: 24,
     groupId: "g1",
+    recommendationId: null,
     followersOnly: false,
   });
+});
+
+it("kişi sohbetinde adların görüneceğini söyler, takipçi seçeneği yok", async () => {
+  await render(<PollSheet recommendationId="r1" onClose={jest.fn()} onCreated={jest.fn()} />);
+  expect(screen.getByText(t("poll.namesVisible"))).toBeTruthy();
+  expect(screen.queryByText(t("post.followersOnly"))).toBeNull();
 });
 
 it("eksik soru ya da tek içerikle açılmaz", async () => {

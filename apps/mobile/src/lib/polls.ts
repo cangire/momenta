@@ -48,6 +48,8 @@ export function createPoll(input: {
   mediaIds: string[];
   hours: PollHours;
   groupId: string | null;
+  /** Kişi sohbeti: anketin bağlanacağı öneri. */
+  recommendationId: string | null;
   followersOnly: boolean;
 }): Promise<{ id: string; postId: string | null }> {
   return invokeCommunity({ action: "poll", ...input });

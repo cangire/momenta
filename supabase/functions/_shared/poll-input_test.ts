@@ -11,6 +11,7 @@ Deno.test("geçerli anket: soru kırpılır, akışa gider", () => {
     mediaIds: [id(1), id(2)],
     hours: 24,
     groupId: null,
+    recommendationId: null,
     followersOnly: true,
   });
 });
@@ -19,6 +20,14 @@ Deno.test("sohbet anketinde takipçi seçeneği yok sayılır", () => {
   const p = parsePoll({ ...base, groupId: id(9), followersOnly: true });
   assert(!("error" in p));
   assertEquals(p.followersOnly, false);
+});
+
+Deno.test("kişi sohbeti anketi: öneri kimliği geçer, takipçi seçeneği yok sayılır; iki sohbet birden olmaz", () => {
+  const p = parsePoll({ ...base, recommendationId: id(8), followersOnly: true });
+  assert(!("error" in p));
+  assertEquals([p.recommendationId, p.groupId, p.followersOnly], [id(8), null, false]);
+  assert("error" in parsePoll({ ...base, recommendationId: id(8), groupId: id(9) }));
+  assert("error" in parsePoll({ ...base, recommendationId: "abc" }));
 });
 
 Deno.test("aynı içerik iki kez sayılmaz; 2-6 dışı reddedilir", () => {

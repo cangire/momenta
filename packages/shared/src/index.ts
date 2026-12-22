@@ -586,6 +586,8 @@ export interface ChatMessage {
   id: string;
   /** Mesajın altına yazıldığı öneri. */
   recommendationId: string;
+  /** Mesaj bir anketse kimliği; metni sorudur, kart kendisi gösterir. */
+  pollId?: string | null;
   senderId: string;
   body: string;
   createdAt: string;

@@ -396,7 +396,7 @@ Deno.serve(
       return json({ id: data.id });
     }
 
-    // Anket: soru ve 2-6 içerik; sohbete (groupId) ya da akışa gönderi olarak.
+    // Anket: soru ve 2-6 içerik; sohbete (groupId / recommendationId) ya da akışa gönderi olarak.
     if (input.action === "poll") {
       const poll = parsePoll(input);
       if ("error" in poll) return json({ error: poll.error }, 400);
@@ -411,6 +411,7 @@ Deno.serve(
         p_hours: poll.hours,
         p_group: poll.groupId,
         p_followers_only: poll.followersOnly,
+        p_recommendation: poll.recommendationId,
       });
       if (error) {
         if (error.message === "poll_group")

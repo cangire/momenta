@@ -21,8 +21,11 @@ import { ChatGifView } from "@/components/chat-gif";
 import { MemePicker } from "@/components/meme-picker";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { MemeView } from "@/components/meme-view";
+import { PollCard } from "@/components/poll-card";
+import { PollSheet } from "@/components/poll-sheet";
 import { colors } from "@/constants/colors";
 import { buildTimeline, currentTopic, mergeMessages, unreadOf, type TimelineItem } from "@/lib/conversations";
+import { logError } from "@/lib/report-error";
 import { timeAgoTr } from "@/lib/reviews";
 import {
   getHideReadReceipts,
@@ -52,6 +55,7 @@ export default function RecommendationChat() {
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [polling, setPolling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<FlatList<TimelineItem>>(null);
   // Kendi son mesajın: altında "Görüldü" / "Gönderildi" yazar.
@@ -216,7 +220,8 @@ export default function RecommendationChat() {
                       </View>
                     ) : null}
                     {item.gif ? <ChatGifView gif={item.gif} /> : null}
-                    {item.body ? <Text style={styles.bubbleText}>{item.body}</Text> : null}
+                    {item.pollId ? <PollCard pollId={item.pollId} /> : null}
+                    {item.body && !item.pollId ? <Text style={styles.bubbleText}>{item.body}</Text> : null}
                     <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
                   </View>
                 </View>
@@ -245,6 +250,15 @@ export default function RecommendationChat() {
             accessibilityLabel={t("recommendationChat.sendGif")}
           >
             <Text style={styles.gifText}>GIF</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setPolling(true)}
+            style={styles.pollBtn}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t("poll.new")}
+          >
+            <Ionicons name="podium-outline" size={20} color={colors.textMuted} />
           </Pressable>
           <TextInput
             style={styles.input}
@@ -279,6 +293,20 @@ export default function RecommendationChat() {
         mediaId={targetThread?.media?.id}
         mediaTitle={targetThread?.media?.title}
       />
+      {polling ? (
+        <PollSheet
+          recommendationId={target}
+          onClose={() => setPolling(false)}
+          onCreated={() => {
+            setPolling(false);
+            setReplyId(null);
+            // Canlı bağlantı kopuksa da anket hemen görünsün.
+            getMessages(threads.map((x) => x.id))
+              .then((loaded) => setMessages((prev) => mergeMessages(loaded, prev)))
+              .catch((e) => logError(e, "recommendationChat.load"));
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -328,6 +356,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 2,
   },
+  pollBtn: { width: 32, height: 38, alignItems: "center", justifyContent: "center" },
   gifText: { color: colors.textMuted, fontSize: 12, fontWeight: "900" },
   memeBubble: { width: 220, marginBottom: 4 },
   composer: {

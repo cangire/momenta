@@ -11,6 +11,8 @@ export interface PollInput {
   mediaIds: string[];
   hours: number;
   groupId: string | null;
+  /** Kişi sohbeti: anketin bağlandığı öneri. */
+  recommendationId: string | null;
   followersOnly: boolean;
 }
 
@@ -29,5 +31,9 @@ export function parsePoll(input: Record<string, unknown>): PollInput | { error: 
   if (!POLL_HOURS.includes(hours)) return { error: L("Geçersiz süre", "Invalid duration") };
   const groupId = input.groupId ? String(input.groupId) : null;
   if (groupId && !UUID_RE.test(groupId)) return { error: L("Geçersiz sohbet", "Invalid chat") };
-  return { question, mediaIds, hours, groupId, followersOnly: !groupId && input.followersOnly === true };
+  const recommendationId = input.recommendationId ? String(input.recommendationId) : null;
+  if (recommendationId && (groupId || !UUID_RE.test(recommendationId)))
+    return { error: L("Geçersiz sohbet", "Invalid chat") };
+  const followersOnly = !groupId && !recommendationId && input.followersOnly === true;
+  return { question, mediaIds, hours, groupId, recommendationId, followersOnly };
 }

@@ -19,17 +19,21 @@ const presets = () => [t("poll.askWatch"), t("poll.askRead"), t("poll.askPlay"),
 const hourLabel = (h: PollHours) => (h === 24 ? t("poll.day") : t("poll.days", { count: h / 24 }));
 
 /**
- * Anket aç: soru (hazır ya da kendi sorun), 2-6 içerik, süre. `groupId` verilirse o sohbete, yoksa akışa gider.
+ * Anket aç: soru (hazır ya da kendi sorun), 2-6 içerik, süre. `groupId` ya da `recommendationId`
+ * (kişi sohbeti) verilirse o sohbete, yoksa akışa gider.
  */
 export function PollSheet({
   groupId = null,
+  recommendationId = null,
   onClose,
   onCreated,
 }: {
   groupId?: string | null;
+  recommendationId?: string | null;
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const inChat = !!(groupId || recommendationId);
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState<SearchResult[]>([]);
   const [hours, setHours] = useState<PollHours>(72);
@@ -56,7 +60,14 @@ export function PollSheet({
     setSending(true);
     setError(null);
     try {
-      await createPoll({ question: text, mediaIds: options.map((o) => o.id), hours, groupId, followersOnly });
+      await createPoll({
+        question: text,
+        mediaIds: options.map((o) => o.id),
+        hours,
+        groupId,
+        recommendationId,
+        followersOnly,
+      });
       success();
       onCreated();
     } catch (e) {
@@ -138,7 +149,7 @@ export function PollSheet({
             ))}
           </View>
 
-          {groupId ? null : (
+          {inChat ? null : (
             <View style={styles.row}>
               <View style={styles.flex}>
                 <Text style={styles.rowTitle}>{t("post.followersOnly")}</Text>
@@ -151,7 +162,7 @@ export function PollSheet({
               />
             </View>
           )}
-          <Text style={styles.muted}>{groupId ? t("poll.namesVisible") : t("poll.namesHidden")}</Text>
+          <Text style={styles.muted}>{inChat ? t("poll.namesVisible") : t("poll.namesHidden")}</Text>
           <ErrorText>{error}</ErrorText>
           <Button title={t("poll.start")} onPress={submit} loading={sending} />
         </ScrollView>

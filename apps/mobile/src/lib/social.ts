@@ -674,18 +674,18 @@ async function messagesOf(recIds: string[]): Promise<ChatMessage[]> {
       .order("created_at", { ascending: false })
       .limit(MESSAGE_LIMIT);
   let { data, error } = await query();
-  if (gifColumnMissing(error)) ({ data, error } = await query());
+  if (pollColumnMissing(error)) ({ data, error } = await query());
   if (error) throw error;
   return ((data ?? []) as unknown as MessageRow[]).map(toChatMessage);
 }
 
-const MESSAGE_COLUMNS = "id, recommendation_id, sender_id, body, created_at, read_at, seen_at, meme, gif";
-// `gif` sütunu sunucuda henüz yoksa (migration uygulama güncellemesinden önce yayınlanır; bu yalnızca yedek) onsuz sorgula.
-let hasGifColumn = true;
-const messageColumns = () => (hasGifColumn ? MESSAGE_COLUMNS : MESSAGE_COLUMNS.replace(", gif", ""));
-function gifColumnMissing(error: { message?: string } | null): boolean {
-  if (!error || !hasGifColumn || !/gif/.test(error.message ?? "")) return false;
-  hasGifColumn = false;
+const MESSAGE_COLUMNS = "id, recommendation_id, sender_id, body, created_at, read_at, seen_at, meme, gif, poll_id";
+// `poll_id` sütunu sunucuda henüz yoksa (migration uygulama güncellemesinden önce yayınlanır; bu yalnızca yedek) onsuz sorgula.
+let hasPollColumn = true;
+const messageColumns = () => (hasPollColumn ? MESSAGE_COLUMNS : MESSAGE_COLUMNS.replace(", poll_id", ""));
+function pollColumnMissing(error: { message?: string } | null): boolean {
+  if (!error || !hasPollColumn || !/poll_id/.test(error.message ?? "")) return false;
+  hasPollColumn = false;
   return true;
 }
 interface MessageRow {
@@ -698,6 +698,7 @@ interface MessageRow {
   seen_at?: string | null;
   meme: MemeImage | null;
   gif?: ChatGif | null;
+  poll_id?: string | null;
 }
 const toChatMessage = (m: MessageRow): ChatMessage => ({
   id: m.id,
@@ -709,6 +710,7 @@ const toChatMessage = (m: MessageRow): ChatMessage => ({
   seenAt: m.seen_at ?? null,
   meme: m.meme ?? null,
   gif: m.gif ?? null,
+  pollId: m.poll_id ?? null,
 });
 
 /** Mesaj gönder; `memeId` ya da `gif` (KLIPY) verilirse eklenir (yazı boş olabilir). */

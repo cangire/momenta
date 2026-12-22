@@ -40,6 +40,20 @@ jest.mock("@/components/groups-list", () => ({ GroupsList: () => null }));
 jest.mock("@/components/people-row", () => ({ PersonAvatar: () => null }));
 jest.mock("@/components/poster-image", () => ({ PosterImage: () => null }));
 jest.mock("@/components/meme-picker", () => ({ MemePicker: () => null }));
+jest.mock("@/components/poll-card", () => ({
+  PollCard: ({ pollId }: { pollId: string }) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text } = require("react-native");
+    return <Text>{`anket:${pollId}`}</Text>;
+  },
+}));
+jest.mock("@/components/poll-sheet", () => ({
+  PollSheet: ({ recommendationId, onCreated }: { recommendationId: string; onCreated: () => void }) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text } = require("react-native");
+    return <Text onPress={onCreated}>{`anket aç:${recommendationId}`}</Text>;
+  },
+}));
 jest.mock("@/components/meme-view", () => ({ MemeView: () => null }));
 jest.mock("@/components/chat-gif", () => ({ ChatGifView: () => null }));
 
@@ -121,4 +135,18 @@ it("canlı gelen mesaj görünür; başka sohbetin mesajı görünmez", async ()
   expect(screen.getByText("mesaj canlı")).toBeTruthy();
   expect(screen.queryByText("mesaj yabancı")).toBeNull();
   expect(markThreadsRead).toHaveBeenLastCalledWith("me", ["r1"]);
+});
+
+it("kişi sohbetinde anket açılır; mesajda soru metni yerine kart görünür", async () => {
+  mockParams.id = "r2";
+  await render(<RecommendationChat />);
+  await screen.findByText("Dune");
+  await fireEvent.press(screen.getByLabelText(t("poll.new")));
+  jest
+    .mocked(getMessages)
+    .mockResolvedValue([{ ...msg("p", "r2", "me", "2026-12-21T00:00:00Z"), body: "Hangisi?", pollId: "p1" }]);
+  await fireEvent.press(screen.getByText("anket aç:r2"));
+  expect(await screen.findByText("anket:p1")).toBeTruthy();
+  expect(screen.queryByText("Hangisi?")).toBeNull();
+  expect(screen.queryByText("anket aç:r2")).toBeNull();
 });
