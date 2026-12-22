@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable } from "@/components/pressable";
+import { ReactionButton } from "@/components/reaction-button";
 import { listPerf } from "@/lib/list-perf";
 import type { ListEntry, ListSummary } from "@momenta/shared";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -181,10 +182,17 @@ export default function ListScreen() {
                   </Pressable>
                 </>
               ) : (
-                <Pressable onPress={like} style={[styles.action, l.likedByMe && styles.actionOn]}>
-                  <Ionicons name={l.likedByMe ? "heart" : "heart-outline"} size={16} color={colors.text} />
+                <ReactionButton
+                  effect="like"
+                  active={l.likedByMe}
+                  icon={l.likedByMe ? "heart" : "heart-outline"}
+                  size={16}
+                  color={colors.text}
+                  onPress={like}
+                  style={[styles.action, l.likedByMe && styles.actionOn]}
+                >
                   <Text style={styles.actionText}>{l.likedByMe ? t("list.liked") : t("list.like")}</Text>
-                </Pressable>
+                </ReactionButton>
               )}
               <Pressable
                 onPress={() => router.push({ pathname: "/group-new", params: { listId: l.id, title: l.title } })}

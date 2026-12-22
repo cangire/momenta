@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from "rea
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Pressable } from "@/components/pressable";
+import { ReactionButton } from "@/components/reaction-button";
 import { showError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
@@ -173,14 +174,20 @@ export function CommunityComments({
             <Text style={styles.body}>{c.body}</Text>
           )}
           <View style={styles.rowActions}>
-            <Pressable onPress={() => like(c)} hitSlop={8} style={styles.rowAction} accessibilityRole="button">
-              <Ionicons
-                name={c.likedByMe ? "heart" : "heart-outline"}
-                size={14}
-                color={c.likedByMe ? colors.danger : colors.textMuted}
-              />
+            <ReactionButton
+              effect="like"
+              active={!!c.likedByMe}
+              icon={c.likedByMe ? "heart" : "heart-outline"}
+              size={14}
+              color={c.likedByMe ? colors.danger : colors.textMuted}
+              onPress={() => like(c)}
+              hitSlop={8}
+              style={styles.rowAction}
+              accessibilityLabel={t("common.a11y.like")}
+              accessibilityValue={{ text: String(c.likeCount ?? 0) }}
+            >
               {c.likeCount ? <Text style={styles.rowActionText}>{c.likeCount}</Text> : null}
-            </Pressable>
+            </ReactionButton>
             <Pressable onPress={() => reply(c)} hitSlop={8} accessibilityRole="button">
               <Text style={styles.rowActionText}>{t("communityComments.reply")}</Text>
             </Pressable>

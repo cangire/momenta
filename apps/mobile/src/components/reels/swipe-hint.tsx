@@ -1,11 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useState } from "react";
 import { Animated, Text, View, type ViewStyle } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
 
 // Zemin hep siyah: gündüz görünümünde de gece renkleri.
 import { night as colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
+import { useReducedMotion } from "@/lib/reduced-motion";
 
 import { styles } from "./styles";
 

@@ -1,9 +1,8 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import type { PersonDetail } from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
-import { Pressable } from "@/components/pressable";
+import { ReactionButton } from "@/components/reaction-button";
 import { colors } from "@/constants/colors";
 import { followPerson, getPersonFollow, unfollowPerson } from "@/lib/person-follows";
 import { formatNumber, t } from "@/lib/i18n";
@@ -56,26 +55,23 @@ export function FollowPersonButton({ person }: { person: PersonDetail }) {
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
-        <Pressable
+        <ReactionButton
+          effect="bell"
+          active={!!current?.following}
+          icon={current?.following ? "notifications" : "notifications-outline"}
+          size={16}
+          color={colors.text}
           onPress={toggle}
           disabled={!current || busy}
-          style={({ pressed }) => [styles.button, current?.following && styles.buttonOn, pressed && { opacity: 0.7 }]}
+          style={[styles.button, current?.following && styles.buttonOn]}
+          placeholder={!current || busy ? <ActivityIndicator size="small" color={colors.text} /> : null}
         >
-          {!current || busy ? (
-            <ActivityIndicator size="small" color={colors.text} />
-          ) : (
-            <>
-              <Ionicons
-                name={current.following ? "notifications" : "notifications-outline"}
-                size={16}
-                color={colors.text}
-              />
-              <Text style={styles.buttonText}>
-                {current.following ? t("followPerson.following") : t("followPerson.follow")}
-              </Text>
-            </>
-          )}
-        </Pressable>
+          {current && !busy ? (
+            <Text style={styles.buttonText}>
+              {current.following ? t("followPerson.following") : t("followPerson.follow")}
+            </Text>
+          ) : null}
+        </ReactionButton>
         {current && current.followers > 0 ? (
           <Text style={styles.count}>{t("followPerson.followers", { count: formatNumber(current.followers) })}</Text>
         ) : null}

@@ -4,7 +4,7 @@ import { Animated } from "react-native";
 import { SwipeHint } from "@/components/reels/swipe-hint";
 
 let mockReduced = false;
-jest.mock("react-native-reanimated", () => ({ useReducedMotion: () => mockReduced }));
+jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: () => mockReduced }));
 
 afterEach(() => jest.restoreAllMocks());
 

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Pressable } from "@/components/pressable";
+import { ReactionButton } from "@/components/reaction-button";
 import { showError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
@@ -102,14 +103,20 @@ export function ReviewThread({
   return (
     <View style={styles.container}>
       <View style={styles.actions}>
-        <Pressable onPress={toggleLike} hitSlop={8} style={styles.action}>
-          <Ionicons
-            name={liked ? "heart" : "heart-outline"}
-            size={18}
-            color={liked ? colors.danger : colors.textMuted}
-          />
+        <ReactionButton
+          effect="like"
+          active={liked}
+          icon={liked ? "heart" : "heart-outline"}
+          size={18}
+          color={liked ? colors.danger : colors.textMuted}
+          onPress={toggleLike}
+          hitSlop={8}
+          style={styles.action}
+          accessibilityLabel={t("common.a11y.like")}
+          accessibilityValue={{ text: String(likes) }}
+        >
           {likes > 0 ? <Text style={[styles.actionText, liked && styles.liked]}>{likes}</Text> : null}
-        </Pressable>
+        </ReactionButton>
         <Pressable onPress={toggleOpen} hitSlop={8} style={styles.action}>
           <Ionicons name="chatbubble-outline" size={17} color={colors.textMuted} />
           <Text style={styles.actionText}>

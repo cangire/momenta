@@ -9,6 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CommunityComments } from "@/components/community-comments";
 import { PersonAvatar } from "@/components/people-row";
 import { Pressable } from "@/components/pressable";
+import { ReactionButton } from "@/components/reaction-button";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
@@ -238,14 +239,20 @@ export default function CreationScreen() {
         )}
 
         <View style={styles.actions}>
-          <Pressable onPress={toggleLike} style={styles.action} hitSlop={8}>
-            <Ionicons
-              name={c.likedByMe ? "heart" : "heart-outline"}
-              size={22}
-              color={c.likedByMe ? colors.danger : colors.text}
-            />
+          <ReactionButton
+            effect="like"
+            active={c.likedByMe}
+            icon={c.likedByMe ? "heart" : "heart-outline"}
+            size={22}
+            color={c.likedByMe ? colors.danger : colors.text}
+            onPress={toggleLike}
+            style={styles.action}
+            hitSlop={8}
+            accessibilityLabel={t("common.a11y.like")}
+            accessibilityValue={{ text: String(c.likeCount) }}
+          >
             <Text style={styles.actionText}>{c.likeCount}</Text>
-          </Pressable>
+          </ReactionButton>
           <Pressable
             onPress={() => shareLink("creation", c.id, t("share.creationText", { title: c.title, author: name }))}
             style={styles.action}
@@ -257,18 +264,16 @@ export default function CreationScreen() {
           <View style={styles.flex} />
           {mine ? (
             <View style={styles.ownActions}>
-              <Pressable
+              <ReactionButton
+                effect="pin"
+                active={pinned}
+                icon={pinned ? "pin" : "pin-outline"}
+                size={20}
+                color={pinned ? colors.accent : colors.text}
                 onPress={togglePin}
                 hitSlop={8}
                 accessibilityLabel={pinned ? t("creationDetail.unpin") : t("creationDetail.pin")}
-                accessibilityState={{ selected: pinned }}
-              >
-                <Ionicons
-                  name={pinned ? "pin" : "pin-outline"}
-                  size={20}
-                  color={pinned ? colors.accent : colors.text}
-                />
-              </Pressable>
+              />
               <Link href={{ pathname: "/creation-new", params: { id: c.id } }} asChild>
                 <Pressable hitSlop={8} accessibilityLabel={t("common.edit")}>
                   <Ionicons name="create-outline" size={21} color={colors.text} />

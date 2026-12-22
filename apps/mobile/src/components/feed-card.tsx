@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Pressable } from "@/components/pressable";
+import { ReactionButton } from "@/components/reaction-button";
 import { dateLocale, t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { ListCover } from "@/components/list-card";
@@ -263,21 +264,19 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
     <View style={styles.actionsWrap}>
       <View style={styles.actions}>
         {item.kind !== "list" ? (
-          <Pressable
+          <ReactionButton
+            effect="like"
+            active={s.liked}
+            icon={s.liked ? "heart" : "heart-outline"}
+            size={17}
+            color={s.liked ? colors.danger : colors.textMuted}
             onPress={like}
             hitSlop={6}
             style={styles.action}
-            accessibilityRole="button"
             accessibilityLabel={t("common.a11y.like")}
-            accessibilityState={{ selected: s.liked }}
           >
-            <Ionicons
-              name={s.liked ? "heart" : "heart-outline"}
-              size={17}
-              color={s.liked ? colors.danger : colors.textMuted}
-            />
             {s.likes ? <Text style={styles.actionText}>{s.likes}</Text> : null}
-          </Pressable>
+          </ReactionButton>
         ) : null}
         {commentHref ? (
           <Link href={commentHref} asChild>
@@ -292,18 +291,17 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
           </Link>
         ) : null}
         {/* Kendi gönderinde düğme soluk: dokununca neden yeniden gönderilemediği söylenir; sayı yine görünür. */}
-        <Pressable
+        <ReactionButton
+          effect="repeat"
+          active={s.reposted}
+          icon={s.locked ? "lock-closed-outline" : "repeat"}
+          size={s.locked ? 15 : 18}
+          color={s.reposted ? colors.accent : colors.textMuted}
           onPress={repost}
           hitSlop={6}
           style={[styles.action, (mine || s.locked) && styles.actionDim]}
-          accessibilityRole="button"
-          accessibilityState={{ selected: s.reposted, disabled: mine || s.locked }}
+          accessibilityState={{ disabled: mine || s.locked }}
         >
-          <Ionicons
-            name={s.locked ? "lock-closed-outline" : "repeat"}
-            size={s.locked ? 15 : 18}
-            color={s.reposted ? colors.accent : colors.textMuted}
-          />
           <Text style={[styles.actionText, s.reposted && { color: colors.accent }]}>
             {mine
               ? s.reposts
@@ -314,7 +312,7 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
                 : t("feedCard.repost")}
             {!mine && s.reposts ? ` · ${s.reposts}` : ""}
           </Text>
-        </Pressable>
+        </ReactionButton>
         <Pressable
           onPress={() => setSending(true)}
           hitSlop={10}

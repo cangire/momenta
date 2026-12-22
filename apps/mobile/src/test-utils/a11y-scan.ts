@@ -29,7 +29,7 @@ const VISUAL = new Set([
   "LinearGradient",
   "BlurView",
 ]);
-const PRESSABLES = new Set(["Pressable", "TouchableOpacity", "TouchableHighlight"]);
+const PRESSABLES = new Set(["Pressable", "ReactionButton", "TouchableOpacity", "TouchableHighlight"]);
 
 export interface Unlabeled {
   file: string;
