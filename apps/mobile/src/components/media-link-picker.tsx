@@ -120,7 +120,7 @@ export function MediaSearchSheet({
             setResult({
               q,
               items: (data?.results ?? []).filter(
-                (r) => !only || only.includes(r.type) || (r.animeFilm && only.includes("movie")),
+                (r) => !only || only.includes(r.type) || (!!r.animeKind && only.includes(r.animeKind)),
               ),
             }),
         )

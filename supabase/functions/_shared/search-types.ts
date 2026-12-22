@@ -29,13 +29,17 @@ export function tmdbKind(types: Set<string> | null): "multi" | "movie" | "tv" {
   return types.has("movie") ? "movie" : "tv";
 }
 
-/** Japon animasyon filmi: Momenta'da türü anime, TMDB'de film (Ruhların Kaçışı). */
-export const isAnimeFilm = (item: { type: string; metadata: Record<string, unknown> }) =>
-  item.type === "anime" && item.metadata.tmdb_type === "movie";
+/** Animenin TMDB'deki biçimi: film (Ruhların Kaçışı) ya da dizi (One Piece); anime değilse / bilinmiyorsa null. */
+export function animeKind(item: { type: string; metadata: Record<string, unknown> }): "movie" | "tv" | null {
+  const kind = item.metadata.tmdb_type;
+  return item.type === "anime" && (kind === "movie" || kind === "tv") ? kind : null;
+}
 
-/** Sonuç istenen türlerden mi? Film arayan anime filmlerini de görür. */
-export const matchesTypes = (types: Set<string>, item: { type: string; metadata: Record<string, unknown> }) =>
-  types.has(item.type) || (types.has("movie") && isAnimeFilm(item));
+/** Sonuç istenen türlerden mi? Film arayan anime filmlerini, dizi arayan anime dizilerini de görür. */
+export function matchesTypes(types: Set<string>, item: { type: string; metadata: Record<string, unknown> }): boolean {
+  const kind = animeKind(item);
+  return types.has(item.type) || (kind !== null && types.has(kind));
+}
 
 /** Bu türlerden en az biri isteniyor mu? */
 export const wantsAny = (types: Set<string> | null, ...of: string[]) => !types || of.some((x) => types.has(x));

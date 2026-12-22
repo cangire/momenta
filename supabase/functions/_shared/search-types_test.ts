@@ -22,11 +22,13 @@ Deno.test("tek başına film ya da dizi kendi ucunda aranır", () => {
   assertEquals(tmdbKind(new Set(["movie", "anime"])), "multi");
 });
 
-Deno.test("film arayan Japon animasyon filmlerini de görür, anime dizilerini görmez", () => {
+Deno.test("film arayan anime filmlerini, dizi arayan anime dizilerini de görür", () => {
   const film = { type: "anime", metadata: { tmdb_type: "movie" } };
   const series = { type: "anime", metadata: { tmdb_type: "tv" } };
   assert(matchesTypes(new Set(["movie"]), film));
   assert(!matchesTypes(new Set(["movie"]), series));
   assert(!matchesTypes(new Set(["tv"]), film));
+  assert(matchesTypes(new Set(["tv"]), series));
+  assert(!matchesTypes(new Set(["tv"]), { type: "anime", metadata: {} }));
   assert(matchesTypes(new Set(["anime"]), film) && matchesTypes(new Set(["anime"]), series));
 });

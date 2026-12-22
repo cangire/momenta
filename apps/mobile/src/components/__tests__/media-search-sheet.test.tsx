@@ -37,10 +37,20 @@ it("tür verilmezse hepsi aranır", async () => {
   expect(mockDb.call("fn:search").first("invoke")).toEqual({ body: { query: "dune" } });
 });
 
-it("film seçiliyken anime filmi görünür, anime dizisi görünmez", async () => {
-  mockDb.respond("fn:search", { data: { results: [{ ...hit("1", "anime"), animeFilm: true }, hit("2", "anime")] } });
-  await render(<MediaSearchSheet types={["movie"]} onClose={jest.fn()} onPick={jest.fn()} />);
-  await fireEvent.changeText(screen.getByPlaceholderText(mediaTypeLabels().movie), "ruh");
-  expect(await screen.findByText("anime 1")).toBeTruthy();
-  expect(screen.queryByText("anime 2")).toBeNull();
+it.each([
+  ["movie", "anime 1", "anime 2"],
+  ["tv", "anime 2", "anime 1"],
+] as const)("%s seçiliyken o biçimdeki anime de görünür", async (type, shown, hidden) => {
+  mockDb.respond("fn:search", {
+    data: {
+      results: [
+        { ...hit("1", "anime"), animeKind: "movie" },
+        { ...hit("2", "anime"), animeKind: "tv" },
+      ],
+    },
+  });
+  await render(<MediaSearchSheet types={[type]} onClose={jest.fn()} onPick={jest.fn()} />);
+  await fireEvent.changeText(screen.getByPlaceholderText(mediaTypeLabels()[type]), "ruh");
+  expect(await screen.findByText(shown)).toBeTruthy();
+  expect(screen.queryByText(hidden)).toBeNull();
 });

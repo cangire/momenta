@@ -30,7 +30,7 @@ import {
 import { withLang, L, displayTitles } from "../_shared/i18n.ts";
 import { fillMomentaRatings, momentaRatings } from "../_shared/momenta-rating.ts";
 import { steamPositiveOf } from "../_shared/steam.ts";
-import { isAnimeFilm, matchesTypes, parseSearchTypes, tmdbKind, wantsAny } from "../_shared/search-types.ts";
+import { animeKind, matchesTypes, parseSearchTypes, tmdbKind, wantsAny } from "../_shared/search-types.ts";
 
 /** Diğer kaynaklar bittikten sonra Open Library için ek bekleme süresi. */
 const BOOK_GRACE_MS = 700;
@@ -472,8 +472,8 @@ Deno.serve(withLang(async (req) => {
         // Makalede atıf sayısı (OpenAlex; RSS makalelerinde yok).
         ...(item.type === "article" ? { citations: (item.metadata.citations as number | undefined) ?? null } : {}),
         ...(item.type === "game" ? { steamPositive: steamPositiveOf(item.metadata) } : {}),
-        // Film arayan da görsün diye (uygulamadaki tür süzgeci).
-        ...(isAnimeFilm(item) ? { animeFilm: true } : {}),
+        // Film / dizi arayan da görsün diye (uygulamadaki tür süzgeci).
+        ...(animeKind(item) ? { animeKind: animeKind(item) } : {}),
         // YouTube: kanal mı seri mi (kartta alt etiket, kütüphanede durum adları).
         ...(item.type === "youtube" ? { ytKind: item.metadata.yt_kind ?? null } : {}),
         // Manhwa / manhua / one-shot alt etiketi (kartlarda ve arama alt filtresinde).
