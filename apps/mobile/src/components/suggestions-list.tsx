@@ -2,11 +2,13 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { type MediaType } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { Pressable } from "@/components/pressable";
 import { t } from "@/lib/i18n";
 import { MediaRow } from "@/components/media-row";
+import { FilterChoice } from "@/components/filter-choice";
+import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
@@ -107,30 +109,30 @@ export function SuggestionsList({
       <Text style={styles.sub}>{t("suggestions.sub")}</Text>
 
       {visible.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipScroll}
-          contentContainerStyle={styles.chips}
-        >
-          <Pressable
-            onPress={() => setFiltersOpen(true)}
-            style={[styles.chip, styles.filterChip, filterCount > 0 && styles.chipOn]}
-          >
-            <Ionicons name="options-outline" size={14} color={colors.text} />
-            <Text style={[styles.chipText, filterCount > 0 && styles.chipTextOn]}>
-              {t("suggestions.filter")}
-              {filterCount ? ` · ${filterCount}` : ""}
-            </Text>
-          </Pressable>
-          {(types.length > 1 ? (["all", ...types] as (MediaType | "all")[]) : []).map((ty) => (
-            <Pressable key={ty} onPress={() => setType(ty)} style={[styles.chip, activeType === ty && styles.chipOn]}>
-              <Text style={[styles.chipText, activeType === ty && styles.chipTextOn]}>
-                {ty === "all" ? t("suggestions.all") : mediaTypeLabels()[ty]}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <View style={styles.filters}>
+          <FilterChoice<MediaType | "all">
+            title={t("filterChoice.type")}
+            value={activeType}
+            onChange={setType}
+            options={(types.length > 1 ? (["all", ...types] as (MediaType | "all")[]) : []).map((ty) => ({
+              key: ty,
+              label: ty === "all" ? t("suggestions.all") : mediaTypeLabels()[ty],
+              icon: ty === "all" ? "apps-outline" : TYPE_ICONS[ty],
+            }))}
+            leading={
+              <Pressable
+                onPress={() => setFiltersOpen(true)}
+                style={[styles.chip, styles.filterChip, filterCount > 0 && styles.chipOn]}
+              >
+                <Ionicons name="options-outline" size={14} color={colors.text} />
+                <Text style={[styles.chipText, filterCount > 0 && styles.chipTextOn]}>
+                  {t("suggestions.filter")}
+                  {filterCount ? ` · ${filterCount}` : ""}
+                </Text>
+              </Pressable>
+            }
+          />
+        </View>
       ) : null}
 
       {visible.length > 1 ? (
@@ -219,9 +221,8 @@ const styles = StyleSheet.create({
   sortLabel: { color: colors.textMuted, fontSize: 13 },
   sortOption: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   sortOn: { color: colors.accent, fontWeight: "800" },
-  filterChip: { flexDirection: "row", alignItems: "center", gap: 4 },
-  chipScroll: { flexGrow: 0, flexShrink: 0, marginVertical: 8 },
-  chips: { gap: 8 },
+  filters: { marginVertical: 8 },
+  filterChip: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
   chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },

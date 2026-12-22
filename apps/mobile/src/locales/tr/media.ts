@@ -76,8 +76,9 @@ const media = {
     readLinks: "Resmî okuma platformları",
     noReadLink: "Resmî bir okuma bağlantısı bulamadık.",
   },
+  filterChoice: { type: "Tür", subject: "Konu" },
   library: {
-    sort: { updated: "Son güncellenen", added: "Son eklenen" },
+    sort: { updated: "Güncellenen", added: "Eklenen" },
     sortLabel: "Sıralama: {sort}. Değiştirmek için dokun.",
     short: {
       in_progress: "Devam",

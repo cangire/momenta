@@ -365,12 +365,7 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
         <Text style={styles.shelfTitle}>{shelf.title}</Text>
       </View>
       <Text style={styles.cornerNote}>{t("home.articlesNote")}</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.subjectScroll}
-        contentContainerStyle={styles.subjects}
-      >
+      <View style={styles.subjects}>
         {subjects.map((s) => (
           <Pressable
             key={s}
@@ -384,7 +379,7 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
             </Text>
           </Pressable>
         ))}
-      </ScrollView>
+      </View>
       {items.map((a) => (
         <Link
           key={a.id}
@@ -586,8 +581,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     gap: 4,
   },
-  subjectScroll: { flexGrow: 0, flexShrink: 0, marginBottom: 10 },
-  subjects: { gap: 8, paddingHorizontal: 20 },
+  subjects: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20, marginBottom: 10 },
   subjectChip: {
     borderRadius: 999,
     borderWidth: 1,

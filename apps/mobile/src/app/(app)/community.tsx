@@ -23,6 +23,7 @@ import { entryTarget, useEntryMenu } from "@/components/entry-menu";
 import { FeaturedStrip } from "@/components/featured-strip";
 import { TextField } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
+import { FilterChoice } from "@/components/filter-choice";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { getCreations } from "@/lib/community";
@@ -113,13 +114,14 @@ export default function CommunityScreen() {
               clearButtonMode="while-editing"
               autoCorrect={false}
             />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              {filters().map(([k, label]) => (
-                <Pressable key={k} onPress={() => setFilter(k)} style={[styles.chip, filter === k && styles.chipOn]}>
-                  <Text style={[styles.chipText, filter === k && styles.chipTextOn]}>{label}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+            <View style={styles.chips}>
+              <FilterChoice<Filter>
+                title={t("filterChoice.type")}
+                value={filter}
+                onChange={setFilter}
+                options={filters().map(([key, label]) => ({ key, label }))}
+              />
+            </View>
             {filter === "all" && q.length < 2 ? <FeaturedStrip /> : null}
             {people.length ? (
               <View style={styles.people}>
@@ -250,11 +252,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   list: { padding: 20, paddingTop: 100, paddingBottom: 110 },
   row: { gap: GAP, marginBottom: 16 },
-  chips: { gap: 8, paddingVertical: 12 },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
-  chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
-  chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
-  chipTextOn: { color: colors.text },
+  chips: { paddingVertical: 12 },
   people: { marginBottom: 14, gap: 8 },
   peopleTitle: { color: colors.text, fontSize: 15, fontWeight: "800" },
   peopleRow: { gap: 14 },

@@ -263,12 +263,7 @@ export default function VideoImportScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.tabScroll}
-          contentContainerStyle={styles.tabs}
-        >
+        <View style={styles.tabs}>
           {SOURCES.map((s) => (
             <Pressable key={s.key} onPress={() => reset(s.key)} style={[styles.tab, source === s.key && styles.tabOn]}>
               <Text style={[styles.tabText, source === s.key && styles.tabTextOn]}>
@@ -276,7 +271,7 @@ export default function VideoImportScreen() {
               </Text>
             </Pressable>
           ))}
-        </ScrollView>
+        </View>
 
         <View style={styles.card}>
           {guide.steps.map((step, i) => (
@@ -378,8 +373,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
   content: { padding: 20, paddingTop: 100, gap: 14, paddingBottom: 30 },
   flex: { flex: 1 },
-  tabScroll: { flexGrow: 0, flexShrink: 0 },
-  tabs: { gap: 8 },
+  tabs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tab: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 8 },
   tabOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   tabText: { color: colors.textMuted, fontSize: 14, fontWeight: "700" },

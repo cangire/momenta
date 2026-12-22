@@ -12,7 +12,7 @@ import {
 } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, SectionList, Text, View } from "react-native";
+import { ActivityIndicator, Alert, SectionList, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
@@ -36,6 +36,8 @@ import {
 } from "@/components/search-filters";
 import { SearchSuggestions } from "@/components/search-suggestions";
 import { SuggestionsList } from "@/components/suggestions-list";
+import { FilterChoice } from "@/components/filter-choice";
+import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
 import { useHiddenTypes } from "@/lib/content-types";
 import { supabase } from "@/lib/supabase";
@@ -234,74 +236,57 @@ export default function SearchScreen() {
       {error ? <Text style={styles.message}>{error}</Text> : null}
       {current && !error && results.length === 0 ? <Text style={styles.message}>{t("search.noResults")}</Text> : null}
       {results.length > 0 || people.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterScroll}
-          contentContainerStyle={styles.filters}
-        >
-          {!peopleActive && results.length > 1 && hasFilterOptions(genreOptions, authorOptions, options) ? (
-            <Pressable
-              onPress={() => setFiltersOpen(true)}
-              style={[styles.filterChip, styles.filterButton, filterCount > 0 && styles.filterChipSelected]}
-            >
-              <Ionicons name="options-outline" size={15} color={colors.text} />
-              <Text style={[styles.filterText, filterCount > 0 && styles.filterTextSelected]}>
-                {t("search.filter")}
-                {filterCount ? ` · ${filterCount}` : ""}
-              </Text>
-            </Pressable>
-          ) : null}
-          {
-            // Kişi grupları Tümü'nün hemen yanında (satırın sonunda gözden kaçıyordu).
-            (["all", ...peopleGroups.map((g) => g.key), ...availableTypes] as Filter[]).map((f) => {
-              const selected = f === activeFilter;
+        <View style={styles.filterRow}>
+          <FilterChoice<Filter>
+            title={t("filterChoice.type")}
+            value={activeFilter}
+            onChange={setFilter}
+            // Kişi grupları Tümü'nün hemen yanında (sonda gözden kaçıyordu).
+            options={(["all", ...peopleGroups.map((g) => g.key), ...availableTypes] as Filter[]).map((f) => {
               const group = peopleGroups.find((g) => g.key === f);
-              const count =
-                f === "all" ? results.length : group ? group.list.length : results.filter((r) => r.type === f).length;
-              return (
+              return {
+                key: f,
+                label: f === "all" ? t("search.all") : group ? group.label : mediaTypeLabels()[f as MediaType],
+                count:
+                  f === "all" ? results.length : group ? group.list.length : results.filter((r) => r.type === f).length,
+                icon: f === "all" ? "apps-outline" : group ? "people-outline" : TYPE_ICONS[f as MediaType],
+              };
+            })}
+            leading={
+              !peopleActive && results.length > 1 && hasFilterOptions(genreOptions, authorOptions, options) ? (
                 <Pressable
-                  key={f}
-                  onPress={() => setFilter(f)}
-                  style={[styles.filterChip, selected && styles.filterChipSelected]}
+                  onPress={() => setFiltersOpen(true)}
+                  style={[styles.filterChip, styles.filterButton, filterCount > 0 && styles.filterChipSelected]}
                 >
-                  <Text style={[styles.filterText, selected && styles.filterTextSelected]}>
-                    {f === "all" ? t("search.all") : group ? group.label : mediaTypeLabels()[f as MediaType]} {count}
+                  <Ionicons name="options-outline" size={15} color={colors.text} />
+                  <Text style={[styles.filterText, filterCount > 0 && styles.filterTextSelected]}>
+                    {t("search.filter")}
+                    {filterCount ? ` · ${filterCount}` : ""}
                   </Text>
                 </Pressable>
-              );
-            })
-          }
-        </ScrollView>
+              ) : null
+            }
+          />
+        </View>
       ) : null}
       {subjects.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterScroll}
-          contentContainerStyle={styles.filters}
-        >
-          {[null, ...subjects].map((sub) => {
-            const selected = sub === activeSubject;
-            return (
-              <Pressable
-                key={sub ?? "all"}
-                onPress={() => setSubject(sub)}
-                style={[styles.subjectChip, selected && styles.filterChipSelected]}
-              >
-                <Text style={[styles.subjectText, selected && styles.filterTextSelected]}>
-                  {sub
-                    ? activeFilter === "manga"
-                      ? readFormatLabel(sub as ReadFormat)
-                      : genreLabel(sub)
-                    : activeFilter === "music" || activeFilter === "manga"
-                      ? t("search.everything")
-                      : t("search.allSubjects")}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <View style={styles.filterRow}>
+          <FilterChoice<string>
+            title={t("filterChoice.subject")}
+            value={activeSubject ?? ""}
+            onChange={(sub) => setSubject(sub || null)}
+            options={["", ...subjects].map((sub) => ({
+              key: sub,
+              label: sub
+                ? activeFilter === "manga"
+                  ? readFormatLabel(sub as ReadFormat)
+                  : genreLabel(sub)
+                : activeFilter === "music" || activeFilter === "manga"
+                  ? t("search.everything")
+                  : t("search.allSubjects"),
+            }))}
+          />
+        </View>
       ) : null}
       {results.length > 1 && !peopleActive && sorts.length > 1 ? (
         <View style={styles.sortRow}>

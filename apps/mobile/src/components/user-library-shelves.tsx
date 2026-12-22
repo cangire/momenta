@@ -1,10 +1,12 @@
 import { MEDIA_TYPES, type LibraryItem, type MediaType } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 
 import { LibraryPoster } from "@/components/library-poster";
 import { Pressable } from "@/components/pressable";
+import { FilterChoice } from "@/components/filter-choice";
+import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { listLibrary } from "@/lib/library";
@@ -66,23 +68,17 @@ export function UserLibraryShelves({ userId, name }: { userId: string; name: str
   return (
     <View style={styles.wrap}>
       {types.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipScroll}
-          contentContainerStyle={styles.chips}
-        >
-          {(["all", ...types] as (MediaType | "all")[]).map((mt) => {
-            const n = mt === "all" ? all.length : all.filter((i) => i.media.type === mt).length;
-            return (
-              <Pressable key={mt} onPress={() => setType(mt)} style={[styles.chip, activeType === mt && styles.chipOn]}>
-                <Text style={[styles.chipText, activeType === mt && styles.chipTextOn]}>
-                  {mt === "all" ? t("userLibraryShelves.all") : mediaTypeLabels()[mt]} {n}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <FilterChoice<MediaType | "all">
+          title={t("filterChoice.type")}
+          value={activeType}
+          onChange={setType}
+          options={(["all", ...types] as (MediaType | "all")[]).map((mt) => ({
+            key: mt,
+            label: mt === "all" ? t("userLibraryShelves.all") : mediaTypeLabels()[mt],
+            count: mt === "all" ? all.length : all.filter((i) => i.media.type === mt).length,
+            icon: mt === "all" ? "apps-outline" : TYPE_ICONS[mt],
+          }))}
+        />
       ) : null}
 
       {(Object.keys(sectionTitles()) as FriendSection[]).map((section) => {
@@ -119,12 +115,6 @@ export function UserLibraryShelves({ userId, name }: { userId: string; name: str
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 18 },
-  chipScroll: { flexGrow: 0, flexShrink: 0 },
-  chips: { gap: 8 },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
-  chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
-  chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
-  chipTextOn: { color: colors.text },
   shelf: { marginTop: 18 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   title: { color: colors.text, fontSize: 18, fontFamily: fonts.display },

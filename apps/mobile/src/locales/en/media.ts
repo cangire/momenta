@@ -79,8 +79,9 @@ const media: Shape<typeof tr> = {
     readLinks: "Official reading platforms",
     noReadLink: "We couldn't find an official reading link.",
   },
+  filterChoice: { type: "Type", subject: "Topic" },
   library: {
-    sort: { updated: "Recently updated", added: "Recently added" },
+    sort: { updated: "Updated", added: "Added" },
     sortLabel: "Sort: {sort}. Tap to change.",
     short: {
       in_progress: "Ongoing",

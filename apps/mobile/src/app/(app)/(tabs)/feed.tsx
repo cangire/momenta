@@ -4,16 +4,7 @@ import { listPerfClip } from "@/lib/list-perf";
 import { threadTitle, type FeedItem, type UserSummary } from "@momenta/shared";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  RefreshControl,
-  ScrollView,
-  SectionList,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { logError } from "@/lib/report-error";
@@ -233,12 +224,7 @@ export default function FeedScreen() {
 
   const chips =
     (current ?? []).length > 0 ? (
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.chipScroll}
-        contentContainerStyle={styles.chips}
-      >
+      <View style={styles.chips}>
         {(
           [
             ["all", t("feed.all")],
@@ -251,7 +237,7 @@ export default function FeedScreen() {
             <Text style={[styles.chipText, filter === key && styles.chipTextOn]}>{label}</Text>
           </Pressable>
         ))}
-      </ScrollView>
+      </View>
     ) : undefined;
 
   const searching = q.length >= 2;
@@ -572,7 +558,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   // Arama kutusundan ayrık ve ortalı dursun.
-  chipScroll: { flexGrow: 0, flexShrink: 0, marginTop: 14, marginBottom: 6 },
   composer: {
     flexDirection: "row",
     alignItems: "center",
@@ -586,7 +571,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   composerText: { color: colors.textMuted, fontSize: 15, flex: 1 },
-  chips: { gap: 8, flexGrow: 1, justifyContent: "center" },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center", marginTop: 14, marginBottom: 6 },
   chip: {
     borderRadius: 999,
     borderWidth: 1,

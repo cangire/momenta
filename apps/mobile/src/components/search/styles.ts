@@ -69,8 +69,7 @@ export const styles = StyleSheet.create({
   },
   list: { paddingBottom: 24 },
   // ScrollView varsayılan olarak küçülebilir (flexShrink: 1); uzun listede çipler yarım kalmasın.
-  filterScroll: { flexGrow: 0, flexShrink: 0, marginTop: 12 },
-  filters: { gap: 8 },
+  filterRow: { marginTop: 12 },
   filterChip: {
     borderRadius: 999,
     borderWidth: 1,
@@ -84,14 +83,6 @@ export const styles = StyleSheet.create({
   },
   filterText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
   filterTextSelected: { color: colors.text },
-  subjectChip: {
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-  },
-  subjectText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   sortRow: {
     flexDirection: "row",
     alignItems: "center",

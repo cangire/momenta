@@ -10,6 +10,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { SuggestionsList } from "@/components/suggestions-list";
+import { FilterChoice } from "@/components/filter-choice";
+import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { saveLibraryEntries } from "@/lib/library";
@@ -174,24 +176,16 @@ export default function BulkAddScreen() {
           clearButtonMode="while-editing"
         />
         {searching && types.length > 1 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.chipScroll}
-            contentContainerStyle={styles.chips}
-          >
-            {(["all", ...types] as Filter[]).map((f) => (
-              <Pressable
-                key={f}
-                onPress={() => setFilter(f)}
-                style={[styles.chip, activeFilter === f && styles.optionOn]}
-              >
-                <Text style={[styles.chipText, activeFilter === f && styles.optionTextOn]}>
-                  {f === "all" ? t("bulkAdd.all") : mediaTypeLabels()[f]}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+          <FilterChoice<Filter>
+            title={t("filterChoice.type")}
+            value={activeFilter}
+            onChange={setFilter}
+            options={(["all", ...types] as Filter[]).map((f) => ({
+              key: f,
+              label: f === "all" ? t("bulkAdd.all") : mediaTypeLabels()[f],
+              icon: f === "all" ? "apps-outline" : TYPE_ICONS[f],
+            }))}
+          />
         ) : null}
         {!searching ? (
           <Text style={styles.hint}>{selected.size === 0 ? t("bulkAdd.hintEmpty") : t("bulkAdd.hintSelected")}</Text>
@@ -252,10 +246,6 @@ const styles = StyleSheet.create({
   top: { paddingHorizontal: 20, paddingTop: 100, gap: 10 },
   hint: { color: colors.textMuted, fontSize: 13 },
   spinner: { marginTop: 20 },
-  chipScroll: { flexGrow: 0, flexShrink: 0 },
-  chips: { gap: 8 },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
-  chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   list: { paddingHorizontal: 20, paddingBottom: 100 },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   separator: { height: 1, backgroundColor: colors.border },
