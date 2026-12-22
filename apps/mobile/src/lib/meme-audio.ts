@@ -1,4 +1,5 @@
 import type { TimedOverlay } from "@/components/timed-overlays";
+import { isKlipyUrl } from "@/lib/klipy";
 import { parseCaptionStyle, type CaptionStyle } from "@/lib/meme-fx";
 import { supabase } from "@/lib/supabase";
 
@@ -45,6 +46,7 @@ async function flush() {
   waiting.clear();
   let rows: {
     id: string;
+    image_url?: string | null;
     audio_url: string | null;
     audio_rate: number;
     audio_ms: number | null;
@@ -57,7 +59,7 @@ async function flush() {
     caption_style?: unknown;
   }[] = [];
   try {
-    const base = "id, audio_url, audio_rate, audio_ms, clip_youtube_id, clip_start, clip_end, video_url";
+    const base = "id, image_url, audio_url, audio_rate, audio_ms, clip_youtube_id, clip_start, clip_end, video_url";
     // Yeni sütunlar eski sunucuda yoksa onlarsız tekrar dene.
     let data: unknown = null;
     for (const cols of [", overlays, clip_original_sound, caption_style", ", overlays, clip_original_sound", ""]) {
@@ -76,11 +78,13 @@ async function flush() {
   const byId = new Map(rows.map((r) => [r.id, r]));
   for (const id of ids) {
     const r = byId.get(id);
-    const fx = (r?.overlays ?? []).filter((o) => o.end === 0);
+    // KLIPY GIF'i olduğu gibi gösterilir: eski paylaşımlardaki katman ve ses çizilmez / çalınmaz (KLIPY izni yok).
+    const plain = isKlipyUrl(r?.image_url);
+    const fx = plain ? [] : (r?.overlays ?? []).filter((o) => o.end === 0);
     fxCache.set(id, fx.length ? fx : null);
     captionCache.set(id, parseCaptionStyle(r?.caption_style));
     const audio =
-      r && (r.audio_url || r.clip_youtube_id)
+      r && !plain && (r.audio_url || r.clip_youtube_id)
         ? {
             url: r.audio_url,
             rate: r.audio_rate ?? 1,
