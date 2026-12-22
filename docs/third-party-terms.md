@@ -98,7 +98,14 @@ Durum: **Uygun** (künye verisi). Kapak taramaları lisanslı değil, gösterilm
 
 ## Open Library (kitaplar)
 
-Durum: **Uygun**. Google Books kaldırıldı.
+Durum: **Uygun, sınırlarla** (son okuma: 2026-12-22). Google Books kaldırıldı.
+
+- **Kapaklar kendi adreslerinden gösterilir:** Covers API sayfası, herkese açık sayfalarda `src` adresinin
+  `covers.openlibrary.org` olmasını istiyor; toplu indirme ve tarama yasak. İzin alınmadan kapaklar kendi
+  adresimizden / önbelleğimizden sunulmaz (cihazdaki önbellek kalır). Kapaklar archive.org'dan geldiği için bazen
+  20-45 sn sürüyor (2026-12-22 ölçümü): `PosterImage` kapak gelene kadar kitabın adını gösterir.
+- **Ticari kullanım:** API sayfası (14.12.2026) "yüksek trafikli ticari hizmetlerin arka ucu" olmamasını istiyor ve
+  uygulamayı kaydettirmeyi öneriyor. Şu anki trafik düşük; büyümeden önce openlibrary@archive.org'a yazılmalı.
 
 - **İstekler:** tanıtıcı User-Agent ile (`Momenta/1.0 (site)`, kişisel bilgi yok). Gece işi `book-details` eksik tür /
   puanı doldurur: gecede en çok 80 eser (eser başına 2 istek), 2'li gruplar ve 700 ms aralıkla; her kitap 60 günde bir.
