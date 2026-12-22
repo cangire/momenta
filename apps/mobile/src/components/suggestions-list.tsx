@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { t } from "@/lib/i18n";
 import { MediaRow } from "@/components/media-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
 import { useHiddenTypes } from "@/lib/content-types";
 import {
@@ -210,7 +211,7 @@ export function SuggestionsList({
 const styles = StyleSheet.create({
   block: { gap: 4, marginTop: 8 },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
+  title: { flex: 1, color: colors.text, fontSize: 18, fontFamily: fonts.display },
   sub: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   spinner: { marginTop: 20 },
   sortRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 6 },

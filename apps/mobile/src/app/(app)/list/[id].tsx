@@ -12,6 +12,7 @@ import { RecommendButton } from "@/components/recommend-button";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { MediaSearchSheet } from "@/components/media-link-picker";
 import { ShareListSheet } from "@/components/share-list-sheet";
 import { addToList, getList, removeFromList, saveOrder, setItemNote, setLiked } from "@/lib/lists";
@@ -322,7 +323,7 @@ const styles = StyleSheet.create({
   header: { gap: 14, marginBottom: 8 },
   top: { flexDirection: "row", gap: 16, alignItems: "center" },
   flex: { flex: 1, gap: 6 },
-  title: { color: colors.text, fontSize: 22, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 22, fontFamily: fonts.display },
   owner: { flexDirection: "row", alignItems: "center", gap: 6 },
   ownerName: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
   muted: { color: colors.textMuted, fontSize: 13 },

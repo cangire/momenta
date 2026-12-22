@@ -13,7 +13,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
@@ -24,10 +24,13 @@ import { seasonYear } from "@/lib/year-summary";
 import { FeedbackPromptCard } from "@/components/feedback-prompt-card";
 import { IncomingRecommendations } from "@/components/incoming-recommendations";
 import { FallbackCover } from "@/components/fallback-cover";
+import { HERO_HEIGHT, TonightHero } from "@/components/tonight-hero";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { useHiddenTypes } from "@/lib/content-types";
 import { supabase } from "@/lib/supabase";
+import { tonightPicks } from "@/lib/tonight";
 import { useAuth } from "@/providers/auth-provider";
 import { genreLabel } from "@/lib/genres";
 
@@ -46,6 +49,9 @@ export default function HomeScreen() {
   const [unread, setUnread] = useState(0);
   const [libraryCount, setLibraryCount] = useState<number | null>(null);
   const summaryYear = seasonYear();
+  const insets = useSafeAreaInsets();
+  // Büyük kapak yukarı kayınca durum çubuğunun arkası dolar (yazılar üst üste binmesin).
+  const [pastHero, setPastHero] = useState(false);
 
   // Bildirimlerden dönünce rozet güncellensin.
   useFocusEffect(
@@ -114,63 +120,81 @@ export default function HomeScreen() {
     }))
     .filter((sh) => sh.items.length > 0);
 
+  // Günün içeriği: raflar gelince belirir; aday yoksa (ör. bütün görsel türler kapalı) selamlama kalır.
+  const picks = tonightPicks(visibleShelves, hidden, new Date());
+  const hero = !!userId && picks.length > 0;
+  // İlk yüklemede kapağın yeri ayrılır, içerik aşağı zıplamasın.
+  const heroPending = shelves === null && !error;
+
   // Selamlamada yalnızca ilk ad (uzun adlar kesilmesin).
   const name = (profile?.display_name ?? profile?.username ?? "")
     .trim()
     .split(/\s+/)[0];
 
+  const icons = (
+    <>
+      <Link href="/calendar" asChild>
+        <Pressable style={styles.bell} hitSlop={8} accessibilityLabel={t("home.calendar")}>
+          <Ionicons name="calendar-outline" size={25} color={colors.text} />
+        </Pressable>
+      </Link>
+      <Link href="/notifications" asChild>
+        <Pressable style={styles.bell} hitSlop={8} accessibilityLabel={t("home.notifications")}>
+          <Ionicons name="notifications-outline" size={26} color={colors.text} />
+          {unread > 0 ? (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{unread > 9 ? "9+" : unread}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </Link>
+    </>
+  );
+
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <View style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.content}
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          const past = !hero || e.nativeEvent.contentOffset.y > HERO_HEIGHT - 160;
+          if (past !== pastHero) setPastHero(past);
+        }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={refresh}
             tintColor={colors.accent}
+            progressViewOffset={insets.top}
           />
         }
       >
-        <View style={styles.topRow}>
-          <Text
-            style={[styles.greeting, styles.flex]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}
-          >
-            {name ? t("home.greetingName", { name }) : t("home.greeting")}
-          </Text>
-          <Link href="/calendar" asChild>
-            <Pressable
-              style={styles.bell}
-              hitSlop={8}
-              accessibilityLabel={t("home.calendar")}
-            >
-              <Ionicons name="calendar-outline" size={25} color={colors.text} />
-            </Pressable>
-          </Link>
-          <Link href="/notifications" asChild>
-            <Pressable
-              style={styles.bell}
-              hitSlop={8}
-              accessibilityLabel={t("home.notifications")}
-            >
-              <Ionicons
-                name="notifications-outline"
-                size={26}
-                color={colors.text}
-              />
-              {unread > 0 ? (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>
-                    {unread > 9 ? "9+" : unread}
-                  </Text>
-                </View>
-              ) : null}
-            </Pressable>
-          </Link>
-        </View>
-        <Text style={styles.subtitle}>{t("home.subtitle")}</Text>
+        {hero && userId ? (
+          <View>
+            <TonightHero picks={picks} userId={userId} />
+            <View style={[styles.heroIcons, { top: insets.top + 8 }]}>{icons}</View>
+          </View>
+        ) : heroPending ? (
+          <View style={styles.heroPending}>
+            <ActivityIndicator color={colors.accent} />
+            <View style={[styles.heroIcons, { top: insets.top + 8 }]}>{icons}</View>
+          </View>
+        ) : (
+          <View style={{ paddingTop: insets.top + 16 }}>
+            <View style={styles.topRow}>
+              <Text
+                style={[styles.greeting, styles.flex]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
+                {name ? t("home.greetingName", { name }) : t("home.greeting")}
+              </Text>
+              {icons}
+            </View>
+            <Text style={styles.subtitle}>{t("home.subtitle")}</Text>
+          </View>
+        )}
         <Link href="/assistant" asChild>
           <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
             <View style={styles.askBar}>
@@ -233,9 +257,6 @@ export default function HomeScreen() {
         </View>
         <DealsShelf />
 
-        {shelves === null && !error ? (
-          <ActivityIndicator color={colors.accent} style={styles.spinner} />
-        ) : null}
         {error ? (
           <Pressable onPress={load} style={styles.errorBox}>
             <Text style={styles.muted}>{t("home.loadFailed")}</Text>
@@ -250,7 +271,8 @@ export default function HomeScreen() {
           ),
         )}
       </ScrollView>
-    </SafeAreaView>
+      {pastHero || (!hero && !heroPending) ? <View style={[styles.statusBar, { height: insets.top }]} /> : null}
+    </View>
   );
 }
 
@@ -461,7 +483,10 @@ const styles = StyleSheet.create({
   upcomingTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
   upcomingSub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingVertical: 16, paddingBottom: 40 },
+  content: { paddingBottom: 40 },
+  heroPending: { height: HERO_HEIGHT, alignItems: "center", justifyContent: "center" },
+  heroIcons: { position: "absolute", right: 16, flexDirection: "row", gap: 10 },
+  statusBar: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: colors.bg },
   askBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -472,12 +497,12 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 14,
     backgroundColor: colors.surface,
-    // Tek vurgu ana sayfadaki duruma özel kartta (yıl özeti / zevk); çubuk sakin kalır, simgesi mor.
+    // Tek vurgu ana sayfadaki duruma özel kartta (yıl özeti / zevk); çubuk sakin kalır, simgesi vurgu renginde.
     borderWidth: 1,
     borderColor: colors.border,
   },
   askText: { color: colors.textSoft, fontSize: 15, fontWeight: "600" },
-  // Yıl özeti kartı: zevk kartından ayrılsın diye koyu mor.
+  // Yıl özeti kartı: zevk kartından ayrılsın diye sakin zemin.
   yearCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -486,7 +511,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     padding: 14,
     borderRadius: 14,
-    backgroundColor: "#5B21B6",
+    backgroundColor: colors.surface,
   },
   tasteCard: {
     flexDirection: "row",
@@ -512,7 +537,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: -2,
     right: -4,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerFill,
     borderRadius: 9,
     minWidth: 18,
     height: 18,
@@ -524,7 +549,7 @@ const styles = StyleSheet.create({
   greeting: {
     color: colors.text,
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fonts.display,
     paddingHorizontal: 20,
   },
   subtitle: {
@@ -533,7 +558,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
     paddingHorizontal: 20,
   },
-  spinner: { marginTop: 40 },
   errorBox: {
     margin: 20,
     padding: 16,
@@ -545,7 +569,7 @@ const styles = StyleSheet.create({
   shelfTitle: {
     color: colors.text,
     fontSize: 19,
-    fontWeight: "800",
+    fontFamily: fonts.display,
     paddingHorizontal: 20,
     marginBottom: 10,
   },

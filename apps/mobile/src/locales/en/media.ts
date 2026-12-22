@@ -271,6 +271,9 @@ const media: Shape<typeof tr> = {
     inAppFooter: "How was yours? Find your year summary on the home screen.",
   },
   stats: {
+    calendarCount: { one: "You finished {count} thing", other: "You finished {count} things" },
+    calendarEmpty: "Nothing finished this month.",
+    calendarFailed: "Couldn't load the calendar.",
     shared: {
       movie: "movies watched",
       tv: "shows watched",

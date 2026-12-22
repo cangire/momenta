@@ -6,6 +6,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { LibraryPoster, type ProgressHandler } from "@/components/library-poster";
 import { useMediaMenu } from "@/components/media-menu";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { useHiddenTypes } from "@/lib/content-types";
 import { t } from "@/lib/i18n";
 import { listInProgress } from "@/lib/library";
@@ -86,7 +87,7 @@ export function ContinueShelf({ userId }: { userId: string }) {
 const styles = StyleSheet.create({
   box: { marginTop: 26, gap: 10 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20 },
-  title: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
   all: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   row: { paddingHorizontal: 20, gap: 12 },
 });

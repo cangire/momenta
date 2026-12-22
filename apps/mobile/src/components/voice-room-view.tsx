@@ -16,6 +16,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { dateLocale, t } from "@/lib/i18n";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 
 /** Sesli oda: katılımcılar (konuşan vurgulu), sessize al, hoparlör, ayrıl. Yalnızca ses. */
 export default function VoiceRoomView({ url, token, onLeave }: { url: string; token: string; onLeave: () => void }) {
@@ -167,7 +168,7 @@ const styles = StyleSheet.create({
   speaking: { borderColor: "#4ade80" },
   avatar: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.surface },
   initials: { alignItems: "center", justifyContent: "center" },
-  initialsText: { color: colors.text, fontSize: 28, fontWeight: "800" },
+  initialsText: { color: colors.text, fontSize: 28, fontFamily: fonts.display },
   mutedBadge: {
     position: "absolute",
     right: 4,
@@ -177,7 +178,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerFill,
   },
   name: { color: colors.text, fontSize: 13, fontWeight: "700", textAlign: "center" },
   controls: { flexDirection: "row", justifyContent: "space-evenly", paddingVertical: 24 },
@@ -191,6 +192,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   controlOff: { backgroundColor: "#7f1d1d" },
-  controlDanger: { backgroundColor: colors.danger },
+  controlDanger: { backgroundColor: colors.dangerFill },
   controlText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
 });

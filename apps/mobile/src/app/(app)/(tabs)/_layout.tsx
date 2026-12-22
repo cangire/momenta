@@ -46,7 +46,7 @@ export default function AppLayout() {
           title: t("tabs.feed"),
           // Gelen öneri ya da mesaj varsa sekmede rozet.
           tabBarBadge: count > 0 ? (count > 9 ? "9+" : count) : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.danger, fontSize: 11, fontWeight: "800" },
+          tabBarBadgeStyle: { backgroundColor: colors.dangerFill, fontSize: 11, fontWeight: "800" },
           tabBarIcon: ({ color, size }) => <Ionicons name="people" color={color as string} size={size} />,
         }}
       />

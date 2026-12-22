@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import {
   fetchAnilist,
   parsePastedList,
@@ -408,7 +409,7 @@ const styles = StyleSheet.create({
   footer: { padding: 20, gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   summary: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   block: { gap: 4 },
-  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 8 },
+  sectionTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 8 },
   count: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   itemRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   dim: { opacity: 0.35 },

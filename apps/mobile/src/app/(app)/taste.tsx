@@ -9,6 +9,7 @@ import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { useHiddenTypes } from "@/lib/content-types";
 import { importLibraryEntries } from "@/lib/library";
 import { takeFindFriendsPrompt } from "@/lib/find-friends";
@@ -179,7 +180,7 @@ const styles = StyleSheet.create({
   lead: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   spinner: { marginTop: 30 },
   block: { marginTop: 18 },
-  section: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 10 },
+  section: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginBottom: 10 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   cell: { width: 100 },
   poster: { width: 100, height: 150, borderRadius: 10, backgroundColor: colors.surface },

@@ -292,6 +292,6 @@ const styles = StyleSheet.create({
   aiReason: { color: colors.textSoft, fontSize: 12, lineHeight: 17 },
   memeImage: { width: "100%", aspectRatio: 16 / 9, borderRadius: 8, backgroundColor: colors.surface, marginBottom: 6 },
   action: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  danger: { backgroundColor: colors.danger },
+  danger: { backgroundColor: colors.dangerFill },
   actionText: { color: colors.text, fontSize: 13, fontWeight: "700" },
 });

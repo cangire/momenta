@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { dateLocale, formatDate, formatTime, t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { endSystemCall, onCallEnded, reportCallConnected, startSystemCall } from "@/lib/callkit";
 import {
   ensureVoiceGlobals,
@@ -227,13 +228,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
-  heading: { color: colors.text, fontSize: 22, fontWeight: "800", textAlign: "center" },
+  heading: { color: colors.text, fontSize: 22, fontFamily: fonts.display, textAlign: "center" },
   muted: { color: colors.textMuted, fontSize: 14, textAlign: "center", lineHeight: 20 },
   people: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 14 },
   person: { width: 72, alignItems: "center", gap: 6 },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface },
   initials: { alignItems: "center", justifyContent: "center" },
-  initialsText: { color: colors.text, fontSize: 22, fontWeight: "800" },
+  initialsText: { color: colors.text, fontSize: 22, fontFamily: fonts.display },
   personName: { color: colors.text, fontSize: 12, fontWeight: "600" },
   note: { color: colors.textMuted, fontSize: 12, textAlign: "center" },
 });

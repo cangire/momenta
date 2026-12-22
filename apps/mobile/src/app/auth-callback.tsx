@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { exchangeCodeOnce } from "@/lib/oauth";
 import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
@@ -59,7 +60,7 @@ export default function AuthCallback() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
-  title: { color: colors.text, fontSize: 20, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
   body: { color: colors.textMuted, fontSize: 15, textAlign: "center", lineHeight: 22 },
   button: { alignSelf: "stretch", marginTop: 12 },
 });

@@ -12,6 +12,8 @@ import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { FeedCardMenu } from "@/components/feed-card-menu";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
+import { bigPoster } from "@/lib/big-poster";
 import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
 import { tap } from "@/lib/haptics";
 import {
@@ -104,10 +106,18 @@ export function FeedCard({ group }: { group: FeedGroup }) {
       {banner}
       <View>
         <FeedCardBody group={group} />
-        {first ? <FeedCardMenu item={first} /> : null}
+        {first ? <FeedCardMenu item={first} onImage={isWide(group)} /> : null}
       </View>
     </View>
   );
+}
+
+/** Kart geniş kapakla mı çiziliyor (menü düğmesi görselin üstüne gelir). */
+export function isWide(group: FeedGroup): boolean {
+  if (group.kind === "review") return !!group.item.body && !!group.item.media.posterUrl;
+  return group.kind === "library" && group.items.length === 1
+    ? !!group.items[0].review && !!group.items[0].media.posterUrl
+    : false;
 }
 
 /** "Ayşe yeniden gönderdi", "Ayşe ve Can yeniden gönderdi", "Ayşe ve 3 kişi daha yeniden gönderdi". */
@@ -140,6 +150,17 @@ function FeedCardBody({ group }: { group: FeedGroup }) {
 
   const { items, status, user, at } = group;
   const single = items.length === 1 ? items[0] : null;
+  if (single?.review && single.media.posterUrl) {
+    return (
+      <WideReview
+        item={single}
+        poster={single.media.posterUrl}
+        body={single.review.body}
+        hasSpoiler={single.review.hasSpoiler}
+        commentHref={{ pathname: "/activity", params: { user: user.id, media: single.media.id } }}
+      />
+    );
+  }
 
   return (
     <View style={styles.card}>
@@ -503,7 +524,69 @@ function ReviewQuote({ body, hasSpoiler }: { body: string; hasSpoiler: boolean }
   );
 }
 
+/** Bundan uzun yorum başlık gibi değil, gövde yazısıyla gösterilir. */
+const HEADLINE_MAX = 140;
+
+/**
+ * Yorumlu paylaşım: kapak kenardan kenara, altında yorumun kendisi başlık gibi, sonra kimin ne için yazdığı. Yorumsuz
+ * hareketler (izledi, listesine ekledi) küçük posterle kalır: akışta yazılanlar öne çıkar.
+ */
+function WideReview({
+  item,
+  poster,
+  body,
+  hasSpoiler,
+  commentHref,
+}: {
+  item: FeedItem;
+  poster: string;
+  body: string;
+  hasSpoiler: boolean;
+  commentHref?: Href;
+}) {
+  const [revealed, setRevealed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const long = body.length > HEADLINE_MAX;
+  return (
+    <View style={[styles.card, styles.wideCard]} testID="wide-review">
+      <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
+        <Pressable accessibilityRole="link" accessibilityLabel={item.media.title}>
+          <View style={styles.wideBox}>
+            <PosterImage
+              source={bigPoster(poster)}
+              title={item.media.title}
+              type={item.media.type}
+              style={styles.wideImage}
+              contentFit="cover"
+              contentPosition={{ top: "20%", left: "50%" }}
+              transition={150}
+            />
+          </View>
+        </Pressable>
+      </Link>
+      {hasSpoiler && !revealed ? (
+        <Pressable onPress={() => setRevealed(true)} style={styles.spoiler}>
+          <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
+          <Text style={styles.spoilerText}>{t("feedCard.spoiler")}</Text>
+        </Pressable>
+      ) : (
+        <Pressable onPress={() => setExpanded((v) => !v)}>
+          <Text style={long ? styles.quoteText : styles.headline} numberOfLines={expanded ? undefined : 6}>
+            {body}
+          </Text>
+        </Pressable>
+      )}
+      <Header user={item.user} text={t("feedCard.wroteAbout", { title: item.media.title })} at={item.at} />
+      {item.rating ? <Stars rating={item.rating} /> : null}
+      <ActionBar item={item} commentHref={commentHref} />
+    </View>
+  );
+}
+
 function ReviewCard({ item }: { item: FeedItem }) {
+  if (item.body && item.media.posterUrl) {
+    return <WideReview item={item} poster={item.media.posterUrl} body={item.body} hasSpoiler={item.hasSpoiler} />;
+  }
   return (
     <View style={styles.card}>
       <Header user={item.user} text={t("feedCard.reviewed")} at={item.at} />
@@ -574,7 +657,12 @@ const styles = StyleSheet.create({
   bannerText: { color: colors.textMuted, fontSize: 12, fontWeight: "600", flexShrink: 1 },
   stars: { flexDirection: "row", alignItems: "center", gap: 1 },
   ratingNumber: { color: colors.textMuted, fontSize: 12, marginLeft: 4 },
-  quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 10, marginTop: 4 },
+  quote: { marginTop: 4 },
+  // Akış listesinin 16'lık kenar boşluğunu aşar.
+  wideCard: { paddingTop: 0 },
+  wideBox: { marginHorizontal: -16 },
+  wideImage: { width: "100%", height: 280, backgroundColor: colors.surface },
+  headline: { color: colors.text, fontSize: 24, lineHeight: 28, letterSpacing: -0.3, fontFamily: fonts.display },
   quoteText: { color: colors.textSoft, fontSize: 15, lineHeight: 22 },
   postText: { color: colors.text, fontSize: 16, lineHeight: 23 },
   postMedia: {

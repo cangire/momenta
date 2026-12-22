@@ -17,6 +17,7 @@ import { logError } from "@/lib/report-error";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import {
   dayTitle,
   getMyCalendar,
@@ -29,7 +30,8 @@ import { getMyGroupEvents, type MyGroupEvent } from "@/lib/group-events";
 import { removeLibraryEntry } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
-import { formatDate, formatTime, t } from "@/lib/i18n";
+import { formatTime, t } from "@/lib/i18n";
+import { isoDay as iso, localDayOf, monthGrid, monthName, weekdayNames } from "@/lib/month-grid";
 
 const KIND_ICON: Record<CalendarEvent["kind"], keyof typeof Ionicons.glyphMap> =
   {
@@ -38,33 +40,8 @@ const KIND_ICON: Record<CalendarEvent["kind"], keyof typeof Ionicons.glyphMap> =
     season: "sparkles",
   };
 
-// 2024-01-01 pazartesi: haftanın günleri pazartesiden başlar.
-const weekdayNames = () =>
-  Array.from({ length: 7 }, (_, i) =>
-    formatDate(new Date(2024, 0, 1 + i), { weekday: "short" }),
-  );
-const monthName = (m: number) =>
-  formatDate(new Date(2024, m, 1), { month: "long" });
-
-const pad = (n: number) => String(n).padStart(2, "0");
-const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
 function todayIso() {
-  const now = new Date();
-  return iso(now.getFullYear(), now.getMonth(), now.getDate());
-}
-
-/** Ayın günleri, pazartesiden başlayan haftalara bölünmüş (boş hücreler null). */
-function monthGrid(year: number, month: number): (number | null)[][] {
-  const first = (new Date(year, month, 1).getDay() + 6) % 7; // Pzt = 0
-  const days = new Date(year, month + 1, 0).getDate();
-  const cells: (number | null)[] = [
-    ...Array(first).fill(null),
-    ...Array.from({ length: days }, (_, i) => i + 1),
-  ];
-  while (cells.length % 7) cells.push(null);
-  return Array.from({ length: cells.length / 7 }, (_, w) =>
-    cells.slice(w * 7, w * 7 + 7),
-  );
+  return localDayOf(new Date());
 }
 
 /**
@@ -120,7 +97,7 @@ export default function CalendarScreen() {
 
   const groupByDay = new Map<string, MyGroupEvent[]>();
   for (const g of groupEvents) {
-    const d = localDay(g.startsAt);
+    const d = localDayOf(g.startsAt);
     groupByDay.set(d, [...(groupByDay.get(d) ?? []), g]);
   }
 
@@ -130,7 +107,7 @@ export default function CalendarScreen() {
   const dayEvents = byDay.get(day) ?? [];
   const dayGroup = groupByDay.get(day) ?? [];
   const nextGroup = groupEvents
-    .filter((g) => localDay(g.startsAt) > day)
+    .filter((g) => localDayOf(g.startsAt) > day)
     .slice(0, 5);
   // Sırada: her içerikten yalnızca ilk yaklaşan olay (aynı dizinin bölümleri listeyi uzatmasın; hepsi ızgarada).
   const seen = new Set<string>();
@@ -375,12 +352,6 @@ export default function CalendarScreen() {
   );
 }
 
-/** Yerel saatle gün (YYYY-MM-DD). */
-function localDay(isoTime: string) {
-  const d = new Date(isoTime);
-  return iso(d.getFullYear(), d.getMonth(), d.getDate());
-}
-
 /** Grup planı: "Toplantı · 21:00 · Kitap kulübü" + konu; dokununca grup sohbeti. */
 function GroupEventRow({
   g,
@@ -428,7 +399,7 @@ function GroupEventRow({
                 {g.kind === "meeting"
                   ? t("calendar.meeting")
                   : t("calendar.watchParty")}{" "}
-                · {showDate ? `${dayTitle(localDay(g.startsAt))} ` : ""}
+                · {showDate ? `${dayTitle(localDayOf(g.startsAt))} ` : ""}
                 {time}
               </Text>
             </View>
@@ -547,7 +518,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   nav: { padding: 2 },
-  month: { color: colors.text, fontSize: 22, fontWeight: "800" },
+  month: { color: colors.text, fontSize: 22, fontFamily: fonts.display },
   year: { color: colors.textMuted, fontWeight: "600" },
   todayBtn: {
     borderWidth: 1,
@@ -608,7 +579,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: colors.text,
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: fonts.display,
     marginBottom: 6,
   },
   muted: { color: colors.textMuted, fontSize: 14 },

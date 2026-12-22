@@ -31,6 +31,7 @@ import { QuickReviewSheet } from "@/components/quick-review-sheet";
 import { SteamCard } from "@/components/steam-card";
 import { XboxCard } from "@/components/xbox-card";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { listLibrary } from "@/lib/library";
 import { getLibrarySort, type LibrarySort, setLibrarySort, sortLibrary } from "@/lib/library-sort";
 import { supabase } from "@/lib/supabase";
@@ -512,7 +513,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   bulkText: { color: colors.accent, fontSize: 13, fontWeight: "800" },
-  heading: { color: colors.text, fontSize: 28, fontWeight: "800", marginTop: 8 },
+  heading: { color: colors.text, fontSize: 28, fontFamily: fonts.display, marginTop: 8 },
   header: { gap: 8, paddingBottom: 6 },
   spinner: { marginTop: 24 },
   message: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 24, textAlign: "center" },
@@ -531,7 +532,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     gap: 4,
   },
-  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 6 },
+  sheetTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginBottom: 6 },
   sheetRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12 },
   sheetText: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "600" },
   sheetTextOn: { color: colors.accent },
@@ -542,7 +543,7 @@ const styles = StyleSheet.create({
   chipTextSmall: { fontSize: 13 },
   chipTextSelected: { color: colors.text },
   list: { paddingBottom: 24 },
-  sectionHeader: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 16, marginBottom: 12 },
+  sectionHeader: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 16, marginBottom: 12 },
   sectionCount: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   moreText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   linksBlock: { marginTop: 6, marginBottom: 4 },
@@ -560,7 +561,7 @@ const styles = StyleSheet.create({
   linksIcons: { flexDirection: "row", gap: 6, marginRight: 4 },
   shelf: { marginTop: 18 },
   shelfHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  sectionHeaderInline: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  sectionHeaderInline: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   shelfRow: { gap: 12 },
   gridRow: { gap: GAP, marginBottom: 16 },
 });

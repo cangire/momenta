@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorText } from "@/components/form";
 import { ListCover } from "@/components/list-card";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { addToList, createList, getUserLists, myListsWith, removeFromList } from "@/lib/lists";
 import { useAuth } from "@/providers/auth-provider";
 import { t } from "@/lib/i18n";
@@ -197,7 +198,7 @@ const styles = StyleSheet.create({
   triggerText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHeader: { flexDirection: "row", alignItems: "center", gap: 12, padding: 20 },
-  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
+  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontFamily: fonts.display },
   newRow: { flexDirection: "row", gap: 8, paddingHorizontal: 20 },
   input: {
     flex: 1,

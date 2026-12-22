@@ -13,6 +13,7 @@ import { Button, ErrorText } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { t, type TKey } from "@/lib/i18n";
 import { importLibraryEntries } from "@/lib/library";
 import { listPerfClip } from "@/lib/list-perf";
@@ -414,7 +415,7 @@ const styles = StyleSheet.create({
   headerBlock: { gap: 14 },
   itemGap: { height: 6 },
   sectionHead: { marginTop: 22, marginBottom: 6 },
-  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 8 },
+  sectionTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 8 },
   count: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   itemRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   dim: { opacity: 0.35 },

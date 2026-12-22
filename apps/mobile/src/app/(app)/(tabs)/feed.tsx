@@ -20,13 +20,14 @@ import { logError } from "@/lib/report-error";
 import { klipyAvailable } from "@/lib/klipy";
 import { t } from "@/lib/i18n";
 import { TextField } from "@/components/form";
-import { FeedCard } from "@/components/feed-card";
+import { FeedCard, isWide } from "@/components/feed-card";
 import { isPickItem, PickCard, type PickItem } from "@/components/pick-card";
 import { JustPosted } from "@/components/just-posted";
 import { PromoCard } from "@/components/promo-card";
 import { PeopleStrip, PeopleSuggestions } from "@/components/people-suggestions";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { groupFeed, sectionByDay, type FeedGroup } from "@/lib/feed-groups";
 import { FEW_FOLLOWS, isPeopleStripItem, sectionsWithPeopleStrip, withPeopleStrip } from "@/lib/people-strip";
 import { getFeedPromos, isPromoItem, isPromoSlot, withPromos, type Promo } from "@/lib/ads";
@@ -396,7 +397,9 @@ export default function FeedScreen() {
               <PickCard pick={item.pick} />
             ) : (
               <View>
-                {reasonOf(item) ? <Text style={styles.reason}>{reasonOf(item)}</Text> : null}
+                {reasonOf(item) ? (
+                  <Text style={[styles.reason, isWide(item) && styles.reasonWide]}>{reasonOf(item)}</Text>
+                ) : null}
                 <FeedCard group={item} />
               </View>
             )
@@ -498,14 +501,14 @@ const styles = StyleSheet.create({
   heading: {
     color: colors.text,
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fonts.display,
     marginTop: 8,
   },
   badge: {
     position: "absolute",
     top: -2,
     right: -4,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerFill,
     borderRadius: 9,
     minWidth: 18,
     height: 18,
@@ -549,6 +552,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: -6,
   },
+  // Geniş kapaklı kartta kapağın üstüne binmesin.
+  reasonWide: { marginBottom: 8 },
   list: { paddingHorizontal: 16, paddingBottom: 40 },
   spinner: { marginTop: 30 },
   empty: {

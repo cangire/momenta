@@ -7,11 +7,14 @@ import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FallbackCover } from "@/components/fallback-cover";
+import { FinishedCalendar } from "@/components/finished-calendar";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels } from "@/lib/labels";
 import { formatNumber, t } from "@/lib/i18n";
 import { genreLabel } from "@/lib/genres";
+import { useAuth } from "@/providers/auth-provider";
 
 interface Stats {
   by_type: { type: MediaType; completed: number; in_progress: number; planned: number; avg_rating: number | null }[];
@@ -72,6 +75,8 @@ const TOP_SHOWN = 8;
 /** İstatistiklerim: tür bazında sayılar, saatler, sevdiğin türler, puan dağılımı ve yıl özeti. */
 export default function StatsScreen() {
   const [stats, setStats] = useState<Stats | null | undefined>(undefined);
+  const { session } = useAuth();
+  const userId = session?.user.id;
   const [timeTab, setTimeTab] = useState<TimeGroup | null>(null);
   const [timeAll, setTimeAll] = useState(false);
   const year = new Date().getFullYear();
@@ -131,6 +136,8 @@ export default function StatsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
+        {userId ? <FinishedCalendar userId={userId} /> : null}
+
         {/* Yıl özeti */}
         <View style={styles.yearCard}>
           <Text style={styles.yearTitle}>{t("stats.yearTitle", { year })}</Text>
@@ -346,18 +353,18 @@ const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
   content: { padding: 20, paddingTop: 100, gap: 10, paddingBottom: 40 },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
-  yearCard: { backgroundColor: colors.accentFill, borderRadius: 16, padding: 16, gap: 12 },
-  yearTitle: { color: colors.text, fontSize: 20, fontWeight: "900" },
+  yearCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, gap: 12, marginTop: 16 },
+  yearTitle: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
   yearGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   yearItem: { minWidth: "28%" },
-  yearNumber: { color: colors.text, fontSize: 28, fontWeight: "900" },
+  yearNumber: { color: colors.text, fontSize: 28, fontFamily: fonts.display },
   yearLabel: { color: "rgba(255,255,255,0.85)", fontSize: 12, fontWeight: "600" },
   share: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     alignSelf: "flex-start",
-    backgroundColor: "rgba(0,0,0,0.25)",
+    backgroundColor: colors.accentFill,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -365,7 +372,7 @@ const styles = StyleSheet.create({
   shareText: { color: colors.text, fontSize: 13, fontWeight: "800" },
   bigRow: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 6 },
   big: { flexGrow: 1, minWidth: "45%", backgroundColor: colors.surface, borderRadius: 12, padding: 14 },
-  bigNumber: { color: colors.text, fontSize: 24, fontWeight: "900" },
+  bigNumber: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
   bigLabel: { color: colors.textMuted, fontSize: 12 },
   timeSplit: { color: colors.textSoft, fontSize: 12, marginTop: 4 },
   hint: { color: colors.textSoft, fontSize: 12, lineHeight: 15 },
@@ -376,7 +383,7 @@ const styles = StyleSheet.create({
   timeMeta: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   timeValue: { color: colors.text, fontSize: 14, fontWeight: "800" },
   more: { color: colors.accent, fontSize: 13, fontWeight: "700", paddingVertical: 4 },
-  section: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 16 },
+  section: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 16 },
   typeRow: { paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   typeName: { color: colors.text, fontSize: 15, fontWeight: "700" },
   typeNums: { color: colors.textMuted, fontSize: 13, marginTop: 2 },

@@ -10,6 +10,7 @@ import { Button, ErrorText, TextField } from "@/components/form";
 import { FriendPicker } from "@/components/friend-picker";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import {
   addMembers,
   getMembers,
@@ -265,12 +266,12 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingTop: 100, gap: 10 },
   flex: { flex: 1 },
   label: { color: colors.textSoft, fontSize: 13, fontWeight: "700" },
-  name: { color: colors.text, fontSize: 20, fontWeight: "800" },
+  name: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
   renameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   save: { backgroundColor: colors.accentFill, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 },
   saveText: { color: colors.text, fontWeight: "800" },
   sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 16 },
-  section: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  section: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   addButton: { flexDirection: "row", alignItems: "center", gap: 6 },
   addText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   member: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 },
@@ -290,11 +291,11 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   cancelText: { color: colors.text, fontSize: 13, fontWeight: "700" },
-  kickConfirm: { backgroundColor: colors.danger, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+  kickConfirm: { backgroundColor: colors.dangerFill, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
   kickText: { color: colors.text, fontSize: 13, fontWeight: "800" },
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHeader: { flexDirection: "row", alignItems: "center", padding: 20 },
-  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
+  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontFamily: fonts.display },
   spinner: { marginTop: 30 },
   footer: { padding: 20, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 });

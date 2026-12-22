@@ -8,6 +8,7 @@ import { PosterImage } from "@/components/poster-image";
 import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { unreadOf, useUnread } from "@/providers/unread-provider";
 
 /** Raftaki en fazla içerik; hepsi "Tümü" ile öneri kutusunda. */
@@ -128,9 +129,9 @@ export function IncomingRecommendations() {
 const styles = StyleSheet.create({
   shelf: { marginTop: 26 },
   header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, marginBottom: 10 },
-  heading: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  heading: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
   flex: { flex: 1 },
-  badge: { backgroundColor: colors.danger, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  badge: { backgroundColor: colors.dangerFill, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
   all: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   row: { paddingHorizontal: 20, gap: 12 },

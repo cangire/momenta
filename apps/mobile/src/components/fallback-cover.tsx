@@ -20,7 +20,7 @@ const ICONS: Record<MediaType, keyof typeof Ionicons.glyphMap> = {
 
 /** Koyu temaya uyan, birbirinden ayrışan renk çiftleri (üst / alt). */
 const PALETTE: [string, string][] = [
-  ["#4C1D95", "#7C3AED"],
+  ["#5A1423", "#9B2C3F"],
   ["#1E3A8A", "#2563EB"],
   ["#134E4A", "#0D9488"],
   ["#7C2D12", "#EA580C"],

@@ -4,6 +4,7 @@ import { Link } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { dateLocale, t } from "@/lib/i18n";
 import { imageFailed, imageLoaded, imageLoadStarted } from "@/lib/image-perf";
 
@@ -60,7 +61,7 @@ export function PersonAvatar({ name, photoUrl, size }: { name: string; photoUrl:
 
 const styles = StyleSheet.create({
   container: { marginTop: 16 },
-  title: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 8 },
+  title: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginBottom: 8 },
   row: { gap: 10 },
   card: {
     flexDirection: "row",

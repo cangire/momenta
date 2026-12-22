@@ -180,11 +180,11 @@ function AiBox({ f }: { f: Feedback }) {
 }
 
 const styles = StyleSheet.create({
-  ai: { gap: 6, padding: 10, borderRadius: 10, backgroundColor: "rgba(139,92,246,0.10)" },
+  ai: { gap: 6, padding: 10, borderRadius: 10, backgroundColor: "rgba(255,122,79,0.12)" },
   aiRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   aiLabel: { color: colors.accent, fontSize: 12, fontWeight: "800" },
   aiChip: { color: colors.textSoft, fontSize: 12, fontWeight: "700", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.surface, overflow: "hidden" },
-  aiChipHot: { color: "#fff", backgroundColor: colors.danger },
+  aiChipHot: { color: "#fff", backgroundColor: colors.dangerFill },
   aiText: { color: colors.textSoft, fontSize: 13, lineHeight: 18 },
   aiMeta: { color: colors.textMuted, fontSize: 12 },
   aiPending: { color: colors.textMuted, fontSize: 12, fontStyle: "italic" },
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: colors.accentFill,
   },
-  badgeBug: { backgroundColor: colors.danger },
+  badgeBug: { backgroundColor: colors.dangerFill },
   meta: { color: colors.textMuted, fontSize: 12, flexShrink: 1 },
   body: { color: colors.text, fontSize: 14, lineHeight: 20 },
   replied: { color: colors.accent, fontSize: 13, fontWeight: "700" },

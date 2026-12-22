@@ -19,6 +19,7 @@ import { formatDate, t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { MediaSearchSheet } from "@/components/media-link-picker";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import {
   createEvent,
   deleteEvent,
@@ -472,7 +473,7 @@ const styles = StyleSheet.create({
   planText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHeader: { flexDirection: "row", alignItems: "center", padding: 20 },
-  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
+  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontFamily: fonts.display },
   sheetBody: { paddingHorizontal: 20, gap: 10, paddingBottom: 20 },
   label: {
     color: colors.textSoft,

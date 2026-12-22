@@ -5,6 +5,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 
 import { LibraryPoster } from "@/components/library-poster";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { listLibrary } from "@/lib/library";
 import { mediaTypeLabels } from "@/lib/labels";
 import { t } from "@/lib/i18n";
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
   chipTextOn: { color: colors.text },
   shelf: { marginTop: 18 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  title: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   count: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   more: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   row: { gap: 12 },

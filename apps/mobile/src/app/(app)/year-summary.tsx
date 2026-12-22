@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { FallbackCover } from "@/components/fallback-cover";
 import { SendToChatSheet } from "@/components/send-to-chat-sheet";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { genreLabel } from "@/lib/genres";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
@@ -324,8 +325,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   cardBrand: { color: "rgba(255,255,255,0.85)", fontSize: 16, fontWeight: "800" },
-  cardYear: { color: colors.text, fontSize: 64, fontWeight: "900", lineHeight: 70 },
-  cardBig: { color: colors.text, fontSize: 22, fontWeight: "800", textAlign: "center" },
+  cardYear: { color: colors.text, fontSize: 64, fontFamily: fonts.display, lineHeight: 70 },
+  cardBig: { color: colors.text, fontSize: 22, fontFamily: fonts.display, textAlign: "center" },
   cardSub: { color: "rgba(255,255,255,0.9)", fontSize: 15, fontWeight: "600", textAlign: "center" },
   cardFavs: {
     alignSelf: "stretch",
@@ -361,7 +362,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   inAppText: { color: colors.text, fontSize: 14, fontWeight: "700" },
-  section: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 16 },
+  section: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 16 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   tile: {
     flexBasis: "28%",
@@ -372,7 +373,7 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 2,
   },
-  tileNumber: { color: colors.text, fontSize: 24, fontWeight: "900" },
+  tileNumber: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
   tileLabel: { color: colors.textMuted, fontSize: 13 },
   row: { gap: 12 },
   rated: { width: 96, gap: 4 },

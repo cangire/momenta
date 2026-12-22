@@ -24,6 +24,7 @@ import { FeaturedStrip } from "@/components/featured-strip";
 import { TextField } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { getCreations } from "@/lib/community";
 import { getMemes, type MemeKind } from "@/lib/memes";
 import { searchUsers } from "@/lib/social";
@@ -277,7 +278,7 @@ const styles = StyleSheet.create({
   fabText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 12 },
-  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 4 },
+  sheetTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginBottom: 4 },
   option: {
     flexDirection: "row",
     alignItems: "center",

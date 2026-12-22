@@ -1,9 +1,12 @@
+import { BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque/800ExtraBold";
+import { useFonts } from "expo-font";
 import * as Linking from "expo-linking";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { ActivityIndicator, Alert, AppState, Platform, Share, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { preloadMemeFonts } from "@/lib/meme-fonts";
 import { lockPortrait } from "@/lib/orientation";
 import { initSentry, Sentry, setSentryUser } from "@/lib/sentry";
@@ -172,6 +175,9 @@ function RootNavigator() {
 const AGE_FREE = ["age-check", "legal", "privacy", "terms", "kvkk", "delete-account"];
 
 function RootLayout() {
+  // Başlık yazı tipi paketle gelir; telefonda ilk ekran onunla açılsın. Yüklenemezse sistem yazı tipiyle devam edilir.
+  // Webde beklenmez (tarayıcı yazı tipini sonradan yerleştirir).
+  const [fontsLoaded, fontsError] = useFonts({ [fonts.display]: BricolageGrotesque_800ExtraBold });
   if (!isSupabaseConfigured) {
     return (
       <View style={styles.center}>
@@ -180,6 +186,8 @@ function RootLayout() {
       </View>
     );
   }
+
+  if (!fontsLoaded && !fontsError && Platform.OS !== "web") return <View style={styles.center} />;
 
   return (
     <LocaleProvider>
@@ -205,9 +213,9 @@ function WideFrame({ children }: { children: React.ReactNode }) {
 
 const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24 },
-  title: { color: colors.text, fontSize: 20, fontWeight: "700", marginBottom: 8 },
+  title: { color: colors.text, fontSize: 20, fontFamily: fonts.display, marginBottom: 8 },
   body: { color: colors.textMuted, fontSize: 15, textAlign: "center", lineHeight: 22 },
-  wideOuter: { flex: 1, backgroundColor: "#08080B", alignItems: "center" },
+  wideOuter: { flex: 1, backgroundColor: "#1D070C", alignItems: "center" },
   wideInner: {
     flex: 1,
     width: "100%",

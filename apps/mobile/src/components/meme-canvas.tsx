@@ -459,7 +459,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerFill,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,

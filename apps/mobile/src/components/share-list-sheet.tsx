@@ -9,6 +9,7 @@ import { logError } from "@/lib/report-error";
 import { Button } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { success } from "@/lib/haptics";
 import { getListSharedWith, shareList, unshareList } from "@/lib/lists";
 import { searchUsers } from "@/lib/social";
@@ -213,7 +214,7 @@ export function ShareListSheet({
 const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: colors.bg },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
-  title: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   note: { color: colors.textMuted, fontSize: 13, paddingHorizontal: 16 },
   quick: { flexDirection: "row", flexWrap: "wrap", gap: 8, padding: 16, paddingBottom: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.border },

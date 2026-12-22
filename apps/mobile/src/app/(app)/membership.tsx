@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PurchaseInfo } from "@/components/purchase-info";
 import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import {
   buy,
   getMembershipStatus,
@@ -225,7 +226,7 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 10,
     borderRadius: 10,
-    backgroundColor: "rgba(124,58,237,0.25)",
+    backgroundColor: "rgba(255,122,79,0.18)",
   },
   trialText: { flex: 1, color: colors.text, fontSize: 13, lineHeight: 18, fontWeight: "600" },
   container: { flex: 1, backgroundColor: colors.bg },
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, gap: 10 },
   cardActive: { borderWidth: 2, borderColor: colors.accent },
   cardHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  cardTitle: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  cardTitle: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
   flex: { flex: 1 },
   price: { color: colors.text, fontSize: 15, fontWeight: "800" },
   perk: { flexDirection: "row", gap: 8, alignItems: "flex-start" },

@@ -7,6 +7,7 @@ import { CommunityComments } from "@/components/community-comments";
 import { PersonAvatar } from "@/components/people-row";
 import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { getLibraryActivity, type LibraryActivity } from "@/lib/community";
 import { libraryActionText } from "@/lib/feed-groups";
 import { t } from "@/lib/i18n";
@@ -130,6 +131,6 @@ const styles = StyleSheet.create({
   muted: { color: colors.textMuted, fontSize: 13 },
   media: { flexDirection: "row", gap: 14, alignItems: "center" },
   poster: { width: 90, height: 135, borderRadius: 8 },
-  title: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   rating: { color: "#FBBF24", fontSize: 14, fontWeight: "700" },
 });

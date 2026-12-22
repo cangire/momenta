@@ -4,6 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-nativ
 import { t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { REPORT_REASONS, report } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -119,7 +120,7 @@ export function ReportSheet({
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", padding: 20 },
   sheet: { backgroundColor: colors.surface, borderRadius: 16, padding: 18, gap: 10 },
-  title: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   muted: { color: colors.textMuted, fontSize: 14 },
   reason: { borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 11 },
   reasonOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },

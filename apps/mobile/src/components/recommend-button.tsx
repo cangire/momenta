@@ -10,6 +10,7 @@ import { t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { existingRecommendations, listMutuals, sendRecommendations, type RecTarget } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
   triggerText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHeader: { flexDirection: "row", alignItems: "center", gap: 12, padding: 20 },
-  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
+  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontFamily: fonts.display },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", padding: 24 },
   list: { flex: 1, paddingHorizontal: 20 },

@@ -10,6 +10,7 @@ import { Button, ErrorText, TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { SuggestionsList } from "@/components/suggestions-list";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { saveLibraryEntries } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
@@ -277,7 +278,7 @@ const styles = StyleSheet.create({
   barButton: { backgroundColor: colors.accentFill, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 },
   barButtonText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   applyContent: { padding: 20, paddingTop: 100, gap: 10 },
-  heading: { color: colors.text, fontSize: 24, fontWeight: "800", marginBottom: 6 },
+  heading: { color: colors.text, fontSize: 24, fontFamily: fonts.display, marginBottom: 6 },
   label: { color: colors.textMuted, fontSize: 13, fontWeight: "700", marginTop: 10 },
   options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   option: {

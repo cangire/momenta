@@ -268,6 +268,9 @@ const media = {
     inAppFooter: "Seninki nasıl? Yıl özetine ana sayfadan bakabilirsin.",
   },
   stats: {
+    calendarCount: { one: "{count} şey bitirdin", other: "{count} şey bitirdin" },
+    calendarEmpty: "Bu ay bitirdiğin bir şey yok.",
+    calendarFailed: "Takvim yüklenemedi.",
     shared: {
       movie: "film izledim",
       tv: "dizi izledim",

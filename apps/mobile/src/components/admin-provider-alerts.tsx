@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
@@ -48,7 +49,7 @@ export function AdminProviderAlerts() {
 
 const styles = StyleSheet.create({
   box: { gap: 8 },
-  title: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   line: { flexDirection: "row", alignItems: "center", gap: 8 },
   ok: { color: colors.text, fontSize: 13 },
   name: { flex: 1, color: colors.text, fontSize: 13, fontWeight: "700" },

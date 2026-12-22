@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import {
   bandFromBirthYear,
   MIN_AGE,
@@ -128,7 +129,7 @@ export default function AgeCheckScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   container: { flexGrow: 1, padding: 24, justifyContent: "center", gap: 12 },
-  title: { color: colors.text, fontSize: 24, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
   body: { color: colors.textMuted, fontSize: 15, lineHeight: 22 },
   form: { gap: 10, marginTop: 8 },
   label: { color: colors.text, fontSize: 14, fontWeight: "700" },

@@ -23,6 +23,7 @@ import { showError } from "@/lib/report-error";
 import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import {
   adminStartPromoFree,
   deleteAd,
@@ -423,12 +424,12 @@ const styles = StyleSheet.create({
   meta: { color: colors.textMuted, fontSize: 12 },
   actions: { flexDirection: "row", gap: 8 },
   action: { backgroundColor: colors.bg, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
-  danger: { backgroundColor: colors.danger },
+  danger: { backgroundColor: colors.dangerFill },
   approve: { backgroundColor: colors.accentFill },
   status: { color: colors.accent, fontWeight: "800" },
   actionText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   formHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
-  formTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  formTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   form: { padding: 16, paddingTop: 0, gap: 8, paddingBottom: 40 },
   label: { color: colors.text, fontSize: 14, fontWeight: "800", marginTop: 6 },
   imageBox: {

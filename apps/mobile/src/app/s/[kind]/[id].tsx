@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 import { rememberInviter } from "@/lib/invite";
 import { APP_STORE_URL, inAppPath, type ShareKind } from "@/lib/share";
@@ -192,10 +193,10 @@ const styles = StyleSheet.create({
   content: { padding: 24, gap: 20, maxWidth: 560, width: "100%", alignSelf: "center" },
   brand: { flexDirection: "row", alignItems: "center", gap: 8 },
   logo: { width: 36, height: 36 },
-  brandName: { color: colors.text, fontSize: 20, fontWeight: "800" },
+  brandName: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
   card: { gap: 8, padding: 16, borderRadius: 16, backgroundColor: colors.surface },
   avatar: { width: 72, height: 72, borderRadius: 36 },
-  title: { color: colors.text, fontSize: 22, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 22, fontFamily: fonts.display },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   meta: { color: colors.textSoft, fontSize: 13 },
   body: { color: colors.textSoft, fontSize: 15, lineHeight: 22 },

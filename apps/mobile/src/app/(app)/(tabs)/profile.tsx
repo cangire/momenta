@@ -12,6 +12,7 @@ import { ListsShelf } from "@/components/lists-shelf";
 import { SupporterBadge } from "@/components/supporter-badge";
 import { UserCreations } from "@/components/user-creations";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
 import { getFollowCounts } from "@/lib/social";
 import { timeAgoTr } from "@/lib/reviews";
@@ -238,7 +239,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   identity: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 8 },
-  name: { color: colors.text, fontSize: 24, fontWeight: "800" },
+  name: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
   username: { color: colors.textMuted, fontSize: 14, marginTop: 2 },
   countValue: { color: colors.text, fontWeight: "800" },
   editButton: {
@@ -259,14 +260,14 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   summaryItem: { flex: 1, alignItems: "center" },
-  summaryValue: { color: colors.text, fontSize: 20, fontWeight: "800" },
+  summaryValue: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
   summaryLabel: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 },
   statCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 14, width: "48%", flexGrow: 1 },
-  statValue: { color: colors.text, fontSize: 26, fontWeight: "800" },
+  statValue: { color: colors.text, fontSize: 26, fontFamily: fonts.display },
   statLabel: { color: colors.textSoft, fontSize: 13, fontWeight: "600" },
   statSub: { color: colors.accent, fontSize: 12, fontWeight: "700", marginTop: 4 },
-  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 28, marginBottom: 8 },
+  sectionTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 28, marginBottom: 8 },
   activity: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
   thumb: { width: 36, height: 54, borderRadius: 4, backgroundColor: colors.surface },
   activityTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },

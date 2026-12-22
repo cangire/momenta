@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ListCard } from "@/components/list-card";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { getUserLists } from "@/lib/lists";
 import { t } from "@/lib/i18n";
 
@@ -57,7 +58,7 @@ export function ListsShelf({ userId, own, title }: { userId: string; own?: boole
 
 const styles = StyleSheet.create({
   block: { marginTop: 26 },
-  title: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 10 },
+  title: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginBottom: 10 },
   count: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   row: { gap: 12 },
   newCard: {

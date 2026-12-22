@@ -10,6 +10,7 @@ import { FollowPersonButton } from "@/components/follow-person-button";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/i18n";
 
@@ -161,7 +162,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { gap: 14 },
   identity: { flexDirection: "row", alignItems: "center", gap: 16 },
-  name: { color: colors.text, fontSize: 26, fontWeight: "800" },
+  name: { color: colors.text, fontSize: 26, fontFamily: fonts.display },
   role: { color: colors.accent, fontSize: 14, fontWeight: "700", marginTop: 2 },
   muted: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   bio: { color: colors.textSoft, fontSize: 14, lineHeight: 21 },
@@ -171,7 +172,7 @@ const styles = StyleSheet.create({
   chipSelected: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
   chipTextSelected: { color: colors.text },
-  sectionHeader: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 20, marginBottom: 4 },
+  sectionHeader: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 20, marginBottom: 4 },
   sectionCount: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   credit: { color: colors.textSoft, fontSize: 13, fontStyle: "italic", marginTop: 2 },
   more: { paddingVertical: 12, alignItems: "center" },

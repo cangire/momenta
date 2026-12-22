@@ -7,6 +7,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/i18n";
 
@@ -115,7 +116,7 @@ export function DealsShelf() {
 const styles = StyleSheet.create({
   shelf: { marginTop: 26 },
   header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, marginBottom: 10 },
-  title: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
   count: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   row: { paddingHorizontal: 20, gap: 12 },
   card: { width: 112 },

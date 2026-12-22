@@ -1,6 +1,7 @@
 import { StyleSheet } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 
 export const styles = StyleSheet.create({
   pickRow: { flexDirection: "row", alignItems: "center", gap: 10 },
@@ -55,7 +56,7 @@ export const styles = StyleSheet.create({
   heading: {
     color: colors.text,
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fonts.display,
     marginTop: 8,
     marginBottom: 16,
   },
@@ -103,7 +104,7 @@ export const styles = StyleSheet.create({
   sectionHeader: {
     color: colors.text,
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: fonts.display,
     marginTop: 20,
     marginBottom: 4,
   },

@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels } from "@/lib/labels";
 import { t } from "@/lib/i18n";
@@ -213,7 +214,7 @@ const styles = StyleSheet.create({
   done: { color: colors.accent, fontSize: 16, fontWeight: "800" },
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
-  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  sheetTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   input: {
     marginHorizontal: 16,
     color: colors.text,

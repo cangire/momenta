@@ -10,6 +10,7 @@ import { CommunityComments } from "@/components/community-comments";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import {
   deleteCreation,
   formatTrDate,
@@ -318,7 +319,7 @@ const styles = StyleSheet.create({
   empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", marginTop: 140 },
   cover: { width: "100%", aspectRatio: 16 / 9, borderRadius: 14, backgroundColor: colors.surface },
   kind: { color: colors.accent, fontSize: 13, fontWeight: "800" },
-  title: { color: colors.text, fontSize: 24, fontWeight: "800", marginTop: -8 },
+  title: { color: colors.text, fontSize: 24, fontFamily: fonts.display, marginTop: -8 },
   byline: { flexDirection: "row", alignItems: "center", gap: 10 },
   flex: { flex: 1 },
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },

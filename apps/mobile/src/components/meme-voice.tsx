@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: "rgba(124,58,237,0.92)",
+    backgroundColor: "rgba(185,60,26,0.94)",
   },
   dubText: { color: "#fff", fontSize: 14, fontWeight: "800" },
   button: {

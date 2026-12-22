@@ -3,6 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 
 // Kitapçılar fiyatlarını açık bir arayüzle vermiyor (çoğu otomatik okumayı da yasaklıyor); bu yüzden fiyatlar
@@ -54,7 +55,7 @@ export function BookStores({ title, author }: { title: string; author?: string |
 
 const styles = StyleSheet.create({
   box: { marginTop: 24, marginHorizontal: 20, gap: 10 },
-  title: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
   compare: {
     flexDirection: "row",
     alignItems: "center",

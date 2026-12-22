@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/form";
 import { KIND_ICON } from "@/components/community-tile";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { AiReportButton } from "@/components/ai-report-button";
 import { creatorInsights, getCreatorStats, type CreationStats, type InsightsResult } from "@/lib/creator";
 import { formatDate, formatNumber, t, type TKey } from "@/lib/i18n";
@@ -225,10 +226,10 @@ const styles = StyleSheet.create({
   empty: { color: colors.textMuted, textAlign: "center", marginTop: 140 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   stat: { width: "31%", flexGrow: 1, padding: 12, borderRadius: 12, backgroundColor: colors.surface, gap: 2 },
-  statValue: { color: colors.text, fontSize: 20, fontWeight: "800", marginTop: 4 },
+  statValue: { color: colors.text, fontSize: 20, fontFamily: fonts.display, marginTop: 4 },
   statLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   note: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
-  section: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 10 },
+  section: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 10 },
   emptyBox: { gap: 12, padding: 16, borderRadius: 12, backgroundColor: colors.surface },
   emptyText: { color: colors.textSoft, fontSize: 14 },
   cardWrap: { width: "100%" },

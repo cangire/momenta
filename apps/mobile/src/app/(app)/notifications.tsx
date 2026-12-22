@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { getNotifications, markAllNotificationsRead, type AppNotification } from "@/lib/notifications";
 import { getFollowedPeople, type FollowedPerson } from "@/lib/person-follows";
 import { timeAgoTr } from "@/lib/reviews";
@@ -157,7 +158,7 @@ const styles = StyleSheet.create({
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   error: { color: colors.danger, fontSize: 14 },
   peopleBlock: { gap: 10, marginBottom: 6 },
-  blockTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  blockTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   spaced: { marginTop: 14 },
   people: { gap: 14 },
   person: { width: 72, alignItems: "center", gap: 4 },

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 
 type Track = NonNullable<MediaDetail["tracks"]>[number];
@@ -106,7 +107,7 @@ export function MusicTracks({ detail }: { detail: MediaDetail }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 6 },
-  sectionTitle: { color: colors.text, fontSize: 19, fontWeight: "800", paddingHorizontal: 20, marginTop: 28 },
+  sectionTitle: { color: colors.text, fontSize: 19, fontFamily: fonts.display, paddingHorizontal: 20, marginTop: 28 },
   hint: { color: colors.textMuted, fontSize: 12, paddingHorizontal: 20, marginTop: 2 },
   list: { marginTop: 8, paddingHorizontal: 20 },
   row: {

@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { saveLibraryEntry } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
 import { useHiddenTypes } from "@/lib/content-types";
@@ -168,7 +169,7 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 14, textAlign: "center", marginTop: 20 },
   shelf: { marginTop: 24 },
-  heading: { color: colors.text, fontSize: 19, fontWeight: "800", paddingHorizontal: 20, marginBottom: 10 },
+  heading: { color: colors.text, fontSize: 19, fontFamily: fonts.display, paddingHorizontal: 20, marginBottom: 10 },
   row: { paddingHorizontal: 20, gap: 12 },
   card: { width: W },
   poster: { width: W, height: W * 1.5, borderRadius: 10, backgroundColor: colors.surface },

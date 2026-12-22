@@ -22,6 +22,7 @@ import type { VoiceTake } from "@/components/voice-recorder";
 import { VOICE_EFFECTS } from "@/components/voice-recorder";
 import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { trailerLangLabel } from "@/lib/trailer-lang";
 import { t, type TKey } from "@/lib/i18n";
 import type { MemeVideoChoice } from "@/lib/memes";
@@ -469,7 +470,7 @@ const styles = StyleSheet.create({
   now: {
     color: colors.text,
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: fonts.display,
     fontVariant: ["tabular-nums"],
   },
   small: {

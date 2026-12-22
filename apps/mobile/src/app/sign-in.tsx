@@ -11,6 +11,7 @@ import { Button, ErrorText, TextField } from "@/components/form";
 import { SocialSignIn } from "@/components/social-sign-in";
 import { TermsConsent, useTermsAccepted } from "@/components/terms-consent";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { authErrorTr } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -419,7 +420,7 @@ const styles = StyleSheet.create({
   // Bilgisayarda form ekran boyunca uzamasın. Kısa formda ortada durur, uzunsa kaydırılır.
   inner: { flexGrow: 1, padding: 24, justifyContent: "center", width: "100%", maxWidth: 480, alignSelf: "center" },
   logo: { width: 96, height: 96, marginLeft: -12, marginBottom: 4 },
-  title: { color: colors.text, fontSize: 40, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 40, fontFamily: fonts.display },
   slogan: { color: colors.accent, fontSize: 13, fontWeight: "700", letterSpacing: 0.5, marginTop: 2 },
   subtitle: { color: colors.textMuted, fontSize: 16, marginTop: 8 },
   form: { gap: 12, marginTop: 32 },

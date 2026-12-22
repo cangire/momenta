@@ -14,6 +14,7 @@ import { UserCreations } from "@/components/user-creations";
 import { UserLibraryShelves } from "@/components/user-library-shelves";
 import { SupporterBadge } from "@/components/supporter-badge";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
 import { timeAgoTr } from "@/lib/reviews";
 import {
@@ -305,11 +306,11 @@ const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
   flex: { flex: 1 },
   identity: { flexDirection: "row", alignItems: "center", gap: 16 },
-  name: { color: colors.text, fontSize: 24, fontWeight: "800" },
+  name: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
   muted: { color: colors.textMuted, fontSize: 13 },
   counts: { color: colors.textMuted, fontSize: 13, marginTop: 6 },
   countValue: { color: colors.text, fontWeight: "800" },
-  menu: { color: colors.textMuted, fontSize: 18, fontWeight: "800" },
+  menu: { color: colors.textMuted, fontSize: 18, fontFamily: fonts.display },
   followButton: {
     marginTop: 18,
     backgroundColor: colors.accentFill,
@@ -334,8 +335,8 @@ const styles = StyleSheet.create({
   mutedNote: { color: colors.textMuted, fontSize: 13, marginTop: 14 },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 18 },
   stat: { backgroundColor: colors.surface, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, minWidth: 80 },
-  statValue: { color: colors.text, fontSize: 20, fontWeight: "800" },
-  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 26, marginBottom: 8 },
+  statValue: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
+  sectionTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 26, marginBottom: 8 },
   activity: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
   thumb: { width: 36, height: 54, borderRadius: 4, backgroundColor: colors.surface },
   activityTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },

@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { WEB_SITE_LABEL, WEB_SITE_URL } from "@/constants/site";
 import { getLangPref, setLangPref, t, type LangPref, type TKey } from "@/lib/i18n";
 import { getTitleMode, setTitleMode, TITLE_MODES, type TitleMode } from "@/lib/title-mode";
@@ -603,5 +604,5 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     gap: 12,
   },
-  switchTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  switchTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
 });

@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { deleteComment, getComments, postComment, setCommentLike } from "@/lib/community";
 import { canCommentOn } from "@/lib/social";
 import { tap } from "@/lib/haptics";
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
   closedNote: { color: colors.textMuted, fontSize: 13, fontStyle: "italic" },
   hidden: { display: "none" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  title: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
   count: { color: colors.textMuted, fontSize: 16, fontWeight: "600" },
   hint: { color: colors.textMuted, fontSize: 12, marginTop: -6 },
   filter: {

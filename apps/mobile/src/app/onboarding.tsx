@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { logError, showError } from "@/lib/report-error";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import {
   backupSize,
   pickBackup,
@@ -289,7 +290,7 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   chipTextOn: { color: colors.text },
-  title: { color: colors.text, fontSize: 28, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 28, fontFamily: fonts.display },
   subtitle: { color: colors.textMuted, fontSize: 16, marginTop: 8 },
   form: { gap: 12, marginTop: 32 },
   hint: { color: colors.danger, fontSize: 13, marginTop: -6, marginLeft: 4 },

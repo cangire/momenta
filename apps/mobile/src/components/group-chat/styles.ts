@@ -85,7 +85,7 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerFill,
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
@@ -102,7 +102,7 @@ export const styles = StyleSheet.create({
   },
   headerActionText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   leaveText: { color: colors.danger },
-  leaveConfirm: { backgroundColor: colors.danger },
+  leaveConfirm: { backgroundColor: colors.dangerFill },
   spoilerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   bubbleTime: {
     color: "rgba(255,255,255,0.55)",
@@ -152,7 +152,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
-  spoilerOn: { backgroundColor: colors.danger },
+  spoilerOn: { backgroundColor: colors.dangerFill },
   input: {
     flex: 1,
     backgroundColor: colors.surface,

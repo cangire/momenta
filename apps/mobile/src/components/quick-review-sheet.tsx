@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/form";
 import { ReviewComposer } from "@/components/reviews-section";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 import { saveLibraryEntry } from "@/lib/library";
 import { saveReview } from "@/lib/reviews";
@@ -98,7 +99,7 @@ export function QuickReviewSheet({
 const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: "row", alignItems: "center", gap: 12, padding: 20 },
-  title: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
+  title: { flex: 1, color: colors.text, fontSize: 18, fontFamily: fonts.display },
   body: { paddingHorizontal: 20, paddingBottom: 30, gap: 12 },
   lead: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   done: { alignItems: "stretch", gap: 12, paddingTop: 20 },

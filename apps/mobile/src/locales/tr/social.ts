@@ -215,6 +215,7 @@ const social = {
     spoilerCover: "⚠︎ Spoiler içeriyor — göstermek için dokun",
   },
   feedCard: {
+    wroteAbout: "{title} için yazdı",
     youReposted: "Yeniden gönderdin",
     repostCount: "{count} yeniden gönderi",
     ownRepostTitle: "Kendi gönderin",
@@ -506,6 +507,9 @@ const social = {
     notifications: "Bildirimler",
     subtitle: "Bugün ne izlesek, oynasak, okusak, dinlesek?",
     ask: "Bu akşam ne izlesem? Asistana sor…",
+    tonightAnother: "Başka öner",
+    tonightAdded: "Listende",
+    tonightAddFailed: "Listene eklenemedi. Bağlantını kontrol edip tekrar dene.",
     tasteTitle: "Zevkini tanıyalım",
     tasteSub: "Sevdiğin birkaç film, dizi, oyun seç; öneriler sana göre olsun.",
     upcoming: "Yakında",

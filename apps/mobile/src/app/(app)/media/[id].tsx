@@ -27,6 +27,7 @@ import { StorePrices } from "@/components/store-prices";
 import { FallbackCover } from "@/components/fallback-cover";
 import { YoutubeSection } from "@/components/youtube-section";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels, typeLabelOf } from "@/lib/labels";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
@@ -584,13 +585,13 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 48 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24 },
   hero: { height: 240, backgroundColor: colors.surface },
-  heroShade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(14,14,18,0.45)" },
+  heroShade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(43,13,20,0.5)" },
   header: { flexDirection: "row", gap: 16, paddingHorizontal: 20, marginTop: -60 },
   poster: { width: 110, height: 165, borderRadius: 10, backgroundColor: colors.surface },
   posterSquare: { height: 110 },
   posterEmpty: { borderWidth: 1, borderColor: colors.border },
   headerInfo: { flex: 1, justifyContent: "flex-end", gap: 4 },
-  title: { color: colors.text, fontSize: 24, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
   facts: { color: colors.textSoft, fontSize: 14 },
   score: { color: "#FBBF24", fontSize: 15, fontWeight: "700" },
   momentaScore: { color: colors.accent, fontSize: 13, fontWeight: "700" },
@@ -609,7 +610,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: colors.text,
     fontSize: 19,
-    fontWeight: "800",
+    fontFamily: fonts.display,
     paddingHorizontal: 20,
     marginTop: 28,
     marginBottom: 10,

@@ -217,6 +217,7 @@ const social: Shape<typeof tr> = {
     spoilerCover: "⚠︎ Contains spoilers — tap to show",
   },
   feedCard: {
+    wroteAbout: "wrote about {title}",
     youReposted: "Reposted",
     repostCount: "{count} reposts",
     ownRepostTitle: "Your post",
@@ -505,6 +506,9 @@ const social: Shape<typeof tr> = {
     notifications: "Notifications",
     subtitle: "What should we watch, play, read, listen to today?",
     ask: "What should I watch tonight? Ask the assistant…",
+    tonightAnother: "Suggest another",
+    tonightAdded: "On your list",
+    tonightAddFailed: "Couldn\'t add it to your list. Check your connection and try again.",
     tasteTitle: "Let's get to know your taste",
     tasteSub: "Pick a few movies, shows, games you love; suggestions will match you.",
     upcoming: "Coming soon",

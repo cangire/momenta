@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 
 /** Oyun sayfası: mağazalar arası fiyat karşılaştırması (IsThereAnyDeal). İlk 4 mağaza, gerisi "Tümü"nde. */
@@ -62,7 +63,7 @@ export function StorePrices({
 
 const styles = StyleSheet.create({
   box: { gap: 8, marginTop: 28, paddingHorizontal: 20 },
-  title: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
   sub: { color: colors.textSoft, fontSize: 13 },
   row: {
     flexDirection: "row",
