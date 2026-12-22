@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { t, type TKey } from "@/lib/i18n";
 

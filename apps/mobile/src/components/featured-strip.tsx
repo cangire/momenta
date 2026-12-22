@@ -3,8 +3,9 @@ import { type CreationKind } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { KIND_ICON } from "@/components/community-tile";
 import { colors } from "@/constants/colors";

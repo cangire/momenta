@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
@@ -166,6 +167,6 @@ const styles = StyleSheet.create({
   status: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
   statusDone: { color: colors.ok },
   body: { color: colors.text, fontSize: 14, lineHeight: 20 },
-  reply: { gap: 4, padding: 10, borderRadius: 10, borderLeftWidth: 3, borderLeftColor: colors.accent },
+  reply: { gap: 4, padding: 10, borderRadius: 10, backgroundColor: colors.accentSoft },
   replyLabel: { color: colors.accent, fontSize: 12, fontWeight: "800" },
 });

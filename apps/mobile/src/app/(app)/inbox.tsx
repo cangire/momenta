@@ -1,9 +1,10 @@
 import { threadPoster, threadTitle, type RecommendationThread } from "@momenta/shared";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { Image } from "expo-image";
 import { Link, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { t } from "@/lib/i18n";

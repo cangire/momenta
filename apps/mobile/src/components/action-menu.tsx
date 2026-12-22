@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Modal, Pressable, StyleSheet, Text } from "react-native";
+import { Modal, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 

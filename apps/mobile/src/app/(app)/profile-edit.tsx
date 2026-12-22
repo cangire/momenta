@@ -1,11 +1,12 @@
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { updateProfile, uploadAvatar } from "@/lib/profile";
 import { useAuth } from "@/providers/auth-provider";

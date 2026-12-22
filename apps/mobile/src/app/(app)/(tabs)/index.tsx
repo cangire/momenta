@@ -3,18 +3,10 @@ import { isSquareCover, type SearchResult } from "@momenta/shared";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";

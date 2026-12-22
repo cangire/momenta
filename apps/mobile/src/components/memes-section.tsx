@@ -2,10 +2,11 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { Meme } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useEntryMenu } from "@/components/entry-menu";
 import { MemeView } from "@/components/meme-view";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { klipyAvailable } from "@/lib/klipy";
 import { t } from "@/lib/i18n";

@@ -2,11 +2,12 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/form";
 import { KIND_ICON } from "@/components/community-tile";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { AiReportButton } from "@/components/ai-report-button";

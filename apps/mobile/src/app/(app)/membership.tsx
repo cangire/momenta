@@ -1,10 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { PurchasesPackage } from "react-native-purchases";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { PurchaseInfo } from "@/components/purchase-info";
 import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
@@ -226,7 +227,7 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 10,
     borderRadius: 10,
-    backgroundColor: "rgba(255,122,79,0.18)",
+    backgroundColor: colors.accentSoft,
   },
   trialText: { flex: 1, color: colors.text, fontSize: 13, lineHeight: 18, fontWeight: "600" },
   container: { flex: 1, backgroundColor: colors.bg },

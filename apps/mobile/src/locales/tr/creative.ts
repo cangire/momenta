@@ -69,7 +69,7 @@ const creative = {
     releaseOut: "Çıktı: ",
     notifyOnRelease: " · çıkınca haber ver",
     aboutLabel: "Üretici anlatıyor",
-    spoilerTap: "Spoiler içeriyor — göstermek için dokun",
+    spoilerTap: "Spoiler içeriyor, göstermek için dokun",
     reportTitle: "Paylaşımı şikâyet et",
   },
   creator: {
@@ -639,7 +639,7 @@ const creative = {
     makeForTitle: "Bu içerik için anlık yap",
   },
   memeView: {
-    spoiler: "Spoiler — göstermek için dokun",
+    spoiler: "Spoiler, göstermek için dokun",
   },
   memeVoice: {
     stop: "Seslendirmeyi durdur",

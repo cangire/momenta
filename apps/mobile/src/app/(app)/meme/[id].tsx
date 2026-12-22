@@ -2,13 +2,14 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { type Meme, type SearchResult } from "@momenta/shared";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CommunityComments } from "@/components/community-comments";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
+import { Pressable } from "@/components/pressable";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
 import { deleteMeme, getMeme, isMemeStarred, MEME_WORDS, memeKind, setMemeLike, setMemeStar } from "@/lib/memes";

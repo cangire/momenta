@@ -4,8 +4,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { Room, RoomEvent, Track, type Participant, type RemoteTrack } from "livekit-client";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { dateLocale, t } from "@/lib/i18n";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";

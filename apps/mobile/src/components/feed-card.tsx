@@ -2,8 +2,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { type FeedItem } from "@momenta/shared";
 import { Link, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { dateLocale, t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { ListCover } from "@/components/list-card";

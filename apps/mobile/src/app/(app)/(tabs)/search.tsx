@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerf } from "@/lib/list-perf";
 import {
   MEDIA_TYPES,
@@ -11,7 +12,7 @@ import {
 } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, SectionList, Text, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, SectionList, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";

@@ -1,8 +1,9 @@
 import type { UserSummary } from "@momenta/shared";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { UserRow } from "@/components/user-row";

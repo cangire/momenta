@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { threadTitle, type FeedItem, type UserSummary } from "@momenta/shared";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -6,7 +7,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   RefreshControl,
   ScrollView,
   SectionList,

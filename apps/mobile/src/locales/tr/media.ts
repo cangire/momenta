@@ -392,7 +392,7 @@ const media = {
   },
   list: {
     notFound: "Bu liste bulunamadı ya da gizli.",
-    shareTitle: "{title} — {owner}'in Momenta listesi",
+    shareTitle: "{title}: {owner}'in Momenta listesi",
     orderFailed: "Sıralama kaydedilemedi.",
     removeFailed: "Çıkarılamadı.",
     noteFailed: "Not kaydedilemedi.",

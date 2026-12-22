@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 
 import { ErrorText } from "@/components/form";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 import { type OAuthProvider, signInWithProvider } from "@/lib/oauth";

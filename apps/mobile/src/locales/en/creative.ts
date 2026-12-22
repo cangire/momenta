@@ -71,7 +71,7 @@ const creative: Shape<typeof tr> = {
     releaseOut: "Released: ",
     notifyOnRelease: " · notify me on release",
     aboutLabel: "From the creator",
-    spoilerTap: "Contains spoilers — tap to show",
+    spoilerTap: "Contains spoilers, tap to show",
     reportTitle: "Report post",
   },
   creator: {
@@ -643,7 +643,7 @@ const creative: Shape<typeof tr> = {
     makeForTitle: "Make a Moment for this title",
   },
   memeView: {
-    spoiler: "Spoiler — tap to show",
+    spoiler: "Spoiler, tap to show",
   },
   memeVoice: {
     stop: "Stop voice-over",

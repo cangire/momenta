@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, Text } from "react-native";
+import { ActivityIndicator, Alert, Modal, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { RecommendButton } from "@/components/recommend-button";
 // Zemin hep siyah: gündüz görünümünde de gece renkleri.
 import { night as colors } from "@/constants/colors";

@@ -55,7 +55,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 5,
     alignSelf: "flex-start",
-    backgroundColor: "rgba(185,60,26,0.9)",
+    backgroundColor: colors.accentFill,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,

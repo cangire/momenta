@@ -2,10 +2,11 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import Constants from "expo-constants";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { WEB_SITE_LABEL, WEB_SITE_URL } from "@/constants/site";

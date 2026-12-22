@@ -1,7 +1,8 @@
 import { useFocusEffect } from "expo-router";
+import { Pressable } from "@/components/pressable";
 import { listPerf } from "@/lib/list-perf";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
@@ -161,7 +162,7 @@ function AiBox({ f }: { f: Feedback }) {
   return (
     <View style={styles.ai}>
       <View style={styles.aiRow}>
-        <Text style={styles.aiLabel}>✦ {t("adminFeedback.aiTitle")}</Text>
+        <Text style={styles.aiLabel}>{t("adminFeedback.aiTitle")}</Text>
         <Text style={[styles.aiChip, (a.priority === "urgent" || a.priority === "high") && styles.aiChipHot]}>
           {t(`adminFeedback.category.${a.category}`)} · {t(`adminFeedback.priority.${a.priority}`)}
         </Text>
@@ -180,7 +181,7 @@ function AiBox({ f }: { f: Feedback }) {
 }
 
 const styles = StyleSheet.create({
-  ai: { gap: 6, padding: 10, borderRadius: 10, backgroundColor: "rgba(255,122,79,0.12)" },
+  ai: { gap: 6, padding: 10, borderRadius: 10, backgroundColor: colors.accentSoft },
   aiRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   aiLabel: { color: colors.accent, fontSize: 12, fontWeight: "800" },
   aiChip: { color: colors.textSoft, fontSize: 12, fontWeight: "700", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.surface, overflow: "hidden" },

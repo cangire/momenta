@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, ScrollView, Text, View } from "react-native";
 
 import { Button } from "@/components/form";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { CROPS, FILTERS, FRAMES, type FilterKey } from "@/lib/editor-presets";
 import { t } from "@/lib/i18n";

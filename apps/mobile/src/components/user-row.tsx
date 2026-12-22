@@ -1,9 +1,10 @@
 import type { UserSummary } from "@momenta/shared";
 import { Link } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { PersonAvatar } from "@/components/people-row";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 
 /** Kullanıcı satırı; dokununca profil sayfası. */

@@ -268,7 +268,7 @@ const account: Shape<typeof tr> = {
     savePassword: "Save password",
     forgotPassword: "Forgot password",
     termsCheckbox: "I accept the Terms of Use",
-    termsA: " — I accept them and have read the ",
+    termsA: ": I accept them and have read the ",
     termsB: " and the ",
     termsC: ". ",
     termsZero: "Zero tolerance for objectionable content and abusive users: reported content is reviewed within 24 hours and removed, and accounts can be banned.",

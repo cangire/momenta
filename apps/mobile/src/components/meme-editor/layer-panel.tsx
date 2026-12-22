@@ -1,8 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { TextField } from "@/components/form";
 import { TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { FONT_KEYS } from "@/lib/editor-presets";
 import { t } from "@/lib/i18n";

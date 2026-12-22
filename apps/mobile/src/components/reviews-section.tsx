@@ -1,9 +1,11 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { REVIEW_MAX_LENGTH, type LibraryEntry, type MediaType, type Review } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { dateLocale, t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { RatingPicker } from "@/components/rating-picker";
@@ -280,7 +282,7 @@ export function ReviewComposer({
       />
       <Pressable style={styles.spoilerToggle} onPress={() => setHasSpoiler((v) => !v)} hitSlop={6}>
         <View style={[styles.checkbox, hasSpoiler && styles.checkboxOn]}>
-          {hasSpoiler ? <Text style={styles.checkmark}>✓</Text> : null}
+          {hasSpoiler ? <Ionicons name="checkmark" size={14} color={colors.text} /> : null}
         </View>
         <Text style={styles.spoilerLabel}>{t("reviewThread.spoilerOff")}</Text>
       </Pressable>
@@ -372,6 +374,7 @@ function ReviewCard({
 
       {review.hasSpoiler && !revealed ? (
         <Pressable style={styles.spoilerCover} onPress={() => setRevealed(true)}>
+          <Ionicons name="warning-outline" size={16} color={colors.textMuted} />
           <Text style={styles.spoilerCoverText}>{t("reviewsSection.spoilerCover")}</Text>
         </Pressable>
       ) : (
@@ -440,7 +443,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checkboxOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
-  checkmark: { color: colors.text, fontSize: 13, fontWeight: "800" },
   spoilerLabel: { color: colors.textSoft, fontSize: 14 },
   composerActions: { flexDirection: "row", gap: 10 },
   card: {
@@ -468,6 +470,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
     borderRadius: 8,
     paddingVertical: 16,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 6,
     alignItems: "center",
   },
   spoilerCoverText: {

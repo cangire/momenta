@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, router } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { PersonAvatar } from "@/components/people-row";
 
+import { Pressable } from "@/components/pressable";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";

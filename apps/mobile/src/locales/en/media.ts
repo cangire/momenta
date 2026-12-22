@@ -396,7 +396,7 @@ const media: Shape<typeof tr> = {
   },
   list: {
     notFound: "This list couldn't be found or is private.",
-    shareTitle: "{title} — {owner}'s Momenta list",
+    shareTitle: "{title}: {owner}'s Momenta list",
     orderFailed: "Couldn't save the order.",
     removeFailed: "Couldn't remove.",
     noteFailed: "Couldn't save the note.",

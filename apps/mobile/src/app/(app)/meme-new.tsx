@@ -4,23 +4,14 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Share,
-  Switch,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Share, Switch, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { CropBox } from "@/components/crop-box";
 import { MemeCanvas, type MemeLayer } from "@/components/meme-canvas";
 import { TextEditSheet } from "@/components/meme-editor/text-edit-sheet";
+import { Pressable } from "@/components/pressable";
 import { TimedOverlayEditor } from "@/components/timed-overlay-editor";
 import type { TimedOverlay } from "@/components/timed-overlays";
 import { BADGES, TEMPLATES, type EditorTemplate, type FilterKey } from "@/lib/editor-presets";

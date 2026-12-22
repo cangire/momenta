@@ -1,8 +1,9 @@
 import { MEDIA_TYPES } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { logError, showError } from "@/lib/report-error";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";

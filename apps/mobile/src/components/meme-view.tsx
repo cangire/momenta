@@ -2,12 +2,13 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MemeImage } from "@momenta/shared";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View, type TextStyle } from "react-native";
+import { Platform, StyleSheet, Text, View, type TextStyle } from "react-native";
 
 import { KlipyWatermark } from "@/components/chat-gif";
 import { FxAnim } from "@/components/fx-layer";
 import { LayerBody } from "@/components/meme-canvas";
 import { MemeVoice } from "@/components/meme-voice";
+import { Pressable } from "@/components/pressable";
 import type { TimedOverlay } from "@/components/timed-overlays";
 import { colors } from "@/constants/colors";
 import { memeUpper, t } from "@/lib/i18n";

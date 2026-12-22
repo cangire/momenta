@@ -11,7 +11,7 @@ import { Image } from "expo-image";
 import { Link, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { PosterImage } from "@/components/poster-image";
 import { MusicTracks } from "@/components/music-tracks";
@@ -19,6 +19,7 @@ import { PodcastEpisodes } from "@/components/podcast-episodes";
 import { LibraryControls } from "@/components/library-controls";
 import { AddToListButton } from "@/components/add-to-list-button";
 import { EpisodeProgress } from "@/components/episode-progress";
+import { Pressable } from "@/components/pressable";
 import { RecommendButton } from "@/components/recommend-button";
 import { BookStores } from "@/components/book-stores";
 import { MemesSection } from "@/components/memes-section";

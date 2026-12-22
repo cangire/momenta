@@ -2,8 +2,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { CommunityComment } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { showError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
@@ -344,8 +345,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 10,
-    borderLeftWidth: 3,
-    borderLeftColor: "#FBBF24",
+    borderWidth: 1,
+    borderColor: colors.star,
   },
   flex: { flex: 1, gap: 3 },
   meta: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },

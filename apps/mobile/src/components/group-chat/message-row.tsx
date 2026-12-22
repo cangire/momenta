@@ -1,12 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link } from "expo-router";
 import type { Dispatch, SetStateAction } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { ChatGifView } from "@/components/chat-gif";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { PosterImage } from "@/components/poster-image";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import type { GroupMember, GroupMessage } from "@/lib/groups";
 import { t } from "@/lib/i18n";

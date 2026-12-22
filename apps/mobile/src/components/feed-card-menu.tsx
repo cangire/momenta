@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { FeedItem } from "@momenta/shared";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet } from "react-native";
+import { Alert, StyleSheet } from "react-native";
 
 import { ActionMenu } from "@/components/action-menu";
+import { Pressable } from "@/components/pressable";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
 import { markBlocked } from "@/lib/blocked-store";
@@ -97,6 +98,6 @@ export function FeedCardMenu({ item, onImage = false }: { item: FeedItem; onImag
 
 const styles = StyleSheet.create({
   // Kapağın üstünde her görselde seçilsin.
-  onImage: { backgroundColor: "rgba(26,8,13,0.7)", borderRadius: 999 },
+  onImage: { backgroundColor: "rgba(0,0,0,0.7)", borderRadius: 999 },
   button: { position: "absolute", top: 8, right: 8, padding: 6, zIndex: 2 },
 });

@@ -2,8 +2,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MediaDetail } from "@momenta/shared";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { formatDate, t } from "@/lib/i18n";

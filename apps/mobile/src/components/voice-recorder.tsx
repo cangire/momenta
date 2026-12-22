@@ -9,8 +9,9 @@ import {
   type AudioPlayer,
 } from "expo-audio";
 import { useEffect, useState } from "react";
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { safePause } from "@/lib/audio-safe";
 import { t, type TKey } from "@/lib/i18n";

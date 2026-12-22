@@ -3,9 +3,10 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 
 import { PosterImage } from "@/components/poster-image";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { logAdEvent, type Promo } from "@/lib/ads";
 import { t } from "@/lib/i18n";

@@ -1,8 +1,9 @@
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
 import { getSteamLink, linkSteam, STEAM_PRIVACY_URL, syncSteam, unlinkSteam, type SteamLink } from "@/lib/steam";

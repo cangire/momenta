@@ -181,7 +181,7 @@ const social = {
     placeholder: "Cevap yaz…",
     spoilerOn: "✓ Spoiler",
     spoilerOff: "Spoiler içeriyor",
-    spoilerCover: "⚠︎ Spoiler — göstermek için dokun",
+    spoilerCover: "Spoiler, göstermek için dokun",
     report: "Şikayet et",
   },
   quickReview: {
@@ -212,7 +212,7 @@ const social = {
     placeholder: "Ne düşünüyorsun?",
     you: "(sen)",
     edited: "düzenlendi",
-    spoilerCover: "⚠︎ Spoiler içeriyor — göstermek için dokun",
+    spoilerCover: "Spoiler içeriyor, göstermek için dokun",
   },
   feedCard: {
     wroteAbout: "{title} için yazdı",
@@ -236,7 +236,7 @@ const social = {
     sharedMoment: "bir anlık paylaştı",
     sharedCreation: "yeni bir {kind} paylaştı",
     reviewed: "yorum yaptı",
-    spoiler: "Spoiler içeriyor — göstermek için dokun",
+    spoiler: "Spoiler içeriyor, göstermek için dokun",
   },
   voiceRoom: {
     participant: "Katılımcı",
@@ -390,8 +390,8 @@ const social = {
     membersSettings: "Üyeler ve ayarlar",
     empty: "Sohbeti başlat! Sonunu söylemeden önce mesajını spoiler olarak işaretle (göz simgesi).",
     formerMember: "Ayrılan üye",
-    spoilerShow: "Spoiler — göstermek için dokun",
-    spoilerHide: "Spoiler — gizlemek için dokun",
+    spoilerShow: "Spoiler, göstermek için dokun",
+    spoilerHide: "Spoiler, gizlemek için dokun",
     spoilerBanner: "Spoiler olarak gönderilecek: diğerleri dokununca görür.",
     markSpoiler: "Spoiler olarak işaretle",
     spoilerPlaceholder: "Spoiler mesajı…",

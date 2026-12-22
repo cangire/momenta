@@ -2,9 +2,10 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ListSummary } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ListCard } from "@/components/list-card";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { getUserLists } from "@/lib/lists";

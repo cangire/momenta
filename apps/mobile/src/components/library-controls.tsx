@@ -1,7 +1,8 @@
 import { type LibraryEntry, type LibraryStatus, type MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { QuickReviewSheet } from "@/components/quick-review-sheet";
 import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";

@@ -1,10 +1,11 @@
 import type { LibraryItem } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 
 import { LibraryPoster, type ProgressHandler } from "@/components/library-poster";
 import { useMediaMenu } from "@/components/media-menu";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { useHiddenTypes } from "@/lib/content-types";

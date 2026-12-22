@@ -3,10 +3,11 @@ import { type LibraryItem, isSquareCover } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { libraryStatusLabel, mediaTypeLabels, shortProvider } from "@/lib/labels";
 import { t } from "@/lib/i18n";

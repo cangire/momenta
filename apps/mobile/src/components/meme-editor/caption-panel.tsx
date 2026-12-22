@@ -1,7 +1,8 @@
 import type { Dispatch, SetStateAction } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { CaptionBand, captionFontStyle, captionText } from "@/components/meme-view";
+import { Pressable } from "@/components/pressable";
 import { CAPTION_ALIGNS, CAPTION_BGS, CAPTION_FONTS, type CaptionStyle } from "@/lib/meme-fx";
 import { t } from "@/lib/i18n";
 

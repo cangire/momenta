@@ -2,8 +2,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { Review, ReviewReply } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { showError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
@@ -189,7 +190,8 @@ function ReplyItem({
           {timeAgoTr(reply.createdAt)}
         </Text>
         {reply.hasSpoiler && !revealed ? (
-          <Pressable onPress={() => setRevealed(true)}>
+          <Pressable onPress={() => setRevealed(true)} style={styles.spoilerRow}>
+            <Ionicons name="warning-outline" size={14} color={colors.textMuted} />
             <Text style={styles.spoilerCover}>{t("reviewThread.spoilerCover")}</Text>
           </Pressable>
         ) : (
@@ -217,7 +219,8 @@ const styles = StyleSheet.create({
   replyName: { color: colors.text, fontWeight: "700", fontSize: 13 },
   replyBody: { color: colors.textSoft, fontSize: 14, lineHeight: 20, marginTop: 2 },
   replyAction: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
-  spoilerCover: { color: colors.textMuted, fontSize: 13, fontWeight: "600", marginTop: 2 },
+  spoilerRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
+  spoilerCover: { flexShrink: 1, color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   composer: { gap: 6 },
   input: {
     backgroundColor: colors.bg,

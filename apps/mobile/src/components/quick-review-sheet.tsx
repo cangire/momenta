@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Modal, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/form";
+import { Pressable } from "@/components/pressable";
 import { ReviewComposer } from "@/components/reviews-section";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";

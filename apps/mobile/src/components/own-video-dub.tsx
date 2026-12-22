@@ -11,8 +11,9 @@ import {
 import * as ImagePicker from "expo-image-picker";
 import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { VOICE_EFFECTS, type VoiceTake } from "@/components/voice-recorder";
 import { TimedOverlays, useLoopClock, type TimedOverlay } from "@/components/timed-overlays";
 import { colors } from "@/constants/colors";

@@ -15,6 +15,8 @@ export const night = {
   accent: "#FF7A4F",
   /** Üstünde `text` rengi yazı / simge olan dolgular (düğmeler, rozetler, seçili çipler). */
   accentFill: "#B93C1A",
+  /** Vurgulu kutuların hafif renkli zemini; üstündeki yazı `text`. */
+  accentSoft: "rgba(255,122,79,0.18)",
   danger: "#FF7D93",
   /** Üstünde `text` rengi yazı olan kırmızı dolgular (rozetler, silme düğmesi). */
   dangerFill: "#C2264B",
@@ -45,6 +47,7 @@ export const day: Palette = {
   textSoft: "#24463C",
   accent: "#9C2F0C",
   accentFill: "#F2946B",
+  accentSoft: "rgba(156,47,12,0.12)",
   danger: "#A01238",
   dangerFill: "#F29AA8",
   ok: "#0A5C35",

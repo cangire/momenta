@@ -9,7 +9,6 @@ import {
   FlatList,
   Modal,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -19,6 +18,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { YouTubePlayer } from "@/components/youtube-player";
 // Zemin hep siyah: gündüz görünümünde de gece renkleri.
 import { night as colors } from "@/constants/colors";

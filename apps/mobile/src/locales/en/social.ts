@@ -183,7 +183,7 @@ const social: Shape<typeof tr> = {
     placeholder: "Write a reply…",
     spoilerOn: "✓ Spoiler",
     spoilerOff: "Contains spoilers",
-    spoilerCover: "⚠︎ Spoiler — tap to show",
+    spoilerCover: "Spoiler, tap to show",
     report: "Report",
   },
   quickReview: {
@@ -214,7 +214,7 @@ const social: Shape<typeof tr> = {
     placeholder: "What do you think?",
     you: "(you)",
     edited: "edited",
-    spoilerCover: "⚠︎ Contains spoilers — tap to show",
+    spoilerCover: "Contains spoilers, tap to show",
   },
   feedCard: {
     wroteAbout: "wrote about {title}",
@@ -238,7 +238,7 @@ const social: Shape<typeof tr> = {
     sharedMoment: "shared a moment",
     sharedCreation: "shared a new {kind}",
     reviewed: "wrote a review",
-    spoiler: "Contains spoilers — tap to show",
+    spoiler: "Contains spoilers, tap to show",
   },
   voiceRoom: {
     participant: "Participant",
@@ -392,8 +392,8 @@ const social: Shape<typeof tr> = {
     membersSettings: "Members and settings",
     empty: "Start the chat! Mark your message as a spoiler (eye icon) before revealing an ending.",
     formerMember: "Former member",
-    spoilerShow: "Spoiler — tap to show",
-    spoilerHide: "Spoiler — tap to hide",
+    spoilerShow: "Spoiler, tap to show",
+    spoilerHide: "Spoiler, tap to hide",
     spoilerBanner: "Will be sent as a spoiler: others see it when they tap.",
     markSpoiler: "Mark as spoiler",
     spoilerPlaceholder: "Spoiler message…",

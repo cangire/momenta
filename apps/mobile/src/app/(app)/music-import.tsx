@@ -2,11 +2,12 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { LibraryStatus, SearchResult } from "@momenta/shared";
 import * as DocumentPicker from "expo-document-picker";
 import { FileDropHint, FileDropOverlay } from "@/components/file-drop-overlay";
+import { Pressable } from "@/components/pressable";
 import { type DroppedFile, useFileDrop } from "@/lib/file-drop";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText } from "@/components/form";

@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from "react";
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Platform, StyleSheet, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 
+import { Pressable } from "@/components/pressable";
 import { themeMode } from "@/lib/theme";
 import { colors } from "@/constants/colors";
 import { getLocale, t } from "@/lib/i18n";
