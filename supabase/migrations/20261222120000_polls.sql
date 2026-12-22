@@ -186,7 +186,7 @@ create trigger moderation_log_poll before insert on moderation_log for each row
   when (new.target_type = 'post' and new.action = 'removed') execute function moderation_log_poll();
 
 create or replace function moderation_target_label(p_type text) returns text
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select case p_type
     when 'review' then 'Yorumun'
     when 'reply' then 'Cevabın'
@@ -198,7 +198,7 @@ language sql immutable as $$
     else 'İçeriğin' end;
 $$;
 create or replace function moderation_target_label(p_type text, p_en boolean) returns text
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select case when not p_en then moderation_target_label(p_type)
     else case p_type
       when 'review' then 'Your review'
