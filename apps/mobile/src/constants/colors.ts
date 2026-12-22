@@ -5,9 +5,9 @@ import { themeMode } from "@/lib/theme";
  * Hep koyu kalan ekranlar (Reels gibi siyah zemin) doğrudan bunu kullanır.
  */
 export const night = {
-  bg: "#2B0D14",
-  surface: "#421B25",
-  border: "#5E3340",
+  bg: "#1A080D",
+  surface: "#2D131B",
+  border: "#472631",
   text: "#FBEFEA",
   textMuted: "#CFA5A3",
   textSoft: "#EBD3CE",
@@ -27,10 +27,10 @@ export const night = {
   /** Fotoğraf ya da koyu perde üstündeki yazı; iki görünümde de açık. */
   onImage: "#FBEFEA",
   /** Görselin üstüne sayfa renginde perde (üstündeki yazı `text`). */
-  shade: "rgba(43,13,20,0.5)",
-  veil: "rgba(43,13,20,0.88)",
+  shade: "rgba(26,8,13,0.5)",
+  veil: "rgba(26,8,13,0.88)",
   /** Geniş ekranda uygulamanın iki yanı. */
-  outer: "#1D070C",
+  outer: "#0F0407",
 };
 
 export type Palette = typeof night;
