@@ -16,6 +16,8 @@ tamamı: `docs/third-party-terms.md`.
   büyütülmez (ayrı fiyat sayfası, fiyat geçmişi, mağaza bazlı uyarı yok).
 - **Open Library izin e-postası.** Taslak: `docs/open-library-email.md` (kapakları kendi önbelleğimizden sunma ve ticari
   kullanım). İzin gelirse kapaklar için önbellekli bir Worker yolu yazılır; gelmezse bugünkü gibi kalır.
+- **Yayınevi / kitapçı izin e-postaları.** Taslaklar ve adres listesi: `docs/yayinevi-email.md` (yeni Türkçe kitapların
+  bilgisi ve kapağı).
 - **AniList başvurusu.** Aylık gelir 150 $'a yaklaşınca, bekleyen diğer başvurularla birlikte.
 - **IGDB ortaklığı.** Bekleme listesindeyiz; başvurular en geç Ocak'ta açılacak, IGDB yazacak. Yazınca ortaklığı
   tamamla (veri dökümleri açılır).
