@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
-import { PeopleStrip, PeopleSuggestions } from "@/components/people-suggestions";
+import { PeopleStrip, PeopleSuggestions, reasonText } from "@/components/people-suggestions";
 import { t } from "@/lib/i18n";
 import { follow, suggestPeople, unfollow } from "@/lib/social";
 
@@ -20,8 +20,8 @@ jest.mock("@/lib/social", () => ({
 }));
 
 const people = [
-  { id: "u1", username: "ali", displayName: "Ali", avatarUrl: null, common: 2 },
-  { id: "u2", username: "ayse", displayName: null, avatarUrl: null, common: 0 },
+  { id: "u1", username: "ali", displayName: "Ali", avatarUrl: null, common: 2, reason: null },
+  { id: "u2", username: "ayse", displayName: null, avatarUrl: null, common: 0, reason: null },
 ];
 
 beforeEach(() => {
@@ -138,5 +138,31 @@ describe("takip düğmesi beklemeden değişir", () => {
     await fireEvent.press(screen.getAllByText(t("userScreen.follow"))[0]);
     await waitFor(() => expect(screen.getAllByText(t("userScreen.follow"))).toHaveLength(2));
     expect(screen.queryByText(t("userScreen.followingBtn"))).toBeNull();
+  });
+});
+
+describe("neden önerildi", () => {
+  const game = { kind: "title", type: "game", value: "GTA VI", now: true } as const;
+
+  it("listede ve şeritte görünür; ortak sayısı listede kalır", async () => {
+    jest.mocked(suggestPeople).mockResolvedValue([{ ...people[0], reason: game }]);
+    const text = t("feed.suggestBothPlay", { value: "GTA VI" });
+    const list = await render(<PeopleSuggestions />);
+    await waitFor(() => expect(screen.getByText(text)).toBeTruthy());
+    expect(screen.getByText(new RegExp(t("feed.suggestCommon", { count: 2 })))).toBeTruthy();
+    await list.unmount();
+    await render(<PeopleStrip />);
+    await waitFor(() => expect(screen.getByText(text)).toBeTruthy());
+  });
+
+  it("türe göre metin", () => {
+    expect(reasonText(null)).toBeNull();
+    expect(reasonText({ ...game, now: false })).toBe(t("feed.suggestShared", { value: "GTA VI" }));
+    expect(reasonText({ ...game, type: "tv" })).toBe(t("feed.suggestBothWatch", { value: "GTA VI" }));
+    expect(reasonText({ ...game, type: "manga" })).toBe(t("feed.suggestBothRead", { value: "GTA VI" }));
+    expect(reasonText({ kind: "artist", type: "music", value: "BLOK3", now: false })).toBe(
+      t("feed.suggestBothListen", { value: "BLOK3" }),
+    );
+    expect(reasonText({ kind: "genre", type: "movie", value: "Korku", now: false })).toContain("Korku");
   });
 });
