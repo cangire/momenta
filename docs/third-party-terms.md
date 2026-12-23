@@ -228,7 +228,7 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
 
 ## ML Kit (Android'de arka plan silme)
 
-Durum: **Uygun**; Android sürümü mağazaya gitmeden aşağıdaki iki belge işi bitmeli. Kaynaklar (2026-12-24'te okundu):
+Durum: **Uygun**; Android sürümü mağazaya gitmeden Play Veri güvenliği formu güncellenmeli. Kaynaklar (2026-12-24'te okundu):
 [Subject segmentation](https://developers.google.com/ml-kit/vision/subject-segmentation/android),
 [Data disclosure](https://developers.google.com/ml-kit/android-data-disclosure),
 [Terms](https://developers.google.com/ml-kit/terms) (atıf yaptığı genel Google API şartları ayrıca okunmadı).
@@ -236,8 +236,8 @@ Kod: `apps/mobile/modules/momenta-cutout`, `src/lib/cutout.ts`. iPhone'da ML Kit
 
 - **Fotoğraf ve sonuç Google'a gitmez;** işlem telefonda yapılır. Model Google Play Hizmetleri'yle iner.
 - **Teknik ölçümler gider:** cihaz ve uygulama bilgisi, kurulum kimliği, performans, görsel boyutu, hata kodları. Şartlar
-  kullanıcıyı bilgilendirme sorumluluğunu bize veriyor. Yapılacak: gizlilik politikası / KVKK metnine cümle ve Google
-  Play Veri güvenliği formunda cihaz kimlikleri + tanılama (aktarımda şifreli, üçüncü tarafa verilmez).
+  kullanıcıyı bilgilendirme sorumluluğunu bize veriyor. Gizlilik politikası ve KVKK metnine eklendi
+  (2026-12-24). Yapılacak: Google Play Veri güvenliği formunda cihaz kimlikleri + tanılama (aktarımda şifreli, üçüncü tarafa verilmez).
 - **Beta:** Google geriye uyumluluk ve kesintisizlik sözü vermiyor; bozulursa düğme "kesilemedi" der, editör çalışır.
 - Kesilen çıkartmalar yalnızca telefonda, hesaba ayrı klasörde durur (en fazla 30); hesap silinince silinir.
 
