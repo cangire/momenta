@@ -5,7 +5,6 @@ jest.mock("@sentry/react-native", () => ({ init: jest.fn(), mobileReplayIntegrat
 it("ekran kaydı kapalı: sürekli ekran görüntüsü uygulamayı donduruyordu", () => {
   process.env.EXPO_PUBLIC_SENTRY_DSN = "https://a@b.ingest.sentry.io/1";
   jest.isolateModules(() => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     (jest.requireActual("@/lib/sentry") as typeof import("@/lib/sentry")).initSentry();
   });
   const opts = jest.mocked(SentrySdk.init).mock.calls[0]?.[0] as unknown as Record<string, unknown>;
