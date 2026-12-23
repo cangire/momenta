@@ -1,14 +1,16 @@
-# Web uygulamasını mymomenta.app'te sunan Worker (yalnızca statik dosyalar; betik yok).
-# Expo web çıktısı `output: "single"` (tek sayfa): bilinmeyen adresler index.html'e düşer.
+# Web uygulamasını mymomenta.app'te sunan Worker (statik dosyalar).
+# Expo web çıktısı `output: "single"` (tek sayfa): bilinmeyen adresleri src/index.ts index.html'e düşürür,
+# artık olmayan betik ve görsellere 404 verir. Önbellek kuralları: apps/mobile/public/_headers.
 # Paylaşım sayfaları (/s/*) ve /.well-known/* daha belirgin rotalarla `momenta-share` Worker'ında kalır.
 #
 # Yayın (repo kökünden):
 #   cd apps/mobile && rm -rf dist && npx expo export -p web && cd ../..
 #   npx -y wrangler@4 deploy --config web-host/wrangler.toml
 #
-# Statik dosya istekleri ücretsiz ve sınırsızdır. expo.app (EAS Hosting) yedek olarak açık kalır.
+# Statik dosya istekleri ücretsiz ve sınırsızdır; betik yalnızca karşılığı olmayan adreslerde çalışır (günde 100 bin). expo.app (EAS Hosting) yedek olarak açık kalır.
 
 name = "momenta-web"
+main = "src/index.ts"
 compatibility_date = "2026-12-01"
 account_id = "48b5a674bc85dc0a6907eb1593f96738"
 workers_dev = false
@@ -20,4 +22,5 @@ routes = [
 
 [assets]
 directory = "../apps/mobile/dist"
-not_found_handling = "single-page-application"
+binding = "ASSETS"
+not_found_handling = "none"
