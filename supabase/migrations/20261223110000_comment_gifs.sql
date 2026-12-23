@@ -41,6 +41,7 @@ begin
 end; $$;
 drop trigger if exists comments_attachment on comments;
 create trigger comments_attachment before insert on comments for each row execute function comments_attachment();
+revoke all on function comments_attachment() from public, anon, authenticated;
 
 -- Anlık silinince: yazısı olan yorum kalır (bağ boşalır), yalnızca o anlıktan oluşan yorum silinir.
 create or replace function memes_delete_bare_comments() returns trigger
@@ -51,6 +52,7 @@ begin
 end; $$;
 drop trigger if exists memes_delete_bare_comments on memes;
 create trigger memes_delete_bare_comments before delete on memes for each row execute function memes_delete_bare_comments();
+revoke all on function memes_delete_bare_comments() from public, anon, authenticated;
 
 -- Bildirimde yorumun metni; yazı yoksa ekin türü.
 create or replace function comment_text(c comments, p_en boolean) returns text
