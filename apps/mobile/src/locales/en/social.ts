@@ -148,6 +148,9 @@ const social: Shape<typeof tr> = {
     pickPeople: "Pick people",
   },
   communityComments: {
+    addGif: "Add a GIF or Moment",
+    removeAttachment: "Remove attachment",
+    memeGone: "The attached post is no longer visible.",
     reply: "Reply",
     replyingTo: "Replying to {name}",
     replyPlaceholder: "Write a reply…",
@@ -217,6 +220,7 @@ const social: Shape<typeof tr> = {
     spoilerCover: "Contains spoilers, tap to show",
   },
   feedCard: {
+    attached: { gif: "GIF", sticker: "Sticker", meme: "Moment" },
     wroteAbout: "wrote about {title}",
     youReposted: "Reposted",
     repostCount: "{count} reposts",

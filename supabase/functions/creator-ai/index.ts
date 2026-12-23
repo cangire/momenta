@@ -101,6 +101,7 @@ Deno.serve(withLang(async (req) => {
       .select("body, is_critique, created_at")
       .eq("target_type", "creation")
       .in("target_id", (ids ?? []).map((r) => r.id))
+      .neq("body", "") // yalnızca GIF olan yorumlar
       .order("created_at", { ascending: false })
       .limit(30);
     const lines = works.slice(0, 20).map((w) =>

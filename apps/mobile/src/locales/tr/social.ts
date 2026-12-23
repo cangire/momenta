@@ -147,6 +147,9 @@ const social = {
     pickPeople: "Kişi seç",
   },
   communityComments: {
+    addGif: "GIF ya da anlık ekle",
+    removeAttachment: "Eki kaldır",
+    memeGone: "Eklenen paylaşım artık görünmüyor.",
     reply: "Cevapla",
     replyingTo: "{name} adlı kişiye cevap veriyorsun",
     replyPlaceholder: "Cevap yaz…",
@@ -215,6 +218,7 @@ const social = {
     spoilerCover: "Spoiler içeriyor, göstermek için dokun",
   },
   feedCard: {
+    attached: { gif: "GIF", sticker: "Çıkartma", meme: "Anlık" },
     wroteAbout: "{title} için yazdı",
     youReposted: "Yeniden gönderdin",
     repostCount: "{count} yeniden gönderi",

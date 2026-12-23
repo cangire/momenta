@@ -1,7 +1,7 @@
 import type { FeedItem } from "@momenta/shared";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
-import { FeedCard, isWide } from "@/components/feed-card";
+import { CommentPreviewList, FeedCard, isWide } from "@/components/feed-card";
 import { sendPostToChat } from "@/lib/chat-posts";
 import type { FeedGroup } from "@/lib/feed-groups";
 
@@ -67,4 +67,22 @@ it("Gönder düğmesi paylaşımı seçilen sohbete yollar", async () => {
   expect(sendPostToChat).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByTestId("send-post"));
   expect(sendPostToChat).toHaveBeenCalledWith("g1", (g as { item: FeedItem }).item);
+});
+
+it("yorum önizlemesinde ekin türü yazar; spoiler korumasında ek de gizli", async () => {
+  const c = (id: string, over: object) => ({
+    id,
+    body: "",
+    createdAt: "t",
+    user: { id: "u2", username: "ali", displayName: "Ali", avatarUrl: null },
+    ...over,
+  });
+  const comments = [c("1", { attachment: "gif" }), c("2", { attachment: "meme", body: "aynen" })] as never;
+  const { rerender } = await render(
+    <CommentPreviewList previews={{ total: 2, guarded: false, comments }} href="/post/1" myId="me" />,
+  );
+  expect(screen.getByText(/Ali GIF$/)).toBeTruthy();
+  expect(screen.getByText(/Ali Anlık · aynen/)).toBeTruthy();
+  await rerender(<CommentPreviewList previews={{ total: 2, guarded: true, comments }} href="/post/1" myId="me" />);
+  expect(screen.queryByText(/GIF|aynen/)).toBeNull();
 });

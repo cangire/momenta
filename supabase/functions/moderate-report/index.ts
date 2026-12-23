@@ -82,7 +82,7 @@ Deno.serve(withLang(async (req) => {
     }
     const [{ data: rv }, { data: cm }, { data: mm }] = await Promise.all([
       db.from("reviews").select("body").eq("user_id", report.target_id).order("created_at", { ascending: false }).limit(8),
-      db.from("comments").select("body").eq("user_id", report.target_id).order("created_at", { ascending: false }).limit(8),
+      db.from("comments").select("body").eq("user_id", report.target_id).neq("body", "").order("created_at", { ascending: false }).limit(8),
       db.from("memes").select("top_text, bottom_text").eq("user_id", report.target_id).order("created_at", { ascending: false }).limit(5),
     ]);
     content.push({
@@ -109,6 +109,16 @@ Deno.serve(withLang(async (req) => {
           ? `BAŞLIK: ${data.title}\nAÇIKLAMA: ${data.description}\n${data.body ? `METİN: ${String(data.body).slice(0, 4000)}` : ""}`
           : `METİN: ${data.body}`;
     content.push({ type: "text", text: `İÇERİK TÜRÜ: ${t}\n${text}` });
+    // Yoruma eklenen GIF / anlık. KLIPY görseli sunucudan indirilmez (şartlar); yalnızca adı yazılır.
+    if (t === "comment" && data.gif) content.push({ type: "text", text: `EKLİ KLIPY GIF'İ: ${data.gif.slug || "-"}` });
+    if (t === "comment" && data.meme_id) {
+      const { data: m } = await db.from("memes").select("image_url, top_text, bottom_text").eq("id", data.meme_id).maybeSingle();
+      if (m) {
+        content.push({ type: "text", text: `EKLİ MEME YAZISI: ${[m.top_text, m.bottom_text].filter(Boolean).join(" / ") || "(yazısız)"}` });
+        if (/^https:\/\//.test(m.image_url) && !/^https:\/\/static\d*\.klipy\.com\//.test(m.image_url))
+          content.push({ type: "image", source: { type: "url", url: m.image_url } });
+      }
+    }
     const img = t === "meme" ? data.image_url : t === "creation" ? data.cover_url : null;
     if (typeof img === "string" && img.startsWith("https://")) content.push({ type: "image", source: { type: "url", url: img } });
   }

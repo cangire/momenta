@@ -15,11 +15,11 @@ import { klipyAvailable, klipyCustomerId, toChatGif } from "@/lib/klipy";
 import { getMemes, getStarredMemes } from "@/lib/memes";
 import { useAuth } from "@/providers/auth-provider";
 
-type Tab = "media" | "starred" | "recent" | "gifs" | "stickers";
-type Item = Pick<MemeImage, "id" | "imageUrl" | "aspect" | "topText" | "bottomText">;
+type Tab = "media" | "mine" | "starred" | "recent" | "gifs" | "stickers";
+export type PickedMeme = Pick<MemeImage, "id" | "imageUrl" | "aspect" | "topText" | "bottomText">;
 
 /**
- * Sohbette GIF / meme seçici: konuşulan içeriğin memeleri, yıldızladıkların ve en yeniler.
+ * Sohbette ve yorumlarda GIF / meme seçici: konuşulan içeriğin memeleri, seninkiler, yıldızladıkların ve en yeniler.
  * Seçince `onPick(memeId)` çağrılır; pencere kapanır.
  */
 export function MemePicker({
@@ -29,37 +29,48 @@ export function MemePicker({
   onPickGif,
   mediaId,
   mediaTitle,
+  title,
 }: {
   visible: boolean;
   onClose: () => void;
-  onPick: (memeId: string) => void;
+  onPick: (memeId: string, meme: PickedMeme) => void;
   /** KLIPY GIF'i / çıkartması seçildi (verilmezse bu sekmeler görünmez). */
   onPickGif?: (gif: ChatGif, q: string) => void;
   mediaId?: string | null;
   mediaTitle?: string | null;
+  /** Pencere başlığı (yoksa "Anlık / kesit gönder"). */
+  title?: string;
 }) {
   const { session } = useAuth();
-  const customerId = klipyCustomerId(session?.user.id ?? "guest");
+  const myId = session?.user.id;
+  const customerId = klipyCustomerId(myId ?? "guest");
   const [tab, setTab] = useState<Tab>(mediaId ? "media" : "starred");
   const klipyTab = tab === "gifs" || tab === "stickers";
   // Sonuçlar hangi sekmeye ait olduğuyla tutulur: sekme değişince eski liste görünmez (yükleniyor).
-  const [loaded, setLoaded] = useState<{ key: string; list: Item[] } | null>(null);
+  const [loaded, setLoaded] = useState<{ key: string; list: PickedMeme[] } | null>(null);
   const key = `${tab}:${mediaId ?? ""}`;
   const items = loaded?.key === key ? loaded.list : null;
 
   useEffect(() => {
     if (!visible || klipyTab) return;
     let cancelled = false;
-    const load =
-      tab === "starred" ? getStarredMemes() : getMemes(tab === "media" && mediaId ? { mediaId, popular: true } : {});
+    const load: Promise<PickedMeme[]> =
+      tab === "starred"
+        ? getStarredMemes()
+        : tab === "mine"
+          ? myId
+            ? getMemes({ userId: myId })
+            : Promise.resolve([])
+          : getMemes(tab === "media" && mediaId ? { mediaId, popular: true } : {});
     load.then((list) => !cancelled && setLoaded({ key, list })).catch(() => !cancelled && setLoaded({ key, list: [] }));
     return () => {
       cancelled = true;
     };
-  }, [visible, tab, mediaId, key, klipyTab]);
+  }, [visible, tab, mediaId, key, klipyTab, myId]);
 
   const tabs: [Tab, string][] = [
     ...(mediaId ? ([["media", t("memePicker.tabMedia")]] as [Tab, string][]) : []),
+    ["mine", t("memePicker.tabMine")],
     ["starred", t("memePicker.tabStarred")],
     ["recent", t("memePicker.tabRecent")],
     ...(onPickGif && klipyAvailable
@@ -74,7 +85,7 @@ export function MemePicker({
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Text style={styles.title}>{t("memePicker.title")}</Text>
+          <Text style={styles.title}>{title ?? t("memePicker.title")}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={onClose} hitSlop={10}>
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
@@ -82,7 +93,9 @@ export function MemePicker({
         <View style={styles.tabs}>
           {tabs.map(([key, label]) => (
             <Pressable key={key} onPress={() => setTab(key)} style={[styles.tab, tab === key && styles.tabOn]}>
-              <Text style={[styles.tabText, tab === key && styles.tabTextOn]}>{label}</Text>
+              <Text style={[styles.tabText, tab === key && styles.tabTextOn]} numberOfLines={1} adjustsFontSizeToFit>
+                {label}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -113,7 +126,11 @@ export function MemePicker({
               ) : (
                 <View style={styles.emptyBox}>
                   <Text style={styles.empty}>
-                    {tab === "starred" ? t("memePicker.emptyStarred") : t("memePicker.empty")}
+                    {tab === "starred"
+                      ? t("memePicker.emptyStarred")
+                      : tab === "mine"
+                        ? t("memePicker.emptyMine")
+                        : t("memePicker.empty")}
                   </Text>
                   {tab === "media" && mediaId ? (
                     <Link href={{ pathname: "/meme-new", params: { mediaId, title: mediaTitle ?? "" } }} asChild>
@@ -130,7 +147,7 @@ export function MemePicker({
               <Pressable
                 style={({ pressed }) => [styles.cell, pressed && { opacity: 0.7 }]}
                 onPress={() => {
-                  onPick(item.id);
+                  onPick(item.id, item);
                   onClose();
                 }}
               >

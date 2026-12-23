@@ -2,6 +2,7 @@
 // (_shared/moderation.ts); tablolara yalnızca bu fonksiyon yazar.
 
 import { adminClient, cors, getUserId, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
+import { parseAttachment } from "../_shared/comment-attachment.ts";
 import { creationLinkError } from "../_shared/creation-link.ts";
 import { moderate } from "../_shared/moderation.ts";
 import { parsePoll } from "../_shared/poll-input.ts";
@@ -430,7 +431,10 @@ Deno.serve(
       const body = str(input.body, 2000);
       if (!["creation", "meme", "library", "post"].includes(targetType) || !UUID_RE.test(targetId))
         return json({ error: L("Geçersiz hedef", "Invalid target") }, 400);
-      if (!body) return json({ error: L("Bir şey yaz.", "Write something.") }, 400);
+      const attach = parseAttachment(input);
+      if (!attach) return json({ error: L("Bu GIF kullanılamaz.", "This GIF can't be used.") }, 400);
+      if (!body && !attach.gif && !attach.memeId)
+        return json({ error: L("Bir şey yaz.", "Write something.") }, 400);
       // Cevap: aynı gönderideki bir ana yoruma (cevaba cevap yok).
       const parentId = input.parentId ? String(input.parentId) : null;
       if (parentId) {
@@ -503,8 +507,11 @@ Deno.serve(
         }
       }
 
-      const verdict = await moderate(body);
-      if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
+      // GIF'ler KLIPY'nin süzgecinden, anlıklar paylaşılırken denetimden geçti; burada yalnızca yazı denetlenir.
+      if (body) {
+        const verdict = await moderate(body);
+        if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
+      }
 
       const { data, error } = await db
         .from("comments")
@@ -513,12 +520,17 @@ Deno.serve(
           target_id: targetId,
           user_id: userId,
           body,
-          is_critique: !parentId && (targetType === "creation" || targetType === "meme") && input.isCritique === true,
+          is_critique:
+            !!body && !parentId && (targetType === "creation" || targetType === "meme") && input.isCritique === true,
           parent_id: parentId,
+          gif: attach.gif,
+          meme_id: attach.memeId,
         })
         .select("id, created_at")
         .single();
       if (error) {
+        if (error.message === "Bu paylaşım kullanılamaz")
+          return json({ error: L("Bu paylaşım artık kullanılamıyor.", "This post is no longer available.") }, 400);
         console.error(error);
         return json({ error: L("Gönderilemedi.", "Couldn't send.") }, 500);
       }

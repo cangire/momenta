@@ -629,6 +629,8 @@ const creative = {
       "Kayıt video baştan başlarken başlar, video bitince durur; videoya bakarak konuş. Ya da dosyalarından bir ses seç: videonun üstünde o çalar.",
   },
   memePicker: {
+    tabMine: "Benimkiler",
+    emptyMine: "Henüz bir anlık ya da kesit paylaşmadın.",
     tabStickers: "Çıkartma",
     tabMedia: "Bu içerik",
     tabStarred: "Yıldızlı",

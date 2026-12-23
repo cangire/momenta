@@ -342,7 +342,7 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
  * Kartın altında son 2 yorum: tıklamadan okunur, dokununca yorum sayfası. Bağlı içeriği bitirmediysen başkalarının
  * yorumları "spoiler olabilir" diye kapalı (kendi yorumların açık).
  */
-function CommentPreviewList({ previews, href, myId }: { previews: CommentPreviews; href: Href; myId?: string }) {
+export function CommentPreviewList({ previews, href, myId }: { previews: CommentPreviews; href: Href; myId?: string }) {
   if (!previews.comments.length) return null;
   return (
     <Link href={href} asChild>
@@ -356,7 +356,19 @@ function CommentPreviewList({ previews, href, myId }: { previews: CommentPreview
             return (
               <Text key={c.id} style={styles.previewText} numberOfLines={2}>
                 <Text style={styles.previewName}>{c.user.displayName ?? c.user.username}</Text>{" "}
-                {hidden ? <Text style={styles.previewHidden}>{t("feedCard.commentSpoiler")}</Text> : c.body}
+                {hidden ? (
+                  <Text style={styles.previewHidden}>{t("feedCard.commentSpoiler")}</Text>
+                ) : (
+                  <>
+                    {c.attachment ? (
+                      <Text style={styles.previewHidden}>
+                        {t(`feedCard.attached.${c.attachment}`)}
+                        {c.body ? " · " : ""}
+                      </Text>
+                    ) : null}
+                    {c.body}
+                  </>
+                )}
               </Text>
             );
           })}

@@ -707,6 +707,11 @@ export interface CommunityComment {
   parentId?: string | null;
   likeCount?: number;
   likedByMe?: boolean;
+  /** KLIPY GIF'i ya da çıkartması. */
+  gif?: ChatGif | null;
+  /** Eklenen anlık / kesit; `memeGone`: silindi ya da sana kapalı. */
+  meme?: (MemeImage & { hasSpoiler: boolean }) | null;
+  memeGone?: boolean;
 }
 
 /** Eser türüne göre zorunlu bağlantı (boş ve sahte paylaşımlar dolmasın): döner hata metni ya da null. */

@@ -33,7 +33,7 @@ export function PoweredByKlipy({ height = 17 }: { height?: number }) {
   );
 }
 
-/** Sohbette KLIPY GIF'i / çıkartması: Klipy adresinden olduğu gibi gösterilir. Çıkartma zeminsiz, daha küçük. */
+/** Sohbette ve yorumlarda KLIPY GIF'i / çıkartması: Klipy adresinden olduğu gibi gösterilir. Çıkartma zeminsiz, daha küçük. */
 export function ChatGifView({ gif }: { gif: ChatGif }) {
   const sticker = gif.kind === "sticker";
   return (

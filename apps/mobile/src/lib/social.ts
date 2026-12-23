@@ -396,6 +396,8 @@ export function postStats(i: FeedItem): Promise<PostStats | null> {
 export interface CommentPreview {
   id: string;
   body: string;
+  /** Yoruma eklenen GIF, çıkartma ya da anlık (yalnızca türü). */
+  attachment?: "gif" | "sticker" | "meme" | null;
   createdAt: string;
   user: UserSummary;
 }
@@ -436,6 +438,7 @@ export function commentPreviews(i: FeedItem): Promise<CommentPreviews> {
         username: string;
         display_name: string | null;
         avatar_url: string | null;
+        attachment?: CommentPreview["attachment"];
       };
       const map = new Map<string, CommentPreviews>();
       for (const r of (data as Row[]) ?? []) {
@@ -443,6 +446,7 @@ export function commentPreviews(i: FeedItem): Promise<CommentPreviews> {
         entry.comments.push({
           id: r.id,
           body: r.body,
+          attachment: r.attachment ?? null,
           createdAt: r.created_at,
           user: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
         });

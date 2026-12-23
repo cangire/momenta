@@ -633,6 +633,8 @@ const creative: Shape<typeof tr> = {
       "Recording starts when the video starts over and stops when it ends; talk while watching the video. Or pick a sound from your files: it plays over the video.",
   },
   memePicker: {
+    tabMine: "Mine",
+    emptyMine: "You haven't shared a Moment or Clip yet.",
     tabStickers: "Stickers",
     tabMedia: "This title",
     tabStarred: "Starred",
