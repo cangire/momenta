@@ -80,8 +80,17 @@ function FollowButton({ state, onPress, compact }: { state: FollowState; onPress
   );
 }
 
-export function PeopleSuggestions({ onFollowed }: { onFollowed?: () => void }) {
+export function PeopleSuggestions({
+  onFollowed,
+  onCount,
+}: {
+  onFollowed?: () => void;
+  /** Bu listeden takip edilen (ya da istek gönderilen) kişi sayısı. */
+  onCount?: (n: number) => void;
+}) {
   const { people, states, toggle } = useSuggestions(8, onFollowed);
+  const count = Object.values(states).filter((s) => s !== "none").length;
+  useEffect(() => onCount?.(count), [count, onCount]);
 
   if (people === null) return <ActivityIndicator color={colors.accent} style={styles.spinner} />;
   if (people.length === 0) return null;

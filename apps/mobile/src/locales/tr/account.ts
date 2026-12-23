@@ -177,6 +177,7 @@ const account = {
     search: "Kullanıcı adıyla ara",
     noResults: "Bu adla kimse bulunamadı.",
     done: "Tamam",
+    progress: "Devam et · {count}/{goal} takip",
     open: "Arkadaşlarını bul",
   },
   invite: {
@@ -678,7 +679,10 @@ const account = {
     importMusic: "Müzik",
     lead: "Hoş geldin! Sevdiğin film, dizi, anime, oyun, kitap ve müziklere dokun. Ne kadar çok seçersen öneriler ve Akış o kadar sana göre olur. Sonra istediğin zaman değiştirebilirsin.",
     saveLoved: "{count} sevdiğimi kaydet",
-    pickSome: "En az birkaç tane seç",
+    pickSome: "En az bir tane seç",
+    pickMore: "{count} tane daha seç",
+    search: "Sevdiğini ara",
+    found: "Eklediklerin",
     skip: "Şimdilik geç",
   },
   adminMembers: {

@@ -178,6 +178,7 @@ const account: Shape<typeof tr> = {
     search: "Search by username",
     noResults: "No one found with that name.",
     done: "Done",
+    progress: "Continue · {count}/{goal} followed",
     open: "Find friends",
   },
   invite: {
@@ -683,7 +684,10 @@ const account: Shape<typeof tr> = {
     importMusic: "Music",
     lead: "Welcome! Tap the movies, shows, anime, games, books and music you like. The more you pick, the more your recommendations and Feed fit you. You can change it any time.",
     saveLoved: "Save my {count} favorites",
-    pickSome: "Pick at least a few",
+    pickSome: "Pick at least one",
+    pickMore: { one: "Pick {count} more", other: "Pick {count} more" },
+    search: "Search for a favorite",
+    found: "Added by you",
     skip: "Skip for now",
   },
   adminMembers: {

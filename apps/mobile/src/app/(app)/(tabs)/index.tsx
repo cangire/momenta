@@ -67,7 +67,7 @@ export default function HomeScreen() {
             const key = `taste-prompted:${userId}`;
             if ((count ?? 0) === 0 && !(await AsyncStorage.getItem(key))) {
               await AsyncStorage.setItem(key, "1");
-              if (!cancelled) router.push("/taste");
+              if (!cancelled) router.push({ pathname: "/taste", params: { first: "1" } });
             }
           });
       }
