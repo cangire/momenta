@@ -17,6 +17,21 @@
       "port": 8081
     },
     {
+      "name": "gezi-web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "gezi",
+        "exec",
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8082"
+      ],
+      "port": 8082
+    },
+    {
       "name": "share-worker",
       "runtimeExecutable": "npx",
       "runtimeArgs": [

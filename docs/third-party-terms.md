@@ -285,3 +285,12 @@ Durum: **Kullanılmıyor** (2026-12-14 kararı). Kaynak: [Data License](https://
   ile aynı). Müzikte eksik olan puan, Momenta puanıyla dolduruluyor.
 - **Yeniden değerlendirme:** Apple'da olmayan kayıtlar ya da kimlik eşleştirme (ISRC / MBID) gerekirse yalnızca CC0
   veriyle, kurallara uyarak ve önce MetaBrainz'e ticari kullanım sorularak.
+
+## Avrupa Merkez Bankası (günlük döviz kuru, yalnızca Momenta Gezi)
+
+**Durum: uygun.** [Kullanım koşulları](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html)
+2026-12-23'te okundu: kaynak gösterilerek ve doğru aktarılarak serbestçe kullanılabilir.
+
+- Dosya: `eurofxref-daily.xml`, telefondan günde en çok bir başarılı istek; istekte kullanıcı bilgisi yok (IP adresi her
+  istekte olduğu gibi görünür, Gezi'nin gizlilik metnine yazılacak).
+- Kur geçen her ekranda "Kur: Avrupa Merkez Bankası" ve tarihi yazar. Kur bilgi amaçlıdır, ödeme kuru değildir.
