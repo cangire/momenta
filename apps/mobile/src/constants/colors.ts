@@ -5,18 +5,18 @@ import { themeMode } from "@/lib/theme";
  * Hep koyu kalan ekranlar (Reels gibi siyah zemin) doğrudan bunu kullanır.
  */
 export const night = {
-  bg: "#1A080D",
-  surface: "#2D131B",
-  border: "#472631",
-  text: "#FBEFEA",
-  textMuted: "#CFA5A3",
-  textSoft: "#EBD3CE",
+  bg: "#0A1422",
+  surface: "#15263C",
+  border: "#26405F",
+  text: "#EEF3FA",
+  textMuted: "#9FB4CE",
+  textSoft: "#CBD8E8",
   /** Vurgu: yazı, simge, çizgi, ince çubuk. Üstüne yazı gelirse `bg` rengi kullanılır. */
-  accent: "#FF7A4F",
+  accent: "#F6B73C",
   /** Üstünde `text` rengi yazı / simge olan dolgular (düğmeler, rozetler, seçili çipler). */
-  accentFill: "#B93C1A",
+  accentFill: "#8A5A0B",
   /** Vurgulu kutuların hafif renkli zemini; üstündeki yazı `text`. */
-  accentSoft: "rgba(255,122,79,0.18)",
+  accentSoft: "rgba(246,183,60,0.16)",
   danger: "#FF7D93",
   /** Üstünde `text` rengi yazı olan kırmızı dolgular (rozetler, silme düğmesi). */
   dangerFill: "#C2264B",
@@ -27,36 +27,36 @@ export const night = {
   /** Puan ve uyarı sarısı: yazı, simge. Kapağın üstündeki koyu rozetlerde sabit #FBBF24 kalır. */
   star: "#FBBF24",
   /** Fotoğraf ya da koyu perde üstündeki yazı; iki görünümde de açık. */
-  onImage: "#FBEFEA",
+  onImage: "#EEF3FA",
   /** Görselin üstüne sayfa renginde perde (üstündeki yazı `text`). */
-  shade: "rgba(26,8,13,0.5)",
-  veil: "rgba(26,8,13,0.88)",
+  shade: "rgba(10,20,34,0.5)",
+  veil: "rgba(10,20,34,0.88)",
   /** Geniş ekranda uygulamanın iki yanı. */
-  outer: "#0F0407",
+  outer: "#050B14",
 };
 
 export type Palette = typeof night;
 
 /** Gündüz görünümü ("Günlük"): nane zemin, koyu yeşil yazı, kiremit vurgu. Dolgular açık; yazıları yine `text`. */
 export const day: Palette = {
-  bg: "#D9E6DC",
-  surface: "#C6D8CB",
-  border: "#A3BDAD",
-  text: "#10322A",
-  textMuted: "#3A5A50",
-  textSoft: "#24463C",
-  accent: "#9C2F0C",
-  accentFill: "#F2946B",
-  accentSoft: "rgba(156,47,12,0.12)",
+  bg: "#ECEFEA",
+  surface: "#DCE1D8",
+  border: "#BBC3B5",
+  text: "#191C17",
+  textMuted: "#50574B",
+  textSoft: "#353B31",
+  accent: "#3F5200",
+  accentFill: "#D5EE4E",
+  accentSoft: "rgba(63,82,0,0.12)",
   danger: "#A01238",
   dangerFill: "#F29AA8",
   ok: "#0A5C35",
   okFill: "#86CFA8",
   star: "#6F4700",
-  onImage: "#FBEFEA",
-  shade: "rgba(217,230,220,0.55)",
-  veil: "rgba(217,230,220,0.9)",
-  outer: "#C2D3C7",
+  onImage: "#EEF3FA",
+  shade: "rgba(236,239,234,0.55)",
+  veil: "rgba(236,239,234,0.9)",
+  outer: "#D6DBD1",
 };
 
 export const colors: Palette = themeMode === "day" ? day : night;

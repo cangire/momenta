@@ -2,6 +2,7 @@ import { ActivityIndicator, StyleSheet, Text, TextInput, type TextInputProps } f
 
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { themeMode } from "@/lib/theme";
 
 export function TextField(props: TextInputProps) {
   return (
@@ -14,6 +15,9 @@ export function TextField(props: TextInputProps) {
     />
   );
 }
+
+// Gecede ana düğme parlak vurgu renginde, yazısı zemin rengi.
+const ON_PRIMARY = themeMode === "night" ? colors.bg : colors.text;
 
 interface ButtonProps {
   title: string;
@@ -35,7 +39,7 @@ export function Button({ title, onPress, loading, variant = "primary" }: ButtonP
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={colors.text} />
+        <ActivityIndicator color={primary ? ON_PRIMARY : colors.text} />
       ) : (
         <Text style={[styles.buttonText, !primary && { color: colors.textMuted }]}>{title}</Text>
       )}
@@ -60,8 +64,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   button: { borderRadius: 12, paddingVertical: 15, alignItems: "center" },
-  primary: { backgroundColor: colors.accentFill },
+  primary: { backgroundColor: themeMode === "night" ? colors.accent : colors.accentFill },
   ghost: { backgroundColor: "transparent" },
-  buttonText: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  buttonText: { color: ON_PRIMARY, fontSize: 16, fontWeight: "700" },
   error: { color: colors.danger, fontSize: 14 },
 });
