@@ -11,7 +11,8 @@ async function syncProfileLocale(lang: Lang) {
   const { data } = await supabase.auth.getSession();
   const userId = data.session?.user.id;
   if (!userId) return;
-  await supabase.from("profiles").update({ locale: lang }).eq("id", userId);
+  // Her açılışta çalışır; değişmediyse satıra yazılmaz.
+  await supabase.from("profiles").update({ locale: lang }).eq("id", userId).or(`locale.is.null,locale.neq.${lang}`);
 }
 
 /**
