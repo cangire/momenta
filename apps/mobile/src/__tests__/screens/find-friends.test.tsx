@@ -4,7 +4,9 @@ import FindFriendsScreen from "@/app/(app)/find-friends";
 import { t } from "@/lib/i18n";
 
 const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
+let mockFirst: string | undefined;
 jest.mock("expo-router", () => ({
+  useLocalSearchParams: () => ({ first: mockFirst }),
   get router() {
     return mockRouter;
   },
@@ -23,8 +25,9 @@ jest.mock("@/lib/invite", () => ({ shareInvite: (u: string) => mockShare(u) }));
 const mockSearch = jest.fn();
 jest.mock("@/lib/social", () => ({ searchUsers: (q: string, me: string) => mockSearch(q, me) }));
 jest.mock("@/components/people-suggestions", () => ({
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  PeopleSuggestions: () => require("react").createElement(require("react-native").Text, null, "ÖNERİLER"),
+  PeopleSuggestions: ({ onCount }: { onCount?: (n: number) => void }) =>
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("react").createElement(require("react-native").Text, { onPress: () => onCount?.(2) }, "ÖNERİLER"),
 }));
 jest.mock("@/components/user-row", () => ({
   UserRow: ({ user }: { user: { username: string } }) =>
@@ -32,7 +35,10 @@ jest.mock("@/components/user-row", () => ({
     require("react").createElement(require("react-native").Text, null, `@${user.username}`),
 }));
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockFirst = undefined;
+});
 
 it("davet, arama ve önerilen kişiler tek ekranda; davet kendi bağlantını paylaşır", async () => {
   await render(<FindFriendsScreen />);
@@ -66,4 +72,13 @@ it("Tamam geldiği yere döner, geri gidilecek yer yoksa ana sayfaya", async () 
   mockRouter.canGoBack.mockReturnValueOnce(false);
   await act(async () => fireEvent.press(screen.getByText(t("findFriends.done"))));
   expect(mockRouter.replace).toHaveBeenCalledWith("/");
+});
+
+it("ilk girişte takip ettikçe sayaç ilerler, takip etmeden de geçilebilir", async () => {
+  mockFirst = "1";
+  await render(<FindFriendsScreen />);
+  expect(screen.getByText(t("taste.skip"))).toBeTruthy();
+  await fireEvent.press(screen.getByText("ÖNERİLER"));
+  await fireEvent.press(screen.getByText(t("findFriends.progress", { count: 2, goal: 3 })));
+  expect(mockRouter.back).toHaveBeenCalled();
 });

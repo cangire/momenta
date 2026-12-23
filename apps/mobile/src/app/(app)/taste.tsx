@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { isSquareCover, type SearchResult } from "@momenta/shared";
-import { Link, router } from "expo-router";
+import { Link, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { Button, ErrorText } from "@/components/form";
+import { MediaSearchSheet } from "@/components/media-link-picker";
 import { colors } from "@/constants/colors";
 import { useHiddenTypes } from "@/lib/content-types";
 import { importLibraryEntries } from "@/lib/library";
@@ -15,6 +16,9 @@ import { takeFindFriendsPrompt } from "@/lib/find-friends";
 import { useAuth } from "@/providers/auth-provider";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/i18n";
+
+/** İlk girişte istenen seçim sayısı: öneriler ve Akış bundan azıyla kişiselleşmiyor. "Şimdilik geç" hep açık. */
+const FIRST_GOAL = 5;
 
 interface Shelf {
   key: string;
@@ -41,7 +45,11 @@ const titles = (): Record<string, string> => ({
 export default function TasteScreen() {
   const userId = useAuth().session?.user.id;
   const [shelves, setShelves] = useState<Shelf[] | null>(null);
+  const first = useLocalSearchParams<{ first?: string }>().first === "1";
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  // Listede olmayan sevdiği: aramadan eklenenler en üstte ayrı rafta durur.
+  const [found, setFound] = useState<SearchResult[]>([]);
+  const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // İlk girişte kapattığı türler (novel, podcast...) burada da gelmez; boş kalan raf kalkar.
@@ -71,11 +79,22 @@ export default function TasteScreen() {
       return next;
     });
 
+  function pickFound(m: SearchResult) {
+    const listed = visibleShelves.some((s) => s.items.slice(0, 9).some((i) => i.id === m.id));
+    if (!listed && !found.some((i) => i.id === m.id)) setFound((l) => [m, ...l]);
+    toggle(m.id);
+  }
+  const missing = (first ? FIRST_GOAL : 1) - picked.size;
+  const rows = [
+    ...(found.length ? [{ key: "found", title: t("taste.found"), items: found }] : []),
+    ...visibleShelves.map((s) => ({ key: s.key, title: titles()[s.key], items: s.items.slice(0, 9) })),
+  ];
+
   // Geldiği yere (çoğunlukla ana sayfa) dön: öneriler artık seçimlere göre. Yeni kullanıcıda önce bir kez
   // "Arkadaşlarını bul" (kimseyi takip etmeyenin akışı boş kalıyor); atlasa da gösterilir.
   async function leave() {
     if (userId && (await takeFindFriendsPrompt(userId))) {
-      router.replace("/find-friends");
+      router.replace({ pathname: "/find-friends", params: { first: "1" } });
       return;
     }
     if (router.canGoBack()) router.back();
@@ -98,6 +117,10 @@ export default function TasteScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.lead}>{t("taste.lead")}</Text>
+        <Pressable onPress={() => setSearching(true)} style={styles.search} accessibilityRole="button">
+          <Ionicons name="search" size={18} color={colors.accent} />
+          <Text style={styles.searchText}>{t("taste.search")}</Text>
+        </Pressable>
         {/* Başka bir uygulamada geçmişi olan için daha hızlı yol: toplu aktarma. */}
         <View style={styles.imports}>
           <Text style={styles.importsLabel}>{t("taste.importLead")}</Text>
@@ -121,15 +144,20 @@ export default function TasteScreen() {
           </View>
         </View>
         {shelves === null ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
-        {visibleShelves.map((s) => (
+        {rows.map((s) => (
           <View key={s.key} style={styles.block}>
-            <Text style={styles.section}>{titles()[s.key]}</Text>
+            <Text style={styles.section}>{s.title}</Text>
             <View style={styles.grid}>
-              {s.items.slice(0, 9).map((item) => {
+              {s.items.map((item) => {
                 const on = picked.has(item.id);
                 const square = isSquareCover(item.type);
                 return (
-                  <Pressable key={item.id} onPress={() => toggle(item.id)} style={styles.cell}>
+                  <Pressable
+                    key={item.id}
+                    onPress={() => toggle(item.id)}
+                    accessibilityState={{ selected: on }}
+                    style={styles.cell}
+                  >
                     <View>
                       {item.posterUrl ? (
                         <PosterImage
@@ -161,7 +189,14 @@ export default function TasteScreen() {
       <View style={styles.footer}>
         <ErrorText>{error}</ErrorText>
         <Button
-          title={picked.size ? t("taste.saveLoved", { count: picked.size }) : t("taste.pickSome")}
+          title={
+            missing <= 0
+              ? t("taste.saveLoved", { count: picked.size })
+              : first
+                ? t("taste.pickMore", { count: missing })
+                : t("taste.pickSome")
+          }
+          disabled={missing > 0}
           onPress={save}
           loading={saving}
         />
@@ -169,6 +204,14 @@ export default function TasteScreen() {
           <Text style={styles.skipText}>{t("taste.skip")}</Text>
         </Pressable>
       </View>
+      {searching ? (
+        <MediaSearchSheet
+          title={t("taste.search")}
+          picked={picked}
+          onPick={pickFound}
+          onClose={() => setSearching(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -177,6 +220,17 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, paddingTop: 100, paddingBottom: 30 },
   lead: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginVertical: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+  },
+  searchText: { color: colors.text, fontSize: 15, fontWeight: "700" },
   spinner: { marginTop: 30 },
   block: { marginTop: 18 },
   section: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 10 },
