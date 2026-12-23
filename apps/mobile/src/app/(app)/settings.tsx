@@ -16,6 +16,7 @@ import { getTitleMode, setTitleMode, TITLE_MODES, type TitleMode } from "@/lib/t
 import { shareInvite } from "@/lib/invite";
 import { exportMyData, pickBackup, restoreBackup } from "@/lib/data-export";
 import { legalDoc } from "@/lib/legal";
+import { clearCutouts } from "@/lib/cutout";
 import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
 import { logError } from "@/lib/report-error";
 import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
@@ -185,6 +186,7 @@ export default function SettingsScreen() {
                 setDeleting(true);
                 try {
                   await deleteAccount();
+                  if (session) await clearCutouts(session.user.id).catch(() => {});
                   await signOut();
                 } catch (e) {
                   setDeleting(false);

@@ -46,10 +46,8 @@ tamamı: `docs/third-party-terms.md`.
 - **TestFlight 422:** Apple destek talebi 103030570935 (2026-12-01); yanıt gelince bak.
 - **App Store:** 1.0 yalnızca Türkiye'de; diğer ülkeler sonra eklenecek.
 - **Bir sonraki native derleme** (Android versionCode 6 + iOS build 12; kota az, işleri biriktirip tek seferde):
-  - **Editörde arka plan silme ve birleştirme:** fotoğraftaki kişiyi / nesneyi telefonda ayır (iOS Vision "konu
-    ayırma", Android ML Kit Subject Segmentation), kesilen kişiyi başka fotoğrafa / fragman karesine yapıştır, kendi
-    fotoğrafından çıkartma yap. Dış servis yok: maliyet sıfır, fotoğraf telefondan çıkmaz, gizlilik metni değişmez.
-    Üretici üyeliğinde (editör yapay zekâsı gibi). Yerel modül: eski derlemede `requireOptionalNativeModule` ile gizle.
+  - **Arka plan silme** hazır (`modules/momenta-cutout`). Android sürümü mağazaya gitmeden: gizlilik metnine ML Kit
+    cümlesi ve Google Play Veri güvenliği formuna ML Kit ölçümleri (`third-party-terms.md` → ML Kit).
   - Derlemeden önce main'e gir (fingerprint değişir; dağıtılana kadar main'den OTA gitmez). Derlemeden sonra
     gerçek telefonda dene.
 

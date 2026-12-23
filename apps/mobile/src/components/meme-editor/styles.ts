@@ -62,6 +62,17 @@ export const styles = StyleSheet.create({
   toolText: { color: colors.text, fontSize: 12, fontWeight: "700" },
   stickers: { gap: 10, paddingVertical: 2 },
   sticker: { fontSize: 30 },
+  cutout: { width: 64, height: 64 },
+  cutoutNew: {
+    minWidth: 96,
+    height: 64,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+  },
   panel: { gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
   colors: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   swatch: {

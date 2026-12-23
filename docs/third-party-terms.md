@@ -226,6 +226,21 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
 - **Ticari kullanım:** uygulama içi entegrasyon için ayrıca kısıt görülmedi (genel ToS'taki "kişisel / ticari olmayan"
   maddesi klipy.com sitesini kullananlar için). Açık soru olursa developers@klipy.com.
 
+## ML Kit (Android'de arka plan silme)
+
+Durum: **Uygun**; Android sürümü mağazaya gitmeden aşağıdaki iki belge işi bitmeli. Kaynaklar (2026-12-24'te okundu):
+[Subject segmentation](https://developers.google.com/ml-kit/vision/subject-segmentation/android),
+[Data disclosure](https://developers.google.com/ml-kit/android-data-disclosure),
+[Terms](https://developers.google.com/ml-kit/terms) (atıf yaptığı genel Google API şartları ayrıca okunmadı).
+Kod: `apps/mobile/modules/momenta-cutout`, `src/lib/cutout.ts`. iPhone'da ML Kit yok: Apple Vision, veri gitmez.
+
+- **Fotoğraf ve sonuç Google'a gitmez;** işlem telefonda yapılır. Model Google Play Hizmetleri'yle iner.
+- **Teknik ölçümler gider:** cihaz ve uygulama bilgisi, kurulum kimliği, performans, görsel boyutu, hata kodları. Şartlar
+  kullanıcıyı bilgilendirme sorumluluğunu bize veriyor. Yapılacak: gizlilik politikası / KVKK metnine cümle ve Google
+  Play Veri güvenliği formunda cihaz kimlikleri + tanılama (aktarımda şifreli, üçüncü tarafa verilmez).
+- **Beta:** Google geriye uyumluluk ve kesintisizlik sözü vermiyor; bozulursa düğme "kesilemedi" der, editör çalışır.
+- Kesilen çıkartmalar yalnızca telefonda, hesaba ayrı klasörde durur (en fazla 30); hesap silinince silinir.
+
 ## Okuma köşesi (RSS akışları)
 
 Durum: **Okunmadı / kısmen** (2026-12-15'te sitelerin telif notlarına bakıldı; ayrıntılı şart metinleri okunmadı).

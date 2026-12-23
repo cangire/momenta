@@ -27,6 +27,8 @@ export interface MemeLayer {
   /** Fotoğraf: genişlik / yükseklik. */
   aspect?: number;
   round?: boolean;
+  /** Arka planı silinmiş fotoğraf: düz ve beyaz kenarlı hâli (`uri` ikisinden biri). */
+  cutout?: { plain: string; outlined: string };
   color?: string;
   /** Yazı: klasik meme (beyaz, kalın gölge) yerine renkli kutu içinde. */
   boxed?: boolean;
@@ -404,7 +406,7 @@ export function LayerBody({ layer, w }: { layer: Omit<MemeLayer, "id" | "x" | "y
     return (
       <Image
         source={layer.uri}
-        style={{ width: px, height: px / ar, borderRadius: layer.round ? px / 2 : 6 }}
+        style={{ width: px, height: px / ar, borderRadius: layer.round ? px / 2 : layer.cutout ? 0 : 6 }}
         contentFit="cover"
       />
     );

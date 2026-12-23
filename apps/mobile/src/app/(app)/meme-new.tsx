@@ -29,6 +29,7 @@ import { layersToOverlays, MAX_OVERLAYS } from "@/lib/gif-remix";
 import { isKlipyUrl, klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { primeMemeAudio, primeMemeCaption, primeMemeFx, uploadMemeAudio } from "@/lib/meme-audio";
 import { applyMemeAiOps, askMemeAi } from "@/lib/meme-ai";
+import { cutoutAvailable, type Cutout } from "@/lib/cutout";
 import { BUBBLES, DEFAULT_CAPTION, type CaptionStyle, type CropRegion } from "@/lib/meme-fx";
 import { captureView, captureViewBase64, snapshotAvailable, type ViewHandle } from "@/lib/snapshot";
 import { uploadMemeVideo, videoAvailable, videoStills } from "@/lib/video";
@@ -37,6 +38,7 @@ import { success } from "@/lib/haptics";
 import { t, serverMessage } from "@/lib/i18n";
 import { AdvancedPanel } from "@/components/meme-editor/advanced-panel";
 import { AiBox } from "@/components/meme-editor/ai-box";
+import { CutoutBox, useCutouts } from "@/components/meme-editor/cutout-box";
 import { CaptionPanel } from "@/components/meme-editor/caption-panel";
 import {
   MODE_ICON,
@@ -383,6 +385,52 @@ export default function MemeNewScreen() {
     if (result.canceled || !result.assets[0]) return;
     const a = result.assets[0];
     addLayer({ kind: "image", uri: a.uri, aspect: a.width && a.height ? a.width / a.height : 1, size: 0.35 });
+  }
+
+  const cutouts = useCutouts(session?.user.id, setError);
+  function addCutout(c: Cutout) {
+    addLayer({
+      kind: "image",
+      uri: c.outlined,
+      cutout: { plain: c.plain, outlined: c.outlined },
+      aspect: c.aspect,
+      size: 0.45,
+    });
+  }
+  /** Galeriden fotoğraf seç, içindeki kişiyi / nesneyi kesip tuvale koy. */
+  async function pickCutout() {
+    if (!pro) {
+      setError(t("editor.locked"));
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 1 });
+    if (result.canceled || !result.assets[0]) return;
+    const made = await cutouts.cut(result.assets[0].uri);
+    if (made) addCutout(made);
+  }
+  /** Tuvaldeki fotoğraf katmanının arka planını sil (yeri ve açısı aynı kalır). */
+  async function cutCurrent() {
+    if (!pro) {
+      setError(t("editor.locked"));
+      return;
+    }
+    if (!current?.uri) return;
+    const { id, uri } = current;
+    const made = await cutouts.cut(uri);
+    if (!made) return;
+    setLayers((prev) =>
+      prev.map((l) =>
+        l.id === id
+          ? {
+              ...l,
+              uri: made.outlined,
+              cutout: { plain: made.plain, outlined: made.outlined },
+              aspect: made.aspect,
+              round: false,
+            }
+          : l,
+      ),
+    );
   }
 
   /** Seslendirme varsa yükle; paylaşılan memeye bağlanacak bilgiyi döner. */
@@ -918,6 +966,16 @@ export default function MemeNewScreen() {
                   <Tool icon="person-circle-outline" label={t("memeNew.toolPhoto")} onPress={addPhoto} />
                 )}
               </View>
+              {cutoutAvailable && !klipyPick ? (
+                <CutoutBox
+                  saved={cutouts.saved}
+                  busy={cutouts.busy}
+                  locked={!pro}
+                  onPick={pickCutout}
+                  onAdd={addCutout}
+                  onRemove={cutouts.remove}
+                />
+              ) : null}
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
                 {STICKERS.map((e) => (
                   <Pressable key={e} onPress={() => addLayer({ kind: "sticker", text: e, size: 0.16 })} hitSlop={4}>
@@ -974,6 +1032,8 @@ export default function MemeNewScreen() {
                   update={update}
                   bringFront={bringFront}
                   removeCurrent={removeCurrent}
+                  onCut={cutoutAvailable ? cutCurrent : undefined}
+                  cutting={cutouts.busy}
                 />
               ) : (
                 <Text style={styles.muted}>{t("memeNew.hint")}</Text>
@@ -1061,9 +1121,7 @@ export default function MemeNewScreen() {
           <TextEditSheet
             value={editingLayer.text ?? ""}
             maxLength={editingLayer.kind === "bubble" ? 60 : 140}
-            onChange={(v) =>
-              setLayers((prev) => prev.map((l) => (l.id === editingLayer.id ? { ...l, text: v } : l)))
-            }
+            onChange={(v) => setLayers((prev) => prev.map((l) => (l.id === editingLayer.id ? { ...l, text: v } : l)))}
             onClose={(empty) => {
               if (empty) removeLayer(editingLayer.id);
               setEditing(null);

@@ -18,12 +18,17 @@ export function LayerPanel({
   update,
   bringFront,
   removeCurrent,
+  onCut,
+  cutting = false,
 }: {
   current: MemeLayer;
   pro: boolean;
   update: (patch: Partial<MemeLayer>) => void;
   bringFront: () => void;
   removeCurrent: () => void;
+  /** Fotoğrafın arka planını sil; cihaz desteklemiyorsa verilmez. */
+  onCut?: () => void;
+  cutting?: boolean;
 }) {
   return (
     <View style={styles.panel}>
@@ -144,10 +149,33 @@ export function LayerPanel({
           ) : null}
         </>
       ) : null}
-      {current.kind === "image" ? (
-        <Pressable onPress={() => update({ round: !current.round })} style={styles.chip}>
-          <Text style={[styles.chipText, current.round && { color: colors.accent }]}>{t("memeNew.roundCrop")}</Text>
+      {current.kind === "image" && current.cutout ? (
+        <Pressable
+          onPress={() => {
+            const { plain, outlined } = current.cutout!;
+            update({ uri: current.uri === outlined ? plain : outlined });
+          }}
+          accessibilityState={{ selected: current.uri === current.cutout.outlined }}
+          style={styles.chip}
+        >
+          <Text style={[styles.chipText, current.uri === current.cutout.outlined && { color: colors.accent }]}>
+            {t("cutout.edge")}
+          </Text>
         </Pressable>
+      ) : current.kind === "image" ? (
+        <View style={styles.colors}>
+          <Pressable onPress={() => update({ round: !current.round })} style={styles.chip}>
+            <Text style={[styles.chipText, current.round && { color: colors.accent }]}>{t("memeNew.roundCrop")}</Text>
+          </Pressable>
+          {onCut ? (
+            <Pressable onPress={onCut} disabled={cutting} style={[styles.chip, (!pro || cutting) && styles.dim]}>
+              <Text style={styles.chipText}>
+                <Ionicons name="cut-outline" size={13} /> {t(cutting ? "cutout.cutting" : "cutout.remove")}
+              </Text>
+            </Pressable>
+          ) : null}
+          {onCut && !pro ? <ProLock /> : null}
+        </View>
       ) : null}
       <View style={styles.tools}>
         {/* Büyütme / döndürme tuşları yerine tuvalde iki parmak ya da katmanın köşesindeki tutamaç. */}
