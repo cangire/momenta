@@ -34,7 +34,9 @@ Deno.test("albumItem / trackItem: Apple Music kayıtları", () => {
     collectionName: "Sevdanın Son Vuruşu - Single",
     trackTimeMillis: 307252,
     previewUrl: "https://audio-ssl.itunes.apple.com/p.m4a",
+    primaryGenreName: "Türkçe Pop",
   });
+  assertEquals(t.genres, ["Şarkı", "Türkçe Pop"]);
   assertEquals(t.external_id, "am-track:693996306");
   assertEquals(t.metadata.duration_sec, 307);
   assertEquals(t.metadata.album_title, "Sevdanın Son Vuruşu");

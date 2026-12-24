@@ -1,7 +1,8 @@
 import type { FeedItem } from "@momenta/shared";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import FeedScreen from "@/app/(app)/(tabs)/feed";
+import { saveCachedFeed } from "@/lib/feed-cache";
 import type { FeedGroup } from "@/lib/feed-groups";
 import { t } from "@/lib/i18n";
 import { getFeed, getForYouFeed, myFollowingCount } from "@/lib/social";
@@ -28,6 +29,11 @@ jest.mock("@/lib/social", () => ({
   getForYouFeed: jest.fn(() => Promise.resolve([])),
   searchUsers: jest.fn(() => Promise.resolve([])),
   myFollowingCount: jest.fn(() => Promise.resolve(50)),
+}));
+const mockCached: { forYou?: FeedItem[]; following?: FeedItem[] } = {};
+jest.mock("@/lib/feed-cache", () => ({
+  loadCachedFeed: jest.fn(() => Promise.resolve(mockCached)),
+  saveCachedFeed: jest.fn(() => Promise.resolve()),
 }));
 const mockPromos = [{ id: "p1" }];
 jest.mock("@/lib/ads", () => ({
@@ -83,7 +89,10 @@ const item = (i: number, p: Partial<FeedItem> = {}): FeedItem => ({
   ...p,
 });
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  delete mockCached.forYou;
+});
 
 it("Takip ettiklerin boşsa tanıyabileceğin kişileri gösterir", async () => {
   await render(<FeedScreen />);
@@ -163,5 +172,30 @@ describe("Tanıyabileceğin kişiler şeridi", () => {
     await waitFor(() => expect(screen.getByText("kişi-şeridi")).toBeTruthy());
     await fireEvent.press(screen.getByText(t("feed.ratings")));
     await waitFor(() => expect(screen.queryByText("kişi-şeridi")).toBeNull());
+  });
+});
+
+describe("açılış", () => {
+  it("cihazdaki son akış hemen görünür, güncel hali gelince yerini alır", async () => {
+    mockCached.forYou = [item(8)];
+    let answer: (v: FeedItem[]) => void = () => {};
+    jest.mocked(getForYouFeed).mockReturnValue(new Promise((r) => (answer = r)));
+    await render(<FeedScreen />);
+    await waitFor(() => expect(screen.getByText(/kart:r-u8-m8/)).toBeTruthy());
+    // Açık sekmenin isteği bitmeden diğeri istenmez.
+    expect(getFeed).not.toHaveBeenCalled();
+    await act(async () => answer([item(9)]));
+    await waitFor(() => expect(screen.getByText(/kart:r-u9-m9/)).toBeTruthy());
+    expect(screen.queryByText(/kart:r-u8-m8/)).toBeNull();
+    await waitFor(() => expect(getFeed).toHaveBeenCalledTimes(1));
+    expect(saveCachedFeed).toHaveBeenCalledWith("me", { forYou: [item(9)].map(() => expect.anything()) });
+  });
+
+  it("ağ yoksa eldeki akış kalır", async () => {
+    mockCached.forYou = [item(8)];
+    jest.mocked(getForYouFeed).mockRejectedValue(new Error("ağ"));
+    await render(<FeedScreen />);
+    await waitFor(() => expect(getFeed).toHaveBeenCalled());
+    expect(screen.getByText(/kart:r-u8-m8/)).toBeTruthy();
   });
 });

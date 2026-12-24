@@ -207,15 +207,12 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
 - **Medya kopyalanmaz:** Klipy'nin verdiği medya adresleri olduğu gibi kullanılır (parametre değiştirilmez); dosya
   indirilip saklanmaz, yeniden barındırılmaz. Memede yalnızca adres ve `scene = klipy:<slug>` saklanır.
   `moderate-meme` bu yüzden Klipy görselini indirmez, yalnızca yazıyı denetler.
-- **GIF üzerinde düzenleme (remix):** yazı, çıkartma ve konuşma balonu GIF'e basılmaz; `memes.overlays`'te ayrı
-  saklanır ve orijinal adresten yüklenen GIF'in üstünde çizilir (`lib/gif-remix.ts`). "Sen de yap" aynı adresi
-  kullanır. GIF'ten yeni dosya üretmek (kırpma, birleştirme, yeniden kodlama) ya da fotoğraf katmanı basmak, Klipy'nin
-  yazılı onayı olmadan **yasak** ("Do not store, mirror, re-host … copies"). Katman ve ayrı ses için yazılı teyit
-  istendi (2026-12-13 taslak, kullanıcı gönderecek).
-  - **KLIPY yanıtı (2026-12-17):** "Sen de yap" (aynı GIF'le yeni gönderi) **izinli**; şart: GIF orijinal KLIPY
-    adresinden değişmeden yüklenir ve atıf kalır. GIF üstüne yazı / çıkartma ve GIF'le çalan ses kaydı standart
-    şartlarda açıkça geçmiyor: iki akışın kısa demosu istendi. Karar (kullanıcı, 2026-12-17): onay gelene kadar
-    ikisi de açık kalır, demo gönderilir. KLIPY itiraz ederse KLIPY GIF'inde katman ve ses kapatılır.
+- **GIF düz gösterilir (KLIPY yanıtı, 2026-12-23):** standart entegrasyon izinli; GIF'in üstüne yazı, çıkartma ya da
+  ses eklemek **izinli değil** (özel ortaklık ister, beklenen aylık kullanım sorulur). Uygulamada kapalı: editörde
+  katman ve ses araçları yok, eski paylaşımlardaki katman ve ses gösterilmez (`lib/meme-audio.ts`), sunucu yeni kaydı
+  reddeder (`memes_klipy_plain`). Kullanıcının yorumu GIF'in dışındaki şeritte durur.
+- **"Sen de yap"** (aynı GIF'le yeni gönderi) izinli (KLIPY, 2026-12-17): GIF orijinal adresinden değişmeden yüklenir,
+  atıf kalır. GIF'ten yeni dosya üretmek (kırpma, birleştirme, yeniden kodlama) **yasak**.
 - **Sıra ve karışım:** trend ve arama sonuçları Klipy'nin sırasıyla, araya başka kaynak katılmadan, ayrı bir ızgarada
   gösterilir. Filtreleme yalnızca Partner Panel'den (anahtar kelime / arama engeli, içerik kaldırma).
 - **Atıf:** Klipy Attribution Guideline'a göre (Production onayı için şart sayılıyor):

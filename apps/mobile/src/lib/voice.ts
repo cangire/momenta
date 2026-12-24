@@ -1,6 +1,7 @@
 import { NativeModules, Platform, TurboModuleRegistry } from "react-native";
 
 import { t } from "@/lib/i18n";
+import { registerLivekit } from "@/lib/livekit-globals";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -17,8 +18,7 @@ let registered = false;
 /** LiveKit'in WebRTC küresellerini bir kez kaydet (odaya girmeden önce). */
 export async function ensureVoiceGlobals() {
   if (Platform.OS === "web" || !voiceAvailable || registered) return;
-  const { registerGlobals } = await import("@livekit/react-native");
-  registerGlobals();
+  await registerLivekit();
   registered = true;
 }
 

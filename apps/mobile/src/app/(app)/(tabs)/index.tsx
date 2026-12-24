@@ -63,11 +63,11 @@ export default function HomeScreen() {
           .then(async ({ count }) => {
             if (cancelled) return;
             setLibraryCount(count ?? 0);
-            // Yeni kullanıcı: zevk seçimi bir kez kendiliğinden açılır (sonra kart olarak durur).
+            // Yeni kullanıcı: sevdiği türler bir kez kendiliğinden açılır (sonra kart olarak durur).
             const key = `taste-prompted:${userId}`;
             if ((count ?? 0) === 0 && !(await AsyncStorage.getItem(key))) {
               await AsyncStorage.setItem(key, "1");
-              if (!cancelled) router.push("/taste");
+              if (!cancelled) router.push({ pathname: "/genres", params: { first: "1" } });
             }
           });
       }
@@ -115,56 +115,29 @@ export default function HomeScreen() {
     .filter((sh) => sh.items.length > 0);
 
   // Selamlamada yalnızca ilk ad (uzun adlar kesilmesin).
-  const name = (profile?.display_name ?? profile?.username ?? "")
-    .trim()
-    .split(/\s+/)[0];
+  const name = (profile?.display_name ?? profile?.username ?? "").trim().split(/\s+/)[0];
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={refresh}
-            tintColor={colors.accent}
-          />
-        }
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
         <View style={styles.topRow}>
-          <Text
-            style={[styles.greeting, styles.flex]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}
-          >
+          <Text style={[styles.greeting, styles.flex]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             {name ? t("home.greetingName", { name }) : t("home.greeting")}
           </Text>
           <Link href="/calendar" asChild>
-            <Pressable
-              style={styles.bell}
-              hitSlop={8}
-              accessibilityLabel={t("home.calendar")}
-            >
+            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel={t("home.calendar")}>
               <Ionicons name="calendar-outline" size={25} color={colors.text} />
             </Pressable>
           </Link>
           <Link href="/notifications" asChild>
-            <Pressable
-              style={styles.bell}
-              hitSlop={8}
-              accessibilityLabel={t("home.notifications")}
-            >
-              <Ionicons
-                name="notifications-outline"
-                size={26}
-                color={colors.text}
-              />
+            <Pressable style={styles.bell} hitSlop={8} accessibilityLabel={t("home.notifications")}>
+              <Ionicons name="notifications-outline" size={26} color={colors.text} />
               {unread > 0 ? (
                 <View style={styles.badge}>
-                  <Text style={styles.badgeText}>
-                    {unread > 9 ? "9+" : unread}
-                  </Text>
+                  <Text style={styles.badgeText}>{unread > 9 ? "9+" : unread}</Text>
                 </View>
               ) : null}
             </Pressable>
@@ -190,11 +163,7 @@ export default function HomeScreen() {
                   <Text style={styles.tasteTitle}>{t("home.tasteTitle")}</Text>
                   <Text style={styles.tasteSub}>{t("home.tasteSub")}</Text>
                 </View>
-                <Ionicons
-                  name="chevron-forward"
-                  size={18}
-                  color={colors.text}
-                />
+                <Ionicons name="chevron-forward" size={18} color={colors.text} />
               </View>
             </Pressable>
           </Link>
@@ -218,12 +187,7 @@ export default function HomeScreen() {
         <IncomingRecommendations />
         {/* Kısa yollar tek satırda. Reels, içerik dolana kadar Keşfet'te (Ara → Keşfet). */}
         <View style={styles.tiles}>
-          <Tile
-            href="/upcoming"
-            icon="rocket-outline"
-            title={t("home.upcoming")}
-            sub={t("home.upcomingSub")}
-          />
+          <Tile href="/upcoming" icon="rocket-outline" title={t("home.upcoming")} sub={t("home.upcomingSub")} />
           <Tile
             href="/community"
             icon="color-palette-outline"
@@ -233,9 +197,7 @@ export default function HomeScreen() {
         </View>
         <DealsShelf />
 
-        {shelves === null && !error ? (
-          <ActivityIndicator color={colors.accent} style={styles.spinner} />
-        ) : null}
+        {shelves === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
         {error ? (
           <Pressable onPress={load} style={styles.errorBox}>
             <Text style={styles.muted}>{t("home.loadFailed")}</Text>
@@ -271,18 +233,11 @@ function Tile({
       <Link href={href} asChild>
         <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
           <View style={styles.tile}>
-            <Ionicons
-              name={icon}
-              size={24}
-              color={colors.accent}
-            />
+            <Ionicons name={icon} size={24} color={colors.accent} />
             <Text style={styles.tileTitle} numberOfLines={1}>
               {title}
             </Text>
-            <Text
-              style={styles.tileSub}
-              numberOfLines={1}
-            >
+            <Text style={styles.tileSub} numberOfLines={1}>
               {sub}
             </Text>
           </View>
@@ -305,10 +260,7 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.shelfRow}
         renderItem={({ item }) => (
-          <Link
-            href={{ pathname: "/media/[id]", params: { id: item.id } }}
-            asChild
-          >
+          <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
             {/* Genişlik iç View'da: Link asChild ile Pressable'ın fonksiyon stili uygulanmıyor,
                 uzun başlık kartı genişletip yanına boşluk açıyordu. */}
             <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
@@ -337,12 +289,7 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
                 <Text style={styles.cardMeta} numberOfLines={1}>
                   {square
                     ? item.originalTitle
-                    : [
-                        item.year,
-                        item.voteAverage
-                          ? `★ ${item.voteAverage.toFixed(1)}`
-                          : null,
-                      ]
+                    : [item.year, item.voteAverage ? `★ ${item.voteAverage.toFixed(1)}` : null]
                         .filter(Boolean)
                         .join(" · ")}
                 </Text>
@@ -357,12 +304,9 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
 
 /** Makale köşesi: konu çipleri + seçili konudan 3 güncel makale (atıf sırasına göre değil). */
 function ArticleCorner({ shelf }: { shelf: Shelf }) {
-  const subjects = [
-    ...new Set(shelf.items.map((a) => a.genres[0]).filter(Boolean)),
-  ];
+  const subjects = [...new Set(shelf.items.map((a) => a.genres[0]).filter(Boolean))];
   const [subject, setSubject] = useState<string | null>(null);
-  const active =
-    subject && subjects.includes(subject) ? subject : (subjects[0] ?? null);
+  const active = subject && subjects.includes(subject) ? subject : (subjects[0] ?? null);
   const items = shelf.items.filter((a) => a.genres[0] === active).slice(0, 5);
 
   return (
@@ -384,20 +328,12 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
             onPress={() => setSubject(s)}
             style={[styles.subjectChip, s === active && styles.subjectChipOn]}
           >
-            <Text
-              style={[styles.subjectText, s === active && styles.subjectTextOn]}
-            >
-              {genreLabel(s)}
-            </Text>
+            <Text style={[styles.subjectText, s === active && styles.subjectTextOn]}>{genreLabel(s)}</Text>
           </Pressable>
         ))}
       </ScrollView>
       {items.map((a) => (
-        <Link
-          key={a.id}
-          href={{ pathname: "/media/[id]", params: { id: a.id } }}
-          asChild
-        >
+        <Link key={a.id} href={{ pathname: "/media/[id]", params: { id: a.id } }} asChild>
           <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
             <View style={[styles.article, styles.articleRow]}>
               <View style={styles.flex}>

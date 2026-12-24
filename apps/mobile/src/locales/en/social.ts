@@ -543,6 +543,12 @@ const social: Shape<typeof tr> = {
     suggestSub: "People with taste like yours, or the most active on Momenta.",
     suggestAll: "See all",
     suggestCommon: { one: "{count} in common", other: "{count} in common" },
+    suggestBothPlay: "You both play: {value}",
+    suggestBothWatch: "You both watch: {value}",
+    suggestBothRead: "You both read: {value}",
+    suggestBothListen: "You both listen to: {value}",
+    suggestShared: "In common: {value}",
+    suggestSameGenre: "Same genre · {type}: {value}",
   },
   share: {
     profileText: "{name} on Momenta",

@@ -2,6 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { setHiddenCache } from "@/lib/hidden-cache";
+import { clearCachedFeed } from "@/lib/feed-cache";
 import { loadCachedProfile, saveCachedProfile } from "@/lib/profile-cache";
 import { supabase } from "@/lib/supabase";
 
@@ -138,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { forgetAccount } = await import("@/lib/accounts");
       await forgetAccount(current).catch(() => {});
     }
+    await clearCachedFeed();
     await supabase.auth.signOut();
   }, []);
 

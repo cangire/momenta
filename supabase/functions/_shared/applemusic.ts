@@ -101,7 +101,8 @@ export function trackItem(t: ItSong): CatalogItem {
     original_title: t.artistName,
     year: yearOf(t.releaseDate),
     poster_url: art(t.artworkUrl100),
-    genres: ["Şarkı"],
+    // İlk etiket biçim ("Şarkı"), ikincisi müzik türü (kişi önerilerinde "aynı tür müzik" bununla bulunur).
+    genres: t.primaryGenreName ? ["Şarkı", t.primaryGenreName] : ["Şarkı"],
     metadata: {
       apple_music_id: t.trackId,
       music_kind: "track",

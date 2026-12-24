@@ -120,6 +120,7 @@ const account: Shape<typeof tr> = {
     creatorPanel: "Creator panel",
     myStats: "My stats",
     getToKnowTaste: "Let's get to know your taste",
+    favGenres: "Genres you love",
     moderation: "Moderation",
     library: "Library",
     assistant: "Assistant",
@@ -157,7 +158,8 @@ const account: Shape<typeof tr> = {
     hintOk: "Available ✓",
     errTaken: "This username is taken.",
     errReserved: "This username isn't available.",
-    restoreFailed: "Your account was created but your backup couldn't be restored. You can try again from Settings → My data.",
+    restoreFailed:
+      "Your account was created but your backup couldn't be restored. You can try again from Settings → My data.",
     inviteFailed: "Your account was created but we couldn't connect you to the person who invited you.",
     errFormat: "Username must be 3-24 characters; you can only use lowercase letters, digits and _.",
     title: "Create your profile",
@@ -165,7 +167,8 @@ const account: Shape<typeof tr> = {
     usernamePlaceholder: "username",
     displayNamePlaceholder: "Display name (optional)",
     interestsTitle: "What are you into?",
-    interestsHint: "Tap the ones you're not into to turn them off; they won't show up in search, discover or suggestions. You can change this later in Settings → Content I'm into.",
+    interestsHint:
+      "Tap the ones you're not into to turn them off; they won't show up in search, discover or suggestions. You can change this later in Settings → Content I'm into.",
     inviterPlaceholder: "Who invited you? (username, optional)",
     birthYearPlaceholder: "Birth year (e.g. 2001)",
     birthYearNote: "Momenta is for ages {age} and up. Only used to check the age limit, not stored.",
@@ -178,6 +181,7 @@ const account: Shape<typeof tr> = {
     search: "Search by username",
     noResults: "No one found with that name.",
     done: "Done",
+    progress: "Continue · {count}/{goal} followed",
     open: "Find friends",
   },
   invite: {
@@ -194,10 +198,12 @@ const account: Shape<typeof tr> = {
     fromBackup: "Restore from backup",
     change: "Choose another backup",
     hint: "Download my data file",
-    selected: "Backup selected: {library} titles, {lists} lists, {follows} follows. It'll be restored once your profile is created.",
+    selected:
+      "Backup selected: {library} titles, {lists} lists, {follows} follows. It'll be restored once your profile is created.",
     badFile: "This isn't a Momenta backup. Choose the file from Settings > Download my data.",
     doneTitle: "Backup restored",
-    doneBody: "Added {library} titles, {reviews} reviews, {lists} lists, {follows} follows, {people} people. Existing items were kept as is.",
+    doneBody:
+      "Added {library} titles, {reviews} reviews, {lists} lists, {follows} follows, {people} people. Existing items were kept as is.",
     failed: "Couldn't restore the backup",
   },
   authCallback: {
@@ -266,7 +272,8 @@ const account: Shape<typeof tr> = {
     termsA: " — I accept them and have read the ",
     termsB: " and the ",
     termsC: ". ",
-    termsZero: "Zero tolerance for objectionable content and abusive users: reported content is reviewed within 24 hours and removed, and accounts can be banned.",
+    termsZero:
+      "Zero tolerance for objectionable content and abusive users: reported content is reviewed within 24 hours and removed, and accounts can be banned.",
     mustAccept: "Accept the Terms of Use to continue.",
     or: "or",
     continueGoogle: "Continue with Google",
@@ -379,7 +386,8 @@ const account: Shape<typeof tr> = {
         "New messages arrive instantly; in the bell they're collapsed into one line per group. You can leave a group any time.",
       step5:
         'With "Plan a watch", pick a day and time: group members get a notification, RSVPs (going / maybe / can\'t make it) are collected, and we remind you ~1 hour before it starts.',
-      step6: "“Plan a voice discussion”: pick a day and time, find the topic (a book, film, article…) by search. The group gets notified, the plan shows up in everyone's calendar as a “Meeting”, and at the time a “Join voice room” button appears on the card.",
+      step6:
+        "“Plan a voice discussion”: pick a day and time, find the topic (a book, film, article…) by search. The group gets notified, the plan shows up in everyone's calendar as a “Meeting”, and at the time a “Join voice room” button appears on the card.",
       go: "Open my groups",
     },
     lists: {
@@ -412,8 +420,10 @@ const account: Shape<typeof tr> = {
         "Here you'll find the Turkey theatrical / digital release dates of movies you want to watch, the next episode and new season of shows you watch, the air day of anime and the release of games you're waiting for.",
       step3:
         "We send a notification when the day comes. Games without an exact date (year only) are listed separately at the bottom.",
-      step4: "Daily shows don't flood the calendar: only the start, the last episode before a break, the return and the season finale show. How often the show airs (weekly, monthly…) is written next to its first date.",
-      step5: "Release dates of new books you plan to read and new episodes of podcasts and YouTube channels you follow are here too. Your groups' watch parties and voice discussions are under “Group plans”.",
+      step4:
+        "Daily shows don't flood the calendar: only the start, the last episode before a break, the return and the season finale show. How often the show airs (weekly, monthly…) is written next to its first date.",
+      step5:
+        "Release dates of new books you plan to read and new episodes of podcasts and YouTube channels you follow are here too. Your groups' watch parties and voice discussions are under “Group plans”.",
       go: "Open the calendar",
     },
     listen: {
@@ -434,7 +444,8 @@ const account: Shape<typeof tr> = {
       step2:
         "Turn your phone sideways and the video goes full screen; while sideways, swipe up / down to go to the next one.",
       step3: 'On every video, add it to your list or send it to a friend or group with "shall we watch this?".',
-      step4: "If a trailer comes in several languages, switch with the language button on the right: Dubbed, Subtitled, English or the original language (JA, KO…). On original and English trailers, YouTube captions in your language turn on when available. Your choice is remembered; anime defaults to the original.",
+      step4:
+        "If a trailer comes in several languages, switch with the language button on the right: Dubbed, Subtitled, English or the original language (JA, KO…). On original and English trailers, YouTube captions in your language turn on when available. Your choice is remembered; anime defaults to the original.",
       go: "Open Reels",
     },
     memes: {
@@ -448,7 +459,8 @@ const account: Shape<typeof tr> = {
         'Sounds: on the page of a moment or clip with sound, tap "Use this sound"; use the same sound in another scene, a trailer clip or your own video.',
       step5:
         "Everything made for the same scene (or the same video) is gathered in a single card. Ones unrelated to the content are unlinked and stay with you; ones that break the rules are removed.",
-      step6: "In trailer clips, the video strip lists each language version separately (Trailer · Dubbed, Trailer · English…); pick the one whose audio you want.",
+      step6:
+        "In trailer clips, the video strip lists each language version separately (Trailer · Dubbed, Trailer · English…); pick the one whose audio you want.",
       go: "From you",
     },
     community: {
@@ -482,27 +494,33 @@ const account: Shape<typeof tr> = {
     },
     discover: {
       title: "Discover with filters and content you're into",
-      step1: "In the Search tab, with the search box empty, tap “Discover with filters”: pick a type, genre, year and minimum rating without typing. E.g. 8+ fantasy anime since 2020.",
+      step1:
+        "In the Search tab, with the search box empty, tap “Discover with filters”: pick a type, genre, year and minimum rating without typing. E.g. 8+ fantasy anime since 2020.",
       step2: "Sort by popularity, rating or newest; “Load more” brings the rest.",
-      step3: "Turn off types you're not into (e.g. manga, music) in Settings → Content I'm into: they won't show up in search, discover, home shelves or suggestions. Your library stays as is.",
+      step3:
+        "Turn off types you're not into (e.g. manga, music) in Settings → Content I'm into: they won't show up in search, discover, home shelves or suggestions. Your library stays as is.",
       go: "Open search",
     },
     types: {
       title: "Manga, novels, audiobooks, comics, YouTube",
-      step1: "Search manga, manhwa, manhua and light novels; track your reading chapter by chapter. New volumes and chapters show up in the calendar.",
+      step1:
+        "Search manga, manhwa, manhua and light novels; track your reading chapter by chapter. New volumes and chapters show up in the calendar.",
       step2: "Audiobooks show the narrator and length; comics are tracked issue by issue.",
-      step3: "Follow YouTube channels and series (playlists): new videos land in your calendar and, if you want, your notifications (Settings → Notifications → YouTube videos). If it doesn't show up in search, tap “Search YouTube”.",
+      step3:
+        "Follow YouTube channels and series (playlists): new videos land in your calendar and, if you want, your notifications (Settings → Notifications → YouTube videos). If it doesn't show up in search, tap “Search YouTube”.",
     },
     invite: {
       title: "Invite friends and share",
       step1: "Settings → Invite a friend: send your link. When your friend joins, you follow each other automatically.",
-      step2: "“Share” on profiles, lists, works and moments / clips: anyone opening the link sees a preview; if the app is installed it opens right in the app.",
+      step2:
+        "“Share” on profiles, lists, works and moments / clips: anyone opening the link sees a preview; if the app is installed it opens right in the app.",
       go: "Open settings",
     },
     data: {
       title: "Download your data, restore from a backup",
       step1: "Settings → Download my data: your library, ratings, reviews, lists and follows in one file (JSON).",
-      step2: "When creating a new account, pick that file with “Restore from backup” on the profile screen: your username is filled in and everything comes back once the profile is created. For an existing account: Settings → Restore from backup.",
+      step2:
+        "When creating a new account, pick that file with “Restore from backup” on the profile screen: your username is filled in and everything comes back once the profile is created. For an existing account: Settings → Restore from backup.",
       step3: "Messages, moments and works aren't restored from a backup.",
     },
     feedback: {
@@ -570,7 +588,14 @@ const account: Shape<typeof tr> = {
     aiAction: "To do:",
     aiDuplicate: "A similar report came in before.",
     spam: "Spam",
-    category: { bug: "Bug", suggestion: "Suggestion", complaint: "Complaint", praise: "Praise", question: "Question", other: "Other" },
+    category: {
+      bug: "Bug",
+      suggestion: "Suggestion",
+      complaint: "Complaint",
+      praise: "Praise",
+      question: "Question",
+      other: "Other",
+    },
     priority: { low: "low", normal: "normal", high: "high", urgent: "URGENT" },
     tabNew: "New",
     tabAll: "All",
@@ -612,7 +637,7 @@ const account: Shape<typeof tr> = {
     creatorPerk3: "Your creations on your profile",
     creatorPerk4: "One free promotion a month (in the feed and the Featured strip)",
     creatorPerk5: "Moving moments: trailer clips, your own video, animated text and stickers; the advanced editor",
-    creatorPerk6: "AI editing: type \"put a crown on their head, add a cat next to them\" and the editor does it",
+    creatorPerk6: 'AI editing: type "put a crown on their head, add a cat next to them" and the editor does it',
     supporterPerk1: "No ads (sponsored cards) in the feed",
     supporterPerk2: "Supporter badge on your profile",
     supporterPerk3: "Helps keep Momenta free",
@@ -667,6 +692,17 @@ const account: Shape<typeof tr> = {
     deleted: "deleted",
     openProfile: "Open profile",
   },
+  genrePicks: {
+    leadFirst: "Welcome! Tap a few genres you love and your suggestions and Feed will match you from day one.",
+    lead: "Your suggestions and Feed follow these genres. Only you can see your picks.",
+    video: "Movies and series",
+    anime: "Anime and manga",
+    game: "Games",
+    book: "Books",
+    pickMore: "Pick {count} more",
+    pickTitles: "Pick titles you love too",
+    loadFailed: "Couldn't load your picks. Check your connection and open this again.",
+  },
   taste: {
     movies: "Movies",
     tv: "Shows",
@@ -683,7 +719,9 @@ const account: Shape<typeof tr> = {
     importMusic: "Music",
     lead: "Welcome! Tap the movies, shows, anime, games, books and music you like. The more you pick, the more your recommendations and Feed fit you. You can change it any time.",
     saveLoved: "Save my {count} favorites",
-    pickSome: "Pick at least a few",
+    pickSome: "Pick at least one",
+    search: "Search for a favorite",
+    found: "Added by you",
     skip: "Skip for now",
   },
   adminMembers: {
@@ -708,7 +746,8 @@ const account: Shape<typeof tr> = {
   dataSources: {
     title: "Data sources",
     lead: "Title information in Momenta comes from the services below. Information and images belong to their owners.",
-    tmdbNotice: "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.",
+    tmdbNotice:
+      "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.",
     tmdb: "Movie and TV information, images, cast",
     justwatch: "Where to watch in Türkiye (via TMDB)",
     igdb: "Game information and covers",
@@ -722,7 +761,8 @@ const account: Shape<typeof tr> = {
     xbox: "Xbox library (OpenXBL; not affiliated with Microsoft)",
     itad: "Game price comparison",
     youtube: "Trailers and scenes (YouTube Terms of Service apply)",
-    footer: "Momenta is not affiliated with or endorsed by any of these services. If you have a rights claim about any content, contact us via Settings → Send feedback.",
+    footer:
+      "Momenta is not affiliated with or endorsed by any of these services. If you have a rights claim about any content, contact us via Settings → Send feedback.",
   },
   adminTeam: {
     title: "Admins",
@@ -759,7 +799,8 @@ const account: Shape<typeof tr> = {
     budget: "Daily budget {budget}; you get notified when it's exceeded.",
     hardLimit: "Today {spent} / hard limit {limit}",
     pause: "Pause AI",
-    pauseNote: "While on, the assistant, meme AI, creator tools and suggestions are off; moderation keeps running. It also turns off by itself when the hard limit is exceeded.",
+    pauseNote:
+      "While on, the assistant, meme AI, creator tools and suggestions are off; moderation keeps running. It also turns off by itself when the hard limit is exceeded.",
     paused: "AI is currently off.",
     byFunction: "Last 7 days, by feature",
     topUsers: "Top users (7 days)",

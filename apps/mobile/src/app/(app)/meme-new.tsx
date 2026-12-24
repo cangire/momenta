@@ -17,6 +17,7 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { KlipyWatermark } from "@/components/chat-gif";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { CropBox } from "@/components/crop-box";
 import { MemeCanvas, type MemeLayer } from "@/components/meme-canvas";
@@ -551,15 +552,8 @@ export default function MemeNewScreen() {
     if (!session) return;
     setSaving(true);
     setError(null);
-    // Katmanlar GIF'e basılmaz: ayrı saklanır, orijinal GIF'in üstünde çizilir (KLIPY: medya kopyalanmaz).
-    if (layers.filter((l) => l.kind !== "image").length > MAX_OVERLAYS) {
-      setError(t("memeNew.tooManyLayers", { count: MAX_OVERLAYS }));
-      setSaving(false);
-      return;
-    }
-    const fx = layersToOverlays(layers);
+    // KLIPY izni düz GIF için: üstüne yazı / çıkartma ve ses eklenmez (docs/third-party-terms.md → KLIPY).
     try {
-      const audio = await uploadVoice(session.user.id);
       const id = await createMeme({
         scene: `klipy:${k.slug}`,
         mediaId: linkedMediaId,
@@ -568,13 +562,11 @@ export default function MemeNewScreen() {
         topText: caption,
         bottomText: "",
         hasSpoiler: spoiler || forcedSpoiler,
-        audio,
         captionStyle: caption.trim() ? captionStyle : null,
-        overlays: fx.length ? fx : null,
       });
-      primeMemeFx(id, fx);
+      primeMemeFx(id, []);
       klipyShared("gifs", k.slug, klipyCustomerId(session.user.id), k.q);
-      primeMemeAudio(id, audio ? { url: audio.url, rate: audio.rate } : null);
+      primeMemeAudio(id, null);
       primeMemeCaption(id, caption.trim() ? captionStyle : null);
       success();
       goPosted(id);
@@ -714,24 +706,13 @@ export default function MemeNewScreen() {
               canvasRef={canvasRef}
             />
           ) : picked?.klipy ? (
-            // GIF orijinal adresinden oynar; katmanlar üstünde düzenlenir ve ayrı saklanır.
+            // GIF orijinal adresinden, olduğu gibi; yorum GIF'in dışındaki şeritte.
             <View style={styles.klipyPreview}>
               {caption.trim() ? <CaptionBand text={caption} style={captionStyle} width={340} /> : null}
-              <MemeCanvas
-                imageUrl={picked.url}
-                region={null}
-                imageAspect={picked.aspect}
-                hidden={[]}
-                aspect={picked.aspect}
-                layers={layers.filter((l) => l.kind !== "image")}
-                selected={selected}
-                onSelect={setSelected}
-                onChange={(l) => setLayers((prev) => prev.map((x) => (x.id === l.id ? l : x)))}
-                onDelete={removeLayer}
-                onGesture={setLayerGesture}
-                onEdit={setEditing}
-                canvasRef={canvasRef}
-              />
+              <View>
+                <Image source={picked.url} style={{ width: "100%", aspectRatio: picked.aspect }} contentFit="cover" />
+                <KlipyWatermark size={40} />
+              </View>
             </View>
           ) : picked ? (
             <MemeView meme={{ imageUrl: picked.url, aspect: picked.aspect, topText: top, bottomText: bottom }} />
@@ -901,7 +882,7 @@ export default function MemeNewScreen() {
             </>
           ) : null}
 
-          {mode !== "image" ? null : (isGif && !klipyPick) || !picked ? (
+          {mode !== "image" || klipyPick ? null : isGif || !picked ? (
             <View style={styles.fields}>
               <TextField placeholder={t("memeNew.topText")} value={top} onChangeText={setTop} maxLength={120} />
               <TextField
@@ -923,9 +904,7 @@ export default function MemeNewScreen() {
                   }}
                 />
                 <Tool icon="reorder-two-outline" label={t("memeNew.toolClassic")} onPress={addClassic} />
-                {klipyPick ? null : (
-                  <Tool icon="person-circle-outline" label={t("memeNew.toolPhoto")} onPress={addPhoto} />
-                )}
+                <Tool icon="person-circle-outline" label={t("memeNew.toolPhoto")} onPress={addPhoto} />
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
                 {STICKERS.map((e) => (
@@ -988,13 +967,11 @@ export default function MemeNewScreen() {
                 <Text style={styles.muted}>{t("memeNew.hint")}</Text>
               )}
 
-              {klipyPick ? null : (
-                <View style={styles.proHead}>
-                  <Text style={styles.section}>{t("editor.advanced")}</Text>
-                  {!pro ? <ProLock /> : null}
-                </View>
-              )}
-              {klipyPick ? null : pro ? (
+              <View style={styles.proHead}>
+                <Text style={styles.section}>{t("editor.advanced")}</Text>
+                {!pro ? <ProLock /> : null}
+              </View>
+              {pro ? (
                 <AdvancedPanel
                   blank={!!picked.blank}
                   filter={filter}
@@ -1010,7 +987,7 @@ export default function MemeNewScreen() {
             </>
           )}
 
-          {picked && mode === "image" ? <VoiceRecorder value={voice} onChange={setVoice} /> : null}
+          {picked && mode === "image" && !klipyPick ? <VoiceRecorder value={voice} onChange={setVoice} /> : null}
 
           {mode === "image" ? <Text style={styles.section}>{t("memeNew.image")}</Text> : null}
           {mode === "image" ? (
