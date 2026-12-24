@@ -16,8 +16,8 @@ tamamı: `docs/third-party-terms.md`.
   büyütülmez (ayrı fiyat sayfası, fiyat geçmişi, mağaza bazlı uyarı yok).
 - **Open Library izin e-postası.** 2026-12-24'te gönderildi, yanıt bekleniyor: `docs/open-library-email.md` (kapakları kendi önbelleğimizden sunma ve ticari
   kullanım). İzin gelirse kapaklar için önbellekli bir Worker yolu yazılır; gelmezse bugünkü gibi kalır.
-- **Yayınevi / kitapçı izin e-postaları.** İlk 6 kurum 2026-12-24'te gönderildi, yanıt bekleniyor. Yapı Kredi ve Can
-  Yayınları site formundan yazılacak. Metinler ve liste: `docs/yayinevi-email.md` (yeni Türkçe kitapların
+- **Yayınevi / kitapçı izin e-postaları.** 7 kuruma 2026-12-24'te gönderildi, yanıt bekleniyor. Can Yayınları'na
+  henüz yazılmadı. Metinler ve liste: `docs/yayinevi-email.md` (yeni Türkçe kitapların
   bilgisi ve kapağı).
 - **ISBNdb (yeni Türkçe kitaplar, hızlı kapaklar).** Kod hazır, taslak PR #364'te bekliyor; ayda 14,99 $ olduğu için
   uygulama gelir getirince yeniden değerlendirilecek. Açmak için: abonelik + `ISBNDB_API_KEY` sırrı + PR.

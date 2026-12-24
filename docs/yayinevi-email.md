@@ -1,8 +1,8 @@
 # Yayınevlerine ve kitapçılara e-posta
 
 **Durum:** 2026-12-24'te gönderildi, yanıt bekleniyor: Türkiye Yayıncılar Birliği, İş Bankası Kültür, Doğan Kitap,
-Everest, Kitapyurdu, BKM Kitap (kitapçı metni satış ortaklığı maddesi olmadan gitti). Yapı Kredi ve Can Yayınları'na
-sitelerindeki iletişim sayfasından yazılacak; ikinci grup yanıtlara göre.
+Everest, Yapı Kredi, Kitapyurdu, BKM Kitap (kitapçı metni satış ortaklığı maddesi olmadan gitti). Can Yayınları'na henüz
+yazılmadı (sitesi otomatik erişimi engelliyor, güncel adres doğrulanamadı); ikinci grup yanıtlara göre.
 
 Amaç: Türkçe kitapların bilgisini ve kapağını izinle göstermek. Adresler 2026-12-22'de kurumların kendi sitelerinden
 alındı; göndermeden önce sitede hâlâ yazdığına bak. Her birine ayrı ayrı gönder (toplu / gizli kopya değil), köşeli
@@ -87,7 +87,7 @@ parantezleri doldur.
 |---|---|---|---|
 | 1 | Türkiye Yayıncılar Birliği | info@turkyaybir.org.tr | 3 |
 | 1 | Türkiye İş Bankası Kültür Yayınları | bilgi@iskultur.com.tr | 1 |
-| 1 | Yapı Kredi Yayınları | adres alınamadı, sitesindeki iletişim sayfası | 1 |
+| 1 | Yapı Kredi Yayınları | iletisim@ykykultur.com.tr | 1 |
 | 1 | Can Yayınları | adres alınamadı, sitesindeki iletişim sayfası | 1 |
 | 1 | Doğan Kitap | iletisim@dogankitap.com.tr | 1 |
 | 1 | Everest Yayınları | info@everestyayinlari.com | 1 |
