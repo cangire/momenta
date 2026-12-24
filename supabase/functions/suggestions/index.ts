@@ -13,6 +13,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
+import { alternate, type GenrePick, spreadByGenre } from "../_shared/genre-picks.ts";
 import { logAi } from "../_shared/ai-log.ts";
 import { seriesKey } from "../_shared/series.ts";
 import { anilistReadRecommendations } from "../_shared/anilist.ts";
@@ -400,6 +401,51 @@ async function aiRank(seeds: Seed[], list: Suggestion[], userId: string): Promis
   return out.length >= Math.min(5, list.length) ? out : null;
 }
 
+/** Kütüphanede bu kadar sevilen içerik olana dek seçilen türlerden öneriler de katılır. */
+const GENRE_UNTIL_SEEDS = 5;
+const PER_TYPE_GENRE = 8;
+
+/** Seçilen türlerin kataloğumuzdaki en bilinen, beğenilen içerikleri (dış kaynağa istek atmadan). */
+async function byGenre(db: SupabaseClient, picks: GenrePick[], owned: Set<string>): Promise<Suggestion[]> {
+  const byType = new Map<string, string[]>();
+  for (const p of picks) byType.set(p.type, [...(byType.get(p.type) ?? []), p.genre]);
+  const lists = await Promise.all(
+    [...byType].map(async ([type, genres]) => {
+      const { data, error } = await db
+        .from("media_items")
+        .select("id, type, title, original_title, year, poster_url, genres, metadata")
+        .eq("type", type)
+        .overlaps("genres", genres)
+        .lte("year", new Date().getFullYear())
+        .order("metadata->vote_count", { ascending: false, nullsFirst: false })
+        .limit(120);
+      if (error) {
+        console.warn("Türden öneri alınamadı:", type, error.message);
+        return [];
+      }
+      // Puanı bilinen ve düşük olanlar önerilmez (kitaplarda puan çoğunlukla yok).
+      const rows = (data ?? []).filter((m) => {
+        const vote = m.metadata?.vote_average as number | null | undefined;
+        return !owned.has(m.id) && (vote == null || vote === 0 || vote >= 6);
+      });
+      return spreadByGenre(rows, genres, PER_TYPE_GENRE).map(({ row, genre }, rank) => ({
+        id: row.id as string,
+        type: row.type as string,
+        ...displayTitles(row),
+        year: row.year as number | null,
+        posterUrl: row.poster_url as string | null,
+        genres: (row.genres ?? []) as string[],
+        voteAverage: (row.metadata?.vote_average as number | null) ?? null,
+        voteCount: (row.metadata?.vote_count as number) ?? 0,
+        // Tür adları katalogda Türkçe: İngilizcede adı yazılmaz.
+        reason: L(`Sevdiğin türden: ${genre}`, "A genre you like"),
+        score: -rank,
+      }));
+    }),
+  );
+  return interleave(lists.flat());
+}
+
 /** Hiç veri yoksa: vitrindeki popülerler. */
 // Keşfet: önerilerde hiç olmayan türlerden (kitap, makale, müzik, podcast…) birkaç popüler içerik. İlk açılışta
 // liste yalnızca dizi / anime / oyundan oluşunca uygulama sadece bunlar içinmiş gibi görünüyordu.
@@ -484,7 +530,7 @@ Deno.serve(withLang(async (req) => {
 
   try {
     // Kütüphane ve önbellek aynı anda okunur (önbellek anahtarı kütüphaneden hesaplanıyor).
-    const [{ data: lib, error }, { data: cached }] = await Promise.all([
+    const [{ data: lib, error }, { data: cached }, { data: genreRows }] = await Promise.all([
       db
         .from("user_library")
         .select("media_id, rating, status, updated_at, playtime_minutes, media:media_items(id, type, title, genres, year, metadata)")
@@ -494,6 +540,7 @@ Deno.serve(withLang(async (req) => {
       refresh
         ? Promise.resolve({ data: null })
         : db.from("suggestion_cache").select("seed_key, payload, updated_at").eq("user_id", userId).maybeSingle(),
+      db.from("user_genres").select("type, genre").eq("user_id", userId).order("type").order("genre"),
     ]);
     if (error) throw error;
     const rows = (lib ?? []) as unknown as Seed[];
@@ -528,9 +575,11 @@ Deno.serve(withLang(async (req) => {
       seeds.push(r);
       if (seeds.length >= MAX_SEEDS) break;
     }
+    const picks = seeds.length < GENRE_UNTIL_SEEDS ? ((genreRows ?? []) as GenrePick[]) : [];
     // "v2": öneri kuralları değişince eski önbellek kullanılmasın.
     // İçerik adı tercihi de anahtarda (öneri listesi adlarla birlikte saklanıyor); Otomatik'te eski anahtar korunur.
-    const seedKey = `v9|${lang()}|${titleMode() === "auto" ? "" : `${titleMode()}|`}` + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",");
+    const seedKey = `v9|${lang()}|${titleMode() === "auto" ? "" : `${titleMode()}|`}` + seeds.map((s) => `${s.media_id}:${s.rating ?? ""}`).join(",") +
+      (picks.length ? `|g:${picks.map((p) => `${p.type}.${p.genre}`).join(",")}` : "");
 
     if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
       return json({ results: cached.payload, cached: true });
@@ -541,7 +590,8 @@ Deno.serve(withLang(async (req) => {
     if (paused) return paused;
 
     let results = await compute(db, userId, seeds, owned, ownedTitles);
-    if (results.length < 6) {
+    const fromGenres = picks.length ? await byGenre(db, picks, owned) : [];
+    if (results.length + fromGenres.length < 6) {
       const extra = (await popular(db)).filter((p) => !owned.has(p.id) && !results.some((r) => r.id === p.id));
       results = [...results, ...extra].slice(0, LIMIT);
     }
@@ -554,6 +604,8 @@ Deno.serve(withLang(async (req) => {
       if (ranked) results = ranked;
       debugLog.push(`ai: ${ranked ? `${ranked.length} seçim` : "kullanılmadı"}`);
     }
+    // Seçilen türler yapay zekâ sıralamasından sonra katılır: model yalnızca geniş türe dayanan adayları eler.
+    if (fromGenres.length) results = alternate(results, fromGenres, LIMIT);
     // Hiç bulunmayan türlerden keşfet önerileri (kitap, makale, müzik, podcast…).
     const present = new Set(results.map((r) => r.type));
     const extraTypes = await discover(db, present, owned).catch(() => []);

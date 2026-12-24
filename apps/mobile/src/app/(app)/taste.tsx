@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { isSquareCover, type SearchResult } from "@momenta/shared";
-import { Link, router, useLocalSearchParams } from "expo-router";
+import { Link, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -16,9 +16,6 @@ import { takeFindFriendsPrompt } from "@/lib/find-friends";
 import { useAuth } from "@/providers/auth-provider";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/i18n";
-
-/** İlk girişte istenen seçim sayısı: öneriler ve Akış bundan azıyla kişiselleşmiyor. "Şimdilik geç" hep açık. */
-const FIRST_GOAL = 5;
 
 interface Shelf {
   key: string;
@@ -45,7 +42,6 @@ const titles = (): Record<string, string> => ({
 export default function TasteScreen() {
   const userId = useAuth().session?.user.id;
   const [shelves, setShelves] = useState<Shelf[] | null>(null);
-  const first = useLocalSearchParams<{ first?: string }>().first === "1";
   const [picked, setPicked] = useState<Set<string>>(new Set());
   // Listede olmayan sevdiği: aramadan eklenenler en üstte ayrı rafta durur.
   const [found, setFound] = useState<SearchResult[]>([]);
@@ -84,7 +80,6 @@ export default function TasteScreen() {
     if (!listed && !found.some((i) => i.id === m.id)) setFound((l) => [m, ...l]);
     toggle(m.id);
   }
-  const missing = (first ? FIRST_GOAL : 1) - picked.size;
   const rows = [
     ...(found.length ? [{ key: "found", title: t("taste.found"), items: found }] : []),
     ...visibleShelves.map((s) => ({ key: s.key, title: titles()[s.key], items: s.items.slice(0, 9) })),
@@ -189,14 +184,8 @@ export default function TasteScreen() {
       <View style={styles.footer}>
         <ErrorText>{error}</ErrorText>
         <Button
-          title={
-            missing <= 0
-              ? t("taste.saveLoved", { count: picked.size })
-              : first
-                ? t("taste.pickMore", { count: missing })
-                : t("taste.pickSome")
-          }
-          disabled={missing > 0}
+          title={picked.size > 0 ? t("taste.saveLoved", { count: picked.size }) : t("taste.pickSome")}
+          disabled={picked.size === 0}
           onPress={save}
           loading={saving}
         />
