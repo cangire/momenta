@@ -6,9 +6,10 @@
     "dev": "pnpm --filter mobile start",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r --if-present lint",
-    "test": "pnpm test:client && pnpm test:server",
+    "test": "pnpm test:client && pnpm test:server && pnpm test:docs",
     "test:client": "pnpm --filter mobile exec jest && pnpm --filter @momenta/shared test",
-    "test:server": "npx -y deno@2 test --config supabase/tests/deno.json --allow-env --allow-net --allow-read=supabase/functions,share-worker supabase/functions/_shared/ supabase/tests/ share-worker/src/"
+    "test:docs": "node --test scripts/project-docs.test.mjs",
+    "test:server": "deno test --config supabase/tests/deno.json --allow-env --allow-net --allow-read=supabase/functions,share-worker supabase/functions/_shared/ supabase/tests/ share-worker/src/"
   },
   "engines": { "node": ">=22" }
 }

@@ -21,6 +21,8 @@ pnpm typecheck
 
 `.env.example` dosyasını `.env` olarak kopyalayıp anahtarları doldur.
 
+Sunucu testlerini çalıştırmak için Deno 2 kurulu olmalıdır. `pnpm test:server`, CI ile aynı Deno test kapsamını yerel Deno kurulumu üzerinden çalıştırır.
+
 ## Yol haritası
 
 - **Faz 0** — Kurulum (monorepo, Expo, Supabase, CI)

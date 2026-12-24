@@ -63,6 +63,16 @@ tamamı: `docs/third-party-terms.md`.
 
 ## Ertelenen özellikler
 
+- **Podcast oynatıcısı (1.2.0'dan sonraki ilk iş).** Tam bölüm zaten çalıyor (`podcast-episodes.tsx`). 2026-12-26'da
+  kararlaştırıldı:
+  - İlk adım: kaldığın yerden devam ve hız ayarı. Yeni mağaza derlemesi gerektirmez.
+  - Sonra: arka planda çalma ve kilit ekranı denetimi. iOS'ta `audio` arka plan izni var; Android'de yeni derleme
+    gerekip gerekmediğine bakılacak.
+- **Telifsiz film / sesli kitap rafı ("Hemen izle / dinle").** Podcast'ten sonra; elle seçilmiş 20–30 eserle deneme
+  (eski klasikler, Blender açık filmleri, LibriVox). Her eserin lisansı kaynağından doğrulanır (YouTube'daki "telifsiz"
+  yazısı yetmez); telif süresine Türkiye için de bakılır; müzik, dublaj ve altyazı hakkı ayrıdır; ticari olmayan (NC)
+  lisans alınmaz. Kaynaklar eklenmeden `third-party-terms.md`'ye yazılır.
+- **Televizyona yansıtma (AirPlay / Chromecast).** Yalnızca telifsiz raf ilgi görürse. Ayrı TV uygulaması yapılmayacak.
 - **Kutu oyunları (BGG):** lisans / anahtar yüzünden bekliyor; kod `4d961cd`'de.
 - **Yakında: albüm ve kitap rafı.** 2026-12-17'de denendi, veri yetersiz:
   - iTunes Search 12 tanınmış sanatçıda gelecek tarihli albüm vermedi; Apple Music'in "coming soon" RSS'i yok.
