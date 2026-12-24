@@ -1,4 +1,8 @@
-# Yayınevlerine ve kitapçılara e-posta (taslak, gönderilmedi)
+# Yayınevlerine ve kitapçılara e-posta
+
+**Durum:** 2026-12-24'te gönderildi, yanıt bekleniyor: Türkiye Yayıncılar Birliği, İş Bankası Kültür, Doğan Kitap,
+Everest, Kitapyurdu, BKM Kitap (kitapçı metni satış ortaklığı maddesi olmadan gitti). Yapı Kredi ve Can Yayınları'na
+sitelerindeki iletişim sayfasından yazılacak; ikinci grup yanıtlara göre.
 
 Amaç: Türkçe kitapların bilgisini ve kapağını izinle göstermek. Adresler 2026-12-22'de kurumların kendi sitelerinden
 alındı; göndermeden önce sitede hâlâ yazdığına bak. Her birine ayrı ayrı gönder (toplu / gizli kopya değil), köşeli

@@ -14,9 +14,10 @@ tamamı: `docs/third-party-terms.md`.
 - **IsThereAnyDeal teyit e-postası.** Taslak: `docs/api-requests.md`. İstek listesi indirim bildirimi (`price-watch`)
   ITAD'ın Waitlist'ine benziyor; "rakip değil" teyidi istenecek. Gönderilene ve yanıt gelene kadar fiyat özelliği
   büyütülmez (ayrı fiyat sayfası, fiyat geçmişi, mağaza bazlı uyarı yok).
-- **Open Library izin e-postası.** Taslak: `docs/open-library-email.md` (kapakları kendi önbelleğimizden sunma ve ticari
+- **Open Library izin e-postası.** 2026-12-24'te gönderildi, yanıt bekleniyor: `docs/open-library-email.md` (kapakları kendi önbelleğimizden sunma ve ticari
   kullanım). İzin gelirse kapaklar için önbellekli bir Worker yolu yazılır; gelmezse bugünkü gibi kalır.
-- **Yayınevi / kitapçı izin e-postaları.** Taslaklar ve adres listesi: `docs/yayinevi-email.md` (yeni Türkçe kitapların
+- **Yayınevi / kitapçı izin e-postaları.** İlk 6 kurum 2026-12-24'te gönderildi, yanıt bekleniyor. Yapı Kredi ve Can
+  Yayınları site formundan yazılacak. Metinler ve liste: `docs/yayinevi-email.md` (yeni Türkçe kitapların
   bilgisi ve kapağı).
 - **ISBNdb (yeni Türkçe kitaplar, hızlı kapaklar).** Kod hazır, taslak PR #364'te bekliyor; ayda 14,99 $ olduğu için
   uygulama gelir getirince yeniden değerlendirilecek. Açmak için: abonelik + `ISBNDB_API_KEY` sırrı + PR.

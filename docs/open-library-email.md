@@ -1,4 +1,4 @@
-# Open Library'ye izin e-postası (taslak, gönderilmedi)
+# Open Library'ye izin e-postası (2026-12-24’te gönderildi, yanıt bekleniyor)
 
 Kime: openlibrary@archive.org
 Konu: Caching book covers for a small book-tracking app (Momenta)
