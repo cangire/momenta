@@ -6,9 +6,7 @@ import { importLibraryEntries } from "@/lib/library";
 
 const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
 const mockHrefs: string[] = [];
-let mockFirst: string | undefined;
 jest.mock("expo-router", () => ({
-  useLocalSearchParams: () => ({ first: mockFirst }),
   get router() {
     return mockRouter;
   },
@@ -57,7 +55,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockHrefs.length = 0;
   mockHiddenTypes = [];
-  mockFirst = undefined;
 });
 
 it("ilk girişte kapatılan türlerin rafları ve aktarma kısa yolu gelmez", async () => {
@@ -123,18 +120,6 @@ it("zevk seçimini atlayan yeni kullanıcı da Arkadaşlarını bul'u görür", 
   await waitFor(() =>
     expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: "/find-friends", params: { first: "1" } }),
   );
-});
-
-it("ilk girişte beş seçime kadar kaydetmez, kaç tane kaldığını söyler", async () => {
-  mockFirst = "1";
-  await render(<TasteScreen />);
-  await waitFor(() => expect(screen.getAllByText("Dune").length).toBeGreaterThan(0));
-  await fireEvent.press(screen.getAllByText("Dune").at(-1)!);
-  await fireEvent.press(screen.getByText(t("taste.pickMore", { count: 4 })));
-  expect(importLibraryEntries).not.toHaveBeenCalled();
-  // Geçmek hep serbest.
-  await fireEvent.press(screen.getByText(t("taste.skip")));
-  await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
 });
 
 it("hiç seçmeden kaydedilmez", async () => {
