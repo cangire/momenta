@@ -8,6 +8,7 @@ import { L, withLang } from "../_shared/i18n.ts";
 // [tablo, sahiplik sütunu, isteğe bağlı select]
 const TABLES: [string, string, string?][] = [
   ["user_library", "user_id", "*, media:media_items(title, type, year)"],
+  ["user_genres", "user_id"],
   ["reviews", "user_id", "*, media:media_items(title, type)"],
   ["review_replies", "user_id"],
   ["review_likes", "user_id"],

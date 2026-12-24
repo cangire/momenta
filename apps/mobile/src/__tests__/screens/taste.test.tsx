@@ -15,6 +15,13 @@ jest.mock("expo-router", () => ({
     return children;
   },
 }));
+jest.mock("@/components/media-link-picker", () => ({
+  MediaSearchSheet: ({ onPick }: { onPick: (m: unknown) => void }) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text } = require("react-native");
+    return <Text onPress={() => onPick({ id: "x9", type: "movie", title: "Aranan", posterUrl: null })}>sonuç</Text>;
+  },
+}));
 jest.mock("react-native-safe-area-context", () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   SafeAreaView: require("react-native").View,
@@ -99,7 +106,9 @@ it("yeni kullanıcıda kaydettikten sonra bir kez Arkadaşlarını bul'a geçer"
   await waitFor(() => expect(screen.getAllByText("Dune").length).toBeGreaterThan(0));
   await fireEvent.press(screen.getAllByText("Dune").at(-1)!);
   await fireEvent.press(screen.getByText(t("taste.saveLoved", { count: 1 })));
-  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/find-friends"));
+  await waitFor(() =>
+    expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: "/find-friends", params: { first: "1" } }),
+  );
   expect(mockPrompt).toHaveBeenCalledWith("u1");
   expect(mockRouter.back).not.toHaveBeenCalled();
 });
@@ -108,5 +117,24 @@ it("zevk seçimini atlayan yeni kullanıcı da Arkadaşlarını bul'u görür", 
   mockPrompt.mockResolvedValueOnce(true);
   await render(<TasteScreen />);
   await fireEvent.press(screen.getByText(t("taste.skip")));
-  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/find-friends"));
+  await waitFor(() =>
+    expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: "/find-friends", params: { first: "1" } }),
+  );
+});
+
+it("hiç seçmeden kaydedilmez", async () => {
+  await render(<TasteScreen />);
+  await fireEvent.press(screen.getByText(t("taste.pickSome")));
+  expect(importLibraryEntries).not.toHaveBeenCalled();
+});
+
+it("listede olmayan aranıp eklenir", async () => {
+  await render(<TasteScreen />);
+  await fireEvent.press(screen.getByText(t("taste.search")));
+  await fireEvent.press(screen.getByText("sonuç"));
+  expect(screen.getByText(t("taste.found"))).toBeTruthy();
+  await fireEvent.press(screen.getByText(t("taste.saveLoved", { count: 1 })));
+  await waitFor(() =>
+    expect(importLibraryEntries).toHaveBeenCalledWith([{ mediaId: "x9", status: "completed", rating: 9 }]),
+  );
 });

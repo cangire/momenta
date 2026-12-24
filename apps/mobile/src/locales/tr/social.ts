@@ -612,6 +612,12 @@ const social = {
     suggestSub: "Zevkleri seninkine benzeyen ya da Momenta'da en etkin olanlar.",
     suggestAll: "Tümü",
     suggestCommon: { one: "{count} ortak", other: "{count} ortak" },
+    suggestBothPlay: "İkiniz de oynuyorsunuz: {value}",
+    suggestBothWatch: "İkiniz de izliyorsunuz: {value}",
+    suggestBothRead: "İkiniz de okuyorsunuz: {value}",
+    suggestBothListen: "İkiniz de dinliyorsunuz: {value}",
+    suggestShared: "Ortak: {value}",
+    suggestSameGenre: "Aynı tür · {type}: {value}",
   },
   share: {
     profileText: "{name} Momenta'da",

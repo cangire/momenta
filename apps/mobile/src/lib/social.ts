@@ -81,6 +81,17 @@ export async function getRelation(myId: string, otherId: string) {
 export interface PersonSuggestion extends UserSummary {
   /** Kütüphanede ortak içerik sayısı. */
   common: number;
+  /** Neden önerildi: ortak içerik, aynı sanatçı ya da aynı tür. */
+  reason: SuggestionReason | null;
+}
+
+export interface SuggestionReason {
+  kind: "title" | "artist" | "genre";
+  type: MediaType;
+  /** İçerik adı, sanatçı ya da (katalogdaki Türkçe) tür adı. */
+  value: string;
+  /** İkisi de şu an sürdürüyor (oynuyor / izliyor / okuyor / dinliyor). */
+  now: boolean;
 }
 
 interface SuggestionRow {
@@ -89,6 +100,13 @@ interface SuggestionRow {
   display_name: string | null;
   avatar_url: string | null;
   common: number | null;
+  reason?: { kind?: string; type?: string; value?: string; now?: boolean } | null;
+}
+
+/** Bilinmeyen ya da eksik neden (eski sunucu, yeni bir neden türü) yok sayılır. */
+function toReason(r: SuggestionRow["reason"]): SuggestionReason | null {
+  if (!r?.value || !r.type || !(r.kind === "title" || r.kind === "artist" || r.kind === "genre")) return null;
+  return { kind: r.kind, type: r.type as MediaType, value: r.value, now: r.now === true };
 }
 
 /** Tanıyabileceğin kişiler (ortak içeriğe, sonra takipçiye göre; gizli / engelli / takip edilenler hariç). */
@@ -101,6 +119,7 @@ export async function suggestPeople(limit = 8): Promise<PersonSuggestion[]> {
     displayName: r.display_name,
     avatarUrl: r.avatar_url,
     common: r.common ?? 0,
+    reason: toReason(r.reason),
   }));
 }
 

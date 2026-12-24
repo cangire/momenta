@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
-import Purchases, { type PurchasesPackage, type PurchasesStoreProduct } from "react-native-purchases";
+import type { PurchasesPackage, PurchasesStoreProduct } from "react-native-purchases";
 
+import Purchases from "@/lib/store-sdk";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/i18n";
 

@@ -229,7 +229,6 @@ const creative: Shape<typeof tr> = {
     },
   },
   memeNew: {
-    tooManyLayers: "You can add up to {count} layers to a GIF.",
     spoilerForcedScene:
       "Made from a scene flagged in Reels as possibly containing spoilers, so it's shared as a spoiler; this can't be turned off.",
     spoilerForcedSound:

@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -16,6 +16,9 @@ import { searchUsers } from "@/lib/social";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
 
+/** İlk girişte önerilen takip sayısı. */
+const FIRST_GOAL = 3;
+
 /**
  * Arkadaş bul: yeni kullanıcı kimseyi takip etmediği için akışı boş kalıyordu. Üç yol tek ekranda: davet bağlantısı
  * (katılınca karşılıklı takip), kullanıcı adıyla arama, zevki benzeyen / etkin kişiler. Zevk seçiminden sonra bir kez
@@ -24,6 +27,9 @@ import { useAuth } from "@/providers/auth-provider";
 export default function FindFriendsScreen() {
   const { profile, session } = useAuth();
   const myId = session?.user.id ?? null;
+  // Zevk seçiminin hemen ardından (ilk giriş): öneriler en üstte, takip ettikçe sayaç ilerler. Zorunlu değil.
+  const first = useLocalSearchParams<{ first?: string }>().first === "1";
+  const [followed, setFollowed] = useState(0);
   const [query, setQuery] = useState("");
   const q = useDebounced(query.trim(), 300);
   const [found, setFound] = useState<{ q: string; list: UserSummary[] } | null>(null);
@@ -51,6 +57,7 @@ export default function FindFriendsScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.lead}>{t("findFriends.lead")}</Text>
+        {first ? <PeopleSuggestions onCount={setFollowed} /> : null}
 
         {profile?.username ? (
           <Pressable
@@ -92,10 +99,19 @@ export default function FindFriendsScreen() {
           )
         ) : null}
 
-        <PeopleSuggestions />
+        {first ? null : <PeopleSuggestions />}
       </ScrollView>
       <View style={styles.footer}>
-        <Button title={t("findFriends.done")} onPress={done} />
+        <Button
+          title={
+            first && followed === 0
+              ? t("taste.skip")
+              : first && followed < FIRST_GOAL
+                ? t("findFriends.progress", { count: followed, goal: FIRST_GOAL })
+                : t("findFriends.done")
+          }
+          onPress={done}
+        />
       </View>
     </SafeAreaView>
   );

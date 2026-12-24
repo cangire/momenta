@@ -2,7 +2,7 @@
 -- A: üretici. B: üye değil. Kurulum süper kullanıcıyla, sınamalar `authenticated` rolüyle.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(4);
+select plan(7);
 
 insert into auth.users (id, email) values
   ('30000000-0000-0000-0000-00000000000a', 'ma@test.local'),
@@ -39,6 +39,18 @@ select lives_ok(
   $$ insert into memes (image_url, video_url, audio_url)
      values ('https://rehpwcshcvsrjwgoqccy.supabase.co/storage/v1/object/public/memes/30000000-0000-0000-0000-00000000000a/a.jpg', 'https://rehpwcshcvsrjwgoqccy.supabase.co/storage/v1/object/public/memes/30000000-0000-0000-0000-00000000000a/v.mp4', 'https://rehpwcshcvsrjwgoqccy.supabase.co/storage/v1/object/public/memes/30000000-0000-0000-0000-00000000000a/s.m4a') $$,
   'üretici kendi videosundan anlık paylaşır');
+
+-- KLIPY GIF'i yalnızca olduğu gibi (20261223100000_klipy_plain_gifs).
+select lives_ok(
+  $$ insert into memes (image_url, scene, top_text) values ('https://static.klipy.com/ii/a/1.gif', 'klipy:a', 'Yorum') $$,
+  'KLIPY GIF''i yorumla paylaşılır');
+select throws_like(
+  $$ insert into memes (image_url, scene, overlays) values ('https://static.klipy.com/ii/a/1.gif', 'klipy:a', '[{"kind":"text","text":"x"}]') $$,
+  '%olduğu gibi%', 'KLIPY GIF''inin üstüne katman konmaz');
+select throws_like(
+  $$ insert into memes (image_url, scene, audio_url)
+     values ('https://static.klipy.com/ii/a/1.gif', 'klipy:a', 'https://rehpwcshcvsrjwgoqccy.supabase.co/storage/v1/object/public/memes/30000000-0000-0000-0000-00000000000a/s.m4a') $$,
+  '%olduğu gibi%', 'KLIPY GIF''ine ses eklenmez');
 
 select * from finish();
 rollback;

@@ -46,6 +46,19 @@ export function signedInRedirect(
   return { pending: true, go: true };
 }
 
+/** Oturumsuz, bağlantıyla açılabilen sayfalar: mağazalara verilen yasal adresler, paylaşım sayfası, giriş akışı. */
+const PUBLIC_SCREENS = [...SIGNED_OUT_SCREENS, "legal", "privacy", "terms", "kvkk", "delete-account", "s"];
+
+/**
+ * İlk açılışta bağlantıyla gelinen ekrana dokunulmasın mı? Oturum açıkken her bağlantı kalır; oturum yokken yalnızca
+ * herkese açık sayfalar (korumalı bir bağlantı KVKK metnine düşerdi, giriş ekranına gitmeli).
+ */
+export function keepsFirstLink(signedOut: boolean, path: string | null | undefined): boolean {
+  const first = (path ?? "").split("/").find(Boolean);
+  if (!first) return false;
+  return !signedOut || PUBLIC_SCREENS.includes(first);
+}
+
 /**
  * İlk açılışta gidilecek ekran (bağlantıyla açılmadıysa): oturum yoksa giriş, varsa signedInHome. Zaten oradaysa null.
  * Oturum açık ama kullanıcı adı yokken (Google ile açılıp yarıda kalan hesap) uygulama KVKK metninde açılıyordu.

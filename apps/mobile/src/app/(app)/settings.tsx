@@ -160,7 +160,7 @@ export default function SettingsScreen() {
                     { text: t("settings.later"), style: "cancel" },
                     {
                       text: t("settings.pickTaste"),
-                      onPress: () => router.push("/taste"),
+                      onPress: () => router.push("/genres"),
                     },
                   ]);
               },
@@ -301,7 +301,7 @@ export default function SettingsScreen() {
           icon: "sparkles-outline",
           label: t("settings.updateTaste"),
           hint: t("settings.updateTasteHint"),
-          href: "/taste",
+          href: "/genres",
         },
         {
           icon: "people-outline",

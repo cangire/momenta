@@ -8,7 +8,18 @@ import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 
 /** Kullanıcı satırı; dokununca profil sayfası. */
-export function UserRow({ user, right, note }: { user: UserSummary; right?: ReactNode; note?: string }) {
+export function UserRow({
+  user,
+  right,
+  note,
+  detail,
+}: {
+  user: UserSummary;
+  right?: ReactNode;
+  note?: string;
+  /** Kullanıcı adının altında ayrı satır (ör. neden önerildiği). */
+  detail?: string | null;
+}) {
   const name = user.displayName ?? user.username;
   return (
     <Link href={{ pathname: "/user/[username]", params: { username: user.username } }} asChild>
@@ -23,6 +34,11 @@ export function UserRow({ user, right, note }: { user: UserSummary; right?: Reac
               @{user.username}
               {note ? ` · ${note}` : ""}
             </Text>
+            {detail ? (
+              <Text style={styles.username} numberOfLines={1}>
+                {detail}
+              </Text>
+            ) : null}
           </View>
           {right}
         </View>

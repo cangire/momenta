@@ -19,19 +19,22 @@ interface ButtonProps {
   title: string;
   onPress: () => void;
   loading?: boolean;
+  disabled?: boolean;
   variant?: "primary" | "ghost";
 }
 
-export function Button({ title, onPress, loading, variant = "primary" }: ButtonProps) {
+export function Button({ title, onPress, loading, disabled = false, variant = "primary" }: ButtonProps) {
   const primary = variant === "primary";
   return (
     <Pressable
       onPress={onPress}
-      disabled={loading}
+      disabled={loading || disabled}
+      accessibilityState={{ disabled: loading || disabled, busy: !!loading }}
       style={({ pressed }) => [
         styles.button,
         primary ? styles.primary : styles.ghost,
         (pressed || loading) && { opacity: 0.7 },
+        disabled && { opacity: 0.5 },
       ]}
     >
       {loading ? (

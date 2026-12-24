@@ -24,8 +24,8 @@ tamamı: `docs/third-party-terms.md`.
 - **IGDB ortaklığı.** Bekleme listesindeyiz; başvurular en geç Ocak'ta açılacak, IGDB yazacak. Yazınca ortaklığı
   tamamla (veri dökümleri açılır).
 - **TMDB yanıtı.** 2026-12-03'te yazıldı, yanıt bekleniyor.
-- **KLIPY demosu.** GIF üstüne yazı / çıkartma ve ses kaydı için iki kısa ekran kaydı gönderilecek (KLIPY
-  2026-12-17'de istedi); yanıt gelince `third-party-terms.md` → KLIPY güncellenir.
+- **KLIPY özel ortaklığı.** GIF üstüne yazı / çıkartma ve ses 2026-12-23'te kapatıldı; açmak için KLIPY ile ortaklık
+  gerekiyor (aylık kullanım rakamı istiyorlar). Kullanıcı sayısı artınca yeniden sorulur.
 - **KLIPY reklamları (Ads API).** Kapalı. Açılırsa önce gizlilik etiketleri, ATT ve gizlilik politikası.
 - **Xbox (OpenXBL).** Açık; OpenXBL / Microsoft'tan uyarı gelirse kapatılır (adımlar `third-party-terms.md`'de).
 - **Okuma köşesi izinleri.** Sarkaç görselsiz gösteriliyor (görsel için izin istenebilir); Türkçe

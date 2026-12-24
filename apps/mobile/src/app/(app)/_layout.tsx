@@ -542,6 +542,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="genres"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("appLayout.favGenres"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="taste"
           options={{
             headerShown: true,

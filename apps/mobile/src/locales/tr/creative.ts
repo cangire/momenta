@@ -226,7 +226,6 @@ const creative = {
     },
   },
   memeNew: {
-    tooManyLayers: "Bir GIF'e en fazla {count} katman eklenebilir.",
     spoilerForcedScene:
       "Reels'te spoiler içerebilir diye işaretli bir sahneden yapıldığı için spoiler olarak paylaşılır; bu işaret kapatılamaz.",
     spoilerForcedSound:
@@ -671,7 +670,7 @@ const creative = {
     noResults: "Sonuç bulunamadı.",
     caption: "GIF'e yorum ekle (isteğe bağlı)",
     shareGif: "GIF",
-    shareGifSub: "Trend GIF'lerden seç, üstüne yorumunu yaz",
+    shareGifSub: "Trend GIF'lerden seç, yorumunu ekle",
   },
 };
 
