@@ -1,5 +1,5 @@
 {
-  "updated": "24 Aralık 2026",
+  "updated": "25 Aralık 2026",
   "contact": "destek@mymomenta.app",
   "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya / Ankara, Türkiye",
   "docs": {
@@ -34,7 +34,7 @@
           "p": [
             "Hizmeti sunmak: hesabını açmak, kütüphaneni tutmak, paylaşımlarını ve mesajlarını iletmek, bildirim göndermek, sesli sohbeti kurmak.",
             "Kişiselleştirme: zevkine göre öneriler, \"Sana özel\" akış ve ilgilenebileceğin sponsorlu kartlar.",
-            "Güvenlik ve topluluk kuralları: hakaret, nefret söylemi, müstehcenlik ve spam'i önlemek için paylaşılan metin ve görseller otomatik denetimden (yapay zekâ) geçer; şikâyet edilen içerikler yönetici tarafından incelenir.",
+            "Güvenlik ve topluluk kuralları: hakaret, nefret söylemi, müstehcenlik ve spam'i önlemek için paylaşılan metin ve görseller otomatik denetimden (yapay zekâ) geçer; şikâyet edilen içerikler yönetici tarafından incelenir. Bir mesajı şikâyet edersen yalnızca o mesajın bir kopyası incelemeye alınır: yapay zekâ (Anthropic) ön değerlendirme yapar, kararı yönetici verir. Sohbetin geri kalanı incelenmez. Kopya en fazla 30 gün saklanır.",
             "Ödemeler: üyeliğini ve öne çıkarmalarını etkinleştirmek.",
             "Hataları bulup düzeltmek ve uygulamayı geliştirmek."
           ]
@@ -223,7 +223,7 @@
     }
   },
   "en": {
-    "updated": "December 24, 2026",
+    "updated": "December 25, 2026",
     "contact": "destek@mymomenta.app",
     "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya, Ankara, Türkiye",
     "docs": {
@@ -258,7 +258,7 @@
             "p": [
               "To provide the service: creating your account, keeping your library, delivering your posts and messages, sending notifications and setting up voice chat.",
               "Personalization: recommendations based on your taste, the \"For you\" feed and sponsored cards you may be interested in.",
-              "Safety and community guidelines: shared text and images go through automated (AI) moderation to prevent insults, hate speech, obscenity and spam; reported content is reviewed by an administrator.",
+              "Safety and community guidelines: shared text and images go through automated (AI) moderation to prevent insults, hate speech, obscenity and spam; reported content is reviewed by an administrator. If you report a message, a copy of only that message is taken for review: AI (Anthropic) makes a first assessment and an administrator decides. The rest of the chat is not reviewed. The copy is kept for up to 30 days.",
               "Payments: activating your membership and promotions.",
               "Finding and fixing bugs and improving the app."
             ]
