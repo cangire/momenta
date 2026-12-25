@@ -5,6 +5,22 @@ export const unreadOf = (t: RecommendationThread) => t.unread + (t.direction ===
 
 const lastAt = (t: RecommendationThread) => t.lastMessage?.at ?? t.createdAt;
 
+/** Sohbeti sildikten sonra gelen öneri ya da mesaj var mı (hiç silinmediyse hep görünür). */
+export const isThreadVisible = (t: RecommendationThread) => isAfterClear(t, t.createdAt) || t.lastMessage !== null;
+
+const isAfterClear = (t: RecommendationThread | undefined, at: string) =>
+  !t?.clearedAt || Date.parse(at) > Date.parse(t.clearedAt);
+
+/** Silinen mesajın ekranda kalan hali: içerik yok, yalnızca iz. */
+export const asDeleted = (m: ChatMessage): ChatMessage => ({
+  ...m,
+  body: "",
+  meme: null,
+  gif: null,
+  pollId: null,
+  deleted: true,
+});
+
 /** Bir kişiyle tek sohbet: aranızdaki bütün öneriler, iki yönde. */
 export interface Conversation {
   other: UserSummary;
@@ -40,13 +56,15 @@ export type TimelineItem =
       about: RecommendationThread | null;
     };
 
-/** Öneri kartları ve mesajlar tek zaman çizgisinde, eskiden yeniye. */
+/** Öneri kartları ve mesajlar tek zaman çizgisinde, eskiden yeniye. Sohbeti silmeden önceki öneri ve mesajlar girmez. */
 export function buildTimeline(threads: RecommendationThread[], messages: ChatMessage[]): TimelineItem[] {
   const byId = new Map(threads.map((t) => [t.id, t]));
   const items: TimelineItem[] = [
     ...threads.map((t) => ({ kind: "rec" as const, key: `r:${t.id}`, at: t.createdAt, thread: t })),
     ...messages.map((m) => ({ kind: "message" as const, key: m.id, at: m.createdAt, message: m, about: null })),
-  ].sort((a, b) => a.at.localeCompare(b.at));
+  ]
+    .filter((x) => isAfterClear(threads[0], x.at))
+    .sort((a, b) => a.at.localeCompare(b.at));
 
   let topic: string | null = null;
   return items.map((item) => {

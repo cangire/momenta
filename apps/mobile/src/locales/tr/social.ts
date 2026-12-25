@@ -273,7 +273,20 @@ const social = {
     durationHM: "{h} sa {m} dk",
     durationM: "{m} dk",
   },
+  chatDelete: {
+    yourMessage: "Mesajın",
+    message: "Mesajı sil",
+    messageWarning: "Mesaj herkesten silinir, yerinde silindiği yazar. Geri alınamaz.",
+    conversation: "Sohbeti sil",
+    conversationWarning:
+      "Sohbet yalnızca senin listenden silinir, karşı tarafta durur. Yeni mesaj gelirse geri gelir ama eski mesajları göremezsin.",
+    confirm: "Evet, sil",
+    failed: "Silinemedi. Bağlantını kontrol edip tekrar dene.",
+    deleted: "Bu mesaj silindi",
+  },
   inbox: {
+    search: "Kişi ya da grup ara",
+    noMatch: "Bu adla sohbet yok.",
     loadFailed: "Mesajlar yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     people: "Kişiler",
     groups: "Gruplar",

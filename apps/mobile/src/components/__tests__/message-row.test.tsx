@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { GroupMessageRow } from "@/components/group-chat/message-row";
-import type { GroupMessage } from "@/lib/groups";
+import { asDeletedGroupMessage, type GroupMessage } from "@/lib/groups";
+import { t } from "@/lib/i18n";
 
 jest.mock("expo-router", () => ({ Link: ({ children }: { children: unknown }) => children }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -30,10 +31,11 @@ const item: GroupMessage = {
   meme: null,
   media: null,
 };
-const show = (post: GroupMessage["post"]) =>
+const onDelete = jest.fn();
+const show = (post: GroupMessage["post"], over: Partial<GroupMessage> = {}) =>
   render(
     <GroupMessageRow
-      item={{ ...item, post }}
+      item={{ ...item, post, ...over }}
       prevSenderId={undefined}
       isLastMine={false}
       myId="me"
@@ -41,6 +43,7 @@ const show = (post: GroupMessage["post"]) =>
       revealed={new Set()}
       setRevealed={jest.fn()}
       seen={new Map()}
+      onDelete={onDelete}
       onPlan={jest.fn()}
     />,
   );
@@ -56,4 +59,23 @@ it("diğer paylaşımlar paylaşım kartıyla ve metniyle", async () => {
   await show({ type: "post", id: "x" });
   expect(screen.getByText("paylaşım")).toBeTruthy();
   expect(screen.getByText("Hangisi?")).toBeTruthy();
+});
+
+it("yalnızca kendi mesajına basılı tutunca silme açılır", async () => {
+  onDelete.mockClear();
+  await show(null);
+  await fireEvent(screen.getByText("Hangisi?"), "longPress");
+  expect(onDelete).not.toHaveBeenCalled();
+  await screen.unmount();
+  await show(null, { senderId: "me" });
+  await fireEvent(screen.getByText("Hangisi?"), "longPress");
+  expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }));
+});
+
+it("silinen mesajın içeriği yok, izi var; yeniden silinemez", async () => {
+  onDelete.mockClear();
+  await show(null, asDeletedGroupMessage({ ...item, senderId: "me", hasSpoiler: true }));
+  expect(screen.queryByText("Hangisi?")).toBeNull();
+  await fireEvent(screen.getByText(t("chatDelete.deleted")), "longPress");
+  expect(onDelete).not.toHaveBeenCalled();
 });

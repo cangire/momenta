@@ -276,7 +276,20 @@ const social: Shape<typeof tr> = {
     durationHM: "{h} h {m} min",
     durationM: "{m} min",
   },
+  chatDelete: {
+    yourMessage: "Your message",
+    message: "Delete message",
+    messageWarning: "The message is deleted for everyone and marked as deleted. This can't be undone.",
+    conversation: "Delete chat",
+    conversationWarning:
+      "The chat is deleted only from your list; the other person keeps it. A new message brings it back, but you won't see the old messages.",
+    confirm: "Yes, delete",
+    failed: "Couldn't delete. Check your connection and try again.",
+    deleted: "This message was deleted",
+  },
   inbox: {
+    search: "Search people or groups",
+    noMatch: "No chats with that name.",
     loadFailed: "Couldn't load messages. Check your connection and try again.",
     people: "People",
     groups: "Groups",

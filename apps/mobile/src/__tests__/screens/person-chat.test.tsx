@@ -4,7 +4,16 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import InboxScreen from "@/app/(app)/inbox";
 import RecommendationChat from "@/app/(app)/recommendation/[id]";
 import { t } from "@/lib/i18n";
-import { getMessages, getThreads, markThreadsRead, sendMessage, subscribeConversation } from "@/lib/social";
+import { getMyGroups, removeMember } from "@/lib/groups";
+import {
+  clearConversation,
+  deleteMessage,
+  getMessages,
+  getThreads,
+  markThreadsRead,
+  sendMessage,
+  subscribeConversation,
+} from "@/lib/social";
 
 const mockParams: { id?: string; tab?: string } = {};
 jest.mock("expo-router", () => {
@@ -26,9 +35,11 @@ const mockAuth = { session: { user: { id: "me" } } };
 jest.mock("@/providers/auth-provider", () => ({ useAuth: () => mockAuth }));
 const mockUnread = { refresh: jest.fn() };
 jest.mock("@/providers/unread-provider", () => ({ useUnread: () => mockUnread }));
-jest.mock("@/lib/groups", () => ({ getMyGroups: () => Promise.resolve([]) }));
+jest.mock("@/lib/groups", () => ({ getMyGroups: jest.fn(), removeMember: jest.fn(() => Promise.resolve()) }));
 jest.mock("@/lib/klipy", () => ({ klipyCustomerId: () => "", klipyShared: jest.fn() }));
 jest.mock("@/lib/social", () => ({
+  clearConversation: jest.fn(),
+  deleteMessage: jest.fn(),
   getHideReadReceipts: () => Promise.resolve(false),
   getMessages: jest.fn(),
   getThreads: jest.fn(),
@@ -36,7 +47,6 @@ jest.mock("@/lib/social", () => ({
   sendMessage: jest.fn(),
   subscribeConversation: jest.fn(() => () => {}),
 }));
-jest.mock("@/components/groups-list", () => ({ GroupsList: () => null }));
 jest.mock("@/components/people-row", () => ({ PersonAvatar: () => null }));
 jest.mock("@/components/poster-image", () => ({ PosterImage: () => null }));
 jest.mock("@/components/meme-picker", () => ({ MemePicker: () => null }));
@@ -75,6 +85,10 @@ const msg = (id: string, recommendationId: string, senderId: string, createdAt: 
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(getMyGroups).mockResolvedValue([]);
+  jest.mocked(clearConversation).mockResolvedValue();
+  jest.mocked(deleteMessage).mockResolvedValue();
+  mockParams.tab = undefined;
   jest
     .mocked(getThreads)
     .mockResolvedValue([
@@ -149,4 +163,93 @@ it("kişi sohbetinde anket açılır; mesajda soru metni yerine kart görünür"
   expect(await screen.findByText("anket:p1")).toBeTruthy();
   expect(screen.queryByText("Hangisi?")).toBeNull();
   expect(screen.queryByText("anket aç:r2")).toBeNull();
+});
+
+it("kendi mesajını onaylayınca siler, içeriği gider; karşı tarafın mesajında silme yok", async () => {
+  mockParams.id = "r2";
+  jest
+    .mocked(getMessages)
+    .mockResolvedValue([msg("a", "r2", "o", "2026-12-04T00:00:00Z"), msg("b", "r2", "me", "2026-12-05T00:00:00Z")]);
+  await render(<RecommendationChat />);
+  await fireEvent(await screen.findByText("mesaj a"), "longPress");
+  expect(screen.queryByText(t("chatDelete.message"))).toBeNull();
+
+  await fireEvent(screen.getByText("mesaj b"), "longPress");
+  await fireEvent.press(screen.getByText(t("chatDelete.message")));
+  expect(screen.getByText(t("chatDelete.messageWarning"))).toBeTruthy();
+  expect(deleteMessage).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText(t("chatDelete.confirm")));
+  expect(deleteMessage).toHaveBeenCalledWith("b");
+  expect(await screen.findByText(t("chatDelete.deleted"))).toBeTruthy();
+  expect(screen.queryByText("mesaj b")).toBeNull();
+});
+
+it("karşı taraf mesajını silince içeriği canlı kalkar", async () => {
+  mockParams.id = "r2";
+  await render(<RecommendationChat />);
+  await screen.findByText("mesaj a");
+  const on = jest.mocked(subscribeConversation).mock.calls[0][2];
+  await act(async () => on.update({ ...msg("a", "r1", "o", "2026-12-02T00:00:00Z"), body: "🚫", deleted: true }));
+  expect(screen.queryByText("mesaj a")).toBeNull();
+  expect(screen.getByText(t("chatDelete.deleted"))).toBeTruthy();
+});
+
+it("sohbete basılı tutup silince listeden kalkar; hata olursa kalır ve söylenir", async () => {
+  await render(<InboxScreen />);
+  const remove = async () => {
+    await fireEvent(await screen.findByText("Ayşe"), "longPress");
+    await fireEvent.press(screen.getByText(t("chatDelete.conversation")));
+    await fireEvent.press(screen.getByText(t("chatDelete.confirm")));
+  };
+  jest.mocked(clearConversation).mockRejectedValueOnce(new Error("ağ"));
+  await remove();
+  expect(await screen.findByText(t("chatDelete.failed"))).toBeTruthy();
+  await fireEvent.press(screen.getByText(t("common.cancel")));
+  await remove();
+  expect(clearConversation).toHaveBeenLastCalledWith("o");
+  expect(screen.queryByText("Ayşe")).toBeNull();
+  expect(screen.getByText("z")).toBeTruthy();
+});
+
+const group = (id: string, name: string) =>
+  ({
+    id,
+    name,
+    media: null,
+    list: null,
+    memberCount: 2,
+    memberAvatars: [],
+    lastMessage: null,
+    unread: 0,
+    updatedAt: "2026-12-01T00:00:00Z",
+  }) as never;
+
+it("arama azken yok; çoğalınca kişi ve grup adında arar, sekmede bulunan sayısı yazar", async () => {
+  await render(<InboxScreen />);
+  await screen.findByText("Ayşe");
+  expect(screen.queryByPlaceholderText(t("inbox.search"))).toBeNull();
+  await screen.unmount();
+
+  jest.mocked(getMyGroups).mockResolvedValue(["Işık grubu", "b", "c", "d", "e", "f"].map((n, i) => group(`g${i}`, n)));
+  await render(<InboxScreen />);
+  const input = await screen.findByPlaceholderText(t("inbox.search"));
+  await fireEvent.changeText(input, "AYSE");
+  expect(screen.getByText("Ayşe")).toBeTruthy();
+  expect(screen.queryByText("z")).toBeNull();
+  await fireEvent.changeText(input, "isik");
+  expect(screen.getByText(t("inbox.noMatch"))).toBeTruthy();
+  await fireEvent.press(screen.getByText(`${t("inbox.groups")} · 1`));
+  expect(screen.getByText("Işık grubu")).toBeTruthy();
+  expect(screen.queryByText(t("groupsList.newGroup"))).toBeNull();
+});
+
+it("gruba basılı tutup ayrılınca listeden kalkar", async () => {
+  mockParams.tab = "groups";
+  jest.mocked(getMyGroups).mockResolvedValue([group("g1", "Film gecesi")]);
+  await render(<InboxScreen />);
+  await fireEvent(await screen.findByText("Film gecesi"), "longPress");
+  await fireEvent.press(screen.getByText(t("groupInfo.leave")));
+  await fireEvent.press(screen.getByText(t("groupInfo.confirmLeave")));
+  expect(removeMember).toHaveBeenCalledWith("g1", "me");
+  expect(screen.queryByText("Film gecesi")).toBeNull();
 });

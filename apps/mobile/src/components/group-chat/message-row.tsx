@@ -4,6 +4,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { Text, View } from "react-native";
 
 import { ChatGifView } from "@/components/chat-gif";
+import { DeletedMessage } from "@/components/deleted-message";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { PosterImage } from "@/components/poster-image";
@@ -29,6 +30,7 @@ export function GroupMessageRow({
   revealed,
   setRevealed,
   seen,
+  onDelete,
   onPlan,
 }: {
   item: GroupMessage;
@@ -39,6 +41,8 @@ export function GroupMessageRow({
   revealed: Set<string>;
   setRevealed: Dispatch<SetStateAction<Set<string>>>;
   seen: Map<string, string>;
+  /** Kendi mesajına basılı tutunca. */
+  onDelete: (m: GroupMessage) => void;
   /** Biten anketin kazananı için etkinlik aç. */
   onPlan: (o: PollOption) => void;
 }) {
@@ -60,10 +64,13 @@ export function GroupMessageRow({
       <View style={styles.bubbleCol}>
         {showSender ? <Text style={styles.sender}>{senderName}</Text> : null}
         <Pressable
-          disabled={!item.hasSpoiler}
+          disabled={!item.hasSpoiler && (!mine || item.deleted)}
+          onLongPress={mine && !item.deleted ? () => onDelete(item) : undefined}
+          delayLongPress={350}
           // Yalnızca spoiler gizliyken tek düğme ("göster"); açıkken içindeki bağlantılar tek tek okunur.
           accessible={item.hasSpoiler && hidden}
           onPress={() =>
+            item.hasSpoiler &&
             setRevealed((prev) => {
               const next = new Set(prev);
               if (next.has(item.id)) next.delete(item.id);
@@ -77,6 +84,7 @@ export function GroupMessageRow({
             item.hasSpoiler && styles.bubbleSpoiler,
           ]}
         >
+          {item.deleted ? <DeletedMessage /> : null}
           {item.hasSpoiler ? (
             <View style={styles.spoilerRow}>
               <Ionicons name={hidden ? "eye-off" : "eye"} size={14} color={colors.text} />
@@ -126,7 +134,7 @@ export function GroupMessageRow({
           {!hidden && item.post && !poll ? <ChatPostCard post={item.post} /> : null}
           {!hidden && item.gif ? <ChatGifView gif={item.gif} /> : null}
           {/* Anketin sorusu kartta; mesaj metni eski sürümler için. */}
-          {hidden || poll || !item.body ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
+          {hidden || poll || item.deleted || !item.body ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
           <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
         </Pressable>
         {mine && isLastMine ? <SeenLabel seen={seen} at={item.createdAt} others={members.size - 1} /> : null}

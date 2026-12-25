@@ -36,6 +36,7 @@ const TABLES: [string, string, string?][] = [
   ["mutes", "muter_id"],
   ["recommendations", "from_user"],
   ["recommendation_messages", "sender_id"],
+  ["conversation_clears", "user_id"],
   ["chat_groups", "created_by"],
   ["chat_group_members", "user_id"],
   ["chat_group_messages", "sender_id"],
