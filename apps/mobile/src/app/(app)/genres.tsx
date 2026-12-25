@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText } from "@/components/form";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { useHiddenTypes } from "@/lib/content-types";
 import { takeFindFriendsPrompt } from "@/lib/find-friends";
@@ -140,7 +141,7 @@ export default function GenresScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 30 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 30 },
   lead: { color: colors.textSoft, fontSize: 15, lineHeight: 21 },
   block: { marginTop: 22 },
   section: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginBottom: 10 },
