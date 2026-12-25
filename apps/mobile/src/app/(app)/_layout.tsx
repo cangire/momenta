@@ -499,6 +499,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="admin-security"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("adminMfa.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="admin-usage"
           options={{
             headerShown: true,

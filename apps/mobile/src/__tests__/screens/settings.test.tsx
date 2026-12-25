@@ -22,7 +22,7 @@ jest.mock("expo-constants", () => ({ expoConfig: { version: "1.0.0" } }));
 let mockAdmin = false;
 jest.mock("@/lib/supabase", () => ({
   supabase: {
-    rpc: jest.fn((fn: string) => Promise.resolve({ data: fn === "is_admin" ? mockAdmin : null, error: null })),
+    rpc: jest.fn((fn: string) => Promise.resolve({ data: fn === "admin_access" ? (mockAdmin ? "ok" : "none") : null, error: null })),
   },
 }));
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn(), showError: jest.fn() }));
