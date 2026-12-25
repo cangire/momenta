@@ -10,6 +10,7 @@ import { useLeaveGuard } from "@/components/leave-guard";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import {
   createList,
   deleteList,
@@ -218,7 +219,7 @@ export default function ListEditScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
-  content: { padding: 20, paddingTop: 100, gap: 10 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 10 },
   label: { color: colors.textSoft, fontSize: 13, fontWeight: "700", marginTop: 6 },
   multiline: { minHeight: 90, textAlignVertical: "top" },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10 },

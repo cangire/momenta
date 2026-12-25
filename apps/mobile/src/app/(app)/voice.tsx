@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { dateLocale, formatDate, formatTime, t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { endSystemCall, onCallEnded, reportCallConnected, startSystemCall } from "@/lib/callkit";
 import {
@@ -215,7 +216,7 @@ const styles = StyleSheet.create({
   historyRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   historyText: { color: colors.textSoft, fontSize: 13, flex: 1 },
   historyTime: { color: colors.textMuted, fontSize: 12 },
-  container: { flex: 1, backgroundColor: colors.bg, paddingTop: 90 },
+  container: { flex: 1, backgroundColor: colors.bg, paddingTop: HEADER_SPACE - 10 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 },
   spinner: { marginTop: 60 },
   lobby: { flex: 1, alignItems: "stretch", gap: 16, padding: 24 },

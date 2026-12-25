@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from "r
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { getMyPrivateProfile } from "@/lib/social";
@@ -148,7 +149,7 @@ export default function NotificationSettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 14 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 14 },
   lead: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   error: { color: colors.danger, fontSize: 13 },
   spinner: { marginTop: 30 },

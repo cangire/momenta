@@ -15,6 +15,7 @@ import type { YearRange } from "@/components/search-filters";
 import { ScrollButton } from "@/components/scroll-button";
 import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { useHiddenTypes, visibleTypes } from "@/lib/content-types";
 import {
   discoverCountries,
@@ -432,7 +433,7 @@ function Chip({ label, on, onPress, small }: { label: string; on: boolean; onPre
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
+  list: { paddingHorizontal: 20, paddingTop: HEADER_SPACE, paddingBottom: 40 },
   filters: { gap: 10, marginBottom: 12 },
   reels: {
     flexDirection: "row",

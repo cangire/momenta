@@ -9,6 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
 import { listMuted, unmuteUser } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
@@ -82,7 +83,7 @@ export default function MutedScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   loading: { marginTop: 140 },
-  list: { paddingHorizontal: 16, paddingTop: 100, paddingBottom: 32 },
+  list: { paddingHorizontal: 16, paddingTop: HEADER_SPACE, paddingBottom: 32 },
   hint: { color: colors.textMuted, fontSize: 13, lineHeight: 18, marginVertical: 12 },
   empty: { color: colors.textMuted, textAlign: "center", marginTop: 32 },
   button: {

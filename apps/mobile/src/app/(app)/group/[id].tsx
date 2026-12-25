@@ -13,7 +13,7 @@ import {
   useLayoutEffect,
   useState,
 } from "react";
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { draftKey, useDraft } from "@/lib/drafts";
@@ -269,7 +269,6 @@ export default function GroupChatScreen() {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior="padding"
-        keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
         <View style={styles.flex}>
         <FlatList

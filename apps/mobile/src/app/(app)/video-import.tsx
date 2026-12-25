@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import {
   fetchAnilist,
@@ -371,7 +372,7 @@ export default function VideoImportScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
-  content: { padding: 20, paddingTop: 100, gap: 14, paddingBottom: 30 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 14, paddingBottom: 30 },
   flex: { flex: 1 },
   tabs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tab: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 8 },

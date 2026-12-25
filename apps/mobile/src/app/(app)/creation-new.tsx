@@ -11,9 +11,11 @@ import { useLeaveGuard } from "@/components/leave-guard";
 import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { CreationExtrasEditor, EMPTY_EXTRAS, type ExtrasDraft } from "@/components/creation-extras-editor";
+import { HowToLink } from "@/components/how-to-link";
 import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import {
   getCreation,
   getCreationExtras,
@@ -220,8 +222,15 @@ export default function CreationNewScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       {editId ? <Stack.Screen options={{ headerTitle: t("creationNew.editTitle") }} /> : null}
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.label}>{t("creationNew.kind")}</Text>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        <View style={styles.top}>
+          <Text style={[styles.label, styles.first]}>{t("creationNew.kind")}</Text>
+          <HowToLink topic="community" />
+        </View>
         <View style={styles.kinds}>
           {KINDS.map((k) => (
             <Pressable key={k} onPress={() => setKind(k)} style={[styles.kind, kind === k && styles.kindOn]}>
@@ -383,7 +392,9 @@ const styles = StyleSheet.create({
   aiUseText: { color: colors.accent, fontSize: 12, fontWeight: "800" },
   aiClose: { color: colors.textMuted, fontSize: 12, textAlign: "right" },
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 30, gap: 8 },
+  first: { marginTop: 0 },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 30, gap: 8 },
   label: { color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 10 },
   kinds: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   kind: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 7 },

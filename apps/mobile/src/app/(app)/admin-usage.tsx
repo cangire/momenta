@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AdminAiCosts } from "@/components/admin-ai-costs";
 import { AdminProviderAlerts } from "@/components/admin-provider-alerts";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 import { getUsageEvents, getUsageStats, type UsageDay, type UsageEvent } from "@/lib/usage";
@@ -120,7 +121,7 @@ function Tile({ label, value }: { label: string; value: number }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, paddingTop: 110, gap: 16 },
+  content: { padding: 16, paddingTop: HEADER_SPACE + 10, gap: 16 },
   note: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
   error: { color: colors.danger },
   tiles: { flexDirection: "row", gap: 10 },

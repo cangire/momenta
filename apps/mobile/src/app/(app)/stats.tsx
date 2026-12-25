@@ -10,6 +10,7 @@ import { FallbackCover } from "@/components/fallback-cover";
 import { FinishedCalendar } from "@/components/finished-calendar";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels } from "@/lib/labels";
@@ -352,7 +353,7 @@ export default function StatsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
-  content: { padding: 20, paddingTop: 100, gap: 10, paddingBottom: 40 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 10, paddingBottom: 40 },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   yearCard: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, gap: 12, marginTop: 16 },
   yearTitle: { color: colors.text, fontSize: 20, fontFamily: fonts.display },

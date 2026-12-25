@@ -4,12 +4,23 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Share, Switch, Text, View } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Share,
+  Switch,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { LoadError } from "@/components/load-error";
 import { useLeaveGuard } from "@/components/leave-guard";
 import { Button, ErrorText, TextField } from "@/components/form";
+import { HowToLink } from "@/components/how-to-link";
 import { CropBox } from "@/components/crop-box";
 import { MemeCanvas, type MemeLayer } from "@/components/meme-canvas";
 import { TextEditSheet } from "@/components/meme-editor/text-edit-sheet";
@@ -35,6 +46,7 @@ import { cutoutAvailable, type Cutout } from "@/lib/cutout";
 import { BUBBLES, DEFAULT_CAPTION, type CaptionStyle, type CropRegion } from "@/lib/meme-fx";
 import { captureView, captureViewBase64, snapshotAvailable, type ViewHandle } from "@/lib/snapshot";
 import { uploadMemeVideo, videoAvailable, videoStills } from "@/lib/video";
+import { useRevealInput } from "@/lib/use-reveal-input";
 import { useAuth } from "@/providers/auth-provider";
 import { success } from "@/lib/haptics";
 import { t, serverMessage } from "@/lib/i18n";
@@ -69,7 +81,6 @@ function goPosted(id: string) {
 }
 
 export default function MemeNewScreen() {
-  const insets = useSafeAreaInsets();
   // `image`: editör bu kareyle açılsın (ör. "aynı sahne" sayfasından).
   // `sound…`: başka bir memenin sesiyle ("Bu sesi kullan") açıldı.
   // `mode`: kesit olarak açıldı ("dub": fragman kesiti, "own": kendi videon).
@@ -687,23 +698,32 @@ export default function MemeNewScreen() {
     }
   }
 
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const [footer, setFooter] = useState(90);
+  // Tuvaldeki yazı kendi penceresinde düzenlenir: o zaman sayfa yerinde kalır.
+  const reveal = useRevealInput(scrollRef, footer, !editingLayer);
+
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      {/* Klavye açılınca "Paylaş" düğmesi klavyenin üstüne çıksın (yazı yazarken kapanıyordu). */}
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? insets.top + 44 : 0}
-      >
+      {/* Klavye açılınca "Paylaş" düğmesi klavyenin üstüne çıksın (yazı yazarken kapanıyordu). Başlık saydam, ekran en
+          tepeden başlıyor: ayrıca başlık payı eklenirse araya boşluk giriyor. */}
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <Stack.Screen
           options={{ headerTitle: mode === "image" ? t("memeNew.headerMoment") : t("memeNew.headerClip") }}
         />
         <ScrollView
+          ref={scrollRef}
+          {...reveal}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           scrollEnabled={!layerGesture}
         >
-          {title ? <Text style={styles.lead}>{title}</Text> : null}
+          <View style={styles.leadRow}>
+            <Text style={[styles.lead, styles.flex]} numberOfLines={2}>
+              {title}
+            </Text>
+            <HowToLink topic="memes" />
+          </View>
           {preset ? (
             <View style={styles.soundNote}>
               <Ionicons name="musical-notes" size={16} color={colors.accent} />
@@ -726,11 +746,13 @@ export default function MemeNewScreen() {
                   }}
                   style={[styles.modeTab, mode === m && styles.modeOn, m !== "image" && !pro && styles.dim]}
                 >
-                  <Ionicons name={MODE_ICON[m]} size={15} color={mode === m ? colors.bg : colors.text} />
+                  <Ionicons name={MODE_ICON[m]} size={18} color={mode === m ? colors.bg : colors.text} />
                   <Text style={[styles.modeText, mode === m && styles.modeTextOn]} numberOfLines={1}>
                     {t(MODE_LABEL[m])}
                   </Text>
-                  {m !== "image" && !pro ? <Ionicons name="lock-closed" size={12} color={colors.accent} /> : null}
+                  {m !== "image" && !pro ? (
+                    <Ionicons name="lock-closed" size={12} color={colors.accent} style={styles.modeLock} />
+                  ) : null}
                 </Pressable>
               ))}
             </View>
@@ -1173,7 +1195,7 @@ export default function MemeNewScreen() {
             }}
           />
         ) : null}
-        <View style={styles.footer}>
+        <View style={styles.footer} onLayout={(e) => setFooter(e.nativeEvent.layout.height)}>
           <ErrorText>{error}</ErrorText>
           <Button title={t("common.share")} onPress={share} loading={saving} />
         </View>

@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t, type TKey } from "@/lib/i18n";
 
 // TMDB'nin onaylı logosu (themoviedb.org/about/logos-attribution), kaynağından gösterilir; renk / oran değiştirilmez.
@@ -58,7 +59,7 @@ export default function DataSourcesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 10 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 10 },
   lead: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   tmdb: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, gap: 10, alignItems: "flex-start" },
   tmdbLogo: { width: 140, height: 28 },

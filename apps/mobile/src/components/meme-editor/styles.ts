@@ -1,6 +1,7 @@
 import { StyleSheet } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 
 export const THUMB = 96;
 
@@ -24,8 +25,9 @@ export const styles = StyleSheet.create({
   },
   soundNoteText: { color: colors.textMuted, fontSize: 12, flex: 1, lineHeight: 17 },
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 30, gap: 14 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 30, gap: 14 },
   lead: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
+  leadRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   placeholder: {
     aspectRatio: 16 / 9,
     borderRadius: 12,
@@ -35,17 +37,19 @@ export const styles = StyleSheet.create({
   },
   muted: { color: colors.textMuted, fontSize: 13 },
   fields: { gap: 10 },
+  // Üç sekme yan yana: simge yazının üstünde (yanında dururken "Fragman kesiti" düğmeden taşıyordu).
   modes: { flexDirection: "row", gap: 8 },
   modeTab: {
     flex: 1,
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingVertical: 9,
-    borderRadius: 999,
+    gap: 3,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 14,
     backgroundColor: colors.surface,
   },
+  modeLock: { position: "absolute", top: 6, right: 8 },
   modeOn: { backgroundColor: colors.text },
   modeText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   modeTextOn: { color: colors.bg },

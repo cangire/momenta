@@ -7,6 +7,7 @@ import { LoadError } from "@/components/load-error";
 import { Pressable } from "@/components/pressable";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { tap } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { listPerfClip } from "@/lib/list-perf";
@@ -89,7 +90,7 @@ export default function FollowRequestsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   loading: { marginTop: 140 },
-  list: { padding: 16, paddingTop: 110, gap: 4 },
+  list: { padding: 16, paddingTop: HEADER_SPACE + 10, gap: 4 },
   hint: { color: colors.textMuted, fontSize: 13, lineHeight: 18, marginBottom: 8 },
   empty: { color: colors.textMuted, fontSize: 14, textAlign: "center", marginTop: 24 },
   buttons: { flexDirection: "row", gap: 6 },

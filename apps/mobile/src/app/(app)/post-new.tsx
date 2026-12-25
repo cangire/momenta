@@ -12,6 +12,7 @@ import { MediaLinkPicker } from "@/components/media-link-picker";
 import { PollSheet } from "@/components/poll-sheet";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { createPost } from "@/lib/community";
 import { tap } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
@@ -123,7 +124,7 @@ export default function NewPostScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, paddingTop: 110, gap: 14 },
+  content: { padding: 16, paddingTop: HEADER_SPACE + 10, gap: 14 },
   input: {
     minHeight: 140,
     color: colors.text,

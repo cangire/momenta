@@ -11,6 +11,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import {
   dayTitle,
@@ -581,7 +582,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
-  content: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
+  content: { paddingHorizontal: 20, paddingTop: HEADER_SPACE, paddingBottom: 40 },
   flex: { flex: 1 },
   monthBar: {
     flexDirection: "row",

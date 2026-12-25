@@ -47,6 +47,10 @@ it("görünüme özgü renkler elle yazılmaz (palet değişince eskisi kalması
   expect(bad).toEqual([]);
 });
 
+it("saydam başlığın altındaki üst boşluk sabit sayı değil (yeni telefonlarda içerik başlığın altında kalıyordu)", () => {
+  expect(ui.filter(([, src]) => /paddingTop: (9\d|1[01]\d)\b/.test(src)).map(([f]) => f)).toEqual([]);
+});
+
 it("kutularda kalın renkli yan şerit yok", () => {
   expect(ui.filter(([, src]) => /border(Left|Right)Width: ([3-9]|\d\d)/.test(src)).map(([f]) => f)).toEqual([]);
 });

@@ -10,6 +10,7 @@ import { FallbackCover } from "@/components/fallback-cover";
 import { Button, ErrorText } from "@/components/form";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { useHiddenTypes } from "@/lib/content-types";
 import { importLibraryEntries } from "@/lib/library";
@@ -177,7 +178,7 @@ export default function TasteScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 30 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 30 },
   lead: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   spinner: { marginTop: 30 },
   block: { marginTop: 18 },

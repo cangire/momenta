@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { formatDate, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
@@ -142,7 +143,7 @@ export default function AppealsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 12 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 12 },
   lead: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   spinner: { marginTop: 30 },
   empty: { alignItems: "center", gap: 8, marginTop: 30 },

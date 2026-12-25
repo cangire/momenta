@@ -9,6 +9,7 @@ import { PeopleSuggestions } from "@/components/people-suggestions";
 import { Pressable } from "@/components/pressable";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
 import { shareInvite } from "@/lib/invite";
 import type { UserSummary } from "@momenta/shared";
@@ -103,7 +104,7 @@ export default function FindFriendsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, gap: 14, paddingBottom: 40 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 14, paddingBottom: 40 },
   lead: { color: colors.textMuted, fontSize: 15, lineHeight: 21 },
   inviteCard: {
     flexDirection: "row",

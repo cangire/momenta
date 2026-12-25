@@ -13,6 +13,7 @@ import { Pressable } from "@/components/pressable";
 import { ReactionButton } from "@/components/reaction-button";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { deleteMeme, getMeme, isMemeStarred, MEME_WORDS, memeKind, setMemeLike, setMemeStar } from "@/lib/memes";
 import { MediaLinkPicker } from "@/components/media-link-picker";
 import { updateMeme } from "@/lib/community";
@@ -389,7 +390,7 @@ export default function MemeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 14 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 14 },
   spinner: { marginTop: 140 },
   empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", marginTop: 140 },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },

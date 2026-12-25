@@ -26,6 +26,7 @@ import { TextField } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { FilterChoice } from "@/components/filter-choice";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { getCreations } from "@/lib/community";
 import { getMemes, type MemeKind } from "@/lib/memes";
@@ -264,7 +265,7 @@ export default function CommunityScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { padding: 20, paddingTop: 100, paddingBottom: 110 },
+  list: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 110 },
   row: { gap: GAP, marginBottom: 16 },
   chips: { paddingVertical: 12 },
   people: { marginBottom: 14, gap: 8 },

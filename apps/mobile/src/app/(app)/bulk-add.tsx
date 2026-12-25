@@ -13,6 +13,7 @@ import { SuggestionsList } from "@/components/suggestions-list";
 import { FilterChoice } from "@/components/filter-choice";
 import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { saveLibraryEntries } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
@@ -243,7 +244,7 @@ export default function BulkAddScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
-  top: { paddingHorizontal: 20, paddingTop: 100, gap: 10 },
+  top: { paddingHorizontal: 20, paddingTop: HEADER_SPACE, gap: 10 },
   hint: { color: colors.textMuted, fontSize: 13 },
   spinner: { marginTop: 20 },
   list: { paddingHorizontal: 20, paddingBottom: 100 },
@@ -268,7 +269,7 @@ const styles = StyleSheet.create({
   barText: { color: colors.text, fontSize: 15, fontWeight: "700" },
   barButton: { backgroundColor: colors.accentFill, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 },
   barButtonText: { color: colors.text, fontSize: 15, fontWeight: "800" },
-  applyContent: { padding: 20, paddingTop: 100, gap: 10 },
+  applyContent: { padding: 20, paddingTop: HEADER_SPACE, gap: 10 },
   heading: { color: colors.text, fontSize: 24, fontFamily: fonts.display, marginBottom: 6 },
   label: { color: colors.textMuted, fontSize: 13, fontWeight: "700", marginTop: 10 },
   options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
