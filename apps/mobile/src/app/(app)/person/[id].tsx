@@ -7,6 +7,7 @@ import { ActivityIndicator, ScrollView, SectionList, StyleSheet, Text, View } fr
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
+import { ConcertButton } from "@/components/concert-button";
 import { FollowPersonButton } from "@/components/follow-person-button";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
@@ -14,6 +15,7 @@ import { ScrollButton } from "@/components/scroll-button";
 import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
+import { isMusician } from "@/lib/concerts";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/i18n";
 
@@ -87,6 +89,9 @@ export default function PersonScreen() {
               </View>
             </View>
             <FollowPersonButton person={p} />
+            {isMusician(p.id) ? (
+              <ConcertButton artist={{ personId: p.id, artist: p.name, photoUrl: p.photoUrl ?? null }} />
+            ) : null}
             {p.bio ? (
               <Pressable onPress={() => setBioOpen((v) => !v)}>
                 <Text style={styles.bio} numberOfLines={bioOpen ? undefined : 4}>

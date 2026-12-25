@@ -32,6 +32,7 @@ const TABLES: [string, string, string?][] = [
   ["follows", "follower_id"],
   ["follow_requests", "requester_id"],
   ["person_follows", "user_id"],
+  ["concerts", "user_id"],
   ["blocks", "blocker_id"],
   ["mutes", "muter_id"],
   ["recommendations", "from_user"],
