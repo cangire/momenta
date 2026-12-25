@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { GuideDemo } from "@/components/guide-demo";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { guideDemo } from "@/lib/guide-demos";
 import { t } from "@/lib/i18n";
@@ -372,7 +373,7 @@ function TopicCard({ topic, open, onToggle }: { topic: Topic; open: boolean; onT
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, gap: 10, paddingBottom: 40 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 10, paddingBottom: 40 },
   lead: { color: colors.textMuted, fontSize: 14, marginBottom: 4 },
   group: { gap: 10 },
   groupTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 14 },

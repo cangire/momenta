@@ -5,7 +5,6 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -21,6 +20,7 @@ import { AiReportButton } from "@/components/ai-report-button";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels } from "@/lib/labels";
@@ -75,7 +75,6 @@ export default function AssistantScreen() {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior="padding"
-        keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {!answer && !loading ? (
@@ -185,7 +184,7 @@ export default function AssistantScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1, gap: 3 },
-  content: { padding: 20, paddingTop: 100, gap: 14, paddingBottom: 30 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 14, paddingBottom: 30 },
   hero: { alignItems: "center", gap: 10, marginTop: 10 },
   heroTitle: { color: colors.text, fontSize: 22, fontFamily: fonts.display, textAlign: "center" },
   heroSub: { color: colors.textMuted, fontSize: 14, lineHeight: 20, textAlign: "center" },

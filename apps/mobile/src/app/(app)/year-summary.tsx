@@ -10,6 +10,7 @@ import { Pressable } from "@/components/pressable";
 import { SendToChatSheet } from "@/components/send-to-chat-sheet";
 import { sendGroupMessage } from "@/lib/groups";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { genreLabel } from "@/lib/genres";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
@@ -314,7 +315,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, padding: 24, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 110, gap: 12, paddingBottom: 40 },
+  content: { padding: 20, paddingTop: HEADER_SPACE + 10, gap: 12, paddingBottom: 40 },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20, textAlign: "center" },
   flex: { flex: 1 },
   emptyButton: { backgroundColor: colors.accentFill, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 999 },

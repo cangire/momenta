@@ -14,6 +14,7 @@ import { RecommendButton } from "@/components/recommend-button";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { MediaSearchSheet } from "@/components/media-link-picker";
 import { SongExportSheet } from "@/components/song-export-sheet";
@@ -364,7 +365,7 @@ export default function ListScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
-  content: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
+  content: { paddingHorizontal: 20, paddingTop: HEADER_SPACE, paddingBottom: 40 },
   header: { gap: 14, marginBottom: 8 },
   top: { flexDirection: "row", gap: 16, alignItems: "center" },
   flex: { flex: 1, gap: 6 },

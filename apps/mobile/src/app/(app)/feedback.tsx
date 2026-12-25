@@ -8,6 +8,7 @@ import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { feedbackKindLabels, getMyFeedback, sendFeedback, type Feedback, type FeedbackKind } from "@/lib/feedback";
 import type { Mood } from "@/lib/feedback-prompt";
 import { timeAgoTr } from "@/lib/reviews";
@@ -131,7 +132,7 @@ export default function FeedbackScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, gap: 12, paddingBottom: 40 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 12, paddingBottom: 40 },
   lead: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   kinds: { flexDirection: "row", gap: 8 },
   kind: {

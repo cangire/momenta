@@ -6,7 +6,6 @@ import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
-  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -31,6 +30,7 @@ import { isMessagingRestricted } from "@/lib/message-reports";
 import { ScrollButton } from "@/components/scroll-button";
 import { useStickToEnd } from "@/lib/use-stick-to-end";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import {
   asDeleted,
   asReported,
@@ -222,7 +222,6 @@ export default function RecommendationChat() {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior="padding"
-        keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
         <View style={styles.flex}>
           <FlatList
@@ -395,7 +394,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
-  list: { padding: 16, paddingTop: 100, gap: 6 },
+  list: { padding: 16, paddingTop: HEADER_SPACE, gap: 6 },
   muted: { color: colors.textMuted, fontSize: 12 },
   about: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6, marginBottom: 3, maxWidth: "80%" },
   aboutMine: { alignSelf: "flex-end" },

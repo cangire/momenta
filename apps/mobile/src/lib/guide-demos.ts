@@ -1,6 +1,7 @@
 import type Ionicons from "@expo/vector-icons/Ionicons";
 
 import { t } from "@/lib/i18n";
+import { creationKindLabels } from "@/lib/labels";
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
@@ -322,6 +323,13 @@ export function guideDemo(topic: string): DemoStep[] | null {
           items: [{ kind: "scene", icon: "image", text: t("guideDemo.memesText") }],
         },
         {
+          caption: t("guideDemo.memesEdit"),
+          items: [
+            { kind: "scene", icon: "image", text: "😂" },
+            { kind: "chips", labels: [t("guideDemo.memesAddText"), "😂", "🔥", "💀"], tap: 1 },
+          ],
+        },
+        {
           caption: t("guideDemo.memes3"),
           items: [
             { kind: "button", icon: "mic", label: t("guideDemo.memesVoice"), on: true },
@@ -331,6 +339,17 @@ export function guideDemo(topic: string): DemoStep[] | null {
       ];
     case "community":
       return [
+        {
+          caption: t("guideDemo.communityKind"),
+          items: [
+            {
+              kind: "chips",
+              labels: [creationKindLabels().film, creationKindLabels().book, creationKindLabels().music],
+              tap: 0,
+            },
+            { kind: "row", icon: "create", title: t("guideDemo.communityWork") },
+          ],
+        },
         {
           caption: t("guideDemo.community1"),
           items: [

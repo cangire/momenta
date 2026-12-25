@@ -12,6 +12,7 @@ import { sectionTitles, sectionItems, type FriendSection } from "@/components/us
 import { ScrollButton } from "@/components/scroll-button";
 import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { listLibrary } from "@/lib/library";
 import { mediaTypeLabels } from "@/lib/labels";
 import { t } from "@/lib/i18n";
@@ -106,7 +107,7 @@ export default function UserLibraryScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
+  list: { paddingHorizontal: 20, paddingTop: HEADER_SPACE, paddingBottom: 40 },
   row: { gap: GAP, marginBottom: 16 },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", marginTop: 30 },

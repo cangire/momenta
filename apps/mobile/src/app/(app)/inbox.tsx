@@ -15,6 +15,7 @@ import { useConfirmMenu } from "@/components/confirm-menu";
 import { GroupsList } from "@/components/groups-list";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { groupByPerson, type Conversation } from "@/lib/conversations";
 import { fold } from "@/lib/fold";
 import { timeAgoTr } from "@/lib/reviews";
@@ -235,7 +236,7 @@ function PersonRow({ conversation: c, onLongPress }: { conversation: Conversatio
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg, paddingTop: 100 },
+  container: { flex: 1, backgroundColor: colors.bg, paddingTop: HEADER_SPACE },
   flex: { flex: 1, gap: 2 },
   tabs: { flexDirection: "row", gap: 8, paddingHorizontal: 20, marginBottom: 8 },
   tab: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 7 },

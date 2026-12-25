@@ -1,6 +1,7 @@
 import { StyleSheet } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 
 export const styles = StyleSheet.create({
   seen: {
@@ -20,7 +21,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
   },
-  list: { padding: 16, paddingTop: 100, gap: 4 },
+  list: { padding: 16, paddingTop: HEADER_SPACE, gap: 4 },
   header: { gap: 12, marginBottom: 12 },
   topic: {
     flexDirection: "row",

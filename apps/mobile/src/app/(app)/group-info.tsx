@@ -11,6 +11,7 @@ import { Button, ErrorText, TextField } from "@/components/form";
 import { FriendPicker } from "@/components/friend-picker";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import {
   addMembers,
@@ -264,7 +265,7 @@ export default function GroupInfoScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
-  content: { padding: 20, paddingTop: 100, gap: 10 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 10 },
   flex: { flex: 1 },
   label: { color: colors.textSoft, fontSize: 13, fontWeight: "700" },
   name: { color: colors.text, fontSize: 20, fontFamily: fonts.display },

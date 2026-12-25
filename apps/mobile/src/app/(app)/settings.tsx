@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AccountSwitcher } from "@/components/account-switcher";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { WEB_SITE_LABEL, WEB_SITE_URL } from "@/constants/site";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
@@ -628,7 +629,7 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, gap: 22, paddingBottom: 40 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 22, paddingBottom: 40 },
   group: { gap: 8 },
   groupTitle: {
     color: colors.textMuted,

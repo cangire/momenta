@@ -14,6 +14,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { ScrollButton } from "@/components/scroll-button";
 import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
 import { getMemes, getMemeScenes, MEME_WORDS, memeCountLabel, type MemeKind } from "@/lib/memes";
 import { timeAgoTr } from "@/lib/reviews";
@@ -221,7 +222,7 @@ export default function MemeListScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 30, gap: 14 },
+  list: { paddingHorizontal: 20, paddingTop: HEADER_SPACE, paddingBottom: 30, gap: 14 },
   columns: { gap: 10 },
   sceneHead: { height: 150, borderRadius: 16, overflow: "hidden", marginBottom: 14, backgroundColor: colors.surface },
   sceneImage: { ...StyleSheet.absoluteFill },

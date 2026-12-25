@@ -9,6 +9,7 @@ import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { saveLibraryEntry } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
@@ -165,7 +166,7 @@ export default function UpcomingScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingTop: 100, paddingBottom: 40 },
+  content: { paddingTop: HEADER_SPACE, paddingBottom: 40 },
   lead: { color: colors.textSoft, fontSize: 14, lineHeight: 20, paddingHorizontal: 20 },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 14, textAlign: "center", marginTop: 20 },

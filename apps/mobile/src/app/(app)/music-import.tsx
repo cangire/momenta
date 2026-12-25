@@ -14,6 +14,7 @@ import { Button, ErrorText } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { t, type TKey } from "@/lib/i18n";
 import { importLibraryEntries } from "@/lib/library";
@@ -379,7 +380,7 @@ export default function MusicImportScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
-  content: { padding: 20, paddingTop: 100, gap: 14, paddingBottom: 30 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 14, paddingBottom: 30 },
   flex: { flex: 1 },
   tabs: { flexDirection: "row", gap: 8 },
   tab: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 8 },
@@ -413,7 +414,7 @@ const styles = StyleSheet.create({
   secondary: { alignItems: "center" },
   summary: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   block: { gap: 6 },
-  resultList: { padding: 20, paddingTop: 100, paddingBottom: 30 },
+  resultList: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 30 },
   headerBlock: { gap: 14 },
   itemGap: { height: 6 },
   sectionHead: { marginTop: 22, marginBottom: 6 },

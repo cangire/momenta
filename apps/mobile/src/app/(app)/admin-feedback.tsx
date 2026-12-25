@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TextInput, View }
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import {
   feedbackKindLabels,
   getAdminFeedback,
@@ -190,7 +191,7 @@ const styles = StyleSheet.create({
   aiMeta: { color: colors.textMuted, fontSize: 12 },
   aiPending: { color: colors.textMuted, fontSize: 12, fontStyle: "italic" },
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { padding: 16, paddingTop: 100, gap: 12, paddingBottom: 40 },
+  list: { padding: 16, paddingTop: HEADER_SPACE, gap: 12, paddingBottom: 40 },
   tabs: { flexDirection: "row", gap: 8, marginBottom: 4, flexWrap: "wrap" },
   tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.surface },
   tabOn: { backgroundColor: colors.text },

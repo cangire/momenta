@@ -12,6 +12,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { ScrollButton } from "@/components/scroll-button";
 import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import { getNotifications, markAllNotificationsRead, type AppNotification } from "@/lib/notifications";
 import { getFollowedPeople, type FollowedPerson } from "@/lib/person-follows";
@@ -167,7 +168,7 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
+  list: { paddingHorizontal: 20, paddingTop: HEADER_SPACE, paddingBottom: 40 },
   flex: { flex: 1, gap: 2 },
   spinner: { marginTop: 30 },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },

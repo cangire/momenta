@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { saveHiddenTypes } from "@/lib/content-types";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
@@ -71,7 +72,7 @@ export default function ContentTypesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, paddingTop: 110, gap: 14 },
+  content: { padding: 16, paddingTop: HEADER_SPACE + 10, gap: 14 },
   lead: { color: colors.textSoft, fontSize: 15, lineHeight: 21 },
   card: {
     backgroundColor: colors.surface,

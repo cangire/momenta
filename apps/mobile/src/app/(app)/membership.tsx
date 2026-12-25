@@ -9,6 +9,7 @@ import { Pressable } from "@/components/pressable";
 import { PurchaseInfo } from "@/components/purchase-info";
 import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import {
   buy,
@@ -231,7 +232,7 @@ const styles = StyleSheet.create({
   },
   trialText: { flex: 1, color: colors.text, fontSize: 13, lineHeight: 18, fontWeight: "600" },
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 14 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 14 },
   lead: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   note: {
     flexDirection: "row",

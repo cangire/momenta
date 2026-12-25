@@ -12,6 +12,7 @@ import { Pressable } from "@/components/pressable";
 import { ReactionButton } from "@/components/reaction-button";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import {
   deleteCreation,
@@ -320,7 +321,7 @@ export default function CreationScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 60, gap: 14 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 60, gap: 14 },
   spinner: { marginTop: 140 },
   empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", marginTop: 140 },
   cover: { width: "100%", aspectRatio: 16 / 9, borderRadius: 14, backgroundColor: colors.surface },

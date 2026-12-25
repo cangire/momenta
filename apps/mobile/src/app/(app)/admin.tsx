@@ -8,6 +8,7 @@ import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-nativ
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { type ConfirmAction, useConfirmMenu } from "@/components/confirm-menu";
 import { timeAgoTr } from "@/lib/reviews";
 import { supabase } from "@/lib/supabase";
@@ -397,7 +398,7 @@ export default function AdminScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { padding: 20, paddingTop: 100, paddingBottom: 40 },
+  list: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40 },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", marginTop: 30 },
   error: { color: colors.danger, fontSize: 13, marginBottom: 10 },
