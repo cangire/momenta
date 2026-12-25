@@ -17,6 +17,7 @@ import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
 import { logError, showError } from "@/lib/report-error";
 import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
 import { getHideTitleMemes, setHideTitleMemes } from "@/lib/title-memes-pref";
+import { getAdminAccess } from "@/lib/admin-access";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -92,7 +93,7 @@ export default function SettingsScreen() {
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
-      supabase.rpc("is_admin").then((r) => !cancelled && setIsAdmin(r.data === true));
+      getAdminAccess().then((a) => !cancelled && a && setIsAdmin(a !== "none"));
       getHideTitleMemes().then((h) => !cancelled && setHideMemes(h));
       if (userId) getHideReadReceipts().then((h) => !cancelled && setHideReceipts(h));
       return () => {
@@ -401,6 +402,12 @@ export default function SettingsScreen() {
           {
             title: t("settings.groupAdmin"),
             rows: [
+              {
+                icon: "key-outline",
+                label: t("adminMfa.title"),
+                hint: t("adminMfa.rowHint"),
+                href: "/admin-security",
+              },
               {
                 icon: "shield-checkmark-outline",
                 label: t("settings.moderation"),
