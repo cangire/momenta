@@ -1,4 +1,4 @@
-import { enterCode, getAdminAccess, onAdminAccessChange, removeMfa, startEnrollment } from "@/lib/admin-access";
+import { enterCode, getAdminAccess, onAdminAccessChange, qrImage, removeMfa, startEnrollment } from "@/lib/admin-access";
 import { authErrorTr } from "@/lib/auth-errors";
 import { t } from "@/lib/i18n";
 
@@ -74,4 +74,10 @@ it("kodsuz oturumda şifre değiştirme hatası anlaşılır", () => {
   expect(authErrorTr("AAL2 session is required to update email or password when MFA is enabled.")).toBe(
     t("authErrors.needCode"),
   );
+});
+
+it("QR resmindeki # adresi yarıda kesmez", () => {
+  const url = qrImage('data:image/svg+xml;utf-8,<svg fill="#fff"/>');
+  expect(url).not.toContain("#");
+  expect(decodeURIComponent(url)).toContain('<svg fill="#fff"/>');
 });

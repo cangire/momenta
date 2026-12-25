@@ -36,6 +36,12 @@ export interface Enrollment {
   qr: string;
 }
 
+/** Sunucu SVG'yi kodlamadan veriyor; içindeki # işareti resmi yarıda kesmesin. */
+export function qrImage(raw: string): string {
+  const i = raw.indexOf("<svg");
+  return i < 0 ? raw : `data:image/svg+xml;utf-8,${encodeURIComponent(raw.slice(i))}`;
+}
+
 /** Kurulumu başlatır. Yarım kalmış eski kurulumlar önce silinir (aynı adla ikincisi açılamıyor). */
 export async function startEnrollment(): Promise<Enrollment | MfaError> {
   const { data: list } = await supabase.auth.mfa.listFactors();
@@ -48,7 +54,7 @@ export async function startEnrollment(): Promise<Enrollment | MfaError> {
     issuer: "Momenta",
   });
   if (error || !data) return reason(error);
-  return { id: data.id, uri: data.totp.uri, secret: data.totp.secret, qr: data.totp.qr_code };
+  return { id: data.id, uri: data.totp.uri, secret: data.totp.secret, qr: qrImage(data.totp.qr_code) };
 }
 
 async function verifiedFactor(): Promise<string | null> {
