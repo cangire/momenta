@@ -5,7 +5,13 @@ import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 const NEAR = 120;
 
 interface Endable {
-  scrollToEnd(o?: { animated?: boolean }): void;
+  getScrollResponder(): unknown;
+}
+
+/** FlatList.scrollToEnd sonu ölçülmemiş satırları tahmin ederek bulur (uzun sohbet yukarıda kalıyordu): gerçek sona. */
+function scrollToRealEnd(list: Endable | null) {
+  const view = list?.getScrollResponder() as { scrollToEnd?: (o: object) => void } | null | undefined;
+  view?.scrollToEnd?.({ animated: false });
 }
 
 /**
@@ -39,13 +45,13 @@ export function useStickToEnd(lastId: string | undefined) {
     [lastId],
   );
   const onContentSizeChange = useCallback(() => {
-    if (stick.current) node.current?.scrollToEnd({ animated: false });
+    if (stick.current) scrollToRealEnd(node.current);
   }, []);
   /** Son mesaja dön (düğme ya da kendi mesajını gönderince). */
   const toEnd = useCallback(() => {
     stick.current = true;
     setLeft(null);
-    node.current?.scrollToEnd({ animated: false });
+    scrollToRealEnd(node.current);
   }, []);
 
   return {

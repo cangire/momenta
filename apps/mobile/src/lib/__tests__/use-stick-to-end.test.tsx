@@ -10,7 +10,7 @@ const at = (y: number, height = 2000) =>
 
 async function chat() {
   const hook = await renderHook(({ id }: { id: string }) => useStickToEnd(id), { initialProps: { id: "m1" } });
-  hook.result.current.list.ref({ scrollToEnd });
+  hook.result.current.list.ref({ getScrollResponder: () => ({ scrollToEnd }) });
   await act(async () => hook.result.current.list.onScroll(at(1400)));
   scrollToEnd.mockClear();
   return hook;
