@@ -62,7 +62,8 @@ export async function matchSongs(
   return { found: [...found.values()], missing };
 }
 
-const tracksOf = (entries: ListEntry[]) => entries.filter((e) => e.media.type === "music" && e.musicKind === "track");
+export const tracksOf = (entries: ListEntry[]) =>
+  entries.filter((e) => e.media.type === "music" && e.musicKind === "track");
 
 /** Listedeki şarkı sayısı (albümler sayılmaz: aktarma siteleri satır satır şarkı ister). */
 export const songCount = (entries: ListEntry[]) => tracksOf(entries).length;
@@ -76,3 +77,11 @@ export const songsAsText = (entries: ListEntry[]) =>
   tracksOf(entries)
     .map(({ media: m }) => (m.originalTitle ? `${m.originalTitle} - ${m.title}` : m.title))
     .join("\n");
+
+const songQuery = (m: SearchResult) => encodeURIComponent([m.originalTitle, m.title].filter(Boolean).join(" "));
+
+/** Şarkıyı aramada açan düz bağlantılar; uygulama yüklüyse orada açılır. */
+export const SONG_APPS: { name: string; url: (m: SearchResult) => string }[] = [
+  { name: "Spotify", url: (m) => `https://open.spotify.com/search/${songQuery(m)}` },
+  { name: "YouTube Music", url: (m) => `https://music.youtube.com/search?q=${songQuery(m)}` },
+];

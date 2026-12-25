@@ -419,8 +419,14 @@ const media = {
     pasteSongs: "Şarkıları yapıştır",
     exportSongs: "Şarkıları aktar",
     onlyMusic: "Yalnızca müzik",
-    exportFailed: "Aktarılamadı, tekrar dene.",
     emptyPlaylist: "Çalma listen boş. Şarkıları arayıp ekle ya da elindeki listeyi yapıştır.",
+  },
+  songExport: {
+    whole: "Listeyi toptan taşı",
+    wholeHint: "Şarkılar “Sanatçı - Şarkı” satırları olarak kopyalanır. Metinden çalma listesi kuran bir aktarma sitesine yapıştırınca liste Spotify ya da YouTube Music hesabında oluşur.",
+    copy: "Şarkı listesini kopyala ya da gönder",
+    oneByOne: "Tek tek aç",
+    failed: "Açılamadı, tekrar dene.",
   },
   songPaste: {
     title: "Şarkıları yapıştır",

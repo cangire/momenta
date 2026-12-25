@@ -16,10 +16,11 @@ import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { MediaSearchSheet } from "@/components/media-link-picker";
+import { SongExportSheet } from "@/components/song-export-sheet";
 import { SongPasteSheet } from "@/components/song-paste-sheet";
 import { ShareListSheet } from "@/components/share-list-sheet";
 import { addToList, getList, removeFromList, saveOrder, setItemNote, setLiked } from "@/lib/lists";
-import { isPlaylist, songCount, songsAsText } from "@/lib/playlist";
+import { isPlaylist, songCount } from "@/lib/playlist";
 import { useAuth } from "@/providers/auth-provider";
 import { t } from "@/lib/i18n";
 import { shareUrl } from "@/lib/share";
@@ -34,6 +35,7 @@ export default function ListScreen() {
   const [editing, setEditing] = useState(false);
   // Yeni oluşturulan listede içerik seçme penceresi hemen açılır (list-edit → ?add=1).
   const [adding, setAdding] = useState(add === "1");
+  const [exporting, setExporting] = useState(false);
   const [pasting, setPasting] = useState(false);
   // Çalma listesinde arama yalnızca müzikte; pencereden kapatılabilir.
   const [onlyMusic, setOnlyMusic] = useState(true);
@@ -99,11 +101,6 @@ export default function ListScreen() {
     await Share.share({
       message: `${t("list.shareTitle", { title: l.title, owner: ownerName })}\n\n${preview}${entries.length > 5 ? "\n…" : ""}\n\n${url}`,
     });
-  }
-
-  // Başka müzik uygulamasına taşımak için düz metin: paylaşma penceresinden kopyalanır ya da gönderilir.
-  async function exportSongs() {
-    await Share.share({ message: songsAsText(entries) }).catch(() => setError(t("list.exportFailed")));
   }
 
   async function move(index: number, delta: number) {
@@ -220,7 +217,7 @@ export default function ListScreen() {
                 <Text style={styles.actionText}>{t("list.groupChat")}</Text>
               </Pressable>
               {songs > 0 ? (
-                <Pressable onPress={exportSongs} style={styles.action}>
+                <Pressable onPress={() => setExporting(true)} style={styles.action}>
                   <Ionicons name="musical-notes-outline" size={16} color={colors.text} />
                   <Text style={styles.actionText}>{t("list.exportSongs")}</Text>
                 </Pressable>
@@ -345,6 +342,7 @@ export default function ListScreen() {
           }}
         />
       ) : null}
+      {exporting ? <SongExportSheet entries={entries} onClose={() => setExporting(false)} /> : null}
       {pasting && mine ? (
         <SongPasteSheet
           listId={l.id}

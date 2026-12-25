@@ -401,7 +401,7 @@ const account = {
     lists: {
       title: "Listeler",
       step1: "Profil → Listelerim → “Yeni liste”; ya da bir içeriğin sayfasında “Listeye ekle”.",
-      step2: "Listeye film, oyun, albüm, podcast… karışık ekleyebilir, sıralayıp notlar yazabilirsin. Çalma listesinde “Şarkıları yapıştır” ile topluca ekle, “Şarkıları aktar” ile listeyi metin olarak dışarı al.",
+      step2: "Listeye film, oyun, albüm, podcast… karışık ekleyebilir, sıralayıp notlar yazabilirsin. Çalma listesinde “Şarkıları yapıştır” ile topluca ekle, “Şarkıları aktar” ile Spotify ya da YouTube Music'te kullan.",
       step3:
         "Herkese açık listeyi “Arkadaşına gönder” ile uygulama içinde yollayabilirsin; altında sohbet açılır. “Paylaş” ile link olarak da gönderebilirsin.",
       step4: "Bir liste için de grup sohbeti başlatabilirsin.",

@@ -406,7 +406,7 @@ const account: Shape<typeof tr> = {
     lists: {
       title: "Lists",
       step1: 'Profile → My lists → "New list"; or "Add to list" on an item\'s page.',
-      step2: "You can mix movies, games, albums, podcasts… in a list, reorder them and write notes. In a playlist, use “Paste songs” to add many at once and “Export songs” to take the list out as text.",
+      step2: "You can mix movies, games, albums, podcasts… in a list, reorder them and write notes. In a playlist, use “Paste songs” to add many at once and “Export songs” to use it in Spotify or YouTube Music.",
       step3:
         'You can send a public list inside the app with "Send to a friend"; a chat opens under it. You can also send it as a link with "Share".',
       step4: "You can also start a group chat for a list.",
