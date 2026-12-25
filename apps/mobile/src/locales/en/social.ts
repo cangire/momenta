@@ -276,6 +276,19 @@ const social: Shape<typeof tr> = {
     durationHM: "{h} h {m} min",
     durationM: "{m} min",
   },
+  chatReport: {
+    message: "Message",
+    title: "Report message",
+    note: "We review only this message, not the rest of the chat. The sender isn't told.",
+    noteGroup:
+      "We review only this message, not the rest of the chat. Other members can see it until the review is done.",
+    reported: "Reported",
+    askBlock: "Do you want to block {name}?",
+    blockBody: "You won't be able to follow each other or send messages and recommendations.",
+    notNow: "Not now",
+    blockFailed: "Couldn't block. Check your connection and try again.",
+    restricted: "You temporarily can't send messages. See your notifications for details.",
+  },
   chatDelete: {
     yourMessage: "Your message",
     message: "Delete message",

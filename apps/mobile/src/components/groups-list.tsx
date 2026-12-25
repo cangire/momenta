@@ -47,10 +47,12 @@ export function GroupsList({
         const preview = g.lastMessage
           ? g.lastMessage.deleted
             ? t("chatDelete.deleted")
-            : t("groupsList.preview", {
-                sender: g.lastMessage.sender,
-                text: g.lastMessage.spoiler ? t("groupsList.spoiler") : g.lastMessage.body || t("groupsList.shared"),
-              })
+            : g.lastMessage.reported
+              ? t("chatReport.reported")
+              : t("groupsList.preview", {
+                  sender: g.lastMessage.sender,
+                  text: g.lastMessage.spoiler ? t("groupsList.spoiler") : g.lastMessage.body || t("groupsList.shared"),
+                })
           : t("groupsList.noMessages");
         return (
           <Link href={{ pathname: "/group/[id]", params: { id: g.id } }} asChild>

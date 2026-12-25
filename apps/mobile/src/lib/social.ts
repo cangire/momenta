@@ -11,7 +11,8 @@ import type {
   UserSummary,
 } from "@momenta/shared";
 
-import { isThreadVisible } from "@/lib/conversations";
+import { asReported, isThreadVisible } from "@/lib/conversations";
+import { getReportedMessageIds, reportMessage } from "@/lib/message-reports";
 import { supabase } from "@/lib/supabase";
 
 interface ProfileRow {
@@ -232,9 +233,12 @@ export async function getBlockedIds(myId: string): Promise<Set<string>> {
   return new Set((data ?? []).map((b) => b.blocked_id));
 }
 
-export type ReportTarget = "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post" | "poll";
+export type ReportTarget =
+  "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post" | "poll" | "message" | "group_message";
 
 export async function report(myId: string, targetType: ReportTarget, targetId: string, reason: string) {
+  if (targetType === "message" || targetType === "group_message")
+    return reportMessage(targetId, targetType === "group_message", reason);
   const { error } = await supabase
     .from("reports")
     .insert({ reporter_id: myId, target_type: targetType, target_id: targetId, reason: reason.slice(0, 500) });
@@ -639,6 +643,7 @@ interface ThreadRow {
   last_sender_id: string | null;
   unread: number;
   last_deleted?: boolean;
+  last_reported?: boolean;
   cleared_at?: string | null;
 }
 
@@ -678,6 +683,7 @@ export async function getThreads(myId: string, opts?: { cleared: boolean }): Pro
           at: r.last_message_at,
           fromMe: r.last_sender_id === myId,
           deleted: !!r.last_deleted,
+          reported: !!r.last_reported,
         }
       : null,
     unread: Number(r.unread),
@@ -695,8 +701,11 @@ const MESSAGE_LIMIT = 500;
 export async function getMessages(recIds: string[]): Promise<ChatMessage[]> {
   const chunks: string[][] = [];
   for (let i = 0; i < recIds.length; i += ID_CHUNK) chunks.push(recIds.slice(i, i + ID_CHUNK));
-  const parts = await Promise.all(chunks.map(messagesOf));
-  return parts.flat().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const [reported, ...parts] = await Promise.all([getReportedMessageIds(), ...chunks.map(messagesOf)]);
+  return parts
+    .flat()
+    .map((m) => (reported.has(m.id) && !m.deleted ? asReported(m) : m))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
 async function messagesOf(recIds: string[]): Promise<ChatMessage[]> {

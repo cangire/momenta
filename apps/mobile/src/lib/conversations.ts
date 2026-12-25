@@ -21,6 +21,9 @@ export const asDeleted = (m: ChatMessage): ChatMessage => ({
   deleted: true,
 });
 
+/** Şikâyet ettiğin mesaj: içeriği yalnızca sana görünmez. */
+export const asReported = (m: ChatMessage): ChatMessage => ({ ...asDeleted(m), deleted: false, reported: true });
+
 /** Bir kişiyle tek sohbet: aranızdaki bütün öneriler, iki yönde. */
 export interface Conversation {
   other: UserSummary;

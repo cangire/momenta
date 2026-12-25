@@ -31,6 +31,7 @@ export function GroupMessageRow({
   setRevealed,
   seen,
   onDelete,
+  onReport,
   onPlan,
 }: {
   item: GroupMessage;
@@ -43,6 +44,8 @@ export function GroupMessageRow({
   seen: Map<string, string>;
   /** Kendi mesajına basılı tutunca. */
   onDelete: (m: GroupMessage) => void;
+  /** Başkasının mesajına basılı tutunca. */
+  onReport: (m: GroupMessage) => void;
   /** Biten anketin kazananı için etkinlik aç. */
   onPlan: (o: PollOption) => void;
 }) {
@@ -53,6 +56,7 @@ export function GroupMessageRow({
   const showSender = !mine && prevSenderId !== item.senderId;
   // Spoiler herkes için (gönderen dahil) kapalı başlar; dokununca açılır / kapanır.
   const hidden = item.hasSpoiler && !revealed.has(item.id);
+  const gone = item.deleted || item.reported;
   const poll = item.post?.type === "poll" ? item.post : null;
   return (
     <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
@@ -64,8 +68,8 @@ export function GroupMessageRow({
       <View style={styles.bubbleCol}>
         {showSender ? <Text style={styles.sender}>{senderName}</Text> : null}
         <Pressable
-          disabled={!item.hasSpoiler && (!mine || item.deleted)}
-          onLongPress={mine && !item.deleted ? () => onDelete(item) : undefined}
+          disabled={!item.hasSpoiler && gone}
+          onLongPress={gone ? undefined : () => (mine ? onDelete : onReport)(item)}
           delayLongPress={350}
           // Yalnızca spoiler gizliyken tek düğme ("göster"); açıkken içindeki bağlantılar tek tek okunur.
           accessible={item.hasSpoiler && hidden}
@@ -84,7 +88,7 @@ export function GroupMessageRow({
             item.hasSpoiler && styles.bubbleSpoiler,
           ]}
         >
-          {item.deleted ? <DeletedMessage /> : null}
+          {gone ? <DeletedMessage reported={item.reported} /> : null}
           {item.hasSpoiler ? (
             <View style={styles.spoilerRow}>
               <Ionicons name={hidden ? "eye-off" : "eye"} size={14} color={colors.text} />
@@ -134,7 +138,7 @@ export function GroupMessageRow({
           {!hidden && item.post && !poll ? <ChatPostCard post={item.post} /> : null}
           {!hidden && item.gif ? <ChatGifView gif={item.gif} /> : null}
           {/* Anketin sorusu kartta; mesaj metni eski sürümler için. */}
-          {hidden || poll || item.deleted || !item.body ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
+          {hidden || poll || gone || !item.body ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
           <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
         </Pressable>
         {mine && isLastMine ? <SeenLabel seen={seen} at={item.createdAt} others={members.size - 1} /> : null}

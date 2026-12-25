@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { GroupMessageRow } from "@/components/group-chat/message-row";
-import { asDeletedGroupMessage, type GroupMessage } from "@/lib/groups";
+import { asDeletedGroupMessage, asReportedGroupMessage, type GroupMessage } from "@/lib/groups";
 import { t } from "@/lib/i18n";
 
 jest.mock("expo-router", () => ({ Link: ({ children }: { children: unknown }) => children }));
@@ -32,6 +32,7 @@ const item: GroupMessage = {
   media: null,
 };
 const onDelete = jest.fn();
+const onReport = jest.fn();
 const show = (post: GroupMessage["post"], over: Partial<GroupMessage> = {}) =>
   render(
     <GroupMessageRow
@@ -44,6 +45,7 @@ const show = (post: GroupMessage["post"], over: Partial<GroupMessage> = {}) =>
       setRevealed={jest.fn()}
       seen={new Map()}
       onDelete={onDelete}
+      onReport={onReport}
       onPlan={jest.fn()}
     />,
   );
@@ -61,11 +63,12 @@ it("diğer paylaşımlar paylaşım kartıyla ve metniyle", async () => {
   expect(screen.getByText("Hangisi?")).toBeTruthy();
 });
 
-it("yalnızca kendi mesajına basılı tutunca silme açılır", async () => {
+it("kendi mesajına basılı tutunca silme, başkasınınkine şikâyet açılır", async () => {
   onDelete.mockClear();
   await show(null);
   await fireEvent(screen.getByText("Hangisi?"), "longPress");
   expect(onDelete).not.toHaveBeenCalled();
+  expect(onReport).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }));
   await screen.unmount();
   await show(null, { senderId: "me" });
   await fireEvent(screen.getByText("Hangisi?"), "longPress");
@@ -78,4 +81,12 @@ it("silinen mesajın içeriği yok, izi var; yeniden silinemez", async () => {
   expect(screen.queryByText("Hangisi?")).toBeNull();
   await fireEvent(screen.getByText(t("chatDelete.deleted")), "longPress");
   expect(onDelete).not.toHaveBeenCalled();
+});
+
+it("şikâyet ettiğin mesajın içeriği görünmez, yeniden şikâyet edilemez", async () => {
+  onReport.mockClear();
+  await show(null, asReportedGroupMessage(item));
+  expect(screen.queryByText("Hangisi?")).toBeNull();
+  await fireEvent(screen.getByText(t("chatReport.reported")), "longPress");
+  expect(onReport).not.toHaveBeenCalled();
 });

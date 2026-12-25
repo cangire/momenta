@@ -1,6 +1,7 @@
 import type { ChatGif, MediaType, MemeImage, UserSummary } from "@momenta/shared";
 
 import type { ChatPostRef } from "@/lib/chat-posts";
+import { getReportedMessageIds } from "@/lib/message-reports";
 import type { PostType } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
 
@@ -12,7 +13,14 @@ export interface GroupSummary {
   list: { id: string; title: string } | null;
   memberCount: number;
   memberAvatars: (string | null)[];
-  lastMessage: { body: string; at: string; sender: string; spoiler: boolean; deleted?: boolean } | null;
+  lastMessage: {
+    body: string;
+    at: string;
+    sender: string;
+    spoiler: boolean;
+    deleted?: boolean;
+    reported?: boolean;
+  } | null;
   unread: number;
   updatedAt: string;
 }
@@ -32,6 +40,8 @@ export interface GroupMessage {
   post?: ChatPostRef | null;
   /** Gönderen sildi: içerik yok, yerinde "silindi" yazar. */
   deleted?: boolean;
+  /** Sen şikâyet ettin: içeriği sana gösterilmez. */
+  reported?: boolean;
 }
 
 /** Silinen mesajın ekranda kalan hali: içerik yok, yalnızca iz. */
@@ -44,6 +54,13 @@ export const asDeletedGroupMessage = (m: GroupMessage): GroupMessage => ({
   media: null,
   post: null,
   deleted: true,
+});
+
+/** Şikâyet ettiğin mesaj: içeriği yalnızca sana görünmez. */
+export const asReportedGroupMessage = (m: GroupMessage): GroupMessage => ({
+  ...asDeletedGroupMessage(m),
+  deleted: false,
+  reported: true,
 });
 
 export interface GroupMember extends UserSummary {
@@ -67,6 +84,7 @@ interface GroupRow {
   last_sender: string | null;
   last_spoiler: boolean | null;
   last_deleted?: boolean;
+  last_reported?: boolean;
   unread: number;
   updated_at: string;
 }
@@ -93,6 +111,7 @@ export async function getMyGroups(): Promise<GroupSummary[]> {
           sender: r.last_sender ?? "",
           spoiler: !!r.last_spoiler,
           deleted: !!r.last_deleted,
+          reported: !!r.last_reported,
         }
       : null,
     unread: Number(r.unread),
@@ -201,10 +220,15 @@ function dropMissingColumn(message: string): boolean {
 }
 
 export async function getGroupMessages(groupId: string): Promise<GroupMessage[]> {
+  const reportedIds = getReportedMessageIds();
   let res = await groupMessagesQuery(groupId);
   while (res.error && dropMissingColumn(res.error.message)) res = await groupMessagesQuery(groupId);
   if (res.error) throw res.error;
-  return ((res.data ?? []) as unknown as Parameters<typeof toMessage>[0][]).reverse().map(toMessage);
+  const reported = await reportedIds;
+  return ((res.data ?? []) as unknown as Parameters<typeof toMessage>[0][])
+    .reverse()
+    .map(toMessage)
+    .map((m) => (reported.has(m.id) && !m.deleted ? asReportedGroupMessage(m) : m));
 }
 
 function groupMessagesQuery(groupId: string) {

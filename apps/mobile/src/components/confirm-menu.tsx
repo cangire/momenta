@@ -35,10 +35,13 @@ export function useConfirmMenu() {
     setState({ title, items: [{ label: a.label, icon: a.icon, destructive: true, onPress: ask }] });
   }
 
+  /** Onay istemeyen satırlar. */
+  const openItems = (title: string, items: ActionItem[]) => setState({ title, items });
+
   const menu = state ? (
     <ActionMenu title={state.title} message={state.message} items={state.items} onClose={() => setState(null)} />
   ) : null;
-  return { open, menu };
+  return { open, openItems, menu };
 }
 
 /** Kendi mesajını sil (kişi ve grup sohbetinde aynı). */

@@ -16,7 +16,8 @@ interface Report {
   id: string;
   created_at: string;
   reason: string;
-  target_type: "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post" | "poll";
+  target_type:
+    "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post" | "poll" | "message" | "group_message";
   target_id: string;
   reporter: string;
   target_user: string | null;
@@ -34,7 +35,7 @@ interface LogEntry {
   id: string;
   created_at: string;
   target_type: string;
-  action: "removed" | "spoiler" | "unlinked";
+  action: "removed" | "spoiler" | "unlinked" | "warned" | "muted";
   reason: string | null;
   snapshot: Record<string, unknown>;
   username: string | null;
@@ -62,6 +63,8 @@ const typeLabels = (): Record<string, string> => ({
   comment: t("admin.typeComment"),
   post: t("admin.typePost"),
   poll: t("admin.typePoll"),
+  message: t("admin.typeMessage"),
+  group_message: t("admin.typeGroupMessage"),
   user: t("admin.typeUser"),
 });
 const deleteLabels = (): Record<string, string> => ({
@@ -71,6 +74,22 @@ const deleteLabels = (): Record<string, string> => ({
   comment: t("admin.deleteReview"),
   post: t("admin.deletePost"),
   poll: t("admin.deletePoll"),
+  group_message: t("admin.deleteMessage"),
+});
+
+const logIcons = {
+  removed: "trash",
+  unlinked: "unlink",
+  spoiler: "eye-off",
+  warned: "warning",
+  muted: "volume-mute",
+} as const;
+const logLabels = (): Record<LogEntry["action"], string> => ({
+  removed: t("admin.removed"),
+  unlinked: t("admin.unlinked"),
+  spoiler: t("admin.spoilerMarked"),
+  warned: t("admin.warned"),
+  muted: t("admin.muted"),
 });
 
 /** Moderasyon (yalnızca yöneticiler): açık şikâyetler; yorumu sil, şikâyeti kapat, profile git. */
@@ -112,6 +131,15 @@ export default function AdminScreen() {
     load();
   }
 
+  /** Kişiye yaptırım: uyarı bildirimi ya da 7 gün mesaj kısıtlaması. Bildirimde kimin şikâyet ettiği yazmaz. */
+  async function sanction(r: Report, action: "warn" | "mute") {
+    setBusy(r.id);
+    const { error: e } = await supabase.rpc("admin_sanction", { p_report: r.id, p_action: action });
+    setError(e ? e.message : null);
+    setBusy(null);
+    load();
+  }
+
   const tabs = (
     <View style={styles.tabs}>
       {(
@@ -147,24 +175,21 @@ export default function AdminScreen() {
             <View style={styles.row}>
               <View style={styles.head}>
                 <Ionicons
-                  name={e.action === "removed" ? "trash" : e.action === "unlinked" ? "unlink" : "eye-off"}
+                  name={logIcons[e.action]}
                   size={16}
                   color={
                     e.action === "removed" ? colors.danger : e.action === "unlinked" ? colors.textMuted : colors.star
                   }
                 />
                 <Text style={styles.kind}>
-                  {typeLabels()[e.target_type] ?? e.target_type} ·{" "}
-                  {e.action === "removed"
-                    ? t("admin.removed")
-                    : e.action === "unlinked"
-                      ? t("admin.unlinked")
-                      : t("admin.spoilerMarked")}
+                  {typeLabels()[e.target_type] ?? e.target_type} · {logLabels()[e.action]}
                 </Text>
                 <Text style={styles.time}>{timeAgoTr(e.created_at)}</Text>
               </View>
               {e.username ? <Text style={styles.meta}>@{e.username}</Text> : null}
-              <Text style={styles.body}>{snapshotText(e)}</Text>
+              {e.action === "warned" || e.action === "muted" ? null : (
+                <Text style={styles.body}>{snapshotText(e)}</Text>
+              )}
               {e.reason ? <Text style={styles.aiReason}>{t("admin.reasonLabel", { reason: e.reason })}</Text> : null}
             </View>
           )}
@@ -240,7 +265,10 @@ export default function AdminScreen() {
                   </Pressable>
                 </Link>
               ) : null}
-              {r.target_type !== "user" && r.target_type !== "reply" && (r.review_body || r.meme_image) ? (
+              {r.target_type !== "user" &&
+              r.target_type !== "reply" &&
+              r.target_type !== "message" &&
+              (r.review_body || r.meme_image) ? (
                 <Pressable
                   onPress={() => deleteTarget(r)}
                   disabled={busy === r.id}
@@ -248,6 +276,21 @@ export default function AdminScreen() {
                 >
                   <Text style={styles.actionText}>{deleteLabels()[r.target_type] ?? t("common.delete")}</Text>
                 </Pressable>
+              ) : null}
+              {(r.target_type === "user" || r.target_type === "message" || r.target_type === "group_message") &&
+              r.target_username ? (
+                <>
+                  <Pressable onPress={() => sanction(r, "warn")} disabled={busy === r.id} style={styles.action}>
+                    <Text style={styles.actionText}>{t("admin.warn")}</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => sanction(r, "mute")}
+                    disabled={busy === r.id}
+                    style={[styles.action, styles.danger]}
+                  >
+                    <Text style={styles.actionText}>{t("admin.mute")}</Text>
+                  </Pressable>
+                </>
               ) : null}
               <Pressable onPress={() => resolve(r)} disabled={busy === r.id} style={styles.action}>
                 <Text style={styles.actionText}>{busy === r.id ? "…" : t("common.close")}</Text>

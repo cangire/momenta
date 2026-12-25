@@ -3,7 +3,7 @@
 //   kopyası moderation_log'a yazılır, aynı hedefin açık şikâyetleri kapanır.
 // - Spoiler şikâyeti ve gerçekten spoiler: içerik silinmez, spoiler olarak işaretlenir.
 // - Uygun ya da emin değilse: şikâyet yönetici kuyruğunda yapay zekânın notuyla bekler.
-// - Kullanıcı şikâyetlerinde otomatik işlem yok; yalnızca değerlendirme notu (karar yöneticinin).
+// - Kullanıcı ve mesaj şikâyetlerinde otomatik işlem yok; yalnızca değerlendirme notu (karar yöneticinin).
 
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
@@ -93,6 +93,26 @@ Deno.serve(withLang(async (req) => {
         `MEME YAZILARI:\n${(mm ?? []).map((m) => `- ${[m.top_text, m.bottom_text].filter(Boolean).join(" / ")}`).join("\n") || "-"}`,
     });
     if (p.avatar_url) content.push({ type: "image", source: { type: "url", url: p.avatar_url } });
+  } else if (t === "message" || t === "group_message") {
+    // Yalnızca şikâyet edilen mesajın kopyası; sohbetin geri kalanı okunmaz.
+    const { data: m } = await db.from("reported_messages").select("snapshot").eq("report_id", reportId).maybeSingle();
+    if (!m) {
+      await setReport({ ai_status: "error", ai_reason: "Mesajın kopyası yok." });
+      return json({ ok: true });
+    }
+    const s = m.snapshot;
+    content.push({
+      type: "text",
+      text:
+        `İÇERİK TÜRÜ: ${t === "message" ? "özel mesaj" : "grup mesajı"}\nMETİN: ${s.body || "-"}` +
+        (s.poll ? `\nANKET: ${s.poll}` : "") +
+        (s.media?.title ? `\nEKLİ ESER: ${s.media.title}` : "") +
+        (s.gif ? `\nEKLİ KLIPY GIF'İ: ${s.gif.slug || "-"}` : "") +
+        (s.meme ? `\nEKLİ MEME YAZISI: ${[s.meme.topText, s.meme.bottomText].filter(Boolean).join(" / ") || "(yazısız)"}` : ""),
+    });
+    const img = s.meme?.imageUrl;
+    if (typeof img === "string" && /^https:\/\//.test(img) && !/^https:\/\/static\d*\.klipy\.com\//.test(img))
+      content.push({ type: "image", source: { type: "url", url: img } });
   } else {
     const table = TABLE[t];
     if (!table) return json({ ok: true, skipped: "tür" });

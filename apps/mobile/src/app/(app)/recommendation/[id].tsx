@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { threadTitle, type ChatGif, type ChatMessage, type RecommendationThread } from "@momenta/shared";
-import { Link, Stack, useLocalSearchParams } from "expo-router";
+import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -25,9 +25,12 @@ import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { MemeView } from "@/components/meme-view";
 import { PollCard } from "@/components/poll-card";
 import { PollSheet } from "@/components/poll-sheet";
+import { ReportSheet } from "@/components/report-sheet";
+import { isMessagingRestricted } from "@/lib/message-reports";
 import { colors } from "@/constants/colors";
 import {
   asDeleted,
+  asReported,
   buildTimeline,
   currentTopic,
   mergeMessages,
@@ -67,7 +70,8 @@ export default function RecommendationChat() {
   const [picking, setPicking] = useState(false);
   const [polling, setPolling] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { open: openMenu, menu } = useConfirmMenu();
+  const { open: openMenu, openItems, menu } = useConfirmMenu();
+  const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const listRef = useRef<FlatList<TimelineItem>>(null);
   // Kendi son mesajın: altında "Görüldü" / "Gönderildi" yazar.
   const lastMineId = messages.findLast((m) => m.senderId === myId && !m.deleted)?.id;
@@ -152,8 +156,8 @@ export default function RecommendationChat() {
       setMessages((prev) => mergeMessages(prev, [m]));
       setBody("");
       setReplyId(null);
-    } catch {
-      setError(t("recommendationChat.sendFailed"));
+    } catch (e) {
+      setError(t(isMessagingRestricted(e) ? "chatReport.restricted" : "recommendationChat.sendFailed"));
     } finally {
       setSending(false);
     }
@@ -167,6 +171,11 @@ export default function RecommendationChat() {
         setMessages((prev) => prev.map((x) => (x.id === m.id ? asDeleted(x) : x)));
       }),
     );
+
+  const askReport = (m: ChatMessage) =>
+    openItems(t("chatReport.message"), [
+      { label: t("feedMenu.report"), icon: "flag-outline", onPress: () => setReporting(m) },
+    ]);
 
   if (threads === undefined) {
     return (
@@ -238,14 +247,14 @@ export default function RecommendationChat() {
                 ) : null}
                 <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
                   <Pressable
-                    // Kendi mesajına basılı tut: sil. İçindeki metin ve kartlar tek tek okunur.
+                    // Basılı tut: kendi mesajını sil, karşı tarafınkini şikâyet et. İçindeki metin ve kartlar tek tek okunur.
                     accessible={false}
-                    disabled={!mine || item.deleted}
-                    onLongPress={() => askDelete(item)}
+                    disabled={item.deleted || item.reported}
+                    onLongPress={() => (mine ? askDelete : askReport)(item)}
                     delayLongPress={350}
                     style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}
                   >
-                    {item.deleted ? <DeletedMessage /> : null}
+                    {item.deleted || item.reported ? <DeletedMessage reported={item.reported} /> : null}
                     {item.meme ? (
                       <View style={styles.memeBubble}>
                         <MemeView meme={item.meme} radius={10} />
@@ -253,7 +262,7 @@ export default function RecommendationChat() {
                     ) : null}
                     {item.gif ? <ChatGifView gif={item.gif} /> : null}
                     {item.pollId ? <PollCard pollId={item.pollId} /> : null}
-                    {item.body && !item.pollId && !item.deleted ? (
+                    {item.body && !item.pollId && !item.deleted && !item.reported ? (
                       <Text style={styles.bubbleText}>{item.body}</Text>
                     ) : null}
                     <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
@@ -320,6 +329,17 @@ export default function RecommendationChat() {
         </View>
       </KeyboardAvoidingView>
       {menu}
+      <ReportSheet
+        visible={!!reporting}
+        onClose={() => setReporting(null)}
+        targetType="message"
+        targetId={reporting?.id ?? ""}
+        title={t("chatReport.title")}
+        note={t("chatReport.note")}
+        onSent={(mid) => setMessages((prev) => prev.map((x) => (x.id === mid ? asReported(x) : x)))}
+        person={{ id: person.id, name: other }}
+        onBlocked={() => router.dismissTo("/inbox")}
+      />
       <MemePicker
         visible={picking}
         onClose={() => setPicking(false)}

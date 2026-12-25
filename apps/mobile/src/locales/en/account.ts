@@ -376,7 +376,8 @@ const account: Shape<typeof tr> = {
       step2: 'On an item\'s page, tap "Recommend to a friend", pick people, and add a note if you like.',
       step3:
         'It shows up in your friend\'s "Recommended to you" shelf on the home screen; a red badge appears on the Feed tab.',
-      step4: "All recommendations and messages with the same person stay in one chat. To write about a specific one, tap “Reply” on its card.",
+      step4:
+        "All recommendations and messages with the same person stay in one chat. To write about a specific one, tap “Reply” on its card.",
       step5: "If you try to recommend the same thing to the same person again, we'll take you to the existing chat.",
       go: "Open messages",
     },
@@ -683,6 +684,13 @@ const account: Shape<typeof tr> = {
     typePost: "Post",
     typePoll: "Poll",
     deletePoll: "Delete poll",
+    typeMessage: "Private message",
+    typeGroupMessage: "Group message",
+    deleteMessage: "Remove message",
+    warn: "Warn",
+    mute: "Mute for 7 days",
+    warned: "warned",
+    muted: "muted for 7 days",
     deleteReview: "Delete review",
     deletePost: "Delete post",
     queue: "Queue",

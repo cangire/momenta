@@ -25,11 +25,13 @@ import { GroupEvents, type PlanRequest } from "@/components/group-events";
 import { deleteMessageAction, useConfirmMenu } from "@/components/confirm-menu";
 import { MemePicker } from "@/components/meme-picker";
 import { PollSheet } from "@/components/poll-sheet";
+import { ReportSheet } from "@/components/report-sheet";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import {
   asDeletedGroupMessage,
+  asReportedGroupMessage,
   getGroupMessages,
   getMembers,
   getMyGroups,
@@ -42,6 +44,7 @@ import {
   type GroupMessage,
   type GroupSummary,
 } from "@/lib/groups";
+import { isMessagingRestricted } from "@/lib/message-reports";
 import { deleteMessage } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
@@ -72,7 +75,8 @@ export default function GroupChatScreen() {
   const [planRequest, setPlanRequest] = useState<PlanRequest | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { open: openMenu, menu } = useConfirmMenu();
+  const { open: openMenu, openItems, menu } = useConfirmMenu();
+  const [reporting, setReporting] = useState<GroupMessage | null>(null);
   const listRef = useRef<FlatList<GroupMessage>>(null);
 
   // Bilgi ekranından dönünce (ad, üyeler değişmiş olabilir) tazele.
@@ -215,8 +219,8 @@ export default function GroupChatScreen() {
       );
       setBody("");
       setSpoiler(false);
-    } catch {
-      setError(t("communityComments.sendFailed"));
+    } catch (e) {
+      setError(t(isMessagingRestricted(e) ? "chatReport.restricted" : "communityComments.sendFailed"));
     } finally {
       setSending(false);
     }
@@ -232,6 +236,12 @@ export default function GroupChatScreen() {
         );
       }),
     );
+
+  const askReport = (m: GroupMessage) =>
+    openItems(t("chatReport.message"), [
+      { label: t("feedMenu.report"), icon: "flag-outline", onPress: () => setReporting(m) },
+    ]);
+  const reportedSender = reporting ? members.get(reporting.senderId) : undefined;
 
   if (group === undefined) {
     return (
@@ -440,6 +450,7 @@ export default function GroupChatScreen() {
               setRevealed={setRevealed}
               seen={seen}
               onDelete={askDelete}
+              onReport={askReport}
               onPlan={(o) =>
                 setPlanRequest({ id: o.id, title: o.title, type: o.type })
               }
@@ -520,6 +531,20 @@ export default function GroupChatScreen() {
         </View>
       </KeyboardAvoidingView>
       {menu}
+      <ReportSheet
+        visible={!!reporting}
+        onClose={() => setReporting(null)}
+        targetType="group_message"
+        targetId={reporting?.id ?? ""}
+        title={t("chatReport.title")}
+        note={t("chatReport.noteGroup")}
+        onSent={(mid) => setMessages((prev) => prev.map((x) => (x.id === mid ? asReportedGroupMessage(x) : x)))}
+        person={
+          reportedSender
+            ? { id: reportedSender.id, name: reportedSender.displayName ?? reportedSender.username }
+            : undefined
+        }
+      />
       <MemePicker
         visible={picking}
         onClose={() => setPicking(false)}
