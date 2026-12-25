@@ -35,7 +35,7 @@ const FIELD_TR: Record<string, string> = {
 const SUBFIELD_TR: Record<string, string> = {
   Philosophy: "Felsefe", History: "Tarih", "Literature and Literary Theory": "Edebiyat",
   "Language and Linguistics": "Dilbilim", "Religious studies": "Din Bilimleri", Music: "Müzik",
-  "Visual Arts and Performing Arts": "Sanat", Archeology: "Arkeoloji", Classics: "Klasik Bilimler",
+  "Visual Arts and Performing Arts": "Sanat", Archeology: "Arkeoloji", "Archeology (arts and humanities)": "Arkeoloji", Classics: "Klasik Bilimler",
   "History and Philosophy of Science": "Bilim Tarihi ve Felsefesi", Conservation: "Koruma ve Restorasyon",
   "Sociology and Political Science": "Sosyoloji ve Siyaset", Law: "Hukuk", Education: "Eğitim",
   "Political Science and International Relations": "Siyaset ve Uluslararası İlişkiler",
@@ -48,7 +48,7 @@ const BROAD_FIELDS = new Set(["Arts and Humanities", "Social Sciences"]);
 
 interface PrimaryTopic {
   field?: { display_name: string };
-  subfield?: { display_name: string };
+  subfield?: { id?: string; display_name: string };
 }
 
 /** Makalenin konusu: geniş alanlarda alt alan, diğerlerinde alan (Türkçe). */
@@ -265,33 +265,63 @@ export async function getOpenAlexAuthor(id: string): Promise<ScholarDetail> {
 /** YÖK Ulusal Tez Merkezi'nin herkese açık API'si yok; kullanıcıyı arama sayfasına yönlendiririz. */
 export const YOK_TEZ_URL = "https://tez.yok.gov.tr/UlusalTezMerkezi/";
 
+/** Akademi rafının konuları (OpenAlex alt alanları), rafta görünecekleri sırayla: genel okura yakın olanlar. */
+const CORNER_SUBFIELDS = [
+  "1211", // Felsefe
+  "1208", // Edebiyat
+  "1202", // Tarih
+  "1213", // Sanat
+  "3312", // Sosyoloji ve Siyaset
+  "3207", // Sosyal psikoloji
+  "1204", // Arkeoloji
+  "1210", // Müzik
+  "3314", // Antropoloji
+  "3315", // İletişim
+  "1212", // Din Bilimleri
+];
+const PER_SUBJECT = 5;
+/** Aynı dergi bir konuyu doldurmasın (dergiler sayının bütün yazılarını aynı gün yayımlıyor). */
+const PER_VENUE = 2;
+
+/** OpenAlex'te dili "Türkçe" görünen ama başlığı İngilizce olan makaleler var: rafta yalnızca Türkçe başlıklar. */
+export function looksTurkish(title: string): boolean {
+  const t = title.replace(/t[üu]rk[iı]ye/giu, "");
+  return /[çğışöüÇĞİŞÖÜ]/.test(t) || !/(^|\s)(the|of|and|for|with|in|an)(\s|$)/i.test(t);
+}
+
 /**
- * Makale köşesi: Türkiye'den yazarların son 6 ayda yayımlanmış, özeti olan Türkçe makaleleri,
- * **konu başına 3 tane**. Atıf sayısına göre değil: yeni makalelerin atıfı henüz yok ve okurlar için
- * konu çeşitliliği daha önemli. Her konuda açık erişimli (hemen okunabilen) olanlar öne alınır.
+ * Akademi rafı: Türkiye'den yazarların son 6 ayda yayımlanmış, özeti olan ve **ücretsiz okunabilen** Türkçe
+ * makaleleri; konu başına 5, en yeniler. Atıf sayısına göre değil: yeni makalelerin atıfı henüz yok.
  */
 export async function openAlexCorner(): Promise<CatalogItem[]> {
-  const from = new Date(Date.now() - 180 * 86400_000).toISOString().slice(0, 10);
+  const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+  const now = Date.now();
   const { results } = await get<{ results: OaWork[] }>("/works", {
-    filter: `language:tr,authorships.countries:TR,from_publication_date:${from},type:article,has_abstract:true`,
+    filter: [
+      "language:tr",
+      "authorships.countries:TR",
+      `from_publication_date:${day(now - 180 * 86400_000)}`,
+      // Dergiler ileri tarihli sayı bildirebiliyor.
+      `to_publication_date:${day(now)}`,
+      "type:article",
+      "has_abstract:true",
+      "is_oa:true",
+      `primary_topic.subfield.id:${CORNER_SUBFIELDS.join("|")}`,
+    ].join(","),
     sort: "publication_date:desc",
     per_page: "200",
     select: WORK_FIELDS,
   });
 
-  const bySubject = new Map<string, OaWork[]>();
+  const bySubfield = new Map<string, OaWork[]>();
   for (const w of results) {
-    const subject = subjectOf(w.primary_topic);
-    if (!subject) continue;
-    bySubject.set(subject, [...(bySubject.get(subject) ?? []), w]);
+    const sub = w.primary_topic?.subfield?.id ? shortId(w.primary_topic.subfield.id) : null;
+    if (!sub || !w.open_access?.oa_url || !looksTurkish(w.display_name)) continue;
+    const list = bySubfield.get(sub) ?? [];
+    const venue = w.primary_location?.source?.display_name;
+    if (list.length >= PER_SUBJECT) continue;
+    if (venue && list.filter((x) => x.primary_location?.source?.display_name === venue).length >= PER_VENUE) continue;
+    bySubfield.set(sub, [...list, w]);
   }
-
-  // En çok makalesi olan 8 konu; her birinden açık erişim öncelikli 3 makale.
-  const subjects = [...bySubject.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 8);
-  const picked: CatalogItem[] = [];
-  for (const [, works] of subjects) {
-    const ordered = [...works].sort((a, b) => Number(!!b.open_access?.oa_url) - Number(!!a.open_access?.oa_url));
-    for (const w of ordered.slice(0, 3)) picked.push(toArticleItem(w));
-  }
-  return picked;
+  return CORNER_SUBFIELDS.flatMap((s) => (bySubfield.get(s) ?? []).map(toArticleItem));
 }

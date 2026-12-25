@@ -17,11 +17,22 @@ export interface FeedSource {
   images?: boolean;
   /** Özetin en fazla uzunluğu (varsayılan 600; izin "kısmen alıntı" ise daha kısa). */
   summaryMax?: number;
+  /** Bu kategorideki yazılar alınmaz (ör. başka yayından çeviri: izin o yazıyı kapsamaz). */
+  skipCategory?: string;
 }
 
 /** Perspektif: kategorisinde "Siyaset" ya da "Jeopolitik" olan yazılar Siyaset, diğerleri Fikir. */
 export const perspektifTopic = (categories: string[]) =>
   categories.some((c) => /^(siyaset|jeopolitik)$/.test(c.toLocaleLowerCase("tr"))) ? "Siyaset" : "Fikir";
+
+/** Fikir Turu ve Daktilo1984: konu, yazının kategorilerinden (ilk eşleşen); hiçbiri yoksa Fikir. */
+export function essayTopic(categories: string[]): string {
+  const c = categories.map((x) => x.toLocaleLowerCase("tr"));
+  if (c.some((x) => /^(siyaset|dünya|jeo-?politika)$/.test(x))) return "Siyaset";
+  if (c.some((x) => x.startsWith("bilim"))) return "Bilim";
+  if (c.includes("toplum")) return "Toplum";
+  return "Fikir";
+}
 
 export const FEED_SOURCES: FeedSource[] = [
   { id: "evrimagaci", name: "Evrim Ağacı", url: "https://evrimagaci.org/rss.xml", topic: "Bilim", lang: "tr" },
@@ -49,6 +60,30 @@ export const FEED_SOURCES: FeedSource[] = [
     images: false,
     // Akışta yazının tamamı var; izin kısmi alıntı olduğu için özet kısa.
     summaryMax: 300,
+  },
+  // İzin: "Sitemize link vererek ve kaynak göstererek içeriklerimizden kısmen alıntı yapılabilir." Görselsiz, kısa özet.
+  {
+    id: "fikirturu",
+    name: "Fikir Turu",
+    url: "https://fikirturu.com/feed/",
+    topic: "Fikir",
+    lang: "tr",
+    topicFor: essayTopic,
+    images: false,
+    summaryMax: 300,
+  },
+  // Yayın ilkeleri: başka yerde, yazının bir kısmı alıntılanıp siteye bağlantı verilerek yayımlanabilir. Project
+  // Syndicate çevirilerinin hakkı Daktilo1984'te değil: alınmaz.
+  {
+    id: "daktilo1984",
+    name: "Daktilo1984",
+    url: "https://daktilo1984.com/feed/",
+    topic: "Fikir",
+    lang: "tr",
+    topicFor: essayTopic,
+    images: false,
+    summaryMax: 300,
+    skipCategory: "PROJECT SYNDICATE",
   },
   { id: "quanta", name: "Quanta Magazine", url: "https://www.quantamagazine.org/feed/", topic: "Bilim", lang: "en" },
   { id: "aeon", name: "Aeon", url: "https://aeon.co/feed.rss", topic: "Fikir", lang: "en" },
@@ -190,7 +225,7 @@ async function loadSource(src: FeedSource): Promise<FeedItem[]> {
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`${src.id}: ${res.status}`);
-  return parseFeed(await res.text());
+  return parseFeed(await res.text()).filter((f) => !src.skipCategory || !f.categories.includes(src.skipCategory));
 }
 
 /**
@@ -212,10 +247,11 @@ export function mergeLanes<T>(lanes: { lang: "tr" | "en"; items: T[] }[], firstL
 }
 
 /**
- * Makale köşesi: her kaynaktan son yazılar (yayın başına en fazla 3, en yeniler). Türkçe kullanıcıya önce Türkçe
+ * Makale köşesi: her kaynaktan son yazılar (en yeniler; yayın başına Türkçede en fazla `perTurkish`, diğerlerinde
+ * `perSource`). Türkçe kullanıcıya önce Türkçe
  * yayınlar, sonra İngilizceler; yayınlar sırayla. Görseli olan yazılar öne.
  */
-export async function feedCorner(perSource = 3, onlyLang?: "tr" | "en"): Promise<CatalogItem[]> {
+export async function feedCorner(perSource = 3, onlyLang?: "tr" | "en", perTurkish = 5): Promise<CatalogItem[]> {
   // İngilizce kullanıcıya yalnızca İngilizce yayınlar (Türkçe kullanıcıya ikisi karışık).
   const sources = onlyLang ? FEED_SOURCES.filter((s) => s.lang === onlyLang) : FEED_SOURCES;
   const settled = await Promise.allSettled(sources.map((s) => loadSource(s)));
@@ -228,7 +264,7 @@ export async function feedCorner(perSource = 3, onlyLang?: "tr" | "en"): Promise
     }
     const picked = r.value
       .sort((a, b) => Number(!!b.image) - Number(!!a.image) || (b.published ?? "").localeCompare(a.published ?? ""))
-      .slice(0, perSource);
+      .slice(0, sources[i].lang === "tr" ? perTurkish : perSource);
     lanes.push({ lang: sources[i].lang, items: await Promise.all(picked.map((f) => feedToItem(sources[i], f))) });
   }
   return mergeLanes(lanes, onlyLang ? undefined : "tr");
