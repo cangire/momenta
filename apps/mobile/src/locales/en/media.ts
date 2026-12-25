@@ -458,7 +458,7 @@ const media: Shape<typeof tr> = {
     day: "Date",
     venue: "Venue (optional)",
     venuePlaceholder: "e.g. Harbiye Open Air, Istanbul",
-    private: "Shows in your calendar. Only you can see your concerts.",
+    private: "Shows in your calendar. Only you can see your concerts; we don't send a reminder.",
     add: "Add to calendar",
     artistRequired: "Enter the artist's name.",
     dayRequired: "Pick the date of the concert.",
