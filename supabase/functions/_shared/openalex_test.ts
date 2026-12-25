@@ -236,6 +236,23 @@ Deno.test("openAlexCorner: temalar başta, makale tekrar etmez, bir tema düşer
   );
 });
 
+Deno.test("openAlexCorner: Din Bilimleri ne genel konularda ne temalarda", async () => {
+  const oa = { display_name: "Sendika ve inanç üzerine", open_access: { oa_url: "https://oa" } };
+  const religion = {
+    primary_topic: {
+      field: { display_name: "Arts and Humanities" },
+      subfield: { id: "https://openalex.org/subfields/1212", display_name: "Religious studies" },
+    },
+  };
+  await withOa(
+    () => ({ results: [work("Wdin", { ...oa, ...religion })] }),
+    async (urls) => {
+      assertEquals(await openAlexCorner(), []);
+      assertEquals(urls().some((u) => u.searchParams.get("filter")!.includes("1212")), false);
+    },
+  );
+});
+
 Deno.test("CORNER_THEMES: tema başına en fazla 6 kelime (OpenAlex 5 OR sınırı)", () => {
   for (const t of CORNER_THEMES) assertEquals(t.terms.length <= 6, true, t.name);
 });

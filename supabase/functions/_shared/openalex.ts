@@ -308,8 +308,10 @@ const CORNER_SUBFIELDS = [
   "1210", // Müzik
   "3314", // Antropoloji
   "3315", // İletişim
-  "1212", // Din Bilimleri
 ];
+/** Rafa hiç girmeyen konu (temalardan da): Din Bilimleri. */
+const CORNER_EXCLUDED = "1212";
+const subfieldId = (w: OaWork) => w.primary_topic?.subfield?.id?.split("/").pop();
 const PER_SUBJECT = 5;
 /** Aynı dergi bir konuyu doldurmasın (dergiler sayının bütün yazılarını aynı gün yayımlıyor). */
 const PER_VENUE = 2;
@@ -373,7 +375,7 @@ export async function openAlexCorner(): Promise<CatalogItem[]> {
   const items: CatalogItem[] = [];
   themes.forEach((r, i) => {
     if (r.status === "rejected") return console.warn(`Tema alınamadı (${CORNER_THEMES[i].name}):`, r.reason);
-    for (const w of pick(r.value)) {
+    for (const w of pick(r.value.filter((x) => subfieldId(x) !== CORNER_EXCLUDED))) {
       const item = toArticleItem(w);
       // Uygulama rafı ilk türe göre gruplar: temada konu yerine tema adı.
       items.push({ ...item, genres: [CORNER_THEMES[i].name, ...item.genres.slice(-1)] });
@@ -381,7 +383,7 @@ export async function openAlexCorner(): Promise<CatalogItem[]> {
   });
   for (const id of CORNER_SUBFIELDS) {
     items.push(
-      ...pick(general.value.filter((w) => w.primary_topic?.subfield?.id?.split("/").pop() === id)).map(toArticleItem),
+      ...pick(general.value.filter((w) => subfieldId(w) === id)).map(toArticleItem),
     );
   }
   return items;
