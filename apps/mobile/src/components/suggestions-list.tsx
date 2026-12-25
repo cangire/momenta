@@ -7,6 +7,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/pressable";
 import { t } from "@/lib/i18n";
 import { MediaRow } from "@/components/media-row";
+import { PickButton } from "@/components/pick-mode";
 import { FilterChoice } from "@/components/filter-choice";
 import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
@@ -34,10 +35,13 @@ export function SuggestionsList({
   selected,
   onToggle,
   exclude,
+  onStart,
 }: {
   selected?: Set<string>;
   onToggle?: (item: Suggestion) => void;
   exclude?: Set<string>;
+  /** Toplu seçimi başlatır (düğme ya da satıra basılı tutma); verilmezse düğme yok. */
+  onStart?: (item?: Suggestion) => void;
 }) {
   const [items, setItems] = useState<Suggestion[] | null>(null);
   const [error, setError] = useState(false);
@@ -154,6 +158,8 @@ export function SuggestionsList({
         </View>
       ) : null}
 
+      {onStart && !onToggle && shown.length > 1 ? <PickButton onPress={() => onStart()} /> : null}
+
       {items === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {error ? <Text style={styles.sub}>{t("suggestions.error")}</Text> : null}
       {items !== null && shown.length === 0 && !error ? <Text style={styles.sub}>{t("suggestions.empty")}</Text> : null}
@@ -192,7 +198,11 @@ export function SuggestionsList({
         }
         return (
           <Link key={item.id} href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <Pressable
+              style={({ pressed }) => pressed && { opacity: 0.6 }}
+              onLongPress={onStart ? () => onStart(item) : undefined}
+              delayLongPress={350}
+            >
               <MediaRow item={item} footer={reason} />
             </Pressable>
           </Link>

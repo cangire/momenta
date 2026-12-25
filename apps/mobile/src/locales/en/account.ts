@@ -445,7 +445,7 @@ const account: Shape<typeof tr> = {
       step4:
         'In My Library, items are grouped into sections: In progress, Up next, Want to play, Want to watch, Want to read, Want to listen, Done. Tap "All" to see a whole section.',
       step5:
-        'To add lots at once, go to My Library → "+ Bulk add": search, select several, and set a status for all of them in one go.',
+        'To add lots at once, go to My Library → "+ Bulk add": search, select several, and set a status for all of them in one go. In the Search tab, “Select multiple” also lets you set a status or add everything to a list.',
       go: "Go to my library",
     },
     steam: {

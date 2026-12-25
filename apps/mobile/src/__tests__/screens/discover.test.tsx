@@ -1,10 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { Alert } from "react-native";
 
 import DiscoverScreen from "@/app/(app)/discover";
 import { t } from "@/lib/i18n";
+import { libraryStatusLabel } from "@/lib/labels";
 
 const mockHrefs: string[] = [];
 jest.mock("expo-router", () => ({
+  router: { push: jest.fn() },
   Link: ({ children, href }: { children: unknown; href: string }) => {
     mockHrefs.push(href);
     return children;
@@ -15,7 +18,19 @@ jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: require("react-native").View,
 }));
 jest.mock("@/components/media-menu", () => ({ useMediaMenu: () => ({ open: jest.fn(), menu: null }) }));
-jest.mock("@/components/media-row", () => ({ MediaRow: () => null }));
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/haptics", () => ({ tap: jest.fn() }));
+jest.mock("@/components/add-to-list-button", () => ({ ListPickerSheet: () => null }));
+jest.mock("@/providers/auth-provider", () => ({ useAuth: () => ({ session: { user: { id: "me" } } }) }));
+const mockSaveEntries = jest.fn((..._args: unknown[]) => Promise.resolve());
+jest.mock("@/lib/library", () => ({ saveLibraryEntries: (...a: unknown[]) => mockSaveEntries(...a) }));
+jest.mock("@/components/media-row", () => ({
+  MediaRow: ({ item }: { item: { title: string } }) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text } = require("react-native");
+    return <Text>{item.title}</Text>;
+  },
+}));
 jest.mock("@/lib/content-types", () => ({
   useHiddenTypes: () => new Set(),
   visibleTypes: () => ["movie", "tv", "anime", "article", "book"],
@@ -227,4 +242,26 @@ it("en üstte Reels kartı: fragmanlara Keşfet'ten girilir", async () => {
   expect(screen.getByText(t("discover.reels"))).toBeTruthy();
   expect(screen.getByText(t("discover.reelsSub"))).toBeTruthy();
   expect(mockHrefs).toContain("/reels");
+});
+
+it("toplu seçim: süzgeç değişse de seçilenler kalır, hepsine tek seferde durum verilir", async () => {
+  jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  const page = (...titles: string[]) => ({
+    results: titles.map((x) => ({ id: x, title: x, type: "movie", genres: [] })),
+    genreOptions: [],
+    hasMore: false,
+    providerOptions: [],
+  });
+  mockDiscover.mockReset().mockResolvedValueOnce(page("A", "B")).mockResolvedValue(page("C", "D"));
+  mockSavedType.mockResolvedValue(null);
+  await render(<DiscoverScreen />);
+  await act(async () => fireEvent.press(await screen.findByText(t("search.pick.select"))));
+  const first = screen.queryByText("A") ? "A" : "C";
+  await act(async () => fireEvent.press(screen.getByText(first)));
+  mockDiscover.mockResolvedValue(page("E", "F"));
+  await act(async () => fireEvent.press(screen.getByText("8+ ★")));
+  await act(async () => fireEvent.press(await screen.findByText("F")));
+  expect(screen.getByText(t("bulkAdd.selectedCount", { count: 2 }))).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByText(libraryStatusLabel("movie", "completed"))));
+  expect(mockSaveEntries).toHaveBeenCalledWith("me", [first, "F"], { status: "completed" });
 });

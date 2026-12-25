@@ -4,29 +4,7 @@ import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 
 export const styles = StyleSheet.create({
-  pickRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  pickFlex: { flex: 1 },
-  pickBar: {
-    backgroundColor: colors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 12,
-    gap: 10,
-  },
-  pickHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  pickCount: { color: colors.text, fontSize: 14, fontWeight: "700", flex: 1 },
-  pickCancel: { color: colors.textMuted, fontSize: 14, fontWeight: "700" },
-  pickActions: { flexDirection: "row", gap: 8 },
-  pickButton: {
-    flex: 1,
-    backgroundColor: colors.accentFill,
-    borderRadius: 12,
-    paddingVertical: 11,
-    alignItems: "center",
-  },
-  pickButtonText: { color: colors.text, fontSize: 14, fontWeight: "800" },
+  pickStart: { marginBottom: 4 },
   discoverButton: {
     flexDirection: "row",
     alignItems: "center",

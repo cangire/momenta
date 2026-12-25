@@ -4,7 +4,6 @@ import { listPerf } from "@/lib/list-perf";
 import {
   MEDIA_TYPES,
   isReadType,
-  type LibraryStatus,
   type MediaType,
   type ReadFormat,
   type PersonSummary,
@@ -12,13 +11,11 @@ import {
 } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { ActivityIndicator, Alert, SectionList, Text, View, type TextInput } from "react-native";
+import { ActivityIndicator, SectionList, Text, View, type TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
-import { tap } from "@/lib/haptics";
-import { saveLibraryEntries } from "@/lib/library";
-import { useAuth } from "@/providers/auth-provider";
+import { PickButton, PickRow, usePick } from "@/components/pick-mode";
 import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { PeopleRow } from "@/components/people-row";
@@ -62,36 +59,7 @@ import { styles } from "@/components/search/styles";
 
 export default function SearchScreen() {
   const media = useMediaMenu();
-  const { session } = useAuth();
-  const userId = session?.user.id;
-  // Çoklu seçim: null = kapalı. Seçilenlere alttaki çubuktan tek seferde durum verilir (her tür için ortak adlar).
-  const [picked, setPicked] = useState<Map<string, SearchResult> | null>(null);
-  const [savingPick, setSavingPick] = useState(false);
-
-  function togglePick(item: SearchResult) {
-    tap();
-    setPicked((cur) => {
-      const next = new Map(cur ?? []);
-      if (next.has(item.id)) next.delete(item.id);
-      else next.set(item.id, item);
-      return next;
-    });
-  }
-
-  async function applyPick(status: LibraryStatus) {
-    if (!userId || !picked || picked.size === 0) return;
-    setSavingPick(true);
-    try {
-      await saveLibraryEntries(userId, [...picked.keys()], { status });
-      tap();
-      Alert.alert(t("search.pick.saved", { count: picked.size }));
-      setPicked(null);
-    } catch {
-      Alert.alert(t("search.pick.failed"));
-    } finally {
-      setSavingPick(false);
-    }
-  }
+  const { picked, start: startPick, toggle: togglePick, bar: pickBar } = usePick();
   const [query, setQuery] = useState("");
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const focusInput = useCallback(() => input.current?.focus(), []);
@@ -317,6 +285,11 @@ export default function SearchScreen() {
           ))}
         </View>
       ) : null}
+      {results.length > 1 && !peopleActive && !picked ? (
+        <View style={styles.pickStart}>
+          <PickButton onPress={() => startPick()} />
+        </View>
+      ) : null}
       <SectionList
         {...listPerf}
         {...scroll}
@@ -337,7 +310,11 @@ export default function SearchScreen() {
                   </View>
                 </Pressable>
               </Link>
-              <SuggestionsList />
+              <SuggestionsList
+                selected={picked ? new Set(picked.keys()) : undefined}
+                onToggle={picked ? togglePick : undefined}
+                onStart={startPick}
+              />
             </>
           ) : peopleActive ? (
             <PeopleList people={peopleGroups.find((g) => g.key === activeFilter)?.list ?? []} />
@@ -357,21 +334,9 @@ export default function SearchScreen() {
         )}
         renderItem={({ item }) =>
           picked ? (
-            <Pressable
-              onPress={() => togglePick(item)}
-              style={({ pressed }) => [styles.pickRow, pressed && { opacity: 0.6 }]}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: picked.has(item.id) }}
-            >
-              <Ionicons
-                name={picked.has(item.id) ? "checkmark-circle" : "ellipse-outline"}
-                size={24}
-                color={picked.has(item.id) ? colors.accent : colors.textMuted}
-              />
-              <View style={styles.pickFlex}>
-                <MediaRow item={item} />
-              </View>
-            </Pressable>
+            <PickRow on={picked.has(item.id)} onPress={() => togglePick(item)}>
+              <MediaRow item={item} />
+            </PickRow>
           ) : (
             <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
               <Pressable
@@ -381,7 +346,7 @@ export default function SearchScreen() {
                     {
                       label: t("search.pick.select"),
                       icon: "checkbox-outline",
-                      onPress: () => setPicked(new Map([[item.id, item]])),
+                      onPress: () => startPick(item),
                     },
                   ])
                 }
@@ -428,34 +393,7 @@ export default function SearchScreen() {
         onClose={() => setFiltersOpen(false)}
         resultCount={shownCount}
       />
-      {picked ? (
-        <View style={styles.pickBar}>
-          <View style={styles.pickHead}>
-            <Text style={styles.pickCount}>
-              {picked.size > 0 ? t("bulkAdd.selectedCount", { count: picked.size }) : t("search.pick.hint")}
-            </Text>
-            <Pressable onPress={() => setPicked(null)} hitSlop={8}>
-              <Text style={styles.pickCancel}>{t("common.cancel")}</Text>
-            </Pressable>
-          </View>
-          <View style={styles.pickActions}>
-            {(["planned", "in_progress", "completed"] as const).map((s) => (
-              <Pressable
-                key={s}
-                onPress={() => applyPick(s)}
-                disabled={picked.size === 0 || savingPick}
-                style={({ pressed }) => [
-                  styles.pickButton,
-                  (picked.size === 0 || savingPick) && { opacity: 0.4 },
-                  pressed && { opacity: 0.7 },
-                ]}
-              >
-                <Text style={styles.pickButtonText}>{t(`search.pick.${s}`)}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      ) : null}
+      {pickBar}
       {media.menu}
     </SafeAreaView>
   );

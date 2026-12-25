@@ -101,7 +101,8 @@ const media = {
     importVideo: "Film, dizi, anime aktar",
     importMusic: "Spotify / YouTube Music'ten aktar",
     importMusicSub: "Kayıtlı şarkıların, albümlerin, sanatçıların ve podcastlerin",
-    empty: "Kütüphanen boş. Sevdiklerini seçerek başla ya da geçmişini başka bir yerden aktar; Ara sekmesinden tek tek de ekleyebilirsin.",
+    empty:
+      "Kütüphanen boş. Sevdiklerini seçerek başla ya da geçmişini başka bir yerden aktar; Ara sekmesinden tek tek de ekleyebilirsin.",
     startGuide: "Nasıl çalıştığını izle",
     startTaste: "Sevdiklerini seç",
     noMatch: "Eşleşen kayıt yok.",
@@ -114,7 +115,14 @@ const media = {
     steamScore: "Steam %{pct}",
     pick: {
       select: "Birden çok seç",
-      hint: "Kütüphanene eklemek istediklerine dokun",
+      hint: "Seçmek istediklerine dokun",
+      max: "En fazla {count} içerik seçebilirsin.",
+      items: "{count} içerik",
+      addedToList: {
+        one: "{count} içerik artık “{title}” listesinde",
+        other: "{count} içerik artık “{title}” listesinde",
+      },
+      openList: "Listeyi aç",
       planned: "Sonra",
       in_progress: "Başladım",
       completed: "Bitirdim",
@@ -311,7 +319,8 @@ const media = {
     inLibrary: "kütüphanende",
     gameHours: "saat oyun",
     timeTitle: "Ne kadar zaman ayırdın",
-    timeHint: "Tahmini: süresi bilinmeyenlerde ortalama kullanılır (dizi bölümü 45 dk, anime 24 dk, manga bölümü 6 dk…).",
+    timeHint:
+      "Tahmini: süresi bilinmeyenlerde ortalama kullanılır (dizi bölümü 45 dk, anime 24 dk, manga bölümü 6 dk…).",
     watchHours: "saat izleme",
     readHours: "saat okuma",
     playHours: "saat oyun",
@@ -424,7 +433,8 @@ const media = {
   },
   songExport: {
     whole: "Listeyi toptan taşı",
-    wholeHint: "Şarkılar “Sanatçı - Şarkı” satırları olarak kopyalanır. Metinden çalma listesi kuran bir aktarma sitesine yapıştırınca liste Spotify ya da YouTube Music hesabında oluşur.",
+    wholeHint:
+      "Şarkılar “Sanatçı - Şarkı” satırları olarak kopyalanır. Metinden çalma listesi kuran bir aktarma sitesine yapıştırınca liste Spotify ya da YouTube Music hesabında oluşur.",
     copy: "Şarkı listesini kopyala ya da gönder",
     oneByOne: "Tek tek aç",
     failed: "Açılamadı, tekrar dene.",
