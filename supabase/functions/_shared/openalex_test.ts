@@ -2,6 +2,7 @@ import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import {
   getOpenAlexAuthor,
   getOpenAlexWork,
+  looksTurkish,
   openAlexCorner,
   searchOpenAlex,
   searchOpenAlexAuthors,
@@ -168,29 +169,49 @@ Deno.test("getOpenAlexAuthor: yazar ve en çok atıf alan yayınları", async ()
   );
 });
 
-Deno.test("openAlexCorner: konu başına 3, açık erişim önce, en kalabalık 8 konu, konusuz atılır", async () => {
-  const field = (f: string) => ({ primary_topic: { field: { display_name: f } } });
+Deno.test("openAlexCorner: konular sabit sırada, konu başına 5, dergi başına 2, ücretsiz okunan Türkçe makaleler", async () => {
+  const sub = (id: string, venue: string, p = {}) => ({
+    display_name: "Şiirde zaman üzerine",
+    primary_topic: {
+      field: { display_name: "Arts and Humanities" },
+      subfield: { id: `https://openalex.org/subfields/${id}`, display_name: id === "1211" ? "Philosophy" : "History" },
+    },
+    primary_location: { source: { display_name: venue } },
+    open_access: { oa_url: "https://oa" },
+    ...p,
+  });
   const results = [
-    ...["a", "b", "c", "d"].map((x) => work(`Wm${x}`, field("Medicine"))),
-    work("Wmoa", { ...field("Medicine"), open_access: { oa_url: "https://oa" } }),
-    ...Array.from({ length: 8 }, (_, i) => work(`Wf${i}`, field(`Alan ${i}`))),
-    ...Array.from({ length: 8 }, (_, i) => work(`Wf${i}b`, field(`Alan ${i}`))),
+    ...["a", "b", "c"].map((x) => work(`Wt${x}`, sub("1202", "Tarih Dergisi"))),
+    ...["1", "2", "3", "4", "5"].map((x) => work(`Wv${x}`, sub("1202", `Dergi ${x}`))),
+    work("Wen", sub("1211", "X", { display_name: "The history of women in Türkiye" })),
+    work("Wkapali", sub("1211", "X", { open_access: { oa_url: null } })),
+    work("Wfelsefe", sub("1211", "X")),
     work("Wnone", { primary_topic: null }),
   ];
   await withOa(
     () => ({ results }),
     async (urls) => {
       const items = await openAlexCorner();
-      const ids = items.map((i) => i.external_id);
-      // Tıp en kalabalık konu: ilk sırada, açık erişimli olan başta, en fazla 3.
-      assertEquals(ids.slice(0, 3), ["article:Wmoa", "article:Wma", "article:Wmb"]);
-      assertEquals(ids.includes("article:Wnone"), false);
-      // 9 konu var, 8'i alınır: 3 + 7 × 2.
-      assertEquals(items.length, 17);
+      // Felsefe listede önce; Tarih'te aynı dergiden 2, toplam 5.
+      assertEquals(
+        items.map((i) => i.external_id),
+        ["Wfelsefe", "Wta", "Wtb", "Wv1", "Wv2", "Wv3"].map((x) => `article:${x}`),
+      );
+      assertEquals(items[0].genres[0], "Felsefe");
       const f = urls()[0].searchParams.get("filter")!;
-      assertEquals(f.startsWith("language:tr,authorships.countries:TR,from_publication_date:"), true);
+      for (const part of ["language:tr", "is_oa:true", "to_publication_date:", "primary_topic.subfield.id:1211|"]) {
+        assertEquals(f.includes(part), true, part);
+      }
     },
   );
+});
+
+Deno.test("looksTurkish: İngilizce başlık elenir, Türkçe başlıkta geçen İngilizce ad elenmez", () => {
+  assertEquals(looksTurkish("Do Gender Role Attitudes Affect the Employment of Individuals in Türkiye?"), false);
+  assertEquals(looksTurkish("WOMEN’S MAGAZINES IN TURKEY"), false);
+  assertEquals(looksTurkish("Howard Brenton’ın The Romans in Britain Adlı Eserinde Karşı-Hafıza"), true);
+  assertEquals(looksTurkish("Burdur Paleolitik Araştırmaları"), true);
+  assertEquals(looksTurkish("Kinizm ve ahlak"), true);
 });
 
 Deno.test("OpenAlex hata verirse durum koduyla fırlatılır", async () => {

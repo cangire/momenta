@@ -214,6 +214,13 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
 - **Ticari kullanım:** uygulama içi entegrasyon için ayrıca kısıt görülmedi (genel ToS'taki "kişisel / ticari olmayan"
   maddesi klipy.com sitesini kullananlar için). Açık soru olursa developers@klipy.com.
 
+## OpenAlex (akademik makaleler)
+
+Durum: **Uygun.** Veri [CC0](https://docs.openalex.org/): ticari kullanım serbest, atıf rica ediliyor ama zorunlu değil.
+Kod: `supabase/functions/_shared/openalex.ts`. Arama, akademisyen sayfaları ve ana sayfadaki "Üniversitelerden yeni
+makaleler" rafı (yalnızca Türkçe kullanıcıya; son 6 ay, ücretsiz okunabilen makaleler). Makalenin metni gösterilmez;
+"Oku" derginin kendi sayfasına ya da açık erişim adresine gider.
+
 ## Okuma köşesi (RSS akışları)
 
 Durum: **Okunmadı / kısmen** (2026-12-15'te sitelerin telif notlarına bakıldı; ayrıntılı şart metinleri okunmadı).
@@ -239,6 +246,16 @@ Türkçe "Fikir" / "Siyaset" adayları (hepsinin RSS'i çalışıyor, 2026-12-15
   verilmesi kaydıyla kısmen alıntı yapılabilir." Kodda: başlık + en fazla 300 karakter özet + yayın adı + bağlantı;
   **görsel gösterilmez** (izinde geçmiyor, `images: false`). Konu yazının kategorisinden: Siyaset / Jeopolitik →
   Siyaset, diğerleri Fikir.
+- **Fikir Turu** (fikirturu.com): **Eklendi** (2026-12-25). İletişim sayfası: "Sitemize link vererek ve kaynak
+  göstererek içeriklerimizden kısmen alıntı yapılabilir." Görselsiz, en fazla 300 karakter özet.
+- **Daktilo1984** (daktilo1984.com): **Eklendi** (2026-12-25). Yayın ilkeleri: başka yerde yayımlayan site "yazının bir
+  kısmını alıntılayıp Daktilo1984 websitesi linkine referans" verir. Görselsiz, en fazla 300 karakter özet; Project
+  Syndicate çevirileri alınmaz (`skipCategory`).
+- **İzin istenecekler (2026-12-25 taraması, akışları güncel):** Arkeofili, Matematiksel, İklim Haber, Argonotlar, Sanat
+  Kritik, Terrabayt; Altyazı ("izin alınmaksızın kullanılamaz"), Bilim Genç (izinsiz alıntı yasak), sosyalbilimler.org
+  (yazı başına 200 kelimeye kadar alıntı serbest ama sitenin ticari amaçla kullanımı yasak: sorulmalı). Metinler:
+  `okuma-kosesi-email.md`.
+- **Eklenmeyecek:** ArtDog ("izinsiz alıntı yapılamaz"), GazeteBilim (yalnızca ticari olmayan kullanım).
 - **Yeni Arayış** (yeniarayis.com), Siyaset / analiz: güncel, görselli. Yalnızca "Copyright ©"; izin istenmeli.
 - **marksist.org**, Siyaset / Teori (Jacobin'e en yakın Türkçe): görsel çoğunlukla yok. "Tüm hakları saklıdır"; izin
   istenmeli.
