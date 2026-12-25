@@ -7,6 +7,7 @@ import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-nativ
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
+import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
 import { formatDate, t } from "@/lib/i18n";
@@ -34,7 +35,7 @@ const forever = (d: string | null) => !!d && Date.parse(d) - Date.now() > 50 * 3
  * Yönetici: kullanıcıya isteğe bağlı Üretici / Destekçi üyeliği ver ya da geri al. Satın alınan aboneliğe dokunmaz
  * (ayrı tutulur); geçerli üyelik ikisinden uzun olanıdır.
  */
-export default function AdminMembersScreen() {
+function AdminMembersScreen() {
   const [rows, setRows] = useState<MemberRow[] | null>(null);
   const [username, setUsername] = useState("");
   const [plan, setPlan] = useState<Plan>("creator");
@@ -172,6 +173,8 @@ export default function AdminMembersScreen() {
     </SafeAreaView>
   );
 }
+
+export default withAdminGate(AdminMembersScreen);
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },

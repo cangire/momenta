@@ -4,11 +4,17 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { onAdminAccessChange } from "@/lib/admin-access";
 import { adminFeatureCreation } from "@/lib/ads";
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 let adminCache: boolean | null = null;
+
+// Kod girilince yetki değişir: bir sonraki açılışta yeniden sorulur.
+onAdminAccessChange(() => {
+  adminCache = null;
+});
 
 /** Oturumdaki kullanıcı yönetici mi (bir kez sorulur). */
 export function useIsAdmin(): boolean {

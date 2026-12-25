@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
 import {
@@ -27,7 +28,7 @@ const tabs = (): { status: FeedbackStatus | null; label: string }[] => [
 /** Yönetici: kullanıcı geri bildirimleri. Durum değiştir, cevap yaz (kullanıcıya bildirim gider). */
 const MOOD_EMOJI: Record<string, string> = { love: "😍", ok: "🙂", bad: "😕" };
 
-export default function AdminFeedbackScreen() {
+function AdminFeedbackScreen() {
   const [tab, setTab] = useState<FeedbackStatus | null>("new");
   const [result, setResult] = useState<{ tab: FeedbackStatus | null; items: Feedback[] } | null>(null);
   const items = result?.tab === tab ? result.items : null;
@@ -180,6 +181,8 @@ function AiBox({ f }: { f: Feedback }) {
     </View>
   );
 }
+
+export default withAdminGate(AdminFeedbackScreen);
 
 const styles = StyleSheet.create({
   ai: { gap: 6, padding: 10, borderRadius: 10, backgroundColor: colors.accentSoft },
