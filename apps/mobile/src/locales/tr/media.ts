@@ -454,7 +454,7 @@ const media = {
     day: "Tarih",
     venue: "Yer (isteğe bağlı)",
     venuePlaceholder: "ör. Harbiye Açıkhava, İstanbul",
-    private: "Takviminde görünür. Konserlerini yalnızca sen görürsün.",
+    private: "Takviminde görünür. Konserlerini yalnızca sen görürsün; hatırlatma bildirimi göndermiyoruz.",
     add: "Takvime ekle",
     artistRequired: "Sanatçının adını yaz.",
     dayRequired: "Konserin tarihini seç.",

@@ -575,8 +575,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.accentFill,
   },
-  // Aynı günde grup planı da olabilir: konser işareti solda.
-  concertBadge: { right: undefined, left: 3 },
+  // Sol alt köşe: üstte gün sayısı ve grup planı, sağ altta "+2" var.
+  concertBadge: { top: undefined, right: undefined, bottom: 3, left: 3 },
   meetIcon: {
     alignItems: "center",
     justifyContent: "center",
