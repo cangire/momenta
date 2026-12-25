@@ -89,10 +89,10 @@ export function usePick() {
             onPress={() => apply(s)}
             disabled={off}
             accessibilityRole="button"
-            style={[styles.button, !listFirst && styles.main, off && styles.off]}
+            style={[styles.button, styles.cell, !listFirst && styles.main, off && styles.off]}
           >
             {/* Tek türde kendi adı ("İzledim"), karışıkta herkese uyan ad ("Bitirdim"). */}
-            <Text style={styles.buttonText} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={[styles.buttonText, styles.small]} numberOfLines={1} adjustsFontSizeToFit>
               {type ? libraryStatusLabel(type, s) : t(`search.pick.${s as "planned"}`)}
             </Text>
           </Pressable>
@@ -194,17 +194,18 @@ const styles = StyleSheet.create({
   cancel: { color: colors.textMuted, fontSize: 14, fontWeight: "700" },
   open: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   actions: { flexDirection: "row", gap: 8 },
+  cell: { flex: 1 },
   button: {
-    flex: 1,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
     paddingVertical: 11,
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     alignItems: "center",
   },
   main: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
-  list: { flex: 0, flexDirection: "row", justifyContent: "center", gap: 6 },
+  list: { flexDirection: "row", justifyContent: "center", gap: 6 },
+  small: { fontSize: 13 },
   off: { opacity: 0.4 },
   buttonText: { color: colors.text, fontSize: 14, fontWeight: "800" },
 });

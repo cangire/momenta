@@ -393,7 +393,7 @@ export default function SearchScreen() {
         onClose={() => setFiltersOpen(false)}
         resultCount={shownCount}
       />
-      {pickBar}
+      <View style={styles.pickBar}>{pickBar}</View>
       {media.menu}
     </SafeAreaView>
   );

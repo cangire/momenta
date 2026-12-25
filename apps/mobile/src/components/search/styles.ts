@@ -4,7 +4,9 @@ import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 
 export const styles = StyleSheet.create({
-  pickStart: { marginBottom: 4 },
+  pickStart: { marginTop: 8 },
+  // Çubuk ekranın iki kenarına uzansın (sayfanın yan boşluğu kadar taşar).
+  pickBar: { marginHorizontal: -20 },
   discoverButton: {
     flexDirection: "row",
     alignItems: "center",
