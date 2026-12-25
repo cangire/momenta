@@ -204,7 +204,16 @@ export default function SearchScreen() {
         clearButtonMode="while-editing"
       />
       <View style={styles.suggestAnchor}>
-        <SearchSuggestions query={query} visible={suggesting} onPick={() => setSuggesting(false)} />
+        <SearchSuggestions
+          query={query}
+          visible={suggesting}
+          onPick={() => setSuggesting(false)}
+          onComplete={(text) => {
+            toTop(false);
+            setQuery(text);
+            setSuggesting(false);
+          }}
+        />
       </View>
       {loading ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {error ? <Text style={styles.message}>{error}</Text> : null}
