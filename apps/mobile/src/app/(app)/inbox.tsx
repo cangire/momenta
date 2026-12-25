@@ -181,7 +181,7 @@ function PersonRow({ conversation: c, onLongPress }: { conversation: Conversatio
   const last = c.threads[0];
   const poster = threadPoster(last);
   const preview = last.lastMessage
-    ? `${last.lastMessage.fromMe ? t("inbox.me") : ""}${last.lastMessage.deleted ? t("chatDelete.deleted") : last.lastMessage.body || "🎞️ GIF"}`
+    ? `${last.lastMessage.fromMe ? t("inbox.me") : ""}${last.lastMessage.deleted ? t("chatDelete.deleted") : last.lastMessage.reported ? t("chatReport.reported") : last.lastMessage.body || "🎞️ GIF"}`
     : `${t(last.direction === "received" ? "inbox.recommendedToYou" : "inbox.youRecommended")}: ${threadTitle(last)}`;
   return (
     <Link href={{ pathname: "/recommendation/[id]", params: { id: last.id } }} asChild>

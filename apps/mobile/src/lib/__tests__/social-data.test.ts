@@ -191,8 +191,26 @@ describe("mesajlar", () => {
     );
     const got = await getMessages(Array.from({ length: 61 }, (_, i) => `r${i}`));
     expect(got.map((m) => m.id)).toEqual(["a", "b", "c"]);
-    expect(mockDb.calls).toHaveLength(2);
+    expect(mockDb.calls.filter((c) => c.target === "from:recommendation_messages")).toHaveLength(2);
   });
+
+  it("şikâyet ettiğim mesajın içeriği gelmez, diğerleri gelir", async () => {
+    const row = (id: string) => ({ id, recommendation_id: "r", sender_id: "o", body: id, created_at: id });
+    mockDb.respond("from:recommendation_messages", { data: [row("b"), row("a")] });
+    mockDb.respond("rpc:my_reported_messages", { data: ["b"] });
+    const got = await getMessages(["r"]);
+    expect(got.map((m) => [m.body, !!m.reported])).toEqual([
+      ["a", false],
+      ["", true],
+    ]);
+  });
+});
+
+it("mesaj şikâyeti doğrudan tabloya değil fonksiyona gider", async () => {
+  await report("me", "message", "m1", "Spam");
+  await report("me", "group_message", "m2", "Spam");
+  expect(mockDb.calls.map((c) => c.target)).toEqual(["rpc:report_message", "rpc:report_message"]);
+  expect(mockDb.call("rpc:report_message").first("rpc")).toEqual({ p_id: "m1", p_group: false, p_reason: "Spam" });
 });
 
 it("deleteMessage ve clearConversation RPC argümanları; hata yukarı çıkar", async () => {

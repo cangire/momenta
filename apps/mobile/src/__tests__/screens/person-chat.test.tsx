@@ -5,12 +5,15 @@ import InboxScreen from "@/app/(app)/inbox";
 import RecommendationChat from "@/app/(app)/recommendation/[id]";
 import { t } from "@/lib/i18n";
 import { getMyGroups, removeMember } from "@/lib/groups";
+import { router } from "expo-router";
 import {
+  blockUser,
   clearConversation,
   deleteMessage,
   getMessages,
   getThreads,
   markThreadsRead,
+  report,
   sendMessage,
   subscribeConversation,
 } from "@/lib/social";
@@ -22,6 +25,7 @@ jest.mock("expo-router", () => {
   return {
     Link: ({ children }: { children: unknown }) => children,
     Stack: { Screen: () => null },
+    router: { dismissTo: jest.fn() },
     useLocalSearchParams: () => mockParams,
     useFocusEffect: (cb: () => void) => useEffect(cb, [cb]),
   };
@@ -38,6 +42,9 @@ jest.mock("@/providers/unread-provider", () => ({ useUnread: () => mockUnread })
 jest.mock("@/lib/groups", () => ({ getMyGroups: jest.fn(), removeMember: jest.fn(() => Promise.resolve()) }));
 jest.mock("@/lib/klipy", () => ({ klipyCustomerId: () => "", klipyShared: jest.fn() }));
 jest.mock("@/lib/social", () => ({
+  REPORT_REASONS: ["Spam", "Taciz veya hakaret"],
+  blockUser: jest.fn(() => Promise.resolve()),
+  report: jest.fn(() => Promise.resolve()),
   clearConversation: jest.fn(),
   deleteMessage: jest.fn(),
   getHideReadReceipts: () => Promise.resolve(false),
@@ -182,6 +189,34 @@ it("kendi mesajını onaylayınca siler, içeriği gider; karşı tarafın mesaj
   expect(deleteMessage).toHaveBeenCalledWith("b");
   expect(await screen.findByText(t("chatDelete.deleted"))).toBeTruthy();
   expect(screen.queryByText("mesaj b")).toBeNull();
+});
+
+it("karşı tarafın mesajını şikâyet edince içeriği gizlenir, engellemek isteyip istemediği sorulur", async () => {
+  mockParams.id = "r2";
+  await render(<RecommendationChat />);
+  await fireEvent(await screen.findByText("mesaj a"), "longPress");
+  await fireEvent.press(screen.getByText(t("feedMenu.report")));
+  expect(screen.getByText(t("chatReport.note"))).toBeTruthy();
+  await fireEvent.press(screen.getByText(t("reportSheet.reasonHarassment")));
+  await fireEvent.press(screen.getByText(t("common.send")));
+  expect(report).toHaveBeenCalledWith("me", "message", "a", "Taciz veya hakaret");
+  expect(await screen.findByText(t("chatReport.askBlock", { name: "Ayşe" }))).toBeTruthy();
+  expect(screen.queryByText("mesaj a")).toBeNull();
+  expect(screen.getByText(t("chatReport.reported"))).toBeTruthy();
+  expect(blockUser).not.toHaveBeenCalled();
+
+  await fireEvent.press(screen.getByText(t("userScreen.block")));
+  expect(blockUser).toHaveBeenCalledWith("me", "o");
+  expect(router.dismissTo).toHaveBeenCalledWith("/inbox");
+});
+
+it("mesaj kısıtı varsa nedenini söyler", async () => {
+  mockParams.id = "r2";
+  jest.mocked(sendMessage).mockRejectedValue({ message: "messaging_restricted" });
+  await render(<RecommendationChat />);
+  await fireEvent.changeText(await screen.findByPlaceholderText(t("recommendationChat.placeholder")), "selam");
+  await fireEvent.press(screen.getByLabelText(t("common.send")));
+  expect(await screen.findByText(t("chatReport.restricted"))).toBeTruthy();
 });
 
 it("karşı taraf mesajını silince içeriği canlı kalkar", async () => {

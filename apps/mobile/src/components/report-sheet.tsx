@@ -6,7 +6,8 @@ import { t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
-import { REPORT_REASONS, report } from "@/lib/social";
+import { markBlocked } from "@/lib/blocked-store";
+import { REPORT_REASONS, blockUser, report, type ReportTarget } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 
 /** Şikayet nedenlerinin görünen adları (REPORT_REASONS sırasıyla); veritabanına Türkçe değer yazılır. */
@@ -28,12 +29,22 @@ export function ReportSheet({
   targetType,
   targetId,
   title,
+  note,
+  onSent,
+  person,
+  onBlocked,
 }: {
   visible: boolean;
   onClose: () => void;
-  targetType: "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post" | "poll";
+  targetType: ReportTarget;
   targetId: string;
   title: string;
+  /** Nedenlerin üstünde kısa açıklama (ör. neyin inceleneceği). */
+  note?: string;
+  onSent?: (targetId: string) => void;
+  /** Verilirse şikâyetten sonra bu kişiyi engellemek isteyip istemediği sorulur. */
+  person?: { id: string; name: string };
+  onBlocked?: () => void;
 }) {
   const { session } = useAuth();
   const [reason, setReason] = useState<string | null>(null);
@@ -61,8 +72,25 @@ export function ReportSheet({
     try {
       await report(session.user.id, targetType, targetId, details.trim() ? `${reason}: ${details.trim()}` : reason);
       setSent(true);
+      onSent?.(targetId);
     } catch {
       setError(t("communityLib.sendFailed"));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function block() {
+    if (!session || !person) return;
+    setSending(true);
+    setError(null);
+    try {
+      await blockUser(session.user.id, person.id);
+      markBlocked(person.id);
+      close();
+      onBlocked?.();
+    } catch {
+      setError(t("chatReport.blockFailed"));
     } finally {
       setSending(false);
     }
@@ -77,11 +105,28 @@ export function ReportSheet({
             <>
               <Text style={styles.title}>{t("reportSheet.thanks")}</Text>
               <Text style={styles.muted}>{t("reportSheet.received")}</Text>
-              <Button title={t("common.close")} onPress={close} />
+              {person ? (
+                <>
+                  <Text style={styles.ask}>{t("chatReport.askBlock", { name: person.name })}</Text>
+                  <Text style={styles.muted}>{t("chatReport.blockBody")}</Text>
+                  <ErrorText>{error}</ErrorText>
+                  <View style={styles.actions}>
+                    <View style={styles.flex}>
+                      <Button variant="ghost" title={t("chatReport.notNow")} onPress={close} />
+                    </View>
+                    <View style={styles.flex}>
+                      <Button title={t("userScreen.block")} onPress={block} loading={sending} />
+                    </View>
+                  </View>
+                </>
+              ) : (
+                <Button title={t("common.close")} onPress={close} />
+              )}
             </>
           ) : (
             <>
               <Text style={styles.title}>{title}</Text>
+              {note ? <Text style={styles.muted}>{note}</Text> : null}
               <Text style={styles.muted}>{t("reportSheet.why")}</Text>
               {REPORT_REASONS.map((r, i) => (
                 <Pressable
@@ -123,6 +168,7 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.surface, borderRadius: 16, padding: 18, gap: 10 },
   title: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   muted: { color: colors.textMuted, fontSize: 14 },
+  ask: { color: colors.text, fontSize: 16, fontWeight: "700", marginTop: 4 },
   reason: { borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 11 },
   reasonOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   reasonText: { color: colors.textSoft, fontSize: 15, fontWeight: "600" },

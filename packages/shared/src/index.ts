@@ -576,7 +576,7 @@ export interface RecommendationThread {
   /** Önerilen içerik; liste önerisinde null (o zaman `list` dolu). */
   media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null } | null;
   list: { id: string; title: string; count: number; covers: string[] } | null;
-  lastMessage: { body: string; at: string; fromMe: boolean; deleted?: boolean } | null;
+  lastMessage: { body: string; at: string; fromMe: boolean; deleted?: boolean; reported?: boolean } | null;
   unread: number;
   /** Bu kişiyle sohbeti sildiğin an: o zamana kadarki öneri ve mesajlar sana görünmez. */
   clearedAt?: string | null;
@@ -604,6 +604,8 @@ export interface ChatMessage {
   gif?: ChatGif | null;
   /** Gönderen sildi: içerik yok, yerinde "silindi" yazar. */
   deleted?: boolean;
+  /** Sen şikâyet ettin: içeriği sana gösterilmez. */
+  reported?: boolean;
 }
 
 export interface ChatGif {

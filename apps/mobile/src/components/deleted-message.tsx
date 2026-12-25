@@ -4,12 +4,12 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 
-/** Silinen mesajın balonunda içerik yerine duran iz. */
-export function DeletedMessage() {
+/** Silinen ya da şikâyet ettiğin mesajın balonunda içerik yerine duran iz. */
+export function DeletedMessage({ reported = false }: { reported?: boolean }) {
   return (
     <View style={styles.row}>
-      <Ionicons name="ban-outline" size={14} color={colors.text} style={styles.dim} />
-      <Text style={[styles.text, styles.dim]}>{t("chatDelete.deleted")}</Text>
+      <Ionicons name={reported ? "flag-outline" : "ban-outline"} size={14} color={colors.text} style={styles.dim} />
+      <Text style={[styles.text, styles.dim]}>{t(reported ? "chatReport.reported" : "chatDelete.deleted")}</Text>
     </View>
   );
 }

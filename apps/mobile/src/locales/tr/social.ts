@@ -273,6 +273,19 @@ const social = {
     durationHM: "{h} sa {m} dk",
     durationM: "{m} dk",
   },
+  chatReport: {
+    message: "Mesaj",
+    title: "Mesajı şikâyet et",
+    note: "Yalnızca bu mesajı inceleriz, sohbetin geri kalanını görmeyiz. Gönderen kişiye haber verilmez.",
+    noteGroup:
+      "Yalnızca bu mesajı inceleriz, sohbetin geri kalanını görmeyiz. İnceleme bitene kadar diğer üyeler mesajı görür.",
+    reported: "Şikâyet edildi",
+    askBlock: "{name} kişisini engellemek ister misin?",
+    blockBody: "Birbirinizi takip edemez, mesaj ve öneri gönderemezsiniz.",
+    notNow: "Şimdi değil",
+    blockFailed: "Engellenemedi. Bağlantını kontrol edip tekrar dene.",
+    restricted: "Mesaj göndermen geçici olarak kısıtlandı. Ayrıntısı bildirimlerinde.",
+  },
   chatDelete: {
     yourMessage: "Mesajın",
     message: "Mesajı sil",
