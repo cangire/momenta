@@ -193,7 +193,8 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
 - **GIF düz gösterilir (KLIPY yanıtı, 2026-12-23):** standart entegrasyon izinli; GIF'in üstüne yazı, çıkartma ya da
   ses eklemek **izinli değil** (özel ortaklık ister, beklenen aylık kullanım sorulur). Uygulamada kapalı: editörde
   katman ve ses araçları yok, eski paylaşımlardaki katman ve ses gösterilmez (`lib/meme-audio.ts`), sunucu yeni kaydı
-  reddeder (`memes_klipy_plain`). Kullanıcının yorumu GIF'in dışındaki şeritte durur.
+  reddeder (`memes_klipy_plain`). Kullanıcının yorumu GIF'in dışındaki şeritte durur:
+  **KLIPY onayladı (2026-12-25)**, şart: yorum GIF'i ve atfı değiştirmez, örtmez.
 - **"Sen de yap"** (aynı GIF'le yeni gönderi) izinli (KLIPY, 2026-12-17): GIF orijinal adresinden değişmeden yüklenir,
   atıf kalır. GIF'ten yeni dosya üretmek (kırpma, birleştirme, yeniden kodlama) **yasak**.
 - **Sıra ve karışım:** trend ve arama sonuçları Klipy'nin sırasıyla, araya başka kaynak katılmadan, ayrı bir ızgarada
@@ -216,7 +217,7 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
 
 ## OpenAlex (akademik makaleler)
 
-Durum: **Uygun.** Veri [CC0](https://docs.openalex.org/): ticari kullanım serbest, atıf rica ediliyor ama zorunlu değil.
+Durum: **Uygun.** Veri [CC0](https://github.com/ourresearch/openalex-docs): ticari kullanım serbest, atıf rica ediliyor ama zorunlu değil.
 Kod: `supabase/functions/_shared/openalex.ts`. Arama, akademisyen sayfaları ve ana sayfadaki "Üniversitelerden yeni
 makaleler" rafı (yalnızca Türkçe kullanıcıya; son 6 ay, ücretsiz okunabilen makaleler). Makalenin metni gösterilmez;
 "Oku" derginin kendi sayfasına ya da açık erişim adresine gider.
