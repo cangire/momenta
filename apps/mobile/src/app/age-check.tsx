@@ -74,7 +74,7 @@ export default function AgeCheckScreen() {
         style: "destructive",
         onPress: () =>
           deleteAccount()
-            .then(signOut)
+            .then(() => signOut())
             .catch(() => setError(t("ageCheck.failed"))),
       },
     ]);

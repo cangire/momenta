@@ -2,7 +2,7 @@
 // book-details, "apple" adımı). Şartlar: docs/third-party-terms.md → Apple. Yalnızca tür ve kapak alınır; Apple'ın
 // verdiği kapak adresi kullanılır, kopyalanmaz. iTunes Search dakikada ~20 istek istiyor: çağıran aralıklı çağırır.
 
-import { providerAlert } from "./provider-alert.ts";
+import { noteItunesLimit } from "./itunes-gate.ts";
 
 export interface AppleBook {
   trackName?: string;
@@ -90,7 +90,7 @@ export async function searchAppleBooks(query: string, country: "tr" | "us"): Pro
     encodeURIComponent(query)
   }`;
   const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-  await providerAlert("itunes", res);
+  await noteItunesLimit(res);
   if (!res.ok) throw new Error(`iTunes hatası: ${res.status}`);
   return ((await res.json()) as { results?: AppleBook[] }).results ?? [];
 }

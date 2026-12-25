@@ -102,6 +102,9 @@ Durum: **Uygun**. Google Books kaldırıldı.
 
 - **İstekler:** tanıtıcı User-Agent ile (`Momenta/1.0 (site)`, kişisel bilgi yok). Gece işi `book-details` eksik tür /
   puanı doldurur: gecede en çok 80 eser (eser başına 2 istek), 2'li gruplar ve 700 ms aralıkla; her kitap 60 günde bir.
+- **İstek sınırı:** iTunes Search IP başına dakikada ~20 istek; aşınca 403. Aramalar `_shared/itunes-gate.ts`
+  üzerinden: önbellekli (müzik 6 saat, diğerleri 24 saat; bir haftada silinir), 403 / 429 gelince 1 dk ara verilir,
+  o sırada katalogdaki kayıtlar gösterilir. Şarkı + albüm + sanatçı tek istekte sorulur.
 - **Apple Books yedeği:** Open Library'den tür / kapak gelmeyen kitaplar gece `book-details` "apple" adımında Apple
   Books'ta aranır (önce TR, sonra ABD mağazası; gecede 15 kitap, istekler arası 3 sn: iTunes dakikada ~20 istek).
   Yalnızca tür (Türkçe türlere eşlenir) ve eksikse kapak alınır; kapak Apple'ın verdiği adresten gösterilir.
@@ -210,11 +213,15 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
 - **GIF düz gösterilir (KLIPY yanıtı, 2026-12-23):** standart entegrasyon izinli; GIF'in üstüne yazı, çıkartma ya da
   ses eklemek **izinli değil** (özel ortaklık ister, beklenen aylık kullanım sorulur). Uygulamada kapalı: editörde
   katman ve ses araçları yok, eski paylaşımlardaki katman ve ses gösterilmez (`lib/meme-audio.ts`), sunucu yeni kaydı
-  reddeder (`memes_klipy_plain`). Kullanıcının yorumu GIF'in dışındaki şeritte durur.
+  reddeder (`memes_klipy_plain`). Kullanıcının yorumu GIF'in dışındaki şeritte durur:
+  **KLIPY onayladı (2026-12-25)**, şart: yorum GIF'i ve atfı değiştirmez, örtmez.
 - **"Sen de yap"** (aynı GIF'le yeni gönderi) izinli (KLIPY, 2026-12-17): GIF orijinal adresinden değişmeden yüklenir,
   atıf kalır. GIF'ten yeni dosya üretmek (kırpma, birleştirme, yeniden kodlama) **yasak**.
 - **Sıra ve karışım:** trend ve arama sonuçları Klipy'nin sırasıyla, araya başka kaynak katılmadan, ayrı bir ızgarada
   gösterilir. Filtreleme yalnızca Partner Panel'den (anahtar kelime / arama engeli, içerik kaldırma).
+- **Hazır konular (2026-12-25):** arama kutusunun altındaki düğmeler Klipy'nin kendi aramasını çağırır, sonuçlar
+  süzülmez ve sırası değişmez. Belgelerde kategorilerin düğme / filtre / sekme olarak gösterilebileceği yazıyor
+  ([Categories API](https://docs.klipy.com/gifs-api/gifs-categories-api)); adlar yalnızca İngilizce geldiği için bizde.
 - **Atıf:** Klipy Attribution Guideline'a göre (Production onayı için şart sayılıyor):
   - Zorunlu: arama kutusunun yer tutucusu **"Search KLIPY"** (çevrilmez, KLIPY büyük harf).
   - Önerilen, ekli: seçici açıkken arama kutusunda "Powered by KLIPY" logosu (`PoweredByKlipy`).
@@ -230,6 +237,14 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
   Production erişimi istenmeli (sınırsız).
 - **Ticari kullanım:** uygulama içi entegrasyon için ayrıca kısıt görülmedi (genel ToS'taki "kişisel / ticari olmayan"
   maddesi klipy.com sitesini kullananlar için). Açık soru olursa developers@klipy.com.
+
+## OpenAlex (akademik makaleler)
+
+Durum: **Uygun.** Veri [CC0](https://github.com/ourresearch/openalex-docs): ticari kullanım serbest, atıf rica ediliyor ama zorunlu değil.
+Kod: `supabase/functions/_shared/openalex.ts`. Arama, akademisyen sayfaları ve ana sayfadaki "Üniversitelerden yeni
+makaleler" rafı (yalnızca Türkçe kullanıcıya, ücretsiz okunabilen makaleler; başta `CORNER_THEMES` temaları). Bir aramada
+en fazla 5 OR kullanılabilir. Makalenin metni gösterilmez;
+"Oku" derginin kendi sayfasına ya da açık erişim adresine gider.
 
 ## Okuma köşesi (RSS akışları)
 
@@ -256,6 +271,16 @@ Türkçe "Fikir" / "Siyaset" adayları (hepsinin RSS'i çalışıyor, 2026-12-15
   verilmesi kaydıyla kısmen alıntı yapılabilir." Kodda: başlık + en fazla 300 karakter özet + yayın adı + bağlantı;
   **görsel gösterilmez** (izinde geçmiyor, `images: false`). Konu yazının kategorisinden: Siyaset / Jeopolitik →
   Siyaset, diğerleri Fikir.
+- **Fikir Turu** (fikirturu.com): **Eklendi** (2026-12-25). İletişim sayfası: "Sitemize link vererek ve kaynak
+  göstererek içeriklerimizden kısmen alıntı yapılabilir." Görselsiz, en fazla 300 karakter özet.
+- **Daktilo1984** (daktilo1984.com): **Eklendi** (2026-12-25). Yayın ilkeleri: başka yerde yayımlayan site "yazının bir
+  kısmını alıntılayıp Daktilo1984 websitesi linkine referans" verir. Görselsiz, en fazla 300 karakter özet; Project
+  Syndicate çevirileri alınmaz (`skipCategory`).
+- **İzin istenecekler (2026-12-25 taraması, akışları güncel):** Arkeofili, Matematiksel, İklim Haber, Argonotlar, Sanat
+  Kritik, Terrabayt; Altyazı ("izin alınmaksızın kullanılamaz"), Bilim Genç (izinsiz alıntı yasak), sosyalbilimler.org
+  (yazı başına 200 kelimeye kadar alıntı serbest ama sitenin ticari amaçla kullanımı yasak: sorulmalı). Metinler:
+  `okuma-kosesi-email.md`.
+- **Eklenmeyecek:** ArtDog ("izinsiz alıntı yapılamaz"), GazeteBilim (yalnızca ticari olmayan kullanım).
 - **Yeni Arayış** (yeniarayis.com), Siyaset / analiz: güncel, görselli. Yalnızca "Copyright ©"; izin istenmeli.
 - **marksist.org**, Siyaset / Teori (Jacobin'e en yakın Türkçe): görsel çoğunlukla yok. "Tüm hakları saklıdır"; izin
   istenmeli.
