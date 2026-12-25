@@ -9,5 +9,8 @@ export function authErrorTr(message: string): string {
   if (m.includes("unable to validate email") || m.includes("invalid format")) return t("authErrors.invalidEmail");
   if (m.includes("rate limit")) return t("authErrors.rateLimit");
   if (m.includes("network")) return t("authErrors.network");
+  if (m.includes("banned")) return t("authErrors.closed");
+  // Kapatılan bir hesabın e-postası: sunucu kaydı reddeder, nedenini söylemez.
+  if (m.includes("database error saving new user") || m.includes("email_blocked")) return t("authErrors.signupRefused");
   return message;
 }

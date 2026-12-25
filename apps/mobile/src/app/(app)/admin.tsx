@@ -8,9 +8,10 @@ import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-nativ
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
+import { type ConfirmAction, useConfirmMenu } from "@/components/confirm-menu";
 import { timeAgoTr } from "@/lib/reviews";
 import { supabase } from "@/lib/supabase";
-import { t } from "@/lib/i18n";
+import { formatDate, t } from "@/lib/i18n";
 
 interface Report {
   id: string;
@@ -35,10 +36,29 @@ interface LogEntry {
   id: string;
   created_at: string;
   target_type: string;
-  action: "removed" | "spoiler" | "unlinked" | "warned" | "muted";
+  action: "removed" | "spoiler" | "unlinked" | "warned" | "muted" | "frozen" | "closed" | "reopened";
   reason: string | null;
   snapshot: Record<string, unknown>;
   username: string | null;
+}
+
+interface ClosedAccount {
+  user_id: string;
+  username: string;
+  display_name: string | null;
+  /** null: kalıcı kapatma. */
+  until: string | null;
+  created_at: string;
+}
+
+/** Kapatılan hesap bu kadar gün itiraz için durur, sonra silinir (expired_closures). */
+const APPEAL_DAYS = 30;
+
+function closedLabel(a: ClosedAccount): string {
+  const day = (d: Date) => formatDate(d, { day: "numeric", month: "long" });
+  return a.until
+    ? t("admin.frozenUntil", { date: day(new Date(a.until)) })
+    : t("admin.closedUntil", { date: day(new Date(Date.parse(a.created_at) + APPEAL_DAYS * 86400_000)) });
 }
 
 const aiLabels = (): Record<string, { text: string; color: string; icon: keyof typeof Ionicons.glyphMap }> => ({
@@ -83,6 +103,9 @@ const logIcons = {
   spoiler: "eye-off",
   warned: "warning",
   muted: "volume-mute",
+  frozen: "snow",
+  closed: "lock-closed",
+  reopened: "lock-open",
 } as const;
 const logLabels = (): Record<LogEntry["action"], string> => ({
   removed: t("admin.removed"),
@@ -90,6 +113,9 @@ const logLabels = (): Record<LogEntry["action"], string> => ({
   spoiler: t("admin.spoilerMarked"),
   warned: t("admin.warned"),
   muted: t("admin.muted"),
+  frozen: t("admin.frozen"),
+  closed: t("admin.closed"),
+  reopened: t("admin.reopened"),
 });
 
 /** Moderasyon (yalnızca yöneticiler): açık şikâyetler; yorumu sil, şikâyeti kapat, profile git. */
@@ -97,8 +123,10 @@ export default function AdminScreen() {
   const [reports, setReports] = useState<Report[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [view, setView] = useState<"queue" | "log">("queue");
+  const [view, setView] = useState<"queue" | "log" | "closed">("queue");
   const [log, setLog] = useState<LogEntry[] | null>(null);
+  const [closed, setClosed] = useState<ClosedAccount[]>([]);
+  const { open: openMenu, menu } = useConfirmMenu();
 
   const load = useCallback(() => {
     supabase.rpc("admin_reports").then(({ data, error: e }) => {
@@ -106,6 +134,7 @@ export default function AdminScreen() {
       setReports((data as Report[]) ?? []);
     });
     supabase.rpc("admin_moderation_log").then(({ data }) => setLog((data as LogEntry[]) ?? []));
+    supabase.rpc("admin_closed_accounts").then(({ data }) => setClosed((data as ClosedAccount[]) ?? []));
   }, []);
 
   useFocusEffect(load);
@@ -140,12 +169,38 @@ export default function AdminScreen() {
     load();
   }
 
+  /** Hesabı dondur ya da kapat: her biri ne olacağını anlatıp onay ister. */
+  function askAccount(r: Report) {
+    const action = (p_action: "freeze7" | "freeze30" | "close"): ConfirmAction => ({
+      label: t(`admin.${p_action}`),
+      icon: p_action === "close" ? "lock-closed-outline" : "snow-outline",
+      warning: t(p_action === "close" ? "admin.closeWarning" : "admin.freezeWarning"),
+      confirm: t("admin.confirm"),
+      failed: t("admin.failed"),
+      run: async () => {
+        const { error: e } = await supabase.rpc("admin_sanction", { p_report: r.id, p_action });
+        if (e) throw e;
+        load();
+      },
+    });
+    openMenu(`@${r.target_username}`, action("freeze7"), action("freeze30"), action("close"));
+  }
+
+  async function reopen(a: ClosedAccount) {
+    setBusy(a.user_id);
+    const { error: e } = await supabase.rpc("admin_reopen_account", { p_user: a.user_id });
+    setError(e ? e.message : null);
+    setBusy(null);
+    load();
+  }
+
   const tabs = (
     <View style={styles.tabs}>
       {(
         [
           ["queue", `${t("admin.queue")}${reports?.length ? ` (${reports.length})` : ""}`],
           ["log", t("admin.autoRemoved")],
+          ["closed", `${t("admin.closedTab")}${closed.length ? ` (${closed.length})` : ""}`],
         ] as const
       ).map(([key, label]) => (
         <Pressable key={key} onPress={() => setView(key)} style={[styles.tab, view === key && styles.tabOn]}>
@@ -154,6 +209,40 @@ export default function AdminScreen() {
       ))}
     </View>
   );
+
+  if (view === "closed") {
+    return (
+      <SafeAreaView style={styles.container} edges={["bottom"]}>
+        <FlatList
+          {...listPerf}
+          data={closed}
+          keyExtractor={(a) => a.user_id}
+          contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            <View>
+              {tabs}
+              {error ? <Text style={styles.error}>{error}</Text> : null}
+            </View>
+          }
+          ListEmptyComponent={<Text style={styles.empty}>{t("admin.closedEmpty")}</Text>}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          renderItem={({ item: a }) => (
+            <View style={styles.row}>
+              <Text style={styles.kind}>
+                {a.display_name ? `${a.display_name} · @${a.username}` : `@${a.username}`}
+              </Text>
+              <Text style={styles.meta}>{closedLabel(a)}</Text>
+              <View style={styles.actions}>
+                <Pressable onPress={() => reopen(a)} disabled={busy === a.user_id} style={styles.action}>
+                  <Text style={styles.actionText}>{t("admin.reopen")}</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+        />
+      </SafeAreaView>
+    );
+  }
 
   if (view === "log") {
     return (
@@ -187,7 +276,7 @@ export default function AdminScreen() {
                 <Text style={styles.time}>{timeAgoTr(e.created_at)}</Text>
               </View>
               {e.username ? <Text style={styles.meta}>@{e.username}</Text> : null}
-              {e.action === "warned" || e.action === "muted" ? null : (
+              {["warned", "muted", "frozen", "closed", "reopened"].includes(e.action) ? null : (
                 <Text style={styles.body}>{snapshotText(e)}</Text>
               )}
               {e.reason ? <Text style={styles.aiReason}>{t("admin.reasonLabel", { reason: e.reason })}</Text> : null}
@@ -277,18 +366,20 @@ export default function AdminScreen() {
                   <Text style={styles.actionText}>{deleteLabels()[r.target_type] ?? t("common.delete")}</Text>
                 </Pressable>
               ) : null}
-              {(r.target_type === "user" || r.target_type === "message" || r.target_type === "group_message") &&
-              r.target_username ? (
+              {r.target_username ? (
                 <>
                   <Pressable onPress={() => sanction(r, "warn")} disabled={busy === r.id} style={styles.action}>
                     <Text style={styles.actionText}>{t("admin.warn")}</Text>
                   </Pressable>
+                  <Pressable onPress={() => sanction(r, "mute")} disabled={busy === r.id} style={styles.action}>
+                    <Text style={styles.actionText}>{t("admin.mute")}</Text>
+                  </Pressable>
                   <Pressable
-                    onPress={() => sanction(r, "mute")}
+                    onPress={() => askAccount(r)}
                     disabled={busy === r.id}
                     style={[styles.action, styles.danger]}
                   >
-                    <Text style={styles.actionText}>{t("admin.mute")}</Text>
+                    <Text style={styles.actionText}>{t("admin.account")}</Text>
                   </Pressable>
                 </>
               ) : null}
@@ -299,6 +390,7 @@ export default function AdminScreen() {
           </View>
         )}
       />
+      {menu}
     </SafeAreaView>
   );
 }

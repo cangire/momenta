@@ -55,6 +55,9 @@ Deno.serve(withLang(async (req) => {
     if (error && /email not confirmed/i.test(error.message)) {
       return json({ error: L("E-postanı henüz doğrulamadın; e-postayla giriş yapıp gelen kodu gir.", "You haven't verified your email yet; sign in with email and enter the code you receive.") }, 403);
     }
+    if (error && /banned/i.test(error.message)) {
+      return json({ error: L("Hesabın topluluk kurallarına aykırı davranış nedeniyle donduruldu ya da kapatıldı. İtiraz için: destek@mymomenta.app", "Your account is suspended or closed for violating the community guidelines. To appeal: destek@mymomenta.app") }, 403);
+    }
     return json({ error: wrong() }, 401);
   }
   return json({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
