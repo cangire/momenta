@@ -1020,6 +1020,10 @@ const account = {
         label: "YouTube videoları",
         hint: "Takip ettiğin kanallar yeni video yükleyince",
       },
+      concert: {
+        label: "Konserler",
+        hint: "“O gün haber ver” dediğin konserler",
+      },
       price: {
         label: "Fiyat düşüşleri",
         hint: "İstediğin oyunlar indirime girince",

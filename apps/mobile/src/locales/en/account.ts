@@ -1022,6 +1022,10 @@ const account: Shape<typeof tr> = {
         label: "YouTube videos",
         hint: "When channels you follow upload a new video",
       },
+      concert: {
+        label: "Concerts",
+        hint: "Concerts you asked to be reminded of",
+      },
       price: {
         label: "Price drops",
         hint: "When games you want go on sale",

@@ -11,10 +11,12 @@ beforeEach(() => mockDb.reset());
 
 it("konserlerim tarih sırasıyla, istenirse tek sanatçı için gelir", async () => {
   mockDb.respond("from:concerts", {
-    data: [{ id: "c1", person_id: "am:1", artist: "Duman", photo_url: null, day: "2027-03-12", venue: "PSM" }],
+    data: [
+      { id: "c1", person_id: "am:1", artist: "Duman", photo_url: null, day: "2027-03-12", venue: "PSM", remind: true },
+    ],
   });
   expect(await listConcerts("u1", "am:1")).toEqual([
-    { id: "c1", personId: "am:1", artist: "Duman", photoUrl: null, day: "2027-03-12", venue: "PSM" },
+    { id: "c1", personId: "am:1", artist: "Duman", photoUrl: null, day: "2027-03-12", venue: "PSM", remind: true },
   ]);
   const call = mockDb.call("from:concerts");
   expect(call.args("eq")).toEqual([
@@ -25,17 +27,23 @@ it("konserlerim tarih sırasıyla, istenirse tek sanatçı için gelir", async (
 });
 
 it("yeni konser eklenir, boş yer null olur; id varsa güncellenir; silinir", async () => {
-  const c = { personId: null, artist: " Duman ", photoUrl: null, day: "2027-03-12", venue: " " };
+  const c = { personId: null, artist: " Duman ", photoUrl: null, day: "2027-03-12", venue: " ", remind: false };
   await saveConcert(c);
   expect(mockDb.call("from:concerts").first("insert")).toEqual({
     artist: "Duman",
     day: "2027-03-12",
     venue: null,
+    remind: false,
     person_id: null,
     photo_url: null,
   });
   await saveConcert({ ...c, id: "c1", venue: "PSM" });
-  expect(mockDb.call("from:concerts", 1).first("update")).toEqual({ artist: "Duman", day: "2027-03-12", venue: "PSM" });
+  expect(mockDb.call("from:concerts", 1).first("update")).toEqual({
+    artist: "Duman",
+    day: "2027-03-12",
+    venue: "PSM",
+    remind: false,
+  });
   expect(mockDb.call("from:concerts", 1).args("eq")).toEqual([["id", "c1"]]);
   await deleteConcert("c1");
   expect(mockDb.call("from:concerts", 2).args("eq")).toEqual([["id", "c1"]]);

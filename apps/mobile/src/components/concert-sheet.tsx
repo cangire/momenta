@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { DateField } from "@/components/date-field";
@@ -9,6 +9,8 @@ import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { type Concert, type ConcertArtist, deleteConcert, saveConcert } from "@/lib/concerts";
 import { t } from "@/lib/i18n";
+import { registerForPush } from "@/lib/push";
+import { useAuth } from "@/providers/auth-provider";
 
 /**
  * Konser ekle / düzenle. `artist` verilirse (sanatçı sayfası) ad sabittir; verilmezse (takvim) elle yazılır.
@@ -30,9 +32,19 @@ export function ConcertSheet({
   const [name, setName] = useState(concert?.artist ?? artist?.artist ?? "");
   const [day, setDay] = useState(concert?.day ?? startDay ?? "");
   const [venue, setVenue] = useState(concert?.venue ?? "");
+  const [remind, setRemind] = useState(concert?.remind ?? false);
+  const [denied, setDenied] = useState(false);
+  const userId = useAuth().session?.user.id;
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function toggleRemind(on: boolean) {
+    setRemind(on);
+    setDenied(false);
+    // Telefonda izin kapalıysa bildirim gelmez: sessiz kalmak yerine söyle.
+    if (on && userId) setDenied((await registerForPush(userId)) === "denied");
+  }
 
   async function run(work: () => Promise<void>, failed: string) {
     setBusy(true);
@@ -58,6 +70,7 @@ export function ConcertSheet({
           artist: name,
           day,
           venue,
+          remind,
         }),
       t("concert.saveFailed"),
     );
@@ -95,6 +108,18 @@ export function ConcertSheet({
             onChangeText={setVenue}
             maxLength={120}
           />
+          <View style={styles.remind}>
+            <View style={styles.flex}>
+              <Text style={styles.remindLabel}>{t("concert.remind")}</Text>
+              <Text style={styles.hint}>{t(denied ? "concert.remindDenied" : "concert.remindHint")}</Text>
+            </View>
+            <Switch
+              value={remind}
+              onValueChange={toggleRemind}
+              trackColor={{ true: colors.accent }}
+              accessibilityLabel={t("concert.remind")}
+            />
+          </View>
           <Text style={styles.hint}>{t("concert.private")}</Text>
           <ErrorText>{error}</ErrorText>
           <Button title={t(concert ? "common.save" : "concert.add")} onPress={save} loading={busy && !confirming} />
@@ -117,6 +142,9 @@ export function ConcertSheet({
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1, gap: 2 },
+  remind: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 4 },
+  remindLabel: { color: colors.text, fontSize: 15, fontWeight: "700" },
   sheet: { flex: 1, backgroundColor: colors.bg },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
   title: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
