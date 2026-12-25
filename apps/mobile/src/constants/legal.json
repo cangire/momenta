@@ -60,7 +60,7 @@
         {
           "h": "Ne kadar saklıyoruz",
           "p": [
-            "Hesabın açık olduğu sürece. Hesabını sildiğinde (Ayarlar → Hesabı sil) profilin, kütüphanen, paylaşımların, mesajların ve yüklediğin dosyalar silinir; kaldırılan içeriklerin kopyaları inceleme için en fazla 30 gün, yasal yükümlülükler gereken kayıtlar ise ilgili süre boyunca tutulur."
+            "Hesabın açık olduğu sürece. Hesabını sildiğinde (Ayarlar → Hesabı sil) profilin, kütüphanen, paylaşımların, mesajların ve yüklediğin dosyalar silinir; kaldırılan içeriklerin kopyaları inceleme için en fazla 30 gün, yasal yükümlülükler gereken kayıtlar ise ilgili süre boyunca tutulur. Topluluk kurallarını ihlal ettiği için kapatılan hesaplar 30 gün itiraz için saklanır, sonra silinir. Aynı e-postayla yeni hesap açılmasını önlemek için e-posta adresinin geri çevrilemez bir özeti 1 yıl tutulur."
           ]
         },
         {
@@ -284,7 +284,7 @@
           {
             "h": "How long we keep it",
             "p": [
-              "For as long as your account is open. When you delete your account (Settings → Delete my account), your profile, library, posts, messages and uploaded files are deleted; copies of removed content are kept for review for up to 30 days, and records required by legal obligations are kept for the applicable period."
+              "For as long as your account is open. When you delete your account (Settings → Delete my account), your profile, library, posts, messages and uploaded files are deleted; copies of removed content are kept for review for up to 30 days, and records required by legal obligations are kept for the applicable period. Accounts closed for violating the community guidelines are kept for 30 days for appeals, then deleted. To prevent a new account with the same email, an irreversible hash of the email address is kept for 1 year."
             ]
           },
           {
