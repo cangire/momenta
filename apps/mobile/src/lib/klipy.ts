@@ -14,6 +14,25 @@ export const KLIPY_SEARCH_PLACEHOLDER = "Search KLIPY";
 
 export type KlipyKind = "gifs" | "stickers";
 
+/**
+ * Arama kutusunun altındaki hazır konular. Klipy'nin kategorileri yalnızca İngilizce geldiği için adlar bizde
+ * (`klipy.topics`), arama Klipy'nin kendi araması: sonuçlar onun sırasıyla, süzülmeden gösterilir.
+ */
+export const KLIPY_TOPICS = [
+  { id: "hello", q: "hello" },
+  { id: "lol", q: "lol" },
+  { id: "love", q: "love" },
+  { id: "thanks", q: "thank you" },
+  { id: "excited", q: "excited" },
+  { id: "shocked", q: "shocked" },
+  { id: "sad", q: "sad" },
+  { id: "angry", q: "angry" },
+  { id: "applause", q: "applause" },
+  { id: "movie", q: "movie" },
+  { id: "anime", q: "anime" },
+  { id: "gaming", q: "gaming" },
+] as const;
+
 interface KlipyFile {
   url: string;
   width: number;

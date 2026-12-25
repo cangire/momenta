@@ -198,6 +198,9 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
   atıf kalır. GIF'ten yeni dosya üretmek (kırpma, birleştirme, yeniden kodlama) **yasak**.
 - **Sıra ve karışım:** trend ve arama sonuçları Klipy'nin sırasıyla, araya başka kaynak katılmadan, ayrı bir ızgarada
   gösterilir. Filtreleme yalnızca Partner Panel'den (anahtar kelime / arama engeli, içerik kaldırma).
+- **Hazır konular (2026-12-25):** arama kutusunun altındaki düğmeler Klipy'nin kendi aramasını çağırır, sonuçlar
+  süzülmez ve sırası değişmez. Belgelerde kategorilerin düğme / filtre / sekme olarak gösterilebileceği yazıyor
+  ([Categories API](https://docs.klipy.com/gifs-api/gifs-categories-api)); adlar yalnızca İngilizce geldiği için bizde.
 - **Atıf:** Klipy Attribution Guideline'a göre (Production onayı için şart sayılıyor):
   - Zorunlu: arama kutusunun yer tutucusu **"Search KLIPY"** (çevrilmez, KLIPY büyük harf).
   - Önerilen, ekli: seçici açıkken arama kutusunda "Powered by KLIPY" logosu (`PoweredByKlipy`).
