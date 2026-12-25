@@ -57,7 +57,7 @@ export default function AdminUsageScreen() {
               <Tile label={t("adminUsage.signups14")} value={total("signups")} />
               <Tile label={t("adminUsage.content14")} value={total("reviews") + total("memes") + total("creations")} />
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false}>
               <View>
                 <View style={styles.row}>
                   <Text style={[styles.cell, styles.dayCell, styles.head]}>{t("adminUsage.day")}</Text>

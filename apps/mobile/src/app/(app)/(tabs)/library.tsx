@@ -23,6 +23,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FilterPicker } from "@/components/filter-choice";
 import { EmptyLibrary } from "@/components/empty-library";
+import { useTabRepress } from "@/lib/use-scroll-top";
 import { useMediaMenu } from "@/components/media-menu";
 import { TextField } from "@/components/form";
 import { LibraryPoster, type ProgressHandler } from "@/components/library-poster";
@@ -79,13 +80,21 @@ export default function LibraryScreen() {
       cancelled = true;
     };
   }, []);
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(PAGE);
+  const clearFilters = useCallback(() => {
+    setTypeFilter("all");
+    setSectionFilter("all");
+    setQuery("");
+    setLimit(PAGE);
+  }, []);
+  const { list: scroll, toTop } = useTabRepress(clearFilters);
   const toggleSort = () => {
+    toTop(false);
     const next: LibrarySort = sort === "updated" ? "added" : "updated";
     setSort(next);
     void setLibrarySort(next);
   };
-  const [query, setQuery] = useState("");
-  const [limit, setLimit] = useState(PAGE);
   const [showLinks, setShowLinks] = useState<boolean | null>(null);
   const { width } = useWindowDimensions();
   // Karttaki + ile son bölüme gelinip bitirildiyse ve yorum yoksa: "Nasıldı?"
@@ -140,6 +149,7 @@ export default function LibraryScreen() {
   const media = useMediaMenu(load);
 
   function selectSection(next: SectionFilter) {
+    toTop(false);
     setSectionFilter(next);
     setLimit(PAGE);
   }
@@ -176,7 +186,10 @@ export default function LibraryScreen() {
         <TextField
           placeholder={t("library.searchPlaceholder")}
           value={query}
-          onChangeText={setQuery}
+          onChangeText={(text) => {
+            toTop(false);
+            setQuery(text);
+          }}
           style={styles.search}
           clearButtonMode="while-editing"
           returnKeyType="search"
@@ -190,7 +203,10 @@ export default function LibraryScreen() {
             <FilterPicker<TypeFilter>
               title={t("filterChoice.type")}
               value={activeType}
-              onChange={setTypeFilter}
+              onChange={(next) => {
+                toTop(false);
+                setTypeFilter(next);
+              }}
               options={(["all", ...availableTypes] as TypeFilter[]).map((f) => ({
                 key: f,
                 label: f === "all" ? t("library.all") : mediaTypeLabels()[f],
@@ -309,6 +325,7 @@ export default function LibraryScreen() {
       {gridMode ? (
         <FlatList
           {...listPerfClip}
+          {...scroll}
           key="grid"
           data={gridItems}
           numColumns={COLUMNS}
@@ -354,6 +371,7 @@ export default function LibraryScreen() {
       ) : (
         <FlatList
           {...listPerfClip}
+          {...scroll}
           key="shelves"
           data={sections}
           keyExtractor={(s) => s.key}
@@ -378,6 +396,7 @@ export default function LibraryScreen() {
               </View>
               <FlatList
                 horizontal
+                scrollsToTop={false}
                 data={section.data}
                 keyExtractor={(i) => i.media.id}
                 showsHorizontalScrollIndicator={false}

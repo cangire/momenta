@@ -10,6 +10,8 @@ import { useMediaMenu } from "@/components/media-menu";
 import { FollowPersonButton } from "@/components/follow-person-button";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
+import { ScrollButton } from "@/components/scroll-button";
+import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { supabase } from "@/lib/supabase";
@@ -19,6 +21,7 @@ import { t } from "@/lib/i18n";
 const PREVIEW = 8;
 
 export default function PersonScreen() {
+  const { list: scroll, toTop, far } = useScrollTop();
   const media = useMediaMenu();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [state, setState] = useState<{ id: string; person: PersonDetail | null; error: string | null } | null>(null);
@@ -67,6 +70,7 @@ export default function PersonScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <SectionList
         {...listPerfClip}
+        {...scroll}
         sections={sections}
         keyExtractor={(item, index) => `${item.id}-${index}`}
         stickySectionHeadersEnabled={false}
@@ -93,6 +97,7 @@ export default function PersonScreen() {
             {p.groups.length > 1 ? (
               <ScrollView
                 horizontal
+                scrollsToTop={false}
                 showsHorizontalScrollIndicator={false}
                 style={styles.chipScroll}
                 contentContainerStyle={styles.chips}
@@ -152,6 +157,7 @@ export default function PersonScreen() {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
       {media.menu}
+      <ScrollButton to="up" visible={far} onPress={() => toTop()} />
     </SafeAreaView>
   );
 }

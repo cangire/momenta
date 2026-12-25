@@ -74,6 +74,7 @@ export function DealsShelf() {
       </View>
       <FlatList
         horizontal
+        scrollsToTop={false}
         data={deals}
         keyExtractor={(d) => d.mediaId}
         showsHorizontalScrollIndicator={false}

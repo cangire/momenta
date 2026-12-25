@@ -19,6 +19,7 @@ import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { unreadNotificationCount } from "@/lib/notifications";
+import { useTabRepress } from "@/lib/use-scroll-top";
 import { useHiddenTypes } from "@/lib/content-types";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -92,11 +93,12 @@ export default function HomeScreen() {
     };
   }, [apply]);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
-  }
+  }, [load]);
+  const { list: scroll } = useTabRepress(refresh);
 
   // Kapatılan türler (Ayarlar → İlgilendiğim türler) raflarda görünmez; boş kalan raf da kalkar.
   const hidden = useHiddenTypes();
@@ -113,6 +115,7 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
+        {...scroll}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
@@ -248,6 +251,7 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
       <Text style={styles.shelfTitle}>{shelf.title}</Text>
       <FlatList
         horizontal
+        scrollsToTop={false}
         data={shelf.items}
         keyExtractor={(i) => i.id}
         showsHorizontalScrollIndicator={false}

@@ -8,6 +8,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useMediaMenu } from "@/components/media-menu";
 import { LibraryPoster } from "@/components/library-poster";
 import { sectionTitles, sectionItems, type FriendSection } from "@/components/user-library-shelves";
+import { ScrollButton } from "@/components/scroll-button";
+import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
 import { listLibrary } from "@/lib/library";
 import { mediaTypeLabels } from "@/lib/labels";
@@ -18,6 +20,7 @@ const GAP = 10;
 
 /** Arkadaşın bir kütüphane bölümünün tamamı (ör. "Cantest · İstedikleri · Oyun"), 3 sütunlu ızgara. */
 export default function UserLibraryScreen() {
+  const { list: scroll, toTop, far } = useScrollTop();
   const media = useMediaMenu();
   const { userId, name, section, type } = useLocalSearchParams<{
     userId: string;
@@ -54,6 +57,7 @@ export default function UserLibraryScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
         {...listPerfClip}
+        {...scroll}
         data={items ?? []}
         numColumns={COLUMNS}
         keyExtractor={(i) => i.media.id}
@@ -86,6 +90,7 @@ export default function UserLibraryScreen() {
         )}
       />
       {media.menu}
+      <ScrollButton to="up" visible={far} onPress={() => toTop()} />
     </SafeAreaView>
   );
 }

@@ -11,6 +11,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useEntryMenu } from "@/components/entry-menu";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
+import { ScrollButton } from "@/components/scroll-button";
+import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 import { getMemes, getMemeScenes, MEME_WORDS, memeCountLabel, type MemeKind } from "@/lib/memes";
@@ -20,6 +22,7 @@ type Sort = "popular" | "new";
 
 /** Bir içeriğin bütün memeleri: iki sütunlu ızgara, "Popüler" / "Yeni" sıralama; yenilerde aşağı indikçe yüklenir. */
 export default function MemeListScreen() {
+  const { list: scroll, toTop, far } = useScrollTop();
   // `scene`: yalnızca o sahneden (aynı kaynak kareden) yapılan memeler.
   const {
     mediaId,
@@ -88,6 +91,7 @@ export default function MemeListScreen() {
       />
       <FlatList
         {...listPerfClip}
+        {...scroll}
         data={memes ?? []}
         keyExtractor={(m) => m.id}
         // Aynı sahne: tek sütun, büyük kartlar; tümü: iki sütunlu ızgara. (Sütun sayısı değişince liste yeniden kurulur.)
@@ -210,6 +214,7 @@ export default function MemeListScreen() {
         }
       />
       {menu}
+      <ScrollButton to="up" visible={far} onPress={() => toTop()} />
     </SafeAreaView>
   );
 }

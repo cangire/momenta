@@ -46,7 +46,7 @@ export function FeaturedStrip() {
         <Text style={styles.title}>{t("featuredStrip.title")}</Text>
         <Text style={styles.sponsored}>{t("featuredStrip.sponsored")}</Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {items.map((f) => {
           const kind = f.kind as CreationKind;
           return (

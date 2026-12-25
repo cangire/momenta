@@ -100,6 +100,7 @@ export function UserLibraryShelves({ userId, name }: { userId: string; name: str
             </View>
             <FlatList
               horizontal
+              scrollsToTop={false}
               data={list.slice(0, PREVIEW)}
               keyExtractor={(i) => i.media.id}
               showsHorizontalScrollIndicator={false}

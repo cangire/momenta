@@ -15,6 +15,7 @@ jest.mock("expo-router", () => {
     Link: ({ children }: { children: unknown }) => children,
     router: { push: jest.fn() },
     useFocusEffect: (cb: () => void) => useEffect(cb, [cb]),
+    useNavigation: () => ({ addListener: () => () => {}, isFocused: () => true }),
   };
 });
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));

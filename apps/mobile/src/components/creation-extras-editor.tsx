@@ -73,7 +73,7 @@ export function CreationExtrasEditor({
       <Text style={styles.label}>
         {t("creationExtrasEditor.images", { count: value.gallery.length, max: MAX_GALLERY })}
       </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
         {value.gallery.map((g, i) => (
           <View key={"remote" in g ? g.remote : g.uri}>
             <Image source={"remote" in g ? g.remote : g.uri} style={styles.shot} contentFit="cover" />

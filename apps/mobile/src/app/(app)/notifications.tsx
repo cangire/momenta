@@ -7,6 +7,8 @@ import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View } from 
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PersonAvatar } from "@/components/people-row";
+import { ScrollButton } from "@/components/scroll-button";
+import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { getNotifications, markAllNotificationsRead, type AppNotification } from "@/lib/notifications";
@@ -37,6 +39,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 
 /** Bildirimler: yeni eserler (takip edilen kişiler) ve sosyal olaylar. Açılınca hepsi okundu sayılır. */
 export default function NotificationsScreen() {
+  const { list: scroll, toTop, far } = useScrollTop();
   const { session } = useAuth();
   const myId = session?.user.id;
   const router = useRouter();
@@ -72,6 +75,7 @@ export default function NotificationsScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
         {...listPerfClip}
+        {...scroll}
         data={items ?? []}
         keyExtractor={(n) => n.id}
         contentContainerStyle={styles.list}
@@ -82,7 +86,7 @@ export default function NotificationsScreen() {
             {people.length === 0 ? (
               <Text style={styles.muted}>{t("notifications.followingEmpty")}</Text>
             ) : (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
+              <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
                 {people.map((p) => (
                   <Link key={p.personId} href={{ pathname: "/person/[id]", params: { id: p.personId } }} asChild>
                     <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
@@ -147,6 +151,7 @@ export default function NotificationsScreen() {
           );
         }}
       />
+      <ScrollButton to="up" visible={far} onPress={() => toTop()} />
     </SafeAreaView>
   );
 }

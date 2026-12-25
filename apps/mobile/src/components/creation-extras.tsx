@@ -70,7 +70,7 @@ export function CreationExtrasView({ creationId, version }: { creationId: string
       ) : null}
 
       {x.gallery.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
+        <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
           {x.gallery.map((u, i) => (
             <Pressable
               key={u}

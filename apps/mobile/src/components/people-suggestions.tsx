@@ -148,7 +148,7 @@ export function PeopleStrip() {
           <Text style={styles.all}>{t("feed.suggestAll")}</Text>
         </Pressable>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stripRow}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stripRow}>
         {people.map((p) => {
           const name = p.displayName ?? p.username;
           return (

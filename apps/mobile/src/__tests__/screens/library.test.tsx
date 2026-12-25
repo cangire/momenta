@@ -12,6 +12,7 @@ jest.mock("expo-router", () => {
   return {
     Link: ({ children }: { children: unknown }) => children,
     useFocusEffect: (cb: () => void) => useEffect(cb, [cb]),
+    useNavigation: () => ({ addListener: () => () => {}, isFocused: () => true }),
   };
 });
 jest.mock("react-native-safe-area-context", () => ({

@@ -215,6 +215,7 @@ export function DubEditor({
     <View style={styles.box}>
       <ScrollView
         horizontal
+        scrollsToTop={false}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.videos}
       >

@@ -109,7 +109,7 @@ export default function UpcomingScreen() {
           .map((s) => (
             <View key={s.key} style={styles.shelf}>
               <Text style={styles.heading}>{s.title}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+              <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
                 {s.items.map((i) => {
                   const added = inLibrary.has(i.id);
                   const when = dateText(i);

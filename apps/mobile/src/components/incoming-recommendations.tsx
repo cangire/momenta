@@ -119,7 +119,7 @@ export function IncomingRecommendations() {
           </Pressable>
         </Link>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {groups.slice(0, MAX).map((g) => (
           <Card key={g.key} g={g} />
         ))}

@@ -355,6 +355,7 @@ export function GroupEvents({
             <Text style={styles.label}>{t("groupEvents.day")}</Text>
             <ScrollView
               horizontal
+              scrollsToTop={false}
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.chips}
             >
