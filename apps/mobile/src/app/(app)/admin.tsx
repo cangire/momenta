@@ -384,7 +384,7 @@ export default function AdminScreen() {
                 </>
               ) : null}
               <Pressable onPress={() => resolve(r)} disabled={busy === r.id} style={styles.action}>
-                <Text style={styles.actionText}>{busy === r.id ? "…" : t("common.close")}</Text>
+                <Text style={styles.actionText}>{busy === r.id ? "…" : t("admin.dismiss")}</Text>
               </Pressable>
             </View>
           </View>
@@ -424,9 +424,16 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginBottom: 12,
   },
-  tab: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 8 },
+  tab: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+  },
   tabOn: { backgroundColor: colors.accentFill },
-  tabText: { color: colors.text, fontSize: 13, fontWeight: "700" },
+  tabText: { color: colors.text, fontSize: 13, fontWeight: "700", textAlign: "center" },
   ai: { flexDirection: "row", alignItems: "center", gap: 5 },
   aiText: { fontSize: 12, fontWeight: "800" },
   aiReason: { color: colors.textSoft, fontSize: 12, lineHeight: 17 },
