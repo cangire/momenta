@@ -4,12 +4,13 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { ReactionButton } from "@/components/reaction-button";
 import { colors } from "@/constants/colors";
+import { isMusician } from "@/lib/concerts";
 import { followPerson, getPersonFollow, unfollowPerson } from "@/lib/person-follows";
 import { formatNumber, t } from "@/lib/i18n";
 
 /** Kişi türüne göre "neyi haber veririz" metni. */
 function promise(p: PersonDetail): string {
-  if (p.id.startsWith("dz:")) return t("followPerson.promise.music");
+  if (isMusician(p.id)) return t("followPerson.promise.music");
   if (p.id.startsWith("igdb:")) return t("followPerson.promise.game");
   if (p.id.startsWith("ol:")) return t("followPerson.promise.book");
   if (p.id.startsWith("oa:")) return t("followPerson.promise.article");

@@ -6,6 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
+import { ConcertSheet } from "@/components/concert-sheet";
+import { PersonAvatar } from "@/components/people-row";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -18,6 +20,7 @@ import {
   type Cadence,
   type CalendarEvent,
 } from "@/lib/calendar";
+import { type Concert, listConcerts } from "@/lib/concerts";
 import { getMyGroupEvents, type MyGroupEvent } from "@/lib/group-events";
 import { removeLibraryEntry } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
@@ -54,6 +57,17 @@ export default function CalendarScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [groupEvents, setGroupEvents] = useState<MyGroupEvent[]>([]);
 
+  const [concerts, setConcerts] = useState<Concert[]>([]);
+  /** Açık konser penceresi: yeni kayıt ya da düzenlenen. */
+  const [concertOpen, setConcertOpen] = useState<"new" | Concert | null>(null);
+  const loadConcerts = useCallback(() => {
+    if (!userId) return;
+    listConcerts(userId)
+      .then(setConcerts)
+      .catch((e) => logError(e, "calendar.concerts"));
+  }, [userId]);
+
+  useFocusEffect(loadConcerts);
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
@@ -93,11 +107,16 @@ export default function CalendarScreen() {
     groupByDay.set(d, [...(groupByDay.get(d) ?? []), g]);
   }
 
+  const concertByDay = new Map<string, Concert[]>();
+  for (const c of concerts) concertByDay.set(c.day, [...(concertByDay.get(c.day) ?? []), c]);
+
   // Seçili gün yoksa: bugün olay varsa bugün, yoksa ilk yaklaşan olay günü.
   const firstUpcoming = exact.find((e) => e.date >= today)?.date ?? null;
   const day = selected ?? (byDay.has(today) ? today : (firstUpcoming ?? today));
   const dayEvents = byDay.get(day) ?? [];
   const dayGroup = groupByDay.get(day) ?? [];
+  const dayConcerts = concertByDay.get(day) ?? [];
+  const nextConcerts = concerts.filter((c) => c.day > day && c.day >= today).slice(0, 5);
   const nextGroup = groupEvents
     .filter((g) => localDayOf(g.startsAt) > day)
     .slice(0, 5);
@@ -204,6 +223,7 @@ export default function CalendarScreen() {
                 // Makalelerin çoğunun kapağı yok: hücrede poster olmaz, gün listesinde görünür (nokta işareti).
                 const top = list.find((e) => e.type !== "article");
                 const meet = groupByDay.get(date)?.[0];
+                const concert = concertByDay.has(date);
                 const isToday = date === today;
                 const isSel = date === day;
                 const past = date < today;
@@ -243,6 +263,11 @@ export default function CalendarScreen() {
                       {d}
                     </Text>
                     {list.length > 0 && !top?.posterUrl ? <View style={styles.dot} /> : null}
+                    {concert ? (
+                      <View style={[styles.meetBadge, styles.concertBadge]}>
+                        <Ionicons name="ticket" size={10} color={colors.text} />
+                      </View>
+                    ) : null}
                     {meet ? (
                       <View style={styles.meetBadge}>
                         <Ionicons
@@ -275,6 +300,9 @@ export default function CalendarScreen() {
         {events !== null ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{dayTitle(day)}</Text>
+            {dayConcerts.map((c) => (
+              <ConcertRow key={c.id} c={c} onPress={() => setConcertOpen(c)} />
+            ))}
             {dayGroup.map((g) => (
               <GroupEventRow key={g.id} g={g} />
             ))}
@@ -286,7 +314,7 @@ export default function CalendarScreen() {
                   onRemove={removeFromList}
                 />
               ))
-            ) : dayGroup.length ? null : (
+            ) : dayGroup.length || dayConcerts.length ? null : (
               <Text style={styles.muted}>{t("calendar.nothingToday")}</Text>
             )}
           </View>
@@ -302,6 +330,15 @@ export default function CalendarScreen() {
                 showDate
                 onRemove={removeFromList}
               />
+            ))}
+          </View>
+        ) : null}
+
+        {nextConcerts.length ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{t("concert.upcoming")}</Text>
+            {nextConcerts.map((c) => (
+              <ConcertRow key={c.id} c={c} showDate onPress={() => setConcertOpen(c)} />
             ))}
           </View>
         ) : null}
@@ -328,10 +365,14 @@ export default function CalendarScreen() {
           </View>
         ) : null}
 
-        {events !== null && exact.length === 0 && approx.length === 0 ? (
+        {events !== null && exact.length === 0 && approx.length === 0 && concerts.length === 0 ? (
           <Text style={styles.empty}>{t("calendar.empty")}</Text>
         ) : null}
 
+        <Pressable onPress={() => setConcertOpen("new")} style={styles.discover} hitSlop={6} accessibilityRole="button">
+          <Ionicons name="ticket-outline" size={16} color={colors.accent} />
+          <Text style={styles.discoverText}>{t("concert.addToCalendar")}</Text>
+        </Pressable>
         <Link href="/upcoming" asChild>
           <Pressable style={styles.discover} hitSlop={6}>
             <Ionicons name="rocket-outline" size={16} color={colors.accent} />
@@ -340,7 +381,45 @@ export default function CalendarScreen() {
         </Link>
         <Text style={styles.lead}>{t("calendar.lead")}</Text>
       </ScrollView>
+      {concertOpen ? (
+        <ConcertSheet
+          concert={concertOpen === "new" ? undefined : concertOpen}
+          day={selected && selected >= today ? selected : undefined}
+          onClose={(changed) => {
+            setConcertOpen(null);
+            if (changed) loadConcerts();
+          }}
+        />
+      ) : null}
     </SafeAreaView>
+  );
+}
+
+/** Konser: sanatçı, yer; dokununca düzenleme penceresi. */
+function ConcertRow({ c, showDate = false, onPress }: { c: Concert; showDate?: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => pressed && { opacity: 0.6 }}>
+      <View style={styles.row}>
+        <PersonAvatar name={c.artist} photoUrl={c.photoUrl} size={44} />
+        <View style={styles.flex}>
+          <Text style={styles.title} numberOfLines={2}>
+            {c.artist}
+          </Text>
+          <View style={styles.labelRow}>
+            <Ionicons name="ticket-outline" size={14} color={colors.accent} />
+            <Text style={styles.label}>
+              {t("concert.label")}
+              {showDate ? ` · ${dayTitle(c.day)}` : ""}
+            </Text>
+          </View>
+          {c.venue ? (
+            <Text style={styles.meta} numberOfLines={1}>
+              {c.venue}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </Pressable>
   );
 }
 
@@ -496,6 +575,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.accentFill,
   },
+  // Aynı günde grup planı da olabilir: konser işareti solda.
+  concertBadge: { right: undefined, left: 3 },
   meetIcon: {
     alignItems: "center",
     justifyContent: "center",

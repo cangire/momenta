@@ -173,7 +173,7 @@ const topics = (): Topic[] => [
     key: "calendar",
     icon: "calendar",
     title: t("guide.calendar.title"),
-    steps: [t("guide.calendar.step1"), t("guide.calendar.step2"), t("guide.calendar.step3"), t("guide.calendar.step4"), t("guide.calendar.step5")],
+    steps: [t("guide.calendar.step1"), t("guide.calendar.step2"), t("guide.calendar.step3"), t("guide.calendar.step4"), t("guide.calendar.step5"), t("guide.calendar.step6")],
     go: { label: t("guide.calendar.go"), href: "/calendar" },
   },
   {

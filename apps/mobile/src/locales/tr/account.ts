@@ -431,6 +431,7 @@ const account = {
         "Günlük diziler takvimi doldurmaz: yalnızca başlangıç, ara öncesi son bölüm, aradan dönüş ve sezon finali görünür. Dizinin yayın sıklığı (haftalık, aylık…) ilk tarihin yanında yazar.",
       step5:
         "Okuyacağın yeni kitapların çıkış tarihi, takip ettiğin podcastlerin ve YouTube kanallarının yeni bölümleri de burada. Gruplarının izleme planları ve sesli tartışmaları “Grup planları”nda.",
+      step6: "Sanatçının sayfasında “Konsere gidiyorum”a dokun ya da takvimde “Konser ekle”: tarih ve yer takviminde durur, yalnızca sen görürsün.",
       go: "Takvimi aç",
     },
     listen: {

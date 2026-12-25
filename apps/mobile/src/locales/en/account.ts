@@ -437,6 +437,7 @@ const account: Shape<typeof tr> = {
         "Daily shows don't flood the calendar: only the start, the last episode before a break, the return and the season finale show. How often the show airs (weekly, monthly…) is written next to its first date.",
       step5:
         "Release dates of new books you plan to read and new episodes of podcasts and YouTube channels you follow are here too. Your groups' watch parties and voice discussions are under “Group plans”.",
+      step6: "Tap “I'm going to a concert” on an artist's page, or “Add a concert” in the calendar: the date and venue stay in your calendar and only you can see them.",
       go: "Open the calendar",
     },
     listen: {

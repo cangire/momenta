@@ -29,6 +29,7 @@ const PRIVATE_TABLES = [
   "reports",
   "moderation_appeals",
   "notifications",
+  "concerts",
 ];
 
 for (const table of PRIVATE_TABLES) {
