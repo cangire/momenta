@@ -131,6 +131,7 @@ export function KlipyGrid({
       </View>
       <ScrollView
         horizontal
+        scrollsToTop={false}
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         style={styles.topics}
