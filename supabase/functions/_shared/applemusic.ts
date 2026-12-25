@@ -452,14 +452,25 @@ export const cleanTitle = (s: string) =>
     .replace(/"/g, "")
     .trim();
 
+/** Sanatçısı uyan şarkılardan adı en yakın olan: "Creep" için "Creep (Acoustic)" önde gelse de asıl kayıt seçilir. */
+export function pickTrack(results: ItSong[], title: string, artist: string): ItSong | null {
+  const t = cleanTitle(title);
+  let best: ItSong | null = null;
+  let bestScore = 0;
+  for (const s of results) {
+    if (s.wrapperType !== "track" || nameMatchScore(s.artistName, artist) === 0) continue;
+    const score = titleMatchScore([cleanTitle(s.trackName)], t);
+    if (score > bestScore) [best, bestScore] = [s, score];
+  }
+  return best;
+}
+
 /** Sanatçı + şarkı adıyla tek şarkı bul; sanatçı uyuşmuyorsa null. */
 export async function matchTrack(title: string, artist: string): Promise<CatalogItem | null> {
-  const t = cleanTitle(title);
-  const { results } = await throttled(() => get<{ results: ItSong[] }>(searchUrl("song", `${cleanTitle(artist)} ${t}`, 5)));
-  const songs = results.filter((r) => r.wrapperType === "track");
-  const hit =
-    songs.find((s) => nameMatchScore(s.artistName, artist) > 0 && titleMatchScore([cleanTitle(s.trackName)], t) > 0) ??
-    null;
+  const term = `${cleanTitle(artist)} ${cleanTitle(title)}`;
+  // 25 sonuç: asıl kayıt ilk beşte olmayabiliyor (istek sayısı aynı).
+  const { results } = await throttled(() => get<{ results: ItSong[] }>(searchUrl("song", term, 25)));
+  const hit = pickTrack(results, title, artist);
   return hit ? trackItem(hit) : null;
 }
 

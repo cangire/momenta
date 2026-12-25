@@ -423,8 +423,14 @@ const media: Shape<typeof tr> = {
     pasteSongs: "Paste songs",
     exportSongs: "Export songs",
     onlyMusic: "Music only",
-    exportFailed: "Couldn't export, try again.",
     emptyPlaylist: "Your playlist is empty. Search and add songs, or paste a list you already have.",
+  },
+  songExport: {
+    whole: "Move the whole list",
+    wholeHint: "Songs are copied as “Artist - Song” lines. Paste them into a transfer site that builds playlists from text, and the list is created in your Spotify or YouTube Music account.",
+    copy: "Copy or send the song list",
+    oneByOne: "Open one by one",
+    failed: "Couldn't open, try again.",
   },
   songPaste: {
     title: "Paste songs",

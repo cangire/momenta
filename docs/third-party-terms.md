@@ -94,7 +94,8 @@ geçerli; önizlemeler Apple'ın verdiği adresten oynatılır, kopyalanmaz.
 ## Spotify ve YouTube Music'e liste aktarma
 
 Durum: **Hesap bağlama yok** (son okuma: 2026-12-25). Çalma listesi "Sanatçı - Şarkı" satırları olarak paylaşılır;
-hiçbir hesaba bağlanılmaz, dışarıya istek atılmaz.
+hiçbir hesaba bağlanılmaz, dışarıya istek atılmaz. Tek tek açma, iki uygulamanın aramasına giden düz bağlantıdır
+(logo kullanılmaz; Apple kapak ve önizlemesiyle yan yana konmaz).
 
 - **Spotify Web API:** geliştirme kipinde uygulama başına en çok 5 kullanıcı; genişletilmiş erişim şirket başvurusu ve
   inceleme istiyor.
