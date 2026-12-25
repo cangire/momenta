@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { useEffect } from "react";
 
+import { OfflinePill } from "@/components/offline-pill";
 import { t } from "@/lib/i18n";
 import { initCallKit } from "@/lib/callkit";
 import { listenForNotificationTaps, registerForPush } from "@/lib/push";
@@ -619,6 +620,7 @@ export default function AppLayout() {
           }}
         />
       </Stack>
+      <OfflinePill />
     </UnreadProvider>
   );
 }

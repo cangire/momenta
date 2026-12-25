@@ -89,9 +89,12 @@ it("son hareketler 2 ile başlar, 'tümü' ile açılır", async () => {
   expect(screen.queryByText("Film 4")).toBeNull();
 });
 
-it("istatistik yüklenemezse boş özetle açılır", async () => {
-  jest.mocked(getLibraryStats).mockRejectedValue(new Error("ağ"));
+it("istatistik yüklenemezse sıfır göstermez; tekrar denenince gelir", async () => {
+  jest.mocked(getLibraryStats).mockRejectedValueOnce(new Error("ağ"));
   await render(<ProfileScreen />);
+  await waitFor(() => expect(screen.getByText(t("common.loadFailed"))).toBeTruthy());
+  expect(screen.queryByText(t("profile.entries"))).toBeNull();
+  await fireEvent.press(screen.getByText(t("common.retry")));
   await waitFor(() => expect(screen.getByText(t("profile.entries"))).toBeTruthy());
 });
 

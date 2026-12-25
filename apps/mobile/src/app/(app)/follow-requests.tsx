@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { LoadError } from "@/components/load-error";
 import { Pressable } from "@/components/pressable";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
@@ -15,17 +16,28 @@ import { listFollowRequests, respondFollowRequest, type FollowRequest } from "@/
 /** Gizli hesaba gelen takip istekleri: kabul et ya da reddet (karşı taraf reddedildiğini bilmez). */
 export default function FollowRequestsScreen() {
   const [requests, setRequests] = useState<FollowRequest[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
       listFollowRequests()
-        .then((r) => !cancelled && setRequests(r))
-        .catch(() => !cancelled && setRequests([]));
+        .then((r) => {
+          if (cancelled) return;
+          setRequests(r);
+          setFailed(false);
+        })
+        .catch(() => !cancelled && setFailed(true));
       return () => {
         cancelled = true;
       };
-    }, []),
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- attempt: "Tekrar dene"
+    }, [attempt]),
   );
 
   async function respond(r: FollowRequest, accept: boolean) {
@@ -41,7 +53,9 @@ export default function FollowRequestsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      {!requests ? (
+      {!requests && failed ? (
+        <LoadError onRetry={retry} style={styles.loading} />
+      ) : !requests ? (
         <ActivityIndicator color={colors.accent} style={styles.loading} />
       ) : (
         <FlatList

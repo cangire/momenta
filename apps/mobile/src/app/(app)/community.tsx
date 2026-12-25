@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { LoadError } from "@/components/load-error";
 import { Pressable } from "@/components/pressable";
 import { listPerf } from "@/lib/list-perf";
 import type { CreationKind, UserSummary } from "@momenta/shared";
@@ -65,6 +66,7 @@ export default function CommunityScreen() {
   const [choosing, setChoosing] = useState(false);
   // Basılı tutma menüsünden değişiklik (silme vb.) olunca yeniden yükle.
   const [version, setVersion] = useState(0);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   const { open, menu } = useEntryMenu(() => setVersion((v) => v + 1));
   const key = `${filter}|${q}`;
   const entries = loaded?.key === key ? loaded.entries : null;
@@ -86,8 +88,12 @@ export default function CommunityScreen() {
         // Aramada kişiler de: profiline gidip yaptıklarını görmek için.
         search && myId ? searchUsers(search, myId).catch(() => []) : Promise.resolve([]),
       ])
-        .then(([cs, ms, us]) => !cancelled && setLoaded({ key, entries: mergeEntries(cs, ms), people: us }))
-        .catch(() => !cancelled && setLoaded({ key, entries: [], people: [] }));
+        .then(([cs, ms, us]) => {
+          if (cancelled) return;
+          setLoaded({ key, entries: mergeEntries(cs, ms), people: us });
+          setFailedKey(null);
+        })
+        .catch(() => !cancelled && setFailedKey(key));
       return () => {
         cancelled = true;
       };
@@ -155,7 +161,15 @@ export default function CommunityScreen() {
           </View>
         }
         ListEmptyComponent={
-          entries === null ? (
+          entries === null && failedKey === key ? (
+            <LoadError
+              onRetry={() => {
+                setFailedKey(null);
+                setVersion((v) => v + 1);
+              }}
+              style={styles.spinner}
+            />
+          ) : entries === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : (
             <Text style={styles.empty}>

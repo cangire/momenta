@@ -21,12 +21,15 @@ export function ActionMenu({
   title,
   message,
   items,
+  cancelLabel,
   onClose,
 }: {
   title: string | null;
   /** Başlığın altında açıklama (ör. silmeden önce ne olacağı). */
   message?: string;
   items: ActionItem[];
+  /** Verilmezse "Vazgeç". */
+  cancelLabel?: string;
   onClose: () => void;
 }) {
   return (
@@ -55,7 +58,7 @@ export function ActionMenu({
               </Pressable>
             ))}
             <Pressable onPress={onClose} style={styles.cancel} accessibilityRole="button">
-              <Text style={styles.cancelText}>{t("common.cancel")}</Text>
+              <Text style={styles.cancelText}>{cancelLabel ?? t("common.cancel")}</Text>
             </Pressable>
           </Pressable>
         </SafeAreaView>

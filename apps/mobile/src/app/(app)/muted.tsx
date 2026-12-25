@@ -1,4 +1,5 @@
 import type { UserSummary } from "@momenta/shared";
+import { LoadError } from "@/components/load-error";
 import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { useFocusEffect } from "expo-router";
@@ -17,18 +18,29 @@ export default function MutedScreen() {
   const { session } = useAuth();
   const myId = session?.user.id;
   const [users, setUsers] = useState<UserSummary[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   useFocusEffect(
     useCallback(() => {
       if (!myId) return;
       let cancelled = false;
       listMuted(myId)
-        .then((u) => !cancelled && setUsers(u))
-        .catch(() => !cancelled && setUsers([]));
+        .then((u) => {
+          if (cancelled) return;
+          setUsers(u);
+          setFailed(false);
+        })
+        .catch(() => !cancelled && setFailed(true));
       return () => {
         cancelled = true;
       };
-    }, [myId]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- attempt: "Tekrar dene"
+    }, [myId, attempt]),
   );
 
   async function unmute(u: UserSummary) {
@@ -39,7 +51,9 @@ export default function MutedScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      {!users ? (
+      {!users && failed ? (
+        <LoadError onRetry={retry} style={styles.loading} />
+      ) : !users ? (
         <ActivityIndicator color={colors.accent} style={styles.loading} />
       ) : (
         <FlatList

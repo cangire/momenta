@@ -14,6 +14,8 @@ const common = {
   copiedTitle: "Panoya kopyalandı",
   copiedBody: "Paylaşmak istediğin yere yapıştırabilirsin.",
   retry: "Tekrar dene",
+  loadFailed: "Yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+  offline: "İnternet bağlantısı yok",
   continue: "Devam",
   yes: "Evet",
   no: "Hayır",

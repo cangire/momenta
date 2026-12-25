@@ -129,6 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session]);
 
   const signOut = useCallback(async () => {
+    const { clearDrafts } = await import("@/lib/drafts");
+    await clearDrafts();
     // Önce bu cihazın bildirim kaydını sil (oturum açıkken RLS izin veriyor).
     const { unregisterPush } = await import("@/lib/push");
     await unregisterPush();

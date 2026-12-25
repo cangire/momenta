@@ -6,6 +6,13 @@ const account = {
       "apps/mobile/.env dosyasına EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY değerlerini ekleyip Expo'yu yeniden başlat.",
   },
   legal: { updated: "Son güncelleme: {date}" },
+  leaveGuard: {
+    title: "Kaydetmeden çıkılsın mı?",
+    body: "Yaptığın değişiklikler kaybolacak.",
+    leave: "Kaydetmeden çık",
+    stay: "Burada kal",
+  },
+  draft: { restored: "Yarım kalan yazın geri geldi", remove: "Taslağı sil" },
   settings: {
     exportData: "Verilerimi indir",
     exportHint: "JSON dosyası",

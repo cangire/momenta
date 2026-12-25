@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { LoadError } from "@/components/load-error";
 import { Pressable } from "@/components/pressable";
 import { formatNumber, t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
@@ -45,6 +46,12 @@ export default function ProfileScreen() {
   const { session, profile } = useAuth();
   const userId = session?.user.id;
   const [stats, setStats] = useState<LibraryStatRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   // Son hareketler kısa başlar (son 2); kullanıcı isterse açar.
   const [showAll, setShowAll] = useState(false);
@@ -60,12 +67,14 @@ export default function ProfileScreen() {
           setStats(s);
           setActivity(a);
           setCounts(c);
+          setFailed(false);
         })
-        .catch(() => !cancelled && setStats([]));
+        .catch(() => !cancelled && setFailed(true));
       return () => {
         cancelled = true;
       };
-    }, [userId]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- attempt: "Tekrar dene"
+    }, [userId, attempt]),
   );
 
   const { list: scroll } = useTabRepress();
@@ -118,7 +127,9 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {stats === null ? (
+        {stats === null && failed ? (
+          <LoadError onRetry={retry} style={styles.spinner} />
+        ) : stats === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />
         ) : (
           <>

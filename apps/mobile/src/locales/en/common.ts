@@ -16,6 +16,8 @@ const common: Shape<typeof tr> = {
   copiedTitle: "Copied to clipboard",
   copiedBody: "Paste it wherever you want to share it.",
   retry: "Try again",
+  loadFailed: "Couldn't load. Check your connection and try again.",
+  offline: "No internet connection",
   continue: "Continue",
   yes: "Yes",
   no: "No",
