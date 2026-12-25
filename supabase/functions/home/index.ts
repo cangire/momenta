@@ -57,9 +57,9 @@ const SHELVES: ShelfDef[] = [
     variant: "lang",
   },
   // Türkçe akademik makaleler (OpenAlex; çoğu DergiPark dergileri). Anahtar "articles" ile başlar: uygulama rafı konu
-  // düğmeleriyle çizer.
+  // düğmeleriyle çizer. v2: emek, eleştirel kuram, feminizm, ekoloji temaları başta.
   {
-    key: "articles_academic_v1",
+    key: "articles_academic_v2",
     title: "Üniversitelerden yeni makaleler",
     source: "openalex",
     load: openAlexCorner,

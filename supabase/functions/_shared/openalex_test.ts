@@ -1,5 +1,6 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import {
+  CORNER_THEMES,
   getOpenAlexAuthor,
   getOpenAlexWork,
   looksTurkish,
@@ -189,7 +190,7 @@ Deno.test("openAlexCorner: konular sabit sırada, konu başına 5, dergi başın
     work("Wnone", { primary_topic: null }),
   ];
   await withOa(
-    () => ({ results }),
+    (url) => ({ results: url.searchParams.get("filter")!.includes("title.search") ? [] : results }),
     async (urls) => {
       const items = await openAlexCorner();
       // Felsefe listede önce; Tarih'te aynı dergiden 2, toplam 5.
@@ -204,6 +205,39 @@ Deno.test("openAlexCorner: konular sabit sırada, konu başına 5, dergi başın
       }
     },
   );
+});
+
+Deno.test("openAlexCorner: temalar başta, makale tekrar etmez, bir tema düşerse raf yine gelir", async () => {
+  const oa = { display_name: "İşçi sınıfı üzerine", open_access: { oa_url: "https://oa" } };
+  const hist = {
+    primary_topic: {
+      field: { display_name: "Arts and Humanities" },
+      subfield: { id: "https://openalex.org/subfields/1202", display_name: "History" },
+    },
+  };
+  await withOa(
+    (url) => {
+      const f = url.searchParams.get("filter")!;
+      if (f.includes("Gramsci")) return new Response("rate limited", { status: 429 });
+      if (f.includes("sendika")) return { results: [work("Wemek", { ...oa, ...hist })] };
+      if (f.includes("title.search")) return { results: [] };
+      return { results: [work("Wemek", { ...oa, ...hist }), work("Wtarih", { ...oa, ...hist })] };
+    },
+    async () => {
+      const items = await openAlexCorner();
+      assertEquals(
+        items.map((i) => [i.external_id, i.genres]),
+        [
+          ["article:Wemek", ["Emek ve Sınıf", "Makale"]],
+          ["article:Wtarih", ["Tarih", "Makale"]],
+        ],
+      );
+    },
+  );
+});
+
+Deno.test("CORNER_THEMES: tema başına en fazla 6 kelime (OpenAlex 5 OR sınırı)", () => {
+  for (const t of CORNER_THEMES) assertEquals(t.terms.length <= 6, true, t.name);
 });
 
 Deno.test("looksTurkish: İngilizce başlık elenir, Türkçe başlıkta geçen İngilizce ad elenmez", () => {

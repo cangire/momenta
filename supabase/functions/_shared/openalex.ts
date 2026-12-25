@@ -265,7 +265,38 @@ export async function getOpenAlexAuthor(id: string): Promise<ScholarDetail> {
 /** YÖK Ulusal Tez Merkezi'nin herkese açık API'si yok; kullanıcıyı arama sayfasına yönlendiririz. */
 export const YOK_TEZ_URL = "https://tez.yok.gov.tr/UlusalTezMerkezi/";
 
-/** Akademi rafının konuları (OpenAlex alt alanları), rafta görünecekleri sırayla: genel okura yakın olanlar. */
+/**
+ * Rafın başındaki temalar: okuma köşesinin yayın çizgisiyle aynı (emek, eleştirel kuram, feminizm, ekoloji). Kelimeler
+ * makalenin **başlığında** aranır. OpenAlex bir aramada en fazla 5 OR kabul ediyor: tema başına en çok 6 kelime.
+ */
+export const CORNER_THEMES: { name: string; terms: string[] }[] = [
+  {
+    name: "Emek ve Sınıf",
+    terms: ['"işçi sınıfı"', "sendika", "grev", "güvencesizlik", '"emek süreci"', '"emek rejimi"'],
+  },
+  { name: "Eleştirel Kuram", terms: ["Marksist", "Marx", "Gramsci", "Althusser", "hegemonya", '"eleştirel teori"'] },
+  {
+    name: "Kapitalizm Eleştirisi",
+    terms: ["kapitalizm", "neoliberal", "neoliberalizm", "metalaşma", "sömürü", "finansallaşma"],
+  },
+  {
+    name: "Toplumsal Cinsiyet",
+    terms: ["feminist", "feminizm", "ataerkil", '"kadın emeği"', '"ev içi emek"', '"toplumsal cinsiyet eşitsizliği"'],
+  },
+  {
+    name: "Ekoloji ve Direniş",
+    terms: [
+      '"toplumsal hareketler"',
+      '"sivil itaatsizlik"',
+      '"iklim adaleti"',
+      '"ekolojik kriz"',
+      '"politik ekoloji"',
+      '"kent hakkı"',
+    ],
+  },
+];
+
+/** Akademi rafının genel konuları (OpenAlex alt alanları), rafta görünecekleri sırayla: genel okura yakın olanlar. */
 const CORNER_SUBFIELDS = [
   "1211", // Felsefe
   "1208", // Edebiyat
@@ -289,39 +320,69 @@ export function looksTurkish(title: string): boolean {
   return /[çğışöüÇĞİŞÖÜ]/.test(t) || !/(^|\s)(the|of|and|for|with|in|an)(\s|$)/i.test(t);
 }
 
-/**
- * Akademi rafı: Türkiye'den yazarların son 6 ayda yayımlanmış, özeti olan ve **ücretsiz okunabilen** Türkçe
- * makaleleri; konu başına 5, en yeniler. Atıf sayısına göre değil: yeni makalelerin atıfı henüz yok.
- */
-export async function openAlexCorner(): Promise<CatalogItem[]> {
-  const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/** Türkiye'den yazarların son `days` günde yayımlanmış, özeti olan, ücretsiz okunabilen Türkçe makaleleri; en yeniler. */
+async function recentTurkish(days: number, extra: string, perPage: number): Promise<OaWork[]> {
   const now = Date.now();
   const { results } = await get<{ results: OaWork[] }>("/works", {
     filter: [
       "language:tr",
       "authorships.countries:TR",
-      `from_publication_date:${day(now - 180 * 86400_000)}`,
+      `from_publication_date:${isoDay(now - days * 86400_000)}`,
       // Dergiler ileri tarihli sayı bildirebiliyor.
-      `to_publication_date:${day(now)}`,
+      `to_publication_date:${isoDay(now)}`,
       "type:article",
       "has_abstract:true",
       "is_oa:true",
-      `primary_topic.subfield.id:${CORNER_SUBFIELDS.join("|")}`,
+      extra,
     ].join(","),
     sort: "publication_date:desc",
-    per_page: "200",
+    per_page: String(perPage),
     select: WORK_FIELDS,
   });
+  return results.filter((w) => w.open_access?.oa_url && looksTurkish(w.display_name));
+}
 
-  const bySubfield = new Map<string, OaWork[]>();
-  for (const w of results) {
-    const sub = w.primary_topic?.subfield?.id ? shortId(w.primary_topic.subfield.id) : null;
-    if (!sub || !w.open_access?.oa_url || !looksTurkish(w.display_name)) continue;
-    const list = bySubfield.get(sub) ?? [];
-    const venue = w.primary_location?.source?.display_name;
-    if (list.length >= PER_SUBJECT) continue;
-    if (venue && list.filter((x) => x.primary_location?.source?.display_name === venue).length >= PER_VENUE) continue;
-    bySubfield.set(sub, [...list, w]);
+/**
+ * Akademi rafı: önce temalar (`CORNER_THEMES`, son 1 yıl), sonra genel konular (son 6 ay). Konu başına 5, en yeniler;
+ * bir makale yalnızca bir konuda. Atıf sayısına göre değil: yeni makalelerin atıfı henüz yok.
+ */
+export async function openAlexCorner(): Promise<CatalogItem[]> {
+  const [general, ...themes] = await Promise.allSettled([
+    recentTurkish(180, `primary_topic.subfield.id:${CORNER_SUBFIELDS.join("|")}`, 200),
+    ...CORNER_THEMES.map((t) => recentTurkish(365, `title.search:${t.terms.join(" OR ")}`, 25)),
+  ]);
+  // Genel liste gelmezse hata: raf eski haliyle kalır. Bir tema gelmezse yalnızca o tema eksik olur.
+  if (general.status === "rejected") throw general.reason;
+
+  const used = new Set<string>();
+  const pick = (works: OaWork[]): OaWork[] => {
+    const list: OaWork[] = [];
+    for (const w of works) {
+      const venue = w.primary_location?.source?.display_name;
+      if (list.length >= PER_SUBJECT) break;
+      if (used.has(w.id)) continue;
+      if (venue && list.filter((x) => x.primary_location?.source?.display_name === venue).length >= PER_VENUE) continue;
+      used.add(w.id);
+      list.push(w);
+    }
+    return list;
+  };
+
+  const items: CatalogItem[] = [];
+  themes.forEach((r, i) => {
+    if (r.status === "rejected") return console.warn(`Tema alınamadı (${CORNER_THEMES[i].name}):`, r.reason);
+    for (const w of pick(r.value)) {
+      const item = toArticleItem(w);
+      // Uygulama rafı ilk türe göre gruplar: temada konu yerine tema adı.
+      items.push({ ...item, genres: [CORNER_THEMES[i].name, ...item.genres.slice(-1)] });
+    }
+  });
+  for (const id of CORNER_SUBFIELDS) {
+    items.push(
+      ...pick(general.value.filter((w) => w.primary_topic?.subfield?.id?.split("/").pop() === id)).map(toArticleItem),
+    );
   }
-  return CORNER_SUBFIELDS.flatMap((s) => (bySubfield.get(s) ?? []).map(toArticleItem));
+  return items;
 }
