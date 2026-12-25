@@ -95,6 +95,24 @@ async function searchCachedBooks(db: SupabaseClient, query: string) {
   return rows.map((m) => ({ ...cachedBookResult(m, query), id: m.id as string }));
 }
 
+/** iTunes yanıt vermezse (istek sınırı): kataloğa daha önce düşmüş müzik, podcast, sesli kitap, çizgi roman. */
+async function searchCatalog(db: SupabaseClient, types: string[], query: string) {
+  if (types.length === 0) return [];
+  // Virgül ve ayraç PostgREST süzgecini bozar.
+  const pattern = `%${query.replace(/[%_,()"\\]/g, " ").trim()}%`;
+  const { data } = await db
+    .from("media_items")
+    .select("id, type, title, original_title, year, poster_url, genres, metadata")
+    .in("type", types)
+    .or(`title.ilike.${pattern},original_title.ilike.${pattern}`)
+    .limit(12);
+  return (data ?? []).map((m) => ({
+    id: m.id as string,
+    item: { ...m, external_id: "" } as unknown as CatalogItem,
+    score: titleMatchScore([m.title, m.original_title], query),
+  }));
+}
+
 /** Kataloğa daha önce düşmüş YouTube kanal / serileri (kota harcamadan). */
 async function searchCachedYoutube(db: SupabaseClient, query: string): Promise<YoutubeSearchItem[]> {
   const pattern = `%${query.replace(/[%_]/g, "")}%`;
@@ -153,6 +171,10 @@ Deno.serve(withLang(async (req) => {
     // ve sonuçları arka planda kataloğa yaz (bir sonraki aramada hazır olur).
     // Hangi kaynakların yanıt vermediği (hata ayıklama için yanıtta döner).
     const failed: string[] = [];
+    // iTunes'tan alınamayan türler: katalogdaki kayıtlarla doldurulur.
+    const missing: string[] = [];
+    // İki harflik aramada yan türler gürültü; iTunes isteği harcanmaz (müzikte kalır: "U2").
+    const sideTypes = query.length >= 3;
     const booksPromise = searchOpenLibrary(query).catch((e) => {
       console.warn("Open Library araması başarısız:", e);
       return null;
@@ -195,23 +217,27 @@ Deno.serve(withLang(async (req) => {
         searchOpenAlexAuthors(query).catch(() => [] as ScholarResult[]),
         searchMusic(limitDb, query).catch((e) => {
           console.warn("Apple Music araması başarısız:", e);
+          missing.push("music");
           failed.push(`applemusic: ${String(e).slice(0, 160)}`);
           return [] as MusicSearchItem[];
         }),
         searchArtists(limitDb, query).catch(() => [] as ArtistResult[]),
-        searchPodcasts(query).catch((e) => {
+        !sideTypes ? [] : searchPodcasts(limitDb, query).catch((e) => {
           console.warn("iTunes podcast araması başarısız:", e);
+          missing.push("podcast");
           failed.push(`itunes: ${String(e).slice(0, 160)}`);
           return [] as PodcastSearchItem[];
         }),
         searchTmdbCompanies(query).catch(() => [] as CompanyResult[]),
-        searchAudiobooks(query).catch((e) => {
+        !sideTypes ? [] : searchAudiobooks(limitDb, query).catch((e) => {
           console.warn("Sesli kitap araması başarısız:", e);
+          missing.push("audiobook");
           failed.push(`audiobook: ${String(e).slice(0, 160)}`);
           return [] as PodcastSearchItem[];
         }),
-        searchComics(limitDb, query).catch((e) => {
+        !sideTypes ? [] : searchComics(limitDb, query).catch((e) => {
           console.warn("Çizgi roman araması başarısız:", e);
+          missing.push("comic");
           failed.push(`comics: ${String(e).slice(0, 160)}`);
           return [] as ComicSearchItem[];
         }),
@@ -413,6 +439,7 @@ Deno.serve(withLang(async (req) => {
       if (error) console.warn("AniList bağlantısı yazılamadı:", error.message);
     }
 
+    const catalogRows = await searchCatalog(db, missing, query);
     const combined = [
       ...tmdb.map((t) => ({ item: t.item, score: t.score, id: tmdbIds.get(t.item.external_id) })),
       ...[...anilistOnly, ...anilist.reads].map((a) => ({
@@ -423,6 +450,7 @@ Deno.serve(withLang(async (req) => {
       ...games.map((g) => ({ item: g.item, score: g.score, id: gameIds.get(g.item.external_id) })),
       ...freshBooks.map((b) => ({ item: b.item, score: b.score, id: bookIds.get(b.item.external_id) })),
       ...cachedBooks,
+      ...catalogRows,
       ...articles.map((a) => ({ item: a.item, score: a.score, id: articleIds.get(a.item.external_id) })),
       ...music.map((m) => ({ item: m.item, score: m.score, id: musicIds.get(m.item.external_id) })),
       ...podcasts.map((p) => ({ item: p.item, score: p.score, id: podcastIds.get(p.item.external_id) })),

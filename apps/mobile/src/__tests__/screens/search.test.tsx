@@ -18,7 +18,10 @@ jest.mock("react-native-safe-area-context", () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   SafeAreaView: require("react-native").View,
 }));
-jest.mock("@/lib/use-debounced", () => ({ useDebounced: <T,>(v: T) => v }));
+jest.mock("@/lib/use-debounced", () => ({
+  useDebounced: <T,>(v: T) => v,
+  useSettled: <T,>(v: T) => [v, () => {}],
+}));
 jest.mock("expo-router", () => ({ Link: ({ children }: { children: unknown }) => children }));
 // Uzun basma menüsü: açılan seçenekleri teste ver.
 const mockMenuOpen = jest.fn();

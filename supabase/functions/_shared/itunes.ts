@@ -4,16 +4,19 @@
 import { region } from "./i18n.ts";
 import { nameMatchScore, titleMatchScore, wordOverlap } from "./text.ts";
 import type { CatalogItem } from "./tmdb.ts";
-import { providerAlert } from "./provider-alert.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { cachedSearch, itunesSearch, noteItunesLimit } from "./itunes-gate.ts";
 import { podcastGenres } from "./podcast-genres.ts";
 
 /** Apple Podcasts mağazası: isteğin bölgesi (sarılmamış çağrılarda TR). */
 const country = () => region().toLowerCase();
 const TIMEOUT_MS = 6000;
+const SEARCH_CACHE_MS = 24 * 60 * 60 * 1000;
+const cacheTerm = (q: string) => q.toLocaleLowerCase("tr").trim();
 
 async function get<T>(url: string): Promise<T> {
   const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  await providerAlert("itunes", res);
+  await noteItunesLimit(res);
   if (!res.ok) throw new Error(`iTunes hatası: ${res.status}`);
   return (await res.json()) as T;
 }
@@ -71,9 +74,11 @@ export interface PodcastSearchItem {
 }
 
 /** Podcast araması: iTunes alaka sırası + başlık/sunucu eşleşmesi; hiç eşleşmeyenler elenir. */
-export async function searchPodcasts(query: string): Promise<PodcastSearchItem[]> {
+export async function searchPodcasts(db: SupabaseClient | null, query: string): Promise<PodcastSearchItem[]> {
   const url = `https://itunes.apple.com/search?media=podcast&entity=podcast&country=${country()}&limit=10&term=${encodeURIComponent(query)}`;
-  const { results } = await get<{ results: ItPodcast[] }>(url);
+  const results = await cachedSearch(db, `it_podcast:${country()}:${cacheTerm(query)}`, SEARCH_CACHE_MS, () =>
+    itunesSearch<{ results: ItPodcast[] }>(db, url).then((r) => r.results),
+  );
   return results
     .map((p, i) => {
       const match =
@@ -347,19 +352,22 @@ export function audiobookItem(a: ItAudiobook, store: string): CatalogItem {
 }
 
 /** Sesli kitap mağazası: istek bölgesi, yoksa ABD. */
-async function audiobookSearch(query: string, store: string, limit: number) {
+async function audiobookSearch(db: SupabaseClient | null, query: string, store: string, limit: number) {
   const url = `https://itunes.apple.com/search?media=audiobook&entity=audiobook&country=${store}&limit=${limit}&term=${encodeURIComponent(query)}`;
-  const { results } = await get<{ results: ItAudiobook[] }>(url);
+  const results = await cachedSearch(db, `it_audiobook:${store}:${cacheTerm(query)}`, SEARCH_CACHE_MS, () =>
+    itunesSearch<{ results: ItAudiobook[] }>(db, url).then((r) => r.results),
+  );
   return results.filter((r) => r.wrapperType === "audiobook");
 }
 
 /** Sesli kitap araması: başlık / yazar eşleşmesi olmayanlar elenir. */
-export async function searchAudiobooks(query: string): Promise<PodcastSearchItem[]> {
-  let store = country();
-  let results = await audiobookSearch(query, store, 8);
+export async function searchAudiobooks(db: SupabaseClient | null, query: string): Promise<PodcastSearchItem[]> {
+  // Türkiye mağazası boş: oraya istek harcanmaz.
+  let store = country() === "tr" ? "us" : country();
+  let results = await audiobookSearch(db, query, store, 8);
   if (results.length === 0 && store !== "us") {
     store = "us";
-    results = await audiobookSearch(query, store, 8);
+    results = await audiobookSearch(db, query, store, 8);
   }
   // Aynı kitabın farklı baskıları (kısaltılmış / tam) aynı adla gelebilir: ad + yazar ilk kayıt.
   const seen = new Set<string>();
@@ -408,7 +416,7 @@ export async function getAudiobookDetail(appleUrl: string): Promise<AudiobookDet
   if (url.hostname !== "books.apple.com") throw new Error("Beklenmeyen Apple Books adresi");
   url.search = "";
   const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  await providerAlert("itunes", res);
+  await noteItunesLimit(res);
   if (!res.ok) throw new Error(`Apple Books hatası: ${res.status}`);
   const html = await res.text();
   const m = html.match(/<script[^>]*name="schema:audiobook"[^>]*>([\s\S]*?)<\/script>/);
