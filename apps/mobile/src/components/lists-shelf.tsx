@@ -37,7 +37,7 @@ export function ListsShelf({ userId, own, title }: { userId: string; own?: boole
       <Text style={styles.title}>
         {title} {items.length ? <Text style={styles.count}>{items.length}</Text> : null}
       </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {own ? (
           <Link href="/list-edit" asChild>
             <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>

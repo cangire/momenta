@@ -11,7 +11,6 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useRef,
   useState,
 } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
@@ -28,6 +27,8 @@ import { PollSheet } from "@/components/poll-sheet";
 import { ReportSheet } from "@/components/report-sheet";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { PersonAvatar } from "@/components/people-row";
+import { ScrollButton } from "@/components/scroll-button";
+import { useStickToEnd } from "@/lib/use-stick-to-end";
 import { colors } from "@/constants/colors";
 import {
   asDeletedGroupMessage,
@@ -77,7 +78,7 @@ export default function GroupChatScreen() {
   const [error, setError] = useState<string | null>(null);
   const { open: openMenu, openItems, menu } = useConfirmMenu();
   const [reporting, setReporting] = useState<GroupMessage | null>(null);
-  const listRef = useRef<FlatList<GroupMessage>>(null);
+  const stick = useStickToEnd(messages.at(-1)?.id);
 
   // Bilgi ekranından dönünce (ad, üyeler değişmiş olabilir) tazele.
   useFocusEffect(
@@ -218,6 +219,7 @@ export default function GroupChatScreen() {
         prev.some((x) => x.id === m.id) ? prev : [...prev, m],
       );
       setBody("");
+      stick.toEnd();
       setSpoiler(false);
     } catch (e) {
       setError(t(isMessagingRestricted(e) ? "chatReport.restricted" : "communityComments.sendFailed"));
@@ -267,16 +269,14 @@ export default function GroupChatScreen() {
         behavior="padding"
         keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
+        <View style={styles.flex}>
         <FlatList
-          ref={listRef}
+          {...stick.list}
           data={messages}
           // Satırlar yalnızca veri değişince çizilir: açılan spoiler'lar ve üye adları için de yeniden çiz.
           extraData={{ revealed, members, myId }}
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.list}
-          onContentSizeChange={() =>
-            listRef.current?.scrollToEnd({ animated: false })
-          }
           ListHeaderComponent={
             <View style={styles.header}>
               {group.media ? (
@@ -457,6 +457,13 @@ export default function GroupChatScreen() {
             />
           )}
         />
+          <ScrollButton
+            to="down"
+            visible={stick.away}
+            onPress={stick.toEnd}
+            label={stick.fresh ? t("common.newMessage") : undefined}
+          />
+        </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {spoiler ? (

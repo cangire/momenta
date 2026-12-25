@@ -323,7 +323,7 @@ export default function StatsScreen() {
         {stats.top_rated.length ? (
           <>
             <Text style={styles.section}>{t("stats.topRated")}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.topRow}>
+            <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.topRow}>
               {stats.top_rated.map((m) => (
                 <Link key={m.id} href={{ pathname: "/media/[id]", params: { id: m.id } }} asChild>
                   <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>

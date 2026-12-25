@@ -187,7 +187,7 @@ function FeedCardBody({ group }: { group: FeedGroup }) {
         </View>
       ) : (
         // Birden çok içerik: yatay poster şeridi.
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+        <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
           {items.map((i) => (
             <Poster key={i.media.id} item={i} width={104} />
           ))}

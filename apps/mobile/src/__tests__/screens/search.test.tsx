@@ -19,7 +19,10 @@ jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: require("react-native").View,
 }));
 jest.mock("@/lib/use-debounced", () => ({ useDebounced: <T,>(v: T) => v }));
-jest.mock("expo-router", () => ({ Link: ({ children }: { children: unknown }) => children }));
+jest.mock("expo-router", () => ({
+  Link: ({ children }: { children: unknown }) => children,
+  useNavigation: () => ({ addListener: () => () => {}, isFocused: () => true }),
+}));
 // Uzun basma menüsü: açılan seçenekleri teste ver.
 const mockMenuOpen = jest.fn();
 jest.mock("@/components/media-menu", () => ({ useMediaMenu: () => ({ open: mockMenuOpen, menu: null }) }));

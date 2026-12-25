@@ -24,6 +24,7 @@ import { FEW_FOLLOWS, isPeopleStripItem, sectionsWithPeopleStrip, withPeopleStri
 import { getFeedPromos, isPromoItem, isPromoSlot, withPromos, type Promo } from "@/lib/ads";
 import { appendFeed, getFeed, getForYouFeed, myFollowingCount, searchUsers } from "@/lib/social";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
+import { useTabRepress } from "@/lib/use-scroll-top";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
 import { useHiddenTypes } from "@/lib/content-types";
@@ -90,6 +91,20 @@ export default function FeedScreen() {
     setForYouMore(picks.length === 30);
     refreshUnread();
   }, [myId, refreshUnread]);
+
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    await load().catch((e) => logError(e, "feed.refresh"));
+    setRefreshing(false);
+  }, [load]);
+  const onRepress = useCallback(() => {
+    // Kişi araması açıksa önce akışa dön.
+    if (searchOpen) {
+      setSearchOpen(false);
+      setQuery("");
+    } else void refresh();
+  }, [searchOpen, refresh]);
+  const { list: scroll, toTop } = useTabRepress(onRepress);
 
   // Sekmeye dönünce yenile (yeni takip, okunan öneriler).
   useFocusEffect(
@@ -331,7 +346,7 @@ export default function FeedScreen() {
               ["following", t("feed.following")],
             ] as const
           ).map(([key, label]) => (
-            <Pressable key={key} onPress={() => setTab(key)} style={styles.tab}>
+            <Pressable key={key} onPress={() => (tab === key ? toTop() : setTab(key))} style={styles.tab}>
               <Text style={[styles.tabText, tab === key && styles.tabTextOn]}>{label}</Text>
               <View style={[styles.tabBar, tab === key && styles.tabBarOn]} />
             </Pressable>
@@ -342,6 +357,7 @@ export default function FeedScreen() {
       {searching ? (
         <FlatList
           {...listPerfClip}
+          {...scroll}
           data={userResults ?? []}
           keyExtractor={(u) => u.id}
           contentContainerStyle={styles.list}
@@ -358,22 +374,13 @@ export default function FeedScreen() {
       ) : tab === "forYou" ? (
         <FlatList
           {...listPerfClip}
+          {...scroll}
           data={forYouList}
           keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              tintColor={colors.accent}
-              onRefresh={async () => {
-                setRefreshing(true);
-                await load();
-                setRefreshing(false);
-              }}
-            />
-          }
+          refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={refresh} />}
           ListHeaderComponent={
             <>
               {postedCard}
@@ -416,23 +423,14 @@ export default function FeedScreen() {
       ) : (
         <SectionList
           {...listPerfClip}
+          {...scroll}
           sections={followingSections}
           keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}
           stickySectionHeadersEnabled={false}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              tintColor={colors.accent}
-              onRefresh={async () => {
-                setRefreshing(true);
-                await load();
-                setRefreshing(false);
-              }}
-            />
-          }
+          refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={refresh} />}
           ListHeaderComponent={
             <>
               {postedCard}

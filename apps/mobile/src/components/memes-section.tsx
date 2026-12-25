@@ -91,7 +91,7 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
         ) : null}
       </View>
       {memes && memes.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
           {groupByScene(memes, scenes)
             .slice(0, SHELF)
             .map(({ meme: m, count, scene }) => (

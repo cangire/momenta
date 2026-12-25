@@ -11,8 +11,8 @@ import {
   type SearchResult,
 } from "@momenta/shared";
 import { Link } from "expo-router";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, SectionList, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { ActivityIndicator, Alert, SectionList, Text, View, type TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
@@ -41,6 +41,7 @@ import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
 import { useHiddenTypes } from "@/lib/content-types";
 import { supabase } from "@/lib/supabase";
+import { useTabRepress } from "@/lib/use-scroll-top";
 import { useDebounced } from "@/lib/use-debounced";
 import { mediaTypeLabels, readFormatLabel } from "@/lib/labels";
 import { dateLocale, t } from "@/lib/i18n";
@@ -92,6 +93,9 @@ export default function SearchScreen() {
     }
   }
   const [query, setQuery] = useState("");
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const focusInput = useCallback(() => input.current?.focus(), []);
+  const { list: scroll, toTop } = useTabRepress(focusInput);
   // Öneri listesi yalnızca kutu odaktayken ve kullanıcı yazarken görünür.
   const [suggesting, setSuggesting] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
@@ -217,9 +221,11 @@ export default function SearchScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <Text style={styles.heading}>{t("search.heading")}</Text>
       <TextField
+        ref={input}
         placeholder={t("search.placeholder")}
         value={query}
         onChangeText={(text) => {
+          toTop(false);
           setQuery(text);
           setSuggesting(true);
         }}
@@ -240,7 +246,10 @@ export default function SearchScreen() {
           <FilterChoice<Filter>
             title={t("filterChoice.type")}
             value={activeFilter}
-            onChange={setFilter}
+            onChange={(next) => {
+              toTop(false);
+              setFilter(next);
+            }}
             // Kişi grupları Tümü'nün hemen yanında (sonda gözden kaçıyordu).
             options={(["all", ...peopleGroups.map((g) => g.key), ...availableTypes] as Filter[]).map((f) => {
               const group = peopleGroups.find((g) => g.key === f);
@@ -274,7 +283,10 @@ export default function SearchScreen() {
           <FilterChoice<string>
             title={t("filterChoice.subject")}
             value={activeSubject ?? ""}
-            onChange={(sub) => setSubject(sub || null)}
+            onChange={(sub) => {
+              toTop(false);
+              setSubject(sub || null);
+            }}
             options={["", ...subjects].map((sub) => ({
               key: sub,
               label: sub
@@ -292,7 +304,14 @@ export default function SearchScreen() {
         <View style={styles.sortRow}>
           <Text style={styles.sortLabel}>{t("search.sortBy")}</Text>
           {sorts.map((s) => (
-            <Pressable key={s} onPress={() => setSort(s)} hitSlop={6}>
+            <Pressable
+              key={s}
+              onPress={() => {
+                toTop(false);
+                setSort(s);
+              }}
+              hitSlop={6}
+            >
               <Text style={[styles.sortOption, s === appliedSort && styles.sortOptionSelected]}>{sortLabels()[s]}</Text>
             </Pressable>
           ))}
@@ -300,6 +319,7 @@ export default function SearchScreen() {
       ) : null}
       <SectionList
         {...listPerf}
+        {...scroll}
         ListHeaderComponent={
           // Arama yokken boş ekran yerine kişiye özel öneriler.
           debounced.length < 2 ? (

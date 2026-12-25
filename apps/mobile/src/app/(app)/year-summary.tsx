@@ -189,7 +189,7 @@ export default function YearSummaryScreen() {
         {data.top_rated.length ? (
           <>
             <Text style={styles.section}>{t("yearSummary.topRated")}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+            <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
               {data.top_rated.map((i) => (
                 <Link key={i.id} href={{ pathname: "/media/[id]", params: { id: i.id } }} asChild>
                   <Pressable style={styles.rated}>

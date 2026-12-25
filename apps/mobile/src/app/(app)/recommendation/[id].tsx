@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { threadTitle, type ChatGif, type ChatMessage, type RecommendationThread } from "@momenta/shared";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -27,6 +27,8 @@ import { PollCard } from "@/components/poll-card";
 import { PollSheet } from "@/components/poll-sheet";
 import { ReportSheet } from "@/components/report-sheet";
 import { isMessagingRestricted } from "@/lib/message-reports";
+import { ScrollButton } from "@/components/scroll-button";
+import { useStickToEnd } from "@/lib/use-stick-to-end";
 import { colors } from "@/constants/colors";
 import {
   asDeleted,
@@ -72,7 +74,7 @@ export default function RecommendationChat() {
   const [error, setError] = useState<string | null>(null);
   const { open: openMenu, openItems, menu } = useConfirmMenu();
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
-  const listRef = useRef<FlatList<TimelineItem>>(null);
+  const stick = useStickToEnd(messages.at(-1)?.id);
   // Kendi son mesajın: altında "Görüldü" / "Gönderildi" yazar.
   const lastMineId = messages.findLast((m) => m.senderId === myId && !m.deleted)?.id;
   // "Görüldü bilgisi"ni kapatan kişi başkalarınınkini de görmez (karşılıklı).
@@ -155,6 +157,7 @@ export default function RecommendationChat() {
       }
       setMessages((prev) => mergeMessages(prev, [m]));
       setBody("");
+      stick.toEnd();
       setReplyId(null);
     } catch (e) {
       setError(t(isMessagingRestricted(e) ? "chatReport.restricted" : "recommendationChat.sendFailed"));
@@ -216,63 +219,70 @@ export default function RecommendationChat() {
         behavior="padding"
         keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
-        <FlatList
-          ref={listRef}
-          data={timeline}
-          keyExtractor={(x) => x.key}
-          contentContainerStyle={styles.list}
-          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-          renderItem={({ item: row }) => {
-            if (row.kind === "rec") {
-              return <RecommendationCard thread={row.thread} onReply={() => setReplyId(row.thread.id)} />;
-            }
-            const item = row.message;
-            const mine = item.senderId === myId;
-            // Durum yalnızca kendi son mesajının altında: "Görüldü · saat" ya da "Gönderildi".
-            const status =
-              mine && item.id === lastMineId && !hideReceipts
-                ? item.seenAt
-                  ? t("recommendationChat.seenAt", { time: clockLabel(item.seenAt) })
-                  : t("recommendationChat.sent")
-                : null;
-            return (
-              <View>
-                {row.about ? (
-                  <View style={[styles.about, mine && styles.aboutMine]}>
-                    <Ionicons name="arrow-undo-outline" size={12} color={colors.textMuted} />
-                    <Text style={styles.aboutText} numberOfLines={1}>
-                      {threadTitle(row.about)}
-                    </Text>
+        <View style={styles.flex}>
+          <FlatList
+            {...stick.list}
+            data={timeline}
+            keyExtractor={(x) => x.key}
+            contentContainerStyle={styles.list}
+            renderItem={({ item: row }) => {
+              if (row.kind === "rec") {
+                return <RecommendationCard thread={row.thread} onReply={() => setReplyId(row.thread.id)} />;
+              }
+              const item = row.message;
+              const mine = item.senderId === myId;
+              // Durum yalnızca kendi son mesajının altında: "Görüldü · saat" ya da "Gönderildi".
+              const status =
+                mine && item.id === lastMineId && !hideReceipts
+                  ? item.seenAt
+                    ? t("recommendationChat.seenAt", { time: clockLabel(item.seenAt) })
+                    : t("recommendationChat.sent")
+                  : null;
+              return (
+                <View>
+                  {row.about ? (
+                    <View style={[styles.about, mine && styles.aboutMine]}>
+                      <Ionicons name="arrow-undo-outline" size={12} color={colors.textMuted} />
+                      <Text style={styles.aboutText} numberOfLines={1}>
+                        {threadTitle(row.about)}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
+                    <Pressable
+                      // Basılı tut: kendi mesajını sil, karşı tarafınkini şikâyet et. İçindeki metin ve kartlar tek tek okunur.
+                      accessible={false}
+                      disabled={item.deleted || item.reported}
+                      onLongPress={() => (mine ? askDelete : askReport)(item)}
+                      delayLongPress={350}
+                      style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}
+                    >
+                      {item.deleted || item.reported ? <DeletedMessage reported={item.reported} /> : null}
+                      {item.meme ? (
+                        <View style={styles.memeBubble}>
+                          <MemeView meme={item.meme} radius={10} />
+                        </View>
+                      ) : null}
+                      {item.gif ? <ChatGifView gif={item.gif} /> : null}
+                      {item.pollId ? <PollCard pollId={item.pollId} /> : null}
+                      {item.body && !item.pollId && !item.deleted && !item.reported ? (
+                        <Text style={styles.bubbleText}>{item.body}</Text>
+                      ) : null}
+                      <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
+                    </Pressable>
                   </View>
-                ) : null}
-                <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
-                  <Pressable
-                    // Basılı tut: kendi mesajını sil, karşı tarafınkini şikâyet et. İçindeki metin ve kartlar tek tek okunur.
-                    accessible={false}
-                    disabled={item.deleted || item.reported}
-                    onLongPress={() => (mine ? askDelete : askReport)(item)}
-                    delayLongPress={350}
-                    style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}
-                  >
-                    {item.deleted || item.reported ? <DeletedMessage reported={item.reported} /> : null}
-                    {item.meme ? (
-                      <View style={styles.memeBubble}>
-                        <MemeView meme={item.meme} radius={10} />
-                      </View>
-                    ) : null}
-                    {item.gif ? <ChatGifView gif={item.gif} /> : null}
-                    {item.pollId ? <PollCard pollId={item.pollId} /> : null}
-                    {item.body && !item.pollId && !item.deleted && !item.reported ? (
-                      <Text style={styles.bubbleText}>{item.body}</Text>
-                    ) : null}
-                    <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
-                  </Pressable>
+                  {status ? <Text style={styles.status}>{status}</Text> : null}
                 </View>
-                {status ? <Text style={styles.status}>{status}</Text> : null}
-              </View>
-            );
-          }}
-        />
+              );
+            }}
+          />
+          <ScrollButton
+            to="down"
+            visible={stick.away}
+            onPress={stick.toEnd}
+            label={stick.fresh ? t("common.newMessage") : undefined}
+          />
+        </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {replyId && targetThread ? (

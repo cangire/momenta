@@ -60,6 +60,7 @@ export function ContinueShelf({ userId }: { userId: string }) {
       </View>
       <FlatList
         horizontal
+        scrollsToTop={false}
         data={visible}
         keyExtractor={(i) => i.media.id}
         showsHorizontalScrollIndicator={false}

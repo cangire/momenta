@@ -15,7 +15,7 @@ export function PeopleRow({ people }: { people: PersonSummary[] }) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{t("search.people")}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {people.map((p) => (
           <Link key={p.id} href={{ pathname: "/person/[id]", params: { id: p.id } }} asChild>
             <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>

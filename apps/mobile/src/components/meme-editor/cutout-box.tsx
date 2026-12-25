@@ -83,7 +83,7 @@ export function CutoutBox({
         <Text style={styles.rowTitle}>{t("cutout.title")}</Text>
         {locked ? <ProLock /> : null}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
         <Pressable
           onPress={onPick}
           disabled={busy}

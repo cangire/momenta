@@ -19,6 +19,7 @@ import { getFollowCounts } from "@/lib/social";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel } from "@/lib/labels";
+import { useTabRepress } from "@/lib/use-scroll-top";
 import { shareLink } from "@/lib/share";
 
 /** Her tür için "bitirdim" ve "devam ediyorum" sayaçlarının etiketi. */
@@ -67,6 +68,8 @@ export default function ProfileScreen() {
     }, [userId]),
   );
 
+  const { list: scroll } = useTabRepress();
+
   const count = (type: MediaType, pred: (r: LibraryStatRow) => boolean) =>
     (stats ?? []).filter((r) => r.type === type && pred(r)).reduce((n, r) => n + r.items, 0);
   const totalItems = (stats ?? []).reduce((n, r) => n + r.items, 0);
@@ -78,7 +81,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView {...scroll} contentContainerStyle={styles.content}>
         <View style={styles.topBar}>
           <TopIcon icon="person-add-outline" label={t("findFriends.open")} href="/find-friends" />
           <TopIcon icon="chatbubbles-outline" label={t("profile.inbox")} href="/inbox" />

@@ -1,9 +1,10 @@
+import type { ComponentRef, Ref } from "react";
 import { ActivityIndicator, StyleSheet, Text, TextInput, type TextInputProps } from "react-native";
 
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 
-export function TextField(props: TextInputProps) {
+export function TextField(props: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>> }) {
   return (
     <TextInput
       placeholderTextColor={colors.textMuted}

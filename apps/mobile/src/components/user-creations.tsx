@@ -91,7 +91,7 @@ function Shelf({
       <Text style={styles.title}>
         {title} <Text style={styles.count}>{entries.length}</Text>
       </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {entries.map((e) =>
           isPinned(e, pinned) ? (
             <View key={entryKey(e)} style={styles.featured}>

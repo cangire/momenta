@@ -925,7 +925,7 @@ export default function MemeNewScreen() {
                 <Text style={styles.section}>{t("editor.templates")}</Text>
                 {!pro ? <ProLock /> : null}
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+              <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
                 {TEMPLATES.map((tpl) => (
                   <Pressable
                     key={tpl.key}
@@ -976,14 +976,14 @@ export default function MemeNewScreen() {
                   onRemove={cutouts.remove}
                 />
               ) : null}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+              <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
                 {STICKERS.map((e) => (
                   <Pressable key={e} onPress={() => addLayer({ kind: "sticker", text: e, size: 0.16 })} hitSlop={4}>
                     <Text style={styles.sticker}>{e}</Text>
                   </Pressable>
                 ))}
               </ScrollView>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+              <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
                 {BADGES.map((b) => (
                   <Pressable
                     key={b.label}
@@ -1003,7 +1003,7 @@ export default function MemeNewScreen() {
               </ScrollView>
 
               <Text style={styles.rowTitle}>{t("memeFx.bubbles")}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
+              <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickers}>
                 {BUBBLES.map((b) => (
                   <Pressable
                     key={b.key}
@@ -1065,7 +1065,7 @@ export default function MemeNewScreen() {
 
           {mode === "image" ? <Text style={styles.section}>{t("memeNew.image")}</Text> : null}
           {mode === "image" ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
+            <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
               <Pressable onPress={pickFromGallery} style={[styles.thumb, styles.gallery]}>
                 <Ionicons name="images-outline" size={22} color={colors.accent} />
                 <Text style={styles.galleryText}>{t("memeNew.galleryGif")}</Text>

@@ -41,7 +41,7 @@ export function LayerPanel({
             maxLength={60}
           />
           <Text style={styles.rowTitle}>{t("memeFx.shape")}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
+          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
             {BUBBLE_SHAPES.map((sh) => (
               <Pressable key={sh.key} onPress={() => update({ shape: sh.key })} style={styles.chip}>
                 <Text style={[styles.chipText, (current.shape ?? "speech") === sh.key && { color: colors.accent }]}>
@@ -71,7 +71,7 @@ export function LayerPanel({
             <Text style={styles.rowTitle}>{t("memeFx.anim")}</Text>
             {!pro ? <ProLock /> : null}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
+          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
             <Pressable onPress={() => update({ anim: undefined })} style={styles.chip}>
               <Text style={[styles.chipText, !current.anim && { color: colors.accent }]}>{t("memeFx.animNone")}</Text>
             </Pressable>
@@ -115,7 +115,7 @@ export function LayerPanel({
           </View>
           {pro ? (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
+              <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
                 {FONT_KEYS.map((f) => (
                   <Pressable key={f} onPress={() => update({ font: f })} style={styles.chip}>
                     <Text style={[styles.chipText, (current.font ?? "default") === f && { color: colors.accent }]}>

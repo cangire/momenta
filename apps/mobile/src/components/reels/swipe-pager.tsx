@@ -46,6 +46,7 @@ export function SwipePager({
       ref={hRef}
       style={StyleSheet.absoluteFill}
       horizontal
+      scrollsToTop={false}
       pagingEnabled
       showsHorizontalScrollIndicator={false}
       contentOffset={{ x: width, y: 0 }}

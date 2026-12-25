@@ -187,7 +187,7 @@ export function EpisodeProgress({
       </View>
 
       {seasonCount && seasonCount > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.seasons}>
+        <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.seasons}>
           {seasons!.map((count, i) => {
             const n = i + 1;
             const on = n === current.season;

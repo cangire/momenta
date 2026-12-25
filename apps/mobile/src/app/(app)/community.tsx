@@ -126,7 +126,7 @@ export default function CommunityScreen() {
             {people.length ? (
               <View style={styles.people}>
                 <Text style={styles.peopleTitle}>{t("communityScreen.people")}</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.peopleRow}>
+                <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.peopleRow}>
                   {people.map((u) => {
                     const name = u.displayName ?? u.username;
                     return (

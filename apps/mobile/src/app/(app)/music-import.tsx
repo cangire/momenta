@@ -215,6 +215,7 @@ export default function MusicImportScreen() {
                   {followArtists ? (
                     <ScrollView
                       horizontal
+                      scrollsToTop={false}
                       showsHorizontalScrollIndicator={false}
                       contentContainerStyle={styles.artists}
                     >

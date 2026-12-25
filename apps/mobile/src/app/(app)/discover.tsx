@@ -11,6 +11,8 @@ import { useMediaMenu } from "@/components/media-menu";
 import { TypePicker } from "@/components/type-picker";
 import { MediaRow } from "@/components/media-row";
 import type { YearRange } from "@/components/search-filters";
+import { ScrollButton } from "@/components/scroll-button";
+import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
 import { useHiddenTypes, visibleTypes } from "@/lib/content-types";
 import {
@@ -44,6 +46,7 @@ type Key = string;
  * oyun IGDB'den; diğer türler daha önce kataloğa girmiş içeriklerden.
  */
 export default function DiscoverScreen() {
+  const { list: scroll, toTop, far } = useScrollTop();
   const media = useMediaMenu();
   const hidden = useHiddenTypes();
   const types = visibleTypes(hidden).filter((x) => !SKIP.has(x));
@@ -370,6 +373,7 @@ export default function DiscoverScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
         {...listPerfClip}
+        {...scroll}
         data={current?.results ?? []}
         keyExtractor={(item, i) => `${item.id}-${i}`}
         ListHeaderComponent={header}
@@ -399,6 +403,7 @@ export default function DiscoverScreen() {
         contentContainerStyle={styles.list}
       />
       {media.menu}
+      <ScrollButton to="up" visible={far} onPress={() => toTop()} />
     </SafeAreaView>
   );
 }

@@ -36,7 +36,7 @@ export function AdvancedPanel({
       {!blank ? (
         <>
           <Text style={styles.rowTitle}>{t("editor.filter")}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
+          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
             {FILTERS.map((f) => (
               <Pressable key={f.key} onPress={() => setFilter(f.key)} style={styles.chip}>
                 <Text style={[styles.chipText, filter === f.key && { color: colors.accent }]}>

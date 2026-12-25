@@ -52,7 +52,7 @@ export function YoutubeSection({ detail }: { detail: MediaDetail }) {
         <>
           <Text style={styles.sectionTitle}>{channel ? t("youtube.recentVideos") : t("youtube.seriesVideos")}</Text>
           {channel ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+            <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
               {y.videos.map((v) => (
                 <Pressable key={v.id} onPress={() => openVideo(v)} style={styles.card}>
                   <Image source={v.thumbUrl} style={styles.thumb} contentFit="cover" />
@@ -84,7 +84,7 @@ export function YoutubeSection({ detail }: { detail: MediaDetail }) {
       {channel && y.playlists.length > 0 ? (
         <>
           <Text style={styles.sectionTitle}>{t("youtube.series")}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
             {y.playlists.map((p) => (
               <Link key={p.id} href={{ pathname: "/media/[id]", params: { id: p.id } }} asChild>
                 <Pressable>

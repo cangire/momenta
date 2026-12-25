@@ -337,7 +337,7 @@ export default function MediaDetailScreen() {
           <Text style={styles.sectionTitle}>
             {d.castKind === "characters" ? t("mediaDetail.characters") : t("mediaDetail.actors")}
           </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.castRow}>
+          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.castRow}>
             {d.cast.map((c) => {
               const card = (
                 <View style={styles.castItem}>
