@@ -8,7 +8,7 @@
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { withLang, L } from "../_shared/i18n.ts";
 import { lastAuthAt } from "../_shared/recent-auth.ts";
-import { revokeAppleToken } from "../_shared/apple-revoke.ts";
+import { deleteUserCompletely } from "../_shared/delete-user.ts";
 
 const RECENT_SECONDS = 15 * 60;
 
@@ -41,16 +41,7 @@ Deno.serve(withLang(async (req) => {
   }
 
   try {
-    const { data: files } = await db.storage.from("avatars").list(userId);
-    if (files?.length) {
-      await db.storage.from("avatars").remove(files.map((f) => `${userId}/${f.name}`));
-    }
-
-    const { data: apple } = await db.from("apple_tokens").select("refresh_token").eq("user_id", userId).maybeSingle();
-    if (apple?.refresh_token) console.log(`Apple bağlantısı: ${await revokeAppleToken(apple.refresh_token)}`);
-
-    const { error } = await db.auth.admin.deleteUser(userId);
-    if (error) throw error;
+    await deleteUserCompletely(db, userId);
     return json({ ok: true });
   } catch (e) {
     console.error(e);

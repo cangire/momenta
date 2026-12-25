@@ -27,6 +27,7 @@ export function SocialSignIn({ accepted }: { accepted: boolean }) {
     try {
       const result = await signInWithProvider(provider);
       if (result === "error") setError(t("signIn.oauthFailed"));
+      if (result === "closed") setError(t("authErrors.closed"));
     } catch {
       setError(t("signIn.oauthFailed"));
     } finally {

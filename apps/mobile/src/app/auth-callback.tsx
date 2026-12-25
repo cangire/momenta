@@ -6,6 +6,7 @@ import { Button } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { exchangeCodeOnce } from "@/lib/oauth";
+import { authErrorTr } from "@/lib/auth-errors";
 import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 
@@ -16,7 +17,9 @@ import { t } from "@/lib/i18n";
 export default function AuthCallback() {
   // type=recovery: şifre sıfırlama bağlantısı; oturum açılınca yeni şifre ekranına gidilir.
   const params = useLocalSearchParams<{ code?: string; error_description?: string; type?: string }>();
-  const [error, setError] = useState<string | null>(params.error_description ?? null);
+  const [error, setError] = useState<string | null>(
+    params.error_description ? authErrorTr(params.error_description) : null,
+  );
 
   useEffect(() => {
     if (!params.code) return;

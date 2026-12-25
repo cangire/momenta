@@ -17,23 +17,27 @@ export interface ConfirmAction {
 
 /**
  * Basılı tutunca açılan, onaylı menü. Sistem Alert'i web'de çalışmadığı için onay da aynı alt pencerede sorulur.
- * `open(başlık, işlem)` ile açılır; `menu` öğesi ekrana konur.
+ * `open(başlık, işlem, …)` ile açılır; `menu` öğesi ekrana konur.
  */
 export function useConfirmMenu() {
   const [state, setState] = useState<{ title: string; message?: string; items: ActionItem[] } | null>(null);
 
-  function open(title: string, a: ConfirmAction) {
+  function ask(a: ConfirmAction) {
     const run = () => {
       a.run().catch(() => setState({ title: a.failed, items: [] }));
     };
-    const ask = () =>
-      setState({
-        title: a.label,
-        message: a.warning,
-        items: [{ label: a.confirm, icon: a.icon, destructive: true, onPress: run }],
-      });
-    setState({ title, items: [{ label: a.label, icon: a.icon, destructive: true, onPress: ask }] });
+    setState({
+      title: a.label,
+      message: a.warning,
+      items: [{ label: a.confirm, icon: a.icon, destructive: true, onPress: run }],
+    });
   }
+
+  const open = (title: string, ...actions: ConfirmAction[]) =>
+    setState({
+      title,
+      items: actions.map((a) => ({ label: a.label, icon: a.icon, destructive: true, onPress: () => ask(a) })),
+    });
 
   /** Onay istemeyen satırlar. */
   const openItems = (title: string, items: ActionItem[]) => setState({ title, items });
