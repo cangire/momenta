@@ -264,12 +264,12 @@ export default function CalendarScreen() {
                     </Text>
                     {list.length > 0 && !top?.posterUrl ? <View style={styles.dot} /> : null}
                     {concert ? (
-                      <View style={[styles.meetBadge, styles.concertBadge]}>
+                      <View style={[styles.badge, styles.concertBadge]}>
                         <Ionicons name="ticket" size={10} color={colors.text} />
                       </View>
                     ) : null}
                     {meet ? (
-                      <View style={styles.meetBadge}>
+                      <View style={[styles.badge, styles.meetBadge]}>
                         <Ionicons
                           name={meet.kind === "meeting" ? "mic" : "people"}
                           size={10}
@@ -564,10 +564,8 @@ function EventRow({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  meetBadge: {
+  badge: {
     position: "absolute",
-    top: 3,
-    right: 3,
     width: 16,
     height: 16,
     borderRadius: 8,
@@ -576,7 +574,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentFill,
   },
   // Sol alt köşe: üstte gün sayısı ve grup planı, sağ altta "+2" var.
-  concertBadge: { top: undefined, right: undefined, bottom: 3, left: 3 },
+  concertBadge: { bottom: 3, left: 3 },
+  meetBadge: { top: 3, right: 3 },
   meetIcon: {
     alignItems: "center",
     justifyContent: "center",
