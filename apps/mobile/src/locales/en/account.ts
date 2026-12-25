@@ -688,6 +688,7 @@ const account: Shape<typeof tr> = {
     typeMessage: "Private message",
     typeGroupMessage: "Group message",
     deleteMessage: "Remove message",
+    dismiss: "Dismiss report",
     closedTab: "Closed accounts",
     closedEmpty: "No closed or suspended accounts.",
     account: "Suspend / close account",

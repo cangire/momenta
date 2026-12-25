@@ -683,6 +683,7 @@ const account = {
     typeMessage: "Özel mesaj",
     typeGroupMessage: "Grup mesajı",
     deleteMessage: "Mesajı kaldır",
+    dismiss: "Şikâyeti kapat",
     closedTab: "Kapalı hesaplar",
     closedEmpty: "Kapalı ya da dondurulmuş hesap yok.",
     account: "Hesabı kapat / dondur",
