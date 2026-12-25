@@ -104,7 +104,8 @@ const media: Shape<typeof tr> = {
     importVideo: "Import movies, shows, anime",
     importMusic: "Import from Spotify / YouTube Music",
     importMusicSub: "Your saved songs, albums, artists and podcasts",
-    empty: "Your library is empty. Start by picking things you love or bring your history over from elsewhere; you can also add titles one by one from Search.",
+    empty:
+      "Your library is empty. Start by picking things you love or bring your history over from elsewhere; you can also add titles one by one from Search.",
     startGuide: "Watch how it works",
     startTaste: "Pick things you love",
     noMatch: "No matching items.",
@@ -117,7 +118,11 @@ const media: Shape<typeof tr> = {
     steamScore: "Steam {pct}%",
     pick: {
       select: "Select multiple",
-      hint: "Tap the ones you want to add to your library",
+      hint: "Tap the ones you want to select",
+      max: "You can select up to {count} items.",
+      items: { one: "{count} item", other: "{count} items" },
+      addedToList: { one: "{count} item is now in “{title}”", other: "{count} items are now in “{title}”" },
+      openList: "Open list",
       planned: "Later",
       in_progress: "Started",
       completed: "Finished",
@@ -428,7 +433,8 @@ const media: Shape<typeof tr> = {
   },
   songExport: {
     whole: "Move the whole list",
-    wholeHint: "Songs are copied as “Artist - Song” lines. Paste them into a transfer site that builds playlists from text, and the list is created in your Spotify or YouTube Music account.",
+    wholeHint:
+      "Songs are copied as “Artist - Song” lines. Paste them into a transfer site that builds playlists from text, and the list is created in your Spotify or YouTube Music account.",
     copy: "Copy or send the song list",
     oneByOne: "Open one by one",
     failed: "Couldn't open, try again.",

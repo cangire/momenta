@@ -5,6 +5,7 @@ import { Alert } from "react-native";
 import SearchScreen from "@/app/(app)/(tabs)/search";
 import type { ActionItem } from "@/components/action-menu";
 import { t } from "@/lib/i18n";
+import { libraryStatusLabel } from "@/lib/labels";
 import { saveLibraryEntries } from "@/lib/library";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
@@ -20,6 +21,7 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 jest.mock("@/lib/use-debounced", () => ({ useDebounced: <T,>(v: T) => v }));
 jest.mock("expo-router", () => ({
+  router: { push: jest.fn() },
   Link: ({ children }: { children: unknown }) => children,
   useNavigation: () => ({ addListener: () => () => {}, isFocused: () => true }),
 }));
@@ -40,6 +42,7 @@ jest.mock("@/components/suggestions-list", () => ({ SuggestionsList: () => null 
 jest.mock("@/lib/content-types", () => ({ useHiddenTypes: () => new Set(["podcast"]) }));
 jest.mock("@/lib/haptics", () => ({ tap: jest.fn() }));
 jest.mock("@/lib/library", () => ({ saveLibraryEntries: jest.fn(() => Promise.resolve()) }));
+jest.mock("@/components/add-to-list-button", () => ({ ListPickerSheet: () => null }));
 jest.mock("@/providers/auth-provider", () => ({ useAuth: () => ({ session: { user: { id: "me" } } }) }));
 jest.mock("@/components/search-filters", () => ({
   ...jest.requireActual("@/components/search-filters"),
@@ -122,7 +125,7 @@ it("çoklu seçim: uzun basıp seç, ötekini ekle, hepsine tek seferde durum ve
 
   await fireEvent.press(screen.getByText("Arrival"));
   await waitFor(() => expect(screen.getByText(t("bulkAdd.selectedCount", { count: 2 }))).toBeTruthy());
-  await fireEvent.press(screen.getByText(t("search.pick.planned")));
+  await fireEvent.press(screen.getByText(libraryStatusLabel("movie", "planned")));
 
   await waitFor(() => expect(saveLibraryEntries).toHaveBeenCalledWith("me", ["1", "2"], { status: "planned" }));
   await waitFor(() => expect(alert).toHaveBeenCalledWith(t("search.pick.saved", { count: 2 })));

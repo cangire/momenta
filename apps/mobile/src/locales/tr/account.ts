@@ -448,7 +448,7 @@ const account = {
         "Dizi ve animelerde “İlerleme” kartıyla kaldığın bölümü işaretle: “Sonraki bölümü izledim”; son bölümde otomatik “izledim” olur.",
       step4:
         "Kütüphanem'de içerikler bölüm bölüm durur: Devam edenler, Sırada, Oynayacağım, İzleyeceğim, Okuyacağım, Dinleyeceğim, Bitti. Bir bölümün tamamı için “Tümü”ne dokun.",
-      step5: "Çok şey eklemek için Kütüphanem → “+ Toplu ekle”: ara, birden çok seç, hepsine tek seferde durum ver.",
+      step5: "Çok şey eklemek için Kütüphanem → “+ Toplu ekle”: ara, birden çok seç, hepsine tek seferde durum ver. Ara sekmesinde de “Birden çok seç” ile seçip durum verebilir ya da listeye ekleyebilirsin.",
       go: "Kütüphaneme git",
     },
     steam: {

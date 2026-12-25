@@ -8,6 +8,7 @@ import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-nativ
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
+import { PickButton, PickRow, usePick } from "@/components/pick-mode";
 import { TypePicker } from "@/components/type-picker";
 import { MediaRow } from "@/components/media-row";
 import type { YearRange } from "@/components/search-filters";
@@ -48,6 +49,7 @@ type Key = string;
 export default function DiscoverScreen() {
   const { list: scroll, toTop, far } = useScrollTop();
   const media = useMediaMenu();
+  const pick = usePick();
   const hidden = useHiddenTypes();
   const types = visibleTypes(hidden).filter((x) => !SKIP.has(x));
   const [type, setType] = useState<MediaType>(types.includes("movie") ? "movie" : types[0]);
@@ -361,6 +363,7 @@ export default function DiscoverScreen() {
           </Pressable>
         ) : null}
       </View>
+      {!pick.picked && current && current.results.length > 1 ? <PickButton onPress={() => pick.start()} /> : null}
       {loadingFirst ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {current?.error ? <Text style={styles.message}>{t("discover.failed")}</Text> : null}
       {current && !current.error && current.results.length === 0 ? (
@@ -377,17 +380,27 @@ export default function DiscoverScreen() {
         data={current?.results ?? []}
         keyExtractor={(item, i) => `${item.id}-${i}`}
         ListHeaderComponent={header}
-        renderItem={({ item }) => (
-          <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
-            <Pressable
-              style={({ pressed }) => pressed && { opacity: 0.6 }}
-              onLongPress={() => media.open({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind })}
-              delayLongPress={350}
-            >
+        renderItem={({ item }) =>
+          pick.picked ? (
+            <PickRow on={pick.picked.has(item.id)} onPress={() => pick.toggle(item)}>
               <MediaRow item={item} />
-            </Pressable>
-          </Link>
-        )}
+            </PickRow>
+          ) : (
+            <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
+              <Pressable
+                style={({ pressed }) => pressed && { opacity: 0.6 }}
+                onLongPress={() =>
+                  media.open({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind }, [
+                    { label: t("search.pick.select"), icon: "checkbox-outline", onPress: () => pick.start(item) },
+                  ])
+                }
+                delayLongPress={350}
+              >
+                <MediaRow item={item} />
+              </Pressable>
+            </Link>
+          )
+        }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListFooterComponent={
           current?.hasMore ? (
@@ -402,8 +415,9 @@ export default function DiscoverScreen() {
         }
         contentContainerStyle={styles.list}
       />
+      {pick.bar}
       {media.menu}
-      <ScrollButton to="up" visible={far} onPress={() => toTop()} />
+      <ScrollButton to="up" visible={far && !pick.picked} onPress={() => toTop()} />
     </SafeAreaView>
   );
 }
