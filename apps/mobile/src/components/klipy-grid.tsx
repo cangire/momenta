@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   input: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 10 },
-  topics: { flexGrow: 0, marginBottom: 8 },
+  topics: { flexGrow: 0, flexShrink: 0, marginBottom: 8 },
   topicsContent: { paddingHorizontal: 12, gap: 6 },
   topic: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.surface },
   topicOn: { backgroundColor: colors.accentFill },
