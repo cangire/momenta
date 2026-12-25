@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { feedToItem, FEED_SOURCES, mergeLanes, parseFeed, perspektifTopic } from "./feeds.ts";
+import { essayTopic, feedCorner, feedToItem, FEED_SOURCES, mergeLanes, parseFeed, perspektifTopic } from "./feeds.ts";
+import { stubFetch } from "./testing/fetch-stub.ts";
 
 Deno.test("parseFeed: RSS 2.0 öğesi (CDATA, iki kez kodlanmış varlık, görsel, kategori)", () => {
   const xml = `<rss><channel>
@@ -66,8 +67,8 @@ Deno.test("perspektifTopic: Siyaset kategorisi (Türkçe büyük harf) Siyaset, 
   assertEquals(perspektifTopic(["Siyaset Felsefesi"]), "Fikir");
 });
 
-Deno.test("Sarkaç ve Perspektif görselsiz ve kısa özetli (lisans / izin görselleri kapsamıyor)", () => {
-  for (const id of ["sarkac", "perspektif"]) {
+Deno.test("Kısmi alıntı izni olan yayınlar görselsiz ve kısa özetli (lisans / izin görselleri kapsamıyor)", () => {
+  for (const id of ["sarkac", "perspektif", "fikirturu", "daktilo1984"]) {
     const s = FEED_SOURCES.find((x) => x.id === id)!;
     assertEquals(s.images, false);
     assertEquals(s.summaryMax, 300);
@@ -96,4 +97,30 @@ Deno.test("feedToItem: Perspektif görselsiz, konu kategoriden; diğer yayınlar
   const e = await feedToItem(evrim, { ...f, categories: [] });
   assertEquals(e.poster_url, "https://perspektif.online/a.jpg");
   assertEquals(e.genres, ["Bilim"]);
+});
+
+Deno.test("essayTopic: konu kategoriden, eşleşme yoksa Fikir", () => {
+  assertEquals(essayTopic(["Jeo-politika", "2027"]), "Siyaset");
+  assertEquals(essayTopic(["Yazılar", "Dünya"]), "Siyaset");
+  assertEquals(essayTopic(["Bilim - Teknoloji", "akademi"]), "Bilim");
+  assertEquals(essayTopic(["Toplum"]), "Toplum");
+  assertEquals(essayTopic(["Kültür Sanat"]), "Fikir");
+});
+
+Deno.test("feedCorner: Türkçe yayından 5, diğerlerinden 3; Project Syndicate çevirileri alınmaz", async () => {
+  const rss = (cat: (i: number) => string) =>
+    `<rss>${Array.from({ length: 8 }, (_, i) =>
+      `<item><title>Yazı ${i}</title><link>https://x.test/${i}</link><category>${cat(i)}</category></item>`).join("")}</rss>`;
+  const stub = stubFetch((url) =>
+    new Response(rss((i) => (url.host.includes("daktilo") && i < 6 ? "PROJECT SYNDICATE" : "Toplum")))
+  );
+  try {
+    const items = await feedCorner();
+    const count = (id: string) => items.filter((i) => i.metadata.feed_source === id).length;
+    assertEquals(count("fikirturu"), 5);
+    assertEquals(count("quanta"), 3);
+    assertEquals(count("daktilo1984"), 2);
+  } finally {
+    stub.restore();
+  }
 });
