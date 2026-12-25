@@ -120,6 +120,7 @@ describe("mesajlar", () => {
       gif: null,
       media: null,
       post: null,
+      deleted: false,
     });
     expect(mockDb.call("from:chat_group_messages").args("limit")).toEqual([[300]]);
   });

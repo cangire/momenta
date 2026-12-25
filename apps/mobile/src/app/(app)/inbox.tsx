@@ -1,24 +1,30 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { threadPoster, threadTitle, type RecommendationThread } from "@momenta/shared";
 import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { Image } from "expo-image";
 import { Link, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { t } from "@/lib/i18n";
+import { useConfirmMenu } from "@/components/confirm-menu";
 import { GroupsList } from "@/components/groups-list";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { groupByPerson, type Conversation } from "@/lib/conversations";
+import { fold } from "@/lib/fold";
 import { timeAgoTr } from "@/lib/reviews";
-import { getMyGroups, type GroupSummary } from "@/lib/groups";
-import { getThreads } from "@/lib/social";
+import { getMyGroups, removeMember, type GroupSummary } from "@/lib/groups";
+import { clearConversation, getThreads } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
 
 type Tab = "people" | "groups";
+
+/** Arama kutusu bu kadar sohbetten (kişi + grup) sonra çıkar; azken yer kaplamasın. */
+const SEARCH_FROM = 8;
 
 /** Mesajlar: kişi başına tek sohbet (gelen ve gönderilen öneriler birlikte) ve grup sohbetleri. */
 export default function InboxScreen() {
@@ -30,6 +36,8 @@ export default function InboxScreen() {
   const [tab, setTab] = useState<Tab>(initialTab === "groups" ? "groups" : "people");
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const { open: openMenu, menu } = useConfirmMenu();
 
   // Sohbetten dönünce okunmamışlar güncellensin.
   useFocusEffect(
@@ -59,7 +67,44 @@ export default function InboxScreen() {
   );
 
   const people = groupByPerson(threads ?? []);
-  const badge = (tb: Tab) => (tb === "groups" ? (groups ?? []) : people).reduce((n, x) => n + x.unread, 0);
+  const canSearch = people.length + (groups?.length ?? 0) >= SEARCH_FROM;
+  const q = canSearch ? fold(query.trim()) : "";
+  const matches = (...names: (string | null | undefined)[]) => !q || names.some((n) => n && fold(n).includes(q));
+  const shownPeople = people.filter((c) => matches(c.other.displayName, c.other.username));
+  const shownGroups = (groups ?? []).filter((g) => matches(g.name, g.media?.title, g.list?.title));
+  // Sekmedeki sayı: okunmamışlar; ararken bulunanlar (sonuç öbür sekmede olabilir).
+  const badge = (tb: Tab) => {
+    const list = tb === "groups" ? shownGroups : shownPeople;
+    return q ? list.length : list.reduce((n, x) => n + x.unread, 0);
+  };
+
+  const askClear = (c: Conversation) =>
+    openMenu(c.other.displayName ?? c.other.username, {
+      label: t("chatDelete.conversation"),
+      icon: "trash-outline",
+      warning: t("chatDelete.conversationWarning"),
+      confirm: t("chatDelete.confirm"),
+      failed: t("chatDelete.failed"),
+      run: async () => {
+        await clearConversation(c.other.id);
+        setThreads((prev) => (prev ?? []).filter((x) => x.other.id !== c.other.id));
+        refreshUnread();
+      },
+    });
+  const askLeave = (g: GroupSummary) =>
+    openMenu(g.name, {
+      label: t("groupInfo.leave"),
+      icon: "exit-outline",
+      warning: t("groupInfo.leaveWarning"),
+      confirm: t("groupInfo.confirmLeave"),
+      failed: t("groupInfo.leaveFailed"),
+      run: async () => {
+        if (!myId) return;
+        await removeMember(g.id, myId);
+        setGroups((prev) => (prev ?? []).filter((x) => x.id !== g.id));
+        refreshUnread();
+      },
+    });
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
@@ -74,16 +119,42 @@ export default function InboxScreen() {
         ))}
       </View>
 
+      {canSearch ? (
+        <View style={styles.search}>
+          <Ionicons name="search" size={16} color={colors.textMuted} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t("inbox.search")}
+            placeholderTextColor={colors.textMuted}
+            style={styles.searchInput}
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+          {query ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.a11y.clear")}
+              onPress={() => setQuery("")}
+              hitSlop={10}
+            >
+              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
       {tab === "groups" ? (
         groups === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />
         ) : (
-          <GroupsList groups={groups} />
+          <GroupsList groups={shownGroups} searching={!!q} onLongPress={askLeave} />
         )
       ) : (
         <FlatList
           {...listPerfClip}
-          data={people}
+          data={shownPeople}
+          keyboardShouldPersistTaps="handled"
           keyExtractor={(c) => c.other.id}
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -93,27 +164,28 @@ export default function InboxScreen() {
             ) : error ? (
               <Text style={styles.error}>{t("inbox.loadFailedWith", { error })}</Text>
             ) : (
-              <Text style={styles.empty}>{t("inbox.empty")}</Text>
+              <Text style={styles.empty}>{q ? t("inbox.noMatch") : t("inbox.empty")}</Text>
             )
           }
-          renderItem={({ item }) => <PersonRow conversation={item} />}
+          renderItem={({ item }) => <PersonRow conversation={item} onLongPress={() => askClear(item)} />}
         />
       )}
+      {menu}
     </SafeAreaView>
   );
 }
 
-function PersonRow({ conversation: c }: { conversation: Conversation }) {
+function PersonRow({ conversation: c, onLongPress }: { conversation: Conversation; onLongPress: () => void }) {
   const name = c.other.displayName ?? c.other.username;
   // Son hareket: mesajsa metni, öneriyse ne önerildiği.
   const last = c.threads[0];
   const poster = threadPoster(last);
   const preview = last.lastMessage
-    ? `${last.lastMessage.fromMe ? t("inbox.me") : ""}${last.lastMessage.body || "🎞️ GIF"}`
+    ? `${last.lastMessage.fromMe ? t("inbox.me") : ""}${last.lastMessage.deleted ? t("chatDelete.deleted") : last.lastMessage.body || "🎞️ GIF"}`
     : `${t(last.direction === "received" ? "inbox.recommendedToYou" : "inbox.youRecommended")}: ${threadTitle(last)}`;
   return (
     <Link href={{ pathname: "/recommendation/[id]", params: { id: last.id } }} asChild>
-      <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+      <Pressable onLongPress={onLongPress} delayLongPress={350} style={({ pressed }) => pressed && { opacity: 0.6 }}>
         <View style={styles.row}>
           <PersonAvatar name={name} photoUrl={c.other.avatarUrl} size={52} />
           <View style={styles.flex}>
@@ -155,6 +227,17 @@ const styles = StyleSheet.create({
   tabOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   tabText: { color: colors.textMuted, fontSize: 14, fontWeight: "700" },
   tabTextOn: { color: colors.text },
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: 20,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+  },
+  searchInput: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 10 },
   list: { paddingHorizontal: 20, paddingBottom: 40 },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 30 },

@@ -576,8 +576,10 @@ export interface RecommendationThread {
   /** Önerilen içerik; liste önerisinde null (o zaman `list` dolu). */
   media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null } | null;
   list: { id: string; title: string; count: number; covers: string[] } | null;
-  lastMessage: { body: string; at: string; fromMe: boolean } | null;
+  lastMessage: { body: string; at: string; fromMe: boolean; deleted?: boolean } | null;
   unread: number;
+  /** Bu kişiyle sohbeti sildiğin an: o zamana kadarki öneri ve mesajlar sana görünmez. */
+  clearedAt?: string | null;
 }
 
 /** Öneri başlığı / posteri (içerik ya da liste). */
@@ -600,6 +602,8 @@ export interface ChatMessage {
   meme: MemeImage | null;
   /** KLIPY GIF'i ya da çıkartması (Klipy adresinden gösterilir). */
   gif?: ChatGif | null;
+  /** Gönderen sildi: içerik yok, yerinde "silindi" yazar. */
+  deleted?: boolean;
 }
 
 export interface ChatGif {

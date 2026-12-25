@@ -12,35 +12,53 @@ import type { GroupSummary } from "@/lib/groups";
 import { timeAgoTr } from "@/lib/reviews";
 
 /** Öneri kutusundaki "Gruplar" sekmesi. */
-export function GroupsList({ groups }: { groups: GroupSummary[] }) {
+export function GroupsList({
+  groups,
+  searching = false,
+  onLongPress,
+}: {
+  groups: GroupSummary[];
+  /** Arama sonucu gösteriliyor: "yeni grup" satırı gizlenir. */
+  searching?: boolean;
+  onLongPress: (g: GroupSummary) => void;
+}) {
   return (
     <FlatList
       {...listPerfClip}
       data={groups}
       keyExtractor={(g) => g.id}
       contentContainerStyle={styles.list}
+      keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
-        <Link href="/group-new" asChild>
-          <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
-            <View style={styles.newRow}>
-              <Ionicons name="add-circle" size={22} color={colors.accent} />
-              <Text style={styles.newText}>{t("groupsList.newGroup")}</Text>
-            </View>
-          </Pressable>
-        </Link>
+        searching ? undefined : (
+          <Link href="/group-new" asChild>
+            <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+              <View style={styles.newRow}>
+                <Ionicons name="add-circle" size={22} color={colors.accent} />
+                <Text style={styles.newText}>{t("groupsList.newGroup")}</Text>
+              </View>
+            </Pressable>
+          </Link>
+        )
       }
-      ListEmptyComponent={<Text style={styles.empty}>{t("groupsList.empty")}</Text>}
+      ListEmptyComponent={<Text style={styles.empty}>{searching ? t("inbox.noMatch") : t("groupsList.empty")}</Text>}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       renderItem={({ item: g }) => {
         const preview = g.lastMessage
-          ? t("groupsList.preview", {
-              sender: g.lastMessage.sender,
-              text: g.lastMessage.spoiler ? t("groupsList.spoiler") : g.lastMessage.body || t("groupsList.shared"),
-            })
+          ? g.lastMessage.deleted
+            ? t("chatDelete.deleted")
+            : t("groupsList.preview", {
+                sender: g.lastMessage.sender,
+                text: g.lastMessage.spoiler ? t("groupsList.spoiler") : g.lastMessage.body || t("groupsList.shared"),
+              })
           : t("groupsList.noMessages");
         return (
           <Link href={{ pathname: "/group/[id]", params: { id: g.id } }} asChild>
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <Pressable
+              onLongPress={() => onLongPress(g)}
+              delayLongPress={350}
+              style={({ pressed }) => pressed && { opacity: 0.6 }}
+            >
               <View style={styles.row}>
                 <View>
                   {g.media?.posterUrl ? (

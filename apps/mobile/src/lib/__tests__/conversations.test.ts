@@ -1,6 +1,6 @@
 import type { ChatMessage, RecommendationThread } from "@momenta/shared";
 
-import { buildTimeline, currentTopic, groupByPerson, mergeMessages } from "@/lib/conversations";
+import { buildTimeline, currentTopic, groupByPerson, isThreadVisible, mergeMessages } from "@/lib/conversations";
 
 const thread = (id: string, other: string, createdAt: string, extra: Partial<RecommendationThread> = {}) =>
   ({
@@ -64,4 +64,25 @@ describe("buildTimeline", () => {
 it("mergeMessages yüklenirken gelen mesajı ekler, tekrarlamaz", () => {
   const got = mergeMessages([msg("a", "r", "1"), msg("c", "r", "3")], [msg("b", "r", "2"), msg("c", "r", "3")]);
   expect(got.map((m) => m.id)).toEqual(["a", "b", "c"]);
+});
+
+describe("silinen sohbet", () => {
+  const clearedAt = "2026-12-05T00:00:00Z";
+  it("sonradan mesaj ya da öneri gelmedikçe görünmez", () => {
+    expect(isThreadVisible(thread("r", "o", "2026-12-01"))).toBe(true);
+    expect(isThreadVisible(thread("r", "o", "2026-12-01", { clearedAt }))).toBe(false);
+    expect(isThreadVisible(thread("r", "o", "2026-12-06", { clearedAt }))).toBe(true);
+    const lastMessage = { body: "s", at: "2026-12-07", fromMe: false };
+    expect(isThreadVisible(thread("r", "o", "2026-12-01", { clearedAt, lastMessage }))).toBe(true);
+  });
+
+  it("geri gelince eski öneri kartı ve mesajlar yok; yeni mesajın konusu yazar", () => {
+    const items = buildTimeline(
+      [thread("r1", "o", "2026-12-01", { clearedAt })],
+      [msg("eski", "r1", "2026-12-02"), msg("yeni", "r1", "2026-12-06")],
+    );
+    expect(items.map((x) => x.key)).toEqual(["yeni"]);
+    expect(items[0]).toMatchObject({ about: { id: "r1" } });
+    expect(currentTopic(items)).toBe("r1");
+  });
 });

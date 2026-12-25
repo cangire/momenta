@@ -22,12 +22,14 @@ import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { GroupEvents, type PlanRequest } from "@/components/group-events";
+import { deleteMessageAction, useConfirmMenu } from "@/components/confirm-menu";
 import { MemePicker } from "@/components/meme-picker";
 import { PollSheet } from "@/components/poll-sheet";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import {
+  asDeletedGroupMessage,
   getGroupMessages,
   getMembers,
   getMyGroups,
@@ -40,6 +42,7 @@ import {
   type GroupMessage,
   type GroupSummary,
 } from "@/lib/groups";
+import { deleteMessage } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
 import { mediaTypeLabels } from "@/lib/labels";
@@ -69,6 +72,7 @@ export default function GroupChatScreen() {
   const [planRequest, setPlanRequest] = useState<PlanRequest | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { open: openMenu, menu } = useConfirmMenu();
   const listRef = useRef<FlatList<GroupMessage>>(null);
 
   // Bilgi ekranından dönünce (ad, üyeler değişmiş olabilir) tazele.
@@ -98,12 +102,21 @@ export default function GroupChatScreen() {
         markGroupRead(id, myId).then(refreshUnread);
       })
       .catch((e) => logError(e, "group.load"));
-    const unsubscribe = subscribeGroup(id, (m) => {
-      setMessages((prev) =>
-        prev.some((x) => x.id === m.id) ? prev : [...prev, m],
-      );
-      if (m.senderId !== myId) markGroupRead(id, myId).then(refreshUnread);
-    });
+    const unsubscribe = subscribeGroup(
+      id,
+      (m) => {
+        setMessages((prev) =>
+          prev.some((x) => x.id === m.id) ? prev : [...prev, m],
+        );
+        if (m.senderId !== myId) markGroupRead(id, myId).then(refreshUnread);
+      },
+      // Gönderen silince içeriği anında kalksın.
+      (m) =>
+        m.deleted &&
+        setMessages((prev) =>
+          prev.map((x) => (x.id === m.id ? asDeletedGroupMessage(x) : x)),
+        ),
+    );
     return () => {
       cancelled = true;
       unsubscribe();
@@ -208,6 +221,17 @@ export default function GroupChatScreen() {
       setSending(false);
     }
   }
+
+  const askDelete = (m: GroupMessage) =>
+    openMenu(
+      t("chatDelete.yourMessage"),
+      deleteMessageAction(async () => {
+        await deleteMessage(m.id, true);
+        setMessages((prev) =>
+          prev.map((x) => (x.id === m.id ? asDeletedGroupMessage(x) : x)),
+        );
+      }),
+    );
 
   if (group === undefined) {
     return (
@@ -415,6 +439,7 @@ export default function GroupChatScreen() {
               revealed={revealed}
               setRevealed={setRevealed}
               seen={seen}
+              onDelete={askDelete}
               onPlan={(o) =>
                 setPlanRequest({ id: o.id, title: o.title, type: o.type })
               }
@@ -494,6 +519,7 @@ export default function GroupChatScreen() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+      {menu}
       <MemePicker
         visible={picking}
         onClose={() => setPicking(false)}

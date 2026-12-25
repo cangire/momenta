@@ -11,6 +11,7 @@ import type {
   UserSummary,
 } from "@momenta/shared";
 
+import { isThreadVisible } from "@/lib/conversations";
 import { supabase } from "@/lib/supabase";
 
 interface ProfileRow {
@@ -618,12 +619,15 @@ interface ThreadRow {
   last_message_at: string | null;
   last_sender_id: string | null;
   unread: number;
+  last_deleted?: boolean;
+  cleared_at?: string | null;
 }
 
-export async function getThreads(myId: string): Promise<RecommendationThread[]> {
+/** Kişi sohbetlerinin önerileri. Sildiğin sohbetler gelmez; `cleared` verilirse onlar da gelir (bağlantıyla açınca). */
+export async function getThreads(myId: string, opts?: { cleared: boolean }): Promise<RecommendationThread[]> {
   const { data, error } = await supabase.rpc("my_recommendation_threads");
   if (error) throw error;
-  return ((data as ThreadRow[]) ?? []).map((r) => ({
+  const threads = ((data as ThreadRow[]) ?? []).map((r) => ({
     id: r.id,
     direction: r.direction,
     createdAt: r.created_at,
@@ -650,10 +654,17 @@ export async function getThreads(myId: string): Promise<RecommendationThread[]> 
       : null,
     // Yazısız GIF'te metin boş gelir; mesaj yine de vardır.
     lastMessage: r.last_message_at
-      ? { body: r.last_message ?? "", at: r.last_message_at, fromMe: r.last_sender_id === myId }
+      ? {
+          body: r.last_message ?? "",
+          at: r.last_message_at,
+          fromMe: r.last_sender_id === myId,
+          deleted: !!r.last_deleted,
+        }
       : null,
     unread: Number(r.unread),
+    clearedAt: r.cleared_at ?? null,
   }));
+  return opts?.cleared ? threads : threads.filter(isThreadVisible);
 }
 
 /** İstek adresi uzamasın diye öneri kimlikleri bu boyda parçalara bölünür. */
@@ -678,18 +689,19 @@ async function messagesOf(recIds: string[]): Promise<ChatMessage[]> {
       .order("created_at", { ascending: false })
       .limit(MESSAGE_LIMIT);
   let { data, error } = await query();
-  if (pollColumnMissing(error)) ({ data, error } = await query());
+  while (dropMissingColumn(error)) ({ data, error } = await query());
   if (error) throw error;
   return ((data ?? []) as unknown as MessageRow[]).map(toChatMessage);
 }
 
-const MESSAGE_COLUMNS = "id, recommendation_id, sender_id, body, created_at, read_at, seen_at, meme, gif, poll_id";
-// `poll_id` sütunu sunucuda henüz yoksa (migration uygulama güncellemesinden önce yayınlanır; bu yalnızca yedek) onsuz sorgula.
-let hasPollColumn = true;
-const messageColumns = () => (hasPollColumn ? MESSAGE_COLUMNS : MESSAGE_COLUMNS.replace(", poll_id", ""));
-function pollColumnMissing(error: { message?: string } | null): boolean {
-  if (!error || !hasPollColumn || !/poll_id/.test(error.message ?? "")) return false;
-  hasPollColumn = false;
+const MESSAGE_COLUMNS = "id, recommendation_id, sender_id, body, created_at, read_at, seen_at, meme, gif";
+// Bu sütunlar sunucuda henüz yoksa (migration uygulama güncellemesinden önce yayınlanır; bu yalnızca yedek) onlarsız sorgula.
+let newColumns = ["poll_id", "deleted_at"];
+const messageColumns = () => [MESSAGE_COLUMNS, ...newColumns].join(", ");
+function dropMissingColumn(error: { message?: string } | null): boolean {
+  const missing = newColumns.find((c) => error?.message?.includes(c));
+  if (!missing) return false;
+  newColumns = newColumns.filter((c) => c !== missing);
   return true;
 }
 interface MessageRow {
@@ -703,6 +715,7 @@ interface MessageRow {
   meme: MemeImage | null;
   gif?: ChatGif | null;
   poll_id?: string | null;
+  deleted_at?: string | null;
 }
 const toChatMessage = (m: MessageRow): ChatMessage => ({
   id: m.id,
@@ -715,7 +728,20 @@ const toChatMessage = (m: MessageRow): ChatMessage => ({
   meme: m.meme ?? null,
   gif: m.gif ?? null,
   pollId: m.poll_id ?? null,
+  deleted: !!m.deleted_at,
 });
+
+/** Kendi mesajını iki taraftan da sil; yerinde "silindi" izi kalır. */
+export async function deleteMessage(id: string, group = false) {
+  const { error } = await supabase.rpc("delete_message", { p_id: id, p_group: group });
+  if (error) throw error;
+}
+
+/** Kişiyle sohbeti yalnızca kendi listenden sil. Yeni mesaj ya da öneri gelirse sohbet geri gelir, eskiler gelmez. */
+export async function clearConversation(otherId: string) {
+  const { error } = await supabase.rpc("clear_conversation", { p_other: otherId });
+  if (error) throw error;
+}
 
 /** Mesaj gönder; `memeId` ya da `gif` (KLIPY) verilirse eklenir (yazı boş olabilir). */
 export async function sendMessage(

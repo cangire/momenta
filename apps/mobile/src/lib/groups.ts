@@ -12,7 +12,7 @@ export interface GroupSummary {
   list: { id: string; title: string } | null;
   memberCount: number;
   memberAvatars: (string | null)[];
-  lastMessage: { body: string; at: string; sender: string; spoiler: boolean } | null;
+  lastMessage: { body: string; at: string; sender: string; spoiler: boolean; deleted?: boolean } | null;
   unread: number;
   updatedAt: string;
 }
@@ -30,7 +30,21 @@ export interface GroupMessage {
   media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null } | null;
   /** Akıştan gönderilen paylaşımın bağı; içeriği kart açılırken bakanın yetkisiyle okunur (lib/chat-posts). */
   post?: ChatPostRef | null;
+  /** Gönderen sildi: içerik yok, yerinde "silindi" yazar. */
+  deleted?: boolean;
 }
+
+/** Silinen mesajın ekranda kalan hali: içerik yok, yalnızca iz. */
+export const asDeletedGroupMessage = (m: GroupMessage): GroupMessage => ({
+  ...m,
+  body: "",
+  hasSpoiler: false,
+  meme: null,
+  gif: null,
+  media: null,
+  post: null,
+  deleted: true,
+});
 
 export interface GroupMember extends UserSummary {
   role: "owner" | "member";
@@ -52,6 +66,7 @@ interface GroupRow {
   last_message_at: string | null;
   last_sender: string | null;
   last_spoiler: boolean | null;
+  last_deleted?: boolean;
   unread: number;
   updated_at: string;
 }
@@ -72,7 +87,13 @@ export async function getMyGroups(): Promise<GroupSummary[]> {
     memberAvatars: r.member_avatars ?? [],
     // Yazısız mesajda (GIF, içerik, paylaşım) gövde boş: yine de son mesaj sayılır.
     lastMessage: r.last_message_at
-      ? { body: r.last_message ?? "", at: r.last_message_at, sender: r.last_sender ?? "", spoiler: !!r.last_spoiler }
+      ? {
+          body: r.last_message ?? "",
+          at: r.last_message_at,
+          sender: r.last_sender ?? "",
+          spoiler: !!r.last_spoiler,
+          deleted: !!r.last_deleted,
+        }
       : null,
     unread: Number(r.unread),
     updatedAt: r.updated_at,
@@ -141,6 +162,7 @@ const toMessage = (m: {
   media?: GroupMessage["media"];
   post_type?: PostType | "poll" | null;
   post_id?: string | null;
+  deleted_at?: string | null;
 }): GroupMessage => ({
   id: m.id,
   senderId: m.sender_id,
@@ -151,18 +173,24 @@ const toMessage = (m: {
   gif: m.gif ?? null,
   media: m.media ?? null,
   post: m.post_type && m.post_id ? { type: m.post_type, id: m.post_id } : null,
+  deleted: !!m.deleted_at,
 });
 
 // Sunucuda henüz olmayan sütunsuz sorgula (yalnızca yedek; migration güncellemeden önce yayınlanır).
 let hasGifColumn = true;
 let hasPostColumns = true;
+let hasDeletedColumn = true;
 const groupColumns = () =>
-  `id, sender_id, body, has_spoiler, created_at, meme, media${hasGifColumn ? ", gif" : ""}${hasPostColumns ? ", post_type, post_id" : ""}`;
+  `id, sender_id, body, has_spoiler, created_at, meme, media${hasGifColumn ? ", gif" : ""}${hasPostColumns ? ", post_type, post_id" : ""}${hasDeletedColumn ? ", deleted_at" : ""}`;
 
 /** Hata eksik bir sütundansa onu sorgudan çıkarır; yeniden denemeye değerse true. */
 function dropMissingColumn(message: string): boolean {
   if (hasPostColumns && /post_(type|id)/.test(message)) {
     hasPostColumns = false;
+    return true;
+  }
+  if (hasDeletedColumn && /deleted_at/.test(message)) {
+    hasDeletedColumn = false;
     return true;
   }
   if (hasGifColumn && /gif/.test(message)) {
@@ -232,13 +260,23 @@ export async function getGroupSeen(groupId: string): Promise<Map<string, string>
   return new Map(((data ?? []) as { user_id: string; last_read_at: string }[]).map((r) => [r.user_id, r.last_read_at]));
 }
 
-export function subscribeGroup(groupId: string, onMessage: (m: GroupMessage) => void): () => void {
+/** Grubu canlı dinle; `onUpdate`: mesaj değişti (gönderen sildi). */
+export function subscribeGroup(
+  groupId: string,
+  onMessage: (m: GroupMessage) => void,
+  onUpdate: (m: GroupMessage) => void,
+): () => void {
   const channel = supabase
     .channel(`group:${groupId}`)
     .on(
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "chat_group_messages", filter: `group_id=eq.${groupId}` },
       (payload) => onMessage(toMessage(payload.new as Parameters<typeof toMessage>[0])),
+    )
+    .on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "chat_group_messages", filter: `group_id=eq.${groupId}` },
+      (payload) => onUpdate(toMessage(payload.new as Parameters<typeof toMessage>[0])),
     )
     .subscribe();
   return () => {

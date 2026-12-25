@@ -18,16 +18,26 @@ import { Pressable } from "@/components/pressable";
 import { formatDate, formatTime, t } from "@/lib/i18n";
 import { RecommendationCard } from "@/components/recommendation-card";
 import { ChatGifView } from "@/components/chat-gif";
+import { deleteMessageAction, useConfirmMenu } from "@/components/confirm-menu";
+import { DeletedMessage } from "@/components/deleted-message";
 import { MemePicker } from "@/components/meme-picker";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { MemeView } from "@/components/meme-view";
 import { PollCard } from "@/components/poll-card";
 import { PollSheet } from "@/components/poll-sheet";
 import { colors } from "@/constants/colors";
-import { buildTimeline, currentTopic, mergeMessages, unreadOf, type TimelineItem } from "@/lib/conversations";
+import {
+  asDeleted,
+  buildTimeline,
+  currentTopic,
+  mergeMessages,
+  unreadOf,
+  type TimelineItem,
+} from "@/lib/conversations";
 import { logError } from "@/lib/report-error";
 import { timeAgoTr } from "@/lib/reviews";
 import {
+  deleteMessage,
   getHideReadReceipts,
   getMessages,
   getThreads,
@@ -57,9 +67,10 @@ export default function RecommendationChat() {
   const [picking, setPicking] = useState(false);
   const [polling, setPolling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { open: openMenu, menu } = useConfirmMenu();
   const listRef = useRef<FlatList<TimelineItem>>(null);
   // Kendi son mesajın: altında "Görüldü" / "Gönderildi" yazar.
-  const lastMineId = messages.findLast((m) => m.senderId === myId)?.id;
+  const lastMineId = messages.findLast((m) => m.senderId === myId && !m.deleted)?.id;
   // "Görüldü bilgisi"ni kapatan kişi başkalarınınkini de görmez (karşılıklı).
   const [hideReceipts, setHideReceipts] = useState(false);
   useEffect(() => {
@@ -80,7 +91,7 @@ export default function RecommendationChat() {
     const read = (recIds: string[]) => Promise.resolve(markThreadsRead(myId, recIds)).then(refreshUnread);
 
     const load = async (first: boolean) => {
-      const all = await getThreads(myId);
+      const all = await getThreads(myId, { cleared: true });
       const opened = all.find((x) => x.id === id);
       if (cancelled) return;
       if (!opened) {
@@ -96,9 +107,13 @@ export default function RecommendationChat() {
           setMessages((prev) => mergeMessages(prev, [m]));
           if (m.senderId !== myId) read([m.recommendationId]);
         },
-        // Karşı taraf okuyunca "Görüldü" anında görünsün.
+        // Karşı taraf okuyunca "Görüldü" anında görünsün; mesajını silince içeriği anında kalksın.
         update: (m) =>
-          setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, readAt: m.readAt, seenAt: m.seenAt } : x))),
+          setMessages((prev) =>
+            prev.map((x) =>
+              x.id !== m.id ? x : m.deleted ? asDeleted(x) : { ...x, readAt: m.readAt, seenAt: m.seenAt },
+            ),
+          ),
         recommendation: () => void load(false).catch(() => {}),
       });
       const loaded = await getMessages([...ids]);
@@ -143,6 +158,15 @@ export default function RecommendationChat() {
       setSending(false);
     }
   }
+
+  const askDelete = (m: ChatMessage) =>
+    openMenu(
+      t("chatDelete.yourMessage"),
+      deleteMessageAction(async () => {
+        await deleteMessage(m.id);
+        setMessages((prev) => prev.map((x) => (x.id === m.id ? asDeleted(x) : x)));
+      }),
+    );
 
   if (threads === undefined) {
     return (
@@ -213,7 +237,15 @@ export default function RecommendationChat() {
                   </View>
                 ) : null}
                 <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
-                  <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
+                  <Pressable
+                    // Kendi mesajına basılı tut: sil. İçindeki metin ve kartlar tek tek okunur.
+                    accessible={false}
+                    disabled={!mine || item.deleted}
+                    onLongPress={() => askDelete(item)}
+                    delayLongPress={350}
+                    style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}
+                  >
+                    {item.deleted ? <DeletedMessage /> : null}
                     {item.meme ? (
                       <View style={styles.memeBubble}>
                         <MemeView meme={item.meme} radius={10} />
@@ -221,9 +253,11 @@ export default function RecommendationChat() {
                     ) : null}
                     {item.gif ? <ChatGifView gif={item.gif} /> : null}
                     {item.pollId ? <PollCard pollId={item.pollId} /> : null}
-                    {item.body && !item.pollId ? <Text style={styles.bubbleText}>{item.body}</Text> : null}
+                    {item.body && !item.pollId && !item.deleted ? (
+                      <Text style={styles.bubbleText}>{item.body}</Text>
+                    ) : null}
                     <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
-                  </View>
+                  </Pressable>
                 </View>
                 {status ? <Text style={styles.status}>{status}</Text> : null}
               </View>
@@ -285,6 +319,7 @@ export default function RecommendationChat() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+      {menu}
       <MemePicker
         visible={picking}
         onClose={() => setPicking(false)}

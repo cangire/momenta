@@ -15,6 +15,9 @@ import {
   sendRecommendations,
   unblockUser,
   unfollow,
+  clearConversation,
+  deleteMessage,
+  getThreads,
 } from "@/lib/social";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
@@ -190,6 +193,23 @@ describe("mesajlar", () => {
     expect(got.map((m) => m.id)).toEqual(["a", "b", "c"]);
     expect(mockDb.calls).toHaveLength(2);
   });
+});
+
+it("deleteMessage ve clearConversation RPC argümanları; hata yukarı çıkar", async () => {
+  mockDb.respond("rpc:delete_message", { data: null }, { error: { message: "message_not_found" } });
+  await deleteMessage("m1", true);
+  expect(mockDb.call("rpc:delete_message").first("rpc")).toEqual({ p_id: "m1", p_group: true });
+  await expect(deleteMessage("m1")).rejects.toMatchObject({ message: "message_not_found" });
+  await clearConversation("o");
+  expect(mockDb.call("rpc:clear_conversation").first("rpc")).toEqual({ p_other: "o" });
+});
+
+it("getThreads sildiğim sohbetleri vermez, istenirse verir", async () => {
+  const row = (id: string, cleared_at: string | null) => ({ id, created_at: "2026-12-01", unread: 0, cleared_at });
+  const data = [row("r1", null), row("r2", "2026-12-05")];
+  mockDb.respond("rpc:my_recommendation_threads", { data }, { data });
+  expect((await getThreads("me")).map((x) => x.id)).toEqual(["r1"]);
+  expect((await getThreads("me", { cleared: true })).map((x) => x.id)).toEqual(["r1", "r2"]);
 });
 
 it("canCommentOn sunucu hata verirse izin verir (sunucu yine denetler)", async () => {

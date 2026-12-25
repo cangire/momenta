@@ -19,10 +19,13 @@ export interface ActionItem {
  */
 export function ActionMenu({
   title,
+  message,
   items,
   onClose,
 }: {
   title: string | null;
+  /** Başlığın altında açıklama (ör. silmeden önce ne olacağı). */
+  message?: string;
   items: ActionItem[];
   onClose: () => void;
 }) {
@@ -36,6 +39,7 @@ export function ActionMenu({
                 {title}
               </Text>
             ) : null}
+            {message ? <Text style={styles.message}>{message}</Text> : null}
             {items.map((i) => (
               <Pressable
                 key={i.label}
@@ -71,6 +75,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingVertical: 10,
     paddingHorizontal: 16,
+  },
+  message: {
+    color: colors.text,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+    paddingHorizontal: 20,
+    paddingBottom: 8,
   },
   item: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 20 },
   itemText: { color: colors.text, fontSize: 16, fontWeight: "600" },
