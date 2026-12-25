@@ -18,6 +18,7 @@ type GroupKey =
   | "creation"
   | "release"
   | "video"
+  | "concert"
   | "price"
   | "list"
   | "suggestion"
@@ -62,6 +63,7 @@ const GROUPS: { key: GroupKey; icon: keyof typeof Ionicons.glyphMap; kinds: stri
   },
   // Takip edilen YouTube kanallarının yeni videoları (çıkışlardan ayrı kapatılabilir).
   { key: "video", icon: "logo-youtube", kinds: ["video"] },
+  { key: "concert", icon: "ticket-outline", kinds: ["concert"] },
   {
     key: "price",
     icon: "pricetag-outline",
@@ -132,7 +134,7 @@ export default function NotificationSettingsScreen() {
                     <Text style={styles.label}>{t(`notificationSettings.groups.${g.key}.label`)}</Text>
                     <Text style={styles.hint}>{t(`notificationSettings.groups.${g.key}.hint`)}</Text>
                   </View>
-                  <Switch value={on} onValueChange={(v) => toggle(g.kinds, v)} trackColor={{ true: colors.accent }} />
+                  <Switch value={on} onValueChange={(v) => toggle(g.kinds, v)} trackColor={{ true: colors.accent, false: colors.border }} />
                 </View>
               );
             })}

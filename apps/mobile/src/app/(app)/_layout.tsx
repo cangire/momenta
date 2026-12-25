@@ -7,6 +7,7 @@ import { initCallKit } from "@/lib/callkit";
 import { listenForNotificationTaps, registerForPush } from "@/lib/push";
 import { useAuth } from "@/providers/auth-provider";
 
+import { HelpButton } from "@/components/help-button";
 import { colors } from "@/constants/colors";
 import { UnreadProvider } from "@/providers/unread-provider";
 
@@ -90,6 +91,7 @@ export default function AppLayout() {
             headerTitle: t("appLayout.messages"),
             headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
+            headerRight: () => <HelpButton topic="groups" />,
           }}
         />
         <Stack.Screen
@@ -144,6 +146,7 @@ export default function AppLayout() {
             headerTitle: t("appLayout.list"),
             headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
+            headerRight: () => <HelpButton topic="lists" />,
             headerStyle: { backgroundColor: colors.bg },
           }}
         />
@@ -342,6 +345,7 @@ export default function AppLayout() {
             headerTitle: t("appLayout.calendar"),
             headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
+            headerRight: () => <HelpButton topic="calendar" />,
             headerStyle: { backgroundColor: colors.bg },
           }}
         />
@@ -605,6 +609,7 @@ export default function AppLayout() {
             headerTitle: t("appLayout.assistant"),
             headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
+            headerRight: () => <HelpButton topic="assistant" />,
             headerStyle: { backgroundColor: colors.bg },
           }}
         />
