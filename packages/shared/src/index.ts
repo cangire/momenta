@@ -551,6 +551,8 @@ export interface ListSummary {
 
 export interface ListEntry {
   media: SearchResult;
+  /** Müzikte: şarkı mı albüm mü. */
+  musicKind?: "track" | "album";
   position: number;
   note: string | null;
 }

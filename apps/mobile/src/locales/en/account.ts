@@ -311,7 +311,7 @@ const account: Shape<typeof tr> = {
       step3:
         'For shows and anime, use the "Progress" card to mark where you left off: "I watched the next episode"; after the last episode it automatically becomes "watched".',
       step4:
-        'In My Library, items are grouped into sections: In progress, Up next, Wishlist, Done. Tap "All" to see a whole section.',
+        'In My Library, items are grouped into sections: In progress, Up next, Want to play, Want to watch, Want to read, Want to listen, Done. Tap "All" to see a whole section.',
       step5:
         'To add lots at once, go to My Library → "+ Bulk add": search, select several, and set a status for all of them in one go.',
       go: "Go to my library",
@@ -412,7 +412,7 @@ const account: Shape<typeof tr> = {
     lists: {
       title: "Lists",
       step1: 'Profile → My lists → "New list"; or "Add to list" on an item\'s page.',
-      step2: "You can mix movies, games, albums, podcasts… in a list, reorder them and write notes.",
+      step2: "You can mix movies, games, albums, podcasts… in a list, reorder them and write notes. In a playlist, use “Paste songs” to add many at once and “Export songs” to take the list out as text.",
       step3:
         'You can send a public list inside the app with "Send to a friend"; a chat opens under it. You can also send it as a link with "Share".',
       step4: "You can also start a group chat for a list.",

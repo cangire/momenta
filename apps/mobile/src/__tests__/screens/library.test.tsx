@@ -74,3 +74,11 @@ it("tür penceresinden kitap seçilince yalnızca kitaplar kalır", async () => 
   await fireEvent.press(screen.getByText(mediaTypeLabels().book));
   expect(screen.getAllByText(/^kapak:/).map((n) => n.props.children)).toEqual(["kapak:book 2", "kapak:book 1"]);
 });
+
+it("istek listesi oynayacağım, izleyeceğim diye ayrı raflarda durur", async () => {
+  jest.mocked(listLibrary).mockResolvedValue([item(1, "game", "planned"), item(1, "movie", "planned")]);
+  await render(<LibraryScreen />);
+  await screen.findAllByText(/^kapak:/);
+  expect(screen.getByText(new RegExp(`^${t("library.short.want_play")}`))).toBeTruthy();
+  expect(screen.getByText(new RegExp(`^${t("library.short.want_watch")}`))).toBeTruthy();
+});

@@ -15,13 +15,25 @@ import { useAuth } from "@/providers/auth-provider";
 import { t } from "@/lib/i18n";
 
 /** Detay sayfasında "Listeye ekle": listelerinde işaretle/kaldır, yeni liste oluştur. */
-export function AddToListButton({ mediaId, title }: { mediaId: string; title: string }) {
+export function AddToListButton({
+  mediaId,
+  title,
+  filled,
+}: {
+  mediaId: string;
+  title: string;
+  /** Dolu düğme: müzikte asıl eylem listeye eklemek. */
+  filled?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={({ pressed }) => [styles.trigger, pressed && { opacity: 0.7 }]}>
-        <Ionicons name="list" size={16} color={colors.accent} />
-        <Text style={styles.triggerText}>{t("addToList.title")}</Text>
+      <Pressable
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => [styles.trigger, filled && styles.triggerFilled, pressed && { opacity: 0.7 }]}
+      >
+        <Ionicons name="list" size={16} color={filled ? colors.text : colors.accent} />
+        <Text style={[styles.triggerText, filled && { color: colors.text }]}>{t("addToList.title")}</Text>
       </Pressable>
       <ListPickerSheet mediaId={mediaId} title={title} open={open} onClose={() => setOpen(false)} />
     </>
@@ -196,6 +208,13 @@ export function ListPickerSheet({
 
 const styles = StyleSheet.create({
   trigger: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingVertical: 4 },
+  triggerFilled: {
+    alignSelf: "stretch",
+    justifyContent: "center",
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: colors.accentFill,
+  },
   triggerText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHeader: { flexDirection: "row", alignItems: "center", gap: 12, padding: 20 },

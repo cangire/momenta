@@ -24,7 +24,7 @@ import { t } from "@/lib/i18n";
 
 /** Liste oluştur (id yoksa) ya da başlık / açıklama / görünürlük düzenle, sil. */
 export default function ListEditScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, music } = useLocalSearchParams<{ id?: string; music?: string }>();
   const [loaded, setLoaded] = useState(!id);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -105,7 +105,12 @@ export default function ListEditScreen() {
         const newId = await createList({ title, description, isPublic });
         await applyCover(newId);
         // Yeni listede içerik seçme penceresi hemen açılsın.
-        leave(() => router.replace({ pathname: "/list/[id]", params: { id: newId, add: "1" } }));
+        leave(() =>
+          router.replace({
+            pathname: "/list/[id]",
+            params: music === "1" ? { id: newId, music: "1" } : { id: newId, add: "1" },
+          }),
+        );
       }
     } catch {
       setError(t("listEdit.saveFailed"));
@@ -175,7 +180,12 @@ export default function ListEditScreen() {
           </View>
         </View>
         <Text style={styles.label}>{t("listEdit.name")}</Text>
-        <TextField placeholder={t("listEdit.namePlaceholder")} value={title} onChangeText={setTitle} maxLength={100} />
+        <TextField
+          placeholder={t(music === "1" ? "listEdit.playlistName" : "listEdit.namePlaceholder")}
+          value={title}
+          onChangeText={setTitle}
+          maxLength={100}
+        />
         <Text style={styles.label}>{t("listEdit.description")}</Text>
         <TextField
           placeholder={t("listEdit.descriptionPlaceholder")}

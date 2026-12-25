@@ -309,7 +309,7 @@ const account = {
       step3:
         "Dizi ve animelerde “İlerleme” kartıyla kaldığın bölümü işaretle: “Sonraki bölümü izledim”; son bölümde otomatik “izledim” olur.",
       step4:
-        "Kütüphanem'de içerikler bölüm bölüm durur: Devam edenler, Sırada, İstek listesi, Bitti. Bir bölümün tamamı için “Tümü”ne dokun.",
+        "Kütüphanem'de içerikler bölüm bölüm durur: Devam edenler, Sırada, Oynayacağım, İzleyeceğim, Okuyacağım, Dinleyeceğim, Bitti. Bir bölümün tamamı için “Tümü”ne dokun.",
       step5: "Çok şey eklemek için Kütüphanem → “+ Toplu ekle”: ara, birden çok seç, hepsine tek seferde durum ver.",
       go: "Kütüphaneme git",
     },
@@ -407,7 +407,7 @@ const account = {
     lists: {
       title: "Listeler",
       step1: "Profil → Listelerim → “Yeni liste”; ya da bir içeriğin sayfasında “Listeye ekle”.",
-      step2: "Listeye film, oyun, albüm, podcast… karışık ekleyebilir, sıralayıp notlar yazabilirsin.",
+      step2: "Listeye film, oyun, albüm, podcast… karışık ekleyebilir, sıralayıp notlar yazabilirsin. Çalma listesinde “Şarkıları yapıştır” ile topluca ekle, “Şarkıları aktar” ile listeyi metin olarak dışarı al.",
       step3:
         "Herkese açık listeyi “Arkadaşına gönder” ile uygulama içinde yollayabilirsin; altında sohbet açılır. “Paylaş” ile link olarak da gönderebilirsin.",
       step4: "Bir liste için de grup sohbeti başlatabilirsin.",
