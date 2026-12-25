@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { type MediaType } from "@momenta/shared";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -6,9 +7,16 @@ import { Keyboard, StyleSheet, Text, View } from "react-native";
 
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { useHiddenTypes } from "@/lib/content-types";
+import { t } from "@/lib/i18n";
+import { searchCompletions } from "@/lib/search-completions";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
 import { mediaTypeLabels } from "@/lib/labels";
+
+// Web'de fareyle basınca kutu odağı kaybeder ve panel, tıklama işlenmeden kapanırdı: odak kutuda kalsın.
+// (Telefonda karşılığı yok; React Native bu özelliği yok sayar.)
+const keepFocus = { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() };
 
 interface Suggestion {
   id: string;
@@ -20,10 +28,22 @@ interface Suggestion {
 }
 
 /**
- * Yazarken katalogdan hızlı öneriler ("yüzük" → Yüzüklerin Efendisi).
+ * Yazarken katalogdan hızlı öneriler. Üstte aramayı tamamlayan satırlar ("yüzük" → "Yüzüklerin Efendisi"): dokununca
+ * kutuya yazılır ve bütün sonuçlar listelenir (`onComplete`). Altta tek tek eserler: dokununca sayfası açılır.
  * Tam arama ayrıca çalışır; bu liste yalnızca kutu odaktayken görünür.
  */
-export function SearchSuggestions({ query, visible, onPick }: { query: string; visible: boolean; onPick: () => void }) {
+export function SearchSuggestions({
+  query,
+  visible,
+  onPick,
+  onComplete,
+}: {
+  query: string;
+  visible: boolean;
+  onPick: () => void;
+  onComplete: (query: string) => void;
+}) {
+  const hidden = useHiddenTypes();
   const q = useDebounced(query.trim(), 150);
   const [state, setState] = useState<{ q: string; items: Suggestion[] } | null>(null);
 
@@ -31,18 +51,53 @@ export function SearchSuggestions({ query, visible, onPick }: { query: string; v
     if (q.length < 2) return;
     let cancelled = false;
     supabase
-      .rpc("suggest_media", { q, max_results: 6 })
+      .rpc("suggest_media", { q, max_results: 20 })
       .then(({ data }) => !cancelled && setState({ q, items: (data as Suggestion[] | null) ?? [] }));
     return () => {
       cancelled = true;
     };
   }, [q]);
 
-  const items = state && state.q === q && q.length >= 2 ? state.items : [];
-  if (!visible || items.length === 0) return null;
+  const found = (state && state.q === q && q.length >= 2 ? state.items : []).filter((s) => !hidden.has(s.type));
+  if (!visible || found.length === 0) return null;
+  const completions = searchCompletions(
+    q,
+    found.map((s) => [s.title, s.original_title].filter((x): x is string => !!x)),
+  );
+  // Klavye açıkken panel ekrana sığsın: tamamlama varsa daha az eser.
+  const items = found.slice(0, completions.length > 0 ? 3 : 5);
+  const complete = (text: string) => {
+    Keyboard.dismiss();
+    onComplete(text);
+  };
 
   return (
-    <View style={styles.panel}>
+    <View style={styles.panel} {...keepFocus}>
+      {completions.map((c) => (
+        <Pressable
+          key={c}
+          onPress={() => complete(c)}
+          accessibilityRole="button"
+          accessibilityLabel={t("search.completeA11y", { query: c })}
+          style={({ pressed }) => [styles.row, styles.complete, pressed && styles.pressed]}
+        >
+          <Ionicons name="search" size={16} color={colors.accent} />
+          <Text style={[styles.title, styles.flex]} numberOfLines={1}>
+            {c}
+          </Text>
+        </Pressable>
+      ))}
+      <Pressable
+        onPress={() => complete(q)}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.row, styles.complete, pressed && styles.pressed]}
+      >
+        <Ionicons name="list" size={16} color={colors.accent} />
+        <Text style={[styles.all, styles.flex]} numberOfLines={1}>
+          {t("search.allFor", { query: q })}
+        </Text>
+      </Pressable>
+      <View style={styles.line} />
       {items.map((s) => (
         <Pressable
           key={s.id}
@@ -93,6 +148,9 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 7 },
+  complete: { minHeight: 42, paddingHorizontal: 14 },
+  all: { color: colors.textSoft, fontSize: 14, fontWeight: "600" },
+  line: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: 4 },
   pressed: { backgroundColor: colors.border },
   thumb: { width: 30, height: 44, borderRadius: 4, backgroundColor: colors.border },
   flex: { flex: 1 },

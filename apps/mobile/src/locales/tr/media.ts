@@ -113,6 +113,8 @@ const media = {
   search: {
     momentaScore: "Momenta",
     steamScore: "Steam %{pct}",
+    allFor: "“{query}” için bütün sonuçlar",
+    completeA11y: "{query} için sonuçları listele",
     pick: {
       select: "Birden çok seç",
       hint: "Seçmek istediklerine dokun",

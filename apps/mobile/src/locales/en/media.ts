@@ -116,6 +116,8 @@ const media: Shape<typeof tr> = {
   search: {
     momentaScore: "Momenta",
     steamScore: "Steam {pct}%",
+    allFor: "All results for “{query}”",
+    completeA11y: "List results for {query}",
     pick: {
       select: "Select multiple",
       hint: "Tap the ones you want to select",
