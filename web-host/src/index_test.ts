@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
-import { handle } from "./index.ts";
+import { handle, SECURITY } from "./index.ts";
 
 const asked: string[] = [];
 const env = {
@@ -26,3 +26,8 @@ Deno.test("olmayan betik ve görsel 404 alır, önbelleğe girmez", async () => 
 });
 
 Deno.test("yalnızca okuma", async () => assertEquals((await get("/library", "POST")).status, 405));
+
+Deno.test("güvenlik başlıkları her yanıtta", async () => {
+  for (const r of [await get("/library"), await get("/assets/x.png"), await get("/library", "POST")])
+    for (const [k, v] of Object.entries(SECURITY)) assertEquals(r.headers.get(k), v);
+});

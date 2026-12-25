@@ -14,7 +14,7 @@ import { shareInvite } from "@/lib/invite";
 import { exportMyData, pickBackup, restoreBackup } from "@/lib/data-export";
 import { legalDoc } from "@/lib/legal";
 import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
-import { logError } from "@/lib/report-error";
+import { logError, showError } from "@/lib/report-error";
 import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
 import { getHideTitleMemes, setHideTitleMemes } from "@/lib/title-memes-pref";
 import { supabase } from "@/lib/supabase";
@@ -122,7 +122,19 @@ export default function SettingsScreen() {
   function confirmSignOut() {
     Alert.alert(t("settings.signOut"), t("settings.signOutBody"), [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("settings.signOut"), style: "destructive", onPress: signOut },
+      { text: t("settings.signOut"), style: "destructive", onPress: () => void signOut() },
+    ]);
+  }
+
+  function confirmSignOutAll() {
+    Alert.alert(t("settings.signOutAll"), t("settings.signOutAllBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("settings.signOutAll"),
+        style: "destructive",
+        onPress: () =>
+          void signOut(true).catch((e) => showError(e, "settings.signOutAll", t("settings.signOutAllFailed"))),
+      },
     ]);
   }
 
@@ -181,7 +193,7 @@ export default function SettingsScreen() {
                     // Çalınan oturumla silinmesin: yakın zamanda giriş yapılmış olmalı.
                     Alert.alert(t("settings.reauthTitle"), t("settings.reauthBody"), [
                       { text: t("common.cancel"), style: "cancel" },
-                      { text: t("settings.signOut"), style: "destructive", onPress: signOut },
+                      { text: t("settings.signOut"), style: "destructive", onPress: () => void signOut() },
                     ]);
                     return;
                   }
@@ -436,6 +448,12 @@ export default function SettingsScreen() {
           icon: "log-out-outline",
           label: t("settings.signOut"),
           onPress: confirmSignOut,
+        },
+        {
+          icon: "phone-portrait-outline",
+          label: t("settings.signOutAll"),
+          hint: t("settings.signOutAllHint"),
+          onPress: confirmSignOutAll,
         },
         {
           icon: "refresh-circle-outline",

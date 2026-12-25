@@ -78,6 +78,23 @@ export async function unregisterPush(): Promise<void> {
   }
 }
 
+/**
+ * Oturumu kapatılan cihazlara bildirim gitmesin: `all` hesabın bütün cihaz kayıtlarını, `others` bu cihazınki dışındakileri
+ * siler. Bu cihazın anahtarı okunamazsa hepsi silinir (uygulama açılınca yeniden kaydolur).
+ */
+export async function forgetPushDevices(userId: string, which: "all" | "others"): Promise<void> {
+  let mine: string | null = null;
+  if (which === "others" && Platform.OS !== "web" && Device.isDevice) {
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
+    mine = await Notifications.getExpoPushTokenAsync({ projectId }).then(
+      (r) => r.data,
+      () => null,
+    );
+  }
+  const q = supabase.from("push_tokens").delete().eq("user_id", userId);
+  await (mine ? q.neq("token", mine) : q);
+}
+
 /** Bildirime dokununca ilgili ekrana git (uygulama kapalıyken açılış dahil). */
 export function listenForNotificationTaps(): () => void {
   // Web'de yerel bildirim modülü yok (yalnızca web önizlemesi için).

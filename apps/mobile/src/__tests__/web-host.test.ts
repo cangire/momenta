@@ -27,8 +27,19 @@ it("alan adının tamamını ve www'yu kapsar (paylaşım rotaları daha belirgi
 it("özetli dosyalar tarayıcıda kalıcı önbelleğe alınır, index.html alınmaz", () => {
   const headers = readFileSync(join(__dirname, "..", "..", "public", "_headers"), "utf8");
   const paths = headers.split("\n").filter((l) => l.startsWith("/"));
-  expect(paths).toEqual(["/_expo/static/*", "/assets/*"]);
+  expect(paths).toEqual(["/*", "/_expo/static/*", "/assets/*"]);
   expect(headers.match(/max-age=31536000, immutable/g)).toHaveLength(2);
+});
+
+it("güvenlik başlıkları dosyalarda ve betikte aynı", () => {
+  const headers = readFileSync(join(__dirname, "..", "..", "public", "_headers"), "utf8");
+  const worker = readFileSync(join(__dirname, "..", "..", "..", "..", "web-host", "src", "index.ts"), "utf8");
+  const all = headers.split("\n/*\n")[1].split("\n#")[0].trim().split("\n");
+  expect(all).toHaveLength(5);
+  for (const line of all) {
+    const [, name, value] = /^\s*([^:]+): (.+)$/.exec(line)!;
+    expect(worker).toContain(`"${name}": "${value}"`);
+  }
 });
 
 it("telefona özel ağır paketler web çıktısına girmez", () => {

@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
+import { signOutOtherDevices } from "@/lib/sessions";
 import { supabase } from "@/lib/supabase";
 
 const rules = () => [
@@ -40,6 +41,7 @@ export default function NewPasswordScreen() {
     }
     setSaving(true);
     const { error: e } = await supabase.auth.updateUser({ password });
+    if (!e) await signOutOtherDevices().catch(() => {});
     setSaving(false);
     if (e) {
       setError(/different from the old/i.test(e.message) ? t("newPassword.sameAsOld") : t("newPassword.saveFailed"));
