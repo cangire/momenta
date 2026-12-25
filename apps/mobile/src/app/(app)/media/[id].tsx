@@ -255,6 +255,12 @@ export default function MediaDetailScreen() {
         </View>
       </View>
 
+      {/* Şarkı tek tek işaretlenecek bir şey değil: müzikte önce listeye ekleme gelir. */}
+      {d.type === "music" ? (
+        <View style={styles.playlistAdd}>
+          <AddToListButton mediaId={d.id} title={d.title} filled />
+        </View>
+      ) : null}
       <LibraryControls
         mediaId={d.id}
         type={d.type}
@@ -288,7 +294,7 @@ export default function MediaDetailScreen() {
       />
       <View style={styles.recommend}>
         <RecommendButton mediaId={d.id} title={d.title} />
-        <AddToListButton mediaId={d.id} title={d.title} />
+        {d.type === "music" ? null : <AddToListButton mediaId={d.id} title={d.title} />}
         <Link href={{ pathname: "/group-new", params: { mediaId: d.id, title: d.title } }} asChild>
           <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
             <View style={styles.groupLink}>
@@ -571,6 +577,7 @@ function ProviderChip({ availability: a }: { availability: Availability }) {
 }
 
 const styles = StyleSheet.create({
+  playlistAdd: { paddingHorizontal: 20, marginTop: 20 },
   creationLink: {
     flexDirection: "row",
     alignItems: "center",

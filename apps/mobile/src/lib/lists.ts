@@ -79,7 +79,9 @@ export async function getList(listId: string): Promise<{ summary: ListSummary; e
       voteAverage: typeof m.metadata?.vote_average === "number" ? m.metadata.vote_average : null,
       voteCount: typeof m.metadata?.vote_count === "number" ? m.metadata.vote_count : 0,
     };
-    return [{ media, position: i.position, note: i.note }];
+    const kind = m.type === "music" ? m.metadata?.music_kind : null;
+    const musicKind: ListEntry["musicKind"] = kind === "track" || kind === "album" ? kind : undefined;
+    return [{ media, position: i.position, note: i.note, ...(musicKind ? { musicKind } : {}) }];
   });
   return { summary: toSummary(row), entries };
 }
@@ -123,6 +125,24 @@ export async function addToList(listId: string, mediaId: string) {
   const next = ((data?.[0]?.position as number | undefined) ?? -1) + 1;
   const { error } = await supabase.from("list_items").insert({ list_id: listId, media_id: mediaId, position: next });
   if (error && error.code !== "23505") throw error;
+}
+
+/** Birden çok içeriği verilen sırayla sona ekler; zaten listede olanlar atlanır. */
+export async function addManyToList(listId: string, mediaIds: string[]) {
+  if (mediaIds.length === 0) return;
+  const { data, error: readError } = await supabase
+    .from("list_items")
+    .select("position")
+    .eq("list_id", listId)
+    .order("position", { ascending: false })
+    .limit(1);
+  if (readError) throw readError;
+  const next = ((data?.[0]?.position as number | undefined) ?? -1) + 1;
+  const { error } = await supabase.from("list_items").upsert(
+    mediaIds.map((id, i) => ({ list_id: listId, media_id: id, position: next + i })),
+    { onConflict: "list_id,media_id", ignoreDuplicates: true },
+  );
+  if (error) throw error;
 }
 
 export async function removeFromList(listId: string, mediaId: string) {

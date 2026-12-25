@@ -37,16 +37,31 @@ export function ListsShelf({ userId, own, title }: { userId: string; own?: boole
       <Text style={styles.title}>
         {title} {items.length ? <Text style={styles.count}>{items.length}</Text> : null}
       </Text>
-      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView
+        horizontal
+        scrollsToTop={false}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+      >
         {own ? (
-          <Link href="/list-edit" asChild>
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
-              <View style={styles.newCard}>
-                <Ionicons name="add" size={32} color={colors.accent} />
-                <Text style={styles.newText}>{t("listsShelf.newList")}</Text>
-              </View>
-            </Pressable>
-          </Link>
+          <>
+            <Link href="/list-edit" asChild>
+              <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                <View style={styles.newCard}>
+                  <Ionicons name="add" size={32} color={colors.accent} />
+                  <Text style={styles.newText}>{t("listsShelf.newList")}</Text>
+                </View>
+              </Pressable>
+            </Link>
+            <Link href={{ pathname: "/list-edit", params: { music: "1" } }} asChild>
+              <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                <View style={styles.newCard}>
+                  <Ionicons name="musical-notes" size={32} color={colors.accent} />
+                  <Text style={styles.newText}>{t("listsShelf.newPlaylist")}</Text>
+                </View>
+              </Pressable>
+            </Link>
+          </>
         ) : null}
         {items.map((l) => (
           <ListCard key={l.id} list={l} width={CARD} />

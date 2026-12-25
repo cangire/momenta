@@ -91,6 +91,18 @@ keşfet, Yakında). Aylık gelir 150 $ altındayken ücretsiz; "rakip servis" ma
 Durum: **Uygun**. Müzik (PR #159) ve çizgi roman arama / kapak (PR #156) buradan. Apple'ın marka / bağlantı kuralları
 geçerli; önizlemeler Apple'ın verdiği adresten oynatılır, kopyalanmaz.
 
+## Spotify ve YouTube Music'e liste aktarma
+
+Durum: **Hesap bağlama yok** (son okuma: 2026-12-25). Çalma listesi "Sanatçı - Şarkı" satırları olarak paylaşılır;
+hiçbir hesaba bağlanılmaz, dışarıya istek atılmaz.
+
+- **Spotify Web API:** geliştirme kipinde uygulama başına en çok 5 kullanıcı; genişletilmiş erişim şirket başvurusu ve
+  inceleme istiyor.
+- **YouTube Data API:** listeye şarkı eklemek 50 birim, günlük varsayılan kota 10.000: bütün kullanıcılar için günde
+  ~200 şarkı.
+- **TuneMyMusic / Soundiiz:** metinden liste kuruyorlar ama uygulamadan bağlantı verilmez: TuneMyMusic şartlarında
+  üçüncü taraf site geliştirmede kullanılamayacağı yazıyor, uygulamadan bağlantı için izin belirtilmemiş.
+
 ## GCD (Grand Comics Database)
 
 Durum: **Uygun** (künye verisi). Kapak taramaları lisanslı değil, gösterilmez. Hesapla istek sınırı 4000/gün

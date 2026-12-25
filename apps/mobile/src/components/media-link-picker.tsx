@@ -90,6 +90,7 @@ export function MediaSearchSheet({
   picked,
   title = t("mediaLink.link"),
   types,
+  toggle,
 }: {
   onClose: () => void;
   onPick: (m: SearchResult) => void;
@@ -97,6 +98,8 @@ export function MediaSearchSheet({
   title?: string;
   /** Verilirse yalnızca bu türler aranır (daha az kaynak, daha hızlı). */
   types?: MediaType[];
+  /** Arama kutusunun altında aç / kapat seçeneği (ör. yalnızca müzik). */
+  toggle?: { label: string; value: boolean; onChange: (v: boolean) => void };
 }) {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<{ q: string; items: SearchResult[] } | null>(null);
@@ -154,6 +157,22 @@ export function MediaSearchSheet({
           autoFocus
           returnKeyType="search"
         />
+        {toggle ? (
+          <Pressable
+            onPress={() => toggle.onChange(!toggle.value)}
+            style={styles.toggle}
+            hitSlop={6}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: toggle.value }}
+          >
+            <Ionicons
+              name={toggle.value ? "checkbox" : "square-outline"}
+              size={20}
+              color={toggle.value ? colors.accent : colors.textMuted}
+            />
+            <Text style={styles.toggleText}>{toggle.label}</Text>
+          </Pressable>
+        ) : null}
         <FlatList
           {...listPerfClip}
           data={items ?? []}
@@ -185,7 +204,8 @@ export function MediaSearchSheet({
                   {item.title}
                 </Text>
                 <Text style={styles.hint}>
-                  {mediaTypeLabels()[item.type]}
+                  {/* Müzikte originalTitle sanatçının adı: aynı adlı şarkılar ancak böyle ayırt edilir. */}
+                  {item.type === "music" && item.originalTitle ? item.originalTitle : mediaTypeLabels()[item.type]}
                   {item.year ? ` · ${item.year}` : ""}
                 </Text>
               </View>
@@ -241,6 +261,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.surface,
   },
+  toggle: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 16, marginTop: 10 },
+  toggleText: { color: colors.textSoft, fontSize: 14, fontWeight: "600" },
   list: { padding: 16, gap: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   spinner: { marginTop: 30 },

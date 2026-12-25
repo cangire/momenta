@@ -1,4 +1,5 @@
 import {
+  addManyToList,
   addToList,
   createList,
   getList,
@@ -195,4 +196,14 @@ describe("paylaşım", () => {
       ["user_id", "a"],
     ]);
   });
+});
+
+it("addManyToList sona sırayla ekler, listede olanı atlar", async () => {
+  mockDb.respond("from:list_items", { data: [{ position: 4 }] });
+  await addManyToList("l1", ["a", "b"]);
+  const upsert = mockDb.calls.find((c) => c.first("upsert"));
+  expect(upsert?.first("upsert")).toEqual([
+    { list_id: "l1", media_id: "a", position: 5 },
+    { list_id: "l1", media_id: "b", position: 6 },
+  ]);
 });

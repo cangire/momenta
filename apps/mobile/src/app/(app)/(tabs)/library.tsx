@@ -2,11 +2,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import {
-  LIBRARY_SECTION_ORDER,
   MEDIA_TYPES,
-  librarySectionOf,
   type LibraryItem,
-  type LibrarySection,
   type MediaType,
 } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
@@ -34,14 +31,15 @@ import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { listLibrary } from "@/lib/library";
+import { LIBRARY_SHELF_ORDER, type LibraryShelf, libraryShelfOf, shelfShort, shelfTitle } from "@/lib/library-shelves";
 import { getLibrarySort, type LibrarySort, setLibrarySort, sortLibrary } from "@/lib/library-sort";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
-import { librarySectionLabels, mediaTypeLabels } from "@/lib/labels";
+import { mediaTypeLabels } from "@/lib/labels";
 import { dateLocale, t } from "@/lib/i18n";
 
 type TypeFilter = "all" | MediaType;
-type SectionFilter = "all" | LibrarySection;
+type SectionFilter = "all" | LibraryShelf;
 
 const COLUMNS = 3;
 /** "Hepsi" görünümünde her bölüm rafındaki kart sayısı. */
@@ -52,17 +50,6 @@ const GAP = 10;
 const PAGE = 30;
 
 const normalize = (s: string) => s.toLocaleLowerCase(dateLocale()).normalize("NFD").replace(/[̀-ͯ]/g, "");
-
-/** Bölüm çipleri için kısa adlar. */
-const sectionShort = (): Record<LibrarySection, string> => ({
-  in_progress: t("library.short.in_progress"),
-  playing: t("library.short.playing"),
-  listening: t("library.short.listening"),
-  backlog: t("library.short.backlog"),
-  wishlist: t("library.short.wishlist"),
-  completed: t("library.short.completed"),
-  dropped: t("library.short.dropped"),
-});
 
 export default function LibraryScreen() {
   const { session } = useAuth();
@@ -163,20 +150,20 @@ export default function LibraryScreen() {
       (activeType === "all" || i.media.type === activeType) &&
       (!q || normalize(i.media.title).includes(q) || normalize(i.media.originalTitle ?? "").includes(q)),
   );
-  const countBySection = (key: LibrarySection) => visible.filter((i) => librarySectionOf(i) === key).length;
-  const availableSections = LIBRARY_SECTION_ORDER.filter((key) => countBySection(key) > 0);
+  const countBySection = (key: LibraryShelf) => visible.filter((i) => libraryShelfOf(i) === key).length;
+  const availableSections = LIBRARY_SHELF_ORDER.filter((key) => countBySection(key) > 0);
   const activeSection: SectionFilter =
     sectionFilter !== "all" && !availableSections.includes(sectionFilter) ? "all" : sectionFilter;
 
   // Tümü: her bölümden kısa ön izleme ("Tümünü gör" ile o bölüme geçilir).
   // Tek bölüm: kaydırdıkça yüklenen tam liste. Arama varken eşleşmelerin hepsi.
-  const sections = LIBRARY_SECTION_ORDER.filter((key) => activeSection === "all" || key === activeSection)
+  const sections = LIBRARY_SHELF_ORDER.filter((key) => activeSection === "all" || key === activeSection)
     .map((key) => {
-      const matching = visible.filter((i) => librarySectionOf(i) === key);
+      const matching = visible.filter((i) => libraryShelfOf(i) === key);
       // Oynadıklarım: en çok oynanan önce (son eklenen seçiliyse ona uyulur).
       if (key === "playing" && sort === "updated") matching.sort((x, y) => (y.playtimeMinutes ?? 0) - (x.playtimeMinutes ?? 0));
       const shown = q ? matching.length : activeSection === "all" ? PREVIEW : limit;
-      return { key, title: librarySectionLabels()[key], total: matching.length, data: matching.slice(0, shown) };
+      return { key, title: shelfTitle(key), total: matching.length, data: matching.slice(0, shown) };
     })
     .filter((s) => s.total > 0);
 
@@ -222,7 +209,7 @@ export default function LibraryScreen() {
               onChange={selectSection}
               options={(["all", ...availableSections] as SectionFilter[]).map((sec) => ({
                 key: sec,
-                label: sec === "all" ? t("library.everything") : sectionShort()[sec],
+                label: sec === "all" ? t("library.everything") : shelfShort(sec),
                 count: sec === "all" ? visible.length : countBySection(sec),
               }))}
             />
