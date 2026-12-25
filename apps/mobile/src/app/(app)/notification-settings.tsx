@@ -134,7 +134,7 @@ export default function NotificationSettingsScreen() {
                     <Text style={styles.label}>{t(`notificationSettings.groups.${g.key}.label`)}</Text>
                     <Text style={styles.hint}>{t(`notificationSettings.groups.${g.key}.hint`)}</Text>
                   </View>
-                  <Switch value={on} onValueChange={(v) => toggle(g.kinds, v)} trackColor={{ true: colors.accent }} />
+                  <Switch value={on} onValueChange={(v) => toggle(g.kinds, v)} trackColor={{ true: colors.accent, false: colors.border }} />
                 </View>
               );
             })}

@@ -102,6 +102,7 @@ const media = {
     importMusic: "Spotify / YouTube Music'ten aktar",
     importMusicSub: "Kayıtlı şarkıların, albümlerin, sanatçıların ve podcastlerin",
     empty: "Kütüphanen boş. Sevdiklerini seçerek başla ya da geçmişini başka bir yerden aktar; Ara sekmesinden tek tek de ekleyebilirsin.",
+    startGuide: "Nasıl çalıştığını izle",
     startTaste: "Sevdiklerini seç",
     noMatch: "Eşleşen kayıt yok.",
     heading: "Kütüphanem",

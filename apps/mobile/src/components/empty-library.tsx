@@ -6,9 +6,11 @@ import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 
-/** Boş kütüphane: yeni kullanıcıya üç hızlı başlangıç (zevk seçimi, film / dizi ve müzik geçmişini aktarma). */
+/** Boş kütüphane: yeni kullanıcıya hızlı başlangıç (canlandırmalı rehber, zevk seçimi, film / dizi ve müzik geçmişini aktarma). */
 export function EmptyLibrary() {
   const actions = [
+    // Yazı okumadan görmek isteyene: canlandırmalı rehber, kütüphane konusu açık.
+    { href: "/guide?topic=library", icon: "play-circle", color: colors.ok, label: t("library.startGuide") },
     { href: "/taste", icon: "heart", color: colors.accent, label: t("library.startTaste") },
     { href: "/video-import", icon: "film", color: "#E50914", label: t("library.importVideo") },
     { href: "/music-import", icon: "musical-notes", color: "#1DB954", label: t("library.importMusic") },

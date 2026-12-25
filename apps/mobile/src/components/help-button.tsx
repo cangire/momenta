@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
+import { Platform } from "react-native";
 
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
@@ -11,6 +12,8 @@ export function HelpButton({ topic }: { topic: string }) {
     <Pressable
       onPress={() => router.push({ pathname: "/guide", params: { topic } })}
       hitSlop={12}
+      // Web başlığı sağda boşluk bırakmaz; telefonda sistem bırakır.
+      style={Platform.OS === "web" ? { marginRight: 16 } : undefined}
       accessibilityRole="button"
       accessibilityLabel={t("guideDemo.help")}
     >

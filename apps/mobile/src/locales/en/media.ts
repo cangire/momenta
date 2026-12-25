@@ -105,6 +105,7 @@ const media: Shape<typeof tr> = {
     importMusic: "Import from Spotify / YouTube Music",
     importMusicSub: "Your saved songs, albums, artists and podcasts",
     empty: "Your library is empty. Start by picking things you love or bring your history over from elsewhere; you can also add titles one by one from Search.",
+    startGuide: "Watch how it works",
     startTaste: "Pick things you love",
     noMatch: "No matching items.",
     heading: "My library",

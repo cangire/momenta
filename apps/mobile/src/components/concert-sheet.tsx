@@ -116,7 +116,7 @@ export function ConcertSheet({
             <Switch
               value={remind}
               onValueChange={toggleRemind}
-              trackColor={{ true: colors.accent }}
+              trackColor={{ true: colors.accent, false: colors.border }}
               accessibilityLabel={t("concert.remind")}
             />
           </View>

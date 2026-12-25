@@ -86,6 +86,9 @@ function Enter({ order, still, children }: { order: number; still: boolean; chil
   return <Animated.View style={{ opacity: p, transform: [{ translateY }] }}>{children}</Animated.View>;
 }
 
+/** Parmak yazının üstünü örtmesin diye ortanın biraz altında durur. */
+const REST = 16;
+
 /** Dokunan (ya da yukarı kaydıran) parmak. Hedefin içine konur, ortasına gelir. */
 function Finger({ still, swipe = false }: { still: boolean; swipe?: boolean }) {
   const [p] = useState(() => new Animated.Value(still ? 1 : 0));
@@ -105,12 +108,15 @@ function Finger({ still, swipe = false }: { still: boolean; swipe?: boolean }) {
     : {
         transform: [
           { translateX: p.interpolate({ inputRange: input, outputRange: [34, 0, 0] }) },
-          { translateY: p.interpolate({ inputRange: input, outputRange: [44, 0, 0] }) },
+          { translateY: p.interpolate({ inputRange: input, outputRange: [44 + REST, REST, REST] }) },
         ],
       };
   const ring = {
     opacity: p.interpolate({ inputRange: [0, 1, 1.2, 2], outputRange: [0, 0, 0.7, 0] }),
-    transform: [{ scale: p.interpolate({ inputRange: input, outputRange: [0.6, 0.6, 2.2] }) }],
+    transform: [
+      { translateY: REST },
+      { scale: p.interpolate({ inputRange: input, outputRange: [0.6, 0.6, 2.2] }) },
+    ],
   };
   return (
     <View style={styles.fingerBox}>
