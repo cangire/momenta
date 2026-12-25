@@ -38,7 +38,7 @@ import { SuggestionsList } from "@/components/suggestions-list";
 import { colors } from "@/constants/colors";
 import { useHiddenTypes } from "@/lib/content-types";
 import { supabase } from "@/lib/supabase";
-import { useDebounced } from "@/lib/use-debounced";
+import { useSettled } from "@/lib/use-debounced";
 import { mediaTypeLabels, readFormatLabel } from "@/lib/labels";
 import { dateLocale, t } from "@/lib/i18n";
 import { genreLabel } from "@/lib/genres";
@@ -55,6 +55,8 @@ import {
 } from "@/components/search/helpers";
 import { PeopleList } from "@/components/search/people-list";
 import { styles } from "@/components/search/styles";
+
+const SEARCH_DELAY_MS = 700;
 
 export default function SearchScreen() {
   const media = useMediaMenu();
@@ -98,7 +100,8 @@ export default function SearchScreen() {
   // Tür / yıl / puan filtreleri (Filtrele paneli).
   const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const debounced = useDebounced(query.trim());
+  // Yarım kelimeler kaynakların istek sınırını tüketmesin: yazma durunca aranır, klavyede "Ara" beklemez.
+  const [debounced, searchNow] = useSettled(query.trim(), SEARCH_DELAY_MS);
   // YouTube'un tam araması kotalı: yalnızca kullanıcı "YouTube'da ara" deyince, o sorgu için.
   const [youtubeFor, setYoutubeFor] = useState<string | null>(null);
   const youtube = youtubeFor === debounced;
@@ -222,7 +225,10 @@ export default function SearchScreen() {
         }}
         onFocus={() => setSuggesting(true)}
         onBlur={() => setSuggesting(false)}
-        onSubmitEditing={() => setSuggesting(false)}
+        onSubmitEditing={() => {
+          setSuggesting(false);
+          searchNow(query.trim());
+        }}
         returnKeyType="search"
         clearButtonMode="while-editing"
       />
