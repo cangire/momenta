@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { draftKey, useDraft } from "@/lib/drafts";
 import { Pressable } from "@/components/pressable";
 import { formatDate, formatTime, t } from "@/lib/i18n";
 import { RecommendationCard } from "@/components/recommendation-card";
@@ -137,6 +138,10 @@ export default function RecommendationChat() {
       unsubscribe?.();
     };
   }, [id, myId, refreshUnread]);
+
+  // Taslak kişiye bağlı: aynı kişiyle sohbet farklı önerilerin adresinden açılabiliyor.
+  const otherId = threads?.[0]?.other.id;
+  useDraft(myId && otherId ? draftKey(myId, `chat:${otherId}`) : null, body, setBody);
 
   const timeline = buildTimeline(threads ?? [], messages);
   const target = replyId ?? currentTopic(timeline) ?? id;

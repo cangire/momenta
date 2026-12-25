@@ -140,8 +140,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) throw error;
       const { forgetAccount } = await import("@/lib/accounts");
       if (userId) await forgetAccount(userId).catch(() => {});
+      const { clearDrafts } = await import("@/lib/drafts");
+      await clearDrafts();
       return;
     }
+    const { clearDrafts } = await import("@/lib/drafts");
+    await clearDrafts();
     // Önce bu cihazın bildirim kaydını sil (oturum açıkken RLS izin veriyor).
     const { unregisterPush } = await import("@/lib/push");
     await unregisterPush();

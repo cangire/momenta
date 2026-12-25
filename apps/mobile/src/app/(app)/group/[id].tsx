@@ -16,6 +16,7 @@ import {
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { draftKey, useDraft } from "@/lib/drafts";
 import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
@@ -68,6 +69,7 @@ export default function GroupChatScreen() {
   const [messages, setMessages] = useState<GroupMessage[]>([]);
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [body, setBody] = useState("");
+  useDraft(myId ? draftKey(myId, `group:${id}`) : null, body, setBody);
   const [spoiler, setSpoiler] = useState(false);
   const [sending, setSending] = useState(false);
   const [picking, setPicking] = useState(false);

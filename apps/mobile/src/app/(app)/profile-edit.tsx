@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { Pressable } from "@/components/pressable";
@@ -20,6 +21,10 @@ export default function ProfileEditScreen() {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const { guard, leave } = useLeaveGuard(
+    !!profile && (displayName !== (profile.display_name ?? "") || avatarUrl !== profile.avatar_url),
+  );
 
   async function pickAvatar() {
     if (!userId) return;
@@ -50,7 +55,7 @@ export default function ProfileEditScreen() {
     try {
       await updateProfile(userId, { display_name: displayName.trim() || null, avatar_url: avatarUrl });
       await refreshProfile();
-      router.back();
+      leave(() => router.back());
     } catch {
       setError(t("profileEdit.saveFailed"));
       setSaving(false);
@@ -94,6 +99,7 @@ export default function ProfileEditScreen() {
       <View style={styles.actions}>
         <Button title={t("common.save")} onPress={save} loading={saving} />
       </View>
+      {guard}
     </SafeAreaView>
   );
 }

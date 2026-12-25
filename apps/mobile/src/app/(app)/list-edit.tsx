@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
@@ -34,6 +35,8 @@ export default function ListEditScreen() {
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [pickedCover, setPickedCover] = useState<{ uri: string; mimeType: string } | null>(null);
   const [removeCover, setRemoveCover] = useState(false);
+  /** Açılıştaki hali: değişiklik var mı diye bakılır. */
+  const [saved, setSaved] = useState({ title: "", description: "", isPublic: true });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,12 +49,26 @@ export default function ListEditScreen() {
       setTitle(r.summary.title);
       setDescription(r.summary.description ?? "");
       setIsPublic(r.summary.isPublic);
+      setSaved({
+        title: r.summary.title,
+        description: r.summary.description ?? "",
+        isPublic: r.summary.isPublic,
+      });
       setLoaded(true);
     });
     return () => {
       cancelled = true;
     };
   }, [id]);
+
+  const { guard, leave } = useLeaveGuard(
+    loaded &&
+      (title !== saved.title ||
+        description !== saved.description ||
+        isPublic !== saved.isPublic ||
+        !!pickedCover ||
+        removeCover),
+  );
 
   async function pickCover() {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -83,12 +100,12 @@ export default function ListEditScreen() {
       if (id) {
         await updateList(id, { title, description, isPublic });
         await applyCover(id);
-        router.back();
+        leave(() => router.back());
       } else {
         const newId = await createList({ title, description, isPublic });
         await applyCover(newId);
         // Yeni listede içerik seçme penceresi hemen açılsın.
-        router.replace({ pathname: "/list/[id]", params: { id: newId, add: "1" } });
+        leave(() => router.replace({ pathname: "/list/[id]", params: { id: newId, add: "1" } }));
       }
     } catch {
       setError(t("listEdit.saveFailed"));
@@ -107,7 +124,7 @@ export default function ListEditScreen() {
         onPress: async () => {
           try {
             await deleteList(id);
-            router.dismissTo("/profile");
+            leave(() => router.dismissTo("/profile"));
           } catch {
             setError(t("listEdit.deleteFailed"));
           }
@@ -183,6 +200,7 @@ export default function ListEditScreen() {
           </Pressable>
         ) : null}
       </ScrollView>
+      {guard}
     </SafeAreaView>
   );
 }

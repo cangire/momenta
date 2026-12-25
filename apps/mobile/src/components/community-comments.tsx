@@ -4,6 +4,7 @@ import { Link } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { LoadError } from "@/components/load-error";
 import { ChatGifView } from "@/components/chat-gif";
 import { MemePicker, type PickedMeme } from "@/components/meme-picker";
 import { MemeView } from "@/components/meme-view";
@@ -70,17 +71,19 @@ export function CommunityComments({
   }, [myId, ownerId]);
   const closed = canComment?.owner === ownerId && !canComment.ok;
 
+  const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
+    setFailed(false);
     getComments(targetType, targetId)
       .then(setComments)
-      .catch(() => setComments([]));
+      .catch(() => setFailed(true));
   }, [targetType, targetId]);
 
   useEffect(() => {
     let cancelled = false;
     getComments(targetType, targetId)
       .then((c) => !cancelled && setComments(c))
-      .catch(() => !cancelled && setComments([]));
+      .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
@@ -270,7 +273,8 @@ export function CommunityComments({
         <Text style={styles.hint}>{t("communityComments.spoilerGuardHint")}</Text>
       ) : null}
 
-      {comments === null ? <ActivityIndicator color={colors.accent} /> : null}
+      {comments === null && failed ? <LoadError onRetry={load} /> : null}
+      {comments === null && !failed ? <ActivityIndicator color={colors.accent} /> : null}
       {comments !== null && shown.length === 0 ? (
         <Text style={styles.empty}>
           {isOwner ? t("communityComments.noneOwner") : t("communityComments.noneOther")}

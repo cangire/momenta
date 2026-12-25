@@ -8,6 +8,13 @@ const account: Shape<typeof tr> = {
       "Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY to apps/mobile/.env and restart Expo.",
   },
   legal: { updated: "Last updated: {date}" },
+  leaveGuard: {
+    title: "Leave without saving?",
+    body: "Your changes will be lost.",
+    leave: "Leave without saving",
+    stay: "Stay here",
+  },
+  draft: { restored: "Your unfinished post is back", remove: "Delete draft" },
   settings: {
     exportData: "Download my data",
     exportHint: "JSON file",

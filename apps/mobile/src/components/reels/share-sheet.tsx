@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { LoadError } from "@/components/load-error";
 import { Pressable } from "@/components/pressable";
 import { RecommendButton } from "@/components/recommend-button";
 // Zemin hep siyah: gündüz görünümünde de gece renkleri.
@@ -18,6 +19,12 @@ import { styles } from "./styles";
 export function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void }) {
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
   const [sending, setSending] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
   const question = togetherQuestion(reel.type);
 
   useFocusEffect(
@@ -25,11 +32,12 @@ export function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void 
       let cancelled = false;
       getMyGroups()
         .then((g) => !cancelled && setGroups(g))
-        .catch(() => !cancelled && setGroups([]));
+        .catch(() => !cancelled && setFailed(true));
       return () => {
         cancelled = true;
       };
-    }, []),
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- attempt: "Tekrar dene"
+    }, [attempt]),
   );
 
   async function sendToGroup(g: GroupSummary) {
@@ -74,7 +82,9 @@ export function ShareSheet({ reel, onClose }: { reel: Reel; onClose: () => void 
             />
 
             <Text style={styles.groupsTitle}>{t("reels.sendGroups")}</Text>
-            {groups === null ? (
+            {groups === null && failed ? (
+              <LoadError onRetry={retry} />
+            ) : groups === null ? (
               <ActivityIndicator color={colors.accent} />
             ) : groups.length === 0 ? (
               <Text style={styles.sheetSub}>{t("reels.noGroups")}</Text>

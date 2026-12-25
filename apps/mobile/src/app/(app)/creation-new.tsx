@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { CreationExtrasEditor, EMPTY_EXTRAS, type ExtrasDraft } from "@/components/creation-extras-editor";
@@ -61,6 +62,9 @@ export default function CreationNewScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [extras, setExtras] = useState<ExtrasDraft>(EMPTY_EXTRAS);
+  /** Açılıştaki hali: değişiklik var mı diye bakılır. */
+  const [savedFields, setSavedFields] = useState(() => JSON.stringify([null, "", "", "", "", "", false]));
+  const [savedExtras, setSavedExtras] = useState(() => JSON.stringify(EMPTY_EXTRAS));
   const [ai, setAi] = useState<PolishResult | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
 
@@ -70,12 +74,14 @@ export default function CreationNewScreen() {
     getCreationExtras(editId)
       .then((x) => {
         if (cancelled) return;
-        setExtras({
+        const loaded: ExtrasDraft = {
           gallery: x.gallery.map((remote) => ({ remote })),
           videoUrl: x.videoUrl ?? "",
           credits: x.credits,
           links: x.links.map((l) => l.url),
-        });
+        };
+        setExtras(loaded);
+        setSavedExtras(JSON.stringify(loaded));
       })
       .catch((e) => logError(e, "creation-new.load"));
     getCreation(editId)
@@ -89,12 +95,28 @@ export default function CreationNewScreen() {
         setRelease(c.releaseDate ?? "");
         setSpoiler(c.hasSpoiler);
         setExistingCover(c.coverUrl);
+        setSavedFields(
+          JSON.stringify([
+            c.kind,
+            c.title,
+            c.description,
+            c.body ?? "",
+            c.linkUrl ?? "",
+            c.releaseDate ?? "",
+            c.hasSpoiler,
+          ]),
+        );
       })
       .finally(() => !cancelled && setLoadingEdit(false));
     return () => {
       cancelled = true;
     };
   }, [editId]);
+
+  const fields = JSON.stringify([editId ? kind : null, title, description, body, link, release, spoiler]);
+  const { guard, leave } = useLeaveGuard(
+    !loadingEdit && (fields !== savedFields || !!cover || JSON.stringify(extras) !== savedExtras),
+  );
 
   async function pickCover() {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -166,7 +188,7 @@ export default function CreationNewScreen() {
           releaseDate,
           ...more,
         });
-        router.back();
+        leave(() => router.back());
         return;
       }
       const id = await publishCreation({
@@ -180,7 +202,7 @@ export default function CreationNewScreen() {
         releaseDate,
         ...more,
       });
-      router.replace({ pathname: "/creation/[id]", params: { id } });
+      leave(() => router.replace({ pathname: "/creation/[id]", params: { id } }));
     } catch (e) {
       const msg = e instanceof Error ? e.message : t("creationNew.publishFailed");
       setSaving(false);
@@ -332,6 +354,7 @@ export default function CreationNewScreen() {
           loading={saving || loadingEdit}
         />
       </View>
+      {guard}
     </SafeAreaView>
   );
 }

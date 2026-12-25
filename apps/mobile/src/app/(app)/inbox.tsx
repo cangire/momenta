@@ -1,5 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { threadPoster, threadTitle, type RecommendationThread } from "@momenta/shared";
+import { LoadError } from "@/components/load-error";
+import { logError } from "@/lib/report-error";
 import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { Image } from "expo-image";
@@ -35,7 +37,14 @@ export default function InboxScreen() {
   const { tab: initialTab } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(initialTab === "groups" ? "groups" : "people");
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [groupsFailed, setGroupsFailed] = useState(false);
+  const [peopleFailed, setPeopleFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setGroupsFailed(false);
+    setPeopleFailed(false);
+    setAttempt((n) => n + 1);
+  };
   const [query, setQuery] = useState("");
   const { open: openMenu, menu } = useConfirmMenu();
 
@@ -45,25 +54,29 @@ export default function InboxScreen() {
       if (!myId) return;
       let cancelled = false;
       getMyGroups()
-        .then((g) => !cancelled && setGroups(g))
-        .catch(() => !cancelled && setGroups([]));
+        .then((g) => {
+          if (cancelled) return;
+          setGroups(g);
+          setGroupsFailed(false);
+        })
+        .catch(() => !cancelled && setGroupsFailed(true));
       getThreads(myId)
         .then((t) => {
           if (cancelled) return;
           setThreads(t);
-          setError(null);
+          setPeopleFailed(false);
           refreshUnread();
         })
-        .catch((e: { message?: string }) => {
+        .catch((e) => {
           if (cancelled) return;
-          setThreads([]);
-          // Sessizce boş göstermek yerine hatayı yaz (sorun ayıklamak için).
-          setError(e?.message ?? t("inbox.loadFailed"));
+          setPeopleFailed(true);
+          logError(e, "inbox.threads");
         });
       return () => {
         cancelled = true;
       };
-    }, [myId, refreshUnread]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- attempt: "Tekrar dene"
+    }, [myId, refreshUnread, attempt]),
   );
 
   const people = groupByPerson(threads ?? []);
@@ -145,7 +158,9 @@ export default function InboxScreen() {
       ) : null}
 
       {tab === "groups" ? (
-        groups === null ? (
+        groups === null && groupsFailed ? (
+          <LoadError onRetry={retry} style={styles.spinner} />
+        ) : groups === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />
         ) : (
           <GroupsList groups={shownGroups} searching={!!q} onLongPress={askLeave} />
@@ -159,10 +174,10 @@ export default function InboxScreen() {
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           ListEmptyComponent={
-            threads === null ? (
+            threads === null && peopleFailed ? (
+              <LoadError onRetry={retry} style={styles.spinner} />
+            ) : threads === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
-            ) : error ? (
-              <Text style={styles.error}>{t("inbox.loadFailedWith", { error })}</Text>
             ) : (
               <Text style={styles.empty}>{q ? t("inbox.noMatch") : t("inbox.empty")}</Text>
             )

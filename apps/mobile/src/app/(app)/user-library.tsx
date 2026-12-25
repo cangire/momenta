@@ -1,4 +1,5 @@
 import { type LibraryItem, type MediaType } from "@momenta/shared";
+import { LoadError } from "@/components/load-error";
 import { listPerfClip } from "@/lib/list-perf";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useLayoutEffect, useState } from "react";
@@ -31,6 +32,12 @@ export default function UserLibraryScreen() {
   const navigation = useNavigation();
   const { width } = useWindowDimensions();
   const [items, setItems] = useState<LibraryItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   useLayoutEffect(() => {
     const parts = [name, sectionTitles()[section] ?? "", type && type !== "all" ? mediaTypeLabels()[type] : ""];
@@ -45,11 +52,11 @@ export default function UserLibraryScreen() {
         const filtered = type && type !== "all" ? list.filter((i) => i.media.type === type) : list;
         setItems(sectionItems(filtered, section));
       })
-      .catch(() => !cancelled && setItems([]));
+      .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
-  }, [userId, section, type]);
+  }, [userId, section, type, attempt]);
 
   const cell = Math.floor((width - 40 - GAP * (COLUMNS - 1)) / COLUMNS);
 
@@ -65,7 +72,9 @@ export default function UserLibraryScreen() {
         contentContainerStyle={styles.list}
         initialNumToRender={12}
         ListEmptyComponent={
-          items === null ? (
+          items === null && failed ? (
+            <LoadError onRetry={retry} style={styles.spinner} />
+          ) : items === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : (
             <Text style={styles.empty}>{t("userLibrary.empty")}</Text>

@@ -1,4 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { LoadError } from "@/components/load-error";
+import { logError } from "@/lib/report-error";
 import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { Link, useFocusEffect, useRouter, type Href } from "expo-router";
@@ -45,7 +47,12 @@ export default function NotificationsScreen() {
   const router = useRouter();
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [people, setPeople] = useState<FollowedPerson[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -56,19 +63,20 @@ export default function NotificationsScreen() {
           if (cancelled) return;
           setItems(n);
           setPeople(p);
-          setError(null);
+          setFailed(false);
           // Okunmamış vurgusu bu ziyarette kalsın; sunucuda okundu işaretle.
           if (n.some((x) => !x.readAt)) markAllNotificationsRead(myId);
         })
-        .catch((e: { message?: string }) => {
+        .catch((e) => {
           if (cancelled) return;
-          setItems([]);
-          setError(e?.message ?? t("notifications.loadFailed"));
+          setFailed(true);
+          logError(e, "notifications.load");
         });
       return () => {
         cancelled = true;
       };
-    }, [myId]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- attempt: "Tekrar dene"
+    }, [myId, attempt]),
   );
 
   return (
@@ -110,10 +118,10 @@ export default function NotificationsScreen() {
           </View>
         }
         ListEmptyComponent={
-          items === null ? (
+          items === null && failed ? (
+            <LoadError onRetry={retry} style={styles.spinner} />
+          ) : items === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
-          ) : error ? (
-            <Text style={styles.error}>{error}</Text>
           ) : (
             <Text style={styles.muted}>{t("notifications.empty")}</Text>
           )

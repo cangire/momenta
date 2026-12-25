@@ -4,6 +4,7 @@ import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { LoadError } from "@/components/load-error";
 import { useEntryMenu } from "@/components/entry-menu";
 import { MemeView } from "@/components/meme-view";
 import { Pressable } from "@/components/pressable";
@@ -45,6 +46,7 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
   const [scenes, setScenes] = useState<Map<string, string>>(new Map());
   // Basılı tutma menüsü (yıldızla, sen de yap, paylaş; kendininse düzenle, sil).
   const [version, setVersion] = useState(0);
+  const [failed, setFailed] = useState(false);
   const { open, menu } = useEntryMenu(() => setVersion((v) => v + 1));
 
   useFocusEffect(
@@ -56,8 +58,9 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
           if (cancelled) return;
           setScenes(sc);
           setMemes(list);
+          setFailed(false);
         })
-        .catch(() => !cancelled && setMemes([]));
+        .catch(() => !cancelled && setFailed(true));
       return () => {
         cancelled = true;
       };
@@ -142,6 +145,13 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
         </ScrollView>
       ) : memes ? (
         <Text style={styles.empty}>{kind === "clip" ? t("memesSection.emptyClip") : t("memesSection.emptyStill")}</Text>
+      ) : failed ? (
+        <LoadError
+          onRetry={() => {
+            setFailed(false);
+            setVersion((v) => v + 1);
+          }}
+        />
       ) : null}
       {menu}
     </View>

@@ -5,6 +5,8 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { draftKey, saveDraft, useDraft } from "@/lib/drafts";
+import { useAuth } from "@/providers/auth-provider";
 import { Button, ErrorText } from "@/components/form";
 import { MediaLinkPicker } from "@/components/media-link-picker";
 import { PollSheet } from "@/components/poll-sheet";
@@ -31,6 +33,11 @@ export default function NewPostScreen() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Hazır metinle açıldıysa (yıl özeti) taslağa dokunulmaz.
+  const userId = useAuth().session?.user.id;
+  const key = userId && !params.body ? draftKey(userId, "post") : null;
+  const restored = useDraft(key, body, setBody);
+
   async function share() {
     const text = body.trim();
     if (text.length < 2 || sending) return;
@@ -38,6 +45,7 @@ export default function NewPostScreen() {
     setError(null);
     try {
       await createPost({ body: text, mediaId: linked?.id ?? null, hasSpoiler: spoiler, followersOnly });
+      if (key) await saveDraft(key, "");
       tap();
       router.back();
     } catch (e) {
@@ -63,6 +71,14 @@ export default function NewPostScreen() {
           style={styles.input}
           maxLength={MAX}
         />
+        {restored && body ? (
+          <View style={styles.row}>
+            <Text style={[styles.muted, styles.flex]}>{t("draft.restored")}</Text>
+            <Pressable onPress={() => setBody("")} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.draftRemove}>{t("draft.remove")}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <Text style={styles.count}>
           {body.length}/{MAX}
         </Text>
@@ -133,5 +149,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   flex: { flex: 1, gap: 2 },
   rowTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  draftRemove: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   muted: { color: colors.textMuted, fontSize: 13 },
 });
