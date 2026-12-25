@@ -7,6 +7,7 @@ import { anilistCurrentSeason, anilistTrendingReads } from "../_shared/anilist.t
 import { adminClient, cors, json, getUserId, rateLimited } from "../_shared/http.ts";
 import { igdbRecentReleases } from "../_shared/igdb.ts";
 import { feedCorner } from "../_shared/feeds.ts";
+import { openAlexCorner } from "../_shared/openalex.ts";
 import { openLibraryTrending } from "../_shared/openlibrary.ts";
 import { tmdbNowPlaying, tmdbTrendingTv, type CatalogItem } from "../_shared/tmdb.ts";
 import { lang, region, withLang, L, titleNames, withTitles } from "../_shared/i18n.ts";
@@ -20,6 +21,8 @@ interface ShelfDef {
   load: () => Promise<CatalogItem[]>;
   /** Rafın içeriği dile ("lang") ya da bölgeye ("region") göre değişiyorsa ayrı önbellek. */
   variant?: "lang" | "region";
+  /** Raf yalnızca bu dildeki kullanıcıya. */
+  onlyLang?: "tr" | "en";
 }
 
 /** Bölgenin adı (istek dilinde), ör. "Türkiye", "Almanya" / "Germany". */
@@ -43,15 +46,24 @@ const SHELVES: ShelfDef[] = [
   { key: "music_am_v2", title: "", source: "applemusic", load: () => topChart(region()).then((r) => r.items), variant: "region" },
   { key: "podcasts", title: "", source: "itunes", load: () => topPodcasts(region()), variant: "region" },
   { key: "books", title: "Gündemdeki kitaplar", source: "openlibrary", load: openLibraryTrending },
-  // Anahtar değişince eski önbellek kullanılmaz. v8: Sarkaç görselsiz. v7: Perspektif (Türkçe Fikir / Siyaset). v6: Türkçe kullanıcıya önce Türkçe yayınlar. v4: akademik veri tabanı yerine seçilmiş bilim / fikir / sol
+  // Anahtar değişince eski önbellek kullanılmaz. v9: Fikir Turu, Daktilo1984. v8: Sarkaç görselsiz. v7: Perspektif (Türkçe Fikir / Siyaset). v6: Türkçe kullanıcıya önce Türkçe yayınlar. v4: akademik veri tabanı yerine seçilmiş bilim / fikir / sol
   // yayınların güncel yazıları (RSS): Evrim Ağacı, Sarkaç, bianet, Quanta, Aeon, Nautilus, The Conversation…
   {
-    key: "articles_v8",
+    key: "articles_v9",
     title: "Okuma köşesi",
     source: "feeds",
     // İngilizce kullanıcıya yalnızca İngilizce yayınlar.
     load: () => (lang() === "en" ? feedCorner(4, "en") : feedCorner()),
     variant: "lang",
+  },
+  // Türkçe akademik makaleler (OpenAlex; çoğu DergiPark dergileri). Anahtar "articles" ile başlar: uygulama rafı konu
+  // düğmeleriyle çizer. v2: emek, eleştirel kuram, feminizm, ekoloji temaları başta. v3: Din Bilimleri yok.
+  {
+    key: "articles_academic_v3",
+    title: "Üniversitelerden yeni makaleler",
+    source: "openalex",
+    load: openAlexCorner,
+    onlyLang: "tr",
   },
 ];
 
@@ -63,7 +75,7 @@ const SHELF_TITLES_EN: Record<string, string> = {
   novels: "Trending light novels",
   games: "New game releases",
   books: "Trending books",
-  articles_v8: "Reading corner",
+  articles_v9: "Reading corner",
 };
 
 type Shelf = { key: string; title: string; items: unknown[] };
@@ -105,7 +117,7 @@ Deno.serve(withLang(async (req) => {
   const byKey = new Map((cached ?? []).map((c) => [c.key, c]));
 
   const shelves = await Promise.all(
-    SHELVES.map(async (def): Promise<Shelf | null> => {
+    SHELVES.filter((d) => !d.onlyLang || d.onlyLang === lang()).map(async (def): Promise<Shelf | null> => {
       const key = cacheKey(def);
       const hit = byKey.get(key);
       if (hit && Date.now() - Date.parse(hit.updated_at) < TTL_MS) return hit.payload as Shelf;

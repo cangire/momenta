@@ -3,6 +3,7 @@ import { Alert, type AlertButton, Linking } from "react-native";
 
 import SettingsScreen from "@/app/(app)/settings";
 import { WEB_SITE_URL } from "@/constants/site";
+import { showError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
 import { setHideReadReceipts } from "@/lib/social";
@@ -41,7 +42,7 @@ jest.mock("@/lib/invite", () => ({ shareInvite: jest.fn() }));
 jest.mock("@/lib/data-export", () => ({ exportMyData: jest.fn(), pickBackup: jest.fn(), restoreBackup: jest.fn() }));
 jest.mock("@/lib/legal", () => ({ legalDoc: (k: string) => ({ title: `belge:${k}` }) }));
 jest.mock("@/components/account-switcher", () => ({ AccountSwitcher: () => null }));
-const mockSignOut = jest.fn(() => Promise.resolve());
+const mockSignOut = jest.fn((_everywhere?: boolean) => Promise.resolve());
 const mockAuth = {
   session: { user: { id: "me" } },
   profile: { username: "can", display_name: "Can", is_supporter: false },
@@ -101,6 +102,26 @@ it("çıkış onay ister", async () => {
   expect(mockSignOut).not.toHaveBeenCalled();
   await pressAlert(t("common.cancel"));
   expect(mockSignOut).not.toHaveBeenCalled();
+});
+
+it("çıkış yalnızca bu cihazda, bütün cihazlardan çıkış ayrı satırda", async () => {
+  await render(<SettingsScreen />);
+  await fireEvent.press(screen.getByText(t("settings.signOut")));
+  await pressAlert(t("settings.signOut"));
+  expect(mockSignOut).toHaveBeenLastCalledWith();
+  await fireEvent.press(screen.getByText(t("settings.signOutAll")));
+  await pressAlert(t("settings.signOutAll"));
+  expect(mockSignOut).toHaveBeenLastCalledWith(true);
+});
+
+it("bütün cihazlardan çıkılamazsa söyler", async () => {
+  await render(<SettingsScreen />);
+  mockSignOut.mockRejectedValueOnce(new Error("Network request failed"));
+  await fireEvent.press(screen.getByText(t("settings.signOutAll")));
+  await pressAlert(t("settings.signOutAll"));
+  await waitFor(() =>
+    expect(showError).toHaveBeenCalledWith(expect.any(Error), "settings.signOutAll", t("settings.signOutAllFailed")),
+  );
 });
 
 it("okundu bilgisi: onaydan sonra kapatılır", async () => {

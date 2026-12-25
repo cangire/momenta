@@ -13,6 +13,10 @@ const account = {
     exportFailed: "Veriler hazırlanamadı",
     signOut: "Çıkış yap",
     signOutBody: "Bu cihazda oturumun kapanacak.",
+    signOutAll: "Bütün cihazlardan çık",
+    signOutAllHint: "Telefonunu kaybettiysen",
+    signOutAllBody: "Bu cihaz dahil her yerde oturumun kapanacak. Diğer cihazlarda kapanması bir saati bulabilir.",
+    signOutAllFailed: "Çıkış yapılamadı. Bağlantını kontrol edip tekrar dene.",
     resetAccount: "Hesabı sıfırla",
     resetBody:
       "Kütüphanen, puanların, yorumların, anlıkların, kesitlerin, eserlerin ve listelerin silinecek; aynı hesapla baştan başlarsın. Takipçilerin, takip ettiklerin, grupların ve sohbetlerin kalır. Bu işlem geri alınamaz.",

@@ -200,7 +200,8 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
 - **GIF düz gösterilir (KLIPY yanıtı, 2026-12-23):** standart entegrasyon izinli; GIF'in üstüne yazı, çıkartma ya da
   ses eklemek **izinli değil** (özel ortaklık ister, beklenen aylık kullanım sorulur). Uygulamada kapalı: editörde
   katman ve ses araçları yok, eski paylaşımlardaki katman ve ses gösterilmez (`lib/meme-audio.ts`), sunucu yeni kaydı
-  reddeder (`memes_klipy_plain`). Kullanıcının yorumu GIF'in dışındaki şeritte durur.
+  reddeder (`memes_klipy_plain`). Kullanıcının yorumu GIF'in dışındaki şeritte durur:
+  **KLIPY onayladı (2026-12-25)**, şart: yorum GIF'i ve atfı değiştirmez, örtmez.
 - **"Sen de yap"** (aynı GIF'le yeni gönderi) izinli (KLIPY, 2026-12-17): GIF orijinal adresinden değişmeden yüklenir,
   atıf kalır. GIF'ten yeni dosya üretmek (kırpma, birleştirme, yeniden kodlama) **yasak**.
 - **Sıra ve karışım:** trend ve arama sonuçları Klipy'nin sırasıyla, araya başka kaynak katılmadan, ayrı bir ızgarada
@@ -241,6 +242,14 @@ Kod: `apps/mobile/modules/momenta-cutout`, `src/lib/cutout.ts`. iPhone'da ML Kit
 - **Beta:** Google geriye uyumluluk ve kesintisizlik sözü vermiyor; bozulursa düğme "kesilemedi" der, editör çalışır.
 - Kesilen çıkartmalar yalnızca telefonda, hesaba ayrı klasörde durur (en fazla 30); hesap silinince silinir.
 
+## OpenAlex (akademik makaleler)
+
+Durum: **Uygun.** Veri [CC0](https://github.com/ourresearch/openalex-docs): ticari kullanım serbest, atıf rica ediliyor ama zorunlu değil.
+Kod: `supabase/functions/_shared/openalex.ts`. Arama, akademisyen sayfaları ve ana sayfadaki "Üniversitelerden yeni
+makaleler" rafı (yalnızca Türkçe kullanıcıya, ücretsiz okunabilen makaleler; başta `CORNER_THEMES` temaları). Bir aramada
+en fazla 5 OR kullanılabilir. Makalenin metni gösterilmez;
+"Oku" derginin kendi sayfasına ya da açık erişim adresine gider.
+
 ## Okuma köşesi (RSS akışları)
 
 Durum: **Okunmadı / kısmen** (2026-12-15'te sitelerin telif notlarına bakıldı; ayrıntılı şart metinleri okunmadı).
@@ -266,6 +275,16 @@ Türkçe "Fikir" / "Siyaset" adayları (hepsinin RSS'i çalışıyor, 2026-12-15
   verilmesi kaydıyla kısmen alıntı yapılabilir." Kodda: başlık + en fazla 300 karakter özet + yayın adı + bağlantı;
   **görsel gösterilmez** (izinde geçmiyor, `images: false`). Konu yazının kategorisinden: Siyaset / Jeopolitik →
   Siyaset, diğerleri Fikir.
+- **Fikir Turu** (fikirturu.com): **Eklendi** (2026-12-25). İletişim sayfası: "Sitemize link vererek ve kaynak
+  göstererek içeriklerimizden kısmen alıntı yapılabilir." Görselsiz, en fazla 300 karakter özet.
+- **Daktilo1984** (daktilo1984.com): **Eklendi** (2026-12-25). Yayın ilkeleri: başka yerde yayımlayan site "yazının bir
+  kısmını alıntılayıp Daktilo1984 websitesi linkine referans" verir. Görselsiz, en fazla 300 karakter özet; Project
+  Syndicate çevirileri alınmaz (`skipCategory`).
+- **İzin istenecekler (2026-12-25 taraması, akışları güncel):** Arkeofili, Matematiksel, İklim Haber, Argonotlar, Sanat
+  Kritik, Terrabayt; Altyazı ("izin alınmaksızın kullanılamaz"), Bilim Genç (izinsiz alıntı yasak), sosyalbilimler.org
+  (yazı başına 200 kelimeye kadar alıntı serbest ama sitenin ticari amaçla kullanımı yasak: sorulmalı). Metinler:
+  `okuma-kosesi-email.md`.
+- **Eklenmeyecek:** ArtDog ("izinsiz alıntı yapılamaz"), GazeteBilim (yalnızca ticari olmayan kullanım).
 - **Yeni Arayış** (yeniarayis.com), Siyaset / analiz: güncel, görselli. Yalnızca "Copyright ©"; izin istenmeli.
 - **marksist.org**, Siyaset / Teori (Jacobin'e en yakın Türkçe): görsel çoğunlukla yok. "Tüm hakları saklıdır"; izin
   istenmeli.

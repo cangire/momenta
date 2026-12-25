@@ -15,6 +15,10 @@ const account: Shape<typeof tr> = {
     exportFailed: "Couldn't prepare your data",
     signOut: "Sign out",
     signOutBody: "You'll be signed out on this device.",
+    signOutAll: "Sign out of all devices",
+    signOutAllHint: "If you lost your phone",
+    signOutAllBody: "You'll be signed out everywhere, including this device. It can take up to an hour on other devices.",
+    signOutAllFailed: "Couldn't sign out. Check your connection and try again.",
     resetAccount: "Reset account",
     resetBody:
       "Your library, ratings, reviews, moments, clips, creations and lists will be deleted; you start over with the same account. Your followers, people you follow, groups and chats stay. This can't be undone.",

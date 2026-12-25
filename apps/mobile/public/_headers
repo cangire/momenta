@@ -1,3 +1,11 @@
+# Her sayfa: başka site bizi çerçevede gösteremesin, dosya türü tahmin edilmesin, dış bağlantıya tam adres gitmesin.
+# web-host/src/index.ts aynı başlıkları sayfa adreslerine de ekler (iki liste web-host.test.ts'te karşılaştırılır).
+/*
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000
 # Adında içerik özeti olan dosyalar değişmez: tarayıcı bir daha sormasın (Cloudflare; web-host/).
 /_expo/static/*
   Cache-Control: public, max-age=31536000, immutable
