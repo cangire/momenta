@@ -1,6 +1,7 @@
 # Okuma köşesi: Türkçe yayınlara izin e-postaları
 
-**Durum:** Taslak (2026-12-25), gönderilmedi. Adresler aynı gün yayınların kendi sitelerinden alındı. Her birine ayrı
+**Durum:** 2026-12-25'te gönderildi, yanıt bekleniyor: birinci listenin tamamı (11), Sarkaç ve Perspektif. Fikir Turu ve
+Daktilo1984'e görsel izni için henüz yazılmadı. Adresler aynı gün yayınların kendi sitelerinden alındı. Her birine ayrı
 gönderilir (toplu / gizli kopya değil). İzin gelen yayın `_shared/feeds.ts`'e eklenir, yanıt `third-party-terms.md`'ye
 yazılır. İzin gelmeden eklenmez.
 
@@ -49,8 +50,8 @@ yazılır. İzin gelmeden eklenmez.
 |---|---|
 | Sarkaç | sarkac@bilimakademisi.org |
 | Perspektif | info@perspektif.online |
-| Fikir Turu (eklenince) | iletisim@fikirturu.com |
-| Daktilo1984 (eklenince) | editor@daktilo1984.com |
+| Fikir Turu | iletisim@fikirturu.com |
+| Daktilo1984 | editor@daktilo1984.com |
 
 **Konu:** Momenta'da yazı görselleriniz için izin
 
