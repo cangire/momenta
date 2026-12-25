@@ -222,7 +222,8 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
 
 Durum: **Uygun.** Veri [CC0](https://github.com/ourresearch/openalex-docs): ticari kullanım serbest, atıf rica ediliyor ama zorunlu değil.
 Kod: `supabase/functions/_shared/openalex.ts`. Arama, akademisyen sayfaları ve ana sayfadaki "Üniversitelerden yeni
-makaleler" rafı (yalnızca Türkçe kullanıcıya; son 6 ay, ücretsiz okunabilen makaleler). Makalenin metni gösterilmez;
+makaleler" rafı (yalnızca Türkçe kullanıcıya, ücretsiz okunabilen makaleler; başta `CORNER_THEMES` temaları). Bir aramada
+en fazla 5 OR kullanılabilir. Makalenin metni gösterilmez;
 "Oku" derginin kendi sayfasına ya da açık erişim adresine gider.
 
 ## Okuma köşesi (RSS akışları)
