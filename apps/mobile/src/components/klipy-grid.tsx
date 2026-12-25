@@ -3,13 +3,14 @@ import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { PoweredByKlipy } from "@/components/chat-gif";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 import {
   KLIPY_SEARCH_PLACEHOLDER,
+  KLIPY_TOPICS,
   KlipyBusyError,
   klipyAvailable,
   klipyList,
@@ -18,8 +19,8 @@ import {
 } from "@/lib/klipy";
 
 /**
- * Klipy ızgarası: arama boşken trend, yazınca arama sonuçları (Klipy'nin verdiği sırayla, araya başka içerik
- * katılmadan). Seçilince `onPick(item, q)`; q, Klipy'ye paylaşım bildirirken gerekir.
+ * Klipy ızgarası: arama boşken trend, yazınca ya da hazır konu seçince arama sonuçları (Klipy'nin verdiği sırayla,
+ * araya başka içerik katılmadan). Seçilince `onPick(item, q)`; q, Klipy'ye paylaşım bildirirken gerekir.
  */
 export function KlipyGrid({
   kind,
@@ -35,7 +36,10 @@ export function KlipyGrid({
   onPick: (item: KlipyItem, q: string) => void;
 }) {
   const [input, setInput] = useState(initialQuery);
-  const [q, setQ] = useState(initialQuery);
+  const [typed, setTyped] = useState(initialQuery);
+  // Seçili hazır konu; yazmaya başlayınca kalkar.
+  const [topic, setTopic] = useState<string | null>(null);
+  const q = topic ?? typed;
   const [state, setState] = useState<{
     key: string;
     items: KlipyItem[];
@@ -48,7 +52,7 @@ export function KlipyGrid({
 
   // Yazmayı bitirince ara (her harfte istek gitmesin).
   useEffect(() => {
-    const id = setTimeout(() => setQ(input.trim()), 450);
+    const id = setTimeout(() => setTyped(input.trim()), 450);
     return () => clearTimeout(id);
   }, [input]);
 
@@ -83,6 +87,18 @@ export function KlipyGrid({
     }
   }
 
+  function type(text: string) {
+    setTopic(null);
+    setInput(text);
+  }
+
+  /** Hazır konu (null: trend): yazılan arama silinir. */
+  function choose(next: string | null) {
+    setInput("");
+    setTyped("");
+    setTopic(next);
+  }
+
   if (!klipyAvailable) {
     return <Text style={styles.empty}>{t("klipy.unavailable")}</Text>;
   }
@@ -93,19 +109,19 @@ export function KlipyGrid({
         <Ionicons name="search" size={16} color={colors.textMuted} />
         <TextInput
           value={input}
-          onChangeText={setInput}
+          onChangeText={type}
           placeholder={KLIPY_SEARCH_PLACEHOLDER}
           placeholderTextColor={colors.textMuted}
           style={styles.input}
           returnKeyType="search"
-          onSubmitEditing={() => setQ(input.trim())}
+          onSubmitEditing={() => setTyped(input.trim())}
           autoCorrect={false}
         />
         {input ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("common.a11y.clear")}
-            onPress={() => setInput("")}
+            onPress={() => choose(null)}
             hitSlop={8}
           >
             <Ionicons name="close-circle" size={16} color={colors.textMuted} />
@@ -113,6 +129,29 @@ export function KlipyGrid({
         ) : null}
         <PoweredByKlipy />
       </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        style={styles.topics}
+        contentContainerStyle={styles.topicsContent}
+      >
+        {[{ id: "trend", q: null } as const, ...KLIPY_TOPICS].map((c) => {
+          const on = c.q === null ? !topic && !input.trim() : topic === c.q;
+          return (
+            <Pressable
+              key={c.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              onPress={() => choose(c.q)}
+              hitSlop={{ top: 6, bottom: 6 }}
+              style={[styles.topic, on && styles.topicOn]}
+            >
+              <Text style={[styles.topicText, on && styles.topicTextOn]}>{t(`klipy.topics.${c.id}`)}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
       {!current ? (
         <ActivityIndicator color={colors.accent} style={styles.loading} />
       ) : (
@@ -170,6 +209,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   input: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 10 },
+  topics: { flexGrow: 0, marginBottom: 8 },
+  topicsContent: { paddingHorizontal: 12, gap: 6 },
+  topic: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.surface },
+  topicOn: { backgroundColor: colors.accentFill },
+  topicText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
+  topicTextOn: { color: colors.text },
   loading: { marginTop: 40 },
   list: { paddingHorizontal: 12, paddingBottom: 24, gap: 6 },
   row: { gap: 6 },
