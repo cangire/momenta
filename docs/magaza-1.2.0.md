@@ -3,6 +3,63 @@
 Hazırlanma: 2026-12-26. Hiçbiri mağazaya girilmedi. Sınırlar: App Store "Yenilikler" 4000, Google Play sürüm notu 500
 karakter. Yayın sırası: [surum-1.2.0.md](surum-1.2.0.md).
 
+## 0. Mağaza sayfası: grup vaadi
+
+Vaat: arkadaş grubunla birlikte karar vermek. 1.2.0 ile birlikte girilir (anket ve bölüm yorumları o sürümde geliyor).
+
+| Alan | Sınır | Türkçe | English |
+|---|---|---|---|
+| App Store alt başlık | 30 | Grubunla izle, oku, oyna | Watch, read & play together |
+| App Store tanıtım metni | 170 | Arkadaş grubunla ne izleyeceğinize, okuyacağınıza, oynayacağınıza birlikte karar verin. Bağlantıyı at, anket aç, buluşmayı planla. | Decide together with your friends what to watch, read and play. Share a link, start a poll, plan the night. |
+| Google Play kısa açıklama | 80 | Arkadaş grubunla ne izleyeceğinize, okuyacağınıza, oynayacağınıza karar verin. | Decide with friends what to watch, read and play. Track it all in one place. |
+
+Açıklamanın başı (iki mağazada aynı). Şimdiki metnin başı ve ARKADAŞLARINLA bölümü çıkar, yerine bu gelir; KÜTÜPHANEN ve
+sonrası [app-store.md](app-store.md)'deki gibi kalır. "Every Interest. Every Moment." satırı açıklamanın sonuna,
+Gizlilik bağlantısının üstüne iner.
+
+### Türkçe
+
+```text
+Arkadaş grubunla ne izleyeceğinize, okuyacağınıza, oynayacağınıza birlikte karar verin.
+
+Grubunu kur, bağlantıyı at, anket açıp seçin. Film, dizi, anime, oyun, kitap, manga, müzik ve podcast; hepsi tek kütüphanede.
+
+GRUBUNLA
+• Davet bağlantısını arkadaşlarına at; dokunan kaydolup gruba katılsın.
+• "Bu akşam ne izlesek?" diye anket aç, oylayın.
+• Gününü ve saatini planla, kim geliyor gör.
+• Sohbet et ya da sesli odada buluş. Spoiler'lı mesajlar dokunmadan açılmaz.
+
+ARKADAŞLARINLA
+• Akış'ta takip ettiklerinin ne izlediğini, ne okuduğunu ve ne düşündüğünü gör.
+• Bitirince "Nasıldı?" diye sorulur: puan ver, kısa bir yorum yaz.
+• Dizi ve animede bölüm bölüm yorum; o bölüme gelmediysen kapalı durur.
+• Listeler oluştur, paylaş, arkadaşlarını davet et.
+```
+
+### English
+
+```text
+Decide together with your friends what to watch, read and play.
+
+Start a group, share the link and vote on what's next. Movies, TV, anime, games, books, manga, music and podcasts, all in one library.
+
+WITH YOUR GROUP
+• Send your friends an invite link; they tap it, sign up and join the group.
+• Ask "What should we watch tonight?" with a poll and vote.
+• Set a day and time, and see who's coming.
+• Chat, or meet in a voice room. Messages with spoilers stay hidden until you tap.
+
+WITH FRIENDS
+• See what the people you follow are watching, reading and thinking in your Feed.
+• Finish something and Momenta asks "How was it?": rate it and leave a short review.
+• Comments for every episode of shows and anime, hidden until you reach that episode.
+• Make lists, share them and invite friends.
+```
+
+**Üyelik paragrafı:** satışlar kapalıyken yayınlanıyorsa açıklamadaki "İsteğe bağlı aylık üyelikler…" bölümü çıkarılır,
+yalnızca "Momenta herkes için ücretsiz." / "Momenta is free for everyone." kalır.
+
 ## 1. App Store: Yenilikler
 
 ### Türkçe
@@ -17,7 +74,7 @@ SOHBET
 • Mesaja basılı tutup tepki ver, yanıtla ya da sil.
 • Eser önermeden de sohbet başlat, akıştaki paylaşımı arkadaşına gönder.
 • Mesajlarda, kişilerde ve gruplarda ara.
-• Gruplara yönetici ekle.
+• Grubuna bağlantıyla davet et, yönetici ekle.
 
 ANKETLER
 • Sohbette ya da akışta anket aç: bu akşam ne izlesek?
@@ -52,7 +109,7 @@ CHAT
 • Press and hold a message to react, reply or delete it.
 • Start a chat without recommending anything, and send posts from your feed to a friend.
 • Search messages, people and groups.
-• Add admins to your groups.
+• Invite people to your group with a link, and add admins.
 
 POLLS
 • Start a poll in a chat or in your feed: what should we watch tonight?
@@ -83,6 +140,7 @@ Search now completes as you type, unfinished drafts are kept, and many bugs are 
 Momenta yenilendi!
 • Yeni gece ve gündüz görünümü, yeni simge
 • Mesajlara tepki, yanıt, silme ve arama
+• Gruba bağlantıyla davet
 • Sohbette ve akışta anket
 • Dizi ve animede bölüm bölüm yorum
 • Bitirdikçe açılan, her yıl değişen rozetler
@@ -98,6 +156,7 @@ Momenta yenilendi!
 Momenta has a new look!
 • New night and day themes, new icon
 • React to, reply to, delete and search messages
+• Invite friends to a group with a link
 • Polls in chats and in your feed
 • Comments for every episode of shows and anime
 • Badges that unlock as you finish things, new every year
