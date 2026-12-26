@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 
 import {
   addDays,
@@ -17,7 +17,7 @@ import { igdbReleasedBetween } from "./igdb.ts";
 import { podcastsOutBetween } from "./itunes.ts";
 import { stubFetch } from "./testing/fetch-stub.ts";
 import { type DatedRelease, tmdbMoviesOn, tmdbTvAiring } from "./tmdb.ts";
-import { popularChannels } from "./youtube.ts";
+import { knownChannels } from "./youtube.ts";
 
 Deno.env.set("TMDB_API_READ_TOKEN", "t");
 Deno.env.set("TWITCH_CLIENT_ID", "test-id");
@@ -233,51 +233,36 @@ Deno.test("podcastsOutBetween: aralıktaki bölümler Türkiye günüyle ve adı
 });
 
 Deno.test(
-  "popularChannels: Türkiye'den, çocuk içeriği olmayan büyük kanallar, kategoriler karışık; bir kategori düşse de sürer",
+  "knownChannels: küçük, yabancı ve çocuk kanalı elenir; alınamayan atlanır, hiçbiri gelmezse hata",
   async () => {
     Deno.env.set("YOUTUBE_API_KEY", "k");
-    const ch = (id: string, more: Record<string, unknown> = {}) => ({
+    const ch = (id: string, country: string | undefined, subs: number, kids = false) => ({
       id,
-      snippet: {
-        title: id,
-        country: "TR",
-        thumbnails: { high: { url: "https://p/c.jpg" } },
-        ...(more.snippet as object),
-      },
-      statistics: { subscriberCount: String(more.subs ?? 900000) },
-      status: { madeForKids: more.kids ?? false },
+      snippet: { title: id, country, thumbnails: { high: { url: "https://p/c.jpg" } } },
+      statistics: { subscriberCount: String(subs) },
+      status: { madeForKids: kids },
     });
+    const by: Record<string, unknown> = {
+      "@barisozcan": ch("a", "TR", 6e6),
+      "@flutv": ch("b", undefined, 5e5),
+      "@babalatv": ch("yabanci", "US", 5e5),
+      "@webtekno": ch("kucuk", "TR", 500),
+      "@kafalar": ch("cocuk", "TR", 5e5, true),
+    };
+    let down = false;
     const stub = stubFetch((url) => {
-      if (url.pathname.endsWith("/search")) {
-        const cat = url.searchParams.get("videoCategoryId");
-        if (cat === "23") throw new Error("ağ");
-        const ids = cat === "24" ? ["a", "a", "cocuk", "b"] : cat === "22" ? ["c", "yabanci", "kucuk"] : [];
-        return { items: ids.map((channelId) => ({ snippet: { channelId } })) };
-      }
-      if (url.pathname.endsWith("/channels"))
-        return {
-          items: [
-            ch("b"),
-            ch("a"),
-            ch("c"),
-            ch("cocuk", { kids: true }),
-            ch("yabanci", { snippet: { country: "US" } }),
-            ch("kucuk", { subs: 1000 }),
-          ],
-        };
-      return {};
+      if (!url.pathname.endsWith("/youtube/v3/channels")) return {};
+      const handle = url.searchParams.get("forHandle")!;
+      if (down || handle === "@ruhicenet") throw new Error("ağ");
+      return { items: by[handle] ? [by[handle]] : [] };
     });
     try {
-      const out = await popularChannels(new Date("2026-12-26T12:00:00Z"));
       assertEquals(
-        out.map((c) => c.title),
-        ["a", "c", "b"],
+        (await knownChannels()).map((c) => c.title),
+        ["a", "b"],
       );
-      const q = stub.calls.find((c) => c.url.pathname.endsWith("/search"))!.url.searchParams;
-      assertEquals(
-        [q.get("order"), q.get("regionCode"), q.get("publishedAfter")],
-        ["viewCount", "TR", "2026-11-26T12:00:00.000Z"],
-      );
+      down = true;
+      await assertRejects(() => knownChannels());
     } finally {
       stub.restore();
       Deno.env.delete("YOUTUBE_API_KEY");
@@ -297,6 +282,8 @@ Deno.test("channelDays: her gün video koyan kanal ve kısa videolar gösterilme
     ),
     [],
   );
+  const promo = [{ title: "13. Bölüm Tanıtımı", date: "2026-12-26T10:00:00Z" }];
+  assertEquals(channelDays(c, promo, "2026-12-21", "2026-12-27"), []);
   const weekly = [v("26", true), v("25"), v("24", true), v("23", true), v("22", true), v("18")];
   assertEquals(
     channelDays(c, weekly, "2026-12-21", "2026-12-27").map((r) => r.date),
