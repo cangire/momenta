@@ -14,7 +14,8 @@ bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
 - [ ] Telefonda baştan sona deneme (iPhone + Android).
 - [ ] Sürüm notlarının onayı (`magaza-1.2.0.md`, taslak hazır).
 - [ ] Yeni mağaza ekran görüntüleri.
-- [ ] Google Play Veri güvenliği formunu doldur (cevaplar `magaza-1.2.0.md` 4. bölümde; yaklaşık konum kararı bekliyor).
+- [ ] Google Play Veri güvenliği formunu doldur (cevaplar `magaza-1.2.0.md` 4. bölümde).
+- [ ] App Store gizlilik etiketinde "Yaklaşık konum"u işaretle.
 - [ ] EAS derleme onayı (iOS + Android; kota düşük).
 
 ## Yayın sırası

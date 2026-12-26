@@ -141,6 +141,7 @@ Hepsi "toplanıyor" ve "geçici olarak işlenmiyor". Tabloda olmayan türler: **
 
 | Veri türü | Paylaşım | Zorunlu mu | Amaç | Neden |
 |---|---|---|---|---|
+| Konum → Yaklaşık konum | Hayır | Zorunlu | Uygulama işlevi | RevenueCat, IP adresinden ülke |
 | Kişisel bilgiler → Ad | Hayır | İsteğe bağlı | Uygulama işlevi, hesap yönetimi | Görünen ad |
 | Kişisel bilgiler → E-posta | Hayır | Zorunlu | Uygulama işlevi, hesap yönetimi, sahtekârlık önleme ve güvenlik | Giriş; engelli hesabın e-posta özeti 1 yıl |
 | Kişisel bilgiler → Kullanıcı kimlikleri | **Evet (KLIPY)** | Zorunlu | Uygulama işlevi, hesap yönetimi, analiz. Paylaşım: uygulama işlevi | Hesap kimliği, kullanıcı adı; Sentry ve RevenueCat'te kimlik. KLIPY'ye geri çevrilemez özet |
@@ -169,20 +170,16 @@ Hepsi "toplanıyor" ve "geçici olarak işlenmiyor". Tabloda olmayan türler: **
 - **Yüklü uygulamalar, sağlık, SMS, e-posta içeriği, web geçmişi:** yok.
 - **Reklam veya pazarlama amacı / reklam kimliği:** yok.
 
-### Karar bekleyen: yaklaşık konum
+### Yaklaşık konum
 
-RevenueCat, IP adresinden ülke çıkardığı için kendi rehberinde "Yaklaşık konum geçerli olabilir" diyor. Google da
-IP'den çıkarılan konumu bu türden sayıyor. Dürüst cevap **Evet** (paylaşım yok, zorunlu, amaç: uygulama işlevi). Ama
-gizlilik politikamızda bu yazmıyor; ikisi çelişmesin diye şu cümle eklenmeli (onay bekliyor):
-
-- tr, "Satın almalar" maddesine: "RevenueCat, satın alma işlemleri için IP adresinden ülkeni belirleyebilir; kesin konumun alınmaz."
-- en, "Purchases": "RevenueCat may use your IP address to determine your country for purchases; your precise location is not collected."
+RevenueCat, IP adresinden ülke çıkarabiliyor; Google bunu yaklaşık konum sayıyor. Cevap **Evet**. Gizlilik politikasının
+"Satın almalar" maddesine cümlesi eklendi (tr + en, 2026-12-26 onaylandı). Kesin konum: **Hayır**.
 
 ## 5. App Store gizlilik etiketleri
 
 1.2.0 yeni bir veri türü getirmiyor: iPhone'da arka plan silme telefonda (Apple Vision) yapılıyor; anket, tepki, konser
-ve bölüm yorumu zaten bildirilen "Kullanıcı içeriği" altında. Yukarıdaki cümle eklenirse "Yaklaşık konum"
-(hesaba bağlı, izleme yok, uygulama işlevi) burada da işaretlenmeli.
+ve bölüm yorumu zaten bildirilen "Kullanıcı içeriği" altında. **İşaretlenecek:** "Yaklaşık konum"
+(hesaba bağlı, izleme yok, uygulama işlevi).
 
 ## Kaynaklar
 
