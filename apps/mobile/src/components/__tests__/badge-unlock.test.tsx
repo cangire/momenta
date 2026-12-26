@@ -58,3 +58,10 @@ it("bu yıl henüz rozet yoksa son rozetli yıl gösterilir", async () => {
   expect(await screen.findByText(t("badges.yearTitle", { year: last }))).toBeTruthy();
   expect(screen.getByText(emoji(40, last))).toBeTruthy();
 });
+
+it("destekçinin hiç rozeti yoksa da destekçi rozeti görünür", async () => {
+  jest.mocked(getFinishesByYear).mockResolvedValueOnce([]);
+  await render(<BadgesSection userId="a" supporter />);
+  expect(await screen.findByText("💛")).toBeTruthy();
+  expect(screen.queryByText(t("badges.empty"))).toBeNull();
+});

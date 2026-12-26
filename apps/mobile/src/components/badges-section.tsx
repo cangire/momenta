@@ -2,7 +2,7 @@ import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { BadgeShape } from "@/components/badge-shape";
+import { BadgeShape, SUPPORTER_EMOJI } from "@/components/badge-shape";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { badgeName, badgeNeed } from "@/lib/badge-text";
@@ -55,7 +55,7 @@ export function BadgesSection({
       <View style={styles.row}>
         {supporter ? (
           <View style={styles.badge} accessible accessibilityLabel={t("membership.supporter")}>
-            <BadgeShape badge={{ year, emoji: "💛", earned: true }} size={56} />
+            <BadgeShape badge={{ year, emoji: SUPPORTER_EMOJI, earned: true }} size={56} />
             <Text style={styles.name}>{t("membership.supporter")}</Text>
           </View>
         ) : null}

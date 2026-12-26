@@ -156,6 +156,7 @@ const social: Shape<typeof tr> = {
     locked: "Not unlocked yet",
     empty: "Emojis unlock here as you finish things this year.",
     lead: "They start fresh every year and past years stay. Titles without a finish date don't count. Emojis stay secret until you unlock them.",
+    thanks: "Thank you",
     next: "The {year} badges will be brand new. They stay secret until New Year 🤫",
     groups: {
       movie: "Movies",

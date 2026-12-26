@@ -155,6 +155,7 @@ const social = {
     locked: "Henüz açılmadı",
     empty: "Bu yıl bitirdikçe burada emojiler açılır.",
     lead: "Her yıl yeniden başlar, eski yılların rozetleri durur. Bitirme tarihi belirsiz olanlar sayılmaz. Emojiler açılana kadar sır.",
+    thanks: "İyi ki varsın",
     next: "{year} rozetleri yepyeni olacak. Neler geleceği yılbaşına kadar sır 🤫",
     groups: {
       movie: "Film",
