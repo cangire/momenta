@@ -309,7 +309,11 @@ export default function AdminAdsScreen() {
                 <Ionicons name="close" size={26} color={colors.text} />
               </Pressable>
             </View>
-            <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+            <ScrollView
+              contentContainerStyle={styles.form}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
               <Text style={styles.label}>{t("adminAds.advertiser")}</Text>
               <TextField
                 value={draft.advertiser}

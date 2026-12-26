@@ -29,6 +29,7 @@ export function FriendPicker({
       keyExtractor={(f) => f.id}
       ListHeaderComponent={header}
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       contentContainerStyle={styles.list}
       ListEmptyComponent={<Text style={styles.empty}>{t("friendPicker.empty")}</Text>}
       renderItem={({ item }) => {

@@ -69,7 +69,11 @@ export default function AppealsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <Text style={styles.lead}>{t("appeals.lead")}</Text>
         {items === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />

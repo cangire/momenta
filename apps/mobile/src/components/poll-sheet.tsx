@@ -121,6 +121,7 @@ export function PollSheet({
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           automaticallyAdjustKeyboardInsets
         >
           <Text style={styles.label}>{t("poll.question")}</Text>

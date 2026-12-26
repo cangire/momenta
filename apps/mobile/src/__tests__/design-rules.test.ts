@@ -65,3 +65,11 @@ it("metinlerde uzun tire ayraç olarak kullanılmaz", () => {
   );
   expect(bad).toEqual([]);
 });
+
+it("yazı yazılan sayfalarda aşağı kaydırınca klavye kapanır", () => {
+  const count = (src: string, re: RegExp) => (src.match(re) ?? []).length;
+  const bad = ui.filter(
+    ([, src]) => count(src, /keyboardShouldPersistTaps="handled"/g) > count(src, /keyboardDismissMode="on-drag"/g),
+  );
+  expect(bad.map(([f]) => f)).toEqual([]);
+});

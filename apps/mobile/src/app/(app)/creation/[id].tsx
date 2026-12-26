@@ -174,6 +174,7 @@ export default function CreationScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
         {c.coverUrl ? <Image source={c.coverUrl} style={styles.cover} contentFit="cover" /> : null}

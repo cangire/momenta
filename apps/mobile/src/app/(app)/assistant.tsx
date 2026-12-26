@@ -76,7 +76,7 @@ export default function AssistantScreen() {
         style={styles.flex}
         behavior="padding"
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {!answer && !loading ? (
             <View style={styles.hero}>
               <Ionicons name="sparkles" size={30} color={colors.accent} />

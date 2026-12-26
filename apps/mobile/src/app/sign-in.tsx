@@ -249,6 +249,7 @@ export default function SignInScreen() {
           testID="sign-in-scroll"
           contentContainerStyle={styles.inner}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           <Image source={LOGO_MARK} style={styles.logo} contentFit="contain" />

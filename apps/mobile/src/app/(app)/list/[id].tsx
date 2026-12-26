@@ -146,6 +146,7 @@ export default function ListScreen() {
         keyExtractor={(e) => e.media.id}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         ListHeaderComponent={
           <View style={styles.header}>

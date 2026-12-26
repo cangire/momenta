@@ -362,6 +362,7 @@ export default function FeedScreen() {
           keyExtractor={(u) => u.id}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           ListEmptyComponent={
             userResults === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />

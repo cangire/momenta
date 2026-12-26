@@ -149,7 +149,11 @@ export default function ListEditScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <Text style={styles.label}>{t("listEdit.cover")}</Text>
         <View style={styles.coverRow}>
           <Pressable onPress={pickCover} style={styles.cover} accessibilityLabel={t("common.a11y.pickCover")}>

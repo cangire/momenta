@@ -99,6 +99,7 @@ export default function PostScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
         <Link href={{ pathname: "/user/[username]", params: { username: p.user.username } }} asChild>
