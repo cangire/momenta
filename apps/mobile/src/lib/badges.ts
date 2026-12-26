@@ -58,7 +58,7 @@ export const editionOf = (year: number): BadgeEdition => (year >= 2027 ? "y2027"
 
 const SHAPES = ["circle", "shield", "gem", "arch", "leaf"] as const;
 export type BadgeShapeName = (typeof SHAPES)[number];
-/** Çerçeve şekli her yıl değişir: 2026 yuvarlak, 2027 kalkan... */
+/** Çerçevenin şekli ve rengi (badge-shape) her yıl değişir: 2026 yuvarlak, 2027 kalkan... */
 export const shapeOf = (year: number): BadgeShapeName =>
   SHAPES[(((year - 2026) % SHAPES.length) + SHAPES.length) % SHAPES.length];
 
@@ -106,10 +106,13 @@ export function badgesOf(finishes: YearFinish[], year: number): Badge[] {
   });
 }
 
+/** Rozetler 2026'da başladı; daha eski bitirme tarihleri (ör. Steam geçmişi) rozet açmaz. */
+export const FIRST_BADGE_YEAR = 2026;
+
 /** Rozet açılmış yıllar, yeniden eskiye; içinde bulunulan yıl hep başta. */
 export function badgeYears(finishes: YearFinish[], current: number): number[] {
   const past = [...new Set(finishes.map((f) => f.year))].filter(
-    (y) => y < current && badgesOf(finishes, y).some((b) => b.earned),
+    (y) => y >= FIRST_BADGE_YEAR && y < current && badgesOf(finishes, y).some((b) => b.earned),
   );
   return [current, ...past.sort((a, b) => b - a)];
 }
