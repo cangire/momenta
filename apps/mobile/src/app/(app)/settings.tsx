@@ -276,12 +276,16 @@ export default function SettingsScreen() {
               } as Row,
             ]
           : []),
-        {
-          icon: "snow-outline",
-          label: t("supporterTheme.title"),
-          hint: profile?.is_supporter ? t("supporterTheme.settingsHint") : t("settings.supporterOnly"),
-          href: "/supporter-theme",
-        },
+        ...(selling || profile?.is_supporter
+          ? [
+              {
+                icon: "snow-outline",
+                label: t("supporterTheme.title"),
+                hint: profile?.is_supporter ? t("supporterTheme.settingsHint") : t("settings.supporterOnly"),
+                href: "/supporter-theme",
+              } as Row,
+            ]
+          : []),
         {
           icon: "lock-closed-outline",
           label: t("privacy.title"),
