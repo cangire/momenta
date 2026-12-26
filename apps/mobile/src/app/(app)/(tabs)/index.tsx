@@ -57,11 +57,11 @@ export default function HomeScreen() {
           .then(async ({ count }) => {
             if (cancelled) return;
             setLibraryCount(count ?? 0);
-            // Yeni kullanıcı: sevdiği türler bir kez kendiliğinden açılır (sonra kart olarak durur).
+            // Yeni kullanıcı: sevdiklerini seçme ekranı bir kez kendiliğinden açılır (sonra kart olarak durur).
             const key = `taste-prompted:${userId}`;
             if ((count ?? 0) === 0 && !(await AsyncStorage.getItem(key))) {
               await AsyncStorage.setItem(key, "1");
-              if (!cancelled) router.push({ pathname: "/genres", params: { first: "1" } });
+              if (!cancelled) router.push({ pathname: "/taste", params: { first: "1" } });
             }
           });
       }
