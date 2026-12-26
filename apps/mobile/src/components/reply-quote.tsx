@@ -1,5 +1,11 @@
-import { threadPoster, threadTitle, type RecommendationThread } from "@momenta/shared";
-import type { ReactNode } from "react";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import {
+  threadPoster,
+  threadTitle,
+  type ChatMessage,
+  type MediaType,
+  type RecommendationThread,
+} from "@momenta/shared";
 import { StyleSheet, Text, View } from "react-native";
 
 import { PosterImage } from "@/components/poster-image";
@@ -7,24 +13,26 @@ import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 
-/** Yanıtlanan öneri: kapağı ve adı. Mesaj balonunun içinde (dokununca karta gider) ve yazma alanında. */
-export function ReplyQuote({
-  thread,
+/** Alıntı kutusu. Mesaj balonunun içinde (dokununca yanıtlanana gider) ve yazma alanının üstünde (sağında çarpı). */
+function QuoteBox({
+  poster,
+  label,
+  title,
   onPress,
-  right,
+  onCancel,
 }: {
-  thread: RecommendationThread;
+  poster?: { url: string; type?: MediaType } | null;
+  label: string;
+  title: string;
   onPress?: () => void;
-  right?: ReactNode;
+  onCancel?: () => void;
 }) {
-  const poster = threadPoster(thread);
-  const title = threadTitle(thread);
   const body = (
     <View style={styles.row}>
       {poster ? (
         <PosterImage
-          source={poster}
-          type={thread.media?.type}
+          source={poster.url}
+          type={poster.type}
           style={styles.poster}
           contentFit="cover"
           accessibilityIgnoresInvertColors
@@ -32,7 +40,7 @@ export function ReplyQuote({
       ) : null}
       <View style={styles.text}>
         <Text style={styles.label} numberOfLines={1}>
-          {t("recommendationChat.replyLabel")}
+          {label}
         </Text>
         <Text style={styles.title} numberOfLines={2}>
           {title}
@@ -41,7 +49,7 @@ export function ReplyQuote({
     </View>
   );
   return (
-    <View style={[styles.quote, right ? styles.wide : null]}>
+    <View style={[styles.quote, onCancel ? styles.wide : null]}>
       {onPress ? (
         <Pressable
           onPress={onPress}
@@ -52,10 +60,68 @@ export function ReplyQuote({
           {body}
         </Pressable>
       ) : (
-        <View style={styles.flex}>{body}</View>
+        <View style={onCancel ? styles.flex : null}>{body}</View>
       )}
-      {right}
+      {onCancel ? (
+        <Pressable onPress={onCancel} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("common.close")}>
+          <Ionicons name="close" size={20} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
     </View>
+  );
+}
+
+type Actions = { onPress?: () => void; onCancel?: () => void };
+
+/** Yanıtlanan öneri: kapağı ve adı. */
+export function ReplyQuote({ thread, ...actions }: { thread: RecommendationThread } & Actions) {
+  const poster = threadPoster(thread);
+  return (
+    <QuoteBox
+      poster={poster ? { url: poster, type: thread.media?.type } : null}
+      label={t("recommendationChat.replyLabel")}
+      title={threadTitle(thread)}
+      {...actions}
+    />
+  );
+}
+
+/** Kişi ve grup mesajının alıntıda kullanılan kısmı. */
+export type QuotedMessage = Pick<ChatMessage, "body" | "gif" | "deleted" | "reported"> & {
+  meme: unknown;
+  hasSpoiler?: boolean;
+  media?: { type: MediaType; title: string; posterUrl: string | null } | null;
+  post?: { type: string } | null;
+};
+
+/** Alıntıda görünen metin; silinen, şikâyet edilen ve spoiler içeren mesajın içeriği burada da görünmez. */
+export function quoteText(m: QuotedMessage | undefined): string {
+  if (!m) return t("recommendationChat.replyHidden");
+  if (m.deleted) return t("chatDelete.deleted");
+  if (m.reported) return t("chatReport.reported");
+  if (m.hasSpoiler) return t("recommendationChat.replySpoiler");
+  if (m.body) return m.body;
+  if (m.media) return m.media.title;
+  if (m.gif?.kind === "sticker") return t("messageReactions.sticker");
+  if (m.gif || m.meme) return "GIF";
+  return t("groupsList.shared");
+}
+
+/** Yanıtlanan mesaj: kimin yazdığı ve metni. Mesaj yüklenmediyse (çok eski, temizlenmiş) içeriği yazmaz. */
+export function MessageQuote({
+  message,
+  name,
+  ...actions
+}: { message: QuotedMessage | undefined; name: string } & Actions) {
+  const media = message && !message.deleted && !message.reported && !message.hasSpoiler ? message.media : null;
+  return (
+    <QuoteBox
+      poster={media?.posterUrl ? { url: media.posterUrl, type: media.type } : null}
+      label={message ? name : t("recommendationChat.reply")}
+      title={quoteText(message)}
+      {...actions}
+      onPress={message ? actions.onPress : undefined}
+    />
   );
 }
 

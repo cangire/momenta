@@ -38,6 +38,8 @@ export interface GroupMessage {
   media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null } | null;
   /** Akıştan gönderilen paylaşımın bağı; içeriği kart açılırken bakanın yetkisiyle okunur (lib/chat-posts). */
   post?: ChatPostRef | null;
+  /** Yanıtladığı mesaj. */
+  replyTo?: string | null;
   /** Gönderen sildi: içerik yok, yerinde "silindi" yazar. */
   deleted?: boolean;
   /** Sen şikâyet ettin: içeriği sana gösterilmez. */
@@ -182,6 +184,7 @@ const toMessage = (m: {
   post_type?: PostType | "poll" | null;
   post_id?: string | null;
   deleted_at?: string | null;
+  reply_to?: string | null;
 }): GroupMessage => ({
   id: m.id,
   senderId: m.sender_id,
@@ -193,14 +196,16 @@ const toMessage = (m: {
   media: m.media ?? null,
   post: m.post_type && m.post_id ? { type: m.post_type, id: m.post_id } : null,
   deleted: !!m.deleted_at,
+  replyTo: m.reply_to ?? null,
 });
 
 // Sunucuda henüz olmayan sütunsuz sorgula (yalnızca yedek; migration güncellemeden önce yayınlanır).
 let hasGifColumn = true;
 let hasPostColumns = true;
 let hasDeletedColumn = true;
+let hasReplyColumn = true;
 const groupColumns = () =>
-  `id, sender_id, body, has_spoiler, created_at, meme, media${hasGifColumn ? ", gif" : ""}${hasPostColumns ? ", post_type, post_id" : ""}${hasDeletedColumn ? ", deleted_at" : ""}`;
+  `id, sender_id, body, has_spoiler, created_at, meme, media${hasGifColumn ? ", gif" : ""}${hasPostColumns ? ", post_type, post_id" : ""}${hasDeletedColumn ? ", deleted_at" : ""}${hasReplyColumn ? ", reply_to" : ""}`;
 
 /** Hata eksik bir sütundansa onu sorgudan çıkarır; yeniden denemeye değerse true. */
 function dropMissingColumn(message: string): boolean {
@@ -210,6 +215,10 @@ function dropMissingColumn(message: string): boolean {
   }
   if (hasDeletedColumn && /deleted_at/.test(message)) {
     hasDeletedColumn = false;
+    return true;
+  }
+  if (hasReplyColumn && /reply_to/.test(message)) {
+    hasReplyColumn = false;
     return true;
   }
   if (hasGifColumn && /gif/.test(message)) {
@@ -247,6 +256,7 @@ export async function sendGroupMessage(
   memeId?: string,
   mediaId?: string,
   gif?: ChatGif,
+  replyTo?: string,
 ): Promise<GroupMessage> {
   const { data, error } = await supabase
     .from("chat_group_messages")
@@ -257,6 +267,7 @@ export async function sendGroupMessage(
       meme_id: memeId ?? null,
       media_id: mediaId ?? null,
       ...(gif ? { gif } : {}),
+      ...(replyTo && hasReplyColumn ? { reply_to: replyTo } : {}),
     })
     .select(groupColumns())
     .single();

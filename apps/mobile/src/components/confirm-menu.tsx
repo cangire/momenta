@@ -56,9 +56,9 @@ export function useConfirmMenu() {
   /** Mesaja kim hangi tepkiyi verdi. */
   const openWho = (title: string, who: ReactionWho[], items: ActionItem[]) => setState({ title, who, items });
 
-  /** Mesaja basılı tutunca: üstte tepkiler, altında onaylı işlem (sil) ya da düz satır (şikâyet). */
-  const openMessage = (title: string, reactions: ReactionPick, action: ConfirmAction | ActionItem) =>
-    setState({ title, reactions, items: ["run" in action ? confirmItem(action) : action] });
+  /** Mesaja basılı tutunca: üstte tepkiler, altında düz satırlar (yanıtla, şikâyet) ve onaylı işlem (sil). */
+  const openMessage = (title: string, reactions: ReactionPick, ...actions: (ConfirmAction | ActionItem)[]) =>
+    setState({ title, reactions, items: actions.map((a) => ("run" in a ? confirmItem(a) : a)) });
 
   const menu = state ? (
     <ActionMenu
@@ -88,6 +88,16 @@ export function useConfirmMenu() {
   ) : null;
   return { ask, open, openItems, openMessage, openWho, menu };
 }
+
+/** iOS'ta pencere kapanırken klavye açılmaz. */
+export const MENU_CLOSE_MS = 350;
+
+/** Menüdeki "Yanıtla"; `run` klavyeyi açmadan önce verilen süre kadar bekler. */
+export const replyAction = (run: (wait: number) => void): ActionItem => ({
+  label: t("recommendationChat.reply"),
+  icon: "arrow-undo-outline",
+  onPress: () => run(MENU_CLOSE_MS),
+});
 
 /** Kendi mesajını sil (kişi ve grup sohbetinde aynı). */
 export const deleteMessageAction = (run: () => Promise<void>): ConfirmAction => ({

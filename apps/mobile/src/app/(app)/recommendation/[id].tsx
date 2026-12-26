@@ -19,7 +19,7 @@ import { formatDate, formatTime, t } from "@/lib/i18n";
 import { RecommendationCard } from "@/components/recommendation-card";
 import { ChatGifView } from "@/components/chat-gif";
 import { ChatPostCard } from "@/components/group-chat/post-card";
-import { deleteMessageAction, useConfirmMenu } from "@/components/confirm-menu";
+import { deleteMessageAction, replyAction, useConfirmMenu } from "@/components/confirm-menu";
 import { DeletedMessage } from "@/components/deleted-message";
 import { MessageReactions } from "@/components/message-reactions";
 import { MemePicker } from "@/components/meme-picker";
@@ -30,7 +30,7 @@ import { PollSheet } from "@/components/poll-sheet";
 import { ReactionSheet } from "@/components/reaction-sheet";
 import { ReportSheet } from "@/components/report-sheet";
 import { isMessagingRestricted } from "@/lib/message-reports";
-import { ReplyQuote } from "@/components/reply-quote";
+import { MessageQuote, ReplyQuote } from "@/components/reply-quote";
 import { ScrollButton } from "@/components/scroll-button";
 import { useMessageReactions } from "@/lib/use-message-reactions";
 import { useStickToEnd } from "@/lib/use-stick-to-end";
@@ -56,12 +56,10 @@ import {
   markThreadsRead,
   sendMessage,
   subscribeConversation,
+  type ReplyRef,
 } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
-
-/** iOS'ta pencere kapanırken klavye açılmaz. */
-const MENU_CLOSE_MS = 350;
 
 /**
  * Bir kişiyle olan sohbet: aranızdaki bütün öneriler ve mesajlar tek zaman çizgisinde; öneri olmadan da yazılır. Adres hâlâ bir öneriye ait
@@ -74,8 +72,8 @@ export default function RecommendationChat() {
   const { refresh: refreshUnread } = useUnread();
   // undefined: yükleniyor, null: bulunamadı.
   const [threads, setThreads] = useState<RecommendationThread[] | null | undefined>(undefined);
-  /** Yanıtlanan öneri; seçilmediyse mesaj sohbetin son konusuna yazılır. */
-  const [replyId, setReplyId] = useState<string | null>(null);
+  /** Yanıtlanan öneri ya da mesaj; seçilmediyse mesaj sohbetin son konusuna yazılır. */
+  const [reply, setReply] = useState<ReplyRef | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
@@ -137,7 +135,7 @@ export default function RecommendationChat() {
       setThreads(mine);
       setMessages((prev) => mergeMessages(loaded, prev));
       // Eski bir önerinin bağlantısından gelindiyse yanıt o öneriye yazılsın.
-      if (first && !isPlainChat(opened) && currentTopic(buildTimeline(mine, loaded)) !== id) setReplyId(id);
+      if (first && !isPlainChat(opened) && currentTopic(buildTimeline(mine, loaded)) !== id) setReply({ kind: "rec", id });
       read(mine.filter((x) => x.id === id || unreadOf(x) > 0).map((x) => x.id));
     };
     load(true).catch(() => !cancelled && setThreads((prev) => prev ?? null));
@@ -162,20 +160,24 @@ export default function RecommendationChat() {
 
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   /** Yanıtı seç ve klavyeyi aç; menüden geliyorsa önce menü kapansın. */
-  const replyTo = (recId: string, wait = 0) => {
-    setReplyId(recId);
+  const replyTo = (ref: ReplyRef, wait = 0) => {
+    setReply(ref);
     setTimeout(() => input.current?.focus(), wait);
   };
 
   const timeline = buildTimeline(threads ?? [], messages);
-  const target = replyId ?? currentTopic(timeline) ?? id;
+  const byId = new Map(messages.map((m) => [m.id, m]));
+  const replied = reply?.kind === "message" ? byId.get(reply.id) : undefined;
+  // Mesaja yanıt, o mesajın konusuna yazılır.
+  const target = (reply?.kind === "rec" ? reply.id : replied?.recommendationId) ?? currentTopic(timeline) ?? id;
+  const goTo = (key: string) => stick.toIndex(timeline.findIndex((x) => x.key === key));
 
   async function send(attach?: { memeId?: string; gif?: ChatGif; q?: string }) {
     if (!myId || (!body.trim() && !attach?.memeId && !attach?.gif)) return;
     setSending(true);
     setError(null);
     try {
-      const m = await sendMessage(myId, target, body, attach);
+      const m = await sendMessage(myId, target, body, attach, reply);
       if (attach?.gif) {
         klipyShared(
           attach.gif.kind === "sticker" ? "stickers" : "gifs",
@@ -187,7 +189,7 @@ export default function RecommendationChat() {
       setMessages((prev) => mergeMessages(prev, [m]));
       setBody("");
       stick.toEnd();
-      setReplyId(null);
+      setReply(null);
     } catch (e) {
       setError(t(isMessagingRestricted(e) ? "chatReport.restricted" : "recommendationChat.sendFailed"));
     } finally {
@@ -199,6 +201,7 @@ export default function RecommendationChat() {
     openMessage(
       t("chatDelete.yourMessage"),
       reactions.pickerFor(m.id),
+      replyAction((wait) => replyTo({ kind: "message", id: m.id }, wait)),
       deleteMessageAction(async () => {
         await deleteMessage(m.id);
         setMessages((prev) => prev.map((x) => (x.id === m.id ? asDeleted(x) : x)));
@@ -206,11 +209,16 @@ export default function RecommendationChat() {
     );
 
   const askReport = (m: ChatMessage) =>
-    openMessage(t("chatReport.message"), reactions.pickerFor(m.id), {
-      label: t("feedMenu.report"),
-      icon: "flag-outline",
-      onPress: () => setReporting(m),
-    });
+    openMessage(
+      t("chatReport.message"),
+      reactions.pickerFor(m.id),
+      replyAction((wait) => replyTo({ kind: "message", id: m.id }, wait)),
+      {
+        label: t("feedMenu.report"),
+        icon: "flag-outline",
+        onPress: () => setReporting(m),
+      },
+    );
 
   if (threads === undefined) {
     return (
@@ -229,6 +237,7 @@ export default function RecommendationChat() {
 
   const person = threads[0].other;
   const other = person.displayName ?? person.username;
+  const nameOf = (m: ChatMessage | undefined) => (m?.senderId === myId ? t("recommendationChat.replyYou") : other);
   const targetThread = threads.find((x) => x.id === target);
 
   return (
@@ -264,13 +273,9 @@ export default function RecommendationChat() {
                 return (
                   <RecommendationCard
                     thread={rec}
-                    onReply={() => replyTo(rec.id)}
+                    onReply={() => replyTo({ kind: "rec", id: rec.id })}
                     onLongPress={() =>
-                      openMessage(threadTitle(rec), reactions.pickerFor(rec.id), {
-                        label: t("recommendationChat.reply"),
-                        icon: "arrow-undo-outline",
-                        onPress: () => replyTo(rec.id, MENU_CLOSE_MS),
-                      })
+                      openMessage(threadTitle(rec), reactions.pickerFor(rec.id), replyAction((wait) => replyTo({ kind: "rec", id: rec.id }, wait)))
                     }
                     reactions={
                       <MessageReactions
@@ -303,11 +308,15 @@ export default function RecommendationChat() {
                       delayLongPress={350}
                       style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}
                     >
-                      {row.about ? (
-                        <ReplyQuote
-                          thread={row.about}
-                          onPress={() => stick.toIndex(timeline.findIndex((x) => x.key === `r:${item.recommendationId}`))}
+                      {item.replyTo && !item.deleted && !item.reported ? (
+                        <MessageQuote
+                          message={byId.get(item.replyTo)}
+                          name={nameOf(byId.get(item.replyTo))}
+                          onPress={() => goTo(item.replyTo!)}
                         />
+                      ) : null}
+                      {row.about ? (
+                        <ReplyQuote thread={row.about} onPress={() => goTo(`r:${item.recommendationId}`)} />
                       ) : null}
                       {item.deleted || item.reported ? <DeletedMessage reported={item.reported} /> : null}
                       {item.meme ? (
@@ -346,21 +355,14 @@ export default function RecommendationChat() {
         </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {replyId && targetThread ? (
+        {reply?.kind === "message" && replied ? (
           <View style={styles.replying}>
-            <ReplyQuote
-              thread={targetThread}
-              right={
-                <Pressable
-                  onPress={() => setReplyId(null)}
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("common.close")}
-                >
-                  <Ionicons name="close" size={20} color={colors.textMuted} />
-                </Pressable>
-              }
-            />
+            <MessageQuote message={replied} name={nameOf(replied)} onCancel={() => setReply(null)} />
+          </View>
+        ) : null}
+        {reply?.kind === "rec" && targetThread ? (
+          <View style={styles.replying}>
+            <ReplyQuote thread={targetThread} onCancel={() => setReply(null)} />
           </View>
         ) : null}
         <View style={styles.composer}>
@@ -434,7 +436,7 @@ export default function RecommendationChat() {
           onClose={() => setPolling(false)}
           onCreated={() => {
             setPolling(false);
-            setReplyId(null);
+            setReply(null);
             // Canlı bağlantı kopuksa da anket hemen görünsün.
             getMessages(threads.map((x) => x.id))
               .then((loaded) => setMessages((prev) => mergeMessages(loaded, prev)))

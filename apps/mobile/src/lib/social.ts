@@ -725,7 +725,7 @@ async function messagesOf(recIds: string[]): Promise<ChatMessage[]> {
 
 const MESSAGE_COLUMNS = "id, recommendation_id, sender_id, body, created_at, read_at, seen_at, meme, gif";
 // Bu sütunlar sunucuda henüz yoksa (migration uygulama güncellemesinden önce yayınlanır; bu yalnızca yedek) onlarsız sorgula.
-let newColumns = ["poll_id", "deleted_at", "post_type", "post_id"];
+let newColumns = ["poll_id", "deleted_at", "post_type", "post_id", "reply_to", "replies_rec"];
 const messageColumns = () => [MESSAGE_COLUMNS, ...newColumns].join(", ");
 function dropMissingColumn(error: { message?: string } | null): boolean {
   const missing = newColumns.find((c) => error?.message?.includes(c));
@@ -747,6 +747,8 @@ interface MessageRow {
   post_type?: PostType | null;
   post_id?: string | null;
   deleted_at?: string | null;
+  reply_to?: string | null;
+  replies_rec?: boolean;
 }
 const toChatMessage = (m: MessageRow): ChatMessage => ({
   id: m.id,
@@ -762,6 +764,8 @@ const toChatMessage = (m: MessageRow): ChatMessage => ({
   pollId: m.poll_id ?? null,
   post: m.post_type && m.post_id ? { type: m.post_type, id: m.post_id } : null,
   deleted: !!m.deleted_at,
+  replyTo: m.reply_to ?? null,
+  repliesRec: !!m.replies_rec,
 });
 
 /** Kendi mesajını iki taraftan da sil; yerinde "silindi" izi kalır. */
@@ -796,12 +800,16 @@ export async function followsMe(myId: string, userId: string): Promise<boolean> 
   return !!count;
 }
 
+/** Neyi yanıtlıyor: bir mesajı ya da önerinin kendisini. */
+export type ReplyRef = { kind: "message" | "rec"; id: string };
+
 /** Mesaj gönder; `memeId` ya da `gif` (KLIPY) verilirse eklenir (yazı boş olabilir). */
 export async function sendMessage(
   myId: string,
   recId: string,
   body: string,
   attach?: { memeId?: string; gif?: ChatGif },
+  reply?: ReplyRef | null,
 ): Promise<ChatMessage> {
   const { data, error } = await supabase
     .from("recommendation_messages")
@@ -811,6 +819,8 @@ export async function sendMessage(
       body: body.trim(),
       meme_id: attach?.memeId ?? null,
       ...(attach?.gif ? { gif: attach.gif } : {}),
+      ...(reply?.kind === "message" && newColumns.includes("reply_to") ? { reply_to: reply.id } : {}),
+      ...(reply?.kind === "rec" && newColumns.includes("replies_rec") ? { replies_rec: true } : {}),
     })
     .select(messageColumns())
     .single();

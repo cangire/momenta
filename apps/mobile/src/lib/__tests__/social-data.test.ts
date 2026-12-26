@@ -166,6 +166,17 @@ describe("mesajlar", () => {
     });
   });
 
+  it("sendMessage yanıtlanan mesajı ya da öneriyi yazar", async () => {
+    const row = { data: { id: "x", sender_id: "me", body: "s", created_at: "t", read_at: null, reply_to: "m1" } };
+    mockDb.respond("from:recommendation_messages", row);
+    expect((await sendMessage("me", "r1", "s", undefined, { kind: "message", id: "m1" })).replyTo).toBe("m1");
+    expect(mockDb.call("from:recommendation_messages").first("insert")).toMatchObject({ reply_to: "m1" });
+    mockDb.reset();
+    mockDb.respond("from:recommendation_messages", { data: { ...row.data, reply_to: null, replies_rec: true } });
+    expect((await sendMessage("me", "r1", "s", undefined, { kind: "rec", id: "r1" })).repliesRec).toBe(true);
+    expect(mockDb.call("from:recommendation_messages").first("insert")).toMatchObject({ replies_rec: true });
+  });
+
   it("markThreadsRead yalnızca karşı tarafın mesajlarını ve bana gelen önerileri okundu yapar", async () => {
     await markThreadsRead("me", ["r1", "r2"]);
     const msgs = mockDb.call("from:recommendation_messages");

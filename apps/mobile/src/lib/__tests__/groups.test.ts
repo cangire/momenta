@@ -120,6 +120,7 @@ describe("mesajlar", () => {
       gif: null,
       media: null,
       post: null,
+      replyTo: null,
       deleted: false,
     });
     expect(mockDb.call("from:chat_group_messages").args("limit")).toEqual([[300]]);
@@ -181,4 +182,11 @@ it("markGroupRead kendi üyeliğini ve bu grubun okunmamış bildirimlerini gün
 it("getGroupSeen kullanıcı → son okuma eşlemesi", async () => {
   mockDb.respond("rpc:group_seen", { data: [{ user_id: "a", last_read_at: "t1" }] });
   expect(await getGroupSeen("g1")).toEqual(new Map([["a", "t1"]]));
+});
+
+it("sendGroupMessage yanıtlanan mesajı yazar", async () => {
+  mockDb.respond("from:chat_group_messages", { data: { id: "x", sender_id: "me", body: "s", reply_to: "m1" } });
+  const m = await sendGroupMessage("g1", "s", false, undefined, undefined, undefined, "m1");
+  expect(m.replyTo).toBe("m1");
+  expect(mockDb.call("from:chat_group_messages").first("insert")).toMatchObject({ reply_to: "m1" });
 });

@@ -148,6 +148,7 @@ export const styles = StyleSheet.create({
   postPoster: { width: 40, height: 60, borderRadius: 6 },
   postBody: { color: colors.text, fontSize: 14, lineHeight: 19 },
   memeBubble: { width: 220, marginBottom: 4 },
+  replying: { paddingHorizontal: 12, paddingTop: 8 },
   composer: {
     flexDirection: "row",
     alignItems: "flex-end",
