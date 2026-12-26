@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { ChatMessage, RecommendationThread } from "@momenta/shared";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import InboxScreen from "@/app/(app)/inbox";
 import RecommendationChat from "@/app/(app)/recommendation/[id]";
@@ -16,7 +16,9 @@ import {
   getThreads,
   markThreadsRead,
   report,
+  listMutuals,
   sendMessage,
+  startChat,
   subscribeConversation,
 } from "@/lib/social";
 
@@ -27,7 +29,7 @@ jest.mock("expo-router", () => {
   return {
     Link: ({ children }: { children: unknown }) => children,
     Stack: { Screen: () => null },
-    router: { dismissTo: jest.fn() },
+    router: { dismissTo: jest.fn(), push: jest.fn() },
     useLocalSearchParams: () => mockParams,
     useFocusEffect: (cb: () => void) => useEffect(cb, [cb]),
   };
@@ -65,11 +67,21 @@ jest.mock("@/lib/social", () => ({
   getHideReadReceipts: () => Promise.resolve(false),
   getMessages: jest.fn(),
   getThreads: jest.fn(),
+  listMutuals: jest.fn(() => Promise.resolve([])),
+  startChat: jest.fn(() => Promise.resolve("d1")),
+  POST_BODY: "🔗",
   markThreadsRead: jest.fn(() => Promise.resolve()),
   sendMessage: jest.fn(),
   subscribeConversation: jest.fn(() => () => {}),
 }));
 jest.mock("@/components/people-row", () => ({ PersonAvatar: () => null }));
+jest.mock("@/components/group-chat/post-card", () => ({
+  ChatPostCard: ({ post }: { post: { id: string } }) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text } = require("react-native");
+    return <Text>paylaşım {post.id}</Text>;
+  },
+}));
 jest.mock("@/components/poster-image", () => ({ PosterImage: () => null }));
 jest.mock("@/components/meme-picker", () => ({ MemePicker: () => null }));
 jest.mock("@/components/poll-card", () => ({
@@ -377,5 +389,48 @@ describe("mesaja tepki", () => {
     await open();
     const row = screen.getAllByLabelText(new RegExp(pick("(👏|❤️)")));
     expect(row[0].props.accessibilityLabel).toBe(pick("👏"));
+  });
+});
+
+describe("önerisiz sohbet", () => {
+  const plain = { ...rec("d1", "", "sent", "2026-12-04T00:00:00Z"), media: null };
+
+  it("kart ve yanıt satırı çıkmadan açılır, ilk mesaj yazılır", async () => {
+    mockParams.id = "d1";
+    jest.mocked(getThreads).mockResolvedValue([plain]);
+    jest.mocked(getMessages).mockResolvedValue([]);
+    await render(<RecommendationChat />);
+    expect(await screen.findByText(t("recommendationChat.first", { name: "Ayşe" }))).toBeTruthy();
+    expect(screen.queryByText(new RegExp(t("inbox.youRecommended")))).toBeNull();
+    await fireEvent.changeText(screen.getByPlaceholderText(t("recommendationChat.placeholder")), "selam");
+    await fireEvent.press(screen.getByLabelText(t("common.send")));
+    expect(sendMessage).toHaveBeenCalledWith("me", "d1", "selam", undefined);
+  });
+
+  it("gönderilen paylaşım kartla görünür", async () => {
+    mockParams.id = "d1";
+    jest.mocked(getThreads).mockResolvedValue([plain]);
+    jest
+      .mocked(getMessages)
+      .mockResolvedValue([
+        { ...msg("p", "d1", "o", "2026-12-05T00:00:00Z"), body: "", post: { type: "post", id: "p1" } },
+      ]);
+    await render(<RecommendationChat />);
+    expect(await screen.findByText("paylaşım p1")).toBeTruthy();
+  });
+
+  it("mesaj kutusunda: yeni mesaj kişi seçtirip sohbeti açar; paylaşımın önizlemesi yazılır", async () => {
+    jest
+      .mocked(getThreads)
+      .mockResolvedValue([{ ...plain, lastMessage: { body: "🔗", at: "2026-12-05T00:00:00Z", fromMe: false } }]);
+    jest.mocked(listMutuals).mockResolvedValue([{ id: "u5", username: "mert", displayName: "Mert", avatarUrl: null }]);
+    await render(<InboxScreen />);
+    expect(await screen.findByText(t("groupsList.shared"))).toBeTruthy();
+    await fireEvent.press(screen.getByText(t("inbox.newMessage")));
+    await fireEvent.press(await screen.findByText("Mert"));
+    expect(startChat).toHaveBeenCalledWith("u5");
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({ pathname: "/recommendation/[id]", params: { id: "d1" } }),
+    );
   });
 });

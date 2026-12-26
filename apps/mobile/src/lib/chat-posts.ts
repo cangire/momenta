@@ -24,17 +24,22 @@ export interface ChatPost extends ChatPostRef {
   meme: MemeImage | null;
 }
 
-/** Akıştaki paylaşımı sohbete gönder. Üyelik ve paylaşımı görebilme sunucuda denetlenir. */
-export async function sendPostToChat(groupId: string, item: FeedItem): Promise<void> {
+/** Gönderilecek yer: grup ya da kişi. */
+export interface ChatTarget {
+  kind: "group" | "person";
+  id: string;
+}
+
+/** Akıştaki paylaşımı gruba ya da kişiye gönder; açılacak sohbetin kimliği döner. Yetkiler sunucuda denetlenir. */
+export async function sendPostToChat(to: ChatTarget, item: FeedItem): Promise<string> {
   const target = postTarget(item);
-  const { error } = await supabase.rpc("send_post_to_chat", {
-    p_group: groupId,
-    p_type: target.t,
-    p_id: target.id ?? null,
-    p_user: target.u ?? null,
-    p_media: target.m ?? null,
-  });
+  const what = { p_type: target.t, p_id: target.id ?? null, p_user: target.u ?? null, p_media: target.m ?? null };
+  const { data, error } =
+    to.kind === "group"
+      ? await supabase.rpc("send_post_to_chat", { p_group: to.id, ...what })
+      : await supabase.rpc("send_post_to_person", { p_to: to.id, ...what });
   if (error) throw error;
+  return to.kind === "group" ? to.id : (data as string);
 }
 
 interface Row {

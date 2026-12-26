@@ -575,7 +575,7 @@ export interface RecommendationThread {
   /** Gelen öneri ilk kez açıldı mı (gönderilende anlamsız). */
   recReadAt: string | null;
   other: UserSummary;
-  /** Önerilen içerik; liste önerisinde null (o zaman `list` dolu). */
+  /** Önerilen içerik; liste önerisinde null (o zaman `list` dolu). İkisi de null: önerisiz düz sohbet. */
   media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null } | null;
   list: { id: string; title: string; count: number; covers: string[] } | null;
   lastMessage: { body: string; at: string; fromMe: boolean; deleted?: boolean; reported?: boolean } | null;
@@ -584,7 +584,7 @@ export interface RecommendationThread {
   clearedAt?: string | null;
 }
 
-/** Öneri başlığı / posteri (içerik ya da liste). */
+/** Öneri başlığı / posteri (içerik ya da liste); düz sohbette boş. */
 export const threadTitle = (t: RecommendationThread) => t.media?.title ?? t.list?.title ?? "";
 export const threadPoster = (t: RecommendationThread) => t.media?.posterUrl ?? t.list?.covers[0] ?? null;
 
@@ -604,6 +604,8 @@ export interface ChatMessage {
   meme: MemeImage | null;
   /** KLIPY GIF'i ya da çıkartması (Klipy adresinden gösterilir). */
   gif?: ChatGif | null;
+  /** Akıştan gönderilen paylaşımın bağı; kart bakanın yetkisiyle açılır. */
+  post?: { type: "library" | "review" | "meme" | "creation" | "list" | "post"; id: string } | null;
   /** Gönderen sildi: içerik yok, yerinde "silindi" yazar. */
   deleted?: boolean;
   /** Sen şikâyet ettin: içeriği sana gösterilmez. */

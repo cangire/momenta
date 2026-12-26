@@ -18,6 +18,7 @@ import { Pressable } from "@/components/pressable";
 import { formatDate, formatTime, t } from "@/lib/i18n";
 import { RecommendationCard } from "@/components/recommendation-card";
 import { ChatGifView } from "@/components/chat-gif";
+import { ChatPostCard } from "@/components/group-chat/post-card";
 import { deleteMessageAction, useConfirmMenu } from "@/components/confirm-menu";
 import { DeletedMessage } from "@/components/deleted-message";
 import { MessageReactions } from "@/components/message-reactions";
@@ -39,6 +40,7 @@ import {
   asReported,
   buildTimeline,
   currentTopic,
+  isPlainChat,
   mergeMessages,
   unreadOf,
   type TimelineItem,
@@ -58,7 +60,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
 
 /**
- * Bir kişiyle olan sohbet: aranızdaki bütün öneriler ve mesajlar tek zaman çizgisinde. Adres hâlâ bir öneriye ait
+ * Bir kişiyle olan sohbet: aranızdaki bütün öneriler ve mesajlar tek zaman çizgisinde; öneri olmadan da yazılır. Adres hâlâ bir öneriye ait
  * (bildirimler ve eski bağlantılar çalışsın); o önerinin karşı tarafıyla olan sohbet açılır.
  */
 export default function RecommendationChat() {
@@ -131,7 +133,7 @@ export default function RecommendationChat() {
       setThreads(mine);
       setMessages((prev) => mergeMessages(loaded, prev));
       // Eski bir önerinin bağlantısından gelindiyse yanıt o öneriye yazılsın.
-      if (first && currentTopic(buildTimeline(mine, loaded)) !== id) setReplyId(id);
+      if (first && !isPlainChat(opened) && currentTopic(buildTimeline(mine, loaded)) !== id) setReplyId(id);
       read(mine.filter((x) => x.id === id || unreadOf(x) > 0).map((x) => x.id));
     };
     load(true).catch(() => !cancelled && setThreads((prev) => prev ?? null));
@@ -244,6 +246,7 @@ export default function RecommendationChat() {
             extraData={reactions.all}
             keyExtractor={(x) => x.key}
             contentContainerStyle={styles.list}
+            ListEmptyComponent={<Text style={styles.first}>{t("recommendationChat.first", { name: other })}</Text>}
             renderItem={({ item: row }) => {
               if (row.kind === "rec") {
                 const rec = row.thread;
@@ -305,6 +308,7 @@ export default function RecommendationChat() {
                       ) : null}
                       {item.gif ? <ChatGifView gif={item.gif} /> : null}
                       {item.pollId ? <PollCard pollId={item.pollId} /> : null}
+                      {item.post ? <ChatPostCard post={item.post} /> : null}
                       {item.body && !item.pollId && !item.deleted && !item.reported ? (
                         <Text style={styles.bubbleText}>{item.body}</Text>
                       ) : null}
@@ -441,6 +445,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
   list: { padding: 16, paddingTop: HEADER_SPACE, gap: 6 },
   muted: { color: colors.textMuted, fontSize: 12 },
+  first: { color: colors.textMuted, fontSize: 14, textAlign: "center", marginTop: 24 },
   about: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6, marginBottom: 3, maxWidth: "80%" },
   aboutMine: { alignSelf: "flex-end" },
   aboutText: { color: colors.textMuted, fontSize: 12, fontWeight: "600", flexShrink: 1 },

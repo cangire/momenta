@@ -10,7 +10,7 @@ import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
-import { unreadOf } from "@/lib/conversations";
+import { isPlainChat, unreadOf } from "@/lib/conversations";
 import { useUnread } from "@/providers/unread-provider";
 
 /** Raftaki en fazla içerik; hepsi "Tümü" ile öneri kutusunda. */
@@ -96,7 +96,7 @@ function Card({ g }: { g: Group }) {
 export function IncomingRecommendations() {
   const { incoming } = useUnread();
   // Yalnızca okunmamışlar: okunanlar zaten Öneriler kutusunda; ana sayfada boşa yer kaplamasın.
-  const groups = groupByMedia(incoming.filter((t) => unreadOf(t) > 0));
+  const groups = groupByMedia(incoming.filter((t) => unreadOf(t) > 0 && !isPlainChat(t)));
   if (groups.length === 0) return null;
   const unreadCount = groups.filter((g) => g.unread).length;
 
@@ -119,7 +119,12 @@ export function IncomingRecommendations() {
           </Pressable>
         </Link>
       </View>
-      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView
+        horizontal
+        scrollsToTop={false}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+      >
         {groups.slice(0, MAX).map((g) => (
           <Card key={g.key} g={g} />
         ))}

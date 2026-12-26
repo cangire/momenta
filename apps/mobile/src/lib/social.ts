@@ -724,7 +724,7 @@ async function messagesOf(recIds: string[]): Promise<ChatMessage[]> {
 
 const MESSAGE_COLUMNS = "id, recommendation_id, sender_id, body, created_at, read_at, seen_at, meme, gif";
 // Bu sütunlar sunucuda henüz yoksa (migration uygulama güncellemesinden önce yayınlanır; bu yalnızca yedek) onlarsız sorgula.
-let newColumns = ["poll_id", "deleted_at"];
+let newColumns = ["poll_id", "deleted_at", "post_type", "post_id"];
 const messageColumns = () => [MESSAGE_COLUMNS, ...newColumns].join(", ");
 function dropMissingColumn(error: { message?: string } | null): boolean {
   const missing = newColumns.find((c) => error?.message?.includes(c));
@@ -743,19 +743,23 @@ interface MessageRow {
   meme: MemeImage | null;
   gif?: ChatGif | null;
   poll_id?: string | null;
+  post_type?: PostType | null;
+  post_id?: string | null;
   deleted_at?: string | null;
 }
 const toChatMessage = (m: MessageRow): ChatMessage => ({
   id: m.id,
   recommendationId: m.recommendation_id,
   senderId: m.sender_id,
-  body: m.body,
+  // Paylaşımda metin yalnızca eski sürümler için bir simge.
+  body: m.post_id ? "" : m.body,
   createdAt: m.created_at,
   readAt: m.read_at,
   seenAt: m.seen_at ?? null,
   meme: m.meme ?? null,
   gif: m.gif ?? null,
   pollId: m.poll_id ?? null,
+  post: m.post_type && m.post_id ? { type: m.post_type, id: m.post_id } : null,
   deleted: !!m.deleted_at,
 });
 
@@ -769,6 +773,26 @@ export async function deleteMessage(id: string, group = false) {
 export async function clearConversation(otherId: string) {
   const { error } = await supabase.rpc("clear_conversation", { p_other: otherId });
   if (error) throw error;
+}
+
+/** Paylaşım mesajının sunucudaki metni (send_post_to_person). */
+export const POST_BODY = "🔗";
+
+/** Kişiyle sohbeti aç: varsa o, yoksa önerisiz yeni sohbet. Yalnızca karşılıklı takipleştiklerinle. */
+export async function startChat(otherId: string): Promise<string> {
+  const { data, error } = await supabase.rpc("start_chat", { p_other: otherId });
+  if (error) throw error;
+  return data as string;
+}
+
+/** Bu kişi seni takip ediyor mu (karşılıklıysa mesaj yazılabilir). */
+export async function followsMe(myId: string, userId: string): Promise<boolean> {
+  const { count } = await supabase
+    .from("follows")
+    .select("follower_id", { count: "exact", head: true })
+    .eq("follower_id", userId)
+    .eq("following_id", myId);
+  return !!count;
 }
 
 /** Mesaj gönder; `memeId` ya da `gif` (KLIPY) verilirse eklenir (yazı boş olabilir). */

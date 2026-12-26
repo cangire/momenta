@@ -16,8 +16,10 @@ import { genreLabel } from "@/lib/genres";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { logError } from "@/lib/report-error";
+import { sendMessage, startChat } from "@/lib/social";
 import { captureView, snapshotAvailable, type ViewHandle } from "@/lib/snapshot";
 import { trackEvent } from "@/lib/usage";
+import { useAuth } from "@/providers/auth-provider";
 import {
   busiestMonth,
   getYearSummary,
@@ -38,6 +40,8 @@ const monthShort = (i: number) =>
  * içinde de paylaşılır: akışa gönderi (metin hazır gelir, düzenlenebilir) ya da bir sohbete mesaj.
  */
 export default function YearSummaryScreen() {
+  const { session } = useAuth();
+  const myId = session?.user.id;
   const params = useLocalSearchParams<{ year?: string }>();
   const year = Number(params.year) || seasonYear() || new Date().getFullYear();
   const [data, setData] = useState<YearSummary | null | undefined>(undefined);
@@ -190,7 +194,12 @@ export default function YearSummaryScreen() {
         {data.top_rated.length ? (
           <>
             <Text style={styles.section}>{t("yearSummary.topRated")}</Text>
-            <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+            <ScrollView
+              horizontal
+              scrollsToTop={false}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.row}
+            >
               {data.top_rated.map((i) => (
                 <Link key={i.id} href={{ pathname: "/media/[id]", params: { id: i.id } }} asChild>
                   <Pressable style={styles.rated}>
@@ -262,7 +271,17 @@ export default function YearSummaryScreen() {
         <SendToChatSheet
           title={t("yearSummary.sendTitle")}
           sentBody={(name) => t("yearSummary.sentBody", { name })}
-          onSend={(groupId) => sendGroupMessage(groupId, summaryText(data, genreLabel, { inApp: true }), false)}
+          onSend={async (to) => {
+            if (!myId) throw new Error("no session");
+            const text = summaryText(data, genreLabel, { inApp: true });
+            if (to.kind === "group") {
+              await sendGroupMessage(to.id, text, false);
+              return to.id;
+            }
+            const chat = await startChat(to.id);
+            await sendMessage(myId, chat, text);
+            return chat;
+          }}
           onClose={() => setSendingToChat(false)}
         />
       ) : null}

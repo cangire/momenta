@@ -369,7 +369,9 @@ export default function FeedScreen() {
               <Ionicons name="paper-plane" size={15} color={colors.text} />
               <Text style={styles.inboxStripText} numberOfLines={1}>
                 {t(
-                  latest.direction === "received" && !latest.recReadAt
+                  !threadTitle(latest)
+                    ? "feed.stripMessage"
+                    : latest.direction === "received" && !latest.recReadAt
                     ? "feed.stripRecommended"
                     : latest.direction === "sent"
                       ? "feed.stripReplied"

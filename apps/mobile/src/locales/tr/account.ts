@@ -529,7 +529,7 @@ const account = {
       step3: "Arkadaşının ana sayfasında “Sana önerilenler” rafında görünür; Akış sekmesinde kırmızı rozet çıkar.",
       step4:
         "Aynı kişiyle bütün önerileriniz ve mesajlarınız tek sohbette durur. Belirli bir öneriye yazmak için kartındaki “Yanıtla”ya dokun. Bir mesaja ya da öneriye basılı tutunca tepki verebilirsin.",
-      step5: "Aynı şeyi aynı kişiye tekrar önermeye çalışırsan seni var olan sohbete yönlendiririz.",
+      step5: "Aynı şeyi aynı kişiye tekrar önermeye çalışırsan seni var olan sohbete yönlendiririz. Öneri göndermeden de yazabilirsin: Mesajlar → Yeni mesaj. Akıştaki bir paylaşımı da kâğıt uçak simgesiyle bir kişiye ya da gruba gönderebilirsin.",
       go: "Mesajları aç",
     },
     groups: {

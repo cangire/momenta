@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Pressable } from "@/components/pressable";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
+import { openChatWith } from "@/components/new-chat-sheet";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { ListsShelf } from "@/components/lists-shelf";
@@ -23,6 +24,7 @@ import {
   blockUser,
   muteUser,
   follow,
+  followsMe,
   getFollowCounts,
   getRelation,
   getUserByUsername,
@@ -56,6 +58,8 @@ interface State {
   user: UserSummary;
   counts: { followers: number; following: number };
   relation: { following: boolean; blocked: boolean; muted: boolean; requested: boolean };
+  /** Seni takip ediyor: sen de onu takip ediyorsan mesaj yazabilirsin. */
+  followsMe: boolean;
   stats: LibraryStatRow[];
   activity: ActivityItem[];
 }
@@ -73,13 +77,14 @@ export default function UserScreen() {
     if (!myId) return null;
     const user = await getUserByUsername(username);
     if (!user) return null;
-    const [counts, relation, stats, activity] = await Promise.all([
+    const [counts, relation, back, stats, activity] = await Promise.all([
       getFollowCounts(user.id),
       getRelation(myId, user.id),
+      followsMe(myId, user.id).catch(() => false),
       getLibraryStats(user.id),
       getRecentActivity(user.id, 10),
     ]);
-    return { user, counts, relation, stats, activity };
+    return { user, counts, relation, followsMe: back, stats, activity };
   }, [myId, username]);
 
   useEffect(() => {
@@ -216,25 +221,41 @@ export default function UserScreen() {
         {relation.blocked ? (
           <Text style={styles.blockedNote}>{t("userScreen.blockedNote")}</Text>
         ) : (
-          <Pressable
-            onPress={toggleFollow}
-            disabled={busy}
-            style={[styles.followButton, (relation.following || relation.requested) && styles.followingButton]}
-          >
-            {busy ? (
-              <ActivityIndicator color={colors.text} />
-            ) : (
-              <Text style={styles.followText}>
-                {relation.following
-                  ? t("userScreen.followingBtn")
-                  : relation.requested
-                    ? t("userScreen.requested")
-                    : user.isPrivate
-                      ? t("userScreen.requestFollow")
-                      : t("userScreen.follow")}
-              </Text>
-            )}
-          </Pressable>
+          <View style={styles.actions}>
+            <Pressable
+              onPress={toggleFollow}
+              disabled={busy}
+              style={[styles.followButton, (relation.following || relation.requested) && styles.followingButton]}
+            >
+              {busy ? (
+                <ActivityIndicator color={colors.text} />
+              ) : (
+                <Text style={styles.followText}>
+                  {relation.following
+                    ? t("userScreen.followingBtn")
+                    : relation.requested
+                      ? t("userScreen.requested")
+                      : user.isPrivate
+                        ? t("userScreen.requestFollow")
+                        : t("userScreen.follow")}
+                </Text>
+              )}
+            </Pressable>
+            {relation.following && current.data.followsMe ? (
+              <Pressable
+                onPress={async () => {
+                  setBusy(true);
+                  await openChatWith(user.id);
+                  setBusy(false);
+                }}
+                disabled={busy}
+                accessibilityRole="button"
+                style={styles.followButton}
+              >
+                <Text style={styles.followText}>{t("userScreen.message")}</Text>
+              </Pressable>
+            ) : null}
+          </View>
         )}
 
         {locked && !relation.blocked ? (
@@ -313,8 +334,9 @@ const styles = StyleSheet.create({
   counts: { color: colors.textMuted, fontSize: 13, marginTop: 6 },
   countValue: { color: colors.text, fontWeight: "800" },
   menu: { color: colors.textMuted, fontSize: 18, fontFamily: fonts.display },
+  actions: { flexDirection: "row", gap: 10, marginTop: 18 },
   followButton: {
-    marginTop: 18,
+    flex: 1,
     backgroundColor: colors.accentFill,
     borderRadius: 10,
     paddingVertical: 12,
