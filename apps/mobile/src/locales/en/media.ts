@@ -526,6 +526,13 @@ const media: Shape<typeof tr> = {
     yourRating: "Your rating",
     yourRatingValue: "Your rating: {rating}/10",
   },
+  finishRow: {
+    when: "When did you finish it?",
+    unknown: "Date unknown",
+    times: "Finished {count} times · before: {dates}",
+    again: { watch: "Watched again", read: "Read again", listen: "Listened again", play: "Finished again" },
+    undo: "Undo last repeat",
+  },
   searchFilters: {
     year: {
       all: "All",

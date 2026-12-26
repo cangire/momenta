@@ -2,6 +2,7 @@ import { type LibraryEntry, type LibraryStatus, type MediaType } from "@momenta/
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { FinishRow } from "@/components/finish-row";
 import { QuickReviewSheet } from "@/components/quick-review-sheet";
 import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
@@ -250,6 +251,10 @@ export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange, tit
           </Text>
           <RatingPicker value={entry.rating} onChange={setRating} />
         </View>
+      ) : null}
+
+      {userId && entry?.status === "completed" ? (
+        <FinishRow userId={userId} mediaId={mediaId} type={type} syncKey={syncKey} onChange={onChange} />
       ) : null}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
