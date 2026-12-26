@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
+import { BadgesSection } from "@/components/badges-section";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { ListsShelf } from "@/components/lists-shelf";
@@ -252,6 +253,8 @@ export default function UserScreen() {
             ))}
           </View>
         ) : null}
+
+        {!hidden ? <BadgesSection stats={stats} /> : null}
 
         {!hidden ? <UserLibraryShelves userId={user.id} name={user.displayName ?? user.username} /> : null}
 
