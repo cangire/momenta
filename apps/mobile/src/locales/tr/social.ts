@@ -331,6 +331,7 @@ const social = {
     voiceCall: "Sesli ara",
     reply: "Yanıtla",
     replyingTo: "Yanıtlanan: {title}",
+    replyLabel: "Öneriye yanıt",
     seen: "görüldü",
     sendGif: "GIF gönder",
     placeholder: "Mesaj yaz…",

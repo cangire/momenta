@@ -6,6 +6,8 @@ const NEAR = 120;
 
 interface Endable {
   getScrollResponder(): unknown;
+  scrollToIndex?(o: { index: number; viewPosition?: number; animated?: boolean }): void;
+  scrollToOffset?(o: { offset: number; animated?: boolean }): void;
 }
 
 /** FlatList.scrollToEnd sonu ölçülmemiş satırları tahmin ederek bulur (uzun sohbet yukarıda kalıyordu): gerçek sona. */
@@ -54,9 +56,20 @@ export function useStickToEnd(lastId: string | undefined) {
     scrollToRealEnd(node.current);
   }, []);
 
+  /** Eski bir satıra git (ör. yanıtlanan öneri). Yukarı kaydığı için `onScroll` sondan ayrıldığını kendisi anlar. */
+  const toIndex = useCallback((index: number) => {
+    if (index >= 0) node.current?.scrollToIndex?.({ index, viewPosition: 0.3, animated: true });
+  }, []);
+  // Satır henüz çizilmediyse: tahmini yerine git, çizilince yeniden dene.
+  const onScrollToIndexFailed = useCallback((info: { index: number; averageItemLength: number }) => {
+    node.current?.scrollToOffset?.({ offset: info.averageItemLength * info.index, animated: false });
+    setTimeout(() => node.current?.scrollToIndex?.({ index: info.index, viewPosition: 0.3, animated: false }), 100);
+  }, []);
+
   return {
-    list: { ref: attach, onScroll, onContentSizeChange, scrollEventThrottle: 50 },
+    list: { ref: attach, onScroll, onContentSizeChange, onScrollToIndexFailed, scrollEventThrottle: 50 },
     toEnd,
+    toIndex,
     away: left !== null,
     fresh: left !== null && left.lastId !== lastId,
   };

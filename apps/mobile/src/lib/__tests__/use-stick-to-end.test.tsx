@@ -39,3 +39,20 @@ it("eski mesajları okurken yerinde kalır, yeni mesajı haber verir", async () 
   await act(async () => result.current.list.onContentSizeChange());
   expect(scrollToEnd).toHaveBeenCalledTimes(2);
 });
+
+it("eski satıra gider; satır henüz çizilmediyse yaklaşıp yeniden dener", async () => {
+  jest.useFakeTimers();
+  const { result } = await chat();
+  const scrollToIndex = jest.fn();
+  const scrollToOffset = jest.fn();
+  result.current.list.ref({ getScrollResponder: () => ({ scrollToEnd }), scrollToIndex, scrollToOffset });
+  result.current.toIndex(-1);
+  expect(scrollToIndex).not.toHaveBeenCalled();
+  result.current.toIndex(3);
+  expect(scrollToIndex).toHaveBeenCalledWith(expect.objectContaining({ index: 3 }));
+  result.current.list.onScrollToIndexFailed({ index: 3, averageItemLength: 50 });
+  expect(scrollToOffset).toHaveBeenCalledWith({ offset: 150, animated: false });
+  jest.advanceTimersByTime(100);
+  expect(scrollToIndex).toHaveBeenCalledTimes(2);
+  jest.useRealTimers();
+});

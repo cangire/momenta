@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { threadTitle, type ChatGif, type ChatMessage, type RecommendationThread } from "@momenta/shared";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -30,6 +30,7 @@ import { PollSheet } from "@/components/poll-sheet";
 import { ReactionSheet } from "@/components/reaction-sheet";
 import { ReportSheet } from "@/components/report-sheet";
 import { isMessagingRestricted } from "@/lib/message-reports";
+import { ReplyQuote } from "@/components/reply-quote";
 import { ScrollButton } from "@/components/scroll-button";
 import { useMessageReactions } from "@/lib/use-message-reactions";
 import { useStickToEnd } from "@/lib/use-stick-to-end";
@@ -58,6 +59,9 @@ import {
 } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
+
+/** iOS'ta pencere kapanırken klavye açılmaz. */
+const MENU_CLOSE_MS = 350;
 
 /**
  * Bir kişiyle olan sohbet: aranızdaki bütün öneriler ve mesajlar tek zaman çizgisinde; öneri olmadan da yazılır. Adres hâlâ bir öneriye ait
@@ -156,6 +160,13 @@ export default function RecommendationChat() {
     menu: { openItems, openWho },
   });
 
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  /** Yanıtı seç ve klavyeyi aç; menüden geliyorsa önce menü kapansın. */
+  const replyTo = (recId: string, wait = 0) => {
+    setReplyId(recId);
+    setTimeout(() => input.current?.focus(), wait);
+  };
+
   const timeline = buildTimeline(threads ?? [], messages);
   const target = replyId ?? currentTopic(timeline) ?? id;
 
@@ -253,12 +264,12 @@ export default function RecommendationChat() {
                 return (
                   <RecommendationCard
                     thread={rec}
-                    onReply={() => setReplyId(rec.id)}
+                    onReply={() => replyTo(rec.id)}
                     onLongPress={() =>
                       openMessage(threadTitle(rec), reactions.pickerFor(rec.id), {
                         label: t("recommendationChat.reply"),
                         icon: "arrow-undo-outline",
-                        onPress: () => setReplyId(rec.id),
+                        onPress: () => replyTo(rec.id, MENU_CLOSE_MS),
                       })
                     }
                     reactions={
@@ -283,14 +294,6 @@ export default function RecommendationChat() {
                   : null;
               return (
                 <View>
-                  {row.about ? (
-                    <View style={[styles.about, mine && styles.aboutMine]}>
-                      <Ionicons name="arrow-undo-outline" size={12} color={colors.textMuted} />
-                      <Text style={styles.aboutText} numberOfLines={1}>
-                        {threadTitle(row.about)}
-                      </Text>
-                    </View>
-                  ) : null}
                   <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
                     <Pressable
                       // Basılı tut: tepki ver; kendi mesajını sil, karşı tarafınkini şikâyet et. İçindeki metin ve kartlar tek tek okunur.
@@ -300,6 +303,12 @@ export default function RecommendationChat() {
                       delayLongPress={350}
                       style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}
                     >
+                      {row.about ? (
+                        <ReplyQuote
+                          thread={row.about}
+                          onPress={() => stick.toIndex(timeline.findIndex((x) => x.key === `r:${item.recommendationId}`))}
+                        />
+                      ) : null}
                       {item.deleted || item.reported ? <DeletedMessage reported={item.reported} /> : null}
                       {item.meme ? (
                         <View style={styles.memeBubble}>
@@ -339,12 +348,19 @@ export default function RecommendationChat() {
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {replyId && targetThread ? (
           <View style={styles.replying}>
-            <Text style={styles.replyingText} numberOfLines={1}>
-              {t("recommendationChat.replyingTo", { title: threadTitle(targetThread) })}
-            </Text>
-            <Pressable onPress={() => setReplyId(null)} hitSlop={10} accessibilityLabel={t("common.close")}>
-              <Ionicons name="close" size={18} color={colors.textMuted} />
-            </Pressable>
+            <ReplyQuote
+              thread={targetThread}
+              right={
+                <Pressable
+                  onPress={() => setReplyId(null)}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("common.close")}
+                >
+                  <Ionicons name="close" size={20} color={colors.textMuted} />
+                </Pressable>
+              }
+            />
           </View>
         ) : null}
         <View style={styles.composer}>
@@ -366,6 +382,7 @@ export default function RecommendationChat() {
             <Ionicons name="podium-outline" size={20} color={colors.textMuted} />
           </Pressable>
           <TextInput
+            ref={input}
             style={styles.input}
             placeholder={t("recommendationChat.placeholder")}
             placeholderTextColor={colors.textMuted}
@@ -446,17 +463,7 @@ const styles = StyleSheet.create({
   list: { padding: 16, paddingTop: HEADER_SPACE, gap: 6 },
   muted: { color: colors.textMuted, fontSize: 12 },
   first: { color: colors.textMuted, fontSize: 14, textAlign: "center", marginTop: 24 },
-  about: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6, marginBottom: 3, maxWidth: "80%" },
-  aboutMine: { alignSelf: "flex-end" },
-  aboutText: { color: colors.textMuted, fontSize: 12, fontWeight: "600", flexShrink: 1 },
-  replying: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
-  replyingText: { flex: 1, color: colors.textSoft, fontSize: 13, fontWeight: "600" },
+  replying: { paddingHorizontal: 12, paddingTop: 8 },
   bubbleRow: { flexDirection: "row" },
   bubbleRowMine: { justifyContent: "flex-end" },
   bubble: { maxWidth: "80%", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
