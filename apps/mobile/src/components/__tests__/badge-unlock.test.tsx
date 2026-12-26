@@ -5,7 +5,7 @@ import { BadgeUnlock } from "@/components/badge-unlock";
 import { BadgesSection } from "@/components/badges-section";
 import { emitFinished } from "@/lib/finished-event";
 import { t } from "@/lib/i18n";
-import { getFinishesByYear, thisYear, type YearFinish } from "@/lib/badges";
+import { badgesOf, getFinishesByYear, thisYear, type YearFinish } from "@/lib/badges";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
@@ -20,6 +20,8 @@ jest.mock("@/lib/report-error", () => ({ logError: jest.fn() }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/badges", () => ({ ...jest.requireActual("@/lib/badges"), getFinishesByYear: jest.fn() }));
 
+const emoji = (need: number, year = thisYear()) =>
+  badgesOf([], year).find((b) => b.group === "book" && b.need === need)!.emoji;
 const books = (items: number, year = thisYear()): YearFinish[] => [{ type: "book", items, year }];
 
 beforeEach(async () => {
@@ -33,7 +35,7 @@ it("20. kitap bitince kart çıkar, dokununca rozetlere gider", async () => {
   await waitFor(async () => expect(await AsyncStorage.getItem("momenta.badges:u")).toContain(":book:5"));
   expect(screen.queryByTestId("badge-unlock")).toBeNull();
   await act(async () => emitFinished());
-  await fireEvent.press(await screen.findByText("📚"));
+  await fireEvent.press(await screen.findByText(emoji(20)));
   expect(mockPush).toHaveBeenCalledWith("/badges");
   expect(screen.queryByTestId("badge-unlock")).toBeNull();
 });
@@ -54,5 +56,5 @@ it("bu yıl henüz rozet yoksa son rozetli yıl gösterilir", async () => {
   jest.mocked(getFinishesByYear).mockResolvedValueOnce([...books(1), ...books(50, last)]);
   await render(<BadgesSection userId="a" />);
   expect(await screen.findByText(t("badges.yearTitle", { year: last }))).toBeTruthy();
-  expect(screen.getByText("🦉")).toBeTruthy();
+  expect(screen.getByText(emoji(40, last))).toBeTruthy();
 });
