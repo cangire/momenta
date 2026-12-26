@@ -5,6 +5,7 @@
 // `seen`: kullanıcının son günlerde gördüğü reels anahtarları, bunlar elenir. Akış bitince istemci `shuffle` ile
 // baştan, görülenler dahil karışık sırayla devam eder.
 
+import { allRows } from "../_shared/all-rows.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { hiddenPrivateOwners } from "../_shared/private-owners.ts";
 import { isShort, mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
@@ -169,7 +170,7 @@ Deno.serve(withLang(async (req) => {
   if (limited) return limited;
 
   // 1) Adaylar
-  const [{ data: sugg }, { data: shelves }, { data: creations }, { data: lib }] = await Promise.all([
+  const [{ data: sugg }, { data: shelves }, { data: creations }, lib] = await Promise.all([
     db.from("suggestion_cache").select("payload").eq("user_id", userId).maybeSingle(),
     db.from("home_cache").select("key, payload"),
     db
@@ -178,9 +179,17 @@ Deno.serve(withLang(async (req) => {
       .not("link_url", "is", null)
       .order("created_at", { ascending: false })
       .limit(30),
-    db.from("user_library").select("media_id, status").eq("user_id", userId),
+    allRows<{ media_id: string; status: string }>((from, to) =>
+      db
+        .from("user_library")
+        .select("media_id, status")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .order("media_id")
+        .range(from, to)
+    ),
   ]);
-  const myStatus = new Map((lib ?? []).map((r) => [r.media_id as string, r.status as string]));
+  const myStatus = new Map(lib.map((r) => [r.media_id, r.status]));
 
   // lane: "list" = kütüphanede "Sonra" denmiş yapım (sana özel şeridin ayrı kolu).
   const picks: { id: string; source: Source; reason: string; lane?: "list" }[] = [];
@@ -195,8 +204,8 @@ Deno.serve(withLang(async (req) => {
     add(s.id, "for_you", s.reason || L("Sana özel", "Just for you"));
   }
   // Listende bekleyenler: "izlesem mi?" kararını fragmanla ver.
-  for (const r of (lib ?? []).filter((x) => x.status === "planned").slice(0, 20)) {
-    add(r.media_id as string, "for_you", L("Listende", "On your list"), "list");
+  for (const r of lib.filter((x) => x.status === "planned").slice(0, 20)) {
+    add(r.media_id, "for_you", L("Listende", "On your list"), "list");
   }
   const shelf = (key: string) =>
     ((shelves ?? []).find((s) => s.key === key)?.payload as { items: { id: string }[] } | undefined)?.items ?? [];

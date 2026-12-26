@@ -3,6 +3,7 @@
 // listesinde tutanlara bildirim yazar ve detay sayfasındaki "Nerede izlenir?" bilgisini de tazeler.
 // İlk kontrolde yalnızca mevcut durum kaydedilir (bildirim gitmez). Gövdeye güvenmez; tekrar çağrılması zararsız.
 
+import { allRows } from "../_shared/all-rows.ts";
 import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
 import { tmdbProviders } from "../_shared/tmdb.ts";
 import { withLang, localesOf, pick } from "../_shared/i18n.ts";
@@ -29,13 +30,16 @@ Deno.serve(withLang(async (req) => {
 
   try {
     // Adaylar: izleyeceğim (film, dizi, anime) ve izliyorum (dizi, anime).
-    const { data: rows, error } = await db
-      .from("user_library")
-      .select("media_id, status")
-      .in("status", ["planned", "in_progress"])
-      .limit(20000);
-    if (error) throw error;
-    const ids = [...new Set((rows ?? []).map((r) => r.media_id as string))];
+    const rows = await allRows<{ media_id: string }>((from, to) =>
+      db
+        .from("user_library")
+        .select("media_id")
+        .in("status", ["planned", "in_progress"])
+        .order("user_id")
+        .order("media_id")
+        .range(from, to)
+    );
+    const ids = [...new Set(rows.map((r) => r.media_id))];
     const media: Media[] = [];
     for (let i = 0; i < ids.length; i += 300) {
       const { data } = await db
@@ -46,8 +50,10 @@ Deno.serve(withLang(async (req) => {
       for (const m of (data ?? []) as Media[]) if (typeof m.metadata?.tmdb_id === "number") media.push(m);
     }
 
-    const { data: checks } = await db.from("availability_checks").select("media_id, providers, checked_at");
-    const prev = new Map((checks ?? []).map((c) => [c.media_id as string, c]));
+    const checks = await allRows<{ media_id: string; providers: string[]; checked_at: string }>((from, to) =>
+      db.from("availability_checks").select("media_id, providers, checked_at").order("media_id").range(from, to)
+    );
+    const prev = new Map(checks.map((c) => [c.media_id, c]));
     const due = media
       .filter((m) => Date.now() - Date.parse(prev.get(m.id)?.checked_at ?? "1970-01-01") > RECHECK_MS)
       .sort(
