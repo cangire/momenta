@@ -412,7 +412,8 @@ const social: Shape<typeof tr> = {
     noMatch: "No one with that name.",
     empty: "There's no one to write to yet. People you follow who follow you back show up here.",
     openFailed: "Couldn't open the chat",
-    openFailedBody: "You need to follow each other and there must be no block between you. Check your connection too and try again.",
+    openFailedBody:
+      "You need to follow each other and there must be no block between you. Check your connection too and try again.",
   },
   sendToChat: {
     sentTitle: "Sent",
@@ -535,6 +536,21 @@ const social: Shape<typeof tr> = {
     postsNote: 'To show a single post only to your followers, turn on "Only my followers" while writing it.',
     followersOnlyNote: "Only their followers can comment.",
     saveFailed: "Couldn't save",
+  },
+  follows: {
+    title: "Follows",
+    followers: "Followers",
+    following: "Following",
+    remove: "Remove",
+    removeLabel: "Remove follower",
+    removeWarning:
+      "{name} will no longer follow you. They won't be notified. They can follow you again; if you don't want that, you can block them from their profile.",
+    unfollow: "Unfollow",
+    unfollowLabel: "Unfollow",
+    unfollowWarning:
+      "You won't see {name}'s posts in your feed. If their account is private, you'll need to send a new request to follow them again.",
+    noFollowers: "You don't have any followers yet.",
+    noFollowing: "You're not following anyone yet.",
   },
   followRequests: {
     title: "Follow requests",

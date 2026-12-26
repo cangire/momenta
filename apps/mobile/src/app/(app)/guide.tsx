@@ -157,7 +157,7 @@ const topics = (): Topic[] => [
     key: "social",
     icon: "people",
     title: t("guide.social.title"),
-    steps: [t("guide.social.step1"), t("guide.social.step2"), t("guide.social.step3")],
+    steps: [t("guide.social.step1"), t("guide.social.step2"), t("guide.social.step3"), t("guide.social.step4")],
   },
   {
     key: "invite",

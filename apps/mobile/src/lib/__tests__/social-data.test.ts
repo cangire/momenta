@@ -18,6 +18,8 @@ import {
   clearConversation,
   deleteMessage,
   getThreads,
+  listFollowers,
+  removeFollower,
 } from "@/lib/social";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
@@ -223,7 +225,14 @@ it("deleteMessage ve clearConversation RPC argümanları; hata yukarı çıkar",
 });
 
 it("getThreads sildiğim sohbetleri vermez, istenirse verir", async () => {
-  const row = (id: string, cleared_at: string | null) => ({ id, created_at: "2026-12-01", unread: 0, cleared_at, media_id: "m", media_type: "movie" });
+  const row = (id: string, cleared_at: string | null) => ({
+    id,
+    created_at: "2026-12-01",
+    unread: 0,
+    cleared_at,
+    media_id: "m",
+    media_type: "movie",
+  });
   const data = [row("r1", null), row("r2", "2026-12-05")];
   mockDb.respond("rpc:my_recommendation_threads", { data }, { data });
   expect((await getThreads("me")).map((x) => x.id)).toEqual(["r1"]);
@@ -234,4 +243,22 @@ it("canCommentOn sunucu hata verirse izin verir (sunucu yine denetler)", async (
   mockDb.respond("rpc:can_comment_on", { data: false }, { error: { message: "ağ" } });
   expect(await canCommentOn("o")).toBe(false);
   expect(await canCommentOn("o")).toBe(true);
+});
+
+it("takipçiler: benim takip edildiğim satırlardan, en yeni önce; 1000'den fazlası da gelir", async () => {
+  const row = (id: string) => ({ profiles: { id, username: id, display_name: null, avatar_url: null } });
+  mockDb.respond(
+    "from:follows",
+    { data: Array.from({ length: 1000 }, (_, i) => row(`u${i}`)) },
+    { data: [row("son"), { profiles: null }] },
+  );
+  const list = await listFollowers("me");
+  expect(list).toHaveLength(1001);
+  expect(list[1000].id).toBe("son");
+  expect(mockDb.calls[0].args("eq")).toEqual([["following_id", "me"]]);
+});
+
+it("takipçi çıkarma sunucu hata verirse sessiz kalmaz", async () => {
+  mockDb.respond("rpc:remove_follower", { error: { message: "yok" } });
+  await expect(removeFollower("o")).rejects.toEqual({ message: "yok" });
 });

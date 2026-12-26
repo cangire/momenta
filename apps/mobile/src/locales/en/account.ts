@@ -566,6 +566,8 @@ const account: Shape<typeof tr> = {
       step2:
         "What the people you follow watch, play, read and listen to, and their reviews, show up day by day in the Feed.",
       step3: "You can like reviews and reply. You can block or report someone who bothers you from their profile.",
+      step4:
+        "Tap the follower and following counts on your profile to open the lists: remove a follower or unfollow someone.",
     },
     people: {
       title: "Following artists, directors, studios",

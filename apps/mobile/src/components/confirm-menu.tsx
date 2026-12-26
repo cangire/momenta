@@ -29,6 +29,7 @@ export function useConfirmMenu() {
     who?: ReactionWho[];
   } | null>(null);
 
+  /** Doğrudan onay adımı (ekrandaki bir düğmeden). */
   function ask(a: ConfirmAction) {
     const run = () => {
       a.run().catch(() => setState({ title: a.failed, items: [] }));
@@ -85,7 +86,7 @@ export function useConfirmMenu() {
       onClose={() => setState(null)}
     />
   ) : null;
-  return { open, openItems, openMessage, openWho, menu };
+  return { ask, open, openItems, openMessage, openWho, menu };
 }
 
 /** Kendi mesajını sil (kişi ve grup sohbetinde aynı). */

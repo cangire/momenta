@@ -179,14 +179,34 @@ export async function setPrivateAccount(isPrivate: boolean) {
 }
 
 /** Takip ettiklerim (öneri gönderirken alıcı listesi). */
-export async function listFollowing(myId: string): Promise<UserSummary[]> {
-  const { data, error } = await supabase
-    .from("follows")
-    .select("profiles!follows_following_id_fkey(id, username, display_name, avatar_url)")
-    .eq("follower_id", myId)
-    .returns<{ profiles: ProfileRow | null }[]>();
+/** Takip satırlarındaki kişiler, en yeni takip önce. Sunucu tek seferde en çok 1000 satır verir; kalanı da istenir. */
+async function followList(myId: string, mine: "follower_id" | "following_id"): Promise<UserSummary[]> {
+  const other = mine === "follower_id" ? "following_id" : "follower_id";
+  const out: UserSummary[] = [];
+  for (let from = 0; ; from += FOLLOW_PAGE) {
+    const { data, error } = await supabase
+      .from("follows")
+      .select(`profiles!follows_${other}_fkey(id, username, display_name, avatar_url)`)
+      .eq(mine, myId)
+      .order("created_at", { ascending: false })
+      .order(other)
+      .range(from, from + FOLLOW_PAGE - 1)
+      .returns<{ profiles: ProfileRow | null }[]>();
+    if (error) throw error;
+    const rows = data ?? [];
+    out.push(...rows.filter((r) => r.profiles).map((r) => toUser(r.profiles!)));
+    if (rows.length < FOLLOW_PAGE) return out;
+  }
+}
+const FOLLOW_PAGE = 1000;
+
+export const listFollowing = (myId: string) => followList(myId, "follower_id");
+export const listFollowers = (myId: string) => followList(myId, "following_id");
+
+/** Takipçini çıkar; ona bildirim gitmez. */
+export async function removeFollower(otherId: string) {
+  const { error } = await supabase.rpc("remove_follower", { p_user: otherId });
   if (error) throw error;
-  return (data ?? []).filter((r) => r.profiles).map((r) => toUser(r.profiles!));
 }
 
 // ---------------------------------------------------------------------------

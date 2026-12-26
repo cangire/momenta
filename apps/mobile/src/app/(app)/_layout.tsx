@@ -361,6 +361,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="follows"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("follows.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="follow-requests"
           options={{
             headerShown: true,
