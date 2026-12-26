@@ -18,6 +18,7 @@ import { MusicTracks } from "@/components/music-tracks";
 import { PodcastEpisodes } from "@/components/podcast-episodes";
 import { LibraryControls } from "@/components/library-controls";
 import { AddToListButton } from "@/components/add-to-list-button";
+import { BookProgress } from "@/components/book-progress";
 import { EpisodeProgress } from "@/components/episode-progress";
 import { Pressable } from "@/components/pressable";
 import { RecommendButton } from "@/components/recommend-button";
@@ -275,6 +276,9 @@ export default function MediaDetailScreen() {
           ),
         ]}
       />
+      {d.type === "book" ? (
+        <BookProgress key={d.id} mediaId={d.id} pages={d.pages} syncKey={syncKey} onChange={bumpSync} />
+      ) : null}
       <EpisodeProgress
         mediaId={d.id}
         type={d.type}

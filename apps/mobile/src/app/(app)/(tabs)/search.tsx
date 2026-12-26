@@ -224,7 +224,15 @@ export default function SearchScreen() {
       </View>
       {loading ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {error ? <Text style={styles.message}>{error}</Text> : null}
-      {current && !error && results.length === 0 ? <Text style={styles.message}>{t("search.noResults")}</Text> : null}
+      {current && !error && results.length === 0 ? (
+        <Text style={styles.message}>
+          {current.results.length > 0
+            ? t("search.onlyHidden", {
+                types: [...new Set(current.results.map((r) => mediaTypeLabels()[r.type]))].join(", "),
+              })
+            : t("search.noResults")}
+        </Text>
+      ) : null}
       {results.length > 0 || people.length > 0 ? (
         <View style={styles.filterRow}>
           <FilterChoice<Filter>
@@ -394,6 +402,11 @@ export default function SearchScreen() {
                   <Text style={styles.youtubeText}>{t("search.searchYoutube")}</Text>
                 </Pressable>
               ) : null}
+              <Link href={{ pathname: "/feedback", params: { missing: debounced.slice(0, 120) } }} asChild>
+                <Pressable hitSlop={6} accessibilityRole="link">
+                  <Text style={styles.missing}>{t("search.reportMissing")}</Text>
+                </Pressable>
+              </Link>
               {results.length > 0 ? <Text style={styles.attribution}>{t("search.attribution")}</Text> : null}
             </>
           ) : undefined

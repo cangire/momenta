@@ -114,6 +114,8 @@ const media: Shape<typeof tr> = {
     allArrow: "All →",
   },
   search: {
+    onlyHidden: "The results are in types you turned off: {types}. You can turn them on in Settings → Content I'm into.",
+    reportMissing: "Can't find it? Let us know",
     momentaScore: "Momenta",
     steamScore: "Steam {pct}%",
     allFor: "All results for “{query}”",
@@ -617,6 +619,13 @@ const media: Shape<typeof tr> = {
     yourRating: "Your rating",
     yourRatingValue: "Your rating: {rating}/10",
   },
+  finishRow: {
+    when: "When did you finish it?",
+    unknown: "Date unknown",
+    times: "Finished {count} times · before: {dates}",
+    again: { watch: "Watched again", read: "Read again", listen: "Listened again", play: "Finished again" },
+    undo: "Undo last repeat",
+  },
   searchFilters: {
     year: {
       all: "All",
@@ -668,6 +677,14 @@ const media: Shape<typeof tr> = {
     series: "Series",
     subscribers: "{count} subscribers",
     videos: { one: "{count} video", other: "{count} videos" },
+  },
+  bookProgress: {
+    page: "Page you're on",
+    total: "Number of pages",
+    unit: "pages",
+    hint: "Enter the page you're on. If your edition is different, change the total too; the last page marks the book as read.",
+    overTotal: "This book shows {total} pages. If your edition is longer, change the total.",
+    tooMany: "You can enter up to 5000 pages.",
   },
   episodeProgress: {
     saveFailed: "Couldn't save.",
@@ -729,6 +746,7 @@ const media: Shape<typeof tr> = {
     noResults: "No results.",
   },
   libraryPoster: {
+    page: "Page {n}",
     minutes: "{count} min",
     hours: "{count} h",
     progress: "S{season} · E{episode}",

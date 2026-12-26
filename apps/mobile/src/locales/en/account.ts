@@ -728,6 +728,8 @@ const account: Shape<typeof tr> = {
     },
   },
   feedback: {
+    missingLead: "Tell us what's missing and we'll look into it. The type, author or director and year help us find it.",
+    missingBody: "Missing title: {title}\nType: \nAuthor / director: \nYear: ",
     kindBug: "Bug",
     kindIdea: "Suggestion",
     kindOther: "Other",

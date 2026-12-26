@@ -22,10 +22,13 @@ export function DateField({
   value,
   onChange,
   placeholder = t("dateField.pick"),
+  maximumDate,
 }: {
   value: string;
   onChange: (iso: string) => void;
   placeholder?: string;
+  /** Sonrası seçilemez (ör. bitirme tarihi en geç bugün). */
+  maximumDate?: Date;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Date>(() => (value ? fromIso(value) : new Date()));
@@ -52,6 +55,7 @@ export function DateField({
       DateTimePickerAndroid.open({
         value: start,
         mode: "date",
+        maximumDate,
         onChange: (event, date) => {
           if (event.type === "set" && date) onChange(toIso(date));
         },
@@ -108,6 +112,7 @@ export function DateField({
             <DateTimePicker
               value={draft}
               mode="date"
+              maximumDate={maximumDate}
               display="inline"
               locale={dateLocale()}
               themeVariant={themeMode === "day" ? "light" : "dark"}

@@ -111,6 +111,8 @@ const media = {
     allArrow: "Tümü →",
   },
   search: {
+    onlyHidden: "Sonuçlar kapattığın türlerde: {types}. Ayarlar → İlgilendiğim türler'den açabilirsin.",
+    reportMissing: "Aradığını bulamadın mı? Bize bildir",
     momentaScore: "Momenta",
     steamScore: "Steam %{pct}",
     allFor: "“{query}” için bütün sonuçlar",
@@ -614,6 +616,13 @@ const media = {
     yourRating: "Puanın",
     yourRatingValue: "Puanın: {rating}/10",
   },
+  finishRow: {
+    when: "Ne zaman bitirdin?",
+    unknown: "Tarih belirsiz",
+    times: "{count}. kez · önceki: {dates}",
+    again: { watch: "Tekrar izledim", read: "Tekrar okudum", listen: "Tekrar dinledim", play: "Tekrar bitirdim" },
+    undo: "Son tekrarı geri al",
+  },
   searchFilters: {
     year: {
       all: "Hepsi",
@@ -664,6 +673,14 @@ const media = {
     series: "Seriler",
     subscribers: "{count} abone",
     videos: "{count} video",
+  },
+  bookProgress: {
+    page: "Kaldığın sayfa",
+    total: "Kitabın sayfa sayısı",
+    unit: "sayfa",
+    hint: "Kaldığın sayfayı yaz. Senin baskın farklıysa toplamı da değiştirebilirsin; son sayfada kitap bitmiş sayılır.",
+    overTotal: "Kitap {total} sayfa görünüyor. Senin baskın daha uzunsa toplamı değiştir.",
+    tooMany: "En fazla 5000 sayfa yazılabilir.",
   },
   episodeProgress: {
     saveFailed: "Kaydedilemedi.",
@@ -725,6 +742,7 @@ const media = {
     noResults: "Sonuç yok.",
   },
   libraryPoster: {
+    page: "Sayfa {n}",
     minutes: "{count} dk",
     hours: "{count} sa",
     progress: "S{season} · B{episode}",

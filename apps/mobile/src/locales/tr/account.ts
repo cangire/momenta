@@ -724,6 +724,8 @@ const account = {
     },
   },
   feedback: {
+    missingLead: "Bulamadığın içeriği yaz, bakalım. Türü, yazarı ya da yönetmeni ve yılı bulmamızı kolaylaştırır.",
+    missingBody: "Eksik içerik: {title}\nTürü: \nYazar / yönetmen: \nYılı: ",
     kindBug: "Hata",
     kindIdea: "Öneri",
     kindOther: "Diğer",

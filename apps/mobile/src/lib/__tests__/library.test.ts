@@ -193,6 +193,16 @@ describe("listLibrary", () => {
     },
   });
 
+  it("1000'den büyük kütüphane sayfa sayfa, eksiksiz okunur", async () => {
+    const page = (n: number, from: number) =>
+      Array.from({ length: n }, (_, i) => row({}, { id: `m${from + i}`, title: `Ad ${from + i}` }));
+    mockDb.respond("from:user_library", { data: page(1000, 0) });
+    mockDb.respond("from:user_library", { data: page(250, 1000) });
+    expect(await listLibrary("me")).toHaveLength(1250);
+    expect(mockDb.count("from:user_library")).toBe(2);
+    expect(mockDb.call("from:user_library", 1).args("range")).toEqual([[1000, 1999]]);
+  });
+
   it("silinmiş içerikler atılır, takip bilgisi yalnızca devam edenlerde", async () => {
     mockDb.respond("from:user_library", {
       data: [

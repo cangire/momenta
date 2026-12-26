@@ -20,7 +20,7 @@ const LIMIT = 10;
 /**
  * Ana sayfa: "Devam ettiklerin". Uygulamada en sık yapılan iş bölüm / cilt işaretlemek; kütüphaneye ya da içerik
  * sayfasına gitmeden − / + ile yapılır (kartlar kütüphanedekiyle aynı). Ekrana her dönüldüğünde yenilenir; biten
- * içerik raftan düşer. Hiç devam eden yoksa raf görünmez. Bölüm düğmesi olmayanlar (oyun, müzik…) rafa girmez.
+ * içerik raftan düşer. Hiç devam eden yoksa raf görünmez. Bölüm düğmesi olmayanlar (oyun, müzik…) rafa girmez; kitap girer.
  */
 export function ContinueShelf({ userId }: { userId: string }) {
   const [items, setItems] = useState<LibraryItem[]>([]);
@@ -28,9 +28,14 @@ export function ContinueShelf({ userId }: { userId: string }) {
 
   const load = useCallback(() => {
     let cancelled = false;
-    // Yalnızca − / + ile ilerletilen içerikler (dizi, anime, okunanlar, podcast, YouTube serisi); oyun, müzik, film, kitap, makale değil.
+    // Yalnızca − / + ile ilerletilen içerikler (dizi, anime, okunanlar, podcast, YouTube serisi) ve kitap (sayfası kartta yazar,
+    // sayfasından değişir); oyun, müzik, film, makale değil.
     listInProgress(userId, LIMIT * 2)
-      .then((list) => !cancelled && setItems(list.filter((i) => isSteppable(i.media.type, i.track)).slice(0, LIMIT)))
+      .then(
+        (list) =>
+          !cancelled &&
+          setItems(list.filter((i) => i.media.type === "book" || isSteppable(i.media.type, i.track)).slice(0, LIMIT)),
+      )
       .catch((e) => logError(e, "continueShelf.load"));
     return () => {
       cancelled = true;
