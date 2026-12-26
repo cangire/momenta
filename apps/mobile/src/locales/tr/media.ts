@@ -223,7 +223,7 @@ const media = {
     watchParty: "İzleme planı",
     groupPlans: "Grup planları",
     nothingToday: "Listenden bu gün için bir şey yok.",
-    next: "Sırada",
+    next: "Listenden yaklaşanlar",
     tentative: "Tarihi kesinleşmemiş",
     empty:
       "Yaklaşan bir tarih yok. İzleyeceğin filmleri, takip ettiğin dizileri ve beklediğin oyunları ekledikçe burada görünür.",
