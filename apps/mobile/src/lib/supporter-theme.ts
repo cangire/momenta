@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
+import { supabase } from "@/lib/supabase";
 
 export const THEME_CHOICES = ["auto", "winter", "spring", "summer", "autumn", "off"] as const;
 export type ThemeChoice = (typeof THEME_CHOICES)[number];
@@ -32,14 +33,15 @@ export function resolveTheme(choice: ThemeChoice, date = new Date()): Season | n
 }
 
 /** Tercih; sunucuda henüz yoksa ya da okunamazsa null (tema gösterilmez). */
-// YEREL DENEME: sütun sunucuda yok, seçim yalnızca bellekte (yalnızca try/ dalında).
-let trial: ThemeChoice = "auto";
-export async function getThemeChoice(_userId: string): Promise<ThemeChoice | null> {
-  return trial;
+export async function getThemeChoice(userId: string): Promise<ThemeChoice | null> {
+  const { data, error } = await supabase.from("profiles").select("supporter_theme").eq("id", userId).maybeSingle();
+  if (error) return null;
+  return (data as { supporter_theme: ThemeChoice } | null)?.supporter_theme ?? null;
 }
 
-export async function setThemeChoice(_userId: string, choice: ThemeChoice) {
-  trial = choice;
+export async function setThemeChoice(userId: string, choice: ThemeChoice) {
+  const { error } = await supabase.from("profiles").update({ supporter_theme: choice }).eq("id", userId);
+  if (error) throw error;
 }
 
 /** Profil başlığının mevsimi; destekçi değilse null. */

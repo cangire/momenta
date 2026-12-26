@@ -59,8 +59,7 @@ export async function fetchProfile(userId: string): Promise<Profile | null | und
     return undefined;
   }
   const own = ((priv.data as { country: string | null; hidden_types: string[] | null }[] | null) ?? [])[0];
-  // YEREL DENEME: destekçi görünümü (yalnızca try/ dalında).
-  const data = pub ? { ...pub, is_supporter: true, country: own?.country ?? "TR", hidden_types: own?.hidden_types ?? [] } : null;
+  const data = pub ? { ...pub, country: own?.country ?? "TR", hidden_types: own?.hidden_types ?? [] } : null;
   setHiddenCache(data?.hidden_types);
   if (!data) return null;
   return { ...data, age_band: age.error ? undefined : ((age.data?.band as Profile["age_band"]) ?? null) };
