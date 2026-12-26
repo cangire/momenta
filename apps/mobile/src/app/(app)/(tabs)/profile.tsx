@@ -10,7 +10,9 @@ import { PosterImage } from "@/components/poster-image";
 import { BadgesSection } from "@/components/badges-section";
 import { PersonAvatar } from "@/components/people-row";
 import { ListsShelf } from "@/components/lists-shelf";
+import { SeasonCard } from "@/components/season-card";
 import { SupporterBadge } from "@/components/supporter-badge";
+import { SEASONS, useSupporterSeason } from "@/lib/supporter-theme";
 import { UserCreations } from "@/components/user-creations";
 import { colors } from "@/constants/colors";
 import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
@@ -66,6 +68,8 @@ export default function ProfileScreen() {
     }, [userId]),
   );
 
+  const season = useSupporterSeason(userId, profile?.is_supporter);
+
   const count = (type: MediaType, pred: (r: LibraryStatRow) => boolean) =>
     (stats ?? []).filter((r) => r.type === type && pred(r)).reduce((n, r) => n + r.items, 0);
   const totalItems = (stats ?? []).reduce((n, r) => n + r.items, 0);
@@ -92,27 +96,29 @@ export default function ProfileScreen() {
           </Pressable>
           <TopIcon icon="settings-outline" label={t("profile.settings")} href="/settings" />
         </View>
-        <View style={styles.identity}>
-          <PersonAvatar name={name} photoUrl={profile.avatar_url} size={84} />
-          <View style={styles.flex}>
-            <Text style={styles.name}>{name}</Text>
-            {profile.is_supporter ? <SupporterBadge /> : null}
-            <Text style={styles.username}>@{profile.username}</Text>
-            {counts ? (
-              <Text style={styles.username}>
-                <Text style={styles.countValue}>{counts.followers}</Text>{" "}
-                {t("userScreen.followers", { count: counts.followers })}
-                {"   "}
-                <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
-              </Text>
-            ) : null}
-            <Link href="/profile-edit" asChild>
-              <Pressable style={styles.editButton} hitSlop={6}>
-                <Text style={styles.editText}>{t("profile.edit")}</Text>
-              </Pressable>
-            </Link>
+        <SeasonCard season={season}>
+          <View style={styles.identity}>
+            <PersonAvatar name={name} photoUrl={profile.avatar_url} size={84} />
+            <View style={styles.flex}>
+              <Text style={styles.name}>{name}</Text>
+              {profile.is_supporter ? <SupporterBadge emoji={season ? SEASONS[season].emojis[0] : undefined} /> : null}
+              <Text style={styles.username}>@{profile.username}</Text>
+              {counts ? (
+                <Text style={styles.username}>
+                  <Text style={styles.countValue}>{counts.followers}</Text>{" "}
+                  {t("userScreen.followers", { count: counts.followers })}
+                  {"   "}
+                  <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
+                </Text>
+              ) : null}
+              <Link href="/profile-edit" asChild>
+                <Pressable style={styles.editButton} hitSlop={6}>
+                  <Text style={styles.editText}>{t("profile.edit")}</Text>
+                </Pressable>
+              </Link>
+            </View>
           </View>
-        </View>
+        </SeasonCard>
 
         {stats === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />
@@ -146,7 +152,7 @@ export default function ProfileScreen() {
           </>
         )}
 
-        {userId ? <BadgesSection userId={userId} own /> : null}
+        {userId ? <BadgesSection userId={userId} own supporter={profile.is_supporter} /> : null}
         {session ? <UserCreations userId={session.user.id} title={t("profile.creations")} /> : null}
         {userId ? <ListsShelf userId={userId} own title={t("profile.lists")} /> : null}
 

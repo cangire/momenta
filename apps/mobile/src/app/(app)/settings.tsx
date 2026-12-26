@@ -256,6 +256,12 @@ export default function SettingsScreen() {
                 },
         },
         {
+          icon: "snow-outline",
+          label: t("supporterTheme.title"),
+          hint: profile?.is_supporter ? t("supporterTheme.settingsHint") : t("settings.supporterOnly"),
+          href: "/supporter-theme",
+        },
+        {
           icon: "lock-closed-outline",
           label: t("privacy.title"),
           hint: t("privacy.settingsHint2"),
