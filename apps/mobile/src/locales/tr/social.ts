@@ -175,7 +175,7 @@ const social = {
       explorer: { one: "{count} farklı tür", other: "{count} farklı tür" },
     },
     names: {
-      movie: { l0: "Mısırcı", l1: "Sinemasever", l2: "Yönetmen koltuğu", l3: "Sinema efsanesi" },
+      movie: { l0: "Mısırcı", l1: "Sinefil", l2: "Yönetmen koltuğu", l3: "Sinema efsanesi" },
       tv: { l0: "Pilot bölüm", l1: "Koltuk şampiyonu", l2: "Bir bölüm daha", l3: "Dizi hükümdarı" },
       anime: { l0: "İlk ramen", l1: "Sakura mevsimi", l2: "Tapınak bekçisi", l3: "Ejderha ruhu" },
       book: { l0: "Sayfa çeviren", l1: "Kitap kurdu", l2: "Gece kuşu", l3: "Yaşayan kütüphane" },
