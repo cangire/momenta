@@ -200,7 +200,9 @@ export async function listFinishedIn(userId: string, year: number): Promise<Libr
     .order("updated_at", { ascending: false })
     .returns<LibraryRow[]>();
   if (error) throw error;
-  return mergeDuplicates((data ?? []).filter((r) => r.media_items !== null).map(toItem));
+  // Ne zaman bitirildiği bilinmeyen aktarma özetin sayısına da girmez (finish_date_unknown).
+  const dated = (data ?? []).filter((r) => !(r.source === "import" && r.updated_at === r.added_at));
+  return mergeDuplicates(dated.filter((r) => r.media_items !== null).map(toItem));
 }
 
 /** Devam edenler, en son güncellenen önce (ana ekran widget'ı; bütün kütüphaneyi çekmeden). */
