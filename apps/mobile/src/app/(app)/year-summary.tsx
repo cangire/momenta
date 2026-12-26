@@ -1,8 +1,18 @@
+import type { LibraryItem } from "@momenta/shared";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Platform, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Platform,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FallbackCover } from "@/components/fallback-cover";
@@ -15,11 +25,13 @@ import { fonts } from "@/constants/fonts";
 import { genreLabel } from "@/lib/genres";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
+import { listFinishedIn } from "@/lib/library";
 import { logError } from "@/lib/report-error";
 import { sendMessage, startChat } from "@/lib/social";
 import { captureView, snapshotAvailable, type ViewHandle } from "@/lib/snapshot";
 import { trackEvent } from "@/lib/usage";
 import { useAuth } from "@/providers/auth-provider";
+import { yearPicks, type YearPicks } from "@/lib/year-picks";
 import {
   busiestMonth,
   getYearSummary,
@@ -30,9 +42,12 @@ import {
   type YearSummary,
 } from "@/lib/year-summary";
 
-const monthName = (i: number) => new Date(2000, i, 1).toLocaleDateString(dateLocale(), { month: "long" });
-const monthShort = (i: number) =>
-  new Date(2000, i, 1).toLocaleDateString(dateLocale(), { month: "narrow" }).toLocaleUpperCase(dateLocale());
+/** Ayın ortası: ay başının gece yarısı, eski yılların saat farkıyla önceki aya düşüyordu (Ocak yerine Aralık). */
+const monthName = (i: number) => new Date(2000, i, 15, 12).toLocaleDateString(dateLocale(), { month: "long" });
+const PADDING = 20;
+const GAP = 10;
+/** Geniş ekranda (iPad, web) kapaklar dev olmasın. */
+const MAX_WIDTH = 520;
 
 /**
  * Yıl özeti: o yıl bitirdiklerin, tahmini süren, sevdiğin türler, en yüksek puanlıların, en yoğun ayın. Üstteki kart
@@ -45,6 +60,8 @@ export default function YearSummaryScreen() {
   const params = useLocalSearchParams<{ year?: string }>();
   const year = Number(params.year) || seasonYear() || new Date().getFullYear();
   const [data, setData] = useState<YearSummary | null | undefined>(undefined);
+  const [picks, setPicks] = useState<YearPicks | null>(null);
+  const { width } = useWindowDimensions();
   const [sharing, setSharing] = useState(false);
   const [sendingToChat, setSendingToChat] = useState(false);
   const cardRef = useRef<ViewHandle>(null);
@@ -62,6 +79,18 @@ export default function YearSummaryScreen() {
       cancelled = true;
     };
   }, [year]);
+
+  // Kapaklar ayrı gelir: gelmezse özet sayılarla yine açılır.
+  useEffect(() => {
+    if (!myId) return;
+    let cancelled = false;
+    listFinishedIn(myId, year)
+      .then((items) => !cancelled && setPicks(yearPicks(items, year)))
+      .catch((e) => logError(e, "yearSummary.picks"));
+    return () => {
+      cancelled = true;
+    };
+  }, [myId, year]);
 
   async function share() {
     if (!data) return;
@@ -123,7 +152,10 @@ export default function YearSummaryScreen() {
 
   const hours = hoursOf(data.minutes);
   const busy = busiestMonth(data.months);
-  const maxMonth = Math.max(1, ...data.months);
+  const inner = Math.min(width, MAX_WIDTH) - PADDING * 2;
+  const third = Math.floor((inner - GAP * 2) / 3);
+  const quarter = Math.floor((inner - GAP * 3) / 4);
+  const moments = yearMoments(data, picks);
   const types = mediaTypeLabels();
 
   return (
@@ -178,40 +210,83 @@ export default function YearSummaryScreen() {
           </Pressable>
         </View>
 
-        {/* Türe göre */}
-        <Text style={styles.section}>{t("yearSummary.byType")}</Text>
-        <View style={styles.grid}>
-          {data.by_type.map((b) => (
-            <View key={b.type} style={styles.tile}>
-              <Text style={styles.tileNumber}>{formatNumber(b.count)}</Text>
-              <Text style={styles.tileLabel} numberOfLines={2}>
-                {types[b.type]}
-              </Text>
-            </View>
-          ))}
-        </View>
-
         {data.top_rated.length ? (
           <>
             <Text style={styles.section}>{t("yearSummary.topRated")}</Text>
-            <ScrollView
-              horizontal
-              scrollsToTop={false}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.row}
-            >
-              {data.top_rated.map((i) => (
-                <Link key={i.id} href={{ pathname: "/media/[id]", params: { id: i.id } }} asChild>
-                  <Pressable style={styles.rated}>
-                    <Poster item={i} width={96} />
-                    <Text style={styles.ratedTitle} numberOfLines={2}>
-                      {i.title}
-                    </Text>
-                    <Text style={styles.ratedScore}>★ {i.rating}</Text>
-                  </Pressable>
-                </Link>
+            <View style={styles.podium}>
+              {data.top_rated.slice(0, 3).map((i) => (
+                <View key={i.id} style={styles.rated}>
+                  <Link href={{ pathname: "/media/[id]", params: { id: i.id } }} asChild>
+                    <Pressable>
+                      <Poster item={i} width={third} />
+                      <Text style={styles.ratedTitle} numberOfLines={2}>
+                        {i.title}
+                      </Text>
+                      <Text style={styles.ratedScore}>★ {i.rating}</Text>
+                    </Pressable>
+                  </Link>
+                </View>
               ))}
-            </ScrollView>
+            </View>
+          </>
+        ) : null}
+
+        {/* Türe göre: kaç tane olduğu ve yılın seçimi. Liste gelmezse yalnızca sayılar. */}
+        <Text style={styles.section}>{t("yearSummary.byType")}</Text>
+        {data.by_type.map((b) => {
+          const pick = picks?.byType.find((p) => p.type === b.type);
+          return pick ? (
+            <Moment
+              key={b.type}
+              label={t(pick.rated ? "yearSummary.typeBest" : "yearSummary.typeLatest", { type: types[b.type] })}
+              item={toYearItem(pick.item)}
+              detail={`${formatNumber(b.count)} ${t(`stats.shared.${b.type}`)}${pick.rated ? ` · ★ ${pick.item.rating}` : ""}`}
+            />
+          ) : (
+            <Text key={b.type} style={styles.typeLine}>
+              <Text style={styles.typeCount}>{formatNumber(b.count)}</Text> {t(`stats.shared.${b.type}`)}
+            </Text>
+          );
+        })}
+
+        {/* Aylar */}
+        <Text style={styles.section}>{t("yearSummary.months")}</Text>
+        {busy !== null ? (
+          <Text style={styles.muted}>
+            {t("yearSummary.busiest", { month: monthName(busy), count: data.months[busy] })}
+          </Text>
+        ) : null}
+        <View style={styles.months}>
+          {data.months.map((n, i) => {
+            const item = picks?.months[i];
+            return (
+              <View key={i} style={[styles.month, { width: quarter }]}>
+                {item ? (
+                  <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
+                    <Pressable accessibilityLabel={`${monthName(i)}: ${item.media.title}`}>
+                      <Poster item={toYearItem(item)} width={quarter} />
+                    </Pressable>
+                  </Link>
+                ) : (
+                  <View style={[styles.monthEmpty, { width: quarter, height: Math.round(quarter * 1.5) }]}>
+                    <Text style={styles.monthEmptyText}>{n > 0 ? formatNumber(n) : "–"}</Text>
+                  </View>
+                )}
+                <Text style={[styles.monthLabel, i === busy && styles.monthBusy]} numberOfLines={1}>
+                  {monthName(i)}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+
+        {/* Yıldan anlar: ilk, son, en eski yapım, en çok oynanan, beklediği gibi çıkmayan */}
+        {moments.length ? (
+          <>
+            <Text style={styles.section}>{t("yearSummary.moments")}</Text>
+            {moments.map((m) => (
+              <Moment key={m.label} {...m} />
+            ))}
           </>
         ) : null}
 
@@ -228,34 +303,6 @@ export default function YearSummaryScreen() {
               ))}
             </View>
           </>
-        ) : null}
-
-        {/* Aylar */}
-        <Text style={styles.section}>{t("yearSummary.months")}</Text>
-        {busy !== null ? (
-          <Text style={styles.muted}>
-            {t("yearSummary.busiest", { month: monthName(busy), count: data.months[busy] })}
-          </Text>
-        ) : null}
-        <View style={styles.bars}>
-          {data.months.map((n, i) => (
-            <View key={i} style={styles.barCol}>
-              <View style={styles.barTrack}>
-                <View
-                  style={[styles.bar, { height: `${Math.round((n / maxMonth) * 100)}%` }, i === busy && styles.barBusy]}
-                />
-              </View>
-              <Text style={styles.barLabel}>{monthShort(i)}</Text>
-            </View>
-          ))}
-        </View>
-
-        {/* Yılın ilki ve sonu */}
-        {data.first && data.last && data.first.id !== data.last.id ? (
-          <View style={styles.pair}>
-            <Moment label={t("yearSummary.first")} item={data.first} />
-            <Moment label={t("yearSummary.last")} item={data.last} />
-          </View>
         ) : null}
 
         <View style={styles.grid}>
@@ -303,23 +350,64 @@ function Poster({ item, width }: { item: YearItem; width: number }) {
   );
 }
 
-function Moment({ label, item }: { label: string; item: YearItem & { at: string } }) {
+interface MomentProps {
+  label: string;
+  item: YearItem;
+  detail: string;
+}
+
+function Moment({ label, item, detail }: MomentProps) {
   return (
     <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
-      <Pressable style={styles.moment}>
-        <Poster item={item} width={56} />
-        <View style={styles.flex}>
-          <Text style={styles.momentLabel}>{label}</Text>
-          <Text style={styles.momentTitle} numberOfLines={2}>
-            {item.title}
-          </Text>
-          <Text style={styles.momentDate}>
-            {new Date(item.at).toLocaleDateString(dateLocale(), { day: "numeric", month: "long" })}
-          </Text>
+      <Pressable>
+        <View style={styles.moment}>
+          <Poster item={item} width={56} />
+          <View style={styles.flex}>
+            <Text style={styles.momentLabel}>{label}</Text>
+            <Text style={styles.momentTitle} numberOfLines={2}>
+              {item.title}
+            </Text>
+            <Text style={styles.momentDate}>{detail}</Text>
+          </View>
         </View>
       </Pressable>
     </Link>
   );
+}
+
+const toYearItem = ({ media: m }: LibraryItem): YearItem => ({
+  id: m.id,
+  type: m.type,
+  title: m.title,
+  poster_url: m.posterUrl,
+});
+
+/** Yılın sayı olmayan anları; verisi olmayan an hiç gösterilmez. */
+function yearMoments(data: YearSummary, picks: YearPicks | null): MomentProps[] {
+  const day = (at: string) => new Date(at).toLocaleDateString(dateLocale(), { day: "numeric", month: "long" });
+  const out: MomentProps[] = [];
+  if (picks?.mostPlayed)
+    out.push({
+      label: t("yearSummary.mostPlayed"),
+      item: toYearItem(picks.mostPlayed),
+      detail: t("yearSummary.playedHours", { hours: formatNumber(hoursOf(picks.mostPlayed.playtimeMinutes ?? 0)) }),
+    });
+  if (picks?.oldest)
+    out.push({
+      label: t("yearSummary.oldest"),
+      item: toYearItem(picks.oldest),
+      detail: t("yearSummary.madeIn", { year: picks.oldest.media.year ?? "" }),
+    });
+  if (picks?.letdown)
+    out.push({ label: t("yearSummary.letdown"), item: toYearItem(picks.letdown), detail: `★ ${picks.letdown.rating}` });
+  // Aynı içerik iki kez görünmesin: ilk / son, başka bir anla aynıysa atlanır.
+  const { first, last } = data;
+  const shown = (id: string) => out.some((m) => m.item.id === id);
+  if (first && last && first.id !== last.id) {
+    if (!shown(last.id)) out.push({ label: t("yearSummary.last"), item: last, detail: day(last.at) });
+    if (!shown(first.id)) out.unshift({ label: t("yearSummary.first"), item: first, detail: day(first.at) });
+  }
+  return out;
 }
 
 function Stat({ value, label }: { value: string; label: string }) {
@@ -334,7 +422,15 @@ function Stat({ value, label }: { value: string; label: string }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, padding: 24, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: HEADER_SPACE + 10, gap: 12, paddingBottom: 40 },
+  content: {
+    width: "100%",
+    maxWidth: MAX_WIDTH,
+    alignSelf: "center",
+    padding: PADDING,
+    paddingTop: HEADER_SPACE + 10,
+    gap: 12,
+    paddingBottom: 40,
+  },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20, textAlign: "center" },
   flex: { flex: 1 },
   emptyButton: { backgroundColor: colors.accentFill, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 999 },
@@ -398,21 +494,22 @@ const styles = StyleSheet.create({
   },
   tileNumber: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
   tileLabel: { color: colors.textMuted, fontSize: 13 },
-  row: { gap: 12 },
-  rated: { width: 96, gap: 4 },
-  ratedTitle: { color: colors.text, fontSize: 12, fontWeight: "600" },
+  podium: { flexDirection: "row", gap: GAP },
+  rated: { flex: 1, maxWidth: "33%" },
+  ratedTitle: { color: colors.text, fontSize: 13, fontWeight: "600", marginTop: 6 },
   ratedScore: { color: colors.accent, fontSize: 12, fontWeight: "800" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { backgroundColor: colors.surface, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
   chipText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   chipCount: { color: colors.textMuted, fontWeight: "600" },
-  bars: { flexDirection: "row", gap: 4, height: 110, alignItems: "flex-end", marginTop: 4 },
-  barCol: { flex: 1, alignItems: "center", gap: 4, height: "100%" },
-  barTrack: { flex: 1, width: "100%", justifyContent: "flex-end" },
-  bar: { width: "100%", minHeight: 2, borderRadius: 4, backgroundColor: colors.border },
-  barBusy: { backgroundColor: colors.accent },
-  barLabel: { color: colors.textMuted, fontSize: 11, fontWeight: "700" },
-  pair: { gap: 10, marginTop: 16 },
+  typeLine: { color: colors.textSoft, fontSize: 14 },
+  typeCount: { color: colors.text, fontWeight: "800" },
+  months: { flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 14 },
+  month: { gap: 5 },
+  monthEmpty: { borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
+  monthEmptyText: { color: colors.textMuted, fontSize: 15, fontWeight: "700" },
+  monthLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "700", textAlign: "center" },
+  monthBusy: { color: colors.accent },
   moment: {
     flexDirection: "row",
     gap: 12,
