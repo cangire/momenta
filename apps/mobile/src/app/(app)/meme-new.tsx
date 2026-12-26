@@ -708,6 +708,7 @@ export default function MemeNewScreen() {
           {...reveal}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           scrollEnabled={!layerGesture}
         >
           <View style={styles.leadRow}>

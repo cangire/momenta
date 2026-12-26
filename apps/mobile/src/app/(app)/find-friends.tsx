@@ -56,7 +56,11 @@ export default function FindFriendsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <Text style={styles.lead}>{t("findFriends.lead")}</Text>
         {first ? <PeopleSuggestions onCount={setFollowed} /> : null}
 

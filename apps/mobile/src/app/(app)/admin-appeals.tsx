@@ -71,7 +71,11 @@ function AdminAppealsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <ErrorText>{error}</ErrorText>
         {items === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />

@@ -132,6 +132,7 @@ export default function MemeScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
         <Link href={{ pathname: "/user/[username]", params: { username: meme.user.username } }} asChild>
@@ -303,7 +304,11 @@ export default function MemeScreen() {
       >
         {editing ? (
           <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-            <ScrollView contentContainerStyle={styles.editContent} keyboardShouldPersistTaps="handled">
+            <ScrollView
+              contentContainerStyle={styles.editContent}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
               <View style={styles.editHeader}>
                 <Text style={styles.editTitle}>{t("memeDetail.editTitle", { item: w.acc })}</Text>
                 <Pressable

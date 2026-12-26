@@ -83,7 +83,11 @@ export default function AgeCheckScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <Ionicons name={blocked ? "lock-closed" : "shield-checkmark"} size={44} color={colors.accent} />
         {blocked ? (
           <>

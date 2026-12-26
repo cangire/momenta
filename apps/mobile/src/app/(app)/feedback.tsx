@@ -76,7 +76,11 @@ export default function FeedbackScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <Text style={styles.lead}>{mood ? t(`feedbackPrompt.lead.${mood}`) : t("feedback.lead")}</Text>
         <View style={styles.kinds}>
           {(Object.keys(kindLabels) as FeedbackKind[]).map((k) => (

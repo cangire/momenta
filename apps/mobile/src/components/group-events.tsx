@@ -333,6 +333,7 @@ export function GroupEvents({
           <ScrollView
             contentContainerStyle={styles.sheetBody}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
           >
             <Text style={styles.label}>{t("groupEvents.topic")}</Text>
             <Pressable onPress={() => setPicking(true)} style={styles.input}>

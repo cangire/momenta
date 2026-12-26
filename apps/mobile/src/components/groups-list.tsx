@@ -29,6 +29,7 @@ export function GroupsList({
       keyExtractor={(g) => g.id}
       contentContainerStyle={styles.list}
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       ListHeaderComponent={
         searching ? undefined : (
           <Link href="/group-new" asChild>

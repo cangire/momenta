@@ -181,6 +181,7 @@ export default function MediaDetailScreen() {
       contentContainerStyle={styles.content}
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
     >
       <View style={styles.hero}>
         {d.backdropUrl ? (

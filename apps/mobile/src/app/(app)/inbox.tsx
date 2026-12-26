@@ -171,6 +171,7 @@ export default function InboxScreen() {
           {...listPerfClip}
           data={shownPeople}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           keyExtractor={(c) => c.other.id}
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={styles.separator} />}

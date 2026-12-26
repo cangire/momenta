@@ -178,6 +178,7 @@ export function MediaSearchSheet({
           data={items ?? []}
           keyExtractor={(m) => m.id}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           contentContainerStyle={styles.list}
           ListEmptyComponent={
             q.length >= 2 && items === null ? (

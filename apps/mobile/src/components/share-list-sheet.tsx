@@ -158,6 +158,7 @@ export function ShareListSheet({
           data={people}
           keyExtractor={(p) => p.id}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             shared.length > 0 ? (

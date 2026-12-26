@@ -112,6 +112,7 @@ export default function CommunityScreen() {
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListHeaderComponent={
           <View>
             <TextField

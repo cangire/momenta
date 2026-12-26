@@ -85,7 +85,11 @@ export function ConcertSheet({
             <Text style={styles.cancel}>{t("common.cancel")}</Text>
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
           {fixed ? (
             <Text style={styles.artist}>{fixed.artist}</Text>
           ) : (

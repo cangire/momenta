@@ -64,7 +64,7 @@ export function QuickReviewSheet({
             <Ionicons name="close" size={26} color={colors.textMuted} />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {done ? (
             <View style={styles.done}>
               <Ionicons name="checkmark-circle" size={44} color={colors.accent} />
