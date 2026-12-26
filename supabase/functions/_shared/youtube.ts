@@ -56,6 +56,8 @@ export interface YtChannel {
   statistics?: { subscriberCount?: string; videoCount?: string; hiddenSubscriberCount?: boolean };
   /** Konu kategorileri: Wikipedia adresleri ("https://en.wikipedia.org/wiki/Video_game_culture"). */
   topicDetails?: { topicCategories?: string[] };
+  /** Yalnızca popularChannels ister. */
+  status?: { madeForKids?: boolean };
 }
 
 export interface YtPlaylist {
@@ -221,6 +223,56 @@ export async function getChannels(ids: string[]): Promise<YtChannel[]> {
   return d.items ?? [];
 }
 
+/** Eğlence, kişiler, komedi, eğitim, bilim-teknoloji, oyun, spor, gezi. Müzik, haber ve film yok. */
+const POPULAR_CATEGORIES = ["24", "22", "23", "27", "28", "20", "17", "19"];
+const POPULAR_MIN_SUBSCRIBERS = 300_000;
+
+/**
+ * Türkiye'de son 30 günün en çok izlenen (4-20 dk) videolarının kanalları: Türkiye'den, çocuk içeriği olmayan, büyük.
+ * Kategoriler sırayla karışık. 8 arama + birkaç birim: haftada bir çağrılır (arama hakkı günde 100).
+ */
+export async function popularChannels(now = new Date()): Promise<CatalogItem[]> {
+  const publishedAfter = new Date(now.getTime() - 30 * 86400_000).toISOString();
+  const found = await Promise.allSettled(
+    POPULAR_CATEGORIES.map((videoCategoryId) =>
+      yt<{ items?: { snippet?: { channelId?: string } }[] }>("search", {
+        part: "snippet",
+        type: "video",
+        order: "viewCount",
+        publishedAfter,
+        regionCode: "TR",
+        relevanceLanguage: "tr",
+        videoCategoryId,
+        videoDuration: "medium",
+        safeSearch: "moderate",
+        maxResults: "50",
+      }),
+    ),
+  );
+  const lists = found.map((f) =>
+    f.status === "fulfilled" ? (f.value.items ?? []).flatMap((v) => (v.snippet?.channelId ? [v.snippet.channelId] : [])) : [],
+  );
+  const ids: string[] = [];
+  for (let i = 0; lists.some((l) => i < l.length); i++)
+    for (const l of lists) if (i < l.length && !ids.includes(l[i])) ids.push(l[i]);
+  const pages = Array.from({ length: Math.ceil(ids.length / 50) }, (_, i) => ids.slice(i * 50, i * 50 + 50));
+  const details = await Promise.all(
+    pages.map((p) =>
+      yt<{ items?: YtChannel[] }>("channels", {
+        part: "snippet,statistics,topicDetails,status",
+        id: p.join(","),
+        maxResults: "50",
+      }),
+    ),
+  );
+  const byId = new Map(details.flatMap((d) => d.items ?? []).map((c) => [c.id, c]));
+  return ids
+    .map((id) => byId.get(id))
+    .filter((c): c is YtChannel => !!c && c.snippet.country === "TR" && c.status?.madeForKids !== true)
+    .map(channelItem)
+    .filter((c) => Number(c.metadata.subscribers ?? 0) >= POPULAR_MIN_SUBSCRIBERS);
+}
+
 export async function getPlaylists(ids: string[]): Promise<YtPlaylist[]> {
   if (!ids.length) return [];
   const d = await yt<{ items?: YtPlaylist[] }>("playlists", {
@@ -323,6 +375,8 @@ export interface YtVideo {
   date: string | null;
   thumbUrl: string | null;
   position?: number;
+  /** Kısa dikey video. */
+  short?: boolean;
 }
 
 const xmlDecode = (s: string) =>
@@ -345,6 +399,7 @@ export function parseChannelRss(xml: string): YtVideo[] {
         date: e.match(/<published>([^<]+)<\/published>/)?.[1] ?? null,
         thumbUrl:
           e.match(/<media:thumbnail url="([^"]+)"/)?.[1] ?? (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null),
+        ...(e.includes("youtube.com/shorts/") ? { short: true } : {}),
       };
     })
     .filter((v) => v.id);

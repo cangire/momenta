@@ -1,5 +1,6 @@
 // "O gün çıkanlar" (takvim): tarih hesapları ve seçim kuralları. Ağ ve veritabanı day-releases/index.ts'te.
 
+import { tooOften } from "./episodes.ts";
 import { isLatin, type DatedRelease } from "./tmdb.ts";
 
 /** Önbellekte duran, yanıta giden kayıt. */
@@ -98,13 +99,18 @@ export function mainChannels(rows: ChannelRow[], limit: number): ChannelRow[] {
     .slice(0, limit);
 }
 
-/** Kanalın bu aralıkta yayınladığı videolar (Türkiye günleriyle), günde en yenisi. */
+/**
+ * Kanalın bu aralıkta yayınladığı videolar (Türkiye günleriyle), günde en yenisi. Kısa videolar sayılmaz; neredeyse her
+ * gün video koyan kanal hiç önerilmez.
+ */
 export function channelDays(
   c: ChannelRow,
-  videos: { title: string; date: string | null }[],
+  all: { title: string; date: string | null; short?: boolean }[],
   from: string,
   to: string,
 ): DayItem[] {
+  const videos = all.filter((v) => !v.short && !!v.date);
+  if (tooOften(videos.map((v) => v.date!))) return [];
   const byDay = new Map<string, DayItem>();
   for (const v of [...videos].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))) {
     const at = Date.parse(v.date ?? "");

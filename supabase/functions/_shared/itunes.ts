@@ -1,6 +1,7 @@
 // Podcastler: Apple'ın iTunes Search API'si (anahtar gerektirmez). Arama, bölüm listesi
 // (doğrudan dinlenebilir ses linkleriyle) ve Türkiye'nin en popüler podcastleri.
 
+import { tooOften } from "./episodes.ts";
 import { region } from "./i18n.ts";
 import { nameMatchScore, titleMatchScore, wordOverlap } from "./text.ts";
 import type { CatalogItem, DatedRelease } from "./tmdb.ts";
@@ -263,13 +264,33 @@ export async function topPodcasts(region: string): Promise<CatalogItem[]> {
     .map(podcastItem);
 }
 
-/** Türkiye'nin popüler podcastlerinden son bölümü bu aralıkta (Türkiye günleriyle) yayınlananlar. */
+const PODCAST_EPISODES = 6;
+
+/**
+ * Türkiye'nin popüler podcastlerinden bu aralıkta (Türkiye günleriyle) yeni bölümü gelenler, günde en yenisi. Her gün
+ * yayınlananlar (haber, radyo) alınmaz. Son bölümler tek istekte gelir.
+ */
 export async function podcastsOutBetween(from: string, to: string): Promise<DatedRelease[]> {
-  return (await topPodcasts("TR")).flatMap((item) => {
-    const at = Date.parse(String(item.metadata.last_episode_at ?? ""));
-    if (Number.isNaN(at)) return [];
-    const date = new Date(at + 3 * 3600_000).toISOString().slice(0, 10);
-    return date >= from && date <= to ? [{ item, date, label: "new" as const }] : [];
+  const top = await topPodcasts("TR");
+  if (top.length === 0) return [];
+  const ids = top.map((p) => p.metadata.itunes_id).join(",");
+  const { results } = await get<{ results: (ItEpisode & { collectionId?: number })[] }>(
+    `https://itunes.apple.com/lookup?id=${ids}&country=tr&entity=podcastEpisode&limit=${PODCAST_EPISODES}`,
+  );
+  return top.flatMap((item) => {
+    const episodes = results
+      .filter((e) => e.wrapperType === "podcastEpisode" && e.collectionId === item.metadata.itunes_id && !!e.releaseDate)
+      .sort((a, b) => b.releaseDate!.localeCompare(a.releaseDate!));
+    if (tooOften(episodes.map((e) => e.releaseDate!))) return [];
+    const byDay = new Map<string, DatedRelease>();
+    for (const e of episodes) {
+      const at = Date.parse(e.releaseDate!);
+      if (Number.isNaN(at)) continue;
+      const date = new Date(at + 3 * 3600_000).toISOString().slice(0, 10);
+      if (date < from || date > to || byDay.has(date)) continue;
+      byDay.set(date, { item, date, label: "new", detail: e.trackName?.slice(0, 120) });
+    }
+    return [...byDay.values()];
   });
 }
 

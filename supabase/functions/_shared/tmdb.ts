@@ -1,5 +1,6 @@
 // TMDB istemcisi — yalnızca Edge Function'larda çalışır, token telefona gitmez.
 
+import { tooOften } from "./episodes.ts";
 import { episodeKind, episodeLabel, markEpisodes } from "./episodes.ts";
 import { L, lang, region, tmdbLanguage } from "./i18n.ts";
 import { apostropheOnlyMatch, nameMatchScore, titleMatchScore } from "./text.ts";
@@ -871,9 +872,12 @@ async function airedEpisodes(id: number, from: string, to: string): Promise<Omit
     .sort((a, b) => b.season_number - a.season_number)[0]?.season_number;
   if (!season) return [];
   const { episodes } = await tmdbGet<{ episodes?: TvEpisode[] }>(`/tv/${id}/season/${season}`, { language });
+  // Günlük dizide yalnızca sezon başlangıcı ve final kalır (aynı gün topluca çıkan bölümler günlük sayılmaz).
+  const daily = tooOften([...new Set((episodes ?? []).flatMap((e) => (e.air_date ? [e.air_date] : [])))]);
   const byDay = new Map<string, Omit<DatedRelease, "item">>();
   for (const e of episodes ?? []) {
     if (!e.air_date || e.air_date < from || e.air_date > to || byDay.get(e.air_date)?.label === "season") continue;
+    if (daily && e.episode_number !== 1 && e.episode_type !== "finale") continue;
     byDay.set(
       e.air_date,
       e.episode_number === 1 && season > 1
