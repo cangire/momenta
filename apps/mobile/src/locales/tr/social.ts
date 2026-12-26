@@ -287,7 +287,10 @@ const social = {
     restricted: "Mesaj göndermen geçici olarak kısıtlandı. Ayrıntısı bildirimlerinde.",
   },
   messageReactions: {
-    pickSticker: "Çıkartma seç",
+    pick: "Tepki seç",
+    more: "Başka tepki",
+    search: "Emoji ara",
+    noResults: "Eşleşen emoji yok. Başka bir sözcük dene.",
     sticker: "Çıkartma",
     title: "Tepkiler",
     remove: "Tepkimi kaldır",

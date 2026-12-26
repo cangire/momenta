@@ -521,7 +521,7 @@ const account = {
       step2: "Bir içeriğin sayfasında “Arkadaşına öner”e dokun, kişileri seç, istersen not ekle.",
       step3: "Arkadaşının ana sayfasında “Sana önerilenler” rafında görünür; Akış sekmesinde kırmızı rozet çıkar.",
       step4:
-        "Aynı kişiyle bütün önerileriniz ve mesajlarınız tek sohbette durur. Belirli bir öneriye yazmak için kartındaki “Yanıtla”ya dokun. Bir mesaja basılı tutunca tepki verebilirsin.",
+        "Aynı kişiyle bütün önerileriniz ve mesajlarınız tek sohbette durur. Belirli bir öneriye yazmak için kartındaki “Yanıtla”ya dokun. Bir mesaja ya da öneriye basılı tutunca tepki verebilirsin.",
       step5: "Aynı şeyi aynı kişiye tekrar önermeye çalışırsan seni var olan sohbete yönlendiririz.",
       go: "Mesajları aç",
     },

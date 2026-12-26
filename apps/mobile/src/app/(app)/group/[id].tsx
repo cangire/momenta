@@ -25,11 +25,11 @@ import { GroupEvents, type PlanRequest } from "@/components/group-events";
 import { deleteMessageAction, useConfirmMenu } from "@/components/confirm-menu";
 import { MemePicker } from "@/components/meme-picker";
 import { PollSheet } from "@/components/poll-sheet";
+import { ReactionSheet } from "@/components/reaction-sheet";
 import { ReportSheet } from "@/components/report-sheet";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { PersonAvatar } from "@/components/people-row";
 import { ScrollButton } from "@/components/scroll-button";
-import { StickerPicker } from "@/components/sticker-picker";
 import { useMessageReactions } from "@/lib/use-message-reactions";
 import { useStickToEnd } from "@/lib/use-stick-to-end";
 import { colors } from "@/constants/colors";
@@ -556,7 +556,7 @@ export default function GroupChatScreen() {
         </View>
       </KeyboardAvoidingView>
       {menu}
-      <StickerPicker {...reactions.stickers} />
+      <ReactionSheet {...reactions.sheet} />
       <ReportSheet
         visible={!!reporting}
         onClose={() => setReporting(null)}

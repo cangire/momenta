@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { ChatMessage, RecommendationThread } from "@momenta/shared";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
@@ -48,8 +49,8 @@ const mockUnread = { refresh: jest.fn() };
 jest.mock("@/providers/unread-provider", () => ({ useUnread: () => mockUnread }));
 jest.mock("@/lib/groups", () => ({ getMyGroups: jest.fn(), removeMember: jest.fn(() => Promise.resolve()) }));
 jest.mock("@/lib/klipy", () => ({ klipyAvailable: true, klipyCustomerId: () => "", klipyShared: jest.fn() }));
-jest.mock("@/components/sticker-picker", () => ({
-  StickerPicker: ({ visible, onPick }: { visible: boolean; onPick: (s: object) => void }) => {
+jest.mock("@/components/reaction-sheet", () => ({
+  ReactionSheet: ({ visible, onPick }: { visible: boolean; onPick: (s: object) => void }) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Text } = require("react-native");
     return visible ? <Text onPress={() => onPick({ kind: "sticker", url: "k" })}>çıkartmalar</Text> : null;
@@ -104,8 +105,9 @@ const rec = (id: string, title: string, direction: "received" | "sent", createdA
 const msg = (id: string, recommendationId: string, senderId: string, createdAt: string) =>
   ({ id, recommendationId, senderId, body: `mesaj ${id}`, createdAt, readAt: null, meme: null }) as ChatMessage;
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
+  await AsyncStorage.clear();
   jest.mocked(getMyGroups).mockResolvedValue([]);
   jest.mocked(clearConversation).mockResolvedValue();
   jest.mocked(deleteMessage).mockResolvedValue();
@@ -317,13 +319,13 @@ describe("mesaja tepki", () => {
     expect(getReactions).toHaveBeenCalledWith(false, ["r2", "r1"]);
     expect(screen.getByText(t("feedMenu.report"))).toBeTruthy();
     await fireEvent.press(screen.getByLabelText(pick("❤️")));
-    expect(reactToMessage).toHaveBeenCalledWith("a", false, "❤️");
+    expect(reactToMessage).toHaveBeenCalledWith("a", "message", "❤️");
     expect(await screen.findByLabelText(label("❤️ 1"))).toBeTruthy();
     expect(screen.queryByText(t("feedMenu.report"))).toBeNull();
 
     await fireEvent(screen.getByText("mesaj a"), "longPress");
     await fireEvent.press(screen.getByLabelText(pick("❤️")));
-    expect(reactToMessage).toHaveBeenLastCalledWith("a", false, null);
+    expect(reactToMessage).toHaveBeenLastCalledWith("a", "message", null);
     expect(screen.queryByLabelText(label("❤️ 1"))).toBeNull();
   });
 
@@ -351,9 +353,29 @@ describe("mesaja tepki", () => {
 
   it("çıkartma da tepki olur", async () => {
     await open();
-    await fireEvent.press(screen.getByLabelText(t("messageReactions.pickSticker")));
+    await fireEvent.press(screen.getByLabelText(t("messageReactions.more")));
     await fireEvent.press(await screen.findByText("çıkartmalar"));
-    expect(reactToMessage).toHaveBeenCalledWith("a", false, { kind: "sticker", url: "k" });
+    expect(reactToMessage).toHaveBeenCalledWith("a", "message", { kind: "sticker", url: "k" });
     expect(await screen.findByLabelText(label(`${t("messageReactions.sticker")} 1`))).toBeTruthy();
+  });
+
+  it("öneri kartına da basılı tutup tepki verilir", async () => {
+    mockParams.id = "r2";
+    await render(<RecommendationChat />);
+    await fireEvent(await screen.findByText("Heat"), "longPress");
+    expect(screen.queryByText(t("feedMenu.report"))).toBeNull();
+    await fireEvent.press(screen.getByLabelText(pick("👏")));
+    expect(reactToMessage).toHaveBeenCalledWith("r1", "recommendation", "👏");
+    expect(await screen.findByLabelText(label("👏 1"))).toBeTruthy();
+  });
+
+  it("kullandığın tepki menüde öne gelir ve hatırlanır", async () => {
+    await open();
+    await fireEvent.press(screen.getByLabelText(pick("👏")));
+    await screen.findByLabelText(label("👏 1"));
+    await screen.unmount();
+    await open();
+    const row = screen.getAllByLabelText(new RegExp(pick("(👏|❤️)")));
+    expect(row[0].props.accessibilityLabel).toBe(pick("👏"));
   });
 });
