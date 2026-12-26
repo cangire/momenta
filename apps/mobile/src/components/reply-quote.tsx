@@ -18,12 +18,15 @@ function QuoteBox({
   poster,
   label,
   title,
+  plain = false,
   onPress,
   onCancel,
 }: {
   poster?: { url: string; type?: MediaType } | null;
   label: string;
   title: string;
+  /** Mesaj metni: asıl mesajın önüne geçmesin diye ince; eser adı kalın. */
+  plain?: boolean;
   onPress?: () => void;
   onCancel?: () => void;
 }) {
@@ -42,7 +45,7 @@ function QuoteBox({
         <Text style={styles.label} numberOfLines={1}>
           {label}
         </Text>
-        <Text style={styles.title} numberOfLines={2}>
+        <Text style={[styles.title, plain && styles.plain]} numberOfLines={2}>
           {title}
         </Text>
       </View>
@@ -119,6 +122,7 @@ export function MessageQuote({
       poster={media?.posterUrl ? { url: media.posterUrl, type: media.type } : null}
       label={message ? name : t("recommendationChat.reply")}
       title={quoteText(message)}
+      plain
       {...actions}
       onPress={message ? actions.onPress : undefined}
     />
@@ -138,6 +142,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   poster: { width: 30, height: 45, borderRadius: 4, backgroundColor: colors.border },
   text: { flexShrink: 1, gap: 1 },
-  label: { color: colors.textSoft, fontSize: 12, fontWeight: "600" },
+  label: { color: colors.textSoft, fontSize: 12, fontWeight: "700" },
   title: { color: colors.text, fontSize: 14, fontWeight: "700" },
+  plain: { color: colors.textSoft, fontWeight: "400" },
 });
