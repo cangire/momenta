@@ -10,6 +10,7 @@ import { useAuth } from "@/providers/auth-provider";
 
 import { HelpButton } from "@/components/help-button";
 import { colors } from "@/constants/colors";
+import { NotSuggestedBar } from "@/components/not-suggested-bar";
 import { UnreadProvider } from "@/providers/unread-provider";
 
 export default function AppLayout() {
@@ -494,6 +495,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="not-suggested"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("notSuggested.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="content-types"
           options={{
             headerShown: true,
@@ -694,6 +706,7 @@ export default function AppLayout() {
       </Stack>
       <OfflinePill />
       {userId ? <BadgeUnlock key={userId} userId={userId} /> : null}
+      {userId ? <NotSuggestedBar userId={userId} /> : null}
     </UnreadProvider>
   );
 }

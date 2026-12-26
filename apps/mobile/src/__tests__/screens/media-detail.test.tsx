@@ -32,6 +32,7 @@ jest.mock("@/components/book-stores", () => ({ BookStores: () => null }));
 jest.mock("@/components/memes-section", () => ({ MemesSection: () => null }));
 jest.mock("@/components/reviews-section", () => ({ ReviewsSection: () => null }));
 jest.mock("@/components/store-prices", () => ({ StorePrices: () => null }));
+jest.mock("@/components/not-suggested-button", () => ({ NotSuggestedButton: () => null }));
 jest.mock("@/components/fallback-cover", () => ({ FallbackCover: () => null }));
 jest.mock("@/components/youtube-section", () => ({ YoutubeSection: () => null }));
 jest.mock("@/lib/title-memes-pref", () => ({ useHideTitleMemes: () => true }));

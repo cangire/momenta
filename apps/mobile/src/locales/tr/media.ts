@@ -217,6 +217,18 @@ const media = {
     empty: "Bu filtrelere uyan bir şey bulamadık. Birkaç filtreyi gevşetmeyi dene.",
     more: "Daha fazla",
   },
+  notSuggested: {
+    title: "Önerilmeyenler",
+    hint: "Önerilmesini istemediklerin",
+    action: "Bunu bana önerme",
+    allow: "Yeniden önerilebilsin",
+    hidden: "{title} artık önerilmeyecek.",
+    undo: "Geri al",
+    lead: "Bunlar Bugün gelenler, Keşfet ve önerilerde çıkmaz. Aramada, kütüphanende ve arkadaşlarının paylaşımlarında görünmeye devam eder.",
+    empty: "Gizlediğin bir şey yok. Bir öneriye basılı tutup \"Bunu bana önerme\"yi seçebilirsin.",
+    loadFailed: "Liste yüklenemedi.",
+    failed: "Kaydedilemedi, tekrar dene.",
+  },
   contentTypes: {
     title: "İlgilendiğim türler",
     hint: "İstemediklerini kapat",
