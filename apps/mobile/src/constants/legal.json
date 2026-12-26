@@ -1,5 +1,5 @@
 {
-  "updated": "26 Aralık 2026",
+  "updated": "27 Aralık 2026",
   "contact": "destek@mymomenta.app",
   "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya / Ankara, Türkiye",
   "docs": {
@@ -18,7 +18,7 @@
           "p": [
             "Hesap: e-posta adresin, kullanıcı adın, görünen adın, profil fotoğrafın ve şifren (şifre yalnızca şifrelenmiş olarak saklanır).",
             "Google ya da Apple ile giriş (isteğe bağlı): bu yolu seçersen sağlayıcı bize e-posta adresini ve izin verdiysen adını iletir; Apple'da gerçek e-postan yerine Apple'ın yönlendirme adresi olabilir. Google ya da Apple şifren bize gelmez. Apple ile girişte, hesabını sildiğinde Apple bağlantısını da kaldırabilmek için Apple'ın verdiği bir anahtar saklanır; hesabınla birlikte silinir.",
-            "Kütüphane ve etkinlik: eklediğin içerikler, seçtiğin sevdiğin türler, durumları, bitirme tarihleri, okuma ve izleme ilerlemen, puanların, yorumların, eleştirilerin, listelerin, takip ettiğin kişiler, beğenilerin.",
+            "Kütüphane ve etkinlik: eklediğin içerikler, seçtiğin sevdiğin türler, önerilmesini istemediğin içerikler, durumları, bitirme tarihleri, okuma ve izleme ilerlemen, puanların, yorumların, eleştirilerin, listelerin, takip ettiğin kişiler, beğenilerin.",
             "Paylaşımların: eserlerin (metin, görsel, bağlantılar), anlıklar ve kesitler (görsel, video, ses kaydı), yorumların, mesajların ve grup sohbetlerin.",
             "Sesli sohbet: görüşmeler canlı iletilir, kaydedilmez. Kimin hangi odaya katıldığı ve arama bildirimleri tutulur.",
             "Cihaz: bildirim göndermek için bildirim ve arama (VoIP) anahtarları, cihaz türü.",
@@ -221,7 +221,7 @@
     }
   },
   "en": {
-    "updated": "December 26, 2026",
+    "updated": "December 27, 2026",
     "contact": "destek@mymomenta.app",
     "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya, Ankara, Türkiye",
     "docs": {
@@ -240,7 +240,7 @@
             "p": [
               "Account: your email address, username, display name, profile photo and password (the password is only stored encrypted).",
               "Sign in with Google or Apple (optional): if you choose this, the provider sends us your email address and, if you allow it, your name; with Apple this may be Apple's relay address instead of your real email. Your Google or Apple password never reaches us. With Apple sign-in we keep a token issued by Apple so we can also remove the Apple connection when you delete your account; it is deleted together with your account.",
-              "Library and activity: the titles you add, the favorite genres you pick, their statuses, finish dates, your reading and watching progress, your ratings, reviews, critiques, lists, the people you follow and your likes.",
+              "Library and activity: the titles you add, the favorite genres you pick, the titles you don't want suggested, their statuses, finish dates, your reading and watching progress, your ratings, reviews, critiques, lists, the people you follow and your likes.",
               "Your posts: your creations (text, images, links), moments and clips (images, video, voice recordings), your comments, messages and group chats.",
               "Voice chat: calls are transmitted live and are not recorded. We keep who joined which room and call notifications.",
               "Device: notification and call (VoIP) tokens used to send notifications, and the device type.",

@@ -5,6 +5,7 @@
 // `seen`: kullanıcının son günlerde gördüğü reels anahtarları, bunlar elenir. Akış bitince istemci `shuffle` ile
 // baştan, görülenler dahil karışık sırayla devam eder.
 
+import { notSuggestedIds } from "../_shared/not-suggested.ts";
 import { allRows } from "../_shared/all-rows.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { hiddenPrivateOwners } from "../_shared/private-owners.ts";
@@ -170,7 +171,8 @@ Deno.serve(withLang(async (req) => {
   if (limited) return limited;
 
   // 1) Adaylar
-  const [{ data: sugg }, { data: shelves }, { data: creations }, lib] = await Promise.all([
+  const [unwanted, { data: sugg }, { data: shelves }, { data: creations }, lib] = await Promise.all([
+    notSuggestedIds(db, userId),
     db.from("suggestion_cache").select("payload").eq("user_id", userId).maybeSingle(),
     db.from("home_cache").select("key, payload"),
     db
@@ -196,6 +198,8 @@ Deno.serve(withLang(async (req) => {
   const seen = new Set<string>();
   const add = (id: string | undefined, source: Source, reason: string, lane?: "list") => {
     if (!id || seen.has(id) || myStatus.get(id) === "completed") return;
+    // "Bunu bana önerme": kendi listesine eklediği yine gelir.
+    if (lane !== "list" && unwanted.has(id)) return;
     seen.add(id);
     picks.push({ id, source, reason, lane });
   };
@@ -341,7 +345,9 @@ Deno.serve(withLang(async (req) => {
   for (const w of watched ?? []) {
     if (w.rating == null || Number(w.rating) >= 7) addScene(w.media_id as string, "for_you", L("İzlediğin yapımdan", "From something you watched"));
   }
-  for (const i of [...shelf("tv").slice(0, 8), ...shelf("movies").slice(0, 4)]) addScene(i.id, "popular", L("Sevilen sahne", "Popular scene"));
+  for (const i of [...shelf("tv").slice(0, 8), ...shelf("movies").slice(0, 4)]) {
+    if (!unwanted.has(i.id)) addScene(i.id, "popular", L("Sevilen sahne", "Popular scene"));
+  }
   const scenesMore = hasMore(sceneCands, PAGE_SCENES);
   sceneCands.splice(0, sceneCands.length, ...slice([...sceneCands], PAGE_SCENES));
   const sceneReels: Reel[] = [];

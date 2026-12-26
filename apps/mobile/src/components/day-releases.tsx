@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { FallbackCover } from "@/components/fallback-cover";
+import { useMediaMenu } from "@/components/media-menu";
 import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
 import { dayTitle } from "@/lib/calendar";
@@ -24,6 +25,7 @@ import {
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { saveLibraryEntry } from "@/lib/library";
+import { useNotSuggested } from "@/lib/not-suggested";
 import { logError, showError } from "@/lib/report-error";
 
 const FIRST = 5;
@@ -52,6 +54,8 @@ export function DayReleaseList({
   shown: string[];
 }) {
   const hidden = useHiddenTypes();
+  const unwanted = useNotSuggested();
+  const media = useMediaMenu(undefined, { suggested: true });
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
@@ -132,7 +136,12 @@ export function DayReleaseList({
   );
   const ready = loaded?.date === date ? loaded : null;
   const pick = (r: ReleaseRange) =>
-    pickReleases(ready?.data ?? { day: [], week: [] }, r, active, (x) => hidden.has(x.type) || shown.includes(x.id));
+    pickReleases(
+      ready?.data ?? { day: [], week: [] },
+      r,
+      active,
+      (x) => hidden.has(x.type) || unwanted.has(x.id) || shown.includes(x.id),
+    );
   // Gelecek günde önceki günlerin yeri yok: seçim gösterilmez.
   const future = date > today;
   const shownRange: ReleaseRange = future
@@ -177,7 +186,19 @@ export function DayReleaseList({
     return (
       <View key={r.id} style={styles.row}>
         <Link href={{ pathname: "/media/[id]", params: { id: r.id } }} asChild>
-          <Pressable style={styles.info}>
+          <Pressable
+            style={styles.info}
+            onLongPress={() =>
+              media.open({
+                id: r.id,
+                type: r.type,
+                title: r.title,
+                // Takvimde yalnızca kanallar var; durumları "Takip ediyorum" gibi yazılsın.
+                ytKind: r.type === "youtube" ? "channel" : null,
+              })
+            }
+            delayLongPress={350}
+          >
             <View style={styles.infoRow}>
               {r.posterUrl ? (
                 <PosterImage
@@ -241,6 +262,7 @@ export function DayReleaseList({
           <Text style={styles.moreText}>{t("calendar.showMore")}</Text>
         </Pressable>
       ) : null}
+      {media.menu}
     </View>
   );
 }

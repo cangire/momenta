@@ -287,6 +287,12 @@ export default function SettingsScreen() {
           href: "/content-types",
         },
         {
+          icon: "eye-off-outline",
+          label: t("notSuggested.title"),
+          hint: t("notSuggested.hint"),
+          href: "/not-suggested",
+        },
+        {
           icon: "notifications-outline",
           label: t("settings.notifications"),
           hint: t("settings.notificationsHint"),

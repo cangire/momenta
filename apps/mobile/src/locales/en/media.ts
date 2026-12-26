@@ -205,6 +205,18 @@ const media: Shape<typeof tr> = {
     empty: "Nothing matches these filters. Try loosening a few.",
     more: "Load more",
   },
+  notSuggested: {
+    title: "Not suggested",
+    hint: "Titles you don't want suggested",
+    action: "Don't suggest this",
+    allow: "Allow suggesting again",
+    hidden: "{title} won't be suggested anymore.",
+    undo: "Undo",
+    lead: "These stay out of New today, Discover and suggestions. They still show up in search, your library and your friends' posts.",
+    empty: "Nothing here. Press and hold a suggestion and pick \"Don't suggest this\".",
+    loadFailed: "Couldn't load the list.",
+    failed: "Couldn't save, try again.",
+  },
   contentTypes: {
     title: "Content I'm into",
     hint: "Turn off what you don't want",

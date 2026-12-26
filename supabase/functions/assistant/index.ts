@@ -8,6 +8,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { allRows } from "../_shared/all-rows.ts";
+import { notSuggestedIds } from "../_shared/not-suggested.ts";
 import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
 import { aiPausedResponse } from "../_shared/ai-gate.ts";
 import { tmdbProviders } from "../_shared/tmdb.ts";
@@ -145,7 +146,10 @@ Deno.serve(withLang(async (req) => {
         platforms: [],
       });
     }
-    const { data: cache } = await db.from("suggestion_cache").select("payload").eq("user_id", userId).maybeSingle();
+    const [{ data: cache }, unwanted] = await Promise.all([
+      db.from("suggestion_cache").select("payload").eq("user_id", userId).maybeSingle(),
+      notSuggestedIds(db, userId),
+    ]);
     for (const s of (
       (cache?.payload ?? []) as {
         id: string;
@@ -157,7 +161,7 @@ Deno.serve(withLang(async (req) => {
         reason: string;
       }[]
     ).slice(0, 30)) {
-      if (candidates.has(s.id) || done.has(s.id) || candidates.size >= MAX_CANDIDATES) continue;
+      if (candidates.has(s.id) || done.has(s.id) || unwanted.has(s.id) || candidates.size >= MAX_CANDIDATES) continue;
       candidates.set(s.id, {
         id: s.id,
         type: s.type,

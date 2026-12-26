@@ -8,6 +8,7 @@ import { Button } from "@/components/form";
 import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
 import { useHiddenTypes } from "@/lib/content-types";
+import { useNotSuggested } from "@/lib/not-suggested";
 import { t } from "@/lib/i18n";
 import { importLibraryEntries } from "@/lib/library";
 import { showError } from "@/lib/report-error";
@@ -31,6 +32,7 @@ export function TasteResult({
   const [items, setItems] = useState<Suggestion[] | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
   const hidden = useHiddenTypes();
+  const unwanted = useNotSuggested();
 
   useEffect(() => {
     let cancelled = false;
@@ -44,7 +46,7 @@ export function TasteResult({
   }, []);
 
   const pickedIds = new Set(picks.map((p) => p.id));
-  const shown = (items ?? []).filter((i) => !hidden.has(i.type) && !pickedIds.has(i.id)).slice(0, SHOWN);
+  const shown = (items ?? []).filter((i) => !hidden.has(i.type) && !unwanted.has(i.id) && !pickedIds.has(i.id)).slice(0, SHOWN);
 
   function add(id: string) {
     if (added.has(id)) return;

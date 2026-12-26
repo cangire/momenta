@@ -6,6 +6,7 @@ import { clearDayReleases, pickReleases, savedRange, type DayRelease } from "@/l
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { saveLibraryEntry } from "@/lib/library";
+import { clearNotSuggested, notSuggest } from "@/lib/not-suggested";
 import { showError } from "@/lib/report-error";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
@@ -22,6 +23,8 @@ jest.mock("@/lib/library", () => ({ saveLibraryEntry: jest.fn() }));
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn(), showError: jest.fn() }));
 let mockHidden = new Set<string>();
 jest.mock("@/lib/content-types", () => ({ useHiddenTypes: () => mockHidden }));
+
+jest.mock("@/components/media-menu", () => ({ useMediaMenu: () => ({ open: jest.fn(), menu: null }) }));
 
 const TODAY = "2026-12-26";
 const r = (id: string, label: string, type = "movie", date = TODAY) => ({
@@ -43,6 +46,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockDb.reset();
   clearDayReleases();
+  clearNotSuggested();
   mockHidden = new Set();
 });
 
@@ -109,6 +113,13 @@ it("gizlenen tür ve günün kendi listesindeki tekrar gösterilmez", async () =
   expect(screen.queryByText("Ad 1")).toBeNull();
   expect(screen.queryByText("Ad 2")).toBeNull();
   expect(screen.getByText("Ad 3")).toBeTruthy();
+});
+
+it("Bunu bana önerme denen hemen kaybolur", async () => {
+  await open({ day: [r("1", "digital"), r("2", "digital")], week: [] });
+  await act(async () => notSuggest("me", { id: "1", title: "Ad 1" }));
+  expect(screen.queryByText("Ad 1")).toBeNull();
+  expect(screen.getByText("Ad 2")).toBeTruthy();
 });
 
 it("beşten fazlası düğmeyle açılır", async () => {
