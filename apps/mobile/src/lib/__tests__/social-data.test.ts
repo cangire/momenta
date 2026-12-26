@@ -223,7 +223,7 @@ it("deleteMessage ve clearConversation RPC argümanları; hata yukarı çıkar",
 });
 
 it("getThreads sildiğim sohbetleri vermez, istenirse verir", async () => {
-  const row = (id: string, cleared_at: string | null) => ({ id, created_at: "2026-12-01", unread: 0, cleared_at });
+  const row = (id: string, cleared_at: string | null) => ({ id, created_at: "2026-12-01", unread: 0, cleared_at, media_id: "m", media_type: "movie" });
   const data = [row("r1", null), row("r2", "2026-12-05")];
   mockDb.respond("rpc:my_recommendation_threads", { data }, { data });
   expect((await getThreads("me")).map((x) => x.id)).toEqual(["r1"]);

@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { t } from "@/lib/i18n";
 import { useConfirmMenu } from "@/components/confirm-menu";
 import { GroupsList } from "@/components/groups-list";
+import { NewChatSheet } from "@/components/new-chat-sheet";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
@@ -20,7 +21,7 @@ import { groupByPerson, type Conversation } from "@/lib/conversations";
 import { fold } from "@/lib/fold";
 import { timeAgoTr } from "@/lib/reviews";
 import { getMyGroups, removeMember, type GroupSummary } from "@/lib/groups";
-import { clearConversation, getThreads } from "@/lib/social";
+import { clearConversation, getThreads, POST_BODY } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
 
@@ -47,6 +48,7 @@ export default function InboxScreen() {
     setAttempt((n) => n + 1);
   };
   const [query, setQuery] = useState("");
+  const [starting, setStarting] = useState(false);
   const { open: openMenu, menu } = useConfirmMenu();
 
   // Sohbetten dönünce okunmamışlar güncellensin.
@@ -175,6 +177,14 @@ export default function InboxScreen() {
           keyExtractor={(c) => c.other.id}
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
+          ListHeaderComponent={
+            q ? undefined : (
+              <Pressable onPress={() => setStarting(true)} accessibilityRole="button" style={styles.newRow}>
+                <Ionicons name="add-circle" size={22} color={colors.accent} />
+                <Text style={styles.newText}>{t("inbox.newMessage")}</Text>
+              </Pressable>
+            )
+          }
           ListEmptyComponent={
             threads === null && peopleFailed ? (
               <LoadError onRetry={retry} style={styles.spinner} />
@@ -188,6 +198,7 @@ export default function InboxScreen() {
         />
       )}
       {menu}
+      {starting ? <NewChatSheet onClose={() => setStarting(false)} /> : null}
     </SafeAreaView>
   );
 }
@@ -198,7 +209,7 @@ function PersonRow({ conversation: c, onLongPress }: { conversation: Conversatio
   const last = c.threads[0];
   const poster = threadPoster(last);
   const preview = last.lastMessage
-    ? `${last.lastMessage.fromMe ? t("inbox.me") : ""}${last.lastMessage.deleted ? t("chatDelete.deleted") : last.lastMessage.reported ? t("chatReport.reported") : last.lastMessage.body || "🎞️ GIF"}`
+    ? `${last.lastMessage.fromMe ? t("inbox.me") : ""}${last.lastMessage.deleted ? t("chatDelete.deleted") : last.lastMessage.reported ? t("chatReport.reported") : last.lastMessage.body === POST_BODY ? t("groupsList.shared") : last.lastMessage.body || "🎞️ GIF"}`
     : `${t(last.direction === "received" ? "inbox.recommendedToYou" : "inbox.youRecommended")}: ${threadTitle(last)}`;
   return (
     <Link href={{ pathname: "/recommendation/[id]", params: { id: last.id } }} asChild>
@@ -256,6 +267,8 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 10 },
   list: { paddingHorizontal: 20, paddingBottom: 40 },
+  newRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12 },
+  newText: { color: colors.accent, fontSize: 15, fontWeight: "700" },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 30 },
   error: { color: colors.danger, fontSize: 14, textAlign: "center", marginTop: 30 },

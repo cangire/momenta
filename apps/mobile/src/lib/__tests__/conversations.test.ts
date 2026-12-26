@@ -10,7 +10,7 @@ const thread = (id: string, other: string, createdAt: string, extra: Partial<Rec
     note: null,
     recReadAt: "x",
     other: { id: other, username: other, displayName: null, avatarUrl: null },
-    media: null,
+    media: { id: "m", type: "movie", title: "Film", posterUrl: null, year: null },
     list: null,
     lastMessage: null,
     unread: 0,
@@ -84,5 +84,22 @@ describe("silinen sohbet", () => {
     expect(items.map((x) => x.key)).toEqual(["yeni"]);
     expect(items[0]).toMatchObject({ about: { id: "r1" } });
     expect(currentTopic(items)).toBe("r1");
+  });
+});
+
+describe("önerisiz düz sohbet", () => {
+  const plain = (extra: Partial<RecommendationThread> = {}) =>
+    thread("d", "o", "2026-12-02", { media: null, ...extra });
+
+  it("kartı ve öneri etiketi çıkmaz; yeni mesaj ona yazılır", () => {
+    const items = buildTimeline([thread("r1", "o", "2026-12-01"), plain()], [msg("a", "d", "2026-12-03")]);
+    expect(items.map((x) => x.key)).toEqual(["r:r1", "a"]);
+    expect(items[1]).toMatchObject({ about: null });
+    expect(currentTopic(items)).toBe("d");
+  });
+
+  it("hiç yazılmadıysa listede yok, yazılınca görünür", () => {
+    expect(isThreadVisible(plain())).toBe(false);
+    expect(isThreadVisible(plain({ lastMessage: { body: "s", at: "2026-12-03", fromMe: true } }))).toBe(true);
   });
 });

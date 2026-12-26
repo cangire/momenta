@@ -34,8 +34,8 @@ const row = (type: string, id: string) => ({
 
 it("yorum kişi + içerikle, gönderi kimliğiyle gönderilir", async () => {
   const base = { user: { id: "u1" }, media: { id: "m1" } };
-  await sendPostToChat("g1", { ...base, kind: "review" } as FeedItem);
-  await sendPostToChat("g1", { ...base, kind: "post", post: { id: "p1" } } as FeedItem);
+  await sendPostToChat({ kind: "group", id: "g1" }, { ...base, kind: "review" } as FeedItem);
+  await sendPostToChat({ kind: "group", id: "g1" }, { ...base, kind: "post", post: { id: "p1" } } as FeedItem);
   expect(mockDb.call("rpc:send_post_to_chat").first("rpc")).toEqual({
     p_group: "g1",
     p_type: "review",
@@ -46,10 +46,17 @@ it("yorum kişi + içerikle, gönderi kimliğiyle gönderilir", async () => {
   expect(mockDb.call("rpc:send_post_to_chat", 1).first("rpc")).toMatchObject({ p_type: "post", p_id: "p1" });
 });
 
+it("kişiye gönderilir; açılacak sohbetin kimliği döner", async () => {
+  mockDb.respond("rpc:send_post_to_person", { data: "r1" });
+  const item = { kind: "post", post: { id: "p1" }, user: {}, media: {} } as FeedItem;
+  await expect(sendPostToChat({ kind: "person", id: "u2" }, item)).resolves.toBe("r1");
+  expect(mockDb.call("rpc:send_post_to_person").first("rpc")).toMatchObject({ p_to: "u2", p_type: "post", p_id: "p1" });
+});
+
 it("gönderme hatası fırlatılır", async () => {
   mockDb.respond("rpc:send_post_to_chat", { error: { message: "Bu paylaşım artık görünmüyor" } });
   await expect(
-    sendPostToChat("g1", { kind: "post", post: { id: "p1" }, user: {}, media: {} } as FeedItem),
+    sendPostToChat({ kind: "group", id: "g1" }, { kind: "post", post: { id: "p1" }, user: {}, media: {} } as FeedItem),
   ).rejects.toMatchObject({ message: "Bu paylaşım artık görünmüyor" });
 });
 

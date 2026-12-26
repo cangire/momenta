@@ -3,10 +3,17 @@ import type { ChatMessage, RecommendationThread, UserSummary } from "@momenta/sh
 /** Önerideki okunmamış sayısı: mesajlar + henüz açılmamış gelen önerinin kendisi. */
 export const unreadOf = (t: RecommendationThread) => t.unread + (t.direction === "received" && !t.recReadAt ? 1 : 0);
 
+/** Önerisiz düz sohbet: kartı yok, yalnızca mesajları görünür. */
+export const isPlainChat = (t: RecommendationThread) => !t.media && !t.list;
+
 const lastAt = (t: RecommendationThread) => t.lastMessage?.at ?? t.createdAt;
 
-/** Sohbeti sildikten sonra gelen öneri ya da mesaj var mı (hiç silinmediyse hep görünür). */
-export const isThreadVisible = (t: RecommendationThread) => isAfterClear(t, t.createdAt) || t.lastMessage !== null;
+/**
+ * Sohbeti sildikten sonra gelen öneri ya da mesaj var mı (hiç silinmediyse hep görünür). Açılıp hiç yazılmamış düz
+ * sohbet listede görünmez.
+ */
+export const isThreadVisible = (t: RecommendationThread) =>
+  t.lastMessage !== null || (!isPlainChat(t) && isAfterClear(t, t.createdAt));
 
 const isAfterClear = (t: RecommendationThread | undefined, at: string) =>
   !t?.clearedAt || Date.parse(at) > Date.parse(t.clearedAt);
@@ -18,6 +25,7 @@ export const asDeleted = (m: ChatMessage): ChatMessage => ({
   meme: null,
   gif: null,
   pollId: null,
+  post: null,
   deleted: true,
 });
 
@@ -63,7 +71,9 @@ export type TimelineItem =
 export function buildTimeline(threads: RecommendationThread[], messages: ChatMessage[]): TimelineItem[] {
   const byId = new Map(threads.map((t) => [t.id, t]));
   const items: TimelineItem[] = [
-    ...threads.map((t) => ({ kind: "rec" as const, key: `r:${t.id}`, at: t.createdAt, thread: t })),
+    ...threads
+      .filter((t) => !isPlainChat(t))
+      .map((t) => ({ kind: "rec" as const, key: `r:${t.id}`, at: t.createdAt, thread: t })),
     ...messages.map((m) => ({ kind: "message" as const, key: m.id, at: m.createdAt, message: m, about: null })),
   ]
     .filter((x) => isAfterClear(threads[0], x.at))
@@ -74,7 +84,8 @@ export function buildTimeline(threads: RecommendationThread[], messages: ChatMes
     const id = item.kind === "rec" ? item.thread.id : item.message.recommendationId;
     const changed = id !== topic;
     topic = id;
-    return item.kind === "message" && changed ? { ...item, about: byId.get(id) ?? null } : item;
+    const about = byId.get(id);
+    return item.kind === "message" && changed && about && !isPlainChat(about) ? { ...item, about } : item;
   });
 }
 

@@ -187,7 +187,12 @@ function FeedCardBody({ group }: { group: FeedGroup }) {
         </View>
       ) : (
         // Birden çok içerik: yatay poster şeridi.
-        <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+        <ScrollView
+          horizontal
+          scrollsToTop={false}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.strip}
+        >
           {items.map((i) => (
             <Poster key={i.media.id} item={i} width={104} />
           ))}
@@ -329,7 +334,7 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
         <SendToChatSheet
           title={t("sendToChat.postTitle")}
           sentBody={(name) => t("sendToChat.postSent", { name })}
-          onSend={(groupId) => sendPostToChat(groupId, item)}
+          onSend={(to) => sendPostToChat(to, item)}
           onClose={() => setSending(false)}
         />
       ) : null}

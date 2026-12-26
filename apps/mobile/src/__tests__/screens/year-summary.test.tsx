@@ -3,6 +3,7 @@ import { Platform, Share } from "react-native";
 
 import YearSummaryScreen from "@/app/(app)/year-summary";
 import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
+import { listMutuals, sendMessage, startChat } from "@/lib/social";
 import { t } from "@/lib/i18n";
 import { getYearSummary, type YearSummary } from "@/lib/year-summary";
 
@@ -16,6 +17,14 @@ jest.mock("expo-router", () => ({
       return mockPush;
     },
   },
+}));
+const mockAuth = { session: { user: { id: "me" } } };
+jest.mock("@/providers/auth-provider", () => ({ useAuth: () => mockAuth }));
+jest.mock("@/lib/social", () => ({
+  getThreads: jest.fn(() => Promise.resolve([])),
+  listMutuals: jest.fn(() => Promise.resolve([])),
+  sendMessage: jest.fn(() => Promise.resolve({})),
+  startChat: jest.fn(() => Promise.resolve("r1")),
 }));
 jest.mock("@/lib/groups", () => ({ getMyGroups: jest.fn(), sendGroupMessage: jest.fn() }));
 jest.mock("react-native-safe-area-context", () => ({
@@ -100,7 +109,7 @@ it("akışta paylaş: gönderi ekranı özet metniyle (uygulama içi) açılır"
 
 it("sohbete gönder: sohbet seçilince özet mesaj olarak gider", async () => {
   jest.mocked(getYearSummary).mockResolvedValue(sample);
-  jest.mocked(getMyGroups).mockResolvedValue([{ id: "g1", name: "Ayşe", memberCount: 2 } as GroupSummary]);
+  jest.mocked(getMyGroups).mockResolvedValue([{ id: "g1", name: "Ayşe", memberCount: 2, updatedAt: "2026-12-01" } as GroupSummary]);
   jest.mocked(sendGroupMessage).mockResolvedValue({} as never);
   await render(<YearSummaryScreen />);
   await waitFor(() => expect(screen.getByText(t("yearSummary.sendToChat"))).toBeTruthy());
@@ -110,13 +119,23 @@ it("sohbete gönder: sohbet seçilince özet mesaj olarak gider", async () => {
   await waitFor(() => expect(sendGroupMessage).toHaveBeenCalledWith("g1", expect.stringContaining("izledim"), false));
 });
 
-it("hiç sohbet yoksa yeni sohbet başlatmaya yönlendirir", async () => {
+it("özet kişiye de gider: sohbeti yoksa açılır", async () => {
+  jest.mocked(getYearSummary).mockResolvedValue(sample);
+  jest.mocked(getMyGroups).mockResolvedValue([]);
+  jest.mocked(listMutuals).mockResolvedValueOnce([{ id: "u2", username: "mert", displayName: "Mert", avatarUrl: null }]);
+  await render(<YearSummaryScreen />);
+  await fireEvent.press(await screen.findByText(t("yearSummary.sendToChat")));
+  await fireEvent.press(await screen.findByText("Mert"));
+  expect(startChat).toHaveBeenCalledWith("u2");
+  await waitFor(() => expect(sendMessage).toHaveBeenCalledWith("me", "r1", expect.stringContaining("izledim")));
+});
+
+it("yazacak kimse yoksa söyler, yeni grup kurmaya yönlendirir", async () => {
   jest.mocked(getYearSummary).mockResolvedValue(sample);
   jest.mocked(getMyGroups).mockResolvedValue([]);
   await render(<YearSummaryScreen />);
-  await waitFor(() => expect(screen.getByText(t("yearSummary.sendToChat"))).toBeTruthy());
-  await fireEvent.press(screen.getByText(t("yearSummary.sendToChat")));
-  await waitFor(() => expect(screen.getByText(t("sendToChat.noChats"))).toBeTruthy());
-  await fireEvent.press(screen.getByText(t("sendToChat.newChat")));
-  expect(mockPush).toHaveBeenCalledWith("/group-new");
+  await fireEvent.press(await screen.findByText(t("yearSummary.sendToChat")));
+  expect(await screen.findByText(t("chatPicker.empty"))).toBeTruthy();
+  await fireEvent.press(screen.getByText(t("groupsList.newGroup")));
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/group-new"));
 });
