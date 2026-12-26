@@ -238,7 +238,7 @@ const media: Shape<typeof tr> = {
     watchParty: "Watch party",
     groupPlans: "Group plans",
     nothingToday: "Nothing from your list on this day.",
-    next: "Up next",
+    next: "Coming up from your list",
     tentative: "Date not confirmed",
     empty:
       "No upcoming dates. As you add movies you want to watch, shows you follow and games you're waiting for, they'll show up here.",
