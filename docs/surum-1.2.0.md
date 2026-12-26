@@ -1,0 +1,45 @@
+# 1.2.0 yayın planı
+
+`release/1.2.0` dalı açık PR'ların hepsini (#351-#419; #352 ve #364 hariç) main ile birleşmiş halde taşır. #352'nin
+bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
+
+## Göndermeden önce karar / onay
+
+- [ ] İşverenin yazılı izni (sürümde abonelik ve tanıtım ödemesi var).
+- [ ] 1.1.0'ın Apple sonucu (ya da geri çekme kararı).
+- [ ] Renk anketinin son hali (şimdilik gece B, gündüz F) ve yeni simge.
+- [ ] Gizlilik / KVKK: "mesajlara verdiğin tepkiler" → "mesajlara ve önerilere verdiğin tepkiler" (tr + en) onayı.
+- [ ] Telefonda baştan sona deneme (iPhone + Android).
+- [ ] Yeni mağaza ekran görüntüleri ve sürüm notları.
+- [ ] Google Play Veri güvenliği formu (ML Kit: cihaz kimliği ve tanılama, aktarımda şifreli, paylaşılmıyor).
+- [ ] EAS derleme onayı (iOS + Android; kota düşük).
+
+## Yayın sırası
+
+1. PR'ı birleştir. İçindeki PR'lar kendiliğinden "merged" olur.
+2. Veritabanı: `db push --remote --dry-run --include-all`, 15 migration görünmeli, sonra `--yes`. (Tarihleri yayındaki
+   son migration'lardan eski, `--include-all` bu yüzden.) Hemen ardından 3. adım.
+3. Edge function'lar. `--no-verify-jwt` ile: availability-watch book-details media-detail media-en-fill moderate-report
+   person-releases podcast-years release-calendar steam-callback steam-reviews storage-cleanup username-login
+   youtube-refresh. Bayraksız: assistant community creator-ai delete-account discover export-data home media-images
+   music-match person reels search steam-link-start steam-sync suggestions upcoming video-match xbox-sync.
+   Sonra oturumsuz istek 401 / 403 dönmeli.
+4. Eski sürüm (1.1.0) yeni veritabanıyla denenir: giriş, akış, yorum, sohbet, hesap sıfırlama.
+5. EAS derlemeleri, TestFlight ve Play kapalı test, sonra mağaza incelemesi.
+6. Web, `share-worker` ve `legal-site`; Supabase panelindeki e-posta şablonları (`supabase/templates`).
+7. Gerçek bir kapatılmış hesapla giriş ve engelli e-postayla kayıt denemesi (test hesabı).
+
+main'e birleşince 1.1.0'a OTA **gönderilmez**: yeni native modül (fotoğraf kesme) var, parmak izi değişti. 1.1.0 için
+düzeltme gerekirse birleştirmeden önceki main'den ayrı dal açılır.
+
+## Birleştirirken düzeltilenler
+
+- Hesap sıfırlama sevilen türleri siliyor (`reset_my_account`, #406 eski halinden kopyalanmıştı).
+- `message_preview` fonksiyonlarında `search_path` sabit (#398).
+- Yıl özetindeki kapaklar güncelleme tarihine değil bitirme tarihine bakıyor.
+
+## Denenenler (2026-12-26)
+
+- 198 migration yayındaki sırayla bellekte Postgres'e (PGlite) hatasız kuruldu; kural testleri (pgTAP) geçti.
+- İstemci 977, sunucu 249 test, tip denetimi, lint.
+- Denenmedi: gerçek Supabase, telefon, mağaza derlemesi.

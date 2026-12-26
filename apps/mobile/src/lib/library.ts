@@ -203,21 +203,29 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
   return mergeDuplicates(rows.filter((r) => r.media_items !== null).map(toItem));
 }
 
-/** O yıl bitirilenler (yıl özeti): sunucudaki özetle aynı kural, durumu "bitti" ve son güncellemesi o yıl içinde. */
+/** O yıl bitirilenler (yıl özeti), en son biten önce: sunucudaki özetle aynı kural, bitirme tarihi o yıl içinde. */
 export async function listFinishedIn(userId: string, year: number): Promise<LibraryItem[]> {
+  const from = `${year}-01-01`;
+  const to = `${year}-12-31`;
+  // Tekrar izleme / okuma tarihleri dizide; sunucuda aralıkla süzülemediği için tekrarı olanlar burada elenir.
   const { data, error } = await supabase
     .from("user_library")
-    .select(LIBRARY_SELECT)
+    .select(`${LIBRARY_SELECT}, finished_on, past_finishes`)
     .eq("user_id", userId)
-    .eq("status", "completed")
-    .gte("updated_at", `${year}-01-01T00:00:00Z`)
-    .lt("updated_at", `${year + 1}-01-01T00:00:00Z`)
-    .order("updated_at", { ascending: false })
-    .returns<LibraryRow[]>();
+    .or(`and(finished_on.gte.${from},finished_on.lte.${to}),past_finishes.neq.{}`)
+    .returns<(LibraryRow & { finished_on: string | null; past_finishes: (string | null)[] | null })[]>();
   if (error) throw error;
-  // Ne zaman bitirildiği bilinmeyen aktarma özetin sayısına da girmez (finish_date_unknown).
-  const dated = (data ?? []).filter((r) => !(r.source === "import" && r.updated_at === r.added_at));
-  return mergeDuplicates(dated.filter((r) => r.media_items !== null).map(toItem));
+  const last = (r: { finished_on: string | null; past_finishes: (string | null)[] | null }) =>
+    [...(r.past_finishes ?? []), r.finished_on]
+      .filter((d): d is string => !!d && d >= from && d <= to)
+      .sort()
+      .pop() ?? null;
+  const dated = (data ?? [])
+    .filter((r) => r.media_items !== null)
+    .map((r) => ({ r, at: last(r) }))
+    .filter((x): x is { r: (typeof x)["r"]; at: string } => x.at !== null)
+    .sort((a, b) => b.at.localeCompare(a.at));
+  return mergeDuplicates(dated.map((x) => toItem(x.r)));
 }
 
 /** Devam edenler, en son güncellenen önce (ana ekran widget'ı; bütün kütüphaneyi çekmeden). */

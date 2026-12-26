@@ -97,7 +97,7 @@ create trigger clear_post before update of deleted_at on recommendation_messages
 
 -- Bildirimde simge yerine "bir içerik paylaştı".
 create or replace function message_preview(p_body text, p_meme jsonb) returns text
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select case
     when coalesce(p_body, '') not in ('', '🔗') then p_body
     when p_meme->>'kind' = 'sticker' then '🩷 çıkartma gönderdi'
@@ -105,7 +105,7 @@ language sql immutable as $$
     else '🎬 bir içerik paylaştı' end;
 $$;
 create or replace function message_preview(p_body text, p_meme jsonb, p_en boolean) returns text
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select case when not p_en then message_preview(p_body, p_meme)
     when coalesce(p_body, '') not in ('', '🔗') then p_body
     when p_meme->>'kind' = 'sticker' then '🩷 sent a sticker'

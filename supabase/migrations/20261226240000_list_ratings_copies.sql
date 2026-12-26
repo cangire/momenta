@@ -145,6 +145,7 @@ begin
   delete from list_ratings where user_id = uid;
   delete from lists where user_id = uid;
   get diagnostics n_lists = row_count;
+  delete from user_genres where user_id = uid;
   delete from suggestion_cache where user_id = uid;
   delete from assistant_cache where user_id = uid;
   return jsonb_build_object('library', n_library, 'reviews', n_reviews, 'memes', n_memes,

@@ -334,20 +334,22 @@ it("listedekileri sonraya eklerken kütüphanede olanlara dokunmaz, yeni eklenen
   ]);
 });
 
-it("yılın bitenlerinde bitirme günü bilinmeyen aktarma yok", async () => {
-  const row = (id: string, source: string, added_at: string) => ({
+it("yılın bitenleri bitirme tarihine göre: sonradan puanlanan eski film yok, tekrar okunan var", async () => {
+  const row = (id: string, finished_on: string | null, past_finishes: (string | null)[] = []) => ({
     status: "completed",
-    source,
+    source: "manual",
     updated_at: "2026-12-01",
-    added_at,
+    finished_on,
+    past_finishes,
     media_items: { id, type: "movie", title: id, genres: [] },
   });
   mockDb.respond("from:user_library", {
     data: [
-      row("tarihsiz", "import", "2026-12-01"),
-      row("tarihli", "import", "2026-12-20"),
-      row("elle", "manual", "2026-12-01"),
+      row("bilinmiyor", null, [null]),
+      row("mart", "2026-03-01"),
+      row("eski", "2023-05-01", ["2021-01-01"]),
+      row("tekrar", "2027-01-02", ["2026-08-01", "2020-01-01"]),
     ],
   });
-  expect((await listFinishedIn("me", 2026)).map((i) => i.media.id)).toEqual(["tarihli", "elle"]);
+  expect((await listFinishedIn("me", 2026)).map((i) => i.media.id)).toEqual(["tekrar", "mart"]);
 });
