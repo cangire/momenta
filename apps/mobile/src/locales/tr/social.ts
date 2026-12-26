@@ -287,6 +287,8 @@ const social = {
     restricted: "Mesaj göndermen geçici olarak kısıtlandı. Ayrıntısı bildirimlerinde.",
   },
   messageReactions: {
+    pickSticker: "Çıkartma seç",
+    sticker: "Çıkartma",
     title: "Tepkiler",
     remove: "Tepkimi kaldır",
     you: "Sen",

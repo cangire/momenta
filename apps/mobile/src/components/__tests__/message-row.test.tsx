@@ -98,9 +98,9 @@ it("şikâyet ettiğin mesajın içeriği görünmez, yeniden şikâyet edilemez
 
 it("tepkiler balonun altında sayısıyla görünür, dokununca kimin verdiği açılır; silinen mesajda görünmez", async () => {
   reactions = [
-    { id: "a", messageId: "1", userId: "u2", emoji: "😂" },
-    { id: "b", messageId: "1", userId: "me", emoji: "😂" },
-    { id: "c", messageId: "1", userId: "u3", emoji: "❤️" },
+    { id: "a", messageId: "1", userId: "u2", value: "😂" },
+    { id: "b", messageId: "1", userId: "me", value: "😂" },
+    { id: "c", messageId: "1", userId: "u3", value: "❤️" },
   ];
   await show(null);
   expect(screen.getByText("😂 ❤️")).toBeTruthy();

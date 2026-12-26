@@ -7,10 +7,12 @@ import {
   getReactions,
   groupReactions,
   reactToMessage,
+  reactionKey,
   subscribeReactions,
   withReaction,
   withoutReaction,
   type MessageReaction,
+  type ReactionValue,
 } from "@/lib/message-reactions";
 import { logError } from "@/lib/report-error";
 
@@ -29,9 +31,11 @@ export function useMessageReactions({
   ids: string[];
   myId: string | undefined;
   nameOf: (userId: string) => string;
-  menu: Pick<ReturnType<typeof useConfirmMenu>, "openItems">;
+  menu: Pick<ReturnType<typeof useConfirmMenu>, "openItems" | "openWho">;
 }) {
   const [all, setAll] = useState<MessageReaction[]>([]);
+  /** Çıkartma seçicinin açıldığı mesaj. */
+  const [stickerFor, setStickerFor] = useState<string | null>(null);
   const key = ids.join(",");
 
   useEffect(() => {
@@ -64,15 +68,15 @@ export function useMessageReactions({
   }, [group, key]);
 
   const of = (messageId: string) => all.filter((x) => x.messageId === messageId);
-  const mine = (messageId: string) => all.find((x) => x.messageId === messageId && x.userId === myId)?.emoji ?? null;
+  const mine = (messageId: string) => all.find((x) => x.messageId === messageId && x.userId === myId)?.value ?? null;
 
   /** Aynı tepkiye yeniden basınca kalkar. */
-  async function react(messageId: string, emoji: string) {
+  async function react(messageId: string, value: ReactionValue) {
     if (!myId) return;
     const before = all.find((x) => x.messageId === messageId && x.userId === myId);
-    const next = before?.emoji === emoji ? null : emoji;
-    const put = (id: string, e: string) =>
-      setAll((prev) => withReaction(prev, { id, messageId, userId: myId, emoji: e }));
+    const next = before && reactionKey(before.value) === reactionKey(value) ? null : value;
+    const put = (id: string, v: ReactionValue) =>
+      setAll((prev) => withReaction(prev, { id, messageId, userId: myId, value: v }));
     const drop = () => setAll((prev) => withoutReaction(prev, messageId, myId));
     if (next) put(before?.id ?? "", next);
     else drop();
@@ -80,7 +84,7 @@ export function useMessageReactions({
       const id = await reactToMessage(messageId, group, next);
       if (next && id) put(id, next);
     } catch (e) {
-      if (before) put(before.id, before.emoji);
+      if (before) put(before.id, before.value);
       else drop();
       menu.openItems(t(isMessagingRestricted(e) ? "chatReport.restricted" : "messageReactions.failed"), []);
     }
@@ -89,20 +93,34 @@ export function useMessageReactions({
   /** Kim ne tepki verdi; kendi tepkin varsa kaldırılabilir. */
   function showWho(messageId: string) {
     const own = mine(messageId);
-    const lines = groupReactions(of(messageId)).map(
-      (g) => `${g.emoji}  ${g.userIds.map((id) => (id === myId ? t("messageReactions.you") : nameOf(id))).join(", ")}`,
-    );
-    menu.openItems(
+    menu.openWho(
       t("messageReactions.title"),
+      groupReactions(of(messageId)).map((g) => ({
+        value: g.value,
+        names: g.userIds.map((id) => (id === myId ? t("messageReactions.you") : nameOf(id))).join(", "),
+      })),
       own
         ? [{ label: t("messageReactions.remove"), icon: "close-circle-outline", onPress: () => react(messageId, own) }]
         : [],
-      lines.join("\n"),
     );
   }
 
   /** Basılı tutma menüsünün üstündeki tepki satırı. */
-  const pickerFor = (messageId: string) => ({ mine: mine(messageId), onPick: (e: string) => react(messageId, e) });
+  const pickerFor = (messageId: string) => ({
+    mine: mine(messageId),
+    onPick: (v: ReactionValue) => react(messageId, v),
+    onSticker: () => setStickerFor(messageId),
+  });
 
-  return { all, of, showWho, pickerFor };
+  /** Ekrana konacak `StickerPicker` için. */
+  const stickers = {
+    visible: stickerFor !== null,
+    userId: myId,
+    onClose: () => setStickerFor(null),
+    onPick: (v: ReactionValue) => {
+      if (stickerFor) react(stickerFor, v);
+    },
+  };
+
+  return { all, of, showWho, pickerFor, stickers };
 }

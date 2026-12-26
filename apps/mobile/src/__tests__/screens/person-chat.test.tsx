@@ -47,7 +47,14 @@ jest.mock("@/providers/auth-provider", () => ({ useAuth: () => mockAuth }));
 const mockUnread = { refresh: jest.fn() };
 jest.mock("@/providers/unread-provider", () => ({ useUnread: () => mockUnread }));
 jest.mock("@/lib/groups", () => ({ getMyGroups: jest.fn(), removeMember: jest.fn(() => Promise.resolve()) }));
-jest.mock("@/lib/klipy", () => ({ klipyCustomerId: () => "", klipyShared: jest.fn() }));
+jest.mock("@/lib/klipy", () => ({ klipyAvailable: true, klipyCustomerId: () => "", klipyShared: jest.fn() }));
+jest.mock("@/components/sticker-picker", () => ({
+  StickerPicker: ({ visible, onPick }: { visible: boolean; onPick: (s: object) => void }) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text } = require("react-native");
+    return visible ? <Text onPress={() => onPick({ kind: "sticker", url: "k" })}>çıkartmalar</Text> : null;
+  },
+}));
 jest.mock("@/lib/social", () => ({
   REPORT_REASONS: ["Spam", "Taciz veya hakaret"],
   blockUser: jest.fn(() => Promise.resolve()),
@@ -79,7 +86,7 @@ jest.mock("@/components/poll-sheet", () => ({
   },
 }));
 jest.mock("@/components/meme-view", () => ({ MemeView: () => null }));
-jest.mock("@/components/chat-gif", () => ({ ChatGifView: () => null }));
+jest.mock("@/components/chat-gif", () => ({ ChatGifView: () => null, KlipyWatermark: () => null }));
 
 const rec = (id: string, title: string, direction: "received" | "sent", createdAt: string, unread = 0) =>
   ({
@@ -333,11 +340,20 @@ describe("mesaja tepki", () => {
     await render(<RecommendationChat />);
     await screen.findByText("mesaj a");
     const live = jest.mocked(subscribeReactions).mock.calls.at(-1)![0];
-    await act(async () => live.set({ id: "x", messageId: "a", userId: "o", emoji: "🔥" }));
+    await act(async () => live.set({ id: "x", messageId: "a", userId: "o", value: "🔥" }));
     await fireEvent.press(screen.getByLabelText(label("🔥 1")));
-    expect(screen.getByText("🔥  Ayşe")).toBeTruthy();
+    expect(screen.getByText(t("messageReactions.title"))).toBeTruthy();
+    expect(screen.getByText("Ayşe")).toBeTruthy();
     expect(screen.queryByText(t("messageReactions.remove"))).toBeNull();
     await act(async () => live.removed("x"));
     expect(screen.queryByLabelText(label("🔥 1"))).toBeNull();
+  });
+
+  it("çıkartma da tepki olur", async () => {
+    await open();
+    await fireEvent.press(screen.getByLabelText(t("messageReactions.pickSticker")));
+    await fireEvent.press(await screen.findByText("çıkartmalar"));
+    expect(reactToMessage).toHaveBeenCalledWith("a", false, { kind: "sticker", url: "k" });
+    expect(await screen.findByLabelText(label(`${t("messageReactions.sticker")} 1`))).toBeTruthy();
   });
 });
