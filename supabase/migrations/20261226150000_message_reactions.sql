@@ -1,4 +1,4 @@
--- Mesaja tepki (❤️ 😂 …): kişi ve grup sohbetinde, kişi başına mesajda en çok bir tepki.
+-- Mesaja tepki (❤️ 😂 … ya da KLIPY çıkartması): kişi ve grup sohbetinde, kişi başına mesajda en çok bir tepki.
 -- Tepkileri yalnızca mesajı görebilenler (sohbettekiler) görür. Bildirim gitmez.
 
 create table message_reactions (
@@ -6,9 +6,12 @@ create table message_reactions (
   message_id uuid references recommendation_messages on delete cascade,
   group_message_id uuid references chat_group_messages on delete cascade,
   user_id uuid not null references profiles on delete cascade,
-  emoji text not null check (emoji in ('❤️', '😂', '👍', '😮', '😢', '🔥', '👏')),
+  emoji text check (emoji in ('❤️', '😂', '👍', '😮', '😢', '🔥', '👏')),
+  -- Klipy'nin adresinden gösterilir, kopyalanmaz (sohbetteki çıkartma gibi).
+  sticker jsonb,
   created_at timestamptz not null default now(),
   check (num_nonnulls(message_id, group_message_id) = 1),
+  check (num_nonnulls(emoji, sticker) = 1),
   unique (message_id, user_id),
   unique (group_message_id, user_id)
 );
@@ -22,14 +25,15 @@ create policy "mesajı gören tepkisini görür" on message_reactions for select
 alter publication supabase_realtime add table message_reactions;
 create trigger write_rate_limit before insert on message_reactions for each row execute function write_rate_limit('300', '600');
 
--- Tepki ver ya da değiştir; p_emoji boşsa tepkini kaldır.
-create or replace function react_message(p_id uuid, p_group boolean, p_emoji text) returns uuid
+-- Tepki ver ya da değiştir; ikisi de boşsa tepkini kaldır.
+create or replace function react_message(p_id uuid, p_group boolean, p_emoji text default null, p_sticker jsonb default null) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
   me uuid := auth.uid();
   rid uuid;
+  st jsonb;
 begin
-  if p_emoji is null then
+  if p_emoji is null and p_sticker is null then
     delete from message_reactions where user_id = me and case when p_group then group_message_id else message_id end = p_id;
     return null;
   end if;
@@ -47,17 +51,33 @@ begin
     raise exception 'messaging_restricted';
   end if;
 
+  if p_sticker is not null then
+    if jsonb_typeof(p_sticker) <> 'object' or p_sticker->>'kind' is distinct from 'sticker'
+       or coalesce(p_sticker->>'url', '') !~ '^https://static[0-9]*\.klipy\.com/[A-Za-z0-9/_.-]+$' then
+      raise exception 'invalid_sticker';
+    end if;
+    -- Yalnızca bilinen alanlar saklanır.
+    st := jsonb_build_object(
+      'kind', 'sticker',
+      'slug', left(coalesce(p_sticker->>'slug', ''), 120),
+      'url', p_sticker->>'url',
+      'width', case when coalesce(p_sticker->>'width', '') ~ '^[0-9]{1,4}$' then (p_sticker->>'width')::int else 1 end,
+      'height', case when coalesce(p_sticker->>'height', '') ~ '^[0-9]{1,4}$' then (p_sticker->>'height')::int else 1 end);
+  end if;
+
   if p_group then
-    insert into message_reactions (group_message_id, user_id, emoji) values (p_id, me, p_emoji)
-    on conflict (group_message_id, user_id) do update set emoji = excluded.emoji, created_at = now() returning id into rid;
+    insert into message_reactions (group_message_id, user_id, emoji, sticker) values (p_id, me, p_emoji, st)
+    on conflict (group_message_id, user_id) do update set emoji = excluded.emoji, sticker = excluded.sticker, created_at = now()
+    returning id into rid;
   else
-    insert into message_reactions (message_id, user_id, emoji) values (p_id, me, p_emoji)
-    on conflict (message_id, user_id) do update set emoji = excluded.emoji, created_at = now() returning id into rid;
+    insert into message_reactions (message_id, user_id, emoji, sticker) values (p_id, me, p_emoji, st)
+    on conflict (message_id, user_id) do update set emoji = excluded.emoji, sticker = excluded.sticker, created_at = now()
+    returning id into rid;
   end if;
   return rid;
 end; $$;
-revoke execute on function react_message(uuid, boolean, text) from public, anon;
-grant execute on function react_message(uuid, boolean, text) to authenticated;
+revoke execute on function react_message(uuid, boolean, text, jsonb) from public, anon;
+grant execute on function react_message(uuid, boolean, text, jsonb) to authenticated;
 
 -- Silinen mesajın tepkileri de gider.
 create or replace function drop_message_reactions() returns trigger

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { ActionMenu, type ActionItem } from "@/components/action-menu";
-import { ReactionPicker, type ReactionPick } from "@/components/message-reactions";
+import { ReactionPicker, WhoReacted, type ReactionPick, type ReactionWho } from "@/components/message-reactions";
 import { t } from "@/lib/i18n";
 
 /** Onay isteyen tek işlem (sil, ayrıl): menüde bir satır, dokununca sonucu anlatan ikinci adım. */
@@ -26,6 +26,7 @@ export function useConfirmMenu() {
     message?: string;
     items: ActionItem[];
     reactions?: ReactionPick;
+    who?: ReactionWho[];
   } | null>(null);
 
   function ask(a: ConfirmAction) {
@@ -49,7 +50,10 @@ export function useConfirmMenu() {
   const open = (title: string, ...actions: ConfirmAction[]) => setState({ title, items: actions.map(confirmItem) });
 
   /** Onay istemeyen satırlar. */
-  const openItems = (title: string, items: ActionItem[], message?: string) => setState({ title, items, message });
+  const openItems = (title: string, items: ActionItem[]) => setState({ title, items });
+
+  /** Mesaja kim hangi tepkiyi verdi. */
+  const openWho = (title: string, who: ReactionWho[], items: ActionItem[]) => setState({ title, who, items });
 
   /** Mesaja basılı tutunca: üstte tepkiler, altında onaylı işlem (sil) ya da düz satır (şikâyet). */
   const openMessage = (title: string, reactions: ReactionPick, action: ConfirmAction | ActionItem) =>
@@ -64,17 +68,23 @@ export function useConfirmMenu() {
         state.reactions ? (
           <ReactionPicker
             mine={state.reactions.mine}
-            onPick={(e) => {
+            onPick={(v) => {
               setState(null);
-              state.reactions?.onPick(e);
+              state.reactions?.onPick(v);
+            }}
+            onSticker={() => {
+              setState(null);
+              state.reactions?.onSticker();
             }}
           />
+        ) : state.who ? (
+          <WhoReacted who={state.who} />
         ) : null
       }
       onClose={() => setState(null)}
     />
   ) : null;
-  return { open, openItems, openMessage, menu };
+  return { open, openItems, openMessage, openWho, menu };
 }
 
 /** Kendi mesajını sil (kişi ve grup sohbetinde aynı). */

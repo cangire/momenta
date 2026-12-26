@@ -232,7 +232,8 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
     beyaz "KLIPY" filigranı (`KlipyWatermark`). Görsele basılmaz, üstünde durur.
   - Logolar Klipy'nin resmî marka dosyalarından: `apps/mobile/assets/klipy/`.
 - **Yorumlarda (2026-12-23):** belgelerde GIF'in nerede gösterileceğine dair sınır yok; yorumlarda sohbetteki gibi
-  değiştirilmeden, KLIPY adresinden ve filigranla gösterilir. Şikâyet incelemesi KLIPY görselini sunucudan indirmez.
+  değiştirilmeden, KLIPY adresinden ve filigranla gösterilir. Mesaja tepki olarak çıkartma da (2026-12-26) aynı kurala
+  uyar: balonun altında küçük boyda, GIF'in üstüne binmeden. Şikâyet incelemesi KLIPY görselini sunucudan indirmez.
 - **İçerik filtresi:** `content_filter=high`. Uygunsuz içerik support@klipy.com'a ya da Report API ile bildirilir.
 - **customer_id:** kullanıcı başına sabit, kişisel veri içermeyen kod (`klipyCustomerId`: hesap kimliğinin özeti).
 - **Paylaşım bildirimi:** GIF paylaşılınca `POST /gifs/share/{slug}` (`klipyShared`), aramadan geldiyse `q` ile.

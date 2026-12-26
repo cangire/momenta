@@ -29,6 +29,7 @@ import { ReportSheet } from "@/components/report-sheet";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { PersonAvatar } from "@/components/people-row";
 import { ScrollButton } from "@/components/scroll-button";
+import { StickerPicker } from "@/components/sticker-picker";
 import { useMessageReactions } from "@/lib/use-message-reactions";
 import { useStickToEnd } from "@/lib/use-stick-to-end";
 import { colors } from "@/constants/colors";
@@ -79,7 +80,7 @@ export default function GroupChatScreen() {
   const [planRequest, setPlanRequest] = useState<PlanRequest | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { openItems, openMessage, menu } = useConfirmMenu();
+  const { openItems, openMessage, openWho, menu } = useConfirmMenu();
   const [reporting, setReporting] = useState<GroupMessage | null>(null);
   const stick = useStickToEnd(messages.at(-1)?.id);
   const reactions = useMessageReactions({
@@ -90,7 +91,7 @@ export default function GroupChatScreen() {
       const m = members.get(uid);
       return m ? (m.displayName ?? m.username) : t("groupChat.formerMember");
     },
-    menu: { openItems },
+    menu: { openItems, openWho },
   });
 
   // Bilgi ekranından dönünce (ad, üyeler değişmiş olabilir) tazele.
@@ -555,6 +556,7 @@ export default function GroupChatScreen() {
         </View>
       </KeyboardAvoidingView>
       {menu}
+      <StickerPicker {...reactions.stickers} />
       <ReportSheet
         visible={!!reporting}
         onClose={() => setReporting(null)}

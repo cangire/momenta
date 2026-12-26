@@ -1,7 +1,7 @@
 -- Mesaja tepki (20261226150000_message_reactions): yalnızca sohbettekiler verir ve görür, kişi başına tek tepki.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(16);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000ab00a', 'mr-a@test.local'), ('00000000-0000-0000-0000-0000000ab00b', 'mr-b@test.local'), ('00000000-0000-0000-0000-0000000ab00c', 'mr-c@test.local');
 insert into profiles (id, username) values ('00000000-0000-0000-0000-0000000ab00a', 'mr_a'), ('00000000-0000-0000-0000-0000000ab00b', 'mr_b'), ('00000000-0000-0000-0000-0000000ab00c', 'mr_c')
@@ -28,6 +28,10 @@ select lives_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', f
 select lives_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', false, '😂')$$, 'tepkisini değiştirir');
 select lives_ok($$select react_message('70000000-0000-0000-0000-0000000ab001', true, '🔥')$$, 'üye grup mesajına tepki verir');
 select throws_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', false, 'küfür')$$, '23514', null, 'listede olmayan yazı kabul edilmez');
+select throws_ok($$select react_message('70000000-0000-0000-0000-0000000ab001', true, null, '{"kind":"sticker","url":"https://ornek.com/a.webp"}')$$,
+  'P0001', 'invalid_sticker', 'KLIPY dışı adres kabul edilmez');
+select lives_ok($$select react_message('70000000-0000-0000-0000-0000000ab001', true, null, '{"kind":"sticker","url":"https://static.klipy.com/a/b.webp","slug":"kedi","width":120,"height":100,"x":"fazla"}')$$, 'çıkartma ile değiştirir');
+select is((select row(emoji, sticker ? 'x', sticker->>'slug')::text from message_reactions where group_message_id is not null), '(,f,kedi)', 'çıkartmada yalnızca bilinen alanlar');
 select throws_ok($$insert into message_reactions (message_id, user_id, emoji) values ('50000000-0000-0000-0000-0000000ab001', '00000000-0000-0000-0000-0000000ab00a', '👍')$$,
   '42501', null, 'tabloya doğrudan yazılamaz');
 

@@ -290,6 +290,8 @@ const social: Shape<typeof tr> = {
     restricted: "You temporarily can't send messages. See your notifications for details.",
   },
   messageReactions: {
+    pickSticker: "Pick a sticker",
+    sticker: "Sticker",
     title: "Reactions",
     remove: "Remove my reaction",
     you: "You",

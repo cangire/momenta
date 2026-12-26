@@ -29,6 +29,7 @@ import { PollSheet } from "@/components/poll-sheet";
 import { ReportSheet } from "@/components/report-sheet";
 import { isMessagingRestricted } from "@/lib/message-reports";
 import { ScrollButton } from "@/components/scroll-button";
+import { StickerPicker } from "@/components/sticker-picker";
 import { useMessageReactions } from "@/lib/use-message-reactions";
 import { useStickToEnd } from "@/lib/use-stick-to-end";
 import { colors } from "@/constants/colors";
@@ -75,7 +76,7 @@ export default function RecommendationChat() {
   const [picking, setPicking] = useState(false);
   const [polling, setPolling] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { openItems, openMessage, menu } = useConfirmMenu();
+  const { openItems, openMessage, openWho, menu } = useConfirmMenu();
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const stick = useStickToEnd(messages.at(-1)?.id);
   // Kendi son mesajın: altında "Görüldü" / "Gönderildi" yazar.
@@ -150,7 +151,7 @@ export default function RecommendationChat() {
     ids: (threads ?? []).map((x) => x.id),
     myId,
     nameOf: () => threads?.[0]?.other.displayName ?? threads?.[0]?.other.username ?? "",
-    menu: { openItems },
+    menu: { openItems, openWho },
   });
 
   const timeline = buildTimeline(threads ?? [], messages);
@@ -365,6 +366,7 @@ export default function RecommendationChat() {
         </View>
       </KeyboardAvoidingView>
       {menu}
+      <StickerPicker {...reactions.stickers} />
       <ReportSheet
         visible={!!reporting}
         onClose={() => setReporting(null)}

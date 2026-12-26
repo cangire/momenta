@@ -3,6 +3,7 @@ import {
   getReactions,
   groupReactions,
   reactToMessage,
+  type ReactionValue,
   withReaction,
   withoutReaction,
 } from "@/lib/message-reactions";
@@ -16,7 +17,9 @@ jest.mock("@/lib/supabase", () => ({
   },
 }));
 
-const r = (id: string, userId: string, emoji: string, messageId = "m") => ({ id, messageId, userId, emoji });
+const r = (id: string, userId: string, value: ReactionValue, messageId = "m") => ({ id, messageId, userId, value });
+
+const sticker = { kind: "sticker" as const, slug: "kedi", url: "https://static.klipy.com/a.webp", width: 1, height: 1 };
 
 beforeEach(() => mockDb.reset());
 
@@ -28,8 +31,12 @@ it("kişi başına mesajda tek tepki", () => {
 
 it("aynı tepkiler toplanır, çok verilen önce", () => {
   expect(groupReactions([r("1", "a", "🔥"), r("2", "b", "😂"), r("3", "c", "😂")])).toEqual([
-    { emoji: "😂", userIds: ["b", "c"] },
-    { emoji: "🔥", userIds: ["a"] },
+    { value: "😂", userIds: ["b", "c"] },
+    { value: "🔥", userIds: ["a"] },
+  ]);
+  // Çıkartma adresiyle eşleşir.
+  expect(groupReactions([r("1", "a", { ...sticker }), r("2", "b", { ...sticker })])).toEqual([
+    { value: sticker, userIds: ["a", "b"] },
   ]);
 });
 
@@ -46,7 +53,12 @@ it("sohbetin tepkilerini kendi tablosundan süzer", async () => {
 it("tepki sunucuya yazılır, hata yukarı çıkar", async () => {
   mockDb.respond("rpc:react_message", { data: "id" }, { error: { message: "x" } });
   expect(await reactToMessage("m", true, "👍")).toBe("id");
-  expect(mockDb.call("rpc:react_message").first("rpc")).toEqual({ p_id: "m", p_group: true, p_emoji: "👍" });
+  expect(mockDb.call("rpc:react_message").first("rpc")).toEqual({
+    p_id: "m",
+    p_group: true,
+    p_emoji: "👍",
+    p_sticker: null,
+  });
   await expect(reactToMessage("m", true, null)).rejects.toEqual({ message: "x" });
 });
 
@@ -59,4 +71,9 @@ it("uygulamadaki tepkiler sunucunun kabul ettikleriyle aynı", () => {
   );
   const allowed = sql.match(/emoji in \(([^)]*)\)/)![1];
   expect(allowed.split(", ").map((x) => x.slice(1, -1))).toEqual(REACTIONS);
+});
+
+it("çıkartma ayrı alanda gider", async () => {
+  await reactToMessage("m", false, sticker);
+  expect(mockDb.call("rpc:react_message").first("rpc")).toMatchObject({ p_emoji: null, p_sticker: sticker });
 });
