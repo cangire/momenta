@@ -127,3 +127,17 @@ it("kapatılan türün süzgeci çıkmaz; tek tür kaldıysa süzgeç yok", asyn
   await open({ day: [r("1", "digital")], week: [] });
   expect(screen.queryByText(t("calendar.allTypes"))).toBeNull();
 });
+
+it("animede yeni başlayan, yeni bölüm ve final ayrı yazılır", async () => {
+  await open({
+    day: [
+      r("1", "series", "anime"),
+      { ...r("2", "episode", "anime"), episode: 5 },
+      { ...r("3", "finale", "anime"), episode: 12 },
+    ],
+    week: [],
+  });
+  expect(screen.getByText(t("calendar.newAnime"))).toBeTruthy();
+  expect(screen.getByText(t("calendar.episodeOut", { n: 5 }))).toBeTruthy();
+  expect(screen.getByText(t("calendar.finaleOut", { n: 12 }))).toBeTruthy();
+});

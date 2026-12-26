@@ -1,8 +1,9 @@
 // Takvim: seçilen günde (gün boşsa önceki günlerde) çıkan bilinen filmler, diziler, animeler ve oyunlar.
 // Kaynaklar hafta hafta home_cache'te 12 saat tutulur; içerikler media_items'a yazılır ki tek dokunuşla eklenebilsin.
-// Anime: AniList'e yeni sorgu yok (docs/third-party-terms.md); "Yakında" rafından veritabanına girmiş tarihler okunur.
+// Anime: haftanın yayın takvimi AniList'ten (yeni başlayanlar, yeni bölümler, finaller).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { anilistAiring } from "../_shared/anilist.ts";
 import { addDays, type DayItem, interleave, pickDay, validDay, weekStart, worthShowing } from "../_shared/day-releases.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { L, titleNames, withLang, withTitles } from "../_shared/i18n.ts";
@@ -12,7 +13,8 @@ import { type DatedRelease, tmdbMoviesOn, tmdbTvStarting } from "../_shared/tmdb
 const TTL_MS = 12 * 60 * 60 * 1000;
 /** Bir kaynak yanıt vermediyse eksik liste yarım saat sonra yeniden denenir. */
 const RETRY_MS = 30 * 60 * 1000;
-const PREFIX = "day_releases:";
+// Sürüm: kayıt biçimi ya da kaynak değişince eski listeler okunmasın.
+const PREFIX = "day_releases:2:";
 
 const todayTr = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
@@ -37,34 +39,10 @@ async function store(db: SupabaseClient, source: string, found: DatedRelease[]):
         posterUrl: r.item.poster_url,
         date: r.date,
         label: r.label,
+        ...(r.episode ? { episode: r.episode } : {}),
       },
     ];
   });
-}
-
-async function anime(db: SupabaseClient, from: string, to: string): Promise<DayItem[]> {
-  const { data, error } = await db
-    .from("media_items")
-    .select("id, type, title, original_title, poster_url, metadata")
-    .eq("type", "anime")
-    .gte("metadata->>release_date", from)
-    .lte("metadata->>release_date", to)
-    .not("poster_url", "is", null)
-    .limit(100);
-  if (error) throw error;
-  return (data ?? [])
-    .sort((a, b) => Number(b.metadata?.vote_count ?? 0) - Number(a.metadata?.vote_count ?? 0))
-    .slice(0, 20)
-    .map((m) => ({
-      id: m.id,
-      type: m.type,
-      title: m.title,
-      originalTitle: m.original_title,
-      names: titleNames(m.metadata),
-      posterUrl: m.poster_url,
-      date: m.metadata.release_date,
-      label: "series" as const,
-    }));
 }
 
 async function loadWeek(db: SupabaseClient, monday: string): Promise<DayItem[]> {
@@ -82,7 +60,7 @@ async function loadWeek(db: SupabaseClient, monday: string): Promise<DayItem[]> 
     movies("digital"),
     movies("theater"),
     tmdbTvStarting(monday, sunday).then((l) => store(db, "tmdb", popular(l))),
-    anime(db, monday, sunday),
+    anilistAiring(monday, sunday).then((l) => store(db, "anilist", l)),
     igdbReleasedBetween(monday, sunday, todayTr()).then((l) => store(db, "igdb", l)),
   ]);
   const failed = parts.filter((p) => p.status === "rejected");

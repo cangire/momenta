@@ -9,7 +9,9 @@ export interface DayRelease {
   title: string;
   posterUrl: string | null;
   date: string; // YYYY-MM-DD
-  label: "theater" | "digital" | "series" | "season" | "release";
+  label: "theater" | "digital" | "series" | "season" | "release" | "episode" | "finale";
+  /** Yeni bölüm ve finalde. */
+  episode?: number;
 }
 
 export interface DayReleases {
@@ -73,7 +75,9 @@ export async function inMyLibrary(userId: string, ids: string[]): Promise<Set<st
 export function releaseLabel(r: DayRelease, today: string): string {
   if (r.label === "theater") return t("calendar.inTheaters");
   if (r.label === "digital") return t("calendar.digital");
-  if (r.label === "series") return r.type === "tv" ? t("calendar.newSeries") : outLabel(r.date, today);
+  if (r.label === "series") return t(r.type === "anime" ? "calendar.newAnime" : "calendar.newSeries");
+  if (r.label === "episode") return t("calendar.episodeOut", { n: r.episode ?? 0 });
+  if (r.label === "finale") return t("calendar.finaleOut", { n: r.episode ?? 0 });
   if (r.label === "season") return t("calendar.newSeason");
   return outLabel(r.date, today);
 }

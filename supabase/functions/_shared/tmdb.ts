@@ -772,7 +772,9 @@ export async function tmdbUpcomingTv(): Promise<CatalogItem[]> {
 export interface DatedRelease {
   item: CatalogItem;
   date: string;
-  label: "theater" | "digital" | "series" | "season" | "release";
+  label: "theater" | "digital" | "series" | "season" | "release" | "episode" | "finale";
+  /** Yeni bölüm ve finalde bölüm numarası. */
+  episode?: number;
 }
 
 /**

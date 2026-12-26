@@ -12,6 +12,7 @@ export interface DayItem {
   posterUrl: string | null;
   date: string;
   label: DatedRelease["label"];
+  episode?: number;
 }
 
 const DAY = 86400_000;
@@ -33,10 +34,13 @@ export function validDay(date: unknown, today: string): date is string {
 }
 
 const MIN_POPULARITY = 5;
+/** AniList kayıtlarında oy sayısı, listesine ekleyenlerin 25'te biri (toAnilistItem). */
+const MIN_ANILIST_VOTES = 100;
 
-/** Afişsiz, Latin alfabesinde adı olmayan ve neredeyse hiç bilinmeyen TMDB kayıtları elenir. */
+/** Afişsiz, Latin alfabesinde adı olmayan ve neredeyse hiç bilinmeyenler elenir. */
 export function worthShowing(r: DatedRelease): boolean {
   if (!r.item.poster_url || !isLatin(r.item.title)) return false;
+  if (r.item.metadata.anilist_id) return Number(r.item.metadata.vote_count ?? 0) >= MIN_ANILIST_VOTES;
   return r.item.type === "game" || Number(r.item.metadata.popularity ?? 0) >= MIN_POPULARITY;
 }
 
