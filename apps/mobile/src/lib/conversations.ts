@@ -63,7 +63,7 @@ export type TimelineItem =
       key: string;
       at: string;
       message: ChatMessage;
-      /** Mesaj hemen üstündeki konudan başka bir öneriyle ilgiliyse o öneri (üstünde küçük etiket çıkar). */
+      /** Mesajın yanıtladığı öneri (balonda alıntı çıkar); üstündeki mesaj da aynı öneriye yazıldıysa boş. */
       about: RecommendationThread | null;
     };
 
@@ -83,7 +83,8 @@ export function buildTimeline(threads: RecommendationThread[], messages: ChatMes
   return items.map((item) => {
     const id = item.kind === "rec" ? item.thread.id : item.message.recommendationId;
     const changed = id !== topic;
-    topic = id;
+    // Kartın hemen altındaki mesaj da alıntılar: "Yanıtla"ya basan neyi yanıtladığını görsün.
+    topic = item.kind === "rec" ? null : id;
     const about = byId.get(id);
     return item.kind === "message" && changed && about && !isPlainChat(about) ? { ...item, about } : item;
   });

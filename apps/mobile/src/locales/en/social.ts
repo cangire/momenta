@@ -334,6 +334,7 @@ const social: Shape<typeof tr> = {
     voiceCall: "Voice call",
     reply: "Reply",
     replyingTo: "Replying to: {title}",
+    replyLabel: "Reply to recommendation",
     seen: "seen",
     sendGif: "Send GIF",
     placeholder: "Write a message…",

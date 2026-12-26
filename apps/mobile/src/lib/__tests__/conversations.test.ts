@@ -39,7 +39,7 @@ describe("groupByPerson", () => {
 describe("buildTimeline", () => {
   const threads = [thread("r2", "o", "2026-12-03"), thread("r1", "o", "2026-12-01")];
 
-  it("öneriler ve mesajlar zaman sırasında; konu değişince etiket çıkar", () => {
+  it("öneriler ve mesajlar zaman sırasında; yanıt alıntısı kartın altında ve konu değişince", () => {
     const line = buildTimeline(threads, [
       msg("a", "r1", "2026-12-02"),
       msg("b", "r1", "2026-12-04"),
@@ -49,7 +49,7 @@ describe("buildTimeline", () => {
     expect(line.map((x) => x.key)).toEqual(["r:r1", "a", "r:r2", "b", "c", "d"]);
     expect(line.map((x) => (x.kind === "message" ? (x.about?.id ?? null) : "-"))).toEqual([
       "-",
-      null,
+      "r1",
       "-",
       "r1",
       null,

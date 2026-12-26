@@ -114,6 +114,7 @@ const rec = (id: string, title: string, direction: "received" | "sent", createdA
     lastMessage: null,
     unread,
   }) as RecommendationThread;
+const quoteOf = (title: string) => t("recommendationChat.replyingTo", { title });
 const msg = (id: string, recommendationId: string, senderId: string, createdAt: string) =>
   ({ id, recommendationId, senderId, body: `mesaj ${id}`, createdAt, readAt: null, meme: null }) as ChatMessage;
 
@@ -149,7 +150,9 @@ it("kişinin bütün önerileri tek sohbette; okunmamışlar okundu olur, mesaj 
   mockParams.id = "r2";
   await render(<RecommendationChat />);
   expect(await screen.findByText("Dune")).toBeTruthy();
-  expect(screen.getByText("Heat")).toBeTruthy();
+  // Kartta bir kez, onu yanıtlayan mesajın içindeki alıntıda bir kez.
+  expect(screen.getAllByText("Heat")).toHaveLength(2);
+  expect(screen.getByLabelText(quoteOf("Heat"))).toBeTruthy();
   expect(screen.getByText("mesaj a")).toBeTruthy();
   expect(screen.queryByText("Başkası")).toBeNull();
   expect(getMessages).toHaveBeenCalledWith(["r2", "r1"]);
@@ -163,13 +166,26 @@ it("kişinin bütün önerileri tek sohbette; okunmamışlar okundu olur, mesaj 
 it("eski önerinin bağlantısı aynı sohbeti açar ve yanıtı o öneriye yazar", async () => {
   mockParams.id = "r1";
   await render(<RecommendationChat />);
-  expect(await screen.findByText(t("recommendationChat.replyingTo", { title: "Heat" }))).toBeTruthy();
+  // Yazma alanının üstünde neyin yanıtlandığı görünür, çarpıyla vazgeçilir.
+  expect(await screen.findByLabelText(t("common.close"))).toBeTruthy();
+  expect(screen.getAllByText("Heat")).toHaveLength(3);
   await fireEvent.changeText(screen.getByPlaceholderText(t("recommendationChat.placeholder")), "selam");
   await fireEvent.press(screen.getByLabelText(t("common.send")));
   expect(sendMessage).toHaveBeenCalledWith("me", "r1", "selam", undefined);
-  // Gönderince yanıt kapanır; mesajın üstünde hangi öneriyle ilgili olduğu yazar.
-  expect(screen.queryByText(t("recommendationChat.replyingTo", { title: "Heat" }))).toBeNull();
-  expect(screen.getAllByText("Heat")).toHaveLength(2);
+  // Gönderince yanıt kapanır; mesajın içinde hangi öneriyi yanıtladığı yazar.
+  expect(screen.queryByLabelText(t("common.close"))).toBeNull();
+  expect(screen.getAllByLabelText(quoteOf("Heat"))).toHaveLength(2);
+});
+
+it("en son öneriyi yanıtlayınca da mesajda neyi yanıtladığı görünür", async () => {
+  mockParams.id = "r2";
+  await render(<RecommendationChat />);
+  await screen.findByText("Dune");
+  await fireEvent.press(screen.getAllByText(t("recommendationChat.reply"))[1]);
+  await fireEvent.changeText(screen.getByPlaceholderText(t("recommendationChat.placeholder")), "izledim");
+  await fireEvent.press(screen.getByLabelText(t("common.send")));
+  expect(sendMessage).toHaveBeenCalledWith("me", "r2", "izledim", undefined);
+  expect(await screen.findByLabelText(quoteOf("Dune"))).toBeTruthy();
 });
 
 it("canlı gelen mesaj görünür; başka sohbetin mesajı görünmez", async () => {
@@ -374,7 +390,7 @@ describe("mesaja tepki", () => {
   it("öneri kartına da basılı tutup tepki verilir", async () => {
     mockParams.id = "r2";
     await render(<RecommendationChat />);
-    await fireEvent(await screen.findByText("Heat"), "longPress");
+    await fireEvent((await screen.findAllByText("Heat"))[0], "longPress");
     expect(screen.queryByText(t("feedMenu.report"))).toBeNull();
     await fireEvent.press(screen.getByLabelText(pick("👏")));
     expect(reactToMessage).toHaveBeenCalledWith("r1", "recommendation", "👏");
