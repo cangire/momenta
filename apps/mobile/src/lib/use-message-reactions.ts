@@ -14,6 +14,7 @@ import {
   type MessageReaction,
   type ReactionValue,
 } from "@/lib/message-reactions";
+import { countUse, loadReactionUse, quickReactions, saveReactionUse, type ReactionUse } from "@/lib/reaction-use";
 import { logError } from "@/lib/report-error";
 
 /**
@@ -34,9 +35,19 @@ export function useMessageReactions({
   menu: Pick<ReturnType<typeof useConfirmMenu>, "openItems" | "openWho">;
 }) {
   const [all, setAll] = useState<MessageReaction[]>([]);
-  /** Çıkartma seçicinin açıldığı mesaj. */
-  const [stickerFor, setStickerFor] = useState<string | null>(null);
+  /** "+" penceresinin açıldığı mesaj. */
+  const [moreFor, setMoreFor] = useState<string | null>(null);
+  const [uses, setUses] = useState<ReactionUse[]>([]);
   const key = ids.join(",");
+
+  useEffect(() => {
+    if (!myId) return;
+    let active = true;
+    loadReactionUse(myId).then((u) => active && setUses(u));
+    return () => {
+      active = false;
+    };
+  }, [myId]);
 
   useEffect(() => {
     if (!key) return;
@@ -75,14 +86,21 @@ export function useMessageReactions({
     if (!myId) return;
     const before = all.find((x) => x.messageId === messageId && x.userId === myId);
     const next = before && reactionKey(before.value) === reactionKey(value) ? null : value;
+    // Kişi sohbetinde öneri kartlarının kimliği `ids` içinde.
+    const target = group ? "group" : ids.includes(messageId) ? "recommendation" : "message";
     const put = (id: string, v: ReactionValue) =>
       setAll((prev) => withReaction(prev, { id, messageId, userId: myId, value: v }));
     const drop = () => setAll((prev) => withoutReaction(prev, messageId, myId));
     if (next) put(before?.id ?? "", next);
     else drop();
     try {
-      const id = await reactToMessage(messageId, group, next);
+      const id = await reactToMessage(messageId, target, next);
       if (next && id) put(id, next);
+      if (next) {
+        const counted = countUse(uses, next, Date.now());
+        setUses(counted);
+        saveReactionUse(myId, counted);
+      }
     } catch (e) {
       if (before) put(before.id, before.value);
       else drop();
@@ -107,20 +125,21 @@ export function useMessageReactions({
 
   /** Basılı tutma menüsünün üstündeki tepki satırı. */
   const pickerFor = (messageId: string) => ({
+    options: quickReactions(uses),
     mine: mine(messageId),
     onPick: (v: ReactionValue) => react(messageId, v),
-    onSticker: () => setStickerFor(messageId),
+    onMore: () => setMoreFor(messageId),
   });
 
-  /** Ekrana konacak `StickerPicker` için. */
-  const stickers = {
-    visible: stickerFor !== null,
+  /** Ekrana konacak `ReactionSheet` için. */
+  const sheet = {
+    visible: moreFor !== null,
     userId: myId,
-    onClose: () => setStickerFor(null),
+    onClose: () => setMoreFor(null),
     onPick: (v: ReactionValue) => {
-      if (stickerFor) react(stickerFor, v);
+      if (moreFor) react(moreFor, v);
     },
   };
 
-  return { all, of, showWho, pickerFor, stickers };
+  return { all, of, showWho, pickerFor, sheet };
 }

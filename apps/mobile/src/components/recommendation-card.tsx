@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { RecommendationThread } from "@momenta/shared";
 import { Link } from "expo-router";
+import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { FallbackCover } from "@/components/fallback-cover";
@@ -12,8 +13,19 @@ import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { timeAgoTr } from "@/lib/reviews";
 
-/** Sohbetin içindeki öneri: kim önerdi, içerik ya da liste, not ve "Yanıtla". */
-export function RecommendationCard({ thread, onReply }: { thread: RecommendationThread; onReply: () => void }) {
+/** Sohbetin içindeki öneri: kim önerdi, içerik ya da liste, not ve "Yanıtla". Basılı tutunca tepki verilir. */
+export function RecommendationCard({
+  thread,
+  onReply,
+  onLongPress,
+  reactions,
+}: {
+  thread: RecommendationThread;
+  onReply: () => void;
+  onLongPress: () => void;
+  /** Kartın altındaki tepkiler. */
+  reactions?: ReactNode;
+}) {
   const mine = thread.direction === "sent";
   const { media, list } = thread;
   const body = (
@@ -48,35 +60,48 @@ export function RecommendationCard({ thread, onReply }: { thread: Recommendation
   );
 
   return (
-    <View style={[styles.card, mine && styles.mine]}>
-      <Text style={styles.muted}>
-        {t(mine ? "inbox.youRecommended" : "inbox.recommendedToYou")} · {timeAgoTr(thread.createdAt)}
-      </Text>
-      {media ? (
-        <Link href={{ pathname: "/media/[id]", params: { id: media.id } }} asChild>
-          <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>{body}</Pressable>
-        </Link>
-      ) : list ? (
-        <Link href={{ pathname: "/list/[id]", params: { id: list.id } }} asChild>
-          <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>{body}</Pressable>
-        </Link>
-      ) : null}
-      {thread.note ? <Text style={styles.note}>“{thread.note}”</Text> : null}
-      <Pressable onPress={onReply} hitSlop={10} accessibilityRole="button" style={styles.reply}>
-        <Ionicons name="arrow-undo-outline" size={14} color={colors.accent} />
-        <Text style={styles.replyText}>{t("recommendationChat.reply")}</Text>
+    <View style={[styles.wrap, mine && styles.mine]}>
+      <Pressable accessible={false} onLongPress={onLongPress} delayLongPress={350} style={styles.card}>
+        <Text style={styles.muted}>
+          {t(mine ? "inbox.youRecommended" : "inbox.recommendedToYou")} · {timeAgoTr(thread.createdAt)}
+        </Text>
+        {media ? (
+          <Link href={{ pathname: "/media/[id]", params: { id: media.id } }} asChild>
+            <Pressable
+              onLongPress={onLongPress}
+              delayLongPress={350}
+              style={({ pressed }) => pressed && { opacity: 0.7 }}
+            >
+              {body}
+            </Pressable>
+          </Link>
+        ) : list ? (
+          <Link href={{ pathname: "/list/[id]", params: { id: list.id } }} asChild>
+            <Pressable
+              onLongPress={onLongPress}
+              delayLongPress={350}
+              style={({ pressed }) => pressed && { opacity: 0.7 }}
+            >
+              {body}
+            </Pressable>
+          </Link>
+        ) : null}
+        {thread.note ? <Text style={styles.note}>“{thread.note}”</Text> : null}
+        <Pressable onPress={onReply} hitSlop={10} accessibilityRole="button" style={styles.reply}>
+          <Ionicons name="arrow-undo-outline" size={14} color={colors.accent} />
+          <Text style={styles.replyText}>{t("recommendationChat.reply")}</Text>
+        </Pressable>
       </Pressable>
+      {reactions}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
+  wrap: { width: "86%", alignSelf: "flex-start", marginVertical: 8 },
   card: {
-    width: "86%",
-    alignSelf: "flex-start",
     gap: 8,
-    marginVertical: 8,
     padding: 12,
     borderRadius: 16,
     borderWidth: 1,

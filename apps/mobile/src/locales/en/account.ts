@@ -534,7 +534,7 @@ const account: Shape<typeof tr> = {
       step3:
         'It shows up in your friend\'s "Recommended to you" shelf on the home screen; a red badge appears on the Feed tab.',
       step4:
-        "All recommendations and messages with the same person stay in one chat. To write about a specific one, tap “Reply” on its card. Press and hold a message to react to it.",
+        "All recommendations and messages with the same person stay in one chat. To write about a specific one, tap “Reply” on its card. Press and hold a message or recommendation to react to it.",
       step5: "If you try to recommend the same thing to the same person again, we'll take you to the existing chat.",
       go: "Open messages",
     },

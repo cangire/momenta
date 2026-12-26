@@ -1,7 +1,7 @@
 -- Mesaja tepki (20261226150000_message_reactions): yalnızca sohbettekiler verir ve görür, kişi başına tek tepki.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(19);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000ab00a', 'mr-a@test.local'), ('00000000-0000-0000-0000-0000000ab00b', 'mr-b@test.local'), ('00000000-0000-0000-0000-0000000ab00c', 'mr-c@test.local');
 insert into profiles (id, username) values ('00000000-0000-0000-0000-0000000ab00a', 'mr_a'), ('00000000-0000-0000-0000-0000000ab00b', 'mr_b'), ('00000000-0000-0000-0000-0000000ab00c', 'mr_c')
@@ -24,13 +24,14 @@ $$;
 set local role authenticated;
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000ab00b');
-select lives_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', false, '❤️')$$, 'karşı taraf tepki verir');
-select lives_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', false, '😂')$$, 'tepkisini değiştirir');
-select lives_ok($$select react_message('70000000-0000-0000-0000-0000000ab001', true, '🔥')$$, 'üye grup mesajına tepki verir');
-select throws_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', false, 'küfür')$$, '23514', null, 'listede olmayan yazı kabul edilmez');
-select throws_ok($$select react_message('70000000-0000-0000-0000-0000000ab001', true, null, '{"kind":"sticker","url":"https://ornek.com/a.webp"}')$$,
+select lives_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', 'message', '❤️')$$, 'karşı taraf tepki verir');
+select lives_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', 'message', '😂')$$, 'tepkisini değiştirir');
+select lives_ok($$select react_message('70000000-0000-0000-0000-0000000ab001', 'group', '🔥')$$, 'üye grup mesajına tepki verir');
+select lives_ok($$select react_message('40000000-0000-0000-0000-0000000ab001', 'recommendation', '👏')$$, 'öneri kartına tepki verir');
+select throws_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', 'message', 'küfür')$$, '23514', null, 'listede olmayan yazı kabul edilmez');
+select throws_ok($$select react_message('70000000-0000-0000-0000-0000000ab001', 'group', null, '{"kind":"sticker","url":"https://ornek.com/a.webp"}')$$,
   'P0001', 'invalid_sticker', 'KLIPY dışı adres kabul edilmez');
-select lives_ok($$select react_message('70000000-0000-0000-0000-0000000ab001', true, null, '{"kind":"sticker","url":"https://static.klipy.com/a/b.webp","slug":"kedi","width":120,"height":100,"x":"fazla"}')$$, 'çıkartma ile değiştirir');
+select lives_ok($$select react_message('70000000-0000-0000-0000-0000000ab001', 'group', null, '{"kind":"sticker","url":"https://static.klipy.com/a/b.webp","slug":"kedi","width":120,"height":100,"x":"fazla"}')$$, 'çıkartma ile değiştirir');
 select is((select row(emoji, sticker ? 'x', sticker->>'slug')::text from message_reactions where group_message_id is not null), '(,f,kedi)', 'çıkartmada yalnızca bilinen alanlar');
 select throws_ok($$insert into message_reactions (message_id, user_id, emoji) values ('50000000-0000-0000-0000-0000000ab001', '00000000-0000-0000-0000-0000000ab00a', '👍')$$,
   '42501', null, 'tabloya doğrudan yazılamaz');
@@ -41,17 +42,19 @@ select is((select count(*)::int from message_reactions where group_message_id is
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000ab00c');
 select is((select count(*)::int from message_reactions), 0, 'sohbette olmayan göremez');
-select throws_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', false, '👍')$$, 'P0001', 'message_not_found', 'sohbette olmayan tepki veremez');
-select throws_ok($$select react_message('70000000-0000-0000-0000-0000000ab001', true, '👍')$$, 'P0001', 'message_not_found', 'üye olmayan tepki veremez');
+select throws_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', 'message', '👍')$$, 'P0001', 'message_not_found', 'sohbette olmayan tepki veremez');
+select throws_ok($$select react_message('40000000-0000-0000-0000-0000000ab001', 'recommendation', '👍')$$, 'P0001', 'message_not_found', 'sohbette olmayan öneriye tepki veremez');
+select throws_ok($$select react_message('70000000-0000-0000-0000-0000000ab001', 'group', '👍')$$, 'P0001', 'message_not_found', 'üye olmayan tepki veremez');
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000ab00b');
-select react_message('70000000-0000-0000-0000-0000000ab001', true, null);
+select react_message('70000000-0000-0000-0000-0000000ab001', 'group', null);
 select is((select count(*)::int from message_reactions where group_message_id is not null), 0, 'tepkisini kaldırır');
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000ab00a');
 select delete_message('50000000-0000-0000-0000-0000000ab001', false);
-select is((select count(*)::int from message_reactions), 0, 'mesaj silinince tepkiler de gider');
-select throws_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', false, '👍')$$, 'P0001', 'message_not_found', 'silinen mesaja tepki verilmez');
+select is((select count(*)::int from message_reactions where message_id is not null), 0, 'mesaj silinince tepkiler de gider');
+select is((select emoji from message_reactions where recommendation_id is not null), '👏', 'öneri kartındaki tepki durur');
+select throws_ok($$select react_message('50000000-0000-0000-0000-0000000ab001', 'message', '👍')$$, 'P0001', 'message_not_found', 'silinen mesaja tepki verilmez');
 
 reset role;
 select * from finish();

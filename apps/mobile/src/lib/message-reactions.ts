@@ -2,7 +2,7 @@ import type { ChatGif } from "@momenta/shared";
 
 import { supabase } from "@/lib/supabase";
 
-/** Seçilebilen tepkiler; sunucu da yalnızca bunları kabul eder (message_reactions). */
+/** Menüdeki varsayılan tepkiler; bütün liste lib/reaction-emojis içinde. */
 export const REACTIONS = ["❤️", "😂", "👍", "😮", "😢", "🔥", "👏"];
 
 /** Emoji ya da KLIPY çıkartması. */
@@ -10,6 +10,7 @@ export type ReactionValue = string | ChatGif;
 
 export interface MessageReaction {
   id: string;
+  /** Mesajın ya da öneri kartının kimliği. */
   messageId: string;
   userId: string;
   value: ReactionValue;
@@ -20,8 +21,7 @@ export const reactionKey = (v: ReactionValue) => (typeof v === "string" ? v : v.
 
 interface Row {
   id: string;
-  message_id: string | null;
-  group_message_id: string | null;
+  target_id: string;
   user_id: string;
   emoji: string | null;
   sticker: ChatGif | null;
@@ -29,7 +29,7 @@ interface Row {
 
 const toReaction = (r: Row): MessageReaction => ({
   id: r.id,
-  messageId: r.message_id ?? r.group_message_id ?? "",
+  messageId: r.target_id,
   userId: r.user_id,
   value: r.sticker ?? r.emoji ?? "",
 });
@@ -56,36 +56,48 @@ export function groupReactions(list: MessageReaction[]): { value: ReactionValue;
 
 const ID_CHUNK = 60;
 
-/** Sohbetteki tepkiler. `ids`: grup sohbetinde grubun kendisi, kişi sohbetinde aradaki öneriler. */
+/** Neye tepki verildi: kişi sohbeti mesajı, grup mesajı ya da kişi sohbetindeki öneri kartı. */
+export type ReactionTarget = "message" | "group" | "recommendation";
+
+/** Sohbetteki tepkiler. `ids`: grup sohbetinde grubun kendisi, kişi sohbetinde aradaki öneriler (kartları da dahil). */
 export async function getReactions(group: boolean, ids: string[]): Promise<MessageReaction[]> {
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += ID_CHUNK) chunks.push(ids.slice(i, i + ID_CHUNK));
-  const parts = await Promise.all(
-    chunks.map(async (part) => {
-      const columns = "id, message_id, group_message_id, user_id, emoji, sticker";
-      const table = supabase.from("message_reactions");
-      const query = group
-        ? table.select(`${columns}, message:chat_group_messages!inner(group_id)`).in("message.group_id", part)
-        : table
-            .select(`${columns}, message:recommendation_messages!inner(recommendation_id)`)
-            .in("message.recommendation_id", part);
-      const { data, error } = await query.order("created_at", { ascending: false }).limit(1000);
+  const columns = "id, target_id, user_id, emoji, sticker";
+  const select = (extra: string, column: string, part: string[]) =>
+    supabase
+      .from("message_reactions")
+      .select(columns + extra)
+      .in(column, part)
+      .order("created_at", { ascending: false })
+      .limit(1000);
+  const results = await Promise.all(
+    chunks.flatMap((part) =>
+      group
+        ? [select(", message:chat_group_messages!inner(group_id)", "message.group_id", part)]
+        : [
+            select(", message:recommendation_messages!inner(recommendation_id)", "message.recommendation_id", part),
+            select("", "recommendation_id", part),
+          ],
+    ),
+  );
+  return results
+    .flatMap(({ data, error }) => {
       if (error) throw error;
       return ((data ?? []) as unknown as Row[]).map(toReaction);
-    }),
-  );
-  return parts.flat().reverse();
+    })
+    .reverse();
 }
 
 /** Tepki ver ya da değiştir; `value` null ise kaldır. */
 export async function reactToMessage(
-  messageId: string,
-  group: boolean,
+  id: string,
+  target: ReactionTarget,
   value: ReactionValue | null,
 ): Promise<string | null> {
   const { data, error } = await supabase.rpc("react_message", {
-    p_id: messageId,
-    p_group: group,
+    p_id: id,
+    p_kind: target,
     p_emoji: typeof value === "string" ? value : null,
     p_sticker: typeof value === "string" ? null : value,
   });

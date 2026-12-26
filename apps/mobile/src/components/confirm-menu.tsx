@@ -67,14 +67,15 @@ export function useConfirmMenu() {
       header={
         state.reactions ? (
           <ReactionPicker
+            options={state.reactions.options}
             mine={state.reactions.mine}
             onPick={(v) => {
               setState(null);
               state.reactions?.onPick(v);
             }}
-            onSticker={() => {
+            onMore={() => {
               setState(null);
-              state.reactions?.onSticker();
+              state.reactions?.onMore();
             }}
           />
         ) : state.who ? (

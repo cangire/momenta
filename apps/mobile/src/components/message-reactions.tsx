@@ -7,21 +7,16 @@ import { KlipyWatermark } from "@/components/chat-gif";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
-import { klipyAvailable } from "@/lib/klipy";
-import {
-  REACTIONS,
-  groupReactions,
-  reactionKey,
-  type MessageReaction,
-  type ReactionValue,
-} from "@/lib/message-reactions";
+import { groupReactions, reactionKey, type MessageReaction, type ReactionValue } from "@/lib/message-reactions";
 
 export interface ReactionPick {
+  /** Menüdeki satır: sık kullandıkların önce. */
+  options: ReactionValue[];
   /** Şu anki tepkin; yeniden basınca kalkar. */
   mine: ReactionValue | null;
   onPick: (value: ReactionValue) => void;
-  /** Çıkartma seçiciyi aç. */
-  onSticker: () => void;
+  /** Bütün emojiler ve çıkartmalar. */
+  onMore: () => void;
 }
 
 export interface ReactionWho {
@@ -45,31 +40,33 @@ function Sticker({ sticker, size }: { sticker: ChatGif; size: number }) {
 }
 
 /** Mesaja basılı tutunca menünün üstünde çıkan tepkiler. */
-export function ReactionPicker({ mine, onPick, onSticker }: ReactionPick) {
+export function ReactionPicker({ options, mine, onPick, onMore }: ReactionPick) {
   return (
     <View style={styles.picker}>
-      {REACTIONS.map((e) => (
-        <Pressable
-          key={e}
-          onPress={() => onPick(e)}
-          style={[styles.option, mine === e && styles.optionOn]}
-          accessibilityRole="button"
-          accessibilityLabel={t("messageReactions.react", { emoji: e })}
-          accessibilityState={{ selected: mine === e }}
-        >
-          <Text style={styles.optionText}>{e}</Text>
-        </Pressable>
-      ))}
-      {klipyAvailable ? (
-        <Pressable
-          onPress={onSticker}
-          style={[styles.option, styles.more]}
-          accessibilityRole="button"
-          accessibilityLabel={t("messageReactions.pickSticker")}
-        >
-          <Ionicons name="add" size={24} color={colors.text} />
-        </Pressable>
-      ) : null}
+      {options.map((v) => {
+        const on = mine !== null && reactionKey(mine) === reactionKey(v);
+        const name = typeof v === "string" ? v : t("messageReactions.sticker");
+        return (
+          <Pressable
+            key={reactionKey(v)}
+            onPress={() => onPick(v)}
+            style={[styles.option, on && styles.optionOn]}
+            accessibilityRole="button"
+            accessibilityLabel={t("messageReactions.react", { emoji: name })}
+            accessibilityState={{ selected: on }}
+          >
+            {typeof v === "string" ? <Text style={styles.optionText}>{v}</Text> : <Sticker sticker={v} size={36} />}
+          </Pressable>
+        );
+      })}
+      <Pressable
+        onPress={onMore}
+        style={[styles.option, styles.more]}
+        accessibilityRole="button"
+        accessibilityLabel={t("messageReactions.more")}
+      >
+        <Ionicons name="add" size={24} color={colors.text} />
+      </Pressable>
     </View>
   );
 }

@@ -26,10 +26,10 @@ import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { MemeView } from "@/components/meme-view";
 import { PollCard } from "@/components/poll-card";
 import { PollSheet } from "@/components/poll-sheet";
+import { ReactionSheet } from "@/components/reaction-sheet";
 import { ReportSheet } from "@/components/report-sheet";
 import { isMessagingRestricted } from "@/lib/message-reports";
 import { ScrollButton } from "@/components/scroll-button";
-import { StickerPicker } from "@/components/sticker-picker";
 import { useMessageReactions } from "@/lib/use-message-reactions";
 import { useStickToEnd } from "@/lib/use-stick-to-end";
 import { colors } from "@/constants/colors";
@@ -246,7 +246,28 @@ export default function RecommendationChat() {
             contentContainerStyle={styles.list}
             renderItem={({ item: row }) => {
               if (row.kind === "rec") {
-                return <RecommendationCard thread={row.thread} onReply={() => setReplyId(row.thread.id)} />;
+                const rec = row.thread;
+                return (
+                  <RecommendationCard
+                    thread={rec}
+                    onReply={() => setReplyId(rec.id)}
+                    onLongPress={() =>
+                      openMessage(threadTitle(rec), reactions.pickerFor(rec.id), {
+                        label: t("recommendationChat.reply"),
+                        icon: "arrow-undo-outline",
+                        onPress: () => setReplyId(rec.id),
+                      })
+                    }
+                    reactions={
+                      <MessageReactions
+                        reactions={reactions.of(rec.id)}
+                        myId={myId}
+                        right={rec.direction === "sent"}
+                        onPress={() => reactions.showWho(rec.id)}
+                      />
+                    }
+                  />
+                );
               }
               const item = row.message;
               const mine = item.senderId === myId;
@@ -366,7 +387,7 @@ export default function RecommendationChat() {
         </View>
       </KeyboardAvoidingView>
       {menu}
-      <StickerPicker {...reactions.stickers} />
+      <ReactionSheet {...reactions.sheet} />
       <ReportSheet
         visible={!!reporting}
         onClose={() => setReporting(null)}
