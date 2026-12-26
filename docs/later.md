@@ -22,9 +22,8 @@ tamamı: `docs/third-party-terms.md`.
   gerekiyor (aylık kullanım rakamı istiyorlar). Kullanıcı sayısı artınca yeniden sorulur.
 - **KLIPY reklamları (Ads API).** Kapalı. Açılırsa önce gizlilik etiketleri, ATT ve gizlilik politikası.
 - **Xbox (OpenXBL).** Açık; OpenXBL / Microsoft'tan uyarı gelirse kapatılır (adımlar `third-party-terms.md`'de).
-- **Okuma köşesi izinleri.** Sarkaç görselsiz gösteriliyor (görsel için izin istenebilir); Türkçe
-  Fikir / Siyaset adayları (Yeni Arayış, marksist.org, Ayrıntı Dergi) için izin e-postası. Ayrıntı:
-  `third-party-terms.md` → Okuma köşesi.
+- **Okuma köşesi izinleri.** 2026-12-25'te 13 Türkçe yayına yazıldı, yanıt bekleniyor (durum ve metinler:
+  `okuma-kosesi-email.md`). Ayrıntı: `third-party-terms.md` → Okuma köşesi.
 - **Google / Apple ile giriş kurulumu.** Adımlar `docs/oauth-setup.md`: Google Cloud izin ekranı ve Web istemcisi,
   Apple Services ID + .p8 anahtarı, Supabase sağlayıcıları ve Apple sırları. Kurulunca webde ve telefonda dene, Apple
   hesabı silmede iptali kontrol et.

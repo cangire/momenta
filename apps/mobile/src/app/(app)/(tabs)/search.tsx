@@ -38,7 +38,7 @@ import { SuggestionsList } from "@/components/suggestions-list";
 import { colors } from "@/constants/colors";
 import { useHiddenTypes } from "@/lib/content-types";
 import { supabase } from "@/lib/supabase";
-import { useDebounced } from "@/lib/use-debounced";
+import { useSettled } from "@/lib/use-debounced";
 import { mediaTypeLabels, readFormatLabel } from "@/lib/labels";
 import { dateLocale, t } from "@/lib/i18n";
 import { genreLabel } from "@/lib/genres";
@@ -55,6 +55,8 @@ import {
 } from "@/components/search/helpers";
 import { PeopleList } from "@/components/search/people-list";
 import { styles } from "@/components/search/styles";
+
+const SEARCH_DELAY_MS = 700;
 
 export default function SearchScreen() {
   const media = useMediaMenu();
@@ -98,7 +100,8 @@ export default function SearchScreen() {
   // Tür / yıl / puan filtreleri (Filtrele paneli).
   const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const debounced = useDebounced(query.trim());
+  // Yarım kelimeler kaynakların istek sınırını tüketmesin: yazma durunca aranır, klavyede "Ara" beklemez.
+  const [debounced, searchNow] = useSettled(query.trim(), SEARCH_DELAY_MS);
   // YouTube'un tam araması kotalı: yalnızca kullanıcı "YouTube'da ara" deyince, o sorgu için.
   const [youtubeFor, setYoutubeFor] = useState<string | null>(null);
   const youtube = youtubeFor === debounced;
@@ -222,7 +225,10 @@ export default function SearchScreen() {
         }}
         onFocus={() => setSuggesting(true)}
         onBlur={() => setSuggesting(false)}
-        onSubmitEditing={() => setSuggesting(false)}
+        onSubmitEditing={() => {
+          setSuggesting(false);
+          searchNow(query.trim());
+        }}
         returnKeyType="search"
         clearButtonMode="while-editing"
       />
@@ -231,7 +237,15 @@ export default function SearchScreen() {
       </View>
       {loading ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {error ? <Text style={styles.message}>{error}</Text> : null}
-      {current && !error && results.length === 0 ? <Text style={styles.message}>{t("search.noResults")}</Text> : null}
+      {current && !error && results.length === 0 ? (
+        <Text style={styles.message}>
+          {current.results.length > 0
+            ? t("search.onlyHidden", {
+                types: [...new Set(current.results.map((r) => mediaTypeLabels()[r.type]))].join(", "),
+              })
+            : t("search.noResults")}
+        </Text>
+      ) : null}
       {results.length > 0 || people.length > 0 ? (
         <ScrollView
           horizontal
@@ -407,6 +421,11 @@ export default function SearchScreen() {
                   <Text style={styles.youtubeText}>{t("search.searchYoutube")}</Text>
                 </Pressable>
               ) : null}
+              <Link href={{ pathname: "/feedback", params: { missing: debounced.slice(0, 120) } }} asChild>
+                <Pressable hitSlop={6} accessibilityRole="link">
+                  <Text style={styles.missing}>{t("search.reportMissing")}</Text>
+                </Pressable>
+              </Link>
               {results.length > 0 ? <Text style={styles.attribution}>{t("search.attribution")}</Text> : null}
             </>
           ) : undefined

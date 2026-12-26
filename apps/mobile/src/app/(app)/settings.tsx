@@ -15,9 +15,10 @@ import { shareInvite } from "@/lib/invite";
 import { exportMyData, pickBackup, restoreBackup } from "@/lib/data-export";
 import { legalDoc } from "@/lib/legal";
 import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
-import { logError } from "@/lib/report-error";
+import { logError, showError } from "@/lib/report-error";
 import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
 import { getHideTitleMemes, setHideTitleMemes } from "@/lib/title-memes-pref";
+import { getAdminAccess } from "@/lib/admin-access";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -93,7 +94,7 @@ export default function SettingsScreen() {
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
-      supabase.rpc("is_admin").then((r) => !cancelled && setIsAdmin(r.data === true));
+      getAdminAccess().then((a) => !cancelled && a && setIsAdmin(a !== "none"));
       getHideTitleMemes().then((h) => !cancelled && setHideMemes(h));
       if (userId) getHideReadReceipts().then((h) => !cancelled && setHideReceipts(h));
       return () => {
@@ -123,7 +124,19 @@ export default function SettingsScreen() {
   function confirmSignOut() {
     Alert.alert(t("settings.signOut"), t("settings.signOutBody"), [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("settings.signOut"), style: "destructive", onPress: signOut },
+      { text: t("settings.signOut"), style: "destructive", onPress: () => void signOut() },
+    ]);
+  }
+
+  function confirmSignOutAll() {
+    Alert.alert(t("settings.signOutAll"), t("settings.signOutAllBody"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("settings.signOutAll"),
+        style: "destructive",
+        onPress: () =>
+          void signOut(true).catch((e) => showError(e, "settings.signOutAll", t("settings.signOutAllFailed"))),
+      },
     ]);
   }
 
@@ -149,7 +162,7 @@ export default function SettingsScreen() {
                     { text: t("settings.later"), style: "cancel" },
                     {
                       text: t("settings.pickTaste"),
-                      onPress: () => router.push("/taste"),
+                      onPress: () => router.push("/genres"),
                     },
                   ]);
               },
@@ -182,7 +195,7 @@ export default function SettingsScreen() {
                     // Çalınan oturumla silinmesin: yakın zamanda giriş yapılmış olmalı.
                     Alert.alert(t("settings.reauthTitle"), t("settings.reauthBody"), [
                       { text: t("common.cancel"), style: "cancel" },
-                      { text: t("settings.signOut"), style: "destructive", onPress: signOut },
+                      { text: t("settings.signOut"), style: "destructive", onPress: () => void signOut() },
                     ]);
                     return;
                   }
@@ -289,7 +302,7 @@ export default function SettingsScreen() {
           icon: "sparkles-outline",
           label: t("settings.updateTaste"),
           hint: t("settings.updateTasteHint"),
-          href: "/taste",
+          href: "/genres",
         },
         {
           icon: "people-outline",
@@ -391,6 +404,12 @@ export default function SettingsScreen() {
             title: t("settings.groupAdmin"),
             rows: [
               {
+                icon: "key-outline",
+                label: t("adminMfa.title"),
+                hint: t("adminMfa.rowHint"),
+                href: "/admin-security",
+              },
+              {
                 icon: "shield-checkmark-outline",
                 label: t("settings.moderation"),
                 hint: t("settings.moderationHint"),
@@ -437,6 +456,12 @@ export default function SettingsScreen() {
           icon: "log-out-outline",
           label: t("settings.signOut"),
           onPress: confirmSignOut,
+        },
+        {
+          icon: "phone-portrait-outline",
+          label: t("settings.signOutAll"),
+          hint: t("settings.signOutAllHint"),
+          onPress: confirmSignOutAll,
         },
         {
           icon: "refresh-circle-outline",

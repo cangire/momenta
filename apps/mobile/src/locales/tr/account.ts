@@ -13,6 +13,10 @@ const account = {
     exportFailed: "Veriler hazırlanamadı",
     signOut: "Çıkış yap",
     signOutBody: "Bu cihazda oturumun kapanacak.",
+    signOutAll: "Bütün cihazlardan çık",
+    signOutAllHint: "Telefonunu kaybettiysen",
+    signOutAllBody: "Bu cihaz dahil her yerde oturumun kapanacak. Diğer cihazlarda kapanması bir saati bulabilir.",
+    signOutAllFailed: "Çıkış yapılamadı. Bağlantını kontrol edip tekrar dene.",
     resetAccount: "Hesabı sıfırla",
     resetBody:
       "Kütüphanen, puanların, yorumların, anlıkların, kesitlerin, eserlerin ve listelerin silinecek; aynı hesapla baştan başlarsın. Takipçilerin, takip ettiklerin, grupların ve sohbetlerin kalır. Bu işlem geri alınamaz.",
@@ -97,7 +101,7 @@ const account = {
     editProfile: "Profili düzenle",
     bulkAdd: "Toplu ekle",
     recommendations: "Öneriler",
-    importScreen: "Film, dizi, anime aktar",
+    importScreen: "Film, dizi, anime, kitap aktar",
     importMusic: "Müzik kitaplığını aktar",
     guide: "Kullanım rehberi",
     list: "Liste",
@@ -119,6 +123,7 @@ const account = {
     creatorPanel: "Üretici paneli",
     myStats: "İstatistiklerim",
     getToKnowTaste: "Zevkini tanıyalım",
+    favGenres: "Sevdiğin türler",
     moderation: "Moderasyon",
     library: "Kütüphane",
     assistant: "Asistan",
@@ -164,7 +169,8 @@ const account = {
     usernamePlaceholder: "kullanici_adi",
     displayNamePlaceholder: "Görünen ad (isteğe bağlı)",
     interestsTitle: "Neyle ilgileniyorsun?",
-    interestsHint: "İlgilenmediklerine dokunup kapat; arama, keşif ve önerilerde gelmezler. Sonradan Ayarlar → İlgilendiğim türler'den değiştirebilirsin.",
+    interestsHint:
+      "İlgilenmediklerine dokunup kapat; arama, keşif ve önerilerde gelmezler. Sonradan Ayarlar → İlgilendiğim türler'den değiştirebilirsin.",
     inviterPlaceholder: "Seni kim davet etti? (kullanıcı adı, isteğe bağlı)",
     birthYearPlaceholder: "Doğum yılın (örn. 2001)",
     birthYearNote: "Momenta {age} yaş ve üzeri içindir. Yalnızca yaş sınırı için sorulur, saklanmaz.",
@@ -177,6 +183,7 @@ const account = {
     search: "Kullanıcı adıyla ara",
     noResults: "Bu adla kimse bulunamadı.",
     done: "Tamam",
+    progress: "Devam et · {count}/{goal} takip",
     open: "Arkadaşlarını bul",
   },
   invite: {
@@ -196,7 +203,8 @@ const account = {
     selected: "Yedek seçildi: {library} içerik, {lists} liste, {follows} takip. Profil oluşunca yüklenecek.",
     badFile: "Bu bir Momenta yedeği değil. Ayarlar > Verilerimi indir ile aldığın dosyayı seç.",
     doneTitle: "Yedek yüklendi",
-    doneBody: "{library} içerik, {reviews} yorum, {lists} liste, {follows} takip, {people} kişi eklendi. Zaten olanlar değişmedi.",
+    doneBody:
+      "{library} içerik, {reviews} yorum, {lists} liste, {follows} takip, {people} kişi eklendi. Zaten olanlar değişmedi.",
     failed: "Yedek yüklenemedi",
   },
   authCallback: {
@@ -207,6 +215,7 @@ const account = {
     confirming: "Giriş yapılıyor…",
   },
   authErrors: {
+    needCode: "Bu hesapta iki adımlı giriş açık. Önce Ayarlar → İki adımlı giriş'te kodu gir, sonra şifreni değiştir.",
     invalidCredentials: "E-posta veya şifre hatalı.",
     emailNotConfirmed: "E-posta adresini henüz onaylamadın. Gelen kutunu kontrol et.",
     alreadyRegistered: "Bu e-posta ile zaten bir hesap var.",
@@ -266,7 +275,8 @@ const account = {
     termsA: "'nı kabul ediyorum; ",
     termsB: " ile ",
     termsC: "'ni okudum. ",
-    termsZero: "Uygunsuz içeriğe ve taciz eden kullanıcılara sıfır tolerans: şikâyet edilen içerik 24 saat içinde incelenir, kaldırılır ve hesap kapatılabilir.",
+    termsZero:
+      "Uygunsuz içeriğe ve taciz eden kullanıcılara sıfır tolerans: şikâyet edilen içerik 24 saat içinde incelenir, kaldırılır ve hesap kapatılabilir.",
     mustAccept: "Devam etmek için Kullanım Şartları'nı kabul et.",
     or: "ya da",
     continueGoogle: "Google ile devam et",
@@ -312,15 +322,16 @@ const account = {
       link1: "xbl.io",
     },
     video: {
-      title: "Netflix, Letterboxd, IMDb, AniList aktarma",
-      intro: "İzlediklerini tek tek eklemek yerine platformlardan toplu aktar. Durumlar ve puanlar da gelir.",
+      title: "Netflix, Letterboxd, IMDb, Goodreads aktarma",
+      intro: "İzlediklerini ve okuduklarını tek tek eklemek yerine platformlardan toplu aktar. Durumlar ve puanlar da gelir.",
       step1: "Netflix: Hesap → Profil → İzleme etkinliği → en alttaki “Tümünü indir” (CSV).",
       step2: "Letterboxd: Ayarlar → Data → “Export your data” (zip).",
       step3: "IMDb: Puanlarım ya da İzleme listesi → üç nokta → “Export” (CSV).",
       step4: "AniList: yalnızca kullanıcı adın yeter (profil herkese açık olmalı).",
-      step5: "MyAnimeList: Profil → Export → Anime List (.xml.gz).",
+      step5:
+        "MyAnimeList: Profil → Export → Anime List (.xml.gz). Goodreads: My Books → Import and export → Export Library (CSV). StoryGraph: hesap ayarları → Export (CSV).",
       step6:
-        "Kütüphanem → Hesap bağlantıları → “Film, dizi, anime aktar” → kaynağı seç, dosyayı ver, kontrol et, “Ekle”. Dosya bilgisayardaysa mymomenta.app'te aynı hesapla girip dosyayı sürükleyip bırakabilirsin.",
+        "Kütüphanem → Hesap bağlantıları → “Film, dizi, anime, kitap aktar” → kaynağı seç, dosyayı ver, kontrol et, “Ekle”. Dosya bilgisayardaysa mymomenta.app'te aynı hesapla girip dosyayı sürükleyip bırakabilirsin.",
       go: "Aktarma ekranını aç",
     },
     spotify: {
@@ -375,7 +386,8 @@ const account = {
         "Yeni mesajlar anında gelir; zilde grup başına tek satırda toplanır. İstediğin zaman gruptan ayrılabilirsin.",
       step5:
         "“İzleme planla” ile gün ve saat seç: gruptakilere bildirim gider, katılım (katılıyorum / belki / katılamam) toplanır, başlamadan ~1 saat önce hatırlatırız.",
-      step6: "“Sesli tartışma planla”: gün ve saat seç, konuyu (kitap, film, makale…) aramadan bul. Gruptakilere bildirim gider, plan herkesin takviminde “Toplantı” olarak görünür; saati gelince kartta “Sesli odaya katıl” çıkar.",
+      step6:
+        "“Sesli tartışma planla”: gün ve saat seç, konuyu (kitap, film, makale…) aramadan bul. Gruptakilere bildirim gider, plan herkesin takviminde “Toplantı” olarak görünür; saati gelince kartta “Sesli odaya katıl” çıkar.",
       go: "Gruplarımı aç",
     },
     lists: {
@@ -407,8 +419,10 @@ const account = {
       step2:
         "İzleyeceğin filmlerin Türkiye vizyon / dijital çıkış tarihleri, izlediğin dizilerin sıradaki bölümü ve yeni sezonu, animelerin yayın günü ve beklediğin oyunların çıkışı burada.",
       step3: "Günü gelince bildirim gönderiyoruz. Tarihi kesin olmayan oyunlar (yalnızca yıl) en altta ayrı durur.",
-      step4: "Günlük diziler takvimi doldurmaz: yalnızca başlangıç, ara öncesi son bölüm, aradan dönüş ve sezon finali görünür. Dizinin yayın sıklığı (haftalık, aylık…) ilk tarihin yanında yazar.",
-      step5: "Okuyacağın yeni kitapların çıkış tarihi, takip ettiğin podcastlerin ve YouTube kanallarının yeni bölümleri de burada. Gruplarının izleme planları ve sesli tartışmaları “Grup planları”nda.",
+      step4:
+        "Günlük diziler takvimi doldurmaz: yalnızca başlangıç, ara öncesi son bölüm, aradan dönüş ve sezon finali görünür. Dizinin yayın sıklığı (haftalık, aylık…) ilk tarihin yanında yazar.",
+      step5:
+        "Okuyacağın yeni kitapların çıkış tarihi, takip ettiğin podcastlerin ve YouTube kanallarının yeni bölümleri de burada. Gruplarının izleme planları ve sesli tartışmaları “Grup planları”nda.",
       go: "Takvimi aç",
     },
     listen: {
@@ -430,7 +444,8 @@ const account = {
       step2:
         "Telefonu yan çevirince video tam ekran olur; yan dururken yukarı / aşağı kaydırarak sonrakine geçebilirsin.",
       step3: "Her videoda listene ekle, arkadaşına ya da grubuna “bunu izleyelim mi?” diye gönder.",
-      step4: "Fragmanın birden çok dili varsa sağdaki dil düğmesiyle değiştir: Dublaj, Altyazılı, İngilizce ya da orijinal dil (JA, KO…). Orijinal ve İngilizce fragmanlarda YouTube'da varsa Türkçe altyazı açılır. Seçimin hatırlanır; animede varsayılan orijinal.",
+      step4:
+        "Fragmanın birden çok dili varsa sağdaki dil düğmesiyle değiştir: Dublaj, Altyazılı, İngilizce ya da orijinal dil (JA, KO…). Orijinal ve İngilizce fragmanlarda YouTube'da varsa Türkçe altyazı açılır. Seçimin hatırlanır; animede varsayılan orijinal.",
       go: "Reels'i aç",
     },
     memes: {
@@ -444,7 +459,8 @@ const account = {
         "Sesler: sesli bir anlığın ya da kesitin sayfasında “Bu sesi kullan”a bas; aynı sesi başka bir sahnede, fragman kesitinde ya da kendi videonda kullan.",
       step5:
         "Aynı sahneye (ya da aynı videoya) yapılanlar tek kartta toplanır. İçerikle ilgisiz olanların bağlantısı kaldırılır, sende kalır; kurallara aykırı olanlar kaldırılır.",
-      step6: "Fragman kesitinde video şeridinde fragmanın dil sürümleri ayrı görünür (Fragman · Dublaj, Fragman · İngilizce…); kesiti hangi sesle yapacaksan onu seç.",
+      step6:
+        "Fragman kesitinde video şeridinde fragmanın dil sürümleri ayrı görünür (Fragman · Dublaj, Fragman · İngilizce…); kesiti hangi sesle yapacaksan onu seç.",
       go: "Sizden gelenler",
     },
     community: {
@@ -477,27 +493,35 @@ const account = {
     },
     discover: {
       title: "Filtreyle keşif ve ilgilendiğim türler",
-      step1: "Ara sekmesinde, arama kutusu boşken “Filtreyle keşfet”e dokun: yazmadan tür, alt tür, yıl ve en düşük puan seç. Ör. 2020 sonrası, fantastik, 8+ animeler.",
+      step1:
+        "Ara sekmesinde, arama kutusu boşken “Filtreyle keşfet”e dokun: yazmadan tür, alt tür, yıl ve en düşük puan seç. Ör. 2020 sonrası, fantastik, 8+ animeler.",
       step2: "Sonuçları popülerliğe, puana ya da yeniliğe göre sırala; “Daha fazla” ile devamı gelir.",
-      step3: "İlgilenmediğin türleri (ör. manga, müzik) Ayarlar → İlgilendiğim türler'den kapat: aramada, keşifte, ana sayfa raflarında ve önerilerde gelmezler. Kütüphanendekiler silinmez.",
+      step3:
+        "İlgilenmediğin türleri (ör. manga, müzik) Ayarlar → İlgilendiğim türler'den kapat: aramada, keşifte, ana sayfa raflarında ve önerilerde gelmezler. Kütüphanendekiler silinmez.",
       go: "Aramayı aç",
     },
     types: {
       title: "Manga, novel, sesli kitap, çizgi roman, YouTube",
-      step1: "Manga, manhwa, manhua ve light novel'ları ara; okuma ilerlemeni bölüm bölüm tut. Yeni cilt ve bölümler takvime gelir.",
+      step1:
+        "Manga, manhwa, manhua ve light novel'ları ara; okuma ilerlemeni bölüm bölüm tut. Yeni cilt ve bölümler takvime gelir.",
       step2: "Sesli kitaplarda okuyan kişiyi ve süreyi görürsün; çizgi romanlarda seriyi sayı sayı takip edersin.",
-      step3: "YouTube kanallarını ve serilerini (oynatma listeleri) takip et: yeni videolar takvimine ve istersen bildirimlerine düşer (Ayarlar → Bildirimler → YouTube videoları). Aramada çıkmazsa “YouTube'da ara”ya dokun.",
+      step3:
+        "YouTube kanallarını ve serilerini (oynatma listeleri) takip et: yeni videolar takvimine ve istersen bildirimlerine düşer (Ayarlar → Bildirimler → YouTube videoları). Aramada çıkmazsa “YouTube'da ara”ya dokun.",
     },
     invite: {
       title: "Arkadaşını davet et ve paylaş",
-      step1: "Ayarlar → Arkadaşını davet et: bağlantını gönder. Arkadaşın katılınca birbirinizi otomatik takip edersiniz.",
-      step2: "Profil, liste, eser ve anlık / kesit sayfalarında “Paylaş”: bağlantıyı açan herkes önizlemeyi görür; uygulama yüklüyse doğrudan uygulamada açılır.",
+      step1:
+        "Ayarlar → Arkadaşını davet et: bağlantını gönder. Arkadaşın katılınca birbirinizi otomatik takip edersiniz.",
+      step2:
+        "Profil, liste, eser ve anlık / kesit sayfalarında “Paylaş”: bağlantıyı açan herkes önizlemeyi görür; uygulama yüklüyse doğrudan uygulamada açılır.",
       go: "Ayarları aç",
     },
     data: {
       title: "Verilerini indir, yedekten yükle",
-      step1: "Ayarlar → Verilerimi indir: kütüphanen, puanların, yorumların, listelerin ve takiplerin tek dosyada (JSON).",
-      step2: "Yeni hesap açarken profil ekranında “Yedekten yükle” ile bu dosyayı seç: kullanıcı adın dolar, profil oluşunca hepsi geri gelir. Var olan hesaba Ayarlar → Yedekten yükle.",
+      step1:
+        "Ayarlar → Verilerimi indir: kütüphanen, puanların, yorumların, listelerin ve takiplerin tek dosyada (JSON).",
+      step2:
+        "Yeni hesap açarken profil ekranında “Yedekten yükle” ile bu dosyayı seç: kullanıcı adın dolar, profil oluşunca hepsi geri gelir. Var olan hesaba Ayarlar → Yedekten yükle.",
       step3: "Mesajlar, anlıklar ve eserler yedekten geri gelmez.",
     },
     feedback: {
@@ -539,6 +563,8 @@ const account = {
     },
   },
   feedback: {
+    missingLead: "Bulamadığın içeriği yaz, bakalım. Türü, yazarı ya da yönetmeni ve yılı bulmamızı kolaylaştırır.",
+    missingBody: "Eksik içerik: {title}\nTürü: \nYazar / yönetmen: \nYılı: ",
     kindBug: "Hata",
     kindIdea: "Öneri",
     kindOther: "Diğer",
@@ -564,7 +590,14 @@ const account = {
     aiAction: "Yapılacak:",
     aiDuplicate: "Daha önce benzer bir bildirim gelmiş.",
     spam: "Spam",
-    category: { bug: "Hata", suggestion: "Öneri", complaint: "Şikâyet", praise: "Teşekkür", question: "Soru", other: "Diğer" },
+    category: {
+      bug: "Hata",
+      suggestion: "Öneri",
+      complaint: "Şikâyet",
+      praise: "Teşekkür",
+      question: "Soru",
+      other: "Diğer",
+    },
     priority: { low: "düşük", normal: "normal", high: "yüksek", urgent: "ACİL" },
     tabNew: "Yeni",
     tabAll: "Tümü",
@@ -606,7 +639,7 @@ const account = {
     creatorPerk3: "Profilinde eserlerin",
     creatorPerk4: "Ayda bir öne çıkarma ücretsiz (akışta ve Öne çıkanlar şeridinde)",
     creatorPerk5: "Hareketli anlık: fragman kesiti, kendi videon, animasyonlu yazı ve çıkartma; gelişmiş editör",
-    creatorPerk6: "Yapay zekâyla düzenleme: \"kafasına taç koy, yanına kedi ekle\" yaz, editör yapsın",
+    creatorPerk6: 'Yapay zekâyla düzenleme: "kafasına taç koy, yanına kedi ekle" yaz, editör yapsın',
     supporterPerk1: "Akışta reklam (sponsorlu kart) yok",
     supporterPerk2: "Profilinde destekçi rozeti",
     supporterPerk3: "Momenta'nın ücretsiz kalmasına katkı",
@@ -662,6 +695,17 @@ const account = {
     deleted: "silinmiş",
     openProfile: "Profili aç",
   },
+  genrePicks: {
+    leadFirst: "Hoş geldin! Sevdiğin birkaç türe dokun, öneriler ve Akış ilk günden sana göre gelsin.",
+    lead: "Öneriler ve Akış bu türlere göre gelir. Seçimini yalnızca sen görürsün.",
+    video: "Film ve dizi",
+    anime: "Anime ve manga",
+    game: "Oyun",
+    book: "Kitap",
+    pickMore: "{count} tür daha seç",
+    pickTitles: "Sevdiğin içerikleri de seç",
+    loadFailed: "Seçimlerin yüklenemedi. Bağlantını kontrol edip tekrar gir.",
+  },
   taste: {
     movies: "Filmler",
     tv: "Diziler",
@@ -674,11 +718,13 @@ const account = {
     podcasts: "Podcastler",
     saveFailed: "Kaydedilemedi, tekrar dene.",
     importLead: "Netflix, Letterboxd ya da Spotify kullanıyorsan geçmişini tek seferde getir:",
-    importVideo: "Film / dizi",
+    importVideo: "Film / dizi / kitap",
     importMusic: "Müzik",
     lead: "Hoş geldin! Sevdiğin film, dizi, anime, oyun, kitap ve müziklere dokun. Ne kadar çok seçersen öneriler ve Akış o kadar sana göre olur. Sonra istediğin zaman değiştirebilirsin.",
     saveLoved: "{count} sevdiğimi kaydet",
-    pickSome: "En az birkaç tane seç",
+    pickSome: "En az bir tane seç",
+    search: "Sevdiğini ara",
+    found: "Eklediklerin",
     skip: "Şimdilik geç",
   },
   adminMembers: {
@@ -703,20 +749,50 @@ const account = {
   dataSources: {
     title: "Veri kaynakları",
     lead: "Momenta'daki içerik bilgileri aşağıdaki hizmetlerden alınır. Bilgiler ve görseller sahiplerine aittir.",
-    tmdbNotice: "Bu uygulama TMDB ve TMDB API'lerini kullanır ancak TMDB tarafından onaylanmamış, sertifikalandırılmamış ya da başka şekilde desteklenmemiştir.",
+    tmdbNotice:
+      "Bu uygulama TMDB ve TMDB API'lerini kullanır ancak TMDB tarafından onaylanmamış, sertifikalandırılmamış ya da başka şekilde desteklenmemiştir.",
     tmdb: "Film ve dizi bilgileri, görseller, oyuncular",
     justwatch: "Türkiye'de nerede izlenir bilgisi (TMDB aracılığıyla)",
     igdb: "Oyun bilgileri ve kapakları",
     anilist: "Anime, manga ve light novel bilgileri",
     openlibrary: "Kitap bilgileri, yazarlar ve kapaklar",
     openalex: "Makale bilgileri (CC0)",
-    apple: "Müzik bilgileri ve 30 saniyelik önizlemeler, ülke listeleri, podcast, sesli kitap; çizgi roman kapakları ve özetleri",
+    apple:
+      "Müzik bilgileri ve 30 saniyelik önizlemeler, ülke listeleri, podcast, sesli kitap; çizgi roman kapakları ve özetleri",
     gcd: "Çizgi roman künyeleri (yayınevi, sayılar, yazar / çizer, karakterler), CC BY-SA 4.0",
     steam: "Steam kütüphanesi, oynama süreleri ve fiyatlar",
     xbox: "Xbox kütüphanesi (OpenXBL; Microsoft ile bağlantılı değildir)",
     itad: "Oyun fiyat karşılaştırması",
     youtube: "Fragmanlar ve sahneler (YouTube Hizmet Şartları geçerlidir)",
-    footer: "Momenta bu hizmetlerin hiçbiriyle bağlantılı değildir ve onlar tarafından desteklenmemektedir. Bir içerikle ilgili hak talebin varsa Ayarlar → Geri bildirim gönder'den bize ulaş.",
+    footer:
+      "Momenta bu hizmetlerin hiçbiriyle bağlantılı değildir ve onlar tarafından desteklenmemektedir. Bir içerikle ilgili hak talebin varsa Ayarlar → Geri bildirim gönder'den bize ulaş.",
+  },
+  adminMfa: {
+    title: "İki adımlı giriş",
+    rowHint: "Yönetim ekranları şifreye ek olarak kod ister",
+    lead: "Şifren ele geçse bile, telefonundaki doğrulama uygulamasının ürettiği kod olmadan kimse yönetim ekranlarını kullanamaz.",
+    setup: "Kur",
+    step1: "1. Momenta'yı doğrulama uygulamana ekle (Parolalar, Google Authenticator, 1Password…).",
+    openApp: "Doğrulama uygulamasında aç",
+    noApp: "Uygulama açılamadı. Aşağıdaki anahtarı uygulamana elle ekle.",
+    scan: "Ya da telefonundan bu kodu tara:",
+    key: "Elle eklemek için anahtar:",
+    keepKey: "Bu anahtarı parola yöneticinde sakla: telefonunu kaybedersen kodu onunla yeniden kurarsın. Bir daha gösterilmez.",
+    step2: "2. Uygulamanın gösterdiği 6 haneli kodu yaz.",
+    codeLead: "Yönetim ekranları için doğrulama uygulamandaki 6 haneli kodu yaz.",
+    code: "6 haneli kod",
+    verify: "Doğrula",
+    others: "Kod girilmemiş öteki cihazlarındaki oturumların kapanır, oralarda yeniden giriş yaparsın.",
+    on: "Açık. Bu cihazda kod girildi.",
+    onNote: "Şifreni ya da e-postanı değiştirirken de kod girilmiş oturum gerekir.",
+    remove: "Kapat",
+    removeTitle: "İki adımlı girişi kapat",
+    removeBody: "Yönetim ekranlarına yalnızca şifreyle girilebilecek.",
+    notAdmin: "Bu ekran yöneticiler içindir.",
+    errWrong: "Kod yanlış ya da süresi geçmiş. Uygulamadaki yeni kodu dene.",
+    errRate: "Çok fazla deneme oldu. Biraz bekleyip tekrar dene.",
+    errOff: "İki adımlı giriş sunucuda kapalı. Supabase ayarlarından açılması gerekiyor.",
+    errOther: "İşlem yapılamadı. Bağlantını kontrol edip tekrar dene.",
   },
   adminTeam: {
     title: "Yöneticiler",
@@ -753,7 +829,8 @@ const account = {
     budget: "Günlük bütçe {budget}; aşılınca bildirim gelir.",
     hardLimit: "Bugün {spent} / sert limit {limit}",
     pause: "Yapay zekâyı durdur",
-    pauseNote: "Açıkken asistan, meme yapay zekâsı, üretici araçları ve öneriler kapanır; moderasyon çalışmaya devam eder. Sert limit aşılınca da kendiliğinden kapanır.",
+    pauseNote:
+      "Açıkken asistan, meme yapay zekâsı, üretici araçları ve öneriler kapanır; moderasyon çalışmaya devam eder. Sert limit aşılınca da kendiliğinden kapanır.",
     paused: "Yapay zekâ şu an kapalı.",
     byFunction: "Son 7 gün, özelliğe göre",
     topUsers: "En çok kullananlar (7 gün)",
@@ -779,7 +856,8 @@ const account = {
     content14: "Paylaşım (14 gün)",
     split: "14 gün: iOS {ios} · Android {android} · İngilizce {en} açılış",
     eventsTitle: "Ekranlar ve özellikler (7 gün)",
-    eventsNote: "Kişisel veri içermez: yalnızca gün / olay / platform başına toplam sayı. Sütunlar: iOS / Android / web, toplam.",
+    eventsNote:
+      "Kişisel veri içermez: yalnızca gün / olay / platform başına toplam sayı. Sütunlar: iOS / Android / web, toplam.",
     eventsEmpty: "Henüz kayıt yok.",
   },
   adminFeature: {

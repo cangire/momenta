@@ -5,6 +5,7 @@ import { getLocale } from "@/lib/i18n";
  * alanları…). İngilizce arayüzde gösterirken bu sözlükle çevrilir; filtreleme kayıtlı (Türkçe) değerle yapılır.
  */
 const EN: Record<string, string> = {
+  Şiir: "Poetry",
   Dram: "Drama",
   Macera: "Adventure",
   Komedi: "Comedy",

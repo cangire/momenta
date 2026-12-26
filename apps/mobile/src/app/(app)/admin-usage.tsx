@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AdminAiCosts } from "@/components/admin-ai-costs";
 import { AdminProviderAlerts } from "@/components/admin-provider-alerts";
+import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
@@ -24,7 +25,7 @@ const COLS: { key: keyof UsageDay; label: () => string }[] = [
 ];
 
 /** Yönetici: kişisel veri içermeyen günlük kullanım özeti (son 14 gün). */
-export default function AdminUsageScreen() {
+function AdminUsageScreen() {
   const [rows, setRows] = useState<UsageDay[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [events, setEvents] = useState<UsageEvent[] | null>(null);
@@ -117,6 +118,8 @@ function Tile({ label, value }: { label: string; value: number }) {
     </View>
   );
 }
+
+export default withAdminGate(AdminUsageScreen);
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },

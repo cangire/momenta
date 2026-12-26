@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { useEffect } from "react";
 
+import { BadgeUnlock } from "@/components/badge-unlock";
 import { t } from "@/lib/i18n";
 import { initCallKit } from "@/lib/callkit";
 import { listenForNotificationTaps, registerForPush } from "@/lib/push";
@@ -411,6 +412,28 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="badges"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("badges.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="episode"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("episodeTalk.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="post-new"
           options={{
             headerShown: true,
@@ -499,6 +522,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="admin-security"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("adminMfa.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="admin-usage"
           options={{
             headerShown: true,
@@ -536,6 +570,17 @@ export default function AppLayout() {
           options={{
             headerShown: true,
             headerTransparent: true,
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="genres"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("appLayout.favGenres"),
             headerBackTitle: t("appLayout.back"),
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.bg },
@@ -619,6 +664,7 @@ export default function AppLayout() {
           }}
         />
       </Stack>
+      {userId ? <BadgeUnlock key={userId} userId={userId} /> : null}
     </UnreadProvider>
   );
 }

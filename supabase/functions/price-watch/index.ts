@@ -1,12 +1,13 @@
 // İndirim takibi (pg_cron, her sabah 09:00 TR): kütüphanelerde "planned" (istek listesi / sırada) olan ve sahip
 // olunmayan oyunların fiyatlarını alır. Önce IsThereAnyDeal (mağazalar arası, Türkiye fiyatları; en ucuz mağaza),
-// ITAD'de bulunmayan Steam oyunları için Steam'in kendi fiyatı. Yeni indirim ya da daha düşük fiyat görülünce oyunu
-// bekleyenlere bildirim yazar. İlk görülen fiyat yalnızca kaydedilir.
+// ITAD'de bulunmayan Steam oyunları için Steam'in kendi fiyatı. Yeni indirim görülünce oyunu bekleyenlere bildirim
+// yazar: bir indirim için bir kez, kişi başına günde tek bildirim. İlk görülen fiyat yalnızca kaydedilir.
 
-import { formatMoney } from "../_shared/text.ts";
+import { type Sale, saleNotice, shouldNotifySale } from "../_shared/sale-notice.ts";
+import { allRows } from "../_shared/all-rows.ts";
 import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
 import { itadEnabled, itadLookup, itadPrices } from "../_shared/itad.ts";
-import { withLang, localesOf, pick } from "../_shared/i18n.ts";
+import { withLang, localesOf } from "../_shared/i18n.ts";
 
 const STEAM_BATCH = 50;
 /** Bir çalışmada en fazla bu kadar oyunun ITAD kimliği aranır (geri kalanı ertesi gün). */
@@ -43,15 +44,18 @@ Deno.serve(withLang(async (req) => {
   const denied = await internalOnly(req, db);
   if (denied) return denied;
   try {
-    const { data: rows, error } = await db
-      .from("user_library")
-      .select("media_id, user_id")
-      .eq("status", "planned")
-      .eq("owned", false)
-      .limit(20000);
-    if (error) throw error;
+    const rows = await allRows<{ media_id: string; user_id: string }>((from, to) =>
+      db
+        .from("user_library")
+        .select("media_id, user_id")
+        .eq("status", "planned")
+        .eq("owned", false)
+        .order("user_id")
+        .order("media_id")
+        .range(from, to)
+    );
     const watchers = new Map<string, string[]>();
-    for (const r of rows ?? []) watchers.set(r.media_id, [...(watchers.get(r.media_id) ?? []), r.user_id]);
+    for (const r of rows) watchers.set(r.media_id, [...(watchers.get(r.media_id) ?? []), r.user_id]);
 
     const ids = [...watchers.keys()];
     const games: Game[] = [];
@@ -133,11 +137,13 @@ Deno.serve(withLang(async (req) => {
     }
 
     // 3) Önceki fiyatla karşılaştır, kaydet, bildir.
-    const { data: prevRows } = await db.from("game_prices").select("*");
-    const prev = new Map((prevRows ?? []).map((p) => [p.media_id as string, p]));
+    // deno-lint-ignore no-explicit-any
+    const prevRows = await allRows<any>((from, to) => db.from("game_prices").select("*").order("media_id").range(from, to));
+    const prev = new Map(prevRows.map((p) => [p.media_id as string, p]));
     const byId = new Map(games.map((g) => [g.id, g]));
     const upserts = [];
-    const notes = [];
+    const salesOf = new Map<string, Sale[]>();
+    const now = new Date().toISOString();
     const langs = await localesOf(db, [...new Set([...watchers.values()].flat())]);
     for (const [mediaId, q] of quotes) {
       const g = byId.get(mediaId)!;
@@ -145,6 +151,7 @@ Deno.serve(withLang(async (req) => {
       // Para birimi değiştiyse (ör. Steam → ITAD TL karşılığı) eski en düşük fiyat karşılaştırılamaz.
       const sameCurrency = before?.currency === q.currency;
       const lowest = Math.min(q.final, sameCurrency ? (before.lowest_cents as number) : q.final);
+      const notify = shouldNotifySale(before, q.cut);
       upserts.push({
         media_id: mediaId,
         steam_appid: g.appid,
@@ -155,31 +162,29 @@ Deno.serve(withLang(async (req) => {
         lowest_cents: lowest,
         shop: q.shop,
         url: q.url,
-        updated_at: new Date().toISOString(),
+        updated_at: now,
+        sale_cut: notify ? q.cut : (before?.sale_cut ?? null),
+        sale_notified_at: notify ? now : (before?.sale_notified_at ?? null),
       });
-      // Bildirim: yeni indirim ya da indirimdeyken daha da düşen fiyat (ilk kayıtta ve para birimi değişince değil).
-      const newSale =
-        !!before &&
-        sameCurrency &&
-        q.cut > 0 &&
-        ((before.discount_percent as number) === 0 || q.final < (before.final_cents as number));
-      if (!newSale) continue;
-      const allTimeLow = q.final < (before.lowest_cents as number);
-      for (const user_id of watchers.get(mediaId) ?? []) {
-        notes.push({
-          user_id,
-          actor_id: null,
-          kind: "release",
-          title: g.title,
-          body: pick(
-            langs.get(user_id) ?? "tr",
-            `${q.shop}'da %${q.cut} indirimde: ${formatMoney(q.final, q.currency)}${allTimeLow ? " · gördüğümüz en düşük fiyat" : ""}`,
-            `${q.cut}% off at ${q.shop}: ${formatMoney(q.final, q.currency)}${allTimeLow ? " · lowest price we've seen" : ""}`,
-          ),
-          url: `/media/${mediaId}`,
-        });
-      }
+      if (!notify) continue;
+      const sale: Sale = {
+        mediaId,
+        title: g.title,
+        shop: q.shop,
+        cut: q.cut,
+        final: q.final,
+        currency: q.currency,
+        // Kur oynaması "en düşük" sayılmasın: en az %1 daha ucuz.
+        allTimeLow: sameCurrency && q.final < (before.lowest_cents as number) * 0.99,
+      };
+      for (const user of watchers.get(mediaId) ?? []) salesOf.set(user, [...(salesOf.get(user) ?? []), sale]);
     }
+    const notes = [...salesOf].map(([user_id, sales]) => ({
+      user_id,
+      actor_id: null,
+      kind: "release",
+      ...saleNotice(sales, langs.get(user_id) ?? "tr"),
+    }));
     for (let i = 0; i < upserts.length; i += 500) {
       const { error: upErr } = await db.from("game_prices").upsert(upserts.slice(i, i + 500));
       if (upErr) throw upErr;

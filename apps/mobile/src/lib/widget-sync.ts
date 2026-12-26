@@ -39,8 +39,8 @@ export function buildWidgetProps(
 ): MomentaWidgetProps {
   const types = mediaTypeLabels();
   const current: WidgetRow[] = inProgress.slice(0, MAX_CURRENT).map((i) => {
-    // Dizi, anime, manga…: "S2 · B5"; film, oyun, kitap: türü.
-    const steps = isSteppable(i.media.type, i.track) && !!i.progress;
+    // Dizi, anime, manga…: "S2 · B5"; kitap: "Sayfa 155"; film, oyun: türü.
+    const steps = (isSteppable(i.media.type, i.track) || i.media.type === "book") && !!i.progress?.episode;
     return {
       id: i.media.id,
       title: i.media.title,

@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
 import { supabase } from "@/lib/supabase";
@@ -69,7 +70,7 @@ const deleteLabels = (): Record<string, string> => ({
 });
 
 /** Moderasyon (yalnızca yöneticiler): açık şikâyetler; yorumu sil, şikâyeti kapat, profile git. */
-export default function AdminScreen() {
+function AdminScreen() {
   const [reports, setReports] = useState<Report[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -254,6 +255,8 @@ export default function AdminScreen() {
     </SafeAreaView>
   );
 }
+
+export default withAdminGate(AdminScreen);
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },

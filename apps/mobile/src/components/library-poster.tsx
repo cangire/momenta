@@ -124,7 +124,9 @@ export function LibraryPoster({
               {stepper ? null : item.progress && item.progress.episode > 0 && item.status === "in_progress" ? (
                 <View style={[styles.badge, styles.timeBadge]}>
                   <Text style={styles.badgeText}>
-                    {t("libraryPoster.progress", { season: item.progress.season, episode: item.progress.episode })}
+                    {item.media.type === "book"
+                      ? progressLabel("book", null, item.progress)
+                      : t("libraryPoster.progress", { season: item.progress.season, episode: item.progress.episode })}
                   </Text>
                 </View>
               ) : item.playtimeMinutes ? (

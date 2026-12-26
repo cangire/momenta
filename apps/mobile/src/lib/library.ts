@@ -1,5 +1,6 @@
 import type { LibraryEntry, LibraryItem, LibraryStatus, MediaType } from "@momenta/shared";
 
+import { emitFinished } from "@/lib/finished-event";
 import { refreshCalendarFor } from "@/lib/calendar";
 import { supabase } from "@/lib/supabase";
 
@@ -51,6 +52,7 @@ export async function saveLibraryEntry(
     updated_at: new Date().toISOString(),
   });
   if (error) throw error;
+  if (entry.status === "completed") emitFinished();
   // Takvim tarihleri hemen hesaplansın (arka planda; hata olursa gece işi zaten tarar).
   if (entry.status !== "dropped") refreshCalendarFor([mediaId]).catch(() => {});
 }
@@ -81,6 +83,7 @@ export async function saveProgress(
       source: "manual",
     });
     if (error) throw error;
+    if (status === "completed") emitFinished();
     return;
   }
   const { error } = await supabase
@@ -93,6 +96,7 @@ export async function saveProgress(
     .eq("user_id", userId)
     .eq("media_id", mediaId);
   if (error) throw error;
+  if (status === "completed") emitFinished();
 }
 
 export async function removeLibraryEntry(userId: string, mediaId: string): Promise<void> {
@@ -176,16 +180,27 @@ function toItem(r: LibraryRow): LibraryItem {
   };
 }
 
+/** Sunucu tek istekte en çok 1000 satır veriyor; büyük kütüphane (Letterboxd, Goodreads aktarımı) sayfa sayfa okunur. */
+const PAGE_ROWS = 1000;
+
 /** Kullanıcının tüm kütüphanesi, en son güncellenen önce. */
 export async function listLibrary(userId: string): Promise<LibraryItem[]> {
-  const { data, error } = await supabase
-    .from("user_library")
-    .select(LIBRARY_SELECT)
-    .eq("user_id", userId)
-    .order("updated_at", { ascending: false })
-    .returns<LibraryRow[]>();
-  if (error) throw error;
-  return mergeDuplicates((data ?? []).filter((r) => r.media_items !== null).map(toItem));
+  const rows: LibraryRow[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("user_library")
+      .select(LIBRARY_SELECT)
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      // Toplu aktarılanların tarihi aynı: tekil ikinci sıra olmadan sayfalar arasında kayıt atlanabilir.
+      .order("media_id")
+      .range(rows.length, rows.length + PAGE_ROWS - 1)
+      .returns<LibraryRow[]>();
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if ((data?.length ?? 0) < PAGE_ROWS) break;
+  }
+  return mergeDuplicates(rows.filter((r) => r.media_items !== null).map(toItem));
 }
 
 /** Devam edenler, en son güncellenen önce (ana ekran widget'ı; bütün kütüphaneyi çekmeden). */
@@ -227,6 +242,7 @@ export async function saveLibraryEntries(
     })),
   );
   if (error) throw error;
+  if (entry.status === "completed") emitFinished();
 }
 
 /**
@@ -234,13 +250,17 @@ export async function saveLibraryEntries(
  * kütüphanede olanların yalnızca durumu ve (verildiyse) puanı güncellenir — kaynak ve zaman korunur, Akış dolmaz.
  */
 export async function importLibraryEntries(
-  entries: { mediaId: string; status: LibraryStatus; rating?: number | null }[],
+  /** `finishedOn` ("2024-05-31") bilinmiyorsa kayıt hiçbir yılın özetinde sayılmaz. */
+  entries: { mediaId: string; status: LibraryStatus; rating?: number | null; finishedOn?: string | null }[],
 ): Promise<void> {
   for (let i = 0; i < entries.length; i += 200) {
     const { error } = await supabase.rpc("import_library", {
-      p_items: entries
-        .slice(i, i + 200)
-        .map((e) => ({ media_id: e.mediaId, status: e.status, rating: e.rating ?? null })),
+      p_items: entries.slice(i, i + 200).map((e) => ({
+        media_id: e.mediaId,
+        status: e.status,
+        rating: e.rating ?? null,
+        ...(e.finishedOn ? { finished_on: e.finishedOn } : {}),
+      })),
     });
     if (error) throw error;
   }

@@ -44,3 +44,13 @@ it("doğrudan açılınca eski metin, öneri türü ve ek bağlam yok", async ()
   await fireEvent.press(screen.getByText(t("common.send")));
   await waitFor(() => expect(sendFeedback).toHaveBeenCalledWith("idea", "Karanlık tema güzel olur", {}));
 });
+
+it("aramada bulunamayan içeriğin adı hazır gelir", async () => {
+  mockParams = { missing: "Tutunamayanlar" };
+  await render(<FeedbackScreen />);
+  expect(screen.getByText(t("feedback.missingLead"))).toBeTruthy();
+  const body = t("feedback.missingBody", { title: "Tutunamayanlar" });
+  expect(screen.getByDisplayValue(body)).toBeTruthy();
+  await fireEvent.press(screen.getByText(t("common.send")));
+  await waitFor(() => expect(sendFeedback).toHaveBeenCalledWith("other", body, { missing: "Tutunamayanlar" }));
+});

@@ -7,7 +7,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { L, region } from "./i18n.ts";
 import { nameMatchScore, normalize, titleMatchScore } from "./text.ts";
 import type { CatalogItem } from "./tmdb.ts";
-import { providerAlert } from "./provider-alert.ts";
+import { cachedSearch, itunesSearch, noteItunesLimit } from "./itunes-gate.ts";
 
 const TIMEOUT_MS = 6000;
 const SEARCH_CACHE_MS = 6 * 60 * 60 * 1000;
@@ -17,7 +17,7 @@ const store = () => region().toLowerCase();
 
 async function get<T>(url: string, timeoutMs = TIMEOUT_MS): Promise<T> {
   const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-  await providerAlert("itunes", res);
+  await noteItunesLimit(res);
   if (!res.ok) throw new Error(`iTunes hatası: ${res.status}`);
   return (await res.json()) as T;
 }
@@ -101,7 +101,8 @@ export function trackItem(t: ItSong): CatalogItem {
     original_title: t.artistName,
     year: yearOf(t.releaseDate),
     poster_url: art(t.artworkUrl100),
-    genres: ["Şarkı"],
+    // İlk etiket biçim ("Şarkı"), ikincisi müzik türü (kişi önerilerinde "aynı tür müzik" bununla bulunur).
+    genres: t.primaryGenreName ? ["Şarkı", t.primaryGenreName] : ["Şarkı"],
     metadata: {
       apple_music_id: t.trackId,
       music_kind: "track",
@@ -148,45 +149,37 @@ function songAlbum(t: ItSong): ItAlbum {
   };
 }
 
-async function cached<T>(db: SupabaseClient | null, key: string, load: () => Promise<T>): Promise<T> {
-  if (!db) return load();
-  const { data: hit } = await db.from("home_cache").select("payload, updated_at").eq("key", key).maybeSingle();
-  if (hit && Date.now() - Date.parse(hit.updated_at) < SEARCH_CACHE_MS) return (hit.payload as { v: T }).v;
-  const v = await load();
-  await db.from("home_cache").upsert({ key, payload: { v }, updated_at: new Date().toISOString() });
-  return v;
-}
-
 const searchUrl = (entity: string, term: string, limit: number, cc = store()) =>
   `https://itunes.apple.com/search?media=music&entity=${entity}&country=${cc}&limit=${limit}&term=${encodeURIComponent(term)}`;
+
+type ItAny = ItSong | ItAlbum | ItArtist;
+
+/** Şarkı + albüm + sanatçı tek istekte (iTunes türleri birlikte veriyor; her türün kendi sırası korunur). */
+const searchAll = (db: SupabaseClient | null, query: string): Promise<ItAny[]> => {
+  const cc = store();
+  return cachedSearch(db, `am_mix:${cc}:${query.toLocaleLowerCase("tr").trim()}`, SEARCH_CACHE_MS, () =>
+    itunesSearch<{ results: ItAny[] }>(db, searchUrl("album,song,musicArtist", query, 40, cc)).then((r) => r.results),
+  );
+};
 
 /**
  * Albüm ve şarkı araması (her birinden en fazla 4). Ne başlığı ne sanatçısı eşleşenler elenir. iTunes popülerlik
  * vermiyor: sıra (Apple'ın alaka + popülerlik sırası) puana katılır. 6 saat önbellekli (iTunes dakikada ~20 istek).
  */
 export async function searchMusic(db: SupabaseClient | null, query: string): Promise<MusicSearchItem[]> {
-  const cc = store();
-  const q = query.toLocaleLowerCase("tr").trim();
-  const [albums, songs] = await Promise.all([
-    cached(db, `am_albums:${cc}:${q}`.slice(0, 200), () =>
-      get<{ results: ItAlbum[] }>(searchUrl("album", query, 10, cc)).then((r) => r.results),
-    ),
-    cached(db, `am_songs:${cc}:${q}`.slice(0, 200), () =>
-      get<{ results: ItSong[] }>(searchUrl("song", query, 15, cc)).then((r) => r.results),
-    ),
-  ]);
-  const songList = songs.filter((t) => t.wrapperType === "track" && t.kind === "song");
+  const all = await searchAll(db, query);
+  const albums = all.filter((r): r is ItAlbum => r.wrapperType === "collection");
+  const songs = all.filter((r): r is ItSong => r.wrapperType === "track");
+  const songList = songs.filter((t) => t.kind === "song");
   // Albüm adayları: popüler şarkıların albümleri (sıra = şarkı sırası) + albüm araması.
   const candidates = new Map<number, { a: ItAlbum; rank: number }>();
   songList.forEach((t, i) => {
     if (!candidates.has(t.collectionId)) candidates.set(t.collectionId, { a: songAlbum(t), rank: i * 0.12 });
   });
-  albums
-    .filter((a) => a.wrapperType === "collection")
-    .forEach((a, i) => {
-      const cur = candidates.get(a.collectionId);
-      if (!cur || i * 0.2 < cur.rank) candidates.set(a.collectionId, { a, rank: i * 0.2 });
-    });
+  albums.forEach((a, i) => {
+    const cur = candidates.get(a.collectionId);
+    if (!cur || i * 0.2 < cur.rank) candidates.set(a.collectionId, { a, rank: i * 0.2 });
+  });
   const albumResults = [...candidates.values()]
     .map(({ a, rank }) => {
       const { title, kind } = albumTitle(a.collectionName);
@@ -230,10 +223,7 @@ export interface ArtistResult {
 
 /** Sanatçı araması: tam ad eşleşmesi (ya da ilk sonuçta kısmi). Fotoğraf sanatçı sayfasında yüklenir. */
 export async function searchArtists(db: SupabaseClient | null, query: string): Promise<ArtistResult[]> {
-  const cc = store();
-  const data = await cached(db, `am_artists:${cc}:${query.toLocaleLowerCase("tr").trim()}`.slice(0, 200), () =>
-    get<{ results: ItArtist[] }>(searchUrl("musicArtist", query, 4, cc)).then((r) => r.results),
-  );
+  const data = (await searchAll(db, query)).filter((r): r is ItArtist => r.wrapperType === "artist").slice(0, 4);
   return data
     .filter((a, i) => {
       const m = nameMatchScore(a.artistName, query);

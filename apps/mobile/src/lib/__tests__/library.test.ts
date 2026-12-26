@@ -162,6 +162,9 @@ it("importLibraryEntries 200'lük parçalarla gönderir", async () => {
   const second = mockDb.call("rpc:import_library", 1).first("rpc") as { p_items: unknown[] };
   expect(second.p_items).toHaveLength(50);
   expect(second.p_items[0]).toEqual({ media_id: "m200", status: "completed", rating: null });
+  await importLibraryEntries([{ mediaId: "m1", status: "completed", finishedOn: "2024-05-31" }]);
+  const dated = mockDb.call("rpc:import_library", 2).first("rpc") as { p_items: unknown[] };
+  expect(dated.p_items).toEqual([{ media_id: "m1", status: "completed", rating: null, finished_on: "2024-05-31" }]);
 });
 
 describe("listLibrary", () => {
@@ -186,6 +189,16 @@ describe("listLibrary", () => {
       genres: [],
       ...m,
     },
+  });
+
+  it("1000'den büyük kütüphane sayfa sayfa, eksiksiz okunur", async () => {
+    const page = (n: number, from: number) =>
+      Array.from({ length: n }, (_, i) => row({}, { id: `m${from + i}`, title: `Ad ${from + i}` }));
+    mockDb.respond("from:user_library", { data: page(1000, 0) });
+    mockDb.respond("from:user_library", { data: page(250, 1000) });
+    expect(await listLibrary("me")).toHaveLength(1250);
+    expect(mockDb.count("from:user_library")).toBe(2);
+    expect(mockDb.call("from:user_library", 1).args("range")).toEqual([[1000, 1999]]);
   });
 
   it("silinmiş içerikler atılır, takip bilgisi yalnızca devam edenlerde", async () => {
