@@ -1,14 +1,18 @@
 import {
   addMembers,
+  canModerate,
   createGroup,
+  disbandGroup,
   getGroupMessages,
   getGroupSeen,
   getMembers,
   getMyGroups,
   markGroupRead,
+  removeGroupMessage,
   removeMember,
   renameGroup,
   sendGroupMessage,
+  setGroupAdmin,
 } from "@/lib/groups";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
@@ -120,6 +124,8 @@ describe("mesajlar", () => {
       gif: null,
       media: null,
       post: null,
+      replyTo: null,
+      removedByAdmin: false,
       deleted: false,
     });
     expect(mockDb.call("from:chat_group_messages").args("limit")).toEqual([[300]]);
@@ -181,4 +187,33 @@ it("markGroupRead kendi üyeliğini ve bu grubun okunmamış bildirimlerini gün
 it("getGroupSeen kullanıcı → son okuma eşlemesi", async () => {
   mockDb.respond("rpc:group_seen", { data: [{ user_id: "a", last_read_at: "t1" }] });
   expect(await getGroupSeen("g1")).toEqual(new Map([["a", "t1"]]));
+});
+
+it("sendGroupMessage yanıtlanan mesajı yazar", async () => {
+  mockDb.respond("from:chat_group_messages", { data: { id: "x", sender_id: "me", body: "s", reply_to: "m1" } });
+  const m = await sendGroupMessage("g1", "s", false, undefined, undefined, undefined, "m1");
+  expect(m.replyTo).toBe("m1");
+  expect(mockDb.call("from:chat_group_messages").first("insert")).toMatchObject({ reply_to: "m1" });
+});
+
+it("kurucu herkesi, yönetici yalnızca üyeleri ve ayrılmışları yönetir", () => {
+  expect([canModerate("owner", "admin"), canModerate("admin", "member"), canModerate("admin", undefined)]).toEqual([
+    true,
+    true,
+    true,
+  ]);
+  expect([canModerate("admin", "admin"), canModerate("admin", "owner"), canModerate("member", "member")]).toEqual([
+    false,
+    false,
+    false,
+  ]);
+});
+
+it("yöneticilik işlemleri sunucu fonksiyonlarına gider", async () => {
+  await setGroupAdmin("g1", "u1", true);
+  await removeGroupMessage("m1");
+  await disbandGroup("g1");
+  expect(mockDb.call("rpc:set_group_admin").first("rpc")).toEqual({ p_group: "g1", p_user: "u1", p_admin: true });
+  expect(mockDb.call("rpc:remove_group_message").first("rpc")).toEqual({ p_id: "m1" });
+  expect(mockDb.call("rpc:disband_group").first("rpc")).toEqual({ p_group: "g1" });
 });

@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link } from "expo-router";
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { Text, View } from "react-native";
 
 import { ChatGifView } from "@/components/chat-gif";
@@ -37,6 +37,7 @@ export function GroupMessageRow({
   reactions,
   onReactions,
   onPlan,
+  quote,
 }: {
   item: GroupMessage;
   prevSenderId: string | undefined;
@@ -55,6 +56,8 @@ export function GroupMessageRow({
   onReactions: () => void;
   /** Biten anketin kazananı için etkinlik aç. */
   onPlan: (o: PollOption) => void;
+  /** Yanıtladığı mesajın alıntısı. */
+  quote?: ReactNode;
 }) {
   const mine = item.senderId === myId;
   const sender = members.get(item.senderId);
@@ -95,7 +98,8 @@ export function GroupMessageRow({
             item.hasSpoiler && styles.bubbleSpoiler,
           ]}
         >
-          {gone ? <DeletedMessage reported={item.reported} /> : null}
+          {gone ? null : quote}
+          {gone ? <DeletedMessage reported={item.reported} byAdmin={item.removedByAdmin} /> : null}
           {item.hasSpoiler ? (
             <View style={styles.spoilerRow}>
               <Ionicons name={hidden ? "eye-off" : "eye"} size={14} color={colors.text} />

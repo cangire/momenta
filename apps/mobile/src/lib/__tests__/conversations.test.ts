@@ -58,6 +58,16 @@ describe("buildTimeline", () => {
     expect(currentTopic(line)).toBe("r2");
   });
 
+  it("aynı konuda Yanıtla ile yazılan mesaj yine alıntılar; mesaja yanıt öneriyi alıntılamaz", () => {
+    const line = buildTimeline(threads, [
+      msg("a", "r2", "2026-12-04"),
+      { ...msg("b", "r2", "2026-12-05"), repliesRec: true },
+      { ...msg("c", "r1", "2026-12-06"), replyTo: "z" },
+    ]);
+    expect(line.map((x) => (x.kind === "message" ? (x.about?.id ?? null) : "-"))).toEqual(["-", "-", "r2", "r2", null]);
+    expect(currentTopic(line)).toBe("r1");
+  });
+
   it("boş sohbette konu yok", () => expect(currentTopic([])).toBeNull());
 });
 

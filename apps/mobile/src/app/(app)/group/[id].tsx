@@ -11,7 +11,9 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
+  type ComponentRef,
 } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -22,9 +24,10 @@ import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { GroupEvents, type PlanRequest } from "@/components/group-events";
-import { deleteMessageAction, useConfirmMenu } from "@/components/confirm-menu";
+import { deleteMessageAction, replyAction, useConfirmMenu } from "@/components/confirm-menu";
 import { MemePicker } from "@/components/meme-picker";
 import { PollSheet } from "@/components/poll-sheet";
+import { MessageQuote } from "@/components/reply-quote";
 import { ReactionSheet } from "@/components/reaction-sheet";
 import { ReportSheet } from "@/components/report-sheet";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
@@ -36,11 +39,13 @@ import { colors } from "@/constants/colors";
 import {
   asDeletedGroupMessage,
   asReportedGroupMessage,
+  canModerate,
   getGroupMessages,
   getMembers,
   getMyGroups,
   getGroupSeen,
   markGroupRead,
+  removeGroupMessage,
   removeMember,
   sendGroupMessage,
   subscribeGroup,
@@ -83,6 +88,21 @@ export default function GroupChatScreen() {
   const { openItems, openMessage, openWho, menu } = useConfirmMenu();
   const [reporting, setReporting] = useState<GroupMessage | null>(null);
   const stick = useStickToEnd(messages.at(-1)?.id);
+  /** Yanıtlanan mesaj. */
+  const [replyId, setReplyId] = useState<string | null>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const byId = new Map(messages.map((m) => [m.id, m]));
+  const replied = replyId ? byId.get(replyId) : undefined;
+  const nameOf = (uid: string | undefined) => {
+    if (uid === myId) return t("recommendationChat.replyYou");
+    const m = uid ? members.get(uid) : undefined;
+    return m ? (m.displayName ?? m.username) : t("groupChat.formerMember");
+  };
+  const reply = (m: GroupMessage) =>
+    replyAction((wait) => {
+      setReplyId(m.id);
+      setTimeout(() => input.current?.focus(), wait);
+    });
   const reactions = useMessageReactions({
     group: true,
     ids: [id],
@@ -133,7 +153,7 @@ export default function GroupChatScreen() {
       (m) =>
         m.deleted &&
         setMessages((prev) =>
-          prev.map((x) => (x.id === m.id ? asDeletedGroupMessage(x) : x)),
+          prev.map((x) => (x.id === m.id ? asDeletedGroupMessage(x, m.removedByAdmin) : x)),
         ),
     );
     return () => {
@@ -220,7 +240,7 @@ export default function GroupChatScreen() {
     setSending(true);
     setError(null);
     try {
-      const m = await sendGroupMessage(id, body, spoiler, attach?.memeId, undefined, attach?.gif);
+      const m = await sendGroupMessage(id, body, spoiler, attach?.memeId, undefined, attach?.gif, replyId ?? undefined);
       if (attach?.gif && session) {
         klipyShared(
           attach.gif.kind === "sticker" ? "stickers" : "gifs",
@@ -233,6 +253,7 @@ export default function GroupChatScreen() {
         prev.some((x) => x.id === m.id) ? prev : [...prev, m],
       );
       setBody("");
+      setReplyId(null);
       stick.toEnd();
       setSpoiler(false);
     } catch (e) {
@@ -246,6 +267,7 @@ export default function GroupChatScreen() {
     openMessage(
       t("chatDelete.yourMessage"),
       reactions.pickerFor(m.id),
+      reply(m),
       deleteMessageAction(async () => {
         await deleteMessage(m.id, true);
         setMessages((prev) =>
@@ -254,12 +276,21 @@ export default function GroupChatScreen() {
       }),
     );
 
+  /** Kurucu ve yönetici başkasının mesajını da siler. */
+  const adminDelete = (m: GroupMessage) => ({
+    ...deleteMessageAction(async () => {
+      await removeGroupMessage(m.id);
+      setMessages((prev) => prev.map((x) => (x.id === m.id ? asDeletedGroupMessage(x, true) : x)));
+    }),
+    warning: t("chatDelete.adminWarning"),
+  });
+
   const askReport = (m: GroupMessage) =>
-    openMessage(t("chatReport.message"), reactions.pickerFor(m.id), {
+    openMessage(t("chatReport.message"), reactions.pickerFor(m.id), reply(m), {
       label: t("feedMenu.report"),
       icon: "flag-outline",
       onPress: () => setReporting(m),
-    });
+    }, ...(canModerate(group?.role, members.get(m.senderId)?.role) ? [adminDelete(m)] : []));
   const reportedSender = reporting ? members.get(reporting.senderId) : undefined;
 
   if (group === undefined) {
@@ -468,6 +499,15 @@ export default function GroupChatScreen() {
               onDelete={askDelete}
               onReport={askReport}
               reactions={reactions.of(item.id)}
+              quote={
+                item.replyTo ? (
+                  <MessageQuote
+                    message={byId.get(item.replyTo)}
+                    name={nameOf(byId.get(item.replyTo)?.senderId)}
+                    onPress={() => stick.toIndex(messages.findIndex((x) => x.id === item.replyTo))}
+                  />
+                ) : null
+              }
               onReactions={() => reactions.showWho(item.id)}
               onPlan={(o) =>
                 setPlanRequest({ id: o.id, title: o.title, type: o.type })
@@ -490,6 +530,11 @@ export default function GroupChatScreen() {
             <Text style={styles.spoilerBannerText}>
               {t("groupChat.spoilerBanner")}
             </Text>
+          </View>
+        ) : null}
+        {replied ? (
+          <View style={styles.replying}>
+            <MessageQuote message={replied} name={nameOf(replied.senderId)} onCancel={() => setReplyId(null)} />
           </View>
         ) : null}
         <View style={styles.composer}>
@@ -527,6 +572,7 @@ export default function GroupChatScreen() {
             />
           </Pressable>
           <TextInput
+            ref={input}
             style={styles.input}
             placeholder={
               spoiler

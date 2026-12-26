@@ -606,6 +606,10 @@ export interface ChatMessage {
   gif?: ChatGif | null;
   /** Akıştan gönderilen paylaşımın bağı; kart bakanın yetkisiyle açılır. */
   post?: { type: "library" | "review" | "meme" | "creation" | "list" | "post"; id: string } | null;
+  /** Yanıtladığı mesaj (aynı önerinin altında). */
+  replyTo?: string | null;
+  /** Öneri kartındaki "Yanıtla" ile yazıldı. */
+  repliesRec?: boolean;
   /** Gönderen sildi: içerik yok, yerinde "silindi" yazar. */
   deleted?: boolean;
   /** Sen şikâyet ettin: içeriği sana gösterilmez. */

@@ -540,7 +540,7 @@ const account = {
         "Gruba bir ad ver, karşılıklı takipleştiğin arkadaşlarını seç. Sonradan da kişi ekleyebilirsin (en fazla 50).",
       step3: "Sonu ya da sürprizi anlatacaksan mesajını göz simgesiyle spoiler işaretle; diğerleri dokununca görür.",
       step4:
-        "Yeni mesajlar anında gelir; zilde grup başına tek satırda toplanır. Bir mesaja basılı tutunca tepki verirsin. İstediğin zaman gruptan ayrılabilirsin.",
+        "Yeni mesajlar anında gelir; zilde grup başına tek satırda toplanır. Bir mesaja basılı tutunca yanıtlar ya da tepki verirsin. Grup bilgisinde kurucu yönetici atar, grubu dağıtır; yöneticiler üye çıkarır ve mesaj siler.",
       step5:
         "“İzleme planla” ile gün ve saat seç: gruptakilere bildirim gider, katılım (katılıyorum / belki / katılamam) toplanır, başlamadan ~1 saat önce hatırlatırız.",
       step6:

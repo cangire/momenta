@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import type { ReactNode } from "react";
+
 import GroupChatScreen from "@/app/(app)/group/[id]";
 import {
   getGroupMessages,
   getMyGroups,
+  removeGroupMessage,
   removeMember,
   sendGroupMessage,
   subscribeGroup,
@@ -39,6 +42,8 @@ jest.mock("@/lib/message-reactions", () => ({
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn(), showError: jest.fn() }));
 jest.mock("@/lib/klipy", () => ({ klipyCustomerId: jest.fn(), klipyShared: jest.fn() }));
 jest.mock("@/lib/groups", () => ({
+  ...jest.requireActual("@/lib/groups"),
+  removeGroupMessage: jest.fn(() => Promise.resolve()),
   getGroupMessages: jest.fn(),
   getMembers: () => Promise.resolve([{ id: "me", username: "can", displayName: null, avatarUrl: null, role: "owner" }]),
   getMyGroups: jest.fn(),
@@ -57,10 +62,23 @@ jest.mock("@/components/people-row", () => ({ PersonAvatar: () => null }));
 jest.mock("@/components/group-events", () => ({ GroupEvents: () => null }));
 jest.mock("@/components/meme-picker", () => ({ MemePicker: () => null }));
 jest.mock("@/components/group-chat/message-row", () => ({
-  GroupMessageRow: ({ item }: { item: GroupMessage }) => {
+  GroupMessageRow: ({
+    item,
+    quote,
+    onReport,
+  }: {
+    item: GroupMessage;
+    quote: ReactNode;
+    onReport: (m: GroupMessage) => void;
+  }) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Text } = require("react-native");
-    return <Text>{`mesaj:${item.body}${item.hasSpoiler ? " (spoiler)" : ""}`}</Text>;
+    return (
+      <>
+        {quote}
+        <Text onLongPress={() => onReport(item)}>{`mesaj:${item.body}${item.hasSpoiler ? " (spoiler)" : ""}`}</Text>
+      </>
+    );
   },
 }));
 
@@ -107,7 +125,15 @@ it("spoiler işaretli mesaj gönderir, sonra kutu ve işaret sıfırlanır", asy
   expect(screen.getByText(t("groupChat.spoilerBanner"))).toBeTruthy();
   await fireEvent.changeText(screen.getByPlaceholderText(t("groupChat.spoilerPlaceholder")), "sonu şaşırtıcı");
   await fireEvent.press(screen.getByLabelText(t("common.send")));
-  expect(sendGroupMessage).toHaveBeenCalledWith("g1", "sonu şaşırtıcı", true, undefined, undefined, undefined);
+  expect(sendGroupMessage).toHaveBeenCalledWith(
+    "g1",
+    "sonu şaşırtıcı",
+    true,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  );
   await waitFor(() => expect(screen.getByText("mesaj:sonu şaşırtıcı (spoiler)")).toBeTruthy());
   expect(screen.queryByText(t("groupChat.spoilerBanner"))).toBeNull();
   expect(screen.getByPlaceholderText(t("recommendationChat.placeholder")).props.value).toBe("");
@@ -144,4 +170,38 @@ it("gruptan ayrılma onay ister, sonra gelen kutusuna döner", async () => {
   await fireEvent.press(screen.getByText(t("groupInfo.confirmLeave")));
   expect(removeMember).toHaveBeenCalledWith("g1", "me");
   expect(router.dismissTo).toHaveBeenCalledWith({ pathname: "/inbox", params: { tab: "groups" } });
+});
+
+it("mesaja basılı tutup yanıtlanır; spoiler alıntıda açılmaz", async () => {
+  jest.mocked(getGroupMessages).mockResolvedValue([msg("1", "katil uşak", { hasSpoiler: true })]);
+  jest.mocked(sendGroupMessage).mockResolvedValue(msg("2", "yok artık", { senderId: "me", replyTo: "1" }));
+  await render(<GroupChatScreen />);
+  await fireEvent(await screen.findByText("mesaj:katil uşak (spoiler)"), "longPress");
+  await fireEvent.press(screen.getByText(t("recommendationChat.reply")));
+  expect(screen.getByText(t("recommendationChat.replySpoiler"))).toBeTruthy();
+  await fireEvent.changeText(screen.getByPlaceholderText(t("recommendationChat.placeholder")), "yok artık");
+  await fireEvent.press(screen.getByLabelText(t("common.send")));
+  expect(sendGroupMessage).toHaveBeenCalledWith("g1", "yok artık", false, undefined, undefined, undefined, "1");
+  await screen.findByText("mesaj:yok artık");
+  // Yazma alanındaki kapanır, mesajdaki kalır.
+  expect(screen.getAllByText(t("recommendationChat.replySpoiler"))).toHaveLength(1);
+  expect(screen.queryByText("katil uşak")).toBeNull();
+});
+
+it("kurucu başkasının mesajını onayla siler; üyede bu seçenek yok", async () => {
+  await render(<GroupChatScreen />);
+  await fireEvent(await screen.findByText("mesaj:selam"), "longPress");
+  await fireEvent.press(screen.getByText(t("chatDelete.message")));
+  expect(screen.getByText(t("chatDelete.adminWarning"))).toBeTruthy();
+  expect(removeGroupMessage).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText(t("chatDelete.confirm")));
+  expect(removeGroupMessage).toHaveBeenCalledWith("1");
+  await waitFor(() => expect(screen.queryByText("mesaj:selam")).toBeNull());
+  await screen.unmount();
+
+  jest.mocked(getMyGroups).mockResolvedValue([{ ...GROUP, role: "member" }]);
+  await render(<GroupChatScreen />);
+  await fireEvent(await screen.findByText("mesaj:selam"), "longPress");
+  expect(screen.getByText(t("feedMenu.report"))).toBeTruthy();
+  expect(screen.queryByText(t("chatDelete.message"))).toBeNull();
 });

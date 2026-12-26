@@ -5,10 +5,16 @@ import { getReportedMessageIds } from "@/lib/message-reports";
 import type { PostType } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
 
+export type GroupRole = "owner" | "admin" | "member";
+
+/** Bu roldeki kişi, o roldekini (gruptan ayrıldıysa rolü yok) çıkarabilir ve mesajını silebilir mi. Sunucu da denetler. */
+export const canModerate = (mine: GroupRole | undefined, target: GroupRole | undefined) =>
+  mine === "owner" || (mine === "admin" && (target ?? "member") === "member");
+
 export interface GroupSummary {
   id: string;
   name: string;
-  role: "owner" | "member";
+  role: GroupRole;
   media: { id: string; type: MediaType; title: string; posterUrl: string | null } | null;
   list: { id: string; title: string } | null;
   memberCount: number;
@@ -38,6 +44,10 @@ export interface GroupMessage {
   media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null } | null;
   /** Akıştan gönderilen paylaşımın bağı; içeriği kart açılırken bakanın yetkisiyle okunur (lib/chat-posts). */
   post?: ChatPostRef | null;
+  /** Yanıtladığı mesaj. */
+  replyTo?: string | null;
+  /** Grup yöneticisi sildi (`deleted` ile birlikte). */
+  removedByAdmin?: boolean;
   /** Gönderen sildi: içerik yok, yerinde "silindi" yazar. */
   deleted?: boolean;
   /** Sen şikâyet ettin: içeriği sana gösterilmez. */
@@ -45,7 +55,7 @@ export interface GroupMessage {
 }
 
 /** Silinen mesajın ekranda kalan hali: içerik yok, yalnızca iz. */
-export const asDeletedGroupMessage = (m: GroupMessage): GroupMessage => ({
+export const asDeletedGroupMessage = (m: GroupMessage, removedByAdmin = false): GroupMessage => ({
   ...m,
   body: "",
   hasSpoiler: false,
@@ -54,6 +64,7 @@ export const asDeletedGroupMessage = (m: GroupMessage): GroupMessage => ({
   media: null,
   post: null,
   deleted: true,
+  removedByAdmin,
 });
 
 /** Şikâyet ettiğin mesaj: içeriği yalnızca sana görünmez. */
@@ -64,13 +75,13 @@ export const asReportedGroupMessage = (m: GroupMessage): GroupMessage => ({
 });
 
 export interface GroupMember extends UserSummary {
-  role: "owner" | "member";
+  role: GroupRole;
 }
 
 interface GroupRow {
   id: string;
   name: string;
-  role: "owner" | "member";
+  role: GroupRole;
   media_id: string | null;
   media_type: MediaType | null;
   media_title: string | null;
@@ -162,6 +173,24 @@ export async function removeMember(groupId: string, userId: string) {
   if (error) throw error;
 }
 
+/** Yönetici yap ya da yöneticiliğini al (yalnızca kurucu). */
+export async function setGroupAdmin(groupId: string, userId: string, admin: boolean) {
+  const { error } = await supabase.rpc("set_group_admin", { p_group: groupId, p_user: userId, p_admin: admin });
+  if (error) throw error;
+}
+
+/** Başkasının mesajını herkesten sil (kurucu, yönetici). */
+export async function removeGroupMessage(id: string) {
+  const { error } = await supabase.rpc("remove_group_message", { p_id: id });
+  if (error) throw error;
+}
+
+/** Grubu ve bütün mesajlarını herkesten sil (yalnızca kurucu). */
+export async function disbandGroup(groupId: string) {
+  const { error } = await supabase.rpc("disband_group", { p_group: groupId });
+  if (error) throw error;
+}
+
 export async function renameGroup(groupId: string, name: string) {
   const { error } = await supabase
     .from("chat_groups")
@@ -182,6 +211,8 @@ const toMessage = (m: {
   post_type?: PostType | "poll" | null;
   post_id?: string | null;
   deleted_at?: string | null;
+  reply_to?: string | null;
+  removed_by_admin?: boolean;
 }): GroupMessage => ({
   id: m.id,
   senderId: m.sender_id,
@@ -193,14 +224,18 @@ const toMessage = (m: {
   media: m.media ?? null,
   post: m.post_type && m.post_id ? { type: m.post_type, id: m.post_id } : null,
   deleted: !!m.deleted_at,
+  replyTo: m.reply_to ?? null,
+  removedByAdmin: !!m.removed_by_admin,
 });
 
 // Sunucuda henüz olmayan sütunsuz sorgula (yalnızca yedek; migration güncellemeden önce yayınlanır).
 let hasGifColumn = true;
 let hasPostColumns = true;
 let hasDeletedColumn = true;
+let hasReplyColumn = true;
+let hasRemovedColumn = true;
 const groupColumns = () =>
-  `id, sender_id, body, has_spoiler, created_at, meme, media${hasGifColumn ? ", gif" : ""}${hasPostColumns ? ", post_type, post_id" : ""}${hasDeletedColumn ? ", deleted_at" : ""}`;
+  `id, sender_id, body, has_spoiler, created_at, meme, media${hasGifColumn ? ", gif" : ""}${hasPostColumns ? ", post_type, post_id" : ""}${hasDeletedColumn ? ", deleted_at" : ""}${hasReplyColumn ? ", reply_to" : ""}${hasRemovedColumn ? ", removed_by_admin" : ""}`;
 
 /** Hata eksik bir sütundansa onu sorgudan çıkarır; yeniden denemeye değerse true. */
 function dropMissingColumn(message: string): boolean {
@@ -210,6 +245,14 @@ function dropMissingColumn(message: string): boolean {
   }
   if (hasDeletedColumn && /deleted_at/.test(message)) {
     hasDeletedColumn = false;
+    return true;
+  }
+  if (hasRemovedColumn && /removed_by_admin/.test(message)) {
+    hasRemovedColumn = false;
+    return true;
+  }
+  if (hasReplyColumn && /reply_to/.test(message)) {
+    hasReplyColumn = false;
     return true;
   }
   if (hasGifColumn && /gif/.test(message)) {
@@ -247,6 +290,7 @@ export async function sendGroupMessage(
   memeId?: string,
   mediaId?: string,
   gif?: ChatGif,
+  replyTo?: string,
 ): Promise<GroupMessage> {
   const { data, error } = await supabase
     .from("chat_group_messages")
@@ -257,6 +301,7 @@ export async function sendGroupMessage(
       meme_id: memeId ?? null,
       media_id: mediaId ?? null,
       ...(gif ? { gif } : {}),
+      ...(replyTo && hasReplyColumn ? { reply_to: replyTo } : {}),
     })
     .select(groupColumns())
     .single();
