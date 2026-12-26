@@ -772,9 +772,12 @@ export async function tmdbUpcomingTv(): Promise<CatalogItem[]> {
 export interface DatedRelease {
   item: CatalogItem;
   date: string;
-  label: "theater" | "digital" | "series" | "season" | "release" | "episode" | "finale";
+  label: "theater" | "digital" | "series" | "season" | "release" | "episode" | "finale" | "new";
   /** Yeni bölüm ve finalde bölüm numarası. */
   episode?: number;
+  season?: number;
+  /** Videonun adı (YouTube). */
+  detail?: string;
 }
 
 /**
@@ -797,38 +800,85 @@ export async function tmdbMoviesOn(date: string, label: "theater" | "digital"): 
 /** Haber ve sohbet programları: her gün bölümü çıktığı için listeyi doldurur. */
 const DAILY_TV_GENRES = "10763|10767";
 
-/** Aralıkta ilk kez başlayan popüler diziler ile yeni sezonu başlayanlar (animeler hariç). */
-export async function tmdbTvStarting(from: string, to: string): Promise<DatedRelease[]> {
-  const base = {
-    language: tmdbLanguage(),
-    sort_by: "popularity.desc",
-    without_genres: DAILY_TV_GENRES,
-    include_adult: "false",
-  };
-  const tvItem = (r: TmdbResult) => toCatalogItem({ ...r, media_type: "tv" });
-  const [fresh, airing] = await Promise.all([
-    tmdbGet<{ results: TmdbResult[] }>("/discover/tv", {
-      ...base,
-      "first_air_date.gte": from,
-      "first_air_date.lte": to,
-    }),
-    tmdbGet<{ results: TmdbResult[] }>("/discover/tv", { ...base, "air_date.gte": from, "air_date.lte": to }),
-  ]);
-  const series: DatedRelease[] = fresh.results
-    .filter((r) => r.first_air_date)
-    .map((r) => ({ item: tvItem(r), date: r.first_air_date!, label: "series" }));
-  // Yayını sürenlerden sezonu bu aralıkta başlayanlar: başlangıç günü yalnızca dizi ayrıntısında var.
-  const older = airing.results.filter((r) => (r.first_air_date ?? "") < from).slice(0, 12);
-  const seasons = await Promise.all(
-    older.map(async (r): Promise<DatedRelease | null> => {
-      const d = await tmdbGet<{ seasons?: { season_number: number; air_date?: string | null }[] }>(`/tv/${r.id}`, {
+/** Dünya listesinde ayrıca elenenler: yarışma / gerçeklik ve günlük pembe diziler. */
+const FILLER_TV_GENRES = `${DAILY_TV_GENRES}|10764|10766`;
+/** "Bilinen dizi": bu kadar oyu olmayanın yeni bölümü gösterilmez (Türk dizilerinde aranmaz, TMDB'de az oylanıyorlar). */
+const KNOWN_TV_VOTES = 200;
+const MIN_NEW_TV_POPULARITY = 10;
+
+interface TvSeason {
+  season_number: number;
+  air_date?: string | null;
+}
+interface TvEpisode {
+  episode_number: number;
+  air_date?: string | null;
+  episode_type?: string | null;
+}
+
+/**
+ * Aralıkta yayınlanan diziler (animeler hariç): ilk kez başlayanlar, bilinen dizilerin ve popüler Türk dizilerinin yeni
+ * bölümleri, sezon başlangıçları ve finalleri.
+ */
+export async function tmdbTvAiring(from: string, to: string): Promise<DatedRelease[]> {
+  const discover = async (p: Record<string, string>) =>
+    (
+      await tmdbGet<{ results: TmdbResult[] }>("/discover/tv", {
         language: tmdbLanguage(),
-      });
-      const s = (d.seasons ?? []).find((x) => x.season_number > 1 && !!x.air_date && x.air_date >= from && x.air_date <= to);
-      return s ? { item: tvItem(r), date: s.air_date!, label: "season" } : null;
-    }),
+        sort_by: "popularity.desc",
+        without_genres: DAILY_TV_GENRES,
+        include_adult: "false",
+        ...p,
+      })
+    ).results;
+  const airing = { "air_date.gte": from, "air_date.lte": to };
+  const [fresh, world, turkish] = await Promise.all([
+    discover({ "first_air_date.gte": from, "first_air_date.lte": to }),
+    discover({ ...airing, without_genres: FILLER_TV_GENRES, "vote_count.gte": String(KNOWN_TV_VOTES) }),
+    discover({ ...airing, with_original_language: "tr" }),
+  ]);
+  const tvItem = (r: TmdbResult) => toCatalogItem({ ...r, media_type: "tv" });
+  const series: DatedRelease[] = fresh
+    .filter((r) => r.first_air_date && (r.original_language === "tr" || (r.popularity ?? 0) >= MIN_NEW_TV_POPULARITY))
+    .map((r) => ({ item: tvItem(r), date: r.first_air_date!, label: "series" }));
+
+  const older = [...new Map([...world.slice(0, 15), ...turkish.slice(0, 10)].map((r) => [r.id, r])).values()].filter(
+    (r) => (r.first_air_date ?? "") < from && tvItem(r).type === "tv",
   );
-  return [...series, ...seasons.filter((s): s is DatedRelease => !!s)].filter((x) => x.item.type === "tv");
+  const episodes = await Promise.all(
+    older.map((r) =>
+      airedEpisodes(r.id, from, to)
+        .then((l) => l.map((e): DatedRelease => ({ item: tvItem(r), ...e })))
+        // Tek dizinin ayrıntısı alınamadı diye bütün liste düşmesin.
+        .catch((e) => {
+          console.warn(`Dizi bölümleri ${r.id}:`, e);
+          return [];
+        }),
+    ),
+  );
+  return [...series, ...episodes.flat()].filter((x) => x.item.type === "tv");
+}
+
+/** Dizinin aralıktaki bölümleri, günde bir kayıt: sezon başlangıcı ve final, sıradan bölümden önce gelir. */
+async function airedEpisodes(id: number, from: string, to: string): Promise<Omit<DatedRelease, "item">[]> {
+  const language = tmdbLanguage();
+  const { seasons } = await tmdbGet<{ seasons?: TvSeason[] }>(`/tv/${id}`, { language });
+  const season = (seasons ?? [])
+    .filter((s) => s.season_number > 0 && !!s.air_date && s.air_date <= to)
+    .sort((a, b) => b.season_number - a.season_number)[0]?.season_number;
+  if (!season) return [];
+  const { episodes } = await tmdbGet<{ episodes?: TvEpisode[] }>(`/tv/${id}/season/${season}`, { language });
+  const byDay = new Map<string, Omit<DatedRelease, "item">>();
+  for (const e of episodes ?? []) {
+    if (!e.air_date || e.air_date < from || e.air_date > to || byDay.get(e.air_date)?.label === "season") continue;
+    byDay.set(
+      e.air_date,
+      e.episode_number === 1 && season > 1
+        ? { date: e.air_date, label: "season", season }
+        : { date: e.air_date, label: e.episode_type === "finale" ? "finale" : "episode", season, episode: e.episode_number },
+    );
+  }
+  return [...byDay.values()];
 }
 
 /** Fragman (YouTube anahtarı): önce Türkçe, sonra İngilizce / dilsiz; resmî fragman > fragman > teaser. */
