@@ -116,6 +116,33 @@ export function calendarLabel(label: string): string {
   return label;
 }
 
+/** Seçili günden sonrası: her içerikten yalnızca ilk olay (aynı dizinin bölümleri listeyi uzatmasın), en çok `max`. */
+export function upcomingEvents(events: CalendarEvent[], day: string, max = 12): CalendarEvent[] {
+  const seen = new Set<string>();
+  return events
+    .filter((e) => !e.approximate && e.date > day)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .filter((e) => !seen.has(e.mediaId) && !!seen.add(e.mediaId))
+    .slice(0, max);
+}
+
+/** Satırın yanındaki tarih: "2 Oca" + "Cuma" (yarınsa "Yarın", altı aydan uzaksa yıl). */
+export function shortDate(date: string, now = new Date()): { day: string; sub: string } {
+  const d = new Date(`${date}T12:00:00`);
+  const diff = Math.round((d.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime()) / 86_400_000);
+  return {
+    day: d.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }),
+    sub:
+      diff === 0
+        ? t("calendar.today")
+        : diff === 1
+          ? t("calendar.tomorrow")
+          : diff > 180
+            ? String(d.getFullYear())
+            : d.toLocaleDateString(dateLocale(), { weekday: "long" }),
+  };
+}
+
 /** "Bugün", "Yarın", hafta içi gün adı ya da "12 Aralık Cuma". */
 export function dayTitle(date: string, now = new Date()): string {
   const d = new Date(`${date}T12:00:00`);
