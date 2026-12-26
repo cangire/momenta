@@ -7,7 +7,8 @@ bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
 
 - [ ] İşverenin yazılı izni (sürümde abonelik ve tanıtım ödemesi var).
 - [ ] 1.1.0'ın Apple sonucu (ya da geri çekme kararı).
-- [ ] Renk anketinin son hali (şimdilik gece B, gündüz F) ve yeni simge.
+- [x] Yeni simge: gece mavisi + kehribar (2026-12-26 onaylandı).
+- [ ] Renk anketinin son hali (şimdilik gece B, gündüz F).
 - [ ] Gizlilik / KVKK: "mesajlara verdiğin tepkiler" → "mesajlara ve önerilere verdiğin tepkiler" (tr + en) onayı.
 - [ ] Telefonda baştan sona deneme (iPhone + Android).
 - [ ] Yeni mağaza ekran görüntüleri ve sürüm notları.
