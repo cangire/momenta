@@ -6,6 +6,7 @@ import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
 import { listMutuals, sendMessage, startChat } from "@/lib/social";
 import { t } from "@/lib/i18n";
 import { listFinishedIn } from "@/lib/library";
+import { getLikedLists } from "@/lib/lists";
 import { getYearSummary, type YearSummary } from "@/lib/year-summary";
 
 const mockPush = jest.fn();
@@ -33,6 +34,7 @@ jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: require("react-native").View,
 }));
 jest.mock("@/lib/library", () => ({ listFinishedIn: jest.fn(() => Promise.resolve([])) }));
+jest.mock("@/lib/lists", () => ({ getLikedLists: jest.fn(() => Promise.resolve([])) }));
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn() }));
 jest.mock("@/lib/usage", () => ({ trackEvent: jest.fn() }));
 jest.mock("@/lib/snapshot", () => ({ snapshotAvailable: false, captureView: jest.fn() }));
@@ -184,4 +186,17 @@ it("içerikler gelmezse özet sayılarla açılır", async () => {
   await render(<YearSummaryScreen />);
   expect(await screen.findByText(t("yearSummary.first"))).toBeTruthy();
   expect(screen.queryByText(t("yearSummary.loadFailed"))).toBeNull();
+});
+
+it("yılın beğenilen listeleri puanı ya da beğenisiyle görünür", async () => {
+  jest.mocked(getYearSummary).mockResolvedValue(sample);
+  jest.mocked(getLikedLists).mockResolvedValueOnce([
+    { id: "l1", title: "Yaz şarkıları", owner: "Ayşe", rating: 9, itemCount: 12, covers: [] },
+    { id: "l2", title: "Yol filmleri", owner: "Mert", rating: null, itemCount: 5, covers: [] },
+  ]);
+  await render(<YearSummaryScreen />);
+  expect(await screen.findByText("Yaz şarkıları")).toBeTruthy();
+  expect(getLikedLists).toHaveBeenCalledWith(2026);
+  expect(screen.getByText(`${t("list.itemCount", { count: 12 })} · ★ 9`)).toBeTruthy();
+  expect(screen.getByText(`${t("list.itemCount", { count: 5 })} · ♥ ${t("list.liked")}`)).toBeTruthy();
 });

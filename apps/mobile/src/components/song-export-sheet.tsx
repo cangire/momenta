@@ -17,6 +17,9 @@ import { SONG_APPS, songsAsText, tracksOf } from "@/lib/playlist";
  */
 export function SongExportSheet({ entries, onClose }: { entries: ListEntry[]; onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
+  const tracks = tracksOf(entries);
+  // Film, kitap, albüm… aktarılmaz: karışık listede eksik sanılmasın.
+  const skipped = entries.length - tracks.length;
   const failed = () => setError(t("songExport.failed"));
 
   return (
@@ -30,13 +33,14 @@ export function SongExportSheet({ entries, onClose }: { entries: ListEntry[]; on
         </View>
         <FlatList
           {...listPerfClip}
-          data={tracksOf(entries)}
+          data={tracks}
           keyExtractor={(e) => e.media.id}
           contentContainerStyle={styles.content}
           ListHeaderComponent={
             <View style={styles.block}>
               <Text style={styles.heading}>{t("songExport.whole")}</Text>
               <Text style={styles.hint}>{t("songExport.wholeHint")}</Text>
+              {skipped > 0 ? <Text style={styles.hint}>{t("songExport.skipped", { count: skipped })}</Text> : null}
               <Button
                 title={t("songExport.copy")}
                 onPress={() => void Share.share({ message: songsAsText(entries) }).catch(failed)}

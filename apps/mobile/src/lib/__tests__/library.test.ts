@@ -2,6 +2,7 @@ import type { LibraryItem } from "@momenta/shared";
 
 import { refreshCalendarFor } from "@/lib/calendar";
 import {
+  addToPlanned,
   getLibraryEntry,
   importLibraryEntries,
   listInProgress,
@@ -305,4 +306,16 @@ describe("titleKey", () => {
     expect(titleKey("game", "Dune")).not.toBe(titleKey("book", "Dune"));
     expect(titleKey("game", "Doom")).not.toBe(titleKey("game", "Doom II"));
   });
+});
+
+it("listedekileri sonraya eklerken kütüphanede olanlara dokunmaz, yeni eklenenleri sayar", async () => {
+  mockDb.respond("from:user_library", { data: [{ media_id: "a" }] });
+  expect(await addToPlanned("me", ["a", "b"])).toBe(1);
+  expect(mockDb.call("from:user_library").args("upsert")[0]).toEqual([
+    [
+      { user_id: "me", media_id: "a", status: "planned", source: "manual" },
+      { user_id: "me", media_id: "b", status: "planned", source: "manual" },
+    ],
+    { onConflict: "user_id,media_id", ignoreDuplicates: true },
+  ]);
 });

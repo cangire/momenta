@@ -245,6 +245,28 @@ export async function saveLibraryEntries(
 }
 
 /**
+ * Listedekileri "sonra" olarak ekler (İzleyeceğim, Okuyacağım…). Kütüphanede olanlara dokunulmaz: bitirdiğin bir şey
+ * geri "sonra"ya dönmesin. Yeni eklenenlerin sayısı döner.
+ */
+export async function addToPlanned(userId: string, mediaIds: string[]): Promise<number> {
+  let added = 0;
+  for (let i = 0; i < mediaIds.length; i += 200) {
+    const { data, error } = await supabase
+      .from("user_library")
+      .upsert(
+        mediaIds
+          .slice(i, i + 200)
+          .map((media_id) => ({ user_id: userId, media_id, status: "planned", source: "manual" })),
+        { onConflict: "user_id,media_id", ignoreDuplicates: true },
+      )
+      .select("media_id");
+    if (error) throw error;
+    added += data?.length ?? 0;
+  }
+  return added;
+}
+
+/**
  * Toplu içe aktarma (Spotify, YouTube Music, Netflix, Letterboxd…). Yeni kayıtlar "import" kaynağıyla eklenir;
  * kütüphanede olanların yalnızca durumu ve (verildiyse) puanı güncellenir — kaynak ve zaman korunur, Akış dolmaz.
  */

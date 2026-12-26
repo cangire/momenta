@@ -1,11 +1,15 @@
 import {
   addManyToList,
   addToList,
+  copyList,
   createList,
+  getLikedLists,
   getList,
+  getListExtras,
   getListSharedWith,
   getUserLists,
   myListsWith,
+  rateList,
   removeFromList,
   saveOrder,
   setItemNote,
@@ -206,4 +210,24 @@ it("addManyToList sona sırayla ekler, listede olanı atlar", async () => {
     { list_id: "l1", media_id: "a", position: 5 },
     { list_id: "l1", media_id: "b", position: 6 },
   ]);
+});
+
+it("liste ekleri: ortalama sayıya çevrilir, kaynağı görülmüyorsa boş", async () => {
+  const row = { my_rating: 8, avg_rating: "7.3", rating_count: 3, my_copy: "c1", source_id: null, source_title: null };
+  mockDb.respond("rpc:list_extras", { data: [row] });
+  expect(await getListExtras("l1")).toEqual({ myRating: 8, average: 7.3, ratingCount: 3, myCopy: "c1", source: null });
+});
+
+it("puan, kopya ve yılın listeleri sunucu fonksiyonlarından", async () => {
+  await rateList("l1", null);
+  expect(mockDb.call("rpc:rate_list").first("rpc")).toEqual({ p_list: "l1", p_rating: null });
+  mockDb.respond("rpc:copy_list", { data: "c1" });
+  expect(await copyList("l1")).toBe("c1");
+  mockDb.respond("rpc:my_liked_lists", {
+    data: [{ id: "l1", title: "Yaz", owner: "Ayşe", rating: 9, item_count: 12, covers: [] }],
+  });
+  expect(await getLikedLists(2026)).toEqual([
+    { id: "l1", title: "Yaz", owner: "Ayşe", rating: 9, itemCount: 12, covers: [] },
+  ]);
+  expect(mockDb.call("rpc:my_liked_lists").first("rpc")).toEqual({ p_year: 2026 });
 });
