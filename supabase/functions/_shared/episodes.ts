@@ -24,6 +24,17 @@ export function isFrequent(eps: Ep[]): boolean {
   return gaps[Math.floor(gaps.length / 2)] <= 3;
 }
 
+/**
+ * Haftada 3'ten çok yayın: takip eden zaten her gün görür, takvimde önerilmez. Haftalık ve seyrek yayının günü ise
+ * unutulabilir. Dörtten az tarihle karar verilmez.
+ */
+export function tooOften(dates: string[]): boolean {
+  if (dates.length < 4) return false;
+  const at = dates.map((d) => Date.parse(d)).sort((a, b) => a - b);
+  const days = Math.max(1, (at[at.length - 1] - at[0]) / DAY);
+  return ((at.length - 1) / days) * 7 > 3;
+}
+
 /** Ardışık bölümler arası ortanca gün farkından yayın sıklığı; belirsizse null. */
 export function cadence(eps: Ep[]): string | null {
   if (eps.length < 3) return null;

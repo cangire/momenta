@@ -12,10 +12,12 @@ import {
   worthShowing,
 } from "./day-releases.ts";
 import { anilistAiring } from "./anilist.ts";
+import { tooOften } from "./episodes.ts";
 import { igdbReleasedBetween } from "./igdb.ts";
 import { podcastsOutBetween } from "./itunes.ts";
 import { stubFetch } from "./testing/fetch-stub.ts";
 import { type DatedRelease, tmdbMoviesOn, tmdbTvAiring } from "./tmdb.ts";
+import { popularChannels } from "./youtube.ts";
 
 Deno.env.set("TMDB_API_READ_TOKEN", "t");
 Deno.env.set("TWITCH_CLIENT_ID", "test-id");
@@ -182,26 +184,149 @@ Deno.test(
   },
 );
 
-Deno.test("podcastsOutBetween: son bölümü bu aralıkta olanlar, Türkiye günüyle", async () => {
-  const pod = (collectionId: number, releaseDate?: string) => ({
+Deno.test("tooOften: haftada 3'ten çok yayın; haftalık ve az tarihli değil", () => {
+  assertEquals(tooOften(["2026-12-26", "2026-12-25", "2026-12-25", "2026-12-24"]), true);
+  assertEquals(tooOften(["2026-12-26", "2026-12-26", "2026-12-26", "2026-12-26"]), true);
+  assertEquals(tooOften(["2026-12-26", "2026-12-19", "2026-12-12", "2026-12-05"]), false);
+  assertEquals(tooOften(["2026-12-23", "2026-12-22", "2026-12-16", "2026-12-15", "2026-12-10"]), false);
+  assertEquals(tooOften(["2026-12-26", "2026-12-25", "2026-12-24"]), false);
+});
+
+Deno.test("podcastsOutBetween: aralıktaki bölümler Türkiye günüyle ve adıyla; her gün yayınlanan yok", async () => {
+  const pod = (collectionId: number) => ({
+    wrapperType: "track",
     collectionId,
     collectionName: `P${collectionId}`,
     artistName: "x",
     artworkUrl600: "https://p/a.jpg",
+  });
+  const ep = (collectionId: number, trackName: string, releaseDate: string) => ({
+    wrapperType: "podcastEpisode",
+    collectionId,
+    trackName,
     releaseDate,
   });
-  const stub = stubFetch((url) =>
-    url.pathname.includes("toppodcasts")
-      ? { feed: { entry: [1, 2, 3].map((n) => ({ id: { attributes: { "im:id": String(n) } } })) } }
-      : { results: [pod(2, "2026-12-20T10:00:00Z"), pod(1, "2026-12-25T22:00:00Z"), pod(3)] },
-  );
+  const stub = stubFetch((url) => {
+    if (url.pathname.includes("toppodcasts"))
+      return { feed: { entry: [1, 2].map((n) => ({ id: { attributes: { "im:id": String(n) } } })) } };
+    if (!url.searchParams.has("entity")) return { results: [pod(2), pod(1)] };
+    return {
+      results: [
+        pod(1),
+        ep(1, "yeni", "2026-12-25T22:00:00Z"),
+        ep(1, "geçen hafta", "2026-12-18T10:00:00Z"),
+        pod(2),
+        ...["26", "25", "24", "23"].map((d) => ep(2, "günlük", `2026-12-${d}T10:00:00Z`)),
+      ],
+    };
+  });
   try {
     const out = await podcastsOutBetween("2026-12-21", "2026-12-27");
     assertEquals(
-      out.map((r) => [r.item.external_id, r.date, r.label]),
-      [["podcast:1", TODAY, "new"]],
+      out.map((r) => [r.item.external_id, r.date, r.label, r.detail]),
+      [["podcast:1", TODAY, "new", "yeni"]],
     );
     assertEquals(out.every(worthShowing), true);
+  } finally {
+    stub.restore();
+  }
+});
+
+Deno.test(
+  "popularChannels: Türkiye'den, çocuk içeriği olmayan büyük kanallar, kategoriler karışık; bir kategori düşse de sürer",
+  async () => {
+    Deno.env.set("YOUTUBE_API_KEY", "k");
+    const ch = (id: string, more: Record<string, unknown> = {}) => ({
+      id,
+      snippet: {
+        title: id,
+        country: "TR",
+        thumbnails: { high: { url: "https://p/c.jpg" } },
+        ...(more.snippet as object),
+      },
+      statistics: { subscriberCount: String(more.subs ?? 900000) },
+      status: { madeForKids: more.kids ?? false },
+    });
+    const stub = stubFetch((url) => {
+      if (url.pathname.endsWith("/search")) {
+        const cat = url.searchParams.get("videoCategoryId");
+        if (cat === "23") throw new Error("ağ");
+        const ids = cat === "24" ? ["a", "a", "cocuk", "b"] : cat === "22" ? ["c", "yabanci", "kucuk"] : [];
+        return { items: ids.map((channelId) => ({ snippet: { channelId } })) };
+      }
+      if (url.pathname.endsWith("/channels"))
+        return {
+          items: [
+            ch("b"),
+            ch("a"),
+            ch("c"),
+            ch("cocuk", { kids: true }),
+            ch("yabanci", { snippet: { country: "US" } }),
+            ch("kucuk", { subs: 1000 }),
+          ],
+        };
+      return {};
+    });
+    try {
+      const out = await popularChannels(new Date("2026-12-26T12:00:00Z"));
+      assertEquals(
+        out.map((c) => c.title),
+        ["a", "c", "b"],
+      );
+      const q = stub.calls.find((c) => c.url.pathname.endsWith("/search"))!.url.searchParams;
+      assertEquals(
+        [q.get("order"), q.get("regionCode"), q.get("publishedAfter")],
+        ["viewCount", "TR", "2026-11-26T12:00:00.000Z"],
+      );
+    } finally {
+      stub.restore();
+      Deno.env.delete("YOUTUBE_API_KEY");
+    }
+  },
+);
+
+Deno.test("channelDays: her gün video koyan kanal ve kısa videolar gösterilmez", () => {
+  const c = { id: "k", title: "Kanal", poster_url: "https://p/c.jpg", metadata: {} };
+  const v = (d: string, short = false) => ({ title: d, date: `2026-12-${d}T10:00:00Z`, short });
+  assertEquals(
+    channelDays(
+      c,
+      ["26", "25", "24", "23"].map((d) => v(d)),
+      "2026-12-21",
+      "2026-12-27",
+    ),
+    [],
+  );
+  const weekly = [v("26", true), v("25"), v("24", true), v("23", true), v("22", true), v("18")];
+  assertEquals(
+    channelDays(c, weekly, "2026-12-21", "2026-12-27").map((r) => r.date),
+    ["2026-12-25"],
+  );
+});
+
+Deno.test("tmdbTvAiring: günlük dizide sıradan bölümler yok, final var", async () => {
+  const stub = stubFetch((url) => {
+    if (url.pathname === "/3/tv/5") return { seasons: [{ season_number: 1, air_date: "2026-12-01" }] };
+    if (url.pathname === "/3/tv/5/season/1")
+      return {
+        episodes: ["21", "22", "23", "24", "25"].map((d, i) => ({
+          episode_number: 60 + i,
+          air_date: `2026-12-${d}`,
+          episode_type: d === "25" ? "finale" : "standard",
+        })),
+      };
+    return {
+      results: url.searchParams.has("with_original_language")
+        ? [{ id: 5, name: "Günlük", first_air_date: "2026-12-01", genre_ids: [] }]
+        : [],
+    };
+  });
+  try {
+    const out = await tmdbTvAiring("2026-12-21", "2026-12-27");
+    assertEquals(
+      out.map((r) => [r.date, r.label]),
+      [["2026-12-25", "finale"]],
+    );
   } finally {
     stub.restore();
   }
