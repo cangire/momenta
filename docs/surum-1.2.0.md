@@ -1,6 +1,6 @@
 # 1.2.0 yayın planı
 
-`release/1.2.0` dalı açık PR'ların hepsini (#351-#419; #352 ve #364 hariç) main ile birleşmiş halde taşır. #352'nin
+`release/1.2.0` dalı açık PR'ların hepsini (#351-#419 ve #421; #352 ve #364 hariç) main ile birleşmiş halde taşır. #352'nin
 bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
 
 ## Göndermeden önce karar / onay
