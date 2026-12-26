@@ -2,6 +2,7 @@ import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { BadgeShape } from "@/components/badge-shape";
 import { colors } from "@/constants/colors";
 import { badgeName, badgeNeed } from "@/lib/badge-text";
 import { badgesOf, badgeYears, getFinishesByYear, thisYear, topBadges, type YearFinish } from "@/lib/badges";
@@ -44,7 +45,7 @@ export function BadgesSection({ userId, own = false }: { userId: string; own?: b
       <View style={styles.row}>
         {top.map((b) => (
           <View key={b.id} style={styles.badge} accessible accessibilityLabel={`${badgeName(b)}, ${badgeNeed(b)}`}>
-            <Text style={styles.emoji}>{b.emoji}</Text>
+            <BadgeShape badge={b} size={56} />
             <Text style={styles.name} numberOfLines={2}>
               {badgeName(b)}
             </Text>
@@ -63,6 +64,5 @@ const styles = StyleSheet.create({
   empty: { color: colors.textMuted, fontSize: 14 },
   row: { flexDirection: "row", flexWrap: "wrap", rowGap: 14 },
   badge: { width: "25%", alignItems: "center", gap: 4, paddingHorizontal: 4 },
-  emoji: { fontSize: 32 },
   name: { color: colors.textSoft, fontSize: 12, fontWeight: "600", textAlign: "center" },
 });
