@@ -12,8 +12,9 @@ bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
 - [x] Gizlilik / KVKK: tepkiler "mesajlara ve önerilere" (tr + en, 2026-12-26 onaylandı ve eklendi).
 - [ ] Yayın günü `legal.json` içindeki `updated` tarihini o güne çek, `node scripts/build-legal.mjs`.
 - [ ] Telefonda baştan sona deneme (iPhone + Android).
-- [ ] Yeni mağaza ekran görüntüleri ve sürüm notları.
-- [ ] Google Play Veri güvenliği formu (ML Kit: cihaz kimliği ve tanılama, aktarımda şifreli, paylaşılmıyor).
+- [ ] Sürüm notlarının onayı (`magaza-1.2.0.md`, taslak hazır).
+- [ ] Yeni mağaza ekran görüntüleri.
+- [ ] Google Play Veri güvenliği formunu doldur (cevaplar `magaza-1.2.0.md` 4. bölümde; yaklaşık konum kararı bekliyor).
 - [ ] EAS derleme onayı (iOS + Android; kota düşük).
 
 ## Yayın sırası
