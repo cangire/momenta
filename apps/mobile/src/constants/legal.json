@@ -1,5 +1,5 @@
 {
-  "updated": "25 Aralık 2026",
+  "updated": "26 Aralık 2026",
   "contact": "destek@mymomenta.app",
   "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya / Ankara, Türkiye",
   "docs": {
@@ -20,7 +20,7 @@
             "Google ya da Apple ile giriş (isteğe bağlı): bu yolu seçersen sağlayıcı bize e-posta adresini ve izin verdiysen adını iletir; Apple'da gerçek e-postan yerine Apple'ın yönlendirme adresi olabilir. Google ya da Apple şifren bize gelmez. Apple ile girişte, hesabını sildiğinde Apple bağlantısını da kaldırabilmek için Apple'ın verdiği bir anahtar saklanır; hesabınla birlikte silinir.",
             "Kütüphane ve etkinlik: eklediğin içerikler, seçtiğin sevdiğin türler, durumları, puanların, yorumların, eleştirilerin, listelerin, takip ettiğin kişiler, beğenilerin.",
             "Konserlerin: takvimine eklediğin konserlerin sanatçısı, tarihi ve yazdıysan yeri. Yalnızca sen görürsün; sildiğinde ya da hesabını kapattığında silinir.",
-            "Paylaşımların: eserlerin (metin, görsel, bağlantılar), anlıklar ve kesitler (görsel, video, ses kaydı), yorumların, mesajların, grup sohbetlerin, açtığın anketler ve verdiğin oylar.",
+            "Paylaşımların: eserlerin (metin, görsel, bağlantılar), anlıklar ve kesitler (görsel, video, ses kaydı), yorumların, mesajların, grup sohbetlerin, açtığın anketler, verdiğin oylar ve mesajlara verdiğin tepkiler.",
             "Sesli sohbet: görüşmeler canlı iletilir, kaydedilmez. Kimin hangi odaya katıldığı ve arama bildirimleri tutulur.",
             "Cihaz: bildirim göndermek için bildirim ve arama (VoIP) anahtarları, cihaz türü.",
             "Bağladığın hesaplar: Steam ya da Xbox hesabını bağlarsan oyun kütüphanen ve oynama süren; içe aktardığın müzik dosyalarındaki liste bilgileri.",
@@ -48,7 +48,7 @@
             "Momenta, fragman, sahne ve video aramaları için YouTube API Hizmetleri'ni kullanır. YouTube videolarını izlediğinde YouTube Hizmet Şartları (https://www.youtube.com/t/terms) ve Google Gizlilik Politikası (https://policies.google.com/privacy) geçerlidir. Momenta'nın YouTube verilerine erişimini Google güvenlik ayarlarından (https://security.google.com/settings/security/permissions) kaldırabilirsin.",
             "GIF'ler KLIPY (KIKLIKO, Inc., ABD) tarafından sağlanır. GIF ekranını açtığında ve arama yaptığında istekler doğrudan cihazından KLIPY'ye gider; KLIPY bu sırada IP adresini ve cihaz / uygulama bilgisini görür. Sohbette, akışta ya da yorumlarda bir GIF gördüğünde de görsel doğrudan KLIPY'den yüklenir. Aramaların ve paylaştığın GIF'ler, kim olduğunu göstermeyen sabit bir kodla (hesap kimliğinin geri çevrilemez özeti) KLIPY'ye bildirilir; adın, e-postan ya da hesap kimliğin gönderilmez. KLIPY'nin gizlilik politikası: https://klipy.com/support/privacy-policy",
             "Android'de fotoğraftan arka plan silerken Google ML Kit kullanılır. Fotoğrafın telefonunda işlenir, Google'a gönderilmez; Google yalnızca cihaz ve uygulama bilgisi, kurulum kimliği ve performans gibi teknik ölçümleri alır.",
-            "Herkese açık olanlar: profilin, herkese açık listelerin, yorumların, paylaşımların, yeniden gönderilerin ve beğeni sayıları diğer kullanıcılara görünür. Mesajların yalnızca karşı taraf / grup üyeleri tarafından görülür. Grup sohbetindeki bir ankette verdiğin oy o grubun üyelerine, kişi sohbetindeki ankette ise karşı tarafa adınla görünür; akıştaki anketlerde yalnızca oy sayıları görünür, kimin neye oy verdiği diğer kullanıcılara gösterilmez. Bir gönderiyi \"Yalnızca takipçilerim\" olarak paylaşırsan onu yalnızca takipçilerin görür ve yeniden gönderilemez. Ayarlar → Gizlilik'ten kimlerin yorum yazabileceğini (herkes ya da yalnızca takipçilerin) seçebilirsin. Aynı ekrandan hesabını gizli yapabilirsin: o zaman seni takip etmek için istek gönderilir, takipçin olmayanlar yalnızca adını, fotoğrafını ve takipçi sayılarını görür. Takip istekleri kabul ya da reddedilene, hesabın silinene kadar saklanır ve veri dışa aktarımına dahildir.",
+            "Herkese açık olanlar: profilin, herkese açık listelerin, yorumların, paylaşımların, yeniden gönderilerin ve beğeni sayıları diğer kullanıcılara görünür. Mesajların yalnızca karşı taraf / grup üyeleri tarafından görülür. Grup sohbetindeki bir ankette verdiğin oy o grubun üyelerine, kişi sohbetindeki ankette ise karşı tarafa adınla görünür; akıştaki anketlerde yalnızca oy sayıları görünür, kimin neye oy verdiği diğer kullanıcılara gösterilmez. Bir mesaja verdiğin tepkiyi, adınla birlikte yalnızca o sohbettekiler görür. Bir gönderiyi \"Yalnızca takipçilerim\" olarak paylaşırsan onu yalnızca takipçilerin görür ve yeniden gönderilemez. Ayarlar → Gizlilik'ten kimlerin yorum yazabileceğini (herkes ya da yalnızca takipçilerin) seçebilirsin. Aynı ekrandan hesabını gizli yapabilirsin: o zaman seni takip etmek için istek gönderilir, takipçin olmayanlar yalnızca adını, fotoğrafını ve takipçi sayılarını görür. Takip istekleri kabul ya da reddedilene, hesabın silinene kadar saklanır ve veri dışa aktarımına dahildir.",
             "Yasal zorunluluk hâlinde yetkili kurumlarla."
           ]
         },
@@ -158,7 +158,7 @@
         {
           "h": "İşlenen veriler ve amaçlar",
           "p": [
-            "Kimlik ve iletişim (kullanıcı adı, görünen ad, e-posta), kullanıcı işlem verileri (kütüphane, puanlar, yorumlar, mesajlar, paylaşımlar, beğeniler, takipler, anketler ve anket oyları), görsel ve işitsel veriler (profil fotoğrafı, yüklediğin görsel / video / ses), işlem güvenliği verileri (oturum, cihaz bildirim anahtarları, hata kayıtları) ve müşteri işlem verileri (abonelik ve satın alma durumu).",
+            "Kimlik ve iletişim (kullanıcı adı, görünen ad, e-posta), kullanıcı işlem verileri (kütüphane, puanlar, yorumlar, mesajlar, paylaşımlar, beğeniler, takipler, anketler, anket oyları ve mesaj tepkileri), görsel ve işitsel veriler (profil fotoğrafı, yüklediğin görsel / video / ses), işlem güvenliği verileri (oturum, cihaz bildirim anahtarları, hata kayıtları) ve müşteri işlem verileri (abonelik ve satın alma durumu).",
             "Bu veriler; üyelik sözleşmesinin kurulması ve ifası, hizmetin sunulması ve kişiselleştirilmesi, topluluk güvenliğinin ve içerik denetiminin sağlanması, bilgi güvenliği ve hukuki yükümlülüklerin yerine getirilmesi amaçlarıyla işlenir."
           ]
         },
@@ -224,7 +224,7 @@
     }
   },
   "en": {
-    "updated": "December 25, 2026",
+    "updated": "December 26, 2026",
     "contact": "destek@mymomenta.app",
     "controller": "Can Gire, Camlıtepe, Kıbrıs Caddesi No: 13, 06590 Çankaya, Ankara, Türkiye",
     "docs": {
@@ -245,7 +245,7 @@
               "Sign in with Google or Apple (optional): if you choose this, the provider sends us your email address and, if you allow it, your name; with Apple this may be Apple's relay address instead of your real email. Your Google or Apple password never reaches us. With Apple sign-in we keep a token issued by Apple so we can also remove the Apple connection when you delete your account; it is deleted together with your account.",
               "Library and activity: the titles you add, the favorite genres you pick, their statuses, your ratings, reviews, critiques, lists, the people you follow and your likes.",
               "Your concerts: the artist, date and, if you enter it, venue of the concerts you add to your calendar. Only you can see them; they are deleted when you delete them or close your account.",
-              "Your posts: your creations (text, images, links), moments and clips (images, video, voice recordings), your comments, messages, group chats, the polls you start and the votes you cast.",
+              "Your posts: your creations (text, images, links), moments and clips (images, video, voice recordings), your comments, messages, group chats, the polls you start, the votes you cast and your reactions to messages.",
               "Voice chat: calls are transmitted live and are not recorded. We keep who joined which room and call notifications.",
               "Device: notification and call (VoIP) tokens used to send notifications, and the device type.",
               "Linked accounts: if you link your Steam or Xbox account, your game library and playtime; list information from music files you import.",
@@ -273,7 +273,7 @@
               "Momenta uses YouTube API Services for trailers, scenes and video search. When you watch YouTube videos, the YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply. You can revoke Momenta's access to YouTube data in your Google security settings (https://security.google.com/settings/security/permissions).",
               "GIFs are provided by KLIPY (KIKLIKO, Inc., USA). When you open the GIF screen or search, requests go directly from your device to KLIPY, which sees your IP address and device / app information. When you see a GIF in a chat, the feed or comments, the image is also loaded directly from KLIPY. Your searches and the GIFs you share are reported to KLIPY with a fixed code that doesn't identify you (an irreversible hash of your account ID); your name, email and account ID are not sent. KLIPY's privacy policy: https://klipy.com/support/privacy-policy",
               "On Android, removing the background from a photo uses Google ML Kit. Your photo is processed on your phone and is not sent to Google; Google only receives technical metrics such as device and app information, an installation identifier and performance.",
-              "Public information: your profile, public lists, reviews, posts, reposts and like counts are visible to other users. Your messages are only seen by the other person / group members. In a group chat poll, your vote is shown with your name to the members of that group, and in a one-to-one chat poll, to the other person; in feed polls only the vote counts are shown, and other users are not shown who voted for what. If you share a post as \"Only my followers\", only your followers see it and it can't be reposted. In Settings → Privacy you can choose who can comment (everyone or only your followers). On the same screen you can make your account private: people then send a request to follow you, and non-followers only see your name, photo and follower counts. Follow requests are kept until accepted or declined, or until your account is deleted, and are included in your data export.",
+              "Public information: your profile, public lists, reviews, posts, reposts and like counts are visible to other users. Your messages are only seen by the other person / group members. In a group chat poll, your vote is shown with your name to the members of that group, and in a one-to-one chat poll, to the other person; in feed polls only the vote counts are shown, and other users are not shown who voted for what. Your reaction to a message is seen, with your name, only by the people in that chat. If you share a post as \"Only my followers\", only your followers see it and it can't be reposted. In Settings → Privacy you can choose who can comment (everyone or only your followers). On the same screen you can make your account private: people then send a request to follow you, and non-followers only see your name, photo and follower counts. Follow requests are kept until accepted or declined, or until your account is deleted, and are included in your data export.",
               "With competent authorities where legally required."
             ]
           },
@@ -383,7 +383,7 @@
           {
             "h": "Data processed and purposes",
             "p": [
-              "Identity and contact (username, display name, email), user transaction data (library, ratings, reviews, messages, posts, likes, follows, polls and poll votes), visual and audio data (profile photo, images / video / audio you upload), transaction security data (sessions, device notification tokens, error logs) and customer transaction data (subscription and purchase status).",
+              "Identity and contact (username, display name, email), user transaction data (library, ratings, reviews, messages, posts, likes, follows, polls, poll votes and message reactions), visual and audio data (profile photo, images / video / audio you upload), transaction security data (sessions, device notification tokens, error logs) and customer transaction data (subscription and purchase status).",
               "This data is processed to establish and perform the membership agreement, provide and personalize the service, ensure community safety and content moderation, and fulfill information security and legal obligations."
             ]
           },
