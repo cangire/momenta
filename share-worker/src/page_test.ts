@@ -156,8 +156,16 @@ Deno.test("grup daveti: ad kaçışlı, web'de katılma uygulamanın adresinde; 
   assertStringIncludes(html, "Cuma &lt;b&gt;gecesi&lt;/b&gt; grubuna davetlisin");
   assertStringIncludes(html, "4 üye");
   assertStringIncludes(html, 'href="momenta://s/group/abc123"');
-  assertStringIncludes(html, 'href="https://mymomenta.app/join/abc123"');
-  assertStringIncludes(html, "bir kez daha dokun");
+  // Mağazada değilken web'de katılma öne geçer; mağazaya çıkınca uygulama.
+  assertStringIncludes(html, '<a class="btn primary" href="https://mymomenta.app/join/abc123"');
+  assertFalse(html.includes("bir kez daha dokun"));
+  const inStore = renderPage(share, group, {
+    lang: "tr",
+    invite: false,
+    config: { ...config, appStoreUrl: "https://apps.apple.com/app/id1" },
+  });
+  assertStringIncludes(inStore, '<a class="btn primary" href="momenta://s/group/abc123"');
+  assertStringIncludes(inStore, "bir kez daha dokun");
   const gone = renderPage(share, null, { lang: "tr", invite: false, config });
   assertStringIncludes(gone, "süresi dolmuş");
   assertFalse(gone.includes("momenta://"));

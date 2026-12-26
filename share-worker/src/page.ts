@@ -248,6 +248,17 @@ export function renderPage(
   const group = share?.kind === "group";
   // Gruba web'den katılma, uygulamanın kendi adresinde (webUrl yalnızca eski paylaşım sayfalarını taşır).
   const web = group ? `${config.siteUrl}/join/${encodeURIComponent(share!.id)}` : config.webUrl + path + q;
+  // Uygulama mağazada değilken gruba davet edilen çoğu kişide uygulama yok: web'de katılma öne geçer.
+  const webFirst = group && !config.appStoreUrl;
+  const usable = d || !group;
+  const appButton =
+    deepLink && usable
+      ? `<a class="btn${webFirst ? "" : " primary"}" href="${esc(deepLink)}">${esc(tr(lang, "openInApp"))}</a>`
+      : "";
+  const webButton =
+    share && usable
+      ? `<a class="btn${webFirst ? " primary" : ""}" href="${esc(web)}">${esc(tr(lang, group ? "joinOnWeb" : "openOnWeb"))}</a>`
+      : "";
 
   return `<!doctype html>
 <html lang="${lang}">
@@ -273,18 +284,13 @@ export function renderPage(
 ${invite && d?.kind === "user" ? `<p class="body">${esc(tr(lang, "landing", { name: str(d.name) ?? "" }))}</p>` : ""}
 ${d ? body(d, lang) : `<p class="muted">${esc(tr(lang, group ? "groupNotFound" : "notFound"))}</p>`}
 <div class="actions">
-${deepLink && (d || !group) ? `<a class="btn primary" href="${esc(deepLink)}">${esc(tr(lang, "openInApp"))}</a>` : ""}
-${
-    share && (d || !group)
-      ? `<a class="btn" href="${esc(web)}">${esc(tr(lang, group ? "joinOnWeb" : "openOnWeb"))}</a>`
-      : ""
-  }
+${(webFirst ? [webButton, appButton] : [appButton, webButton]).filter(Boolean).join("\n")}
 ${
     config.appStoreUrl
       ? `<a class="btn" href="${esc(config.appStoreUrl)}">${esc(tr(lang, "getApp"))}</a>`
       : `<p class="tagline">${esc(tr(lang, "comingSoon"))}</p>`
   }
-${group && d ? `<p class="tagline">${esc(tr(lang, "afterInstall"))}</p>` : ""}
+${group && d && config.appStoreUrl ? `<p class="tagline">${esc(tr(lang, "afterInstall"))}</p>` : ""}
 <p class="tagline">${esc(tr(lang, "tagline"))}</p>
 </div>
 </main>
