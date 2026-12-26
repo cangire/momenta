@@ -9,6 +9,7 @@ import { Pressable } from "@/components/pressable";
 import { t } from "@/lib/i18n";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { useConfirmMenu } from "@/components/confirm-menu";
+import { GroupInvite } from "@/components/group-invite";
 import { FriendPicker } from "@/components/friend-picker";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -204,6 +205,7 @@ export default function GroupInfoScreen() {
             <Text style={styles.addText}>{t("groupInfo.addPerson")}</Text>
           </Pressable>
         </View>
+        {group ? <GroupInvite groupId={id} name={group.name} canReset={owner} /> : null}
         {members.map((m) => {
           const label = m.displayName ?? m.username;
           return (

@@ -60,6 +60,13 @@ jest.mock("@/providers/unread-provider", () => ({ useUnread: () => mockUnread })
 jest.mock("@/components/poster-image", () => ({ PosterImage: () => null }));
 jest.mock("@/components/people-row", () => ({ PersonAvatar: () => null }));
 jest.mock("@/components/group-events", () => ({ GroupEvents: () => null }));
+jest.mock("@/components/group-invite", () => ({
+  GroupInvite: () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text } = require("react-native");
+    return <Text>davet kartı</Text>;
+  },
+}));
 jest.mock("@/components/meme-picker", () => ({ MemePicker: () => null }));
 jest.mock("@/components/group-chat/message-row", () => ({
   GroupMessageRow: ({
@@ -204,4 +211,9 @@ it("kurucu başkasının mesajını onayla siler; üyede bu seçenek yok", async
   await fireEvent(await screen.findByText("mesaj:selam"), "longPress");
   expect(screen.getByText(t("feedMenu.report"))).toBeTruthy();
   expect(screen.queryByText(t("chatDelete.message"))).toBeNull();
+});
+
+it("grupta tek başınaysa davet kartı çıkar", async () => {
+  await render(<GroupChatScreen />);
+  expect(await screen.findByText("davet kartı")).toBeTruthy();
 });

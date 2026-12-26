@@ -20,6 +20,7 @@ import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { useTabRepress } from "@/lib/use-scroll-top";
+import { rememberGroupInvite, takePendingGroupInvite } from "@/lib/group-invite";
 import { useHiddenTypes } from "@/lib/content-types";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -48,6 +49,13 @@ export default function HomeScreen() {
       unreadNotificationCount()
         .then((n) => !cancelled && setUnread(n))
         .catch((e) => logError(e, "index.load"));
+      // Grup davetiyle gelip giriş yapan önce gruba katılır; sevdiklerini seçme ekranı ana sayfaya dönünce açılır.
+      const invited = takePendingGroupInvite().then((code) => {
+        // Ekran bu arada kapandıysa davet kaybolmasın: bir sonraki açılışta yeniden denenir.
+        if (code && cancelled) rememberGroupInvite(code);
+        else if (code) router.push({ pathname: "/join/[code]", params: { code } });
+        return !!code;
+      });
       // Kütüphanesi neredeyse boş olana "Zevkini tanıyalım" kartı (yalnızca kendi kütüphanesi sayılır).
       if (userId) {
         supabase
@@ -59,7 +67,7 @@ export default function HomeScreen() {
             setLibraryCount(count ?? 0);
             // Yeni kullanıcı: sevdiklerini seçme ekranı bir kez kendiliğinden açılır (sonra kart olarak durur).
             const key = `taste-prompted:${userId}`;
-            if ((count ?? 0) === 0 && !(await AsyncStorage.getItem(key))) {
+            if ((count ?? 0) === 0 && !(await invited) && !(await AsyncStorage.getItem(key))) {
               await AsyncStorage.setItem(key, "1");
               if (!cancelled) router.push({ pathname: "/taste", params: { first: "1" } });
             }

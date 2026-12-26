@@ -25,6 +25,7 @@ import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { GroupEvents, type PlanRequest } from "@/components/group-events";
 import { deleteMessageAction, replyAction, useConfirmMenu } from "@/components/confirm-menu";
+import { GroupInvite } from "@/components/group-invite";
 import { MemePicker } from "@/components/meme-picker";
 import { PollSheet } from "@/components/poll-sheet";
 import { MessageQuote } from "@/components/reply-quote";
@@ -470,6 +471,8 @@ export default function GroupChatScreen() {
                   </Pressable>
                 )}
               </View>
+              {/* Grupta tek başınaysa ilk iş arkadaşlarını çağırmak. */}
+              {memberList.length === 1 ? <GroupInvite groupId={id} name={group.name} /> : null}
               <GroupEvents
                 groupId={id}
                 groupName={group.name}

@@ -11,7 +11,7 @@ import { trackEvent } from "@/lib/usage";
 export const SHARE_BASE_URL = (process.env.EXPO_PUBLIC_SHARE_URL ?? "https://mymomenta.app").replace(/\/$/, "");
 export const APP_STORE_URL = process.env.EXPO_PUBLIC_APP_STORE_URL ?? null;
 
-export type ShareKind = "user" | "list" | "creation" | "meme";
+export type ShareKind = "user" | "list" | "creation" | "meme" | "group";
 
 export const shareUrl = (kind: ShareKind, id: string) => `${SHARE_BASE_URL}/s/${kind}/${encodeURIComponent(id)}`;
 
@@ -33,5 +33,7 @@ export function inAppPath(kind: ShareKind, id: string) {
       return { pathname: "/creation/[id]" as const, params: { id } };
     case "meme":
       return { pathname: "/meme/[id]" as const, params: { id } };
+    case "group":
+      return { pathname: "/join/[code]" as const, params: { code: id } };
   }
 }
