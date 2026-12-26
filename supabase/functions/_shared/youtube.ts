@@ -56,7 +56,7 @@ export interface YtChannel {
   statistics?: { subscriberCount?: string; videoCount?: string; hiddenSubscriberCount?: boolean };
   /** Konu kategorileri: Wikipedia adresleri ("https://en.wikipedia.org/wiki/Video_game_culture"). */
   topicDetails?: { topicCategories?: string[] };
-  /** Yalnızca popularChannels ister. */
+  /** Yalnızca knownChannels ister. */
   status?: { madeForKids?: boolean };
 }
 
@@ -223,54 +223,50 @@ export async function getChannels(ids: string[]): Promise<YtChannel[]> {
   return d.items ?? [];
 }
 
-/** Eğlence, kişiler, komedi, eğitim, bilim-teknoloji, oyun, spor, gezi. Müzik, haber ve film yok. */
-const POPULAR_CATEGORIES = ["24", "22", "23", "27", "28", "20", "17", "19"];
-const POPULAR_MIN_SUBSCRIBERS = 300_000;
-
 /**
- * Türkiye'de son 30 günün en çok izlenen (4-20 dk) videolarının kanalları: Türkiye'den, çocuk içeriği olmayan, büyük.
- * Kategoriler sırayla karışık. 8 arama + birkaç birim: haftada bir çağrılır (arama hakkı günde 100).
+ * Türkiye'de çok izlenen, bölüm bölüm takip edilen kanallar (takvimde önerilir). Elle seçildi: YouTube'da "en çok
+ * izlenenler" araması dizi, televizyon ve spor yayıncılarını getiriyor. Adı değişen / bulunamayan kanal atlanır.
  */
-export async function popularChannels(now = new Date()): Promise<CatalogItem[]> {
-  const publishedAfter = new Date(now.getTime() - 30 * 86400_000).toISOString();
+const KNOWN_CHANNELS = [
+  "barisozcan",
+  "ruhicenet",
+  "konusanlar",
+  "flutv",
+  "babalatv",
+  "140journos",
+  "evrimagaci",
+  "webtekno",
+  "shiftdeletenet",
+  "technopat",
+  "mesutcevik",
+  "socratesdergi",
+  "orkunisitmak",
+  "kafalar",
+  "refikaninmutfagi",
+  "nefisyemektarifleri",
+  "ibrahimselim",
+  "diamondtema",
+  "eniskirazoglu",
+  "hayalhanem",
+];
+const KNOWN_MIN_SUBSCRIBERS = 100_000;
+
+/** Bilinen kanalların güncel bilgileri (kanal başına 1 birim). Adı başkasına geçmiş olabilir: küçük ve yabancı elenir. */
+export async function knownChannels(): Promise<CatalogItem[]> {
   const found = await Promise.allSettled(
-    POPULAR_CATEGORIES.map((videoCategoryId) =>
-      yt<{ items?: { snippet?: { channelId?: string } }[] }>("search", {
-        part: "snippet",
-        type: "video",
-        order: "viewCount",
-        publishedAfter,
-        regionCode: "TR",
-        relevanceLanguage: "tr",
-        videoCategoryId,
-        videoDuration: "medium",
-        safeSearch: "moderate",
-        maxResults: "50",
-      }),
-    ),
-  );
-  const lists = found.map((f) =>
-    f.status === "fulfilled" ? (f.value.items ?? []).flatMap((v) => (v.snippet?.channelId ? [v.snippet.channelId] : [])) : [],
-  );
-  const ids: string[] = [];
-  for (let i = 0; lists.some((l) => i < l.length); i++)
-    for (const l of lists) if (i < l.length && !ids.includes(l[i])) ids.push(l[i]);
-  const pages = Array.from({ length: Math.ceil(ids.length / 50) }, (_, i) => ids.slice(i * 50, i * 50 + 50));
-  const details = await Promise.all(
-    pages.map((p) =>
+    KNOWN_CHANNELS.map((handle) =>
       yt<{ items?: YtChannel[] }>("channels", {
         part: "snippet,statistics,topicDetails,status",
-        id: p.join(","),
-        maxResults: "50",
+        forHandle: `@${handle}`,
       }),
     ),
   );
-  const byId = new Map(details.flatMap((d) => d.items ?? []).map((c) => [c.id, c]));
-  return ids
-    .map((id) => byId.get(id))
-    .filter((c): c is YtChannel => !!c && c.snippet.country === "TR" && c.status?.madeForKids !== true)
+  if (found.every((f) => f.status === "rejected")) throw new Error("kanallar alınamadı");
+  return found
+    .flatMap((f) => (f.status === "fulfilled" ? (f.value.items ?? []) : []))
+    .filter((c) => (c.snippet.country ?? "TR") === "TR" && c.status?.madeForKids !== true)
     .map(channelItem)
-    .filter((c) => Number(c.metadata.subscribers ?? 0) >= POPULAR_MIN_SUBSCRIBERS);
+    .filter((c) => Number(c.metadata.subscribers ?? 0) >= KNOWN_MIN_SUBSCRIBERS);
 }
 
 export async function getPlaylists(ids: string[]): Promise<YtPlaylist[]> {

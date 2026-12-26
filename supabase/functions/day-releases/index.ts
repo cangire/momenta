@@ -11,7 +11,6 @@ import {
   type ChannelRow,
   type DayItem,
   interleave,
-  mainChannels,
   pickDay,
   validDay,
   weekStart,
@@ -22,7 +21,7 @@ import { L, titleNames, withLang, withTitles } from "../_shared/i18n.ts";
 import { igdbReleasedBetween } from "../_shared/igdb.ts";
 import { podcastsOutBetween } from "../_shared/itunes.ts";
 import { type DatedRelease, tmdbMoviesOn, tmdbTvAiring } from "../_shared/tmdb.ts";
-import { channelRecentVideos, popularChannels } from "../_shared/youtube.ts";
+import { channelRecentVideos, knownChannels } from "../_shared/youtube.ts";
 
 const TTL_MS = 12 * 60 * 60 * 1000;
 /** Bu hafta: podcast ve videolar gün içinde geliyor. */
@@ -30,15 +29,13 @@ const THIS_WEEK_TTL_MS = 3 * 60 * 60 * 1000;
 /** Bir kaynak yanıt vermediyse eksik liste yarım saat sonra yeniden denenir. */
 const RETRY_MS = 30 * 60 * 1000;
 // Sürüm: kayıt biçimi ya da kaynak değişince eski listeler okunmasın.
-const PREFIX = "day_releases:4:";
+const PREFIX = "day_releases:5:";
 
-/** Kanal en az 500 bin aboneli olsun (vote_count abone sayısının binde biri, channelItem). */
-const MIN_CHANNEL_SCORE = 500;
-const CHANNELS = 10;
 /** Çok izlenen kanalların listesi (haftada bir yenilenir). */
 const POPULAR_KEY = "yt_popular:TR";
+/** Kanal listesi değişince artırılır: haftayı beklemeden yenilenir. */
+const POPULAR_VERSION = 2;
 const POPULAR_TTL_MS = 7 * 86400_000;
-const POPULAR_LIMIT = 40;
 /** Kanal ve podcast kaynakları yalnızca son yayınları veriyor: daha eski haftalar sorulmaz. */
 const RECENT_DAYS = 14;
 
@@ -73,24 +70,29 @@ async function store(db: SupabaseClient, source: string, found: DatedRelease[]):
   });
 }
 
-/** Türkiye'de çok izlenen kanallar: haftada bir aranır, katalogdaki kimlikleriyle saklanır. Alınamazsa eski liste. */
+/** Türkiye'de çok izlenen kanallar (KNOWN_CHANNELS): bilgileri haftada bir yenilenir, katalogdaki kimlikleriyle saklanır. Alınamazsa eski liste. */
 async function popularIds(db: SupabaseClient): Promise<string[]> {
   const { data: hit } = await db.from("home_cache").select("payload, updated_at").eq("key", POPULAR_KEY).maybeSingle();
   const old = ((hit?.payload as { ids?: string[] } | undefined)?.ids ?? []).filter((x) => typeof x === "string");
-  if (hit && Date.now() - Date.parse(hit.updated_at) < POPULAR_TTL_MS) return old;
-  // Önce işaretle: aynı anda açanlar ya da süren bir hata arama hakkını tekrar tekrar harcamasın (yarın yeniden denenir).
+  const current = (hit?.payload as { v?: number } | undefined)?.v === POPULAR_VERSION;
+  if (hit && current && Date.now() - Date.parse(hit.updated_at) < POPULAR_TTL_MS) return old;
+  // Önce işaretle: aynı anda açanlar ya da süren bir hata kotayı tekrar tekrar harcamasın (yarın yeniden denenir).
   const retry = new Date(Date.now() - POPULAR_TTL_MS + 24 * 3600_000).toISOString();
-  await db.from("home_cache").upsert({ key: POPULAR_KEY, payload: { ids: old }, updated_at: retry });
+  await db
+    .from("home_cache")
+    .upsert({ key: POPULAR_KEY, payload: { v: POPULAR_VERSION, ids: current ? old : [] }, updated_at: retry });
   try {
-    const items = await popularChannels();
+    const items = await knownChannels();
     if (items.length === 0) return old;
     const { data, error } = await db.rpc("upsert_media_batch", { p_source: "youtube", p_items: items });
     if (error) throw error;
     const byExternal = new Map(
       (data as { external_id: string; media_id: string }[]).map((r) => [r.external_id, r.media_id]),
     );
-    const ids = items.flatMap((x) => byExternal.get(x.external_id) ?? []).slice(0, POPULAR_LIMIT);
-    await db.from("home_cache").upsert({ key: POPULAR_KEY, payload: { ids }, updated_at: new Date().toISOString() });
+    const ids = items.flatMap((x) => byExternal.get(x.external_id) ?? []);
+    await db
+      .from("home_cache")
+      .upsert({ key: POPULAR_KEY, payload: { v: POPULAR_VERSION, ids }, updated_at: new Date().toISOString() });
     return ids;
   } catch (e) {
     console.warn("Çok izlenen kanallar:", e);
@@ -98,31 +100,17 @@ async function popularIds(db: SupabaseClient): Promise<string[]> {
   }
 }
 
-/** Çok izlenen kanallar ile katalogdaki büyük kanalların bu haftaki videoları (RSS, kota harcamaz). */
+/** Bilinen kanalların bu haftaki videoları (RSS, kota harcamaz). */
 async function channels(db: SupabaseClient, from: string, to: string): Promise<DayItem[]> {
-  const fields = "id, title, poster_url, metadata";
   const ids = await popularIds(db);
-  const [popular, catalog] = await Promise.all([
-    ids.length ? db.from("media_items").select(fields).in("id", ids) : { data: [], error: null },
-    db
-      .from("media_items")
-      .select(fields)
-      .eq("type", "youtube")
-      .eq("metadata->>yt_kind", "channel")
-      .gte("metadata->vote_count", MIN_CHANNEL_SCORE)
-      .limit(200),
-  ]);
-  if (popular.error || catalog.error) throw popular.error ?? catalog.error;
-  const order = new Map(ids.map((id, i) => [id, i]));
-  const first = (popular.data as ChannelRow[]).sort((a, b) => order.get(a.id)! - order.get(b.id)!);
-  const rest = mainChannels(
-    (catalog.data as ChannelRow[]).filter((c) => !order.has(c.id)),
-    CHANNELS,
-  );
+  if (ids.length === 0) return [];
+  const { data, error } = await db.from("media_items").select("id, title, poster_url, metadata").in("id", ids);
+  if (error) throw error;
   const lists = await Promise.allSettled(
-    [...first.filter((c) => typeof c.metadata.yt_channel_id === "string"), ...rest].map(async (c) =>
-      channelDays(c, await channelRecentVideos(String(c.metadata.yt_channel_id)), from, to),
-    ),
+    (data as ChannelRow[])
+      .filter((c) => typeof c.metadata.yt_channel_id === "string")
+      .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+      .map(async (c) => channelDays(c, await channelRecentVideos(String(c.metadata.yt_channel_id)), from, to)),
   );
   return interleave(lists.map((l) => (l.status === "fulfilled" ? l.value : [])));
 }
