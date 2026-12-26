@@ -1,6 +1,6 @@
 // AniList GraphQL istemcisi — anahtar gerektirmez. Limit: dakikada ~30 istek (IP başına).
 
-import type { CatalogItem } from "./tmdb.ts";
+import type { CatalogItem, DatedRelease } from "./tmdb.ts";
 import { normalize, titleMatchScore } from "./text.ts";
 import { episodeKind, episodeLabel, markEpisodes } from "./episodes.ts";
 import { providerAlert } from "./provider-alert.ts";
@@ -590,6 +590,44 @@ export async function anilistUpcoming(kind: "anime" | "manga" | "novel" = "anime
     }
     return item;
   });
+}
+
+/** Bir haftada en fazla bu kadar sayfa (50'şer bölüm); olağan bir hafta 2 sayfa. */
+const AIRING_PAGES = 4;
+
+/** Aralıkta (Türkiye günleriyle) yayınlanan anime bölümleri; en bilinenler önce. */
+export async function anilistAiring(from: string, to: string): Promise<DatedRelease[]> {
+  const day = (d: string) => Date.parse(`${d}T00:00:00+03:00`) / 1000;
+  const found: { airingAt: number; episode: number; media: AnilistMedia & { isAdult?: boolean } }[] = [];
+  for (let page = 1; page <= AIRING_PAGES; page++) {
+    const { Page } = await gql<{ Page: { pageInfo: { hasNextPage: boolean }; airingSchedules: typeof found } }>(
+      `query ($page: Int, $from: Int, $to: Int) { Page(page: $page, perPage: 50) {
+        pageInfo { hasNextPage }
+        airingSchedules(airingAt_greater: $from, airingAt_lesser: $to, sort: TIME) {
+          airingAt episode media { isAdult ${MEDIA_FIELDS} }
+        }
+      } }`,
+      { page, from: day(from) - 1, to: day(to) + 86400 },
+    );
+    found.push(...Page.airingSchedules);
+    if (!Page.pageInfo.hasNextPage) break;
+  }
+  return found
+    .filter((a) => a.media && !a.media.isAdult)
+    .sort((a, b) => (b.media.popularity ?? 0) - (a.media.popularity ?? 0) || b.episode - a.episode)
+    .map((a) => {
+      const total = a.media.episodes;
+      return {
+        item: toAnilistItem(a.media),
+        date: new Date((a.airingAt + 3 * 3600) * 1000).toISOString().slice(0, 10),
+        // Tek bölümlük yapım (film, özel bölüm) "1. bölüm" değil, çıkıştır.
+        ...(total === 1
+          ? { label: "release" as const }
+          : a.episode === 1
+            ? { label: "series" as const }
+            : { label: a.episode === total ? ("finale" as const) : ("episode" as const), episode: a.episode }),
+      };
+    });
 }
 
 /** Anime fragmanı (YouTube kimliği), varsa. */

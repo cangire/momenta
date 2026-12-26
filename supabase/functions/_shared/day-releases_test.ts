@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
 import { addDays, type DayItem, interleave, pickDay, validDay, weekStart, worthShowing } from "./day-releases.ts";
+import { anilistAiring } from "./anilist.ts";
 import { igdbReleasedBetween } from "./igdb.ts";
 import { stubFetch } from "./testing/fetch-stub.ts";
 import { type DatedRelease, tmdbMoviesOn, tmdbTvStarting } from "./tmdb.ts";
@@ -139,6 +140,41 @@ Deno.test("igdbReleasedBetween: gün sınırları; tahmini çeyrek sonu yalnızc
     assertEquals((await run("2027-01-05")).map((r) => r.date), ["2026-12-29", "2026-12-31"]);
     const body = stub.calls.find((c) => c.url.hostname === "api.igdb.com")!.body;
     assertEquals(body.includes(`first_release_date >= ${at("2026-12-28")} & first_release_date < ${at("2027-01-04")}`), true);
+  } finally {
+    stub.restore();
+  }
+});
+
+Deno.test("anilistAiring: Türkiye günü, bilinirlik sırası, başlangıç / bölüm / final; sayfalar ve yetişkin süzgeci", async () => {
+  const at = (iso: string) => Date.parse(iso) / 1000;
+  const air = (id: number, episode: number, iso: string, popularity: number, more = {}) => ({
+    airingAt: at(iso),
+    episode,
+    media: { id, title: { english: `Anime ${id}` }, format: "TV", genres: [], popularity, episodes: 12, coverImage: { large: "https://p/a.jpg" }, ...more },
+  });
+  const pages = [
+    // 22:30 UTC: Türkiye'de ertesi gün.
+    [air(1, 5, "2026-12-24T22:30:00Z", 9000), air(2, 1, "2026-12-23T10:00:00Z", 100)],
+    [air(3, 12, "2026-12-25T10:00:00Z", 50000), air(4, 1, "2026-12-25T10:00:00Z", 8000, { episodes: 1 }), air(5, 2, "2026-12-25T10:00:00Z", 90000, { isAdult: true })],
+  ];
+  const stub = stubFetch((_u, body) => {
+    const page = JSON.parse(body).variables.page as number;
+    return { data: { Page: { pageInfo: { hasNextPage: page < 2 }, airingSchedules: pages[page - 1] } } };
+  });
+  try {
+    const out = await anilistAiring("2026-12-21", "2026-12-27");
+    assertEquals(stub.calls.length, 2);
+    assertEquals(
+      out.map((r) => [r.item.external_id, r.date, r.label, r.episode]),
+      [
+        ["anime:3", "2026-12-25", "finale", 12],
+        ["anime:1", "2026-12-25", "episode", 5],
+        ["anime:4", "2026-12-25", "release", undefined],
+        ["anime:2", "2026-12-23", "series", undefined],
+      ],
+    );
+    // Listesine ekleyeni çok az olan elenir.
+    assertEquals(out.filter(worthShowing).map((r) => r.item.external_id), ["anime:3", "anime:1", "anime:4"]);
   } finally {
     stub.restore();
   }
