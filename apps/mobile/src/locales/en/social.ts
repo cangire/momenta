@@ -289,6 +289,13 @@ const social: Shape<typeof tr> = {
     blockFailed: "Couldn't block. Check your connection and try again.",
     restricted: "You temporarily can't send messages. See your notifications for details.",
   },
+  messageReactions: {
+    title: "Reactions",
+    remove: "Remove my reaction",
+    you: "You",
+    react: "React with {emoji}",
+    failed: "Could not save your reaction. Check your connection and try again.",
+  },
   chatDelete: {
     yourMessage: "Your message",
     message: "Delete message",

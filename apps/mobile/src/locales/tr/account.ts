@@ -528,7 +528,7 @@ const account = {
       step2: "Bir içeriğin sayfasında “Arkadaşına öner”e dokun, kişileri seç, istersen not ekle.",
       step3: "Arkadaşının ana sayfasında “Sana önerilenler” rafında görünür; Akış sekmesinde kırmızı rozet çıkar.",
       step4:
-        "Aynı kişiyle bütün önerileriniz ve mesajlarınız tek sohbette durur. Belirli bir öneriye yazmak için kartındaki “Yanıtla”ya dokun.",
+        "Aynı kişiyle bütün önerileriniz ve mesajlarınız tek sohbette durur. Belirli bir öneriye yazmak için kartındaki “Yanıtla”ya dokun. Bir mesaja basılı tutunca tepki verebilirsin.",
       step5: "Aynı şeyi aynı kişiye tekrar önermeye çalışırsan seni var olan sohbete yönlendiririz.",
       go: "Mesajları aç",
     },
@@ -540,7 +540,7 @@ const account = {
         "Gruba bir ad ver, karşılıklı takipleştiğin arkadaşlarını seç. Sonradan da kişi ekleyebilirsin (en fazla 50).",
       step3: "Sonu ya da sürprizi anlatacaksan mesajını göz simgesiyle spoiler işaretle; diğerleri dokununca görür.",
       step4:
-        "Yeni mesajlar anında gelir; zilde grup başına tek satırda toplanır. İstediğin zaman gruptan ayrılabilirsin.",
+        "Yeni mesajlar anında gelir; zilde grup başına tek satırda toplanır. Bir mesaja basılı tutunca tepki verirsin. İstediğin zaman gruptan ayrılabilirsin.",
       step5:
         "“İzleme planla” ile gün ve saat seç: gruptakilere bildirim gider, katılım (katılıyorum / belki / katılamam) toplanır, başlamadan ~1 saat önce hatırlatırız.",
       step6:

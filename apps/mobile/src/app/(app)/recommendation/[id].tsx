@@ -20,6 +20,7 @@ import { RecommendationCard } from "@/components/recommendation-card";
 import { ChatGifView } from "@/components/chat-gif";
 import { deleteMessageAction, useConfirmMenu } from "@/components/confirm-menu";
 import { DeletedMessage } from "@/components/deleted-message";
+import { MessageReactions } from "@/components/message-reactions";
 import { MemePicker } from "@/components/meme-picker";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { MemeView } from "@/components/meme-view";
@@ -28,6 +29,7 @@ import { PollSheet } from "@/components/poll-sheet";
 import { ReportSheet } from "@/components/report-sheet";
 import { isMessagingRestricted } from "@/lib/message-reports";
 import { ScrollButton } from "@/components/scroll-button";
+import { useMessageReactions } from "@/lib/use-message-reactions";
 import { useStickToEnd } from "@/lib/use-stick-to-end";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
@@ -73,7 +75,7 @@ export default function RecommendationChat() {
   const [picking, setPicking] = useState(false);
   const [polling, setPolling] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { open: openMenu, openItems, menu } = useConfirmMenu();
+  const { openItems, openMessage, menu } = useConfirmMenu();
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const stick = useStickToEnd(messages.at(-1)?.id);
   // Kendi son mesajın: altında "Görüldü" / "Gönderildi" yazar.
@@ -143,6 +145,14 @@ export default function RecommendationChat() {
   const otherId = threads?.[0]?.other.id;
   useDraft(myId && otherId ? draftKey(myId, `chat:${otherId}`) : null, body, setBody);
 
+  const reactions = useMessageReactions({
+    group: false,
+    ids: (threads ?? []).map((x) => x.id),
+    myId,
+    nameOf: () => threads?.[0]?.other.displayName ?? threads?.[0]?.other.username ?? "",
+    menu: { openItems },
+  });
+
   const timeline = buildTimeline(threads ?? [], messages);
   const target = replyId ?? currentTopic(timeline) ?? id;
 
@@ -172,8 +182,9 @@ export default function RecommendationChat() {
   }
 
   const askDelete = (m: ChatMessage) =>
-    openMenu(
+    openMessage(
       t("chatDelete.yourMessage"),
+      reactions.pickerFor(m.id),
       deleteMessageAction(async () => {
         await deleteMessage(m.id);
         setMessages((prev) => prev.map((x) => (x.id === m.id ? asDeleted(x) : x)));
@@ -181,9 +192,11 @@ export default function RecommendationChat() {
     );
 
   const askReport = (m: ChatMessage) =>
-    openItems(t("chatReport.message"), [
-      { label: t("feedMenu.report"), icon: "flag-outline", onPress: () => setReporting(m) },
-    ]);
+    openMessage(t("chatReport.message"), reactions.pickerFor(m.id), {
+      label: t("feedMenu.report"),
+      icon: "flag-outline",
+      onPress: () => setReporting(m),
+    });
 
   if (threads === undefined) {
     return (
@@ -227,6 +240,7 @@ export default function RecommendationChat() {
           <FlatList
             {...stick.list}
             data={timeline}
+            extraData={reactions.all}
             keyExtractor={(x) => x.key}
             contentContainerStyle={styles.list}
             renderItem={({ item: row }) => {
@@ -254,7 +268,7 @@ export default function RecommendationChat() {
                   ) : null}
                   <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
                     <Pressable
-                      // Basılı tut: kendi mesajını sil, karşı tarafınkini şikâyet et. İçindeki metin ve kartlar tek tek okunur.
+                      // Basılı tut: tepki ver; kendi mesajını sil, karşı tarafınkini şikâyet et. İçindeki metin ve kartlar tek tek okunur.
                       accessible={false}
                       disabled={item.deleted || item.reported}
                       onLongPress={() => (mine ? askDelete : askReport)(item)}
@@ -275,6 +289,14 @@ export default function RecommendationChat() {
                       <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
                     </Pressable>
                   </View>
+                  {item.deleted || item.reported ? null : (
+                    <MessageReactions
+                      reactions={reactions.of(item.id)}
+                      myId={myId}
+                      right={mine}
+                      onPress={() => reactions.showWho(item.id)}
+                    />
+                  )}
                   {status ? <Text style={styles.status}>{status}</Text> : null}
                 </View>
               );

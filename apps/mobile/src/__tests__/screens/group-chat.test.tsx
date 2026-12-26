@@ -30,6 +30,12 @@ jest.mock("expo-router", () => {
   };
 });
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/message-reactions", () => ({
+  ...jest.requireActual("@/lib/message-reactions"),
+  getReactions: jest.fn(() => Promise.resolve([])),
+  reactToMessage: jest.fn(() => Promise.resolve("yeni")),
+  subscribeReactions: jest.fn(() => () => {}),
+}));
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn(), showError: jest.fn() }));
 jest.mock("@/lib/klipy", () => ({ klipyCustomerId: jest.fn(), klipyShared: jest.fn() }));
 jest.mock("@/lib/groups", () => ({
