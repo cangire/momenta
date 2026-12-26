@@ -810,6 +810,7 @@ const account: Shape<typeof tr> = {
     become: "Become a supporter",
   },
   membership: {
+    closed: "Memberships aren't on sale right now. You can keep using Momenta for free.",
     creator: "Creator",
     supporter: "Supporter",
     creatorPerk1: "Share short films, shows, animations, games and articles in From you",
@@ -946,6 +947,9 @@ const account: Shape<typeof tr> = {
     skip: "Skip for now",
   },
   adminMembers: {
+    payments: "Purchases",
+    paymentsOn: "On: memberships and paid promotions are on sale.",
+    paymentsOff: "Off: the app shows nothing for sale. Existing memberships continue.",
     title: "Grant membership",
     lead: "Give a user a Creator or Supporter membership on request. It doesn't touch their paid subscription; whichever lasts longer applies. The user gets a notification.",
     days: "{count} days",

@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Pressable } from "@/components/pressable";
 import { PurchaseInfo } from "@/components/purchase-info";
+import { getPaymentsOpen } from "@/lib/payments";
 import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
@@ -62,6 +63,8 @@ export default function MembershipScreen() {
   const userId = session?.user.id;
   const [status, setStatus] = useState<MembershipStatus | null>(null);
   const [packages, setPackages] = useState<Partial<Record<Plan, PurchasesPackage>> | null>(null);
+  // Satış açık mı: undefined = yükleniyor, null = okunamadı.
+  const [open, setOpen] = useState<boolean | null | undefined>(undefined);
   // Ürün başına: ücretsiz denemeden yararlanabilir mi (daha önce kullanmadıysa).
   const [eligible, setEligible] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<Plan | "restore" | null>(null);
@@ -71,7 +74,10 @@ export default function MembershipScreen() {
     getMembershipStatus(userId)
       .then(setStatus)
       .catch((e) => logError(e, "membership.status"));
-    if (purchasesAvailable) {
+    getPaymentsOpen().then((o) => {
+      setOpen(o);
+      if (o === null) setPackages({});
+      if (!o || !purchasesAvailable) return;
       getPlanPackages(userId)
         .then(async (pk) => {
           setPackages(pk);
@@ -85,7 +91,7 @@ export default function MembershipScreen() {
           logError(e, "membership.packages");
           setPackages({});
         });
-    }
+    });
   }, [userId]);
 
   useFocusEffect(load);
@@ -128,8 +134,8 @@ export default function MembershipScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.lead}>{t("membership.lead")}</Text>
-        {status && !status.paywallOn ? (
+        <Text style={styles.lead}>{open === false ? t("membership.closed") : t("membership.lead")}</Text>
+        {status && !status.paywallOn && open !== false ? (
           <View style={styles.note}>
             <Ionicons name="gift-outline" size={16} color={colors.text} />
             <Text style={styles.noteText}>{t("membership.freeForAll")}</Text>
@@ -139,6 +145,8 @@ export default function MembershipScreen() {
         {plans().map((p) => {
           const until = p.id === "creator" ? status?.creatorUntil : status?.supporterUntil;
           const active = isActive(until ?? null);
+          // Satış kapalı: yalnızca süren üyelik görünür.
+          if (open === false && !active) return null;
           const pkg = packages?.[p.id];
           const trial = pkg && eligible[pkg.product.identifier] !== false ? freeTrial(pkg) : null;
           return (
@@ -213,8 +221,12 @@ export default function MembershipScreen() {
             </Text>
           </Pressable>
         ) : null}
-        <Text style={styles.legal}>{t("membership.legal")}</Text>
-        <PurchaseInfo />
+        {open === false ? null : (
+          <>
+            <Text style={styles.legal}>{t("membership.legal")}</Text>
+            <PurchaseInfo />
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

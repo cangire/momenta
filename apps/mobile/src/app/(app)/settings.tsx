@@ -19,6 +19,7 @@ import { exportMyData, pickBackup, restoreBackup } from "@/lib/data-export";
 import { legalDoc } from "@/lib/legal";
 import { clearCutouts } from "@/lib/cutout";
 import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
+import { usePaymentsOpen } from "@/lib/payments";
 import { logError, showError } from "@/lib/report-error";
 import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
 import { getHideTitleMemes, setHideTitleMemes } from "@/lib/title-memes-pref";
@@ -102,6 +103,8 @@ export default function SettingsScreen() {
   const [pickingTitles, setPickingTitles] = useState(false);
   const [hideReceipts, setHideReceipts] = useState<boolean | null>(null);
   const [hideMemes, setHideMemes] = useState<boolean | null>(null);
+  // Satış kapalıyken üyelik satırları (ve yalnızca üyelere açık ayar) gösterilmez.
+  const selling = usePaymentsOpen() !== false;
 
   useFocusEffect(
     useCallback(() => {
@@ -252,23 +255,27 @@ export default function SettingsScreen() {
           hint: hideReceipts === null ? undefined : hideReceipts ? t("settings.off") : t("settings.on"),
           onPress: hideReceipts === null ? undefined : toggleReceipts,
         },
-        {
-          icon: "images-outline",
-          label: t("settings.hideTitleMemes"),
-          hint: !profile?.is_supporter
-            ? t("settings.supporterOnly")
-            : hideMemes
-              ? t("settings.hideTitleMemesOn")
-              : t("settings.hideTitleMemesOff"),
-          onPress: !profile?.is_supporter
-            ? () => router.push("/membership")
-            : hideMemes === null
-              ? undefined
-              : () => {
-                  setHideMemes(!hideMemes);
-                  setHideTitleMemes(!hideMemes);
-                },
-        },
+        ...(selling || profile?.is_supporter
+          ? [
+              {
+                icon: "images-outline",
+                label: t("settings.hideTitleMemes"),
+                hint: !profile?.is_supporter
+                  ? t("settings.supporterOnly")
+                  : hideMemes
+                    ? t("settings.hideTitleMemesOn")
+                    : t("settings.hideTitleMemesOff"),
+                onPress: !profile?.is_supporter
+                  ? () => router.push("/membership")
+                  : hideMemes === null
+                    ? undefined
+                    : () => {
+                        setHideMemes(!hideMemes);
+                        setHideTitleMemes(!hideMemes);
+                      },
+              } as Row,
+            ]
+          : []),
         {
           icon: "snow-outline",
           label: t("supporterTheme.title"),
@@ -305,12 +312,16 @@ export default function SettingsScreen() {
           hint: t("settings.notificationsHint"),
           href: "/notification-settings",
         },
-        {
-          icon: "star-outline",
-          label: t("settings.membership"),
-          hint: t("settings.membershipHint"),
-          href: "/membership",
-        },
+        ...(selling
+          ? [
+              {
+                icon: "star-outline",
+                label: t("settings.membership"),
+                hint: t("settings.membershipHint"),
+                href: "/membership",
+              } as Row,
+            ]
+          : []),
         {
           icon: "bar-chart-outline",
           label: t("settings.creatorPanel"),

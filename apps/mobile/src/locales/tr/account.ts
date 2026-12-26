@@ -805,6 +805,7 @@ const account = {
     become: "Destekçi ol",
   },
   membership: {
+    closed: "Üyelikler şu an satışta değil. Momenta'yı ücretsiz kullanmaya devam edebilirsin.",
     creator: "Üretici",
     supporter: "Destekçi",
     creatorPerk1: "Sizden gelenler'de kısa film, dizi, animasyon, oyun ve makale paylaş",
@@ -942,6 +943,9 @@ const account = {
     skip: "Şimdilik geç",
   },
   adminMembers: {
+    payments: "Satın almalar",
+    paymentsOn: "Açık: üyelik ve ücretli öne çıkarma satışta.",
+    paymentsOff: "Kapalı: uygulama satış göstermiyor. Var olan üyelikler sürüyor.",
     title: "Üyelik ver",
     lead: "Kullanıcıya isteğine bağlı Üretici ya da Destekçi üyeliği tanımla. Satın aldığı aboneliğe dokunmaz; ikisinden uzun olanı geçerlidir. Kullanıcıya bildirim gider.",
     days: "{count} gün",
