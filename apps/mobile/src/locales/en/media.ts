@@ -585,6 +585,14 @@ const media: Shape<typeof tr> = {
     subscribers: "{count} subscribers",
     videos: { one: "{count} video", other: "{count} videos" },
   },
+  bookProgress: {
+    page: "Page you're on",
+    total: "Number of pages",
+    unit: "pages",
+    hint: "Enter the page you're on. If your edition is different, change the total too; the last page marks the book as read.",
+    overTotal: "This book shows {total} pages. If your edition is longer, change the total.",
+    tooMany: "You can enter up to 5000 pages.",
+  },
   episodeProgress: {
     saveFailed: "Couldn't save.",
     title: "Progress",
@@ -644,6 +652,7 @@ const media: Shape<typeof tr> = {
     noResults: "No results.",
   },
   libraryPoster: {
+    page: "Page {n}",
     minutes: "{count} min",
     hours: "{count} h",
     progress: "S{season} · E{episode}",
