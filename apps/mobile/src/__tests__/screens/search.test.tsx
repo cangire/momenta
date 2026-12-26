@@ -128,3 +128,14 @@ it("çoklu seçim: uzun basıp seç, ötekini ekle, hepsine tek seferde durum ve
   await waitFor(() => expect(alert).toHaveBeenCalledWith(t("search.pick.saved", { count: 2 })));
   expect(screen.queryByText(t("search.pick.hint"))).toBeNull();
 });
+
+it("sonuç yoksa eksik içerik bildirilebilir; hepsi kapalı türdeyse nedeni yazar", async () => {
+  mockDb.respond("fn:search", { data: { results: [] } });
+  await render(<SearchScreen />);
+  await search("olmayan kitap");
+  expect(await screen.findByText(t("search.noResults"))).toBeTruthy();
+  expect(screen.getByText(t("search.reportMissing"))).toBeTruthy();
+  mockDb.respond("fn:search", { data: { results: [result("p1", "Bir podcast", "podcast")] } });
+  await search("bir podcast");
+  expect(await screen.findByText(t("search.onlyHidden", { types: "Podcast" }))).toBeTruthy();
+});

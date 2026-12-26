@@ -108,6 +108,8 @@ const media: Shape<typeof tr> = {
     allArrow: "All →",
   },
   search: {
+    onlyHidden: "The results are in types you turned off: {types}. You can turn them on in Settings → Content I'm into.",
+    reportMissing: "Can't find it? Let us know",
     momentaScore: "Momenta",
     steamScore: "Steam {pct}%",
     pick: {

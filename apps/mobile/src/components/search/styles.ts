@@ -120,6 +120,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  missing: { color: colors.accent, fontSize: 14, fontWeight: "600", textAlign: "center", paddingVertical: 12 },
   youtubeText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
   attribution: {
     color: colors.textMuted,
