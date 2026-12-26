@@ -176,16 +176,27 @@ function toItem(r: LibraryRow): LibraryItem {
   };
 }
 
+/** Sunucu tek istekte en çok 1000 satır veriyor; büyük kütüphane (Letterboxd, Goodreads aktarımı) sayfa sayfa okunur. */
+const PAGE_ROWS = 1000;
+
 /** Kullanıcının tüm kütüphanesi, en son güncellenen önce. */
 export async function listLibrary(userId: string): Promise<LibraryItem[]> {
-  const { data, error } = await supabase
-    .from("user_library")
-    .select(LIBRARY_SELECT)
-    .eq("user_id", userId)
-    .order("updated_at", { ascending: false })
-    .returns<LibraryRow[]>();
-  if (error) throw error;
-  return mergeDuplicates((data ?? []).filter((r) => r.media_items !== null).map(toItem));
+  const rows: LibraryRow[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("user_library")
+      .select(LIBRARY_SELECT)
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      // Toplu aktarılanların tarihi aynı: tekil ikinci sıra olmadan sayfalar arasında kayıt atlanabilir.
+      .order("media_id")
+      .range(rows.length, rows.length + PAGE_ROWS - 1)
+      .returns<LibraryRow[]>();
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if ((data?.length ?? 0) < PAGE_ROWS) break;
+  }
+  return mergeDuplicates(rows.filter((r) => r.media_items !== null).map(toItem));
 }
 
 /** Devam edenler, en son güncellenen önce (ana ekran widget'ı; bütün kütüphaneyi çekmeden). */
@@ -239,14 +250,12 @@ export async function importLibraryEntries(
 ): Promise<void> {
   for (let i = 0; i < entries.length; i += 200) {
     const { error } = await supabase.rpc("import_library", {
-      p_items: entries
-        .slice(i, i + 200)
-        .map((e) => ({
-          media_id: e.mediaId,
-          status: e.status,
-          rating: e.rating ?? null,
-          ...(e.finishedOn ? { finished_on: e.finishedOn } : {}),
-        })),
+      p_items: entries.slice(i, i + 200).map((e) => ({
+        media_id: e.mediaId,
+        status: e.status,
+        rating: e.rating ?? null,
+        ...(e.finishedOn ? { finished_on: e.finishedOn } : {}),
+      })),
     });
     if (error) throw error;
   }

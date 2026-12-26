@@ -4,6 +4,7 @@
 // bekleyenlere bildirim yazar. İlk görülen fiyat yalnızca kaydedilir.
 
 import { formatMoney } from "../_shared/text.ts";
+import { allRows } from "../_shared/all-rows.ts";
 import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
 import { itadEnabled, itadLookup, itadPrices } from "../_shared/itad.ts";
 import { withLang, localesOf, pick } from "../_shared/i18n.ts";
@@ -43,15 +44,18 @@ Deno.serve(withLang(async (req) => {
   const denied = await internalOnly(req, db);
   if (denied) return denied;
   try {
-    const { data: rows, error } = await db
-      .from("user_library")
-      .select("media_id, user_id")
-      .eq("status", "planned")
-      .eq("owned", false)
-      .limit(20000);
-    if (error) throw error;
+    const rows = await allRows<{ media_id: string; user_id: string }>((from, to) =>
+      db
+        .from("user_library")
+        .select("media_id, user_id")
+        .eq("status", "planned")
+        .eq("owned", false)
+        .order("user_id")
+        .order("media_id")
+        .range(from, to)
+    );
     const watchers = new Map<string, string[]>();
-    for (const r of rows ?? []) watchers.set(r.media_id, [...(watchers.get(r.media_id) ?? []), r.user_id]);
+    for (const r of rows) watchers.set(r.media_id, [...(watchers.get(r.media_id) ?? []), r.user_id]);
 
     const ids = [...watchers.keys()];
     const games: Game[] = [];
@@ -133,8 +137,9 @@ Deno.serve(withLang(async (req) => {
     }
 
     // 3) Önceki fiyatla karşılaştır, kaydet, bildir.
-    const { data: prevRows } = await db.from("game_prices").select("*");
-    const prev = new Map((prevRows ?? []).map((p) => [p.media_id as string, p]));
+    // deno-lint-ignore no-explicit-any
+    const prevRows = await allRows<any>((from, to) => db.from("game_prices").select("*").order("media_id").range(from, to));
+    const prev = new Map(prevRows.map((p) => [p.media_id as string, p]));
     const byId = new Map(games.map((g) => [g.id, g]));
     const upserts = [];
     const notes = [];

@@ -9,6 +9,7 @@ import { comicUpcomingIssues } from "../_shared/comics.ts";
 import { channelRecentVideos } from "../_shared/youtube.ts";
 import { getPodcastDetail } from "../_shared/itunes.ts";
 import { upcomingBookDate } from "../_shared/openlibrary.ts";
+import { allRows } from "../_shared/all-rows.ts";
 import { adminClient, cors, getUserId, internalOnly, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
 import { igdbIdForSteam, igdbReleaseDate } from "../_shared/igdb.ts";
 import { tmdbUpcoming, type UpcomingEvent } from "../_shared/tmdb.ts";
@@ -161,14 +162,17 @@ async function eventsFor(m: Media): Promise<UpcomingEvent[]> {
 }
 
 async function candidates(db: SupabaseClient): Promise<Media[]> {
-  const { data: rows, error } = await db
-    .from("user_library")
-    .select("media_id, status")
-    .in("status", ["planned", "in_progress", "completed"])
-    .limit(20000);
-  if (error) throw error;
+  const rows = await allRows<{ media_id: string; status: string }>((from, to) =>
+    db
+      .from("user_library")
+      .select("media_id, status")
+      .in("status", ["planned", "in_progress", "completed"])
+      .order("user_id")
+      .order("media_id")
+      .range(from, to)
+  );
   const statusesByMedia = new Map<string, Set<string>>();
-  for (const r of rows ?? []) {
+  for (const r of rows) {
     const s = statusesByMedia.get(r.media_id) ?? new Set<string>();
     s.add(r.status);
     statusesByMedia.set(r.media_id, s);
@@ -269,8 +273,10 @@ Deno.serve(withLang(async (req) => {
 
   try {
     const media = await candidates(db);
-    const { data: checks } = await db.from("media_event_checks").select("media_id, checked_at");
-    const lastCheck = new Map((checks ?? []).map((c) => [c.media_id, Date.parse(c.checked_at)]));
+    const checks = await allRows<{ media_id: string; checked_at: string }>((from, to) =>
+      db.from("media_event_checks").select("media_id, checked_at").order("media_id").range(from, to)
+    );
+    const lastCheck = new Map(checks.map((c) => [c.media_id, Date.parse(c.checked_at)]));
     const due = media
       .filter((m) => Date.now() - (lastCheck.get(m.id) ?? 0) > RECHECK_MS)
       .sort((a, b) => (lastCheck.get(a.id) ?? 0) - (lastCheck.get(b.id) ?? 0));
