@@ -13,7 +13,11 @@ jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: require("react-native").View,
 }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
-jest.mock("@/lib/badges", () => ({ ...jest.requireActual("@/lib/badges"), getFinishesByYear: jest.fn() }));
+jest.mock("@/lib/badges", () => ({
+  ...jest.requireActual("@/lib/badges"),
+  getFinishesByYear: jest.fn(),
+  thisYear: () => 2027,
+}));
 let mockSupporter = false;
 const mockSession = { user: { id: "me" } };
 jest.mock("@/providers/auth-provider", () => ({
