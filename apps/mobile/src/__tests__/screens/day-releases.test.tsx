@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { DayReleaseList } from "@/components/day-releases";
+import { dayTitle } from "@/lib/calendar";
 import { clearDayReleases, pickReleases, type DayRelease } from "@/lib/day-releases";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
@@ -74,7 +75,7 @@ it("gün boşsa son 7 günde çıkanlar gösterilir", async () => {
   await open({ day: [], week: [r("1", "release", "game", "2026-12-25")] });
   expect(screen.queryByText(t("calendar.outToday"))).toBeNull();
   expect(screen.getByText(t("calendar.outLast7"))).toBeTruthy();
-  expect(screen.getByText(`${t("calendar.released")} · ${"Dün"}`, { exact: false })).toBeTruthy();
+  expect(screen.getByText(`${t("calendar.released")} · ${dayTitle("2026-12-25")}`, { exact: false })).toBeTruthy();
 });
 
 it("gizlenen tür ve günün kendi listesindeki tekrar gösterilmez", async () => {
