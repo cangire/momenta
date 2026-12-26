@@ -176,8 +176,17 @@ export async function postComment(
   body: string,
   isCritique: boolean,
   parentId?: string | null,
+  episode?: EpisodeRef,
 ): Promise<void> {
-  await invokeCommunity({ action: "comment", targetType, targetId, body, isCritique, parentId: parentId ?? null });
+  await invokeCommunity({
+    action: "comment",
+    targetType,
+    targetId,
+    body,
+    isCritique,
+    parentId: parentId ?? null,
+    ...(episode ? { episode } : {}),
+  });
 }
 
 export async function deleteComment(id: string) {
@@ -185,7 +194,14 @@ export async function deleteComment(id: string) {
   if (error) throw error;
 }
 
-export type CommentTarget = "creation" | "meme" | "library" | "post";
+export type CommentTarget = "creation" | "meme" | "library" | "post" | "episode";
+
+/** Bölüm yorumunun yeri (hedef kimliği sunucuda bundan türetilir). */
+export interface EpisodeRef {
+  mediaId: string;
+  season: number;
+  episode: number;
+}
 
 /** Akıştan gönderi: metin, isteğe bağlı içerik ve spoiler işareti (dil denetiminden geçer). */
 export async function createPost(input: {

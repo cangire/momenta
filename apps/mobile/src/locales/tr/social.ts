@@ -146,6 +146,18 @@ const social = {
     sendTo: "{count} kişiye gönder",
     pickPeople: "Kişi seç",
   },
+  episodeTalk: {
+    title: "Bölüm yorumları",
+    open: "{n}. bölümü konuş",
+    comments: { one: "{count} yorum", other: "{count} yorum" },
+    none: "Bu bölüm için ilk yorumu sen yaz.",
+    others: "Konuşulan diğer bölümler",
+    previous: "Önceki bölüm",
+    next: "Sonraki bölüm",
+    mightSpoil: "Spoiler olabilir · bu bölüme gelmedin, görmek için dokun",
+    guardHint: "Bu bölüme henüz gelmediğin için yorumlar kapalı.",
+    notFound: "Bu bölüm bulunamadı.",
+  },
   communityComments: {
     reply: "Cevapla",
     replyingTo: "{name} adlı kişiye cevap veriyorsun",

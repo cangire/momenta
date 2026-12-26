@@ -3,6 +3,7 @@ import { hasReadProgress, type MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { EpisodeTalkLink } from "@/components/episode-talk-link";
 import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
@@ -281,6 +282,9 @@ export function EpisodeProgress({
           )}
         </Pressable>
       )}
+      {!read ? (
+        <EpisodeTalkLink mediaId={mediaId} season={current.season} episode={Math.max(1, current.episode)} />
+      ) : null}
       {read && ongoing ? <Text style={styles.of}>{t("episodeProgress.ongoing")}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>

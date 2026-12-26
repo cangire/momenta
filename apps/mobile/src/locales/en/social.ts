@@ -147,6 +147,18 @@ const social: Shape<typeof tr> = {
     sendTo: { one: "Send to {count} person", other: "Send to {count} people" },
     pickPeople: "Pick people",
   },
+  episodeTalk: {
+    title: "Episode comments",
+    open: "Discuss episode {n}",
+    comments: { one: "{count} comment", other: "{count} comments" },
+    none: "Be the first to comment on this episode.",
+    others: "Other episodes people are discussing",
+    previous: "Previous episode",
+    next: "Next episode",
+    mightSpoil: "Might be a spoiler · you haven't reached this episode, tap to see",
+    guardHint: "Comments are hidden because you haven't reached this episode yet.",
+    notFound: "This episode couldn't be found.",
+  },
   communityComments: {
     reply: "Reply",
     replyingTo: "Replying to {name}",
