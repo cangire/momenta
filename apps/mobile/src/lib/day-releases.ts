@@ -31,16 +31,31 @@ const LIMIT = 10;
 /** Bu kadar kayıt varsa gün dolu sayılır, önceki günler gösterilmez. */
 const ENOUGH = 3;
 
-/** Seçilen türde (null: hepsi) gösterilecekler: en bilinen 10; gün boş kalıyorsa önceki günlerden de, yeniden eskiye. */
+/** Türler sırayla birer birer: "Tümü"nde ilk bakışta tek tür listeyi kaplamasın. */
+function mixTypes(list: DayRelease[]): DayRelease[] {
+  const byType = RELEASE_TYPES.map((type) => list.filter((r) => r.type === type));
+  const out: DayRelease[] = [];
+  for (let i = 0; byType.some((l) => i < l.length); i++) for (const l of byType) if (i < l.length) out.push(l[i]);
+  return out;
+}
+
+/**
+ * Seçilen türde (null: hepsi, türler karışık) gösterilecekler: en bilinen 10; gün boş kalıyorsa önceki günlerden de.
+ * Tek türde önceki günler yeniden eskiye dizilir.
+ */
 export function pickReleases(
   data: DayReleases,
   type: ReleaseType | null,
   skip: (r: DayRelease) => boolean,
 ): DayReleases {
-  const top = (l: DayRelease[]) => l.filter((r) => (!type || r.type === type) && !skip(r)).slice(0, LIMIT);
+  const top = (l: DayRelease[]) => {
+    const kept = l.filter((r) => (!type || r.type === type) && !skip(r));
+    return (type ? kept : mixTypes(kept)).slice(0, LIMIT);
+  };
   const day = top(data.day);
   if (day.length >= ENOUGH) return { day, week: [] };
-  return { day, week: top(data.week).sort((a, b) => b.date.localeCompare(a.date)) };
+  const week = top(data.week);
+  return { day, week: type ? week.sort((a, b) => b.date.localeCompare(a.date)) : week };
 }
 
 /** Günler arasında gezinirken aynı gün yeniden istenmesin (ekran açık kaldıkça, 30 dk). */
