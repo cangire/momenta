@@ -123,19 +123,20 @@ function RootNavigator() {
     if (r.go) router.replace("/sign-in");
   }, [loading, signedOut, segments, router]);
 
-  // Giriş yapınca: giriş / dönüş ekranı kapanınca da erişilebilir ilk ekrana (KVKK metni) düşülüyordu (Google ile yeni
-  // hesap, 2026-12-15). Çıkış durumu görüldükten sonra oturum açılırsa doğru ekrana (kullanıcı adı, yaş, uygulama) gönder.
-  const sawSignedOut = useRef(false);
+  // Oturum açıkken gidilecek ekran değişince (giriş, kullanıcı adı seçildi, yaş doğrulandı, profil bir an okunamayıp geri
+  // geldi) önceki ekran kapanır ve erişilebilir ilk ekrana (KVKK metni) düşülüyordu: doğru ekrana gönder.
+  const lastHome = useRef<string | null>(null);
   useEffect(() => {
     if (loading) return;
     if (signedOut) {
-      sawSignedOut.current = true;
+      lastHome.current = "sign-in";
       homePending.current = false;
       return;
     }
     const home = signedInHome(hasProfileNow, needsAgeNow);
-    const r = signedInRedirect(homePending.current, sawSignedOut.current, true, segments[0], home.segment);
-    sawSignedOut.current = false;
+    const changed = lastHome.current !== null && lastHome.current !== home.segment;
+    lastHome.current = home.segment;
+    const r = signedInRedirect(homePending.current, changed, true, segments[0], home.segment);
     homePending.current = r.pending;
     if (r.go) router.replace(home.href as never);
   }, [loading, signedOut, hasProfileNow, needsAgeNow, segments, router]);
