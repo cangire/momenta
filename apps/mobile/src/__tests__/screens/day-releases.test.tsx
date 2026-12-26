@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { DayReleaseList } from "@/components/day-releases";
 import { dayTitle } from "@/lib/calendar";
-import { clearDayReleases, pickReleases, type DayRelease } from "@/lib/day-releases";
+import { clearDayReleases, pickReleases, savedRange, type DayRelease } from "@/lib/day-releases";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { saveLibraryEntry } from "@/lib/library";
@@ -71,11 +71,36 @@ it("eklenemezse hata gösterir, düğme açık kalır", async () => {
   expect(screen.getByLabelText(`Ad 1: ${t("calendar.addToList")}`)).toBeEnabled();
 });
 
-it("gün boşsa son 7 günde çıkanlar gösterilir", async () => {
+it("kullanıcı seçmediyse gün; gün boşsa hafta gösterilir", async () => {
   await open({ day: [], week: [r("1", "release", "game", "2026-12-25")] });
-  expect(screen.queryByText(t("calendar.outToday"))).toBeNull();
-  expect(screen.getByText(t("calendar.outLast7"))).toBeTruthy();
+  expect(screen.getByRole("button", { name: t("calendar.outLast7") })).toBeSelected();
   expect(screen.getByText(`${t("calendar.released")} · ${dayTitle("2026-12-25")}`, { exact: false })).toBeTruthy();
+});
+
+it("gün ile son 7 gün arasında seçim yapılır; hafta seçimi hatırlanır", async () => {
+  const data = { day: [r("1", "digital")], week: [r("2", "digital", "movie", "2026-12-24")] };
+  await open(data);
+  expect(screen.getByRole("button", { name: t("calendar.outToday") })).toBeSelected();
+  expect(screen.queryByText("Ad 2")).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: t("calendar.outLast7") }));
+  expect(screen.getByText("Ad 1")).toBeTruthy();
+  expect(screen.getByText("Ad 2")).toBeTruthy();
+  await screen.unmount();
+  await open(data);
+  expect(screen.getByRole("button", { name: t("calendar.outLast7") })).toBeSelected();
+  await fireEvent.press(screen.getByRole("button", { name: t("calendar.outToday") }));
+  expect(screen.queryByText("Ad 2")).toBeNull();
+  expect(await savedRange()).toBeNull();
+});
+
+it("gün seçiliyken gün boşsa boş yazar, gelecek günde seçim yok", async () => {
+  await open({ day: [], week: [r("1", "digital", "movie", "2026-12-24")] });
+  await fireEvent.press(screen.getByRole("button", { name: t("calendar.outToday") }));
+  expect(screen.getByText(t("calendar.outNothing"))).toBeTruthy();
+  await screen.unmount();
+  await open({ day: [r("1", "release", "game", "2026-12-29")], week: [] }, { date: "2026-12-29" });
+  expect(screen.queryByText(t("calendar.outLast7"))).toBeNull();
+  expect(screen.queryByText(t("calendar.outWeekBefore"))).toBeNull();
 });
 
 it("gizlenen tür ve günün kendi listesindeki tekrar gösterilmez", async () => {
@@ -171,7 +196,7 @@ it("Tümü'nde türler sırayla gelir; tek türde önceki günler yeniden eskiye
     ["f2", "movie"],
     ["y1", "youtube"],
   ]);
-  expect(ids(pickReleases({ day, week: [] }, null, () => false).day)).toEqual([
+  expect(ids(pickReleases({ day, week: [] }, "day", null, () => false))).toEqual([
     "f1",
     "a1",
     "o1",
@@ -185,6 +210,6 @@ it("Tümü'nde türler sırayla gelir; tek türde önceki günler yeniden eskiye
     ["a2", "anime", "2026-12-24"],
     ["f1", "movie", "2026-12-21"],
   ]);
-  expect(ids(pickReleases({ day: [], week }, null, () => false).week)).toEqual(["f1", "a1", "a2"]);
-  expect(ids(pickReleases({ day: [], week }, "anime", () => false).week)).toEqual(["a2", "a1"]);
+  expect(ids(pickReleases({ day: [], week }, "week", null, () => false))).toEqual(["f1", "a1", "a2"]);
+  expect(ids(pickReleases({ day: [], week }, "week", "anime", () => false))).toEqual(["a2", "a1"]);
 });

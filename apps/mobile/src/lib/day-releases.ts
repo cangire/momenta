@@ -1,4 +1,5 @@
 import type { MediaType } from "@momenta/shared";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { getLocale, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
@@ -28,9 +29,6 @@ export const RELEASE_TYPES = ["movie", "tv", "anime", "game", "podcast", "youtub
 export type ReleaseType = (typeof RELEASE_TYPES)[number];
 
 const LIMIT = 10;
-/** Bu kadar kayıt varsa gün dolu sayılır, önceki günler gösterilmez. */
-const ENOUGH = 3;
-
 /** Türler sırayla birer birer: "Tümü"nde ilk bakışta tek tür listeyi kaplamasın. */
 function mixTypes(list: DayRelease[]): DayRelease[] {
   const byType = RELEASE_TYPES.map((type) => list.filter((r) => r.type === type));
@@ -39,23 +37,34 @@ function mixTypes(list: DayRelease[]): DayRelease[] {
   return out;
 }
 
+/** Yalnızca o gün ya da o günle birlikte önceki 6 gün. */
+export type ReleaseRange = "day" | "week";
+
 /**
- * Seçilen türde (null: hepsi, türler karışık) gösterilecekler: en bilinen 10; gün boş kalıyorsa önceki günlerden de.
- * Tek türde önceki günler yeniden eskiye dizilir.
+ * Seçilen aralık ve türde (null: hepsi, türler karışık) en bilinen 10 kayıt. Tek türde hafta yeniden eskiye dizilir.
  */
 export function pickReleases(
   data: DayReleases,
+  range: ReleaseRange,
   type: ReleaseType | null,
   skip: (r: DayRelease) => boolean,
-): DayReleases {
-  const top = (l: DayRelease[]) => {
-    const kept = l.filter((r) => (!type || r.type === type) && !skip(r));
-    return (type ? kept : mixTypes(kept)).slice(0, LIMIT);
-  };
-  const day = top(data.day);
-  if (day.length >= ENOUGH) return { day, week: [] };
-  const week = top(data.week);
-  return { day, week: type ? week.sort((a, b) => b.date.localeCompare(a.date)) : week };
+): DayRelease[] {
+  const list = range === "day" ? data.day : [...data.day, ...data.week];
+  const kept = list.filter((r) => (!type || r.type === type) && !skip(r));
+  const top = (type ? kept : mixTypes(kept)).slice(0, LIMIT);
+  return type && range === "week" ? top.sort((a, b) => b.date.localeCompare(a.date)) : top;
+}
+
+const RANGE_KEY = "calendar.releaseRange";
+
+/** "Son 7 gün"ü seçen, takvimi yeniden açınca da onu görür. */
+export async function savedRange(): Promise<ReleaseRange | null> {
+  return (await AsyncStorage.getItem(RANGE_KEY)) === "week" ? "week" : null;
+}
+
+export async function saveRange(range: ReleaseRange): Promise<void> {
+  if (range === "week") await AsyncStorage.setItem(RANGE_KEY, range);
+  else await AsyncStorage.removeItem(RANGE_KEY);
 }
 
 /** Günler arasında gezinirken aynı gün yeniden istenmesin (ekran açık kaldıkça, 30 dk). */
