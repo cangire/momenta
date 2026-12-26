@@ -102,7 +102,7 @@ const account: Shape<typeof tr> = {
     editProfile: "Edit profile",
     bulkAdd: "Bulk add",
     recommendations: "Recommendations",
-    importScreen: "Import movies, shows, anime",
+    importScreen: "Import movies, shows, anime, books",
     importMusic: "Import music library",
     guide: "User guide",
     list: "List",
@@ -324,16 +324,17 @@ const account: Shape<typeof tr> = {
       link1: "xbl.io",
     },
     video: {
-      title: "Import from Netflix, Letterboxd, IMDb, AniList",
+      title: "Import from Netflix, Letterboxd, IMDb, Goodreads",
       intro:
-        "Instead of adding what you've watched one by one, import it in bulk from these platforms. Statuses and ratings come along too.",
+        "Instead of adding what you've watched and read one by one, import it in bulk from these platforms. Statuses and ratings come along too.",
       step1: 'Netflix: Account → Profile → Viewing activity → "Download all" at the bottom (CSV).',
       step2: 'Letterboxd: Settings → Data → "Export your data" (zip).',
       step3: 'IMDb: My Ratings or Watchlist → three dots → "Export" (CSV).',
       step4: "AniList: just your username is enough (your profile must be public).",
-      step5: "MyAnimeList: Profile → Export → Anime List (.xml.gz).",
+      step5:
+        "MyAnimeList: Profile → Export → Anime List (.xml.gz). Goodreads: My Books → Import and export → Export Library (CSV). StoryGraph: account settings → Export (CSV).",
       step6:
-        'My Library → Account connections → "Import movies, shows, anime" → pick the source, provide the file, review, "Add". If the file is on your computer, sign in at mymomenta.app with the same account and drag the file in.',
+        'My Library → Account connections → "Import movies, shows, anime, books" → pick the source, provide the file, review, "Add". If the file is on your computer, sign in at mymomenta.app with the same account and drag the file in.',
       go: "Open the import screen",
     },
     spotify: {
@@ -720,7 +721,7 @@ const account: Shape<typeof tr> = {
     podcasts: "Podcasts",
     saveFailed: "Couldn't save, please try again.",
     importLead: "Use Netflix, Letterboxd or Spotify? Bring your history over in one go:",
-    importVideo: "Movies / shows",
+    importVideo: "Movies / shows / books",
     importMusic: "Music",
     lead: "Welcome! Tap the movies, shows, anime, games, books and music you like. The more you pick, the more your recommendations and Feed fit you. You can change it any time.",
     saveLoved: "Save my {count} favorites",
