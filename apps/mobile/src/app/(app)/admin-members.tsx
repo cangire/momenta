@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { withAdminGate } from "@/components/admin-gate";
+import { AdminPayments } from "@/components/admin-payments";
 import { colors } from "@/constants/colors";
 import { formatDate, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
@@ -86,6 +87,7 @@ function AdminMembersScreen() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.header}>
+            <AdminPayments />
             <Text style={styles.lead}>{t("adminMembers.lead")}</Text>
             <TextField
               placeholder={t("adminTeam.usernamePlaceholder")}

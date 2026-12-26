@@ -10,6 +10,7 @@ import { colors } from "@/constants/colors";
 import { getMyCreationPromo, getPromoFreeAvailable, requestCreationPromo, type CreationPromo } from "@/lib/ads";
 import { formatDate, t } from "@/lib/i18n";
 import { PurchaseInfo } from "@/components/purchase-info";
+import { usePaymentsOpen } from "@/lib/payments";
 import { buyPromo, getPromoProducts, purchasesAvailable, type PromoDays } from "@/lib/purchases";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -32,6 +33,7 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [free, setFree] = useState(false);
+  const open = usePaymentsOpen();
 
   const load = useCallback(() => {
     getMyCreationPromo(creationId)
@@ -51,7 +53,7 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
 
   // Fiyatlar mağazadan (yerel para birimiyle); ürünler tanımlı değilse fiyatsız gösterilir.
   useEffect(() => {
-    if (!userId || !purchasesAvailable) return;
+    if (!userId || !purchasesAvailable || !open) return;
     let active = true;
     getPromoProducts(userId)
       .then((p) => active && setProducts(p))
@@ -59,7 +61,7 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, open]);
 
   // Ödemeden sonra webhook birkaç saniyede yayına alır: o ana kadar yokla.
   useEffect(() => {
@@ -107,6 +109,9 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
   }
 
   if (promo === undefined) return null;
+  // Satış kapalıyken yeni ücretli başvuru alınmaz; süren ya da bekleyen tanıtım ve ücretsiz hak görünmeye devam eder.
+  const ongoing = promo?.status === "pending" || promo?.status === "unpaid" || promo?.status === "approved";
+  if (open === false && !free && !ongoing) return null;
   const running = promo?.status === "approved" && (!promo.endsAt || new Date(promo.endsAt) > new Date());
   const price = (d: PromoDays) => products[d]?.priceString;
   const unpaidDays = (promo?.days ?? 7) as PromoDays;
@@ -131,7 +136,7 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
           <Text style={styles.text}>{t("creationPromo.approved", { title: promo.title, days: unpaidDays })}</Text>
           {waiting ? (
             <Text style={styles.text}>{t("creationPromo.received")}</Text>
-          ) : purchasesAvailable && products[unpaidDays] ? (
+          ) : open && purchasesAvailable && products[unpaidDays] ? (
             <Button
               title={t("creationPromo.payStart", { price: price(unpaidDays) })}
               onPress={() => pay(unpaidDays)}
@@ -140,7 +145,7 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
           ) : (
             <Text style={styles.muted}>{t("creationPromo.payUnavailable")}</Text>
           )}
-          {!waiting && purchasesAvailable && products[unpaidDays] ? <PurchaseInfo /> : null}
+          {!waiting && open && purchasesAvailable && products[unpaidDays] ? <PurchaseInfo /> : null}
           <ErrorText>{error}</ErrorText>
         </View>
       ) : running && promo ? (
@@ -194,12 +199,16 @@ export function CreationPromoPanel({ creationId, title }: { creationId: string; 
           ) : promo ? (
             <Text style={styles.text}>{t("creationPromo.ended", { views: promo.views, clicks: promo.clicks })}</Text>
           ) : null}
-          <Text style={styles.text}>{t("creationPromo.pitch")}</Text>
-          <Button
-            title={t("creationPromo.title")}
-            variant="ghost"
-            onPress={() => setForm({ title, body: "", days: 7 })}
-          />
+          {open === false && !free ? null : (
+            <>
+              <Text style={styles.text}>{t("creationPromo.pitch")}</Text>
+              <Button
+                title={t("creationPromo.title")}
+                variant="ghost"
+                onPress={() => setForm({ title, body: "", days: 7 })}
+              />
+            </>
+          )}
         </>
       )}
     </View>
