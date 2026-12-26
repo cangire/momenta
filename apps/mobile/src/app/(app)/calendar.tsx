@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { logError } from "@/lib/report-error";
+import { DayReleaseList } from "@/components/day-releases";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -321,6 +322,9 @@ export default function CalendarScreen() {
               <Text style={styles.muted}>{t("calendar.nothingToday")}</Text>
             )}
           </View>
+        ) : null}
+        {events !== null && userId ? (
+          <DayReleaseList date={day} today={today} userId={userId} shown={dayEvents.map((e) => e.mediaId)} />
         ) : null}
 
         {next.length ? (
