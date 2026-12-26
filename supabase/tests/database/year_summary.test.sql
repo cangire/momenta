@@ -2,7 +2,7 @@
 -- değer, oturumsuz çağrılamaz.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000007a001', 'ys-me@test.local'),
@@ -53,6 +53,20 @@ select is(import_library('[{"media_id":"10000000-0000-0000-0000-00000007b006","s
 select is((my_year_summary(2023)->>'total')::int, 1, 'tarihli aktarma kendi yılında');
 select is((my_year_summary()->>'total')::int, 0, 'tarihsiz aktarma bu yıl sayılmaz');
 select is((my_stats()->>'total')::int, 6, 'toplamlarda ikisi de var');
+reset role;
+
+-- Bitirme tarihi ve tekrar (20261226260000_finished_on).
+set local role authenticated;
+update user_library set rating = 5, updated_at = now() where media_id = '10000000-0000-0000-0000-00000007b004';
+select is((my_year_summary(2024)->>'total')::int, 1, 'sonradan puan verince yılı değişmez');
+select is((my_year_summary()->>'total')::int, 0, 'bu yıla kaymaz');
+select lives_ok($$select finish_again('10000000-0000-0000-0000-00000007b004')$$, 'tekrar bitirdim');
+select is((my_year_summary(2024)->>'total')::int + (my_year_summary()->>'total')::int, 2, 'iki yılda da sayılır');
+select undo_finish_again('10000000-0000-0000-0000-00000007b004');
+select is((my_year_summary()->>'total')::int, 0, 'geri alınır');
+update user_library set finished_on = '2022-02-02' where media_id = '10000000-0000-0000-0000-00000007b007';
+select is((my_year_summary(2022)->>'total')::int, 1, 'elle verilen tarih');
+select throws_ok($$select finish_again('10000000-0000-0000-0000-00000007b005')$$, null, null, 'bitmemiş içerik tekrarlanamaz');
 reset role;
 
 set local role anon;

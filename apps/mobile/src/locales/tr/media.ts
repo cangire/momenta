@@ -519,6 +519,13 @@ const media = {
     yourRating: "Puanın",
     yourRatingValue: "Puanın: {rating}/10",
   },
+  finishRow: {
+    when: "Ne zaman bitirdin?",
+    unknown: "Tarih belirsiz",
+    times: "{count}. kez · önceki: {dates}",
+    again: { watch: "Tekrar izledim", read: "Tekrar okudum", listen: "Tekrar dinledim", play: "Tekrar bitirdim" },
+    undo: "Son tekrarı geri al",
+  },
   searchFilters: {
     year: {
       all: "Hepsi",
