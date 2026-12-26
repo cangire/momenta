@@ -24,9 +24,10 @@ import {
   type YearSummary,
 } from "@/lib/year-summary";
 
-const monthName = (i: number) => new Date(2000, i, 1).toLocaleDateString(dateLocale(), { month: "long" });
+/** Ayın ortası: ay başının gece yarısı, eski yılların saat farkıyla önceki aya düşüyordu (Ocak yerine Aralık). */
+const monthName = (i: number) => new Date(2000, i, 15, 12).toLocaleDateString(dateLocale(), { month: "long" });
 const monthShort = (i: number) =>
-  new Date(2000, i, 1).toLocaleDateString(dateLocale(), { month: "narrow" }).toLocaleUpperCase(dateLocale());
+  new Date(2000, i, 15, 12).toLocaleDateString(dateLocale(), { month: "narrow" }).toLocaleUpperCase(dateLocale());
 
 /**
  * Yıl özeti: o yıl bitirdiklerin, tahmini süren, sevdiğin türler, en yüksek puanlıların, en yoğun ayın. Üstteki kart
