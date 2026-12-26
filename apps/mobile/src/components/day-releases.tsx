@@ -33,7 +33,7 @@ interface Loaded {
 }
 
 /**
- * Takvimde seçili günün altında "O gün çıkanlar": kütüphanende olmasa da o gün çıkan bilinen filmler, diziler, animeler
+ * Takvimde seçili günün altında "Bugün gelenler": kütüphanende olmasa da o gün gelen bilinen filmler, diziler, animeler
  * ve oyunlar. "+" listene ekler. Gün boş kalırsa önceki günlerde çıkanlar da gösterilir.
  */
 export function DayReleaseList({
@@ -153,7 +153,9 @@ export function DayReleaseList({
                   {releaseLabel(r, today)}
                   {showDate ? ` · ${dayTitle(r.date)}` : ""}
                 </Text>
-                <Text style={styles.meta}>{mediaTypeLabels()[r.type]}</Text>
+                <Text style={styles.meta} numberOfLines={1}>
+                  {r.detail ?? mediaTypeLabels()[r.type]}
+                </Text>
               </View>
             </View>
           </Pressable>

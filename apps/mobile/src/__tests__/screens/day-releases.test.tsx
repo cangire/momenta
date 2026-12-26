@@ -123,7 +123,7 @@ it("kapatılan türün süzgeci çıkmaz; tek tür kaldıysa süzgeç yok", asyn
   expect(screen.queryByRole("button", { name: mediaTypeLabels().game })).toBeNull();
   expect(screen.getByRole("button", { name: mediaTypeLabels().tv })).toBeTruthy();
   await screen.unmount();
-  mockHidden = new Set(["game", "tv", "anime"]);
+  mockHidden = new Set(["game", "tv", "anime", "podcast", "youtube"]);
   await open({ day: [r("1", "digital")], week: [] });
   expect(screen.queryByText(t("calendar.allTypes"))).toBeNull();
 });
@@ -139,5 +139,20 @@ it("animede yeni başlayan, yeni bölüm ve final ayrı yazılır", async () => 
   });
   expect(screen.getByText(t("calendar.newAnime"))).toBeTruthy();
   expect(screen.getByText(t("calendar.episodeOut", { n: 5 }))).toBeTruthy();
-  expect(screen.getByText(t("calendar.finaleOut", { n: 12 }))).toBeTruthy();
+  expect(screen.getByText(`${t("calendar.finaleOut")} · ${t("calendar.episodeOut", { n: 12 })}`)).toBeTruthy();
+});
+
+it("dizi bölümünde sezon, podcastte yeni bölüm, kanalda videonun adı yazar", async () => {
+  await open({
+    day: [
+      { ...r("1", "episode", "tv"), season: 3, episode: 5 },
+      r("2", "new", "podcast"),
+      { ...r("3", "new", "youtube"), detail: "Videonun adı" },
+    ],
+    week: [],
+  });
+  expect(screen.getByText(t("calendar.seasonEpisodeOut", { s: 3, n: 5 }))).toBeTruthy();
+  expect(screen.getByText(t("calendar.newEpisode"))).toBeTruthy();
+  expect(screen.getByText(t("calendar.newVideo"))).toBeTruthy();
+  expect(screen.getByText("Videonun adı")).toBeTruthy();
 });

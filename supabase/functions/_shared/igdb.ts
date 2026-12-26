@@ -315,6 +315,9 @@ export async function igdbUpcoming(): Promise<CatalogItem[]> {
   });
 }
 
+/** Bundan az bekleyeni olan oyun neredeyse hiç bilinmiyor. */
+const MIN_HYPES = 5;
+
 /** Aralıkta çıkan en çok beklenen (hype) oyunlar. Yıl / çeyrek sonu gelecek tarihler tahmini olduğu için elenir. */
 export async function igdbReleasedBetween(from: string, to: string, today: string): Promise<DatedRelease[]> {
   const start = Date.parse(`${from}T00:00:00Z`) / 1000;
@@ -323,7 +326,7 @@ export async function igdbReleasedBetween(from: string, to: string, today: strin
     "games",
     `fields ${GAME_FIELDS}, hypes;
      where first_release_date >= ${start} & first_release_date < ${end} & version_parent = null
-       & game_type = ${GAME_TYPES} & themes != (${EROTIC_THEME}) & hypes > 0;
+       & game_type = ${GAME_TYPES} & themes != (${EROTIC_THEME}) & hypes >= ${MIN_HYPES};
      sort hypes desc;
      limit 20;`,
   );

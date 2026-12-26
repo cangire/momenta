@@ -1,20 +1,42 @@
-// Takvim: seçilen günde (gün boşsa önceki günlerde) çıkan bilinen filmler, diziler, animeler ve oyunlar.
-// Kaynaklar hafta hafta home_cache'te 12 saat tutulur; içerikler media_items'a yazılır ki tek dokunuşla eklenebilsin.
+// Takvim: seçilen günde (gün boşsa önceki günlerde) gelen bilinen filmler, dizi / anime bölümleri, oyunlar, podcast ve
+// YouTube kanallarının yenileri.
+// Kaynaklar hafta hafta home_cache'te 12 saat (içinde bulunulan hafta 3 saat) tutulur; içerikler media_items'a yazılır ki tek dokunuşla eklenebilsin.
 // Anime: haftanın yayın takvimi AniList'ten (yeni başlayanlar, yeni bölümler, finaller).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { anilistAiring } from "../_shared/anilist.ts";
-import { addDays, type DayItem, interleave, pickDay, validDay, weekStart, worthShowing } from "../_shared/day-releases.ts";
+import {
+  addDays,
+  channelDays,
+  type ChannelRow,
+  type DayItem,
+  interleave,
+  mainChannels,
+  pickDay,
+  validDay,
+  weekStart,
+  worthShowing,
+} from "../_shared/day-releases.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { L, titleNames, withLang, withTitles } from "../_shared/i18n.ts";
 import { igdbReleasedBetween } from "../_shared/igdb.ts";
-import { type DatedRelease, tmdbMoviesOn, tmdbTvStarting } from "../_shared/tmdb.ts";
+import { podcastsOutBetween } from "../_shared/itunes.ts";
+import { type DatedRelease, tmdbMoviesOn, tmdbTvAiring } from "../_shared/tmdb.ts";
+import { channelRecentVideos } from "../_shared/youtube.ts";
 
 const TTL_MS = 12 * 60 * 60 * 1000;
+/** Bu hafta: podcast ve videolar gün içinde geliyor. */
+const THIS_WEEK_TTL_MS = 3 * 60 * 60 * 1000;
 /** Bir kaynak yanıt vermediyse eksik liste yarım saat sonra yeniden denenir. */
 const RETRY_MS = 30 * 60 * 1000;
 // Sürüm: kayıt biçimi ya da kaynak değişince eski listeler okunmasın.
-const PREFIX = "day_releases:2:";
+const PREFIX = "day_releases:3:";
+
+/** Kanal en az 500 bin aboneli olsun (vote_count abone sayısının binde biri, channelItem). */
+const MIN_CHANNEL_SCORE = 500;
+const CHANNELS = 15;
+/** Kanal ve podcast kaynakları yalnızca son yayınları veriyor: daha eski haftalar sorulmaz. */
+const RECENT_DAYS = 14;
 
 const todayTr = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
@@ -40,15 +62,36 @@ async function store(db: SupabaseClient, source: string, found: DatedRelease[]):
         date: r.date,
         label: r.label,
         ...(r.episode ? { episode: r.episode } : {}),
+        ...(r.season ? { season: r.season } : {}),
       },
     ];
   });
 }
 
+/** Katalogdaki büyük YouTube kanallarının bu haftaki videoları (RSS, kota harcamaz). */
+async function channels(db: SupabaseClient, from: string, to: string): Promise<DayItem[]> {
+  const { data, error } = await db
+    .from("media_items")
+    .select("id, title, poster_url, metadata")
+    .eq("type", "youtube")
+    .eq("metadata->>yt_kind", "channel")
+    .gte("metadata->vote_count", MIN_CHANNEL_SCORE)
+    .limit(200);
+  if (error) throw error;
+  const lists = await Promise.allSettled(
+    mainChannels(data as ChannelRow[], CHANNELS).map(async (c) =>
+      channelDays(c, await channelRecentVideos(String(c.metadata.yt_channel_id)), from, to),
+    ),
+  );
+  return interleave(lists.map((l) => (l.status === "fulfilled" ? l.value : [])));
+}
+
 async function loadWeek(db: SupabaseClient, monday: string): Promise<DayItem[]> {
   const key = PREFIX + monday;
   const { data: hit } = await db.from("home_cache").select("payload, updated_at").eq("key", key).maybeSingle();
-  if (hit && Date.now() - Date.parse(hit.updated_at) < TTL_MS) return hit.payload.items as DayItem[];
+  const today = todayTr();
+  const ttl = monday === weekStart(today) ? THIS_WEEK_TTL_MS : TTL_MS;
+  if (hit && Date.now() - Date.parse(hit.updated_at) < ttl) return hit.payload.items as DayItem[];
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const sunday = days[6];
@@ -56,28 +99,31 @@ async function loadWeek(db: SupabaseClient, monday: string): Promise<DayItem[]> 
     l.sort((a, b) => Number(b.item.metadata.popularity ?? 0) - Number(a.item.metadata.popularity ?? 0));
   const movies = async (label: "theater" | "digital") =>
     store(db, "tmdb", popular((await Promise.all(days.map((d) => tmdbMoviesOn(d, label)))).flat()));
+  const recent = monday <= today && sunday >= addDays(today, -RECENT_DAYS);
   const parts = await Promise.allSettled([
+    tmdbTvAiring(monday, sunday).then((l) => store(db, "tmdb", popular(l))),
     movies("digital"),
     movies("theater"),
-    tmdbTvStarting(monday, sunday).then((l) => store(db, "tmdb", popular(l))),
     anilistAiring(monday, sunday).then((l) => store(db, "anilist", l)),
-    igdbReleasedBetween(monday, sunday, todayTr()).then((l) => store(db, "igdb", l)),
+    igdbReleasedBetween(monday, sunday, today).then((l) => store(db, "igdb", l)),
+    recent ? podcastsOutBetween(monday, sunday).then((l) => store(db, "itunes", l)) : [],
+    recent ? channels(db, monday, sunday) : [],
   ]);
   const failed = parts.filter((p) => p.status === "rejected");
   for (const f of failed) console.warn(`Çıkanlar ${monday}:`, f.reason);
   // Kaynakların çoğu yanıt vermediyse eldeki eski liste daha iyidir.
-  if (failed.length >= 3) {
+  if (failed.length >= 4) {
     if (hit) return hit.payload.items as DayItem[];
     throw new Error("kaynaklar yanıt vermedi");
   }
   const items = interleave(parts.map((p) => (p.status === "fulfilled" ? p.value : [])));
-  const updated = new Date(Date.now() - (failed.length ? TTL_MS - RETRY_MS : 0)).toISOString();
+  const updated = new Date(Date.now() - (failed.length ? ttl - RETRY_MS : 0)).toISOString();
   await db.from("home_cache").upsert({ key, payload: { items }, updated_at: updated });
   // Bakılmayan haftalar birikmesin (TMDB verisi en fazla 6 ay saklanabilir).
   await db
     .from("home_cache")
     .delete()
-    .like("key", `${PREFIX}%`)
+    .like("key", "day_releases:%")
     .lt("updated_at", new Date(Date.now() - 7 * 86400_000).toISOString());
   return items;
 }

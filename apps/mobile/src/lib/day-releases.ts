@@ -9,9 +9,12 @@ export interface DayRelease {
   title: string;
   posterUrl: string | null;
   date: string; // YYYY-MM-DD
-  label: "theater" | "digital" | "series" | "season" | "release" | "episode" | "finale";
+  label: "theater" | "digital" | "series" | "season" | "release" | "episode" | "finale" | "new";
   /** Yeni bölüm ve finalde. */
   episode?: number;
+  season?: number;
+  /** Yeni videonun adı. */
+  detail?: string;
 }
 
 export interface DayReleases {
@@ -21,7 +24,7 @@ export interface DayReleases {
 }
 
 /** Süzgeçte görünen türler, bu sırayla. */
-export const RELEASE_TYPES = ["movie", "tv", "anime", "game"] as const;
+export const RELEASE_TYPES = ["movie", "tv", "anime", "game", "podcast", "youtube"] as const;
 export type ReleaseType = (typeof RELEASE_TYPES)[number];
 
 const LIMIT = 10;
@@ -44,7 +47,7 @@ export function pickReleases(
 const cache = new Map<string, { at: number; data: DayReleases }>();
 const KEEP_MS = 30 * 60_000;
 
-/** O gün çıkan bilinen filmler, diziler, animeler ve oyunlar. */
+/** O gün gelen bilinen filmler, bölümler, oyunlar, podcast ve videolar. */
 export async function getDayReleases(date: string): Promise<DayReleases> {
   const key = `${getLocale()}:${date}`;
   const hit = cache.get(key);
@@ -76,8 +79,12 @@ export function releaseLabel(r: DayRelease, today: string): string {
   if (r.label === "theater") return t("calendar.inTheaters");
   if (r.label === "digital") return t("calendar.digital");
   if (r.label === "series") return t(r.type === "anime" ? "calendar.newAnime" : "calendar.newSeries");
-  if (r.label === "episode") return t("calendar.episodeOut", { n: r.episode ?? 0 });
-  if (r.label === "finale") return t("calendar.finaleOut", { n: r.episode ?? 0 });
+  if (r.label === "episode" || r.label === "finale") {
+    const n = r.episode ?? 0;
+    const episode = r.season ? t("calendar.seasonEpisodeOut", { s: r.season, n }) : t("calendar.episodeOut", { n });
+    return r.label === "finale" ? `${t("calendar.finaleOut")} · ${episode}` : episode;
+  }
+  if (r.label === "new") return t(r.type === "youtube" ? "calendar.newVideo" : "calendar.newEpisode");
   if (r.label === "season") return t("calendar.newSeason");
   return outLabel(r.date, today);
 }
