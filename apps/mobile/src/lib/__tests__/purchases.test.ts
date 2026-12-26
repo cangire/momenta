@@ -58,6 +58,17 @@ describe("buy", () => {
   });
 });
 
+it("satış kapalıysa ya da ayar okunamıyorsa ödeme başlamaz", async () => {
+  mockDb.respond("from:app_config", { data: { value: false } });
+  await expect(purchases.buy("u1", {} as never)).rejects.toThrow();
+  mockDb.respond("from:app_config", { data: { value: false } });
+  await expect(purchases.buyPromo("u1", {} as never)).rejects.toThrow();
+  mockDb.respond("from:app_config", { data: null, error: { message: "ağ" } });
+  await expect(purchases.buy("u1", {} as never)).rejects.toThrow();
+  expect(P.purchasePackage).not.toHaveBeenCalled();
+  expect(P.purchaseStoreProduct).not.toHaveBeenCalled();
+});
+
 it("freeTrial yalnızca ücretsiz tanıtım fiyatında süre döner", () => {
   const pkg = (introPrice: unknown) => ({ product: { introPrice } }) as never;
   expect(purchases.freeTrial(pkg({ price: 0, periodUnit: "WEEK", periodNumberOfUnits: 1, cycles: 1 }))).toBe("1 hafta");

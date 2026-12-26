@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import type { PurchasesPackage, PurchasesStoreProduct } from "react-native-purchases";
 
+import { getPaymentsOpen } from "@/lib/payments";
 import Purchases from "@/lib/store-sdk";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/i18n";
@@ -99,8 +100,14 @@ export async function trialEligible(userId: string, productIds: string[]): Promi
   }
 }
 
+/** Ekran açıkken satış kapatılmış olabilir: ödeme başlamadan hemen önce yeniden bak. */
+async function ensureOpen() {
+  if ((await getPaymentsOpen()) !== true) throw new Error(t("membership.closed"));
+}
+
 /** Satın al; kullanıcı vazgeçerse false döner. */
 export async function buy(userId: string, pkg: PurchasesPackage): Promise<boolean> {
+  await ensureOpen();
   await ensureConfigured(userId);
   try {
     await Purchases.purchasePackage(pkg);
@@ -166,6 +173,7 @@ export async function getPromoProducts(userId: string): Promise<Partial<Record<P
 
 /** Öne çıkarmayı satın al; vazgeçilirse false. Yayına alma sunucuda (webhook) olur. */
 export async function buyPromo(userId: string, product: PurchasesStoreProduct): Promise<boolean> {
+  await ensureOpen();
   await ensureConfigured(userId);
   try {
     await Purchases.purchaseStoreProduct(product);

@@ -5,11 +5,15 @@ import { t } from "@/lib/i18n";
 
 const mockGetPackages = jest.fn();
 const mockLog = jest.fn();
+let mockOpen: boolean | null = true;
+jest.mock("@/lib/payments", () => ({ getPaymentsOpen: () => Promise.resolve(mockOpen) }));
+let mockSupporterUntil: string | null = null;
 jest.mock("@/lib/purchases", () => ({
   purchasesAvailable: true,
   getPlanPackages: (...a: unknown[]) => mockGetPackages(...a),
-  getMembershipStatus: () => Promise.resolve({ creatorUntil: null, supporterUntil: null, paywallOn: true }),
-  isActive: () => false,
+  getMembershipStatus: () =>
+    Promise.resolve({ creatorUntil: null, supporterUntil: mockSupporterUntil, paywallOn: true }),
+  isActive: (u: string | null) => !!u,
   trialEligible: () => Promise.resolve({}),
   freeTrial: () => null,
   buy: jest.fn(),
@@ -45,4 +49,36 @@ it("Üretici avantajlarında yapay zekâyla düzenleme yazar", async () => {
   mockGetPackages.mockResolvedValueOnce({});
   await render(<MembershipScreen />);
   expect(await screen.findByText(t("membership.creatorPerk6"), { exact: false })).toBeTruthy();
+});
+
+describe("satış uzaktan kapatılabilir", () => {
+  beforeEach(() => mockGetPackages.mockReset());
+  afterEach(() => {
+    mockOpen = true;
+    mockSupporterUntil = null;
+  });
+
+  it("kapalıyken plan, fiyat ve abonelik metni yok; mağazaya da sorulmaz", async () => {
+    mockOpen = false;
+    await render(<MembershipScreen />);
+    expect(await screen.findByText(t("membership.closed"))).toBeTruthy();
+    expect(screen.queryByText(t("membership.creator"))).toBeNull();
+    expect(screen.queryByText(t("membership.legal"))).toBeNull();
+    expect(mockGetPackages).not.toHaveBeenCalled();
+  });
+
+  it("kapalıyken süren üyelik görünmeye devam eder", async () => {
+    mockOpen = false;
+    mockSupporterUntil = "2099-01-01T00:00:00Z";
+    await render(<MembershipScreen />);
+    expect(await screen.findByText(t("membership.supporter"))).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(t("membership.creator"))).toBeNull());
+  });
+
+  it("ayar okunamazsa satış başlamaz, tekrar denenebilir", async () => {
+    mockOpen = null;
+    await render(<MembershipScreen />);
+    expect((await screen.findAllByTestId("membership-retry")).length).toBe(2);
+    expect(mockGetPackages).not.toHaveBeenCalled();
+  });
 });
