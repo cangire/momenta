@@ -15,7 +15,9 @@ import { ReportSheet } from "@/components/report-sheet";
 import { ListsShelf } from "@/components/lists-shelf";
 import { UserCreations } from "@/components/user-creations";
 import { UserLibraryShelves } from "@/components/user-library-shelves";
+import { SeasonCard } from "@/components/season-card";
 import { SupporterBadge } from "@/components/supporter-badge";
+import { SEASONS, useSupporterSeason } from "@/lib/supporter-theme";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
@@ -99,7 +101,9 @@ export default function UserScreen() {
   }, [load, username]);
 
   const current = state?.username === username ? state : null;
+  const season = useSupporterSeason(current?.data?.user.id, current?.data?.user.isSupporter);
   if (profile && username === profile.username) return <Redirect href="/profile" />;
+
   if (!current) {
     return (
       <View style={styles.center}>
@@ -201,22 +205,24 @@ export default function UserScreen() {
         title={t("userScreen.reportTitle", { name })}
       />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.identity}>
-          <PersonAvatar name={name} photoUrl={user.avatarUrl} size={84} />
-          <View style={styles.flex}>
-            <Text style={styles.name}>{name}</Text>
-            {user.isSupporter ? <SupporterBadge /> : null}
-            <Text style={styles.muted}>@{user.username}</Text>
-            <Text style={styles.counts}>
-              <Text style={styles.countValue}>{counts.followers}</Text>{" "}
-              {t("userScreen.followers", { count: counts.followers })} ·{" "}
-              <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
-            </Text>
+        <SeasonCard season={season}>
+          <View style={styles.identity}>
+            <PersonAvatar name={name} photoUrl={user.avatarUrl} size={84} />
+            <View style={styles.flex}>
+              <Text style={styles.name}>{name}</Text>
+              {user.isSupporter ? <SupporterBadge emoji={season ? SEASONS[season].emojis[0] : undefined} /> : null}
+              <Text style={styles.muted}>@{user.username}</Text>
+              <Text style={styles.counts}>
+                <Text style={styles.countValue}>{counts.followers}</Text>{" "}
+                {t("userScreen.followers", { count: counts.followers })} ·{" "}
+                <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
+              </Text>
+            </View>
+            <Pressable onPress={openMenu} hitSlop={10}>
+              <Text style={styles.menu}>•••</Text>
+            </Pressable>
           </View>
-          <Pressable onPress={openMenu} hitSlop={10}>
-            <Text style={styles.menu}>•••</Text>
-          </Pressable>
-        </View>
+        </SeasonCard>
 
         {relation.muted && !relation.blocked ? <Text style={styles.mutedNote}>{t("userScreen.mutedNote")}</Text> : null}
         {relation.blocked ? (
@@ -278,7 +284,7 @@ export default function UserScreen() {
           </View>
         ) : null}
 
-        {!hidden ? <BadgesSection stats={stats} /> : null}
+        {!hidden ? <BadgesSection userId={user.id} supporter={user.isSupporter} /> : null}
 
         {!hidden ? <UserLibraryShelves userId={user.id} name={user.displayName ?? user.username} /> : null}
 

@@ -792,6 +792,18 @@ const account = {
     complaints:
       "Şikâyet ve talepler için {contact}. Tüketici olarak Tüketici Hakem Heyeti'ne ya da Tüketici Mahkemesi'ne başvurma hakkın saklıdır.",
   },
+  supporterTheme: {
+    title: "Profil teması",
+    settingsHint: "Mevsime göre renk ve emoji",
+    lead: "Profilini açan herkes bu temayı görür. Otomatik, mevsim değiştikçe kendiliğinden değişir; yılbaşında ayrı bir teması var.",
+    auto: "Otomatik (şu anki mevsim)",
+    winter: "Kış",
+    spring: "İlkbahar",
+    summer: "Yaz",
+    autumn: "Sonbahar",
+    off: "Temasız",
+    become: "Destekçi ol",
+  },
   membership: {
     creator: "Üretici",
     supporter: "Destekçi",
@@ -804,6 +816,7 @@ const account = {
     supporterPerk1: "Akışta reklam (sponsorlu kart) yok",
     supporterPerk2: "Profilinde destekçi rozeti",
     supporterPerk3: "Momenta'nın ücretsiz kalmasına katkı",
+    supporterPerk5: "Profilinde mevsimine göre değişen tema ve emoji",
     supporterPerk4: "İstersen eser sayfalarında anlık ve kesitleri gizle",
     thanks: "Teşekkürler!",
     thanksBody: "Üyeliğin birkaç saniye içinde etkinleşir.",

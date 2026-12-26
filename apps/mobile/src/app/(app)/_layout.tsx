@@ -428,6 +428,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="supporter-theme"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("supporterTheme.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="badges"
           options={{
             headerShown: true,

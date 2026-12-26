@@ -1,22 +1,23 @@
 import type { MediaType } from "@momenta/shared";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import type { LibraryStatRow } from "@/lib/profile";
+import { supabase } from "@/lib/supabase";
 
 /**
- * Rozetler: bitirdikçe açılan emojiler. Kütüphane sayılarından hesaplanır, ayrıca saklanmaz; süre ya da hedef yok,
- * bildirim gitmez. "Yeni açıldı" kutlaması için görülenler yalnızca cihazda tutulur.
+ * Rozetler: o yıl bitirdikçe açılan emojiler. Her yıl sıfırdan başlar, eski yılların rozetleri durur. Bitirme
+ * tarihlerinden hesaplanır, ayrıca saklanmaz; bildirim gitmez. "Yeni açıldı" kutlaması için görülenler yalnızca
+ * cihazda tutulur.
  */
 export const BADGE_GROUPS = [
-  { key: "movie", types: ["movie"], steps: [10, 50, 100, 250], emojis: ["🍿", "🎬", "🎥", "🏆"] },
-  { key: "tv", types: ["tv"], steps: [5, 20, 50, 100], emojis: ["📺", "🛋️", "🌙", "👑"] },
-  { key: "anime", types: ["anime"], steps: [5, 20, 50, 100], emojis: ["🍥", "🌸", "⛩️", "🐉"] },
-  { key: "book", types: ["book", "audiobook"], steps: [5, 20, 50, 100], emojis: ["📖", "📚", "🦉", "🏛️"] },
-  { key: "comics", types: ["manga", "novel", "comic"], steps: [5, 20, 50, 100], emojis: ["💬", "🖋️", "🥷", "🦸"] },
-  { key: "game", types: ["game"], steps: [5, 20, 50, 100], emojis: ["🎮", "🕹️", "👾", "🚀"] },
-  { key: "listen", types: ["music", "podcast"], steps: [10, 50, 100, 250], emojis: ["🎧", "🎵", "🎸", "🎤"] },
+  { key: "movie", types: ["movie"], steps: [5, 20, 50, 100], emojis: ["🍿", "🎬", "🎥", "🏆"] },
+  { key: "tv", types: ["tv"], steps: [3, 10, 20, 40], emojis: ["📺", "🛋️", "🌙", "👑"] },
+  { key: "anime", types: ["anime"], steps: [3, 10, 20, 40], emojis: ["🍥", "🌸", "⛩️", "🐉"] },
+  { key: "book", types: ["book", "audiobook"], steps: [5, 20, 40, 75], emojis: ["📖", "📚", "🦉", "🏛️"] },
+  { key: "comics", types: ["manga", "novel", "comic"], steps: [3, 10, 20, 50], emojis: ["💬", "🖋️", "🥷", "🦸"] },
+  { key: "game", types: ["game"], steps: [3, 10, 20, 40], emojis: ["🎮", "🕹️", "👾", "🚀"] },
+  { key: "listen", types: ["music", "podcast"], steps: [5, 20, 50, 100], emojis: ["🎧", "🎵", "🎸", "🎤"] },
   // Kaç ayrı türde bir şey bitirildi.
-  { key: "explorer", types: null, steps: [3, 5, 7, 9], emojis: ["🧭", "🗺️", "🔭", "🪐"] },
+  { key: "explorer", types: null, steps: [3, 4, 6, 8], emojis: ["🧭", "🗺️", "🔭", "🪐"] },
 ] as const satisfies readonly {
   key: string;
   types: readonly MediaType[] | null;
@@ -27,7 +28,7 @@ export const BADGE_GROUPS = [
 export type BadgeGroup = (typeof BADGE_GROUPS)[number]["key"];
 
 export interface Badge {
-  /** "book:20" */
+  /** "2026:book:20" */
   id: string;
   group: BadgeGroup;
   /** 0-3 */
@@ -37,14 +38,28 @@ export interface Badge {
   earned: boolean;
 }
 
-export function badgesOf(stats: LibraryStatRow[]): Badge[] {
+export interface YearFinish {
+  year: number;
+  type: MediaType;
+  items: number;
+}
+
+/** Kişinin yıl yıl bitirdikleri; sunucuda henüz yoksa ya da okunamazsa null (bölüm gösterilmez). */
+export async function getFinishesByYear(userId: string): Promise<YearFinish[] | null> {
+  const { data, error } = await supabase.rpc("finishes_by_year", { p_user: userId });
+  if (error) return null;
+  return (data as YearFinish[]) ?? [];
+}
+
+export const thisYear = () => new Date().getFullYear();
+
+export function badgesOf(finishes: YearFinish[], year: number): Badge[] {
   const done = new Map<MediaType, number>();
-  for (const r of stats) if (r.status === "completed") done.set(r.type, (done.get(r.type) ?? 0) + r.items);
-  const kinds = [...done.values()].filter((n) => n > 0).length;
+  for (const f of finishes) if (f.year === year) done.set(f.type, f.items);
   return BADGE_GROUPS.flatMap((g) => {
-    const have = g.types ? g.types.reduce((n, ty) => n + (done.get(ty) ?? 0), 0) : kinds;
+    const have = g.types ? g.types.reduce((n, ty) => n + (done.get(ty) ?? 0), 0) : done.size;
     return g.steps.map((need, i) => ({
-      id: `${g.key}:${need}`,
+      id: `${year}:${g.key}:${need}`,
       group: g.key,
       level: i as Badge["level"],
       emoji: g.emojis[i],
@@ -52,6 +67,14 @@ export function badgesOf(stats: LibraryStatRow[]): Badge[] {
       earned: have >= need,
     }));
   });
+}
+
+/** Rozet açılmış yıllar, yeniden eskiye; içinde bulunulan yıl hep başta. */
+export function badgeYears(finishes: YearFinish[], current: number): number[] {
+  const past = [...new Set(finishes.map((f) => f.year))].filter(
+    (y) => y < current && badgesOf(finishes, y).some((b) => b.earned),
+  );
+  return [current, ...past.sort((a, b) => b - a)];
 }
 
 /** Profilde her konunun yalnızca en yüksek rozeti görünür. */

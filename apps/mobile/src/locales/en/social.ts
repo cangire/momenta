@@ -149,12 +149,13 @@ const social: Shape<typeof tr> = {
   },
   badges: {
     title: "Badges",
-    unlocked: "New badge unlocked",
+    yearTitle: "{year} badges",
+    unlocked: "{year} badge unlocked",
     unlockedMany: { one: "{count} new badge unlocked", other: "{count} new badges unlocked" },
     see: "Tap to see",
     locked: "Not unlocked yet",
-    empty: "Emojis unlock here as you finish things.",
-    lead: "They unlock as you finish things. No deadline, no notifications.",
+    empty: "Emojis unlock here as you finish things this year.",
+    lead: "They start fresh every year and past years stay. Titles without a finish date don't count.",
     groups: {
       movie: "Movies",
       tv: "TV shows",

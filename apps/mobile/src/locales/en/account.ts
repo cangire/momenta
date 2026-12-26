@@ -797,6 +797,18 @@ const account: Shape<typeof tr> = {
     complaints:
       "For complaints and requests: {contact}. As a consumer you keep your right to apply to consumer arbitration committees or consumer courts.",
   },
+  supporterTheme: {
+    title: "Profile theme",
+    settingsHint: "Seasonal color and emoji",
+    lead: "Everyone who opens your profile sees this theme. Automatic changes with the seasons and has a special look for New Year.",
+    auto: "Automatic (current season)",
+    winter: "Winter",
+    spring: "Spring",
+    summer: "Summer",
+    autumn: "Autumn",
+    off: "No theme",
+    become: "Become a supporter",
+  },
   membership: {
     creator: "Creator",
     supporter: "Supporter",
@@ -809,6 +821,7 @@ const account: Shape<typeof tr> = {
     supporterPerk1: "No ads (sponsored cards) in the feed",
     supporterPerk2: "Supporter badge on your profile",
     supporterPerk3: "Helps keep Momenta free",
+    supporterPerk5: "A profile theme and emoji that change with the seasons",
     supporterPerk4: "Optionally hide moments and clips on title pages",
     thanks: "Thank you!",
     thanksBody: "Your membership will be active in a few seconds.",
