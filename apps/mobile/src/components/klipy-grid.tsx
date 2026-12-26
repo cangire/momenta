@@ -133,7 +133,7 @@ export function KlipyGrid({
         horizontal
         scrollsToTop={false}
         showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         style={styles.topics}
         contentContainerStyle={styles.topicsContent}
       >
