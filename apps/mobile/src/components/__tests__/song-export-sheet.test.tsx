@@ -17,6 +17,7 @@ it("şarkıyı seçilen uygulamanın aramasında açar, listeyi metin olarak pay
   const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
   await render(<SongExportSheet entries={entries} onClose={jest.fn()} />);
   expect(screen.queryByText("Dune")).toBeNull();
+  expect(screen.getByText(t("songExport.skipped", { count: 1 }))).toBeTruthy();
   await fireEvent.press(screen.getByText("Spotify"));
   await fireEvent.press(screen.getByText("YouTube Music"));
   expect(open.mock.calls.map(([u]) => u)).toEqual([

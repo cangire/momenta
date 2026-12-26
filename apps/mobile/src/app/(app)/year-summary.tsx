@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ListCover } from "@/components/list-card";
 import { FallbackCover } from "@/components/fallback-cover";
 import { Pressable } from "@/components/pressable";
 import { SendToChatSheet } from "@/components/send-to-chat-sheet";
@@ -26,6 +27,7 @@ import { genreLabel } from "@/lib/genres";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { listFinishedIn } from "@/lib/library";
+import { getLikedLists, type LikedList } from "@/lib/lists";
 import { logError } from "@/lib/report-error";
 import { sendMessage, startChat } from "@/lib/social";
 import { captureView, snapshotAvailable, type ViewHandle } from "@/lib/snapshot";
@@ -61,6 +63,7 @@ export default function YearSummaryScreen() {
   const year = Number(params.year) || seasonYear() || new Date().getFullYear();
   const [data, setData] = useState<YearSummary | null | undefined>(undefined);
   const [picks, setPicks] = useState<YearPicks | null>(null);
+  const [likedLists, setLikedLists] = useState<LikedList[]>([]);
   const { width } = useWindowDimensions();
   const [sharing, setSharing] = useState(false);
   const [sendingToChat, setSendingToChat] = useState(false);
@@ -91,6 +94,16 @@ export default function YearSummaryScreen() {
       cancelled = true;
     };
   }, [myId, year]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getLikedLists(year)
+      .then((lists) => !cancelled && setLikedLists(lists))
+      .catch((e) => logError(e, "yearSummary.lists"));
+    return () => {
+      cancelled = true;
+    };
+  }, [year]);
 
   async function share() {
     if (!data) return;
@@ -286,6 +299,31 @@ export default function YearSummaryScreen() {
             <Text style={styles.section}>{t("yearSummary.moments")}</Text>
             {moments.map((m) => (
               <Moment key={m.label} {...m} />
+            ))}
+          </>
+        ) : null}
+
+        {likedLists.length ? (
+          <>
+            <Text style={styles.section}>{t("yearSummary.likedLists")}</Text>
+            {likedLists.map((l) => (
+              <Link key={l.id} href={{ pathname: "/list/[id]", params: { id: l.id } }} asChild>
+                <Pressable>
+                  <View style={styles.moment}>
+                    <ListCover covers={l.covers} size={56} />
+                    <View style={styles.flex}>
+                      <Text style={styles.momentLabel}>{l.owner}</Text>
+                      <Text style={styles.momentTitle} numberOfLines={2}>
+                        {l.title}
+                      </Text>
+                      <Text style={styles.momentDate}>
+                        {t("list.itemCount", { count: l.itemCount })} ·{" "}
+                        {l.rating ? `★ ${l.rating}` : `♥ ${t("list.liked")}`}
+                      </Text>
+                    </View>
+                  </View>
+                </Pressable>
+              </Link>
             ))}
           </>
         ) : null}

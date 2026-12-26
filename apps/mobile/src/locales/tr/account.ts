@@ -546,7 +546,8 @@ const account = {
       step2: "Listeye film, oyun, albüm, podcast… karışık ekleyebilir, sıralayıp notlar yazabilirsin. Çalma listesinde “Şarkıları yapıştır” ile topluca ekle, “Şarkıları aktar” ile Spotify ya da YouTube Music'te kullan.",
       step3:
         "Herkese açık listeyi “Arkadaşına gönder” ile uygulama içinde yollayabilirsin; altında sohbet açılır. “Paylaş” ile link olarak da gönderebilirsin.",
-      step4: "Bir liste için de grup sohbeti başlatabilirsin.",
+      step4:
+        "Başkasının listesini puanlayabilir, “Listelerime al” ile kopyasını düzenleyebilir, “Hepsini ekle” ile içindekileri İzleyeceğim ya da Okuyacağım bölümüne atabilirsin; beğendiklerin yıl özetinde çıkar. Bir liste için grup sohbeti de başlatabilirsin.",
     },
     social: {
       title: "Arkadaşlar ve Akış",

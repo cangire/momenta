@@ -246,6 +246,7 @@ const media = {
   },
   // Yıl özeti (app/(app)/year-summary.tsx, lib/year-summary.ts).
   yearSummary: {
+    likedLists: "Beğendiğin listeler",
     cardFavs: "Yılın favorileri",
     title: "{year} özetin",
     loadFailed: "Özet yüklenemedi. Bağlantını kontrol edip tekrar dene.",
@@ -438,10 +439,30 @@ const media = {
     addSongs: "Şarkı ekle",
     pasteSongs: "Şarkıları yapıştır",
     exportSongs: "Şarkıları aktar",
+    copy: "Listelerime al",
+    addAll: "Hepsini ekle: {status}",
+    addAllDo: "Ekle",
+    addAllConfirm: {
+      one: "Listedeki {count} içerik kütüphanene “{status}” olarak eklenir. Zaten kütüphanendeyse değişmez.",
+      other: "Listedeki {count} içerik kütüphanene “{status}” olarak eklenir. Zaten kütüphanende olanlar değişmez.",
+    },
+    addAllNone: "Listedekilerin hepsi zaten kütüphanende.",
+    addAllFailed: "Eklenemedi. Bağlantını kontrol edip tekrar dene.",
+    openCopy: "Sende var, aç",
+    copyFailed: "Listelerine alınamadı. Bağlantını kontrol edip tekrar dene.",
+    copiedFrom: "{owner} paylaştı: {title}",
+    rate: "Puanla",
+    rated: "Puanın {rating}",
+    rateHint: "Puanını kimse görmez; en az 3 kişi puanlayınca ortalaması görünür. Silmek için aynı sayıya dokun.",
+    rateFailed: "Puan kaydedilemedi. Bağlantını kontrol edip tekrar dene.",
     onlyMusic: "Yalnızca müzik",
     emptyPlaylist: "Çalma listen boş. Şarkıları arayıp ekle ya da elindeki listeyi yapıştır.",
   },
   songExport: {
+    skipped: {
+      one: "Listedeki {count} içerik şarkı olmadığı için aktarılmaz.",
+      other: "Listedeki {count} içerik şarkı olmadığı için aktarılmaz.",
+    },
     whole: "Listeyi toptan taşı",
     wholeHint:
       "Şarkılar “Sanatçı - Şarkı” satırları olarak kopyalanır. Metinden çalma listesi kuran bir aktarma sitesine yapıştırınca liste Spotify ya da YouTube Music hesabında oluşur.",

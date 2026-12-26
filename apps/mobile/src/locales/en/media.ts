@@ -246,6 +246,7 @@ const media: Shape<typeof tr> = {
   },
   // Yıl özeti (app/(app)/year-summary.tsx, lib/year-summary.ts).
   yearSummary: {
+    likedLists: "Lists you liked",
     cardFavs: "Favourites of the year",
     title: "Your {year}",
     loadFailed: "Couldn't load your summary. Check your connection and try again.",
@@ -438,10 +439,30 @@ const media: Shape<typeof tr> = {
     addSongs: "Add songs",
     pasteSongs: "Paste songs",
     exportSongs: "Export songs",
+    copy: "Copy to my lists",
+    addAll: "Add all: {status}",
+    addAllDo: "Add",
+    addAllConfirm: {
+      one: "The {count} item in this list is added to your library as “{status}”. If you already have it, it stays as it is.",
+      other: "The {count} items in this list are added to your library as “{status}”. The ones you already have stay as they are.",
+    },
+    addAllNone: "Everything in this list is already in your library.",
+    addAllFailed: "Couldn't add them. Check your connection and try again.",
+    openCopy: "Open your copy",
+    copyFailed: "Couldn't copy the list. Check your connection and try again.",
+    copiedFrom: "Shared by {owner}: {title}",
+    rate: "Rate",
+    rated: "Your rating: {rating}",
+    rateHint: "Nobody sees your rating; the average shows once at least 3 people have rated. Tap the same number to clear it.",
+    rateFailed: "Couldn't save your rating. Check your connection and try again.",
     onlyMusic: "Music only",
     emptyPlaylist: "Your playlist is empty. Search and add songs, or paste a list you already have.",
   },
   songExport: {
+    skipped: {
+      one: "{count} item in this list isn't a song, so it isn't exported.",
+      other: "{count} items in this list aren't songs, so they aren't exported.",
+    },
     whole: "Move the whole list",
     wholeHint:
       "Songs are copied as “Artist - Song” lines. Paste them into a transfer site that builds playlists from text, and the list is created in your Spotify or YouTube Music account.",
