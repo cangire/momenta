@@ -147,3 +147,19 @@ Deno.test("handle: uygulama bağlantısı dosyaları expo.app'ten JSON olarak, y
   const other = await handle(new Request("https://mymomenta.app/.well-known/security.txt"), env, f);
   assertEquals(other.status, 302);
 });
+
+Deno.test("grup daveti: ad kaçışlı, web'de katılma uygulamanın adresinde; geçersiz bağlantıda düğme yok", () => {
+  assertEquals(parseSharePath("/s/group/abc123"), { kind: "group", id: "abc123" });
+  const share = { kind: "group" as const, id: "abc123" };
+  const group = { kind: "group" as const, name: "Cuma <b>gecesi</b>", count: 4 };
+  const html = renderPage(share, group, { lang: "tr", invite: false, config });
+  assertStringIncludes(html, "Cuma &lt;b&gt;gecesi&lt;/b&gt; grubuna davetlisin");
+  assertStringIncludes(html, "4 üye");
+  assertStringIncludes(html, 'href="momenta://s/group/abc123"');
+  assertStringIncludes(html, 'href="https://mymomenta.app/join/abc123"');
+  assertStringIncludes(html, "bir kez daha dokun");
+  const gone = renderPage(share, null, { lang: "tr", invite: false, config });
+  assertStringIncludes(gone, "süresi dolmuş");
+  assertFalse(gone.includes("momenta://"));
+  assertFalse(gone.includes("/join/"));
+});

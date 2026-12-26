@@ -4,8 +4,8 @@
 
 import { LOGO_SVG } from "./logo.ts";
 
-export type ShareKind = "user" | "list" | "creation" | "meme";
-export const KINDS: ShareKind[] = ["user", "list", "creation", "meme"];
+export type ShareKind = "user" | "list" | "creation" | "meme" | "group";
+export const KINDS: ShareKind[] = ["user", "list", "creation", "meme", "group"];
 export type Lang = "tr" | "en";
 export type Preview = Record<string, unknown> & { kind: ShareKind };
 
@@ -35,6 +35,12 @@ const STRINGS = {
     spoiler: "Spoiler içeriyor",
     landing: "{name} seni Momenta'ya davet ediyor. Katılınca birbirinizi otomatik takip edersiniz.",
     profileTitle: "{name} Momenta'da",
+    groupTitle: "{name} grubuna davetlisin",
+    groupText: "Ne izleyeceğinize, okuyacağınıza, oynayacağınıza birlikte karar verin.",
+    members: "{n} üye",
+    joinOnWeb: "Web'de katıl",
+    groupNotFound: "Bu davet bağlantısının süresi dolmuş ya da yenilenmiş. Arkadaşından yeni bağlantı iste.",
+    afterInstall: "Uygulamayı yeni indirdiysen bu bağlantıya bir kez daha dokun.",
   },
   en: {
     notFound: "This link is no longer valid or the post is private.",
@@ -51,6 +57,12 @@ const STRINGS = {
     spoiler: "Contains spoilers",
     landing: "{name} is inviting you to Momenta. You'll follow each other automatically when you join.",
     profileTitle: "{name} on Momenta",
+    groupTitle: "You're invited to {name}",
+    groupText: "Decide together what to watch, read and play.",
+    members: "{n} members",
+    joinOnWeb: "Join on the web",
+    groupNotFound: "This invite link has expired or was replaced. Ask your friend for a new one.",
+    afterInstall: "If you just installed the app, tap this link once more.",
   },
 } as const;
 type Key = keyof (typeof STRINGS)["tr"];
@@ -118,6 +130,12 @@ export function summary(d: Preview | null, lang: Lang): { title: string; descrip
         description: str(d.description)?.slice(0, 200) ?? tr(lang, "by", { name: str(d.author) ?? "" }),
         image: img(d.coverUrl),
       };
+    case "group":
+      return {
+        title: tr(lang, "groupTitle", { name: str(d.name) ?? "" }),
+        description: tr(lang, "groupText"),
+        image: null,
+      };
     case "meme": {
       const text = [str(d.topText), str(d.bottomText)].filter(Boolean).join(" / ");
       return {
@@ -130,6 +148,13 @@ export function summary(d: Preview | null, lang: Lang): { title: string; descrip
 }
 
 function body(d: Preview, lang: Lang): string {
+  if (d.kind === "group") {
+    return `<div class="card">
+<h1>${esc(tr(lang, "groupTitle", { name: str(d.name) ?? "" }))}</h1>
+<p class="muted">${esc(tr(lang, "members", { n: num(d.count) }))}</p>
+<p class="body">${esc(tr(lang, "groupText"))}</p>
+</div>`;
+  }
   if (d.kind === "user") {
     const covers = (Array.isArray(d.covers) ? d.covers : []).map(img).filter(Boolean) as string[];
     return `<div class="card">
@@ -220,6 +245,9 @@ export function renderPage(
   const q = invite ? "?invite=1" : "";
   const deepLink = share ? `momenta://s/${share.kind}/${encodeURIComponent(share.id)}${q}` : null;
   const image = s.image ?? config.fallbackImage;
+  const group = share?.kind === "group";
+  // Gruba web'den katılma, uygulamanın kendi adresinde (webUrl yalnızca eski paylaşım sayfalarını taşır).
+  const web = group ? `${config.siteUrl}/join/${encodeURIComponent(share!.id)}` : config.webUrl + path + q;
 
   return `<!doctype html>
 <html lang="${lang}">
@@ -243,15 +271,20 @@ export function renderPage(
 <main>
 <div class="brand"><img src="data:image/svg+xml,${encodeURIComponent(LOGO_SVG)}" alt="">Momenta</div>
 ${invite && d?.kind === "user" ? `<p class="body">${esc(tr(lang, "landing", { name: str(d.name) ?? "" }))}</p>` : ""}
-${d ? body(d, lang) : `<p class="muted">${esc(tr(lang, "notFound"))}</p>`}
+${d ? body(d, lang) : `<p class="muted">${esc(tr(lang, group ? "groupNotFound" : "notFound"))}</p>`}
 <div class="actions">
-${deepLink ? `<a class="btn primary" href="${esc(deepLink)}">${esc(tr(lang, "openInApp"))}</a>` : ""}
-${share ? `<a class="btn" href="${esc(config.webUrl + path + q)}">${esc(tr(lang, "openOnWeb"))}</a>` : ""}
+${deepLink && (d || !group) ? `<a class="btn primary" href="${esc(deepLink)}">${esc(tr(lang, "openInApp"))}</a>` : ""}
+${
+    share && (d || !group)
+      ? `<a class="btn" href="${esc(web)}">${esc(tr(lang, group ? "joinOnWeb" : "openOnWeb"))}</a>`
+      : ""
+  }
 ${
     config.appStoreUrl
       ? `<a class="btn" href="${esc(config.appStoreUrl)}">${esc(tr(lang, "getApp"))}</a>`
       : `<p class="tagline">${esc(tr(lang, "comingSoon"))}</p>`
   }
+${group && d ? `<p class="tagline">${esc(tr(lang, "afterInstall"))}</p>` : ""}
 <p class="tagline">${esc(tr(lang, "tagline"))}</p>
 </div>
 </main>

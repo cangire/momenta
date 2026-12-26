@@ -15,7 +15,7 @@ import { useAuth } from "@/providers/auth-provider";
 
 /**
  * Grup sohbeti kur: isteğe bağlı bir konu (içerik ya da liste), ad, arkadaşlar.
- * Bu konu için zaten grubun varsa önce onlar gösterilir.
+ * Arkadaş seçmeden de kurulur: grup açılınca bağlantıyla davet edilir. Bu konu için zaten grubun varsa önce onlar gösterilir.
  */
 export default function NewGroupScreen() {
   const { mediaId, listId, title } = useLocalSearchParams<{ mediaId?: string; listId?: string; title?: string }>();
@@ -52,10 +52,6 @@ export default function NewGroupScreen() {
   async function create() {
     if (!name.trim()) {
       setError(t("groupNew.nameRequired"));
-      return;
-    }
-    if (picked.size === 0) {
-      setError(t("groupNew.pickFriend"));
       return;
     }
     setSaving(true);
@@ -111,6 +107,7 @@ export default function NewGroupScreen() {
                 maxLength={80}
               />
               <Text style={styles.label}>{t("groupNew.who")}</Text>
+              <Text style={styles.muted}>{t("groupNew.inviteHint")}</Text>
             </View>
           }
         />
@@ -118,7 +115,7 @@ export default function NewGroupScreen() {
       <View style={styles.footer}>
         <ErrorText>{error}</ErrorText>
         <Button
-          title={picked.size ? t("groupNew.createWith", { count: picked.size }) : t("groupNew.pickFriends")}
+          title={picked.size ? t("groupNew.createWith", { count: picked.size }) : t("groupNew.createAndInvite")}
           onPress={create}
           loading={saving}
         />
