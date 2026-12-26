@@ -5,20 +5,22 @@ import { BadgeUnlock } from "@/components/badge-unlock";
 import { BadgesSection } from "@/components/badges-section";
 import { emitFinished } from "@/lib/finished-event";
 import { t } from "@/lib/i18n";
-import { getLibraryStats, type LibraryStatRow } from "@/lib/profile";
+import { getFinishesByYear, thisYear, type YearFinish } from "@/lib/badges";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   router: { push: (...a: unknown[]) => mockPush(...a) },
   Link: ({ children }: { children: unknown }) => children,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  useFocusEffect: (fn: () => void) => require("react").useEffect(fn, [fn]),
 }));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
 jest.mock("@/lib/haptics", () => ({ success: jest.fn() }));
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn() }));
-jest.mock("@/lib/profile", () => ({ getLibraryStats: jest.fn() }));
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/badges", () => ({ ...jest.requireActual("@/lib/badges"), getFinishesByYear: jest.fn() }));
 
-const books = (items: number) =>
-  [{ type: "book", status: "completed", items, owned: false, playtime_minutes: 0 }] as unknown as LibraryStatRow[];
+const books = (items: number, year = thisYear()): YearFinish[] => [{ type: "book", items, year }];
 
 beforeEach(async () => {
   jest.clearAllMocks();
@@ -26,9 +28,9 @@ beforeEach(async () => {
 });
 
 it("20. kitap bitince kart çıkar, dokununca rozetlere gider", async () => {
-  jest.mocked(getLibraryStats).mockResolvedValueOnce(books(19)).mockResolvedValueOnce(books(20));
+  jest.mocked(getFinishesByYear).mockResolvedValueOnce(books(19)).mockResolvedValueOnce(books(20));
   await render(<BadgeUnlock userId="u" />);
-  await waitFor(async () => expect(await AsyncStorage.getItem("momenta.badges:u")).toContain("book:5"));
+  await waitFor(async () => expect(await AsyncStorage.getItem("momenta.badges:u")).toContain(":book:5"));
   expect(screen.queryByTestId("badge-unlock")).toBeNull();
   await act(async () => emitFinished());
   await fireEvent.press(await screen.findByText("📚"));
@@ -37,10 +39,20 @@ it("20. kitap bitince kart çıkar, dokununca rozetlere gider", async () => {
 });
 
 it("başkasının profilinde rozet yoksa bölüm yok, kendi profilinde kısa açıklama var", async () => {
-  await render(<BadgesSection stats={books(1)} />);
+  jest.mocked(getFinishesByYear).mockResolvedValueOnce(books(1));
+  const other = await render(<BadgesSection userId="a" />);
+  await waitFor(() => expect(getFinishesByYear).toHaveBeenCalled());
   expect(screen.queryByTestId("badges-section")).toBeNull();
-  await render(<BadgesSection stats={books(1)} own />);
-  expect(screen.getByText(t("badges.empty"))).toBeTruthy();
-  await render(<BadgesSection stats={books(50)} />);
+  await other.unmount();
+  jest.mocked(getFinishesByYear).mockResolvedValueOnce(books(1));
+  await render(<BadgesSection userId="b" own />);
+  expect(await screen.findByText(t("badges.empty"))).toBeTruthy();
+});
+
+it("bu yıl henüz rozet yoksa son rozetli yıl gösterilir", async () => {
+  const last = thisYear() - 1;
+  jest.mocked(getFinishesByYear).mockResolvedValueOnce([...books(1), ...books(50, last)]);
+  await render(<BadgesSection userId="a" />);
+  expect(await screen.findByText(t("badges.yearTitle", { year: last }))).toBeTruthy();
   expect(screen.getByText("🦉")).toBeTruthy();
 });

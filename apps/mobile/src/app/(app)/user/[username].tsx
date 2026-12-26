@@ -254,7 +254,7 @@ export default function UserScreen() {
           </View>
         ) : null}
 
-        {!hidden ? <BadgesSection stats={stats} /> : null}
+        {!hidden ? <BadgesSection userId={user.id} /> : null}
 
         {!hidden ? <UserLibraryShelves userId={user.id} name={user.displayName ?? user.username} /> : null}
 
