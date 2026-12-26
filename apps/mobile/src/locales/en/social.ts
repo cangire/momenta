@@ -616,6 +616,8 @@ const social: Shape<typeof tr> = {
     stats: "My stats and year in review",
     settings: "Settings",
     edit: "Edit profile",
+    ownDone: "Finished",
+    ownNow: "In progress",
     entries: "in your library",
     owned: "owned",
     playHours: "hours played",

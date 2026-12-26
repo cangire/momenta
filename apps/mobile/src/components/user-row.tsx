@@ -21,34 +21,40 @@ export function UserRow({
   detail?: string | null;
 }) {
   const name = user.displayName ?? user.username;
+  // Sağdaki düğme bağlantının dışında: içinde kalırsa VoiceOver onu ayrı bir düğme olarak görmez.
   return (
-    <Link href={{ pathname: "/user/[username]", params: { username: user.username } }} asChild>
-      <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
-        <View style={styles.row}>
-          <PersonAvatar name={name} photoUrl={user.avatarUrl} size={44} />
-          <View style={styles.flex}>
-            <Text style={styles.name} numberOfLines={1}>
-              {name}
-            </Text>
-            <Text style={styles.username} numberOfLines={1}>
-              @{user.username}
-              {note ? ` · ${note}` : ""}
-            </Text>
-            {detail ? (
-              <Text style={styles.username} numberOfLines={1}>
-                {detail}
-              </Text>
-            ) : null}
-          </View>
-          {right}
-        </View>
-      </Pressable>
-    </Link>
+    <View style={styles.row}>
+      <View style={styles.flex}>
+        <Link href={{ pathname: "/user/[username]", params: { username: user.username } }} asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <View style={styles.person}>
+              <PersonAvatar name={name} photoUrl={user.avatarUrl} size={44} />
+              <View style={styles.flex}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {name}
+                </Text>
+                <Text style={styles.username} numberOfLines={1}>
+                  @{user.username}
+                  {note ? ` · ${note}` : ""}
+                </Text>
+                {detail ? (
+                  <Text style={styles.username} numberOfLines={1}>
+                    {detail}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          </Pressable>
+        </Link>
+      </View>
+      {right}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  person: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
   flex: { flex: 1 },
   name: { color: colors.text, fontSize: 15, fontWeight: "700" },
   username: { color: colors.textMuted, fontSize: 13 },

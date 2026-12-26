@@ -16,6 +16,7 @@ import { HEADER_SPACE } from "@/constants/layout";
 import { listLibrary } from "@/lib/library";
 import { mediaTypeLabels } from "@/lib/labels";
 import { t } from "@/lib/i18n";
+import { useAuth } from "@/providers/auth-provider";
 
 const COLUMNS = 3;
 const GAP = 10;
@@ -30,6 +31,7 @@ export default function UserLibraryScreen() {
     section: FriendSection;
     type?: MediaType | "all";
   }>();
+  const myId = useAuth().session?.user.id;
   const navigation = useNavigation();
   const { width } = useWindowDimensions();
   const [items, setItems] = useState<LibraryItem[] | null>(null);
@@ -41,9 +43,15 @@ export default function UserLibraryScreen() {
   };
 
   useLayoutEffect(() => {
-    const parts = [name, sectionTitles()[section] ?? "", type && type !== "all" ? mediaTypeLabels()[type] : ""];
+    const own =
+      userId === myId && section === "done"
+        ? t("profile.ownDone")
+        : userId === myId && section === "now"
+          ? t("profile.ownNow")
+          : null;
+    const parts = [name, own ?? sectionTitles()[section] ?? "", type && type !== "all" ? mediaTypeLabels()[type] : ""];
     navigation.setOptions({ headerTitle: parts.filter(Boolean).join(" · ") });
-  }, [navigation, name, section, type]);
+  }, [navigation, name, section, type, userId, myId]);
 
   useEffect(() => {
     let cancelled = false;
