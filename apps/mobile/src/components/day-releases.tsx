@@ -16,8 +16,11 @@ import {
   pickReleases,
   RELEASE_TYPES,
   releaseLabel,
+  savedRange,
+  saveRange,
   type DayRelease,
   type DayReleases,
+  type ReleaseRange,
   type ReleaseType,
 } from "@/lib/day-releases";
 import { t } from "@/lib/i18n";
@@ -57,6 +60,23 @@ export function DayReleaseList({
   const [openDate, setOpenDate] = useState<string | null>(null);
   // Gün değişince seçili tür kalır: yalnızca oyunlara bakan her günde oyunları görür.
   const [type, setType] = useState<ReleaseType | null>(null);
+  // Kullanıcı seçmediyse gün; gün boşsa hafta.
+  const [range, setRange] = useState<ReleaseRange | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    savedRange()
+      .then((r) => !cancelled && r && setRange((now) => now ?? r))
+      .catch((e) => logError(e, "calendar.releaseRange"));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function chooseRange(r: ReleaseRange) {
+    setRange(r);
+    saveRange(r).catch((e) => logError(e, "calendar.releaseRange"));
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -112,25 +132,50 @@ export function DayReleaseList({
   const dayHeading = t(
     date === today ? "calendar.outToday" : date > today ? "calendar.outLater" : "calendar.outThatDay",
   );
-  if (loaded?.date !== date) {
+  const ready = loaded?.date === date ? loaded : null;
+  const pick = (r: ReleaseRange) =>
+    pickReleases(ready?.data ?? { day: [], week: [] }, r, active, (x) => hidden.has(x.type) || shown.includes(x.id));
+  // Gelecek günde önceki günlerin yeri yok: seçim gösterilmez.
+  const future = date > today;
+  const shownRange: ReleaseRange = future
+    ? "day"
+    : (range ?? (ready && !pick("day").length && pick("week").length ? "week" : "day"));
+  const tab = (r: ReleaseRange, label: string) => (
+    <Pressable
+      onPress={() => chooseRange(r)}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityState={{ selected: shownRange === r }}
+    >
+      <Text style={[styles.heading, shownRange !== r && styles.headingOff]}>{label}</Text>
+    </Pressable>
+  );
+  const header = (
+    <>
+      {future ? (
+        <Text style={styles.heading}>{dayHeading}</Text>
+      ) : (
+        <View style={styles.tabs}>
+          {tab("day", dayHeading)}
+          {tab("week", t(date === today ? "calendar.outLast7" : "calendar.outWeekBefore"))}
+        </View>
+      )}
+      {chips}
+    </>
+  );
+  if (!ready) {
     return (
       <View style={styles.section}>
-        <Text style={styles.heading}>{dayHeading}</Text>
-        {chips}
+        {header}
         <ActivityIndicator color={colors.accent} style={styles.spinner} />
       </View>
     );
   }
-  const { day, week } = pickReleases(
-    loaded.data ?? { day: [], week: [] },
-    active,
-    (r) => hidden.has(r.type) || shown.includes(r.id),
-  );
+  const list = pick(shownRange);
   const open = openDate === date;
-  const count = (l: DayRelease[]) => (open ? l : l.slice(0, FIRST));
 
   const row = (r: DayRelease, showDate: boolean) => {
-    const has = loaded.mine.has(r.id) || added.has(r.id);
+    const has = ready.mine.has(r.id) || added.has(r.id);
     return (
       <View key={r.id} style={styles.row}>
         <Link href={{ pathname: "/media/[id]", params: { id: r.id } }} asChild>
@@ -186,37 +231,27 @@ export function DayReleaseList({
   };
 
   return (
-    <>
-      {day.length || !week.length ? (
-        <View style={styles.section}>
-          <Text style={styles.heading}>{dayHeading}</Text>
-          {chips}
-          {day.length ? (
-            count(day).map((r) => row(r, false))
-          ) : (
-            <Text style={styles.muted}>{t(loaded.data ? "calendar.outNothing" : "calendar.outFailed")}</Text>
-          )}
-        </View>
-      ) : null}
-      {week.length ? (
-        <View style={styles.section}>
-          <Text style={styles.heading}>{t(date === today ? "calendar.outLast7" : "calendar.outWeekBefore")}</Text>
-          {day.length ? null : chips}
-          {count(week).map((r) => row(r, true))}
-        </View>
-      ) : null}
-      {!open && (day.length > FIRST || week.length > FIRST) ? (
+    <View style={styles.section}>
+      {header}
+      {list.length ? (
+        (open ? list : list.slice(0, FIRST)).map((r) => row(r, shownRange === "week"))
+      ) : (
+        <Text style={styles.muted}>{t(ready.data ? "calendar.outNothing" : "calendar.outFailed")}</Text>
+      )}
+      {!open && list.length > FIRST ? (
         <Pressable onPress={() => setOpenDate(date)} hitSlop={8} accessibilityRole="button" style={styles.more}>
           <Text style={styles.moreText}>{t("calendar.showMore")}</Text>
         </Pressable>
       ) : null}
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   section: { marginTop: 22, gap: 2 },
   heading: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginBottom: 6 },
+  tabs: { flexDirection: "row", flexWrap: "wrap", columnGap: 18 },
+  headingOff: { color: colors.textMuted },
   spinner: { alignSelf: "flex-start", marginVertical: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   info: { flex: 1 },

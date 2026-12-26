@@ -1,6 +1,7 @@
 // "O gün çıkanlar" (takvim): tarih hesapları ve seçim kuralları. Ağ ve veritabanı day-releases/index.ts'te.
 
 import { tooOften } from "./episodes.ts";
+import { isTrailerTitle } from "./youtube.ts";
 import { isLatin, type DatedRelease } from "./tmdb.ts";
 
 /** Önbellekte duran, yanıta giden kayıt. */
@@ -84,23 +85,8 @@ export interface ChannelRow {
   metadata: Record<string, unknown>;
 }
 
-/** En çok abonesi olan kanallar; aynı kanalın başka dildeki kopyaları ("kurzgesagt_es") alınmaz. */
-export function mainChannels(rows: ChannelRow[], limit: number): ChannelRow[] {
-  const handles: string[] = [];
-  return rows
-    .filter((r) => !!r.poster_url && isLatin(r.title) && typeof r.metadata.yt_channel_id === "string")
-    .sort((a, b) => Number(b.metadata.vote_count ?? 0) - Number(a.metadata.vote_count ?? 0))
-    .filter((r) => {
-      const handle = String(r.metadata.handle ?? "").replace(/^@/, "").toLowerCase();
-      if (handle && handles.some((h) => handle.includes(h))) return false;
-      if (handle.length >= 5) handles.push(handle);
-      return true;
-    })
-    .slice(0, limit);
-}
-
 /**
- * Kanalın bu aralıkta yayınladığı videolar (Türkiye günleriyle), günde en yenisi. Kısa videolar sayılmaz; neredeyse her
+ * Kanalın bu aralıkta yayınladığı videolar (Türkiye günleriyle), günde en yenisi. Kısa videolar ve tanıtımlar sayılmaz; neredeyse her
  * gün video koyan kanal hiç önerilmez.
  */
 export function channelDays(
@@ -109,7 +95,7 @@ export function channelDays(
   from: string,
   to: string,
 ): DayItem[] {
-  const videos = all.filter((v) => !v.short && !!v.date);
+  const videos = all.filter((v) => !v.short && !!v.date && !isTrailerTitle(v.title));
   if (tooOften(videos.map((v) => v.date!))) return [];
   const byDay = new Map<string, DayItem>();
   for (const v of [...videos].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))) {
