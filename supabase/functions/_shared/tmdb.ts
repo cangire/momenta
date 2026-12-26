@@ -765,6 +765,70 @@ export async function tmdbUpcomingTv(): Promise<CatalogItem[]> {
     .filter((i) => i.type === "tv");
 }
 
+// ---------------------------------------------------------------------------
+// Takvim: o gün / o hafta çıkanlar
+
+/** Bir günde çıkan: içerik, günü ve nasıl çıktığı. */
+export interface DatedRelease {
+  item: CatalogItem;
+  date: string;
+  label: "theater" | "digital" | "series" | "season" | "release";
+}
+
+/**
+ * Bir günde Türkiye'de vizyona ("theater") ya da dijitale ("digital") çıkan popüler filmler. Liste yanıtındaki tarih
+ * filmin genel çıkış tarihi olabildiği için gün gün sorulur: tarih sorgunun kendisinden bilinir.
+ */
+export async function tmdbMoviesOn(date: string, label: "theater" | "digital"): Promise<DatedRelease[]> {
+  const d = await tmdbGet<{ results: TmdbResult[] }>("/discover/movie", {
+    language: tmdbLanguage(),
+    sort_by: "popularity.desc",
+    region: "TR",
+    with_release_type: label === "digital" ? "4" : "2|3",
+    "release_date.gte": date,
+    "release_date.lte": date,
+    include_adult: "false",
+  });
+  return d.results.map((r) => ({ item: toCatalogItem({ ...r, media_type: "movie" }), date, label }));
+}
+
+/** Haber ve sohbet programları: her gün bölümü çıktığı için listeyi doldurur. */
+const DAILY_TV_GENRES = "10763|10767";
+
+/** Aralıkta ilk kez başlayan popüler diziler ile yeni sezonu başlayanlar (animeler hariç). */
+export async function tmdbTvStarting(from: string, to: string): Promise<DatedRelease[]> {
+  const base = {
+    language: tmdbLanguage(),
+    sort_by: "popularity.desc",
+    without_genres: DAILY_TV_GENRES,
+    include_adult: "false",
+  };
+  const tvItem = (r: TmdbResult) => toCatalogItem({ ...r, media_type: "tv" });
+  const [fresh, airing] = await Promise.all([
+    tmdbGet<{ results: TmdbResult[] }>("/discover/tv", {
+      ...base,
+      "first_air_date.gte": from,
+      "first_air_date.lte": to,
+    }),
+    tmdbGet<{ results: TmdbResult[] }>("/discover/tv", { ...base, "air_date.gte": from, "air_date.lte": to }),
+  ]);
+  const series: DatedRelease[] = fresh.results
+    .filter((r) => r.first_air_date)
+    .map((r) => ({ item: tvItem(r), date: r.first_air_date!, label: "series" }));
+  // Yayını sürenlerden sezonu bu aralıkta başlayanlar: başlangıç günü yalnızca dizi ayrıntısında var.
+  const older = airing.results.filter((r) => (r.first_air_date ?? "") < from).slice(0, 12);
+  const seasons = await Promise.all(
+    older.map(async (r): Promise<DatedRelease | null> => {
+      const d = await tmdbGet<{ seasons?: { season_number: number; air_date?: string | null }[] }>(`/tv/${r.id}`, {
+        language: tmdbLanguage(),
+      });
+      const s = (d.seasons ?? []).find((x) => x.season_number > 1 && !!x.air_date && x.air_date >= from && x.air_date <= to);
+      return s ? { item: tvItem(r), date: s.air_date!, label: "season" } : null;
+    }),
+  );
+  return [...series, ...seasons.filter((s): s is DatedRelease => !!s)].filter((x) => x.item.type === "tv");
+}
+
 /** Fragman (YouTube anahtarı): önce Türkçe, sonra İngilizce / dilsiz; resmî fragman > fragman > teaser. */
 export async function tmdbTrailerKey(type: "movie" | "tv", id: number): Promise<string | null> {
   const d = await tmdbGet<{
