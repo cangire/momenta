@@ -50,15 +50,18 @@ export function useConfirmMenu() {
 
   const open = (title: string, ...actions: ConfirmAction[]) => setState({ title, items: actions.map(confirmItem) });
 
-  /** Onay istemeyen satırlar. */
-  const openItems = (title: string, items: ActionItem[]) => setState({ title, items });
+  const toItem = (a: ConfirmAction | ActionItem) => ("run" in a ? confirmItem(a) : a);
+
+  /** Düz satırlar ve onaylı işlemler bir arada. */
+  const openItems = (title: string, items: (ConfirmAction | ActionItem)[]) =>
+    setState({ title, items: items.map(toItem) });
 
   /** Mesaja kim hangi tepkiyi verdi. */
   const openWho = (title: string, who: ReactionWho[], items: ActionItem[]) => setState({ title, who, items });
 
   /** Mesaja basılı tutunca: üstte tepkiler, altında düz satırlar (yanıtla, şikâyet) ve onaylı işlem (sil). */
   const openMessage = (title: string, reactions: ReactionPick, ...actions: (ConfirmAction | ActionItem)[]) =>
-    setState({ title, reactions, items: actions.map((a) => ("run" in a ? confirmItem(a) : a)) });
+    setState({ title, reactions, items: actions.map(toItem) });
 
   const menu = state ? (
     <ActionMenu

@@ -39,11 +39,13 @@ import { colors } from "@/constants/colors";
 import {
   asDeletedGroupMessage,
   asReportedGroupMessage,
+  canModerate,
   getGroupMessages,
   getMembers,
   getMyGroups,
   getGroupSeen,
   markGroupRead,
+  removeGroupMessage,
   removeMember,
   sendGroupMessage,
   subscribeGroup,
@@ -151,7 +153,7 @@ export default function GroupChatScreen() {
       (m) =>
         m.deleted &&
         setMessages((prev) =>
-          prev.map((x) => (x.id === m.id ? asDeletedGroupMessage(x) : x)),
+          prev.map((x) => (x.id === m.id ? asDeletedGroupMessage(x, m.removedByAdmin) : x)),
         ),
     );
     return () => {
@@ -274,12 +276,21 @@ export default function GroupChatScreen() {
       }),
     );
 
+  /** Kurucu ve yönetici başkasının mesajını da siler. */
+  const adminDelete = (m: GroupMessage) => ({
+    ...deleteMessageAction(async () => {
+      await removeGroupMessage(m.id);
+      setMessages((prev) => prev.map((x) => (x.id === m.id ? asDeletedGroupMessage(x, true) : x)));
+    }),
+    warning: t("chatDelete.adminWarning"),
+  });
+
   const askReport = (m: GroupMessage) =>
     openMessage(t("chatReport.message"), reactions.pickerFor(m.id), reply(m), {
       label: t("feedMenu.report"),
       icon: "flag-outline",
       onPress: () => setReporting(m),
-    });
+    }, ...(canModerate(group?.role, members.get(m.senderId)?.role) ? [adminDelete(m)] : []));
   const reportedSender = reporting ? members.get(reporting.senderId) : undefined;
 
   if (group === undefined) {

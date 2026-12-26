@@ -99,7 +99,7 @@ export function GroupMessageRow({
           ]}
         >
           {gone ? null : quote}
-          {gone ? <DeletedMessage reported={item.reported} /> : null}
+          {gone ? <DeletedMessage reported={item.reported} byAdmin={item.removedByAdmin} /> : null}
           {item.hasSpoiler ? (
             <View style={styles.spoilerRow}>
               <Ionicons name={hidden ? "eye-off" : "eye"} size={14} color={colors.text} />

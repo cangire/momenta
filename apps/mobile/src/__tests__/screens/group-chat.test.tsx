@@ -6,6 +6,7 @@ import GroupChatScreen from "@/app/(app)/group/[id]";
 import {
   getGroupMessages,
   getMyGroups,
+  removeGroupMessage,
   removeMember,
   sendGroupMessage,
   subscribeGroup,
@@ -41,6 +42,8 @@ jest.mock("@/lib/message-reactions", () => ({
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn(), showError: jest.fn() }));
 jest.mock("@/lib/klipy", () => ({ klipyCustomerId: jest.fn(), klipyShared: jest.fn() }));
 jest.mock("@/lib/groups", () => ({
+  ...jest.requireActual("@/lib/groups"),
+  removeGroupMessage: jest.fn(() => Promise.resolve()),
   getGroupMessages: jest.fn(),
   getMembers: () => Promise.resolve([{ id: "me", username: "can", displayName: null, avatarUrl: null, role: "owner" }]),
   getMyGroups: jest.fn(),
@@ -183,4 +186,22 @@ it("mesaja basılı tutup yanıtlanır; spoiler alıntıda açılmaz", async () 
   // Yazma alanındaki kapanır, mesajdaki kalır.
   expect(screen.getAllByText(t("recommendationChat.replySpoiler"))).toHaveLength(1);
   expect(screen.queryByText("katil uşak")).toBeNull();
+});
+
+it("kurucu başkasının mesajını onayla siler; üyede bu seçenek yok", async () => {
+  await render(<GroupChatScreen />);
+  await fireEvent(await screen.findByText("mesaj:selam"), "longPress");
+  await fireEvent.press(screen.getByText(t("chatDelete.message")));
+  expect(screen.getByText(t("chatDelete.adminWarning"))).toBeTruthy();
+  expect(removeGroupMessage).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText(t("chatDelete.confirm")));
+  expect(removeGroupMessage).toHaveBeenCalledWith("1");
+  await waitFor(() => expect(screen.queryByText("mesaj:selam")).toBeNull());
+  await screen.unmount();
+
+  jest.mocked(getMyGroups).mockResolvedValue([{ ...GROUP, role: "member" }]);
+  await render(<GroupChatScreen />);
+  await fireEvent(await screen.findByText("mesaj:selam"), "longPress");
+  expect(screen.getByText(t("feedMenu.report"))).toBeTruthy();
+  expect(screen.queryByText(t("chatDelete.message"))).toBeNull();
 });

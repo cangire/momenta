@@ -538,7 +538,7 @@ const account: Shape<typeof tr> = {
       step3:
         "If you're going to give away the ending or a surprise, mark your message as a spoiler with the eye icon; others see it when they tap.",
       step4:
-        "New messages arrive instantly; in the bell they're collapsed into one line per group. Press and hold a message to react to it. You can leave a group any time.",
+        "New messages arrive instantly; in the bell they're collapsed into one line per group. Press and hold a message to reply or react to it. In group info the owner picks admins and can disband the group; admins can remove members and delete messages.",
       step5:
         'With "Plan a watch", pick a day and time: group members get a notification, RSVPs (going / maybe / can\'t make it) are collected, and we remind you ~1 hour before it starts.',
       step6:

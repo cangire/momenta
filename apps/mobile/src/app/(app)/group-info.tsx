@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Pressable } from "@/components/pressable";
 import { t } from "@/lib/i18n";
 import { Button, ErrorText, TextField } from "@/components/form";
+import { useConfirmMenu } from "@/components/confirm-menu";
 import { FriendPicker } from "@/components/friend-picker";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -15,10 +16,13 @@ import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
 import {
   addMembers,
+  canModerate,
+  disbandGroup,
   getMembers,
   getMyGroups,
   removeMember,
   renameGroup,
+  setGroupAdmin,
   type GroupMember,
   type GroupSummary,
 } from "@/lib/groups";
@@ -30,7 +34,7 @@ async function fetchInfo(id: string) {
   return { group: groups.find((x) => x.id === id) ?? null, members };
 }
 
-/** Grup bilgisi: ad (sahibi değiştirir), üyeler, kişi ekle, üye çıkar, gruptan ayrıl. */
+/** Grup bilgisi: ad, üyeler, kişi ekle, ayrıl. Kurucu yönetici atar ve grubu dağıtır; kurucu ve yönetici üye çıkarır. */
 export default function GroupInfoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
@@ -99,7 +103,8 @@ export default function GroupInfoScreen() {
   }
 
   // Onay: açılır pencere yerine düğmenin kendisi "Emin misin?" olur (her platformda çalışır).
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const { ask, openItems, menu } = useConfirmMenu();
 
   async function leave() {
     if (!myId) return;
@@ -111,15 +116,57 @@ export default function GroupInfoScreen() {
     }
   }
 
-  async function kick(m: GroupMember) {
-    try {
-      await removeMember(id, m.id);
-      setConfirming(null);
-      await load();
-    } catch {
-      setError(t("groupInfo.kickFailed"));
-    }
-  }
+  const setRole = (m: GroupMember, admin: boolean) => {
+    setError(null);
+    setGroupAdmin(id, m.id, admin)
+      .then(load)
+      .catch(() => setError(t("groupInfo.roleFailed")));
+  };
+
+  const manage = (m: GroupMember) => {
+    const label = m.displayName ?? m.username;
+    openItems(label, [
+      ...(owner
+        ? [
+            m.role === "admin"
+              ? {
+                  label: t("groupInfo.removeAdmin"),
+                  icon: "shield-outline" as const,
+                  onPress: () => setRole(m, false),
+                }
+              : {
+                  label: t("groupInfo.makeAdmin"),
+                  icon: "shield-checkmark-outline" as const,
+                  onPress: () => setRole(m, true),
+                },
+          ]
+        : []),
+      {
+        label: t("groupInfo.kick"),
+        icon: "person-remove-outline",
+        warning: t("groupInfo.kickWarning", { name: label }),
+        confirm: t("groupInfo.confirmKick"),
+        failed: t("groupInfo.kickFailed"),
+        run: async () => {
+          await removeMember(id, m.id);
+          setMembers((prev) => prev?.filter((x) => x.id !== m.id) ?? null);
+        },
+      },
+    ]);
+  };
+
+  const disband = () =>
+    ask({
+      label: t("groupInfo.disband"),
+      icon: "trash-outline",
+      warning: t("groupInfo.disbandWarning"),
+      confirm: t("groupInfo.confirmDisband"),
+      failed: t("groupInfo.disbandFailed"),
+      run: async () => {
+        await disbandGroup(id);
+        router.dismissTo({ pathname: "/inbox", params: { tab: "groups" } });
+      },
+    });
 
   if (!members) {
     return (
@@ -169,36 +216,38 @@ export default function GroupInfoScreen() {
                       {label}
                       {m.id === myId ? ` ${t("voiceRoom.you")}` : ""}
                     </Text>
-                    <Text style={styles.muted}>{m.role === "owner" ? t("groupInfo.owner") : `@${m.username}`}</Text>
+                    <Text style={styles.muted}>
+                      {m.role === "owner"
+                        ? t("groupInfo.owner")
+                        : m.role === "admin"
+                          ? t("groupInfo.admin")
+                          : `@${m.username}`}
+                    </Text>
                   </View>
                 </Pressable>
               </Link>
-              {owner && m.id !== myId ? (
-                confirming === m.id ? (
-                  <Pressable onPress={() => kick(m)} style={styles.kickConfirm} hitSlop={6}>
-                    <Text style={styles.kickText}>{t("groupInfo.kick")}</Text>
-                  </Pressable>
-                ) : (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("common.a11y.remove")}
-                    onPress={() => setConfirming(m.id)}
-                    hitSlop={8}
-                  >
-                    <Ionicons name="remove-circle-outline" size={22} color={colors.danger} />
-                  </Pressable>
-                )
+              {m.id !== myId && canModerate(group?.role, m.role) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("groupInfo.manage", { name: label })}
+                  onPress={() => manage(m)}
+                  hitSlop={12}
+                >
+                  <Ionicons name="ellipsis-horizontal" size={20} color={colors.textMuted} />
+                </Pressable>
               ) : null}
             </View>
           );
         })}
 
         <ErrorText>{error}</ErrorText>
-        {confirming === "leave" ? (
+        {confirming ? (
           <View style={styles.confirmRow}>
-            <Text style={styles.confirmText}>{t("groupInfo.leaveWarning")}</Text>
+            <Text style={styles.confirmText}>
+              {t(owner && members.length > 1 ? "groupInfo.leaveWarningOwner" : "groupInfo.leaveWarning")}
+            </Text>
             <View style={styles.confirmButtons}>
-              <Pressable onPress={() => setConfirming(null)} style={styles.cancelButton}>
+              <Pressable onPress={() => setConfirming(false)} style={styles.cancelButton}>
                 <Text style={styles.cancelText}>{t("common.cancel")}</Text>
               </Pressable>
               <Pressable onPress={leave} style={styles.kickConfirm}>
@@ -207,12 +256,19 @@ export default function GroupInfoScreen() {
             </View>
           </View>
         ) : (
-          <Pressable onPress={() => setConfirming("leave")} style={styles.leave}>
+          <Pressable onPress={() => setConfirming(true)} style={styles.leave}>
             <Ionicons name="exit-outline" size={18} color={colors.danger} />
             <Text style={styles.leaveText}>{t("groupInfo.leave")}</Text>
           </Pressable>
         )}
+        {owner ? (
+          <Pressable onPress={disband} accessibilityRole="button" style={styles.disband}>
+            <Ionicons name="trash-outline" size={18} color={colors.danger} />
+            <Text style={styles.leaveText}>{t("groupInfo.disband")}</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
+      {menu}
 
       <Modal
         visible={adding}
@@ -281,6 +337,7 @@ const styles = StyleSheet.create({
   memberName: { color: colors.text, fontSize: 15, fontWeight: "700" },
   muted: { color: colors.textMuted, fontSize: 13 },
   leave: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 24 },
+  disband: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
   leaveText: { color: colors.danger, fontSize: 15, fontWeight: "700" },
   confirmRow: { marginTop: 24, gap: 10, backgroundColor: colors.surface, borderRadius: 12, padding: 14 },
   confirmText: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
