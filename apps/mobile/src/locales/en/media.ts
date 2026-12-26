@@ -101,7 +101,7 @@ const media: Shape<typeof tr> = {
     status: "Status",
     everything: "Everything",
     accountLinks: "Connected accounts",
-    importVideo: "Import movies, shows, anime",
+    importVideo: "Import movies, shows, anime, books",
     importMusic: "Import from Spotify / YouTube Music",
     importMusicSub: "Your saved songs, albums, artists and podcasts",
     empty:

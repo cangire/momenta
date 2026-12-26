@@ -163,6 +163,9 @@ it("importLibraryEntries 200'lük parçalarla gönderir", async () => {
   const second = mockDb.call("rpc:import_library", 1).first("rpc") as { p_items: unknown[] };
   expect(second.p_items).toHaveLength(50);
   expect(second.p_items[0]).toEqual({ media_id: "m200", status: "completed", rating: null });
+  await importLibraryEntries([{ mediaId: "m1", status: "completed", finishedOn: "2024-05-31" }]);
+  const dated = mockDb.call("rpc:import_library", 2).first("rpc") as { p_items: unknown[] };
+  expect(dated.p_items).toEqual([{ media_id: "m1", status: "completed", rating: null, finished_on: "2024-05-31" }]);
 });
 
 describe("listLibrary", () => {

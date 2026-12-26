@@ -56,7 +56,7 @@ export default function TasteScreen() {
   const visibleShelves = (shelves ?? [])
     .map((s) => ({ ...s, items: s.items.filter((i) => !hidden.has(i.type)) }))
     .filter((s) => s.items.length > 0);
-  const showVideoImport = !hidden.has("movie") || !hidden.has("tv");
+  const showVideoImport = !hidden.has("movie") || !hidden.has("tv") || !hidden.has("book");
   const showMusicImport = !hidden.has("music");
 
   useEffect(() => {

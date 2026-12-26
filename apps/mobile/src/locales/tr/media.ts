@@ -98,7 +98,7 @@ const media = {
     status: "Durum",
     everything: "Hepsi",
     accountLinks: "Hesap bağlantıları",
-    importVideo: "Film, dizi, anime aktar",
+    importVideo: "Film, dizi, anime, kitap aktar",
     importMusic: "Spotify / YouTube Music'ten aktar",
     importMusicSub: "Kayıtlı şarkıların, albümlerin, sanatçıların ve podcastlerin",
     empty:

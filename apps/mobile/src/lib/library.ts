@@ -271,13 +271,19 @@ export async function addToPlanned(userId: string, mediaIds: string[]): Promise<
  * kütüphanede olanların yalnızca durumu ve (verildiyse) puanı güncellenir — kaynak ve zaman korunur, Akış dolmaz.
  */
 export async function importLibraryEntries(
-  entries: { mediaId: string; status: LibraryStatus; rating?: number | null }[],
+  /** `finishedOn` ("2024-05-31") bilinmiyorsa kayıt hiçbir yılın özetinde sayılmaz. */
+  entries: { mediaId: string; status: LibraryStatus; rating?: number | null; finishedOn?: string | null }[],
 ): Promise<void> {
   for (let i = 0; i < entries.length; i += 200) {
     const { error } = await supabase.rpc("import_library", {
       p_items: entries
         .slice(i, i + 200)
-        .map((e) => ({ media_id: e.mediaId, status: e.status, rating: e.rating ?? null })),
+        .map((e) => ({
+          media_id: e.mediaId,
+          status: e.status,
+          rating: e.rating ?? null,
+          ...(e.finishedOn ? { finished_on: e.finishedOn } : {}),
+        })),
     });
     if (error) throw error;
   }

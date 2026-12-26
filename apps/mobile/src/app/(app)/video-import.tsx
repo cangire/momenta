@@ -19,7 +19,8 @@ import {
   fetchAnilist,
   parsePastedList,
   matchEntries,
-  MAX_ENTRIES,
+  isBookSource,
+  maxEntries,
   parseVideoFile,
   saveImported,
   type ImportEntry,
@@ -37,6 +38,8 @@ const SOURCES: { key: VideoSource; label: string | TKey }[] = [
   { key: "imdb", label: "IMDb" },
   { key: "anilist", label: "AniList" },
   { key: "mal", label: "MyAnimeList" },
+  { key: "goodreads", label: "Goodreads" },
+  { key: "storygraph", label: "StoryGraph" },
   { key: "paste", label: "videoImport.otherPlatforms" },
 ];
 
@@ -77,6 +80,18 @@ const GUIDE: Record<VideoSource, { steps: TKey[]; url: string; urlLabel: TKey; n
     urlLabel: "videoImport.anilistUrlLabel",
     note: "videoImport.anilistNote",
   },
+  goodreads: {
+    steps: ["videoImport.goodreadsStep1", "videoImport.goodreadsStep2"],
+    url: "https://www.goodreads.com/review/import",
+    urlLabel: "videoImport.goodreadsUrlLabel",
+    note: "videoImport.goodreadsNote",
+  },
+  storygraph: {
+    steps: ["videoImport.storygraphStep1", "videoImport.storygraphStep2"],
+    url: "https://app.thestorygraph.com/user-export",
+    urlLabel: "videoImport.storygraphUrlLabel",
+    note: "videoImport.storygraphNote",
+  },
   mal: {
     steps: ["videoImport.malStep1", "videoImport.malStep2"],
     url: "https://myanimelist.net/panel.php?go=export",
@@ -87,7 +102,7 @@ const GUIDE: Record<VideoSource, { steps: TKey[]; url: string; urlLabel: TKey; n
 
 const ORDER: LibraryStatus[] = ["completed", "in_progress", "planned", "dropped"];
 
-/** Film / dizi / anime kitaplığını Netflix, Letterboxd, IMDb, AniList ya da MyAnimeList'ten aktar. */
+/** Film / dizi / anime / kitap kitaplığını Netflix, Letterboxd, IMDb, AniList, MyAnimeList, Goodreads ya da StoryGraph'tan aktar. */
 export default function VideoImportScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
@@ -105,6 +120,8 @@ export default function VideoImportScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const guide = GUIDE[source];
+  // Durum adları kaynağın türüne göre: "İzledim" / "Okudum".
+  const labelType = isBookSource(source) ? "book" : "movie";
 
   function reset(next: VideoSource) {
     setSource(next);
@@ -210,7 +227,7 @@ export default function VideoImportScreen() {
             return (
               <View key={st} style={styles.block}>
                 <Text style={styles.sectionTitle}>
-                  {libraryStatusLabel("movie", st)} <Text style={styles.count}>{list.length}</Text>
+                  {libraryStatusLabel(labelType, st)} <Text style={styles.count}>{list.length}</Text>
                 </Text>
                 {list.map((m) => {
                   const on = !excluded.has(m.media.id);
@@ -335,11 +352,11 @@ export default function VideoImportScreen() {
             <Text style={styles.note}>
               {ORDER.map((st) => {
                 const n = entries.filter((e) => e.status === st).length;
-                return n ? `${libraryStatusLabel("movie", st)}: ${n}` : null;
+                return n ? `${libraryStatusLabel(labelType, st)}: ${n}` : null;
               })
                 .filter(Boolean)
                 .join(" · ")}
-              {entries.length >= MAX_ENTRIES ? t("videoImport.maxEntries", { max: MAX_ENTRIES }) : ""}
+              {entries.length >= maxEntries(source) ? t("videoImport.maxEntries", { max: maxEntries(source) }) : ""}
             </Text>
           </View>
         ) : null}

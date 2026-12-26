@@ -120,6 +120,9 @@ Durum: **Uygun, sınırlarla** (son okuma: 2026-12-22). Google Books kaldırıld
 - **Ticari kullanım:** API sayfası (14.12.2026) "yüksek trafikli ticari hizmetlerin arka ucu" olmamasını istiyor ve
   uygulamayı kaydettirmeyi öneriyor. Şu anki trafik düşük; büyümeden önce openlibrary@archive.org'a yazılmalı.
 
+- **Kitap aktarma** (Goodreads / StoryGraph dosyası, `video-match`): 25 kitap için ISBN'ler tek istekte, eserler tek
+  istekte; bulunamayanlar ad + yazarla ikişer ikişer. Kullanıcı başına en çok 1000 kitap. Goodreads / StoryGraph'a
+  bağlanılmaz: kullanıcı kendi indirdiği dosyayı seçer; yorumlar okunmaz.
 - **İstekler:** tanıtıcı User-Agent ile (`Momenta/1.0 (site)`, kişisel bilgi yok). Gece işi `book-details` eksik tür /
   puanı doldurur: gecede en çok 80 eser (eser başına 2 istek), 2'li gruplar ve 700 ms aralıkla; her kitap 60 günde bir.
 - **İstek sınırı:** iTunes Search IP başına dakikada ~20 istek; aşınca 403. Aramalar `_shared/itunes-gate.ts`

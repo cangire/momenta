@@ -171,6 +171,103 @@ function cleanEditionTitle(t: string): string {
   return t.replace(/\s*[(\[][^)\]]*[)\]]\s*$/, "").trim();
 }
 
+export interface BookToMatch {
+  title: string;
+  author: string | null;
+  isbn: string | null;
+}
+
+/** Aynı istek bazen 1, bazen 20+ saniye sürüyor (2026-12-26); yarıda kesilip yinelenince genelde hemen geliyor. */
+async function olRetry<T>(url: URL, tries = 3): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await olJson<T>(url);
+    } catch (e) {
+      if (i >= tries) throw e;
+    }
+  }
+}
+
+async function olJson<T>(url: URL): Promise<T> {
+  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  await providerAlert("openlibrary", res);
+  if (!res.ok) throw new Error(`Open Library hatası: ${res.status}`);
+  return (await res.json()) as T;
+}
+
+/**
+ * Aktarılan başlık ile bulunan eser: 2 = aynı ad, 1 = biri ötekinin başı ("Körlük" ↔ "Körlük - Görmek" seti), 0 = başka
+ * kitap. Alt başlık ve baskı eki fark etmez.
+ */
+export function sameBook(d: Pick<OlDoc, "title" | "editions">, title: string): 0 | 1 | 2 {
+  const main = (t: string) => normalize(t.split(/[:(\[]/)[0]).replace(/ı/g, "i");
+  const wanted = main(title);
+  const names = [d.title, d.editions?.docs?.[0]?.title].map((t) => (t ? main(t) : "")).filter(Boolean);
+  if (!wanted) return 0;
+  if (names.includes(wanted)) return 2;
+  const starts = (long: string, short: string) => short.length > 3 && long.startsWith(`${short} `);
+  return names.some((n) => starts(n, wanted) || starts(wanted, n)) ? 1 : 0;
+}
+
+/**
+ * Goodreads / StoryGraph dosyasındaki kitapları eserlere eşler (en fazla 25). Önce hepsi tek istekte ISBN'le, sonra
+ * eser bilgileri tek istekte; ISBN'i olmayan ya da bulunamayanlar ad + yazarla, ikişer ikişer aranır.
+ */
+export async function matchBooks(books: BookToMatch[]): Promise<(CatalogItem | null)[]> {
+  const works: (string | null)[] = books.map(() => null);
+  const isbns = [...new Set(books.map((b) => b.isbn).filter((i): i is string => !!i))];
+  if (isbns.length) {
+    const url = new URL(`${BASE}/api/books`);
+    url.searchParams.set("bibkeys", isbns.map((i) => `ISBN:${i}`).join(","));
+    url.searchParams.set("jscmd", "details");
+    url.searchParams.set("format", "json");
+    // ISBN sorgusu hiç yanıt vermezse aktarma durmaz: hepsi adla aranır.
+    const found = await olRetry<Record<string, { details?: { works?: { key: string }[] } }>>(url).catch((e) => {
+      console.warn("ISBN sorgusu olmadı:", e);
+      return {} as Record<string, { details?: { works?: { key: string }[] } }>;
+    });
+    books.forEach((b, i) => (works[i] = found[`ISBN:${b.isbn}`]?.details?.works?.[0]?.key ?? null));
+  }
+
+  const docs = new Map<string, OlDoc>();
+  const keys = [...new Set(works.filter((w): w is string => !!w && /^\/works\/OL\d+W$/.test(w)))];
+  if (keys.length) {
+    const url = new URL(`${BASE}/search.json`);
+    url.searchParams.set("q", `key:(${keys.map((k) => `"${k}"`).join(" OR ")})`);
+    url.searchParams.set("lang", olLang());
+    url.searchParams.set("limit", String(keys.length));
+    url.searchParams.set("fields", DOC_FIELDS);
+    for (const d of (await olRetry<{ docs: OlDoc[] }>(url)).docs) docs.set(d.key, d);
+  }
+
+  const picked: (OlDoc | null)[] = works.map((w) => (w && docs.get(w)) || null);
+  const missing = picked.flatMap((d, i) => (d || !books[i].title ? [] : [i]));
+  let next = 0;
+  const worker = async () => {
+    while (next < missing.length) {
+      const i = missing[next++];
+      const { title, author } = books[i];
+      const url = new URL(`${BASE}/search.json`);
+      url.searchParams.set("title", title.split(/[:(\[]/)[0].trim() || title);
+      if (author) url.searchParams.set("author", author);
+      url.searchParams.set("lang", olLang());
+      url.searchParams.set("limit", "5");
+      url.searchParams.set("fields", DOC_FIELDS);
+      try {
+        const hits = (await olRetry<{ docs: OlDoc[] }>(url, 2)).docs.filter((d) => sameBook(d, title) && !isJunkBook(d));
+        picked[i] = hits.sort(
+          (a, b) => sameBook(b, title) - sameBook(a, title) || (b.edition_count ?? 0) - (a.edition_count ?? 0),
+        )[0] ?? null;
+      } catch (e) {
+        console.warn("Kitap adla aranamadı:", e);
+      }
+    }
+  };
+  await Promise.all([worker(), worker()]);
+
+  return picked.map((d) => (d ? toBookItem(d) : null));
+}
+
 // Open Library konuları İngilizce ve dağınık ("Fiction, fantasy, general", "Hobbits"): yaygın olanlar Türkçe türlere
 // eşlenir (aramada tür filtresi için); en fazla 3 tür.
 const SUBJECT_GENRES: [RegExp, string][] = [

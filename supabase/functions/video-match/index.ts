@@ -1,13 +1,16 @@
 // Film / dizi / anime içe aktarma eşleştirmesi: Netflix, Letterboxd, IMDb dosyaları (TMDB),
-// AniList kullanıcı listesi ve MyAnimeList dışa aktarması (AniList). Uygulama partiler hâlinde çağırır.
+// AniList kullanıcı listesi ve MyAnimeList dışa aktarması (AniList), Goodreads / StoryGraph kitapları (Open Library).
+// Uygulama partiler hâlinde çağırır.
 
 import { anilistByMalIds, anilistUserList } from "../_shared/anilist.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { tmdbFindImdb, tmdbMatch, type CatalogItem } from "../_shared/tmdb.ts";
+import { matchBooks } from "../_shared/openlibrary.ts";
 import { withLang, L } from "../_shared/i18n.ts";
 
 const MAX_ITEMS = 40;
 const MAX_MAL = 100;
+const MAX_BOOKS = 25;
 const CONCURRENCY = 6;
 
 interface ItemIn {
@@ -61,7 +64,7 @@ Deno.serve(withLang(async (req) => {
   const limited = await rateLimited(limitDb, limitUser, "video-match", 60, 600);
   if (limited) return limited;
 
-  let body: { items?: ItemIn[]; anilistUser?: string; malIds?: number[] };
+  let body: { items?: ItemIn[]; anilistUser?: string; malIds?: number[]; books?: { title?: unknown; author?: unknown; isbn?: unknown }[] };
   try {
     body = await req.json();
   } catch {
@@ -103,6 +106,41 @@ Deno.serve(withLang(async (req) => {
       const byMal = await anilistByMalIds(malIds);
       const ids = await upsert("anilist", [...byMal.values()]);
       return json({ mal: malIds.map((m) => toResult(byMal.get(m) ?? null, ids.get(byMal.get(m)?.external_id ?? ""))) });
+    }
+
+    // Kitaplar: ISBN, yoksa ad + yazar → Open Library
+    if (Array.isArray(body.books)) {
+      const text = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 200) : "");
+      const hits = await matchBooks(
+        body.books.slice(0, MAX_BOOKS).map((b) => ({
+          title: text(b?.title),
+          author: text(b?.author) || null,
+          isbn: /^(\d{9}[\dX]|\d{13})$/.test(text(b?.isbn)) ? text(b?.isbn) : null,
+        })),
+      );
+      const found = hits.filter((h): h is CatalogItem => !!h);
+      // Katalogda olan kitap yeniden yazılmaz: adı aramada özenle seçilmiş Türkçe baskının adı olabilir.
+      const { data: known, error } = await db
+        .from("external_ids")
+        .select("external_id, media_id, media_items!inner(title, poster_url)")
+        .eq("source", "openlibrary")
+        .in("external_id", found.map((h) => h.external_id));
+      if (error) throw error;
+      const catalog = new Map(
+        (known as unknown as { external_id: string; media_id: string; media_items: { title: string; poster_url: string | null } }[]).map(
+          (k) => [k.external_id, k],
+        ),
+      );
+      const ids = await upsert(
+        "openlibrary",
+        found.filter((h) => !catalog.has(h.external_id)),
+      );
+      return json({
+        books: hits.map((h) => {
+          const k = h && catalog.get(h.external_id);
+          return k ? toResult({ ...h, ...k.media_items }, k.media_id) : toResult(h, h ? ids.get(h.external_id) : undefined);
+        }),
+      });
     }
 
     // Ad / yıl / IMDb kimliğiyle TMDB

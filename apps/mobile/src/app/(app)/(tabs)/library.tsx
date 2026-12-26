@@ -255,7 +255,7 @@ export default function LibraryScreen() {
                 <Ionicons name="film" size={22} color="#E50914" />
                 <View style={styles.importInfo}>
                   <Text style={styles.importTitle}>{t("library.importVideo")}</Text>
-                  <Text style={styles.importSub}>Netflix, Letterboxd, IMDb, AniList, MyAnimeList</Text>
+                  <Text style={styles.importSub}>Netflix, Letterboxd, IMDb, AniList, MyAnimeList, Goodreads, StoryGraph</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
               </View>

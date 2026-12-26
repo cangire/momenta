@@ -113,7 +113,7 @@ const account = {
     editProfile: "Profili düzenle",
     bulkAdd: "Toplu ekle",
     messages: "Mesajlar",
-    importScreen: "Film, dizi, anime aktar",
+    importScreen: "Film, dizi, anime, kitap aktar",
     importMusic: "Müzik kitaplığını aktar",
     guide: "Kullanım rehberi",
     list: "Liste",
@@ -479,15 +479,16 @@ const account = {
       link1: "xbl.io",
     },
     video: {
-      title: "Netflix, Letterboxd, IMDb, AniList aktarma",
-      intro: "İzlediklerini tek tek eklemek yerine platformlardan toplu aktar. Durumlar ve puanlar da gelir.",
+      title: "Netflix, Letterboxd, IMDb, Goodreads aktarma",
+      intro: "İzlediklerini ve okuduklarını tek tek eklemek yerine platformlardan toplu aktar. Durumlar ve puanlar da gelir.",
       step1: "Netflix: Hesap → Profil → İzleme etkinliği → en alttaki “Tümünü indir” (CSV).",
       step2: "Letterboxd: Ayarlar → Data → “Export your data” (zip).",
       step3: "IMDb: Puanlarım ya da İzleme listesi → üç nokta → “Export” (CSV).",
       step4: "AniList: yalnızca kullanıcı adın yeter (profil herkese açık olmalı).",
-      step5: "MyAnimeList: Profil → Export → Anime List (.xml.gz).",
+      step5:
+        "MyAnimeList: Profil → Export → Anime List (.xml.gz). Goodreads: My Books → Import and export → Export Library (CSV). StoryGraph: hesap ayarları → Export (CSV).",
       step6:
-        "Kütüphanem → Hesap bağlantıları → “Film, dizi, anime aktar” → kaynağı seç, dosyayı ver, kontrol et, “Ekle”. Dosya bilgisayardaysa mymomenta.app'te aynı hesapla girip dosyayı sürükleyip bırakabilirsin.",
+        "Kütüphanem → Hesap bağlantıları → “Film, dizi, anime, kitap aktar” → kaynağı seç, dosyayı ver, kontrol et, “Ekle”. Dosya bilgisayardaysa mymomenta.app'te aynı hesapla girip dosyayı sürükleyip bırakabilirsin.",
       go: "Aktarma ekranını aç",
     },
     spotify: {
@@ -905,7 +906,7 @@ const account = {
     podcasts: "Podcastler",
     saveFailed: "Kaydedilemedi, tekrar dene.",
     importLead: "Netflix, Letterboxd ya da Spotify kullanıyorsan geçmişini tek seferde getir:",
-    importVideo: "Film / dizi",
+    importVideo: "Film / dizi / kitap",
     importMusic: "Müzik",
     lead: "Hoş geldin! Sevdiğin film, dizi, anime, oyun, kitap ve müziklere dokun. Ne kadar çok seçersen öneriler ve Akış o kadar sana göre olur. Sonra istediğin zaman değiştirebilirsin.",
     saveLoved: "{count} sevdiğimi kaydet",

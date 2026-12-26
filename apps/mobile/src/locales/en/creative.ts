@@ -393,6 +393,17 @@ const creative: Shape<typeof tr> = {
     pickOther: "Pick another file",
   },
   videoImport: {
+    goodreadsStep1:
+      "Open Goodreads in a browser: My Books → Import and export → “Export Library”, then download the CSV when it's ready.",
+    goodreadsStep2: "Pick the file here.",
+    goodreadsUrlLabel: "Goodreads export",
+    goodreadsNote:
+      "Books you've read, are reading and want to read come in with your ratings (5 stars → out of 10) and finish dates. Reviews aren't imported. Some editions may not be found.",
+    storygraphStep1: "Open StoryGraph in a browser: account settings → Export, then download the CSV when it's ready.",
+    storygraphStep2: "Pick the file here.",
+    storygraphUrlLabel: "StoryGraph export",
+    storygraphNote:
+      "Books you've read, are reading, want to read and didn't finish come in with your ratings and finish dates. Reviews aren't imported.",
     otherPlatforms: "Other platforms",
     netflixStep1: "Sign in to Netflix in a browser: Account → Profile → Viewing activity.",
     netflixStep2: "Tap “Download all” at the bottom of the page; NetflixViewingHistory.csv downloads.",
@@ -448,7 +459,8 @@ const creative: Shape<typeof tr> = {
     anilistPlaceholder: "AniList username",
     pastePlaceholder: "Breaking Bad (2008)\nThe Last of Us\nOppenheimer 2023",
     namesFound: { one: "{count} name found.", other: "{count} names found." },
-    privacy: "The file is read on your device; only names, years and IDs are sent to the server, for matching.",
+    privacy:
+      "The file is read on your device; only names, authors, years and IDs (such as ISBN) are sent to the server, for matching.",
     foundInFile: "{count} items found in the file",
     maxEntries: " (up to {max})",
     matching: "Matching… {percent}%",
