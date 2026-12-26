@@ -541,11 +541,11 @@ const social = {
     title: "Takip",
     followers: "Takipçiler",
     following: "Takip ettiklerin",
-    remove: "Çıkar",
-    removeLabel: "Takipçilerden çıkar",
+    remove: "Takipten çıkar",
+    removeLabel: "Takipten çıkar",
     removeWarning:
       "{name} artık seni takip etmeyecek. Ona bildirim gitmez. İsterse yeniden takip edebilir; bunu istemiyorsan profilinden engelleyebilirsin.",
-    unfollow: "Bırak",
+    unfollow: "Takibi bırak",
     unfollowLabel: "Takibi bırak",
     unfollowWarning:
       "{name} adlı kişinin paylaşımları akışında görünmeyecek. Hesabı gizliyse yeniden takip için istek göndermen gerekir.",
