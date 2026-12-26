@@ -232,7 +232,7 @@ Deno.test("podcastsOutBetween: aralıktaki bölümler Türkiye günüyle ve adı
 });
 
 Deno.test(
-  "knownChannels: küçük, yabancı ve çocuk kanalı elenir; alınamayan atlanır, hiçbiri gelmezse hata",
+  "knownChannels: küçük ve çocuk kanalı elenir, ülkeye bakılmaz; alınamayan atlanır, hiçbiri gelmezse hata",
   async () => {
     Deno.env.set("YOUTUBE_API_KEY", "k");
     const ch = (id: string, country: string | undefined, subs: number, kids = false) => ({
@@ -243,22 +243,22 @@ Deno.test(
     });
     const by: Record<string, unknown> = {
       "@barisozcan": ch("a", "TR", 6e6),
-      "@flutv": ch("b", undefined, 5e5),
-      "@babalatv": ch("yabanci", "US", 5e5),
-      "@webtekno": ch("kucuk", "TR", 500),
-      "@kafalar": ch("cocuk", "TR", 5e5, true),
+      "@cnklgl": ch("b", undefined, 5e5),
+      "@babalatv": ch("c", "US", 5e5),
+      "@webteknotv": ch("kucuk", "TR", 500),
+      "@kafalarofficial": ch("cocuk", "TR", 5e5, true),
     };
     let down = false;
     const stub = stubFetch((url) => {
       if (!url.pathname.endsWith("/youtube/v3/channels")) return {};
       const handle = url.searchParams.get("forHandle")!;
-      if (down || handle === "@ruhicenet") throw new Error("ağ");
+      if (down || handle === "@ruhicenetdocs") throw new Error("ağ");
       return { items: by[handle] ? [by[handle]] : [] };
     });
     try {
       assertEquals(
         (await knownChannels()).map((c) => c.title),
-        ["a", "b"],
+        ["a", "b", "c"],
       );
       down = true;
       await assertRejects(() => knownChannels());
