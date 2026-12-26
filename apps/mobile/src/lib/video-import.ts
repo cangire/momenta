@@ -20,12 +20,15 @@ export interface ImportEntry {
   malId?: number;
   status: LibraryStatus;
   rating: number | null;
+  /** Dosyadaki bitirme tarihi ("2024-05-31"); yoksa yıl özetinde sayılmaz. */
+  finishedOn?: string | null;
 }
 
 export interface MatchedEntry {
   media: SearchResult;
   status: LibraryStatus;
   rating: number | null;
+  finishedOn?: string | null;
 }
 
 export const MAX_ENTRIES = 600;
@@ -71,6 +74,14 @@ function csvObjects(text: string): Record<string, string>[] {
 }
 
 const yearOf = (v: string | undefined) => (v && /^\d{4}/.test(v) ? Number(v.slice(0, 4)) : null);
+
+/** "2024-05-31" ya da "2024/05/31" ile başlayan tarih; "0000-00-00" gibi boş değerler null. */
+const dayOf = (v: string | undefined) => {
+  const m = v?.match(/^((?:19|20)\d\d)[-/](0[1-9]|1[0-2])[-/](0[1-9]|[12]\d|3[01])/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+};
+/** İkisinden sonraki gün ("2024-05-31" yazımında sıralama = alfabe). */
+const later = (a?: string | null, b?: string | null) => (a && b ? (a > b ? a : b) : (a ?? b ?? null));
 
 async function readBytes(asset: { uri: string; file?: File }): Promise<Uint8Array> {
   if (Platform.OS === "web" && asset.file) return new Uint8Array(await asset.file.arrayBuffer());
@@ -130,6 +141,7 @@ function collapseHistory(rows: { raw: string; date: number }[]): ImportEntry[] {
   return [...byTitle.values()].map(({ last, ...e }) => ({
     ...e,
     status: e.kind === "tv" && last > recent ? "in_progress" : "completed",
+    finishedOn: last > 0 ? new Date(last).toISOString().slice(0, 10) : null,
   }));
 }
 
@@ -210,13 +222,23 @@ function readLetterboxd(files: Record<string, string>): ImportEntry[] {
         kind: "movie",
         status: "completed",
         rating: prev?.status === "completed" ? prev.rating : null,
+        // watched.csv'deki tarih işaretlendiği gün; izlendiği gün yalnızca günlükte.
+        finishedOn: later(prev?.finishedOn, dayOf(r["Watched Date"])),
       });
     }
   }
   for (const r of csvObjects(find("ratings.csv") ?? "")) {
     if (!r.Name || !r.Rating) continue;
     const rating = Math.max(1, Math.min(10, Math.round(Number(r.Rating) * 2)));
-    out.set(key(r.Name, r.Year), { title: r.Name, year: yearOf(r.Year), kind: "movie", status: "completed", rating });
+    const finishedOn = out.get(key(r.Name, r.Year))?.finishedOn ?? null;
+    out.set(key(r.Name, r.Year), {
+      title: r.Name,
+      year: yearOf(r.Year),
+      kind: "movie",
+      status: "completed",
+      rating,
+      finishedOn,
+    });
   }
   return [...out.values()];
 }
@@ -243,6 +265,7 @@ function readImdb(text: string): ImportEntry[] {
         // Puan dosyası → izledim + puan; izleme listesi → izleyeceğim.
         status: rated ? ("completed" as const) : ("planned" as const),
         rating: rated ? Math.max(1, Math.min(10, Math.round(Number(r["Your Rating"])))) : null,
+        finishedOn: rated ? dayOf(r["Date Rated"]) : null,
       };
     });
 }
@@ -272,6 +295,7 @@ function readMal(xml: string): ImportEntry[] {
         malId: Number(tag(a, "series_animedb_id")) || undefined,
         status: MAL_STATUS[tag(a, "my_status").toLowerCase()] ?? "completed",
         rating: score > 0 ? Math.min(10, score) : null,
+        finishedOn: dayOf(tag(a, "my_finish_date")),
       };
     })
     .filter((e) => e.malId);
@@ -316,6 +340,13 @@ export async function parseVideoFile(
 
 const BATCH = 40;
 
+const withMedia = (media: SearchResult, { status, rating, finishedOn }: ImportEntry): MatchedEntry => ({
+  media,
+  status,
+  rating,
+  finishedOn,
+});
+
 /** Dosyadan okunanları partiler hâlinde eşleştirir; durum ve puan girişten korunur. */
 export async function matchEntries(
   entries: ImportEntry[],
@@ -332,9 +363,7 @@ export async function matchEntries(
       body: { malIds: part.map((e) => e.malId) },
     });
     if (error || !data) throw new Error(t("videoImport.matchFailedRetry"));
-    data.mal.forEach((m, j) =>
-      m ? matched.push({ media: m, status: part[j].status, rating: part[j].rating }) : unmatched++,
-    );
+    data.mal.forEach((m, j) => (m ? matched.push(withMedia(m, part[j])) : unmatched++));
     onProgress(Math.min(1, (i + part.length) / entries.length));
   }
 
@@ -345,9 +374,7 @@ export async function matchEntries(
       body: { items: part.map(({ title, year, kind, imdbId }) => ({ title, year, kind, imdbId })) },
     });
     if (error || !data) throw new Error(t("videoImport.matchFailedRetry"));
-    data.items.forEach((m, j) =>
-      m ? matched.push({ media: m, status: part[j].status, rating: part[j].rating }) : unmatched++,
-    );
+    data.items.forEach((m, j) => (m ? matched.push(withMedia(m, part[j])) : unmatched++));
     onProgress(Math.min(1, (mal.length + i + part.length) / entries.length));
   }
 
@@ -362,6 +389,7 @@ export async function matchEntries(
         media: m.media,
         status: rank[m.status] > rank[prev.status] ? m.status : prev.status,
         rating: Math.max(m.rating ?? 0, prev.rating ?? 0) || null,
+        finishedOn: later(m.finishedOn, prev.finishedOn),
       });
   }
   return { matched: [...byId.values()], unmatched };
@@ -385,5 +413,7 @@ export async function fetchAnilist(userName: string): Promise<MatchedEntry[]> {
  * source = "import": Akış'a yüzlerce satır düşmesin (Akış yalnızca elle eklenenleri gösterir).
  */
 export async function saveImported(_userId: string, entries: MatchedEntry[]) {
-  await importLibraryEntries(entries.map((e) => ({ mediaId: e.media.id, status: e.status, rating: e.rating })));
+  await importLibraryEntries(
+    entries.map((e) => ({ mediaId: e.media.id, status: e.status, rating: e.rating, finishedOn: e.finishedOn })),
+  );
 }
