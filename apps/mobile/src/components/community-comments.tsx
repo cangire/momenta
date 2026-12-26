@@ -114,7 +114,7 @@ export function CommunityComments({
         critique && !replyTo && !!body.trim(),
         replyTo?.id ?? null,
         gif ? { gif: gif.gif } : meme ? { memeId: meme.id } : null,
-        episode,
+        ...(episode ? ([episode] as const) : []),
       );
       if (gif && myId) {
         klipyShared(gif.gif.kind === "sticker" ? "stickers" : "gifs", gif.gif.slug, klipyCustomerId(myId), gif.q);
