@@ -2,6 +2,7 @@ import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import { BadgeShape } from "@/components/badge-shape";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { badgeName, badgeNeed } from "@/lib/badge-text";
@@ -54,13 +55,13 @@ export function BadgesSection({
       <View style={styles.row}>
         {supporter ? (
           <View style={styles.badge} accessible accessibilityLabel={t("membership.supporter")}>
-            <Text style={styles.emoji}>💛</Text>
+            <BadgeShape badge={{ year, emoji: "💛", earned: true }} size={56} />
             <Text style={styles.name}>{t("membership.supporter")}</Text>
           </View>
         ) : null}
         {top.map((b) => (
           <View key={b.id} style={styles.badge} accessible accessibilityLabel={`${badgeName(b)}, ${badgeNeed(b)}`}>
-            <Text style={styles.emoji}>{b.emoji}</Text>
+            <BadgeShape badge={b} size={56} />
             <Text style={styles.name} numberOfLines={2}>
               {badgeName(b)}
             </Text>
@@ -79,6 +80,5 @@ const styles = StyleSheet.create({
   empty: { color: colors.textMuted, fontSize: 14 },
   row: { flexDirection: "row", flexWrap: "wrap", rowGap: 14 },
   badge: { width: "25%", alignItems: "center", gap: 4, paddingHorizontal: 4 },
-  emoji: { fontSize: 32 },
   name: { color: colors.textSoft, fontSize: 12, fontWeight: "600", textAlign: "center" },
 });

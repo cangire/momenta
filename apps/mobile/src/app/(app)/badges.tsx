@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { BadgeShape } from "@/components/badge-shape";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
@@ -11,7 +12,7 @@ import { BADGE_GROUPS, badgesOf, badgeYears, getFinishesByYear, thisYear, type Y
 import { t } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
 
-/** Bütün rozetler: açılanlar renkli, sıradakiler soluk ve altında ne gerektiği yazar. */
+/** Bütün rozetler: açılmayanlar "?" görünür, altında ne gerektiği yazar. Gelecek yılınkiler sır. */
 export default function BadgesScreen() {
   const { session } = useAuth();
   const userId = session?.user.id;
@@ -71,9 +72,7 @@ export default function BadgesScreen() {
                     accessible
                     accessibilityLabel={`${b.earned ? badgeName(b) : t("badges.locked")}, ${badgeNeed(b)}`}
                   >
-                    <View style={[styles.circle, b.earned && styles.circleOn]}>
-                      <Text style={[styles.emoji, !b.earned && styles.off]}>{b.emoji}</Text>
-                    </View>
+                    <BadgeShape badge={b} />
                     <Text style={[styles.name, !b.earned && styles.need]} numberOfLines={2}>
                       {b.earned ? badgeName(b) : badgeNeed(b)}
                     </Text>
@@ -82,6 +81,7 @@ export default function BadgesScreen() {
             </View>
           </View>
         ))}
+        {year === years[0] ? <Text style={styles.next}>{t("badges.next", { year: year + 1 })}</Text> : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -101,18 +101,7 @@ const styles = StyleSheet.create({
   groupTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
   row: { flexDirection: "row" },
   badge: { width: "25%", alignItems: "center", gap: 6, paddingHorizontal: 4 },
-  circle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  circleOn: { backgroundColor: colors.surface, borderColor: colors.accent },
-  emoji: { fontSize: 28 },
-  off: { opacity: 0.25 },
+  next: { color: colors.textMuted, fontSize: 14, textAlign: "center" },
   name: { color: colors.text, fontSize: 12, fontWeight: "700", textAlign: "center" },
   need: { color: colors.textMuted, fontWeight: "500" },
 });

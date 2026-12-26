@@ -9,27 +9,63 @@ import { supabase } from "@/lib/supabase";
  * cihazda tutulur.
  */
 export const BADGE_GROUPS = [
-  { key: "movie", types: ["movie"], steps: [5, 20, 50, 100], emojis: ["🍿", "🎬", "🎥", "🏆"] },
-  { key: "tv", types: ["tv"], steps: [3, 10, 20, 40], emojis: ["📺", "🛋️", "🌙", "👑"] },
-  { key: "anime", types: ["anime"], steps: [3, 10, 20, 40], emojis: ["🍥", "🌸", "⛩️", "🐉"] },
-  { key: "book", types: ["book", "audiobook"], steps: [5, 20, 40, 75], emojis: ["📖", "📚", "🦉", "🏛️"] },
-  { key: "comics", types: ["manga", "novel", "comic"], steps: [3, 10, 20, 50], emojis: ["💬", "🖋️", "🥷", "🦸"] },
-  { key: "game", types: ["game"], steps: [3, 10, 20, 40], emojis: ["🎮", "🕹️", "👾", "🚀"] },
-  { key: "listen", types: ["music", "podcast"], steps: [5, 20, 50, 100], emojis: ["🎧", "🎵", "🎸", "🎤"] },
+  { key: "movie", types: ["movie"], steps: [5, 20, 50, 100] },
+  { key: "tv", types: ["tv"], steps: [3, 10, 20, 40] },
+  { key: "anime", types: ["anime"], steps: [3, 10, 20, 40] },
+  { key: "book", types: ["book", "audiobook"], steps: [5, 20, 40, 75] },
+  { key: "comics", types: ["manga", "novel", "comic"], steps: [3, 10, 20, 50] },
+  { key: "game", types: ["game"], steps: [3, 10, 20, 40] },
+  { key: "listen", types: ["music", "podcast"], steps: [5, 20, 50, 100] },
   // Kaç ayrı türde bir şey bitirildi.
-  { key: "explorer", types: null, steps: [3, 4, 6, 8], emojis: ["🧭", "🗺️", "🔭", "🪐"] },
+  { key: "explorer", types: null, steps: [3, 4, 6, 8] },
 ] as const satisfies readonly {
   key: string;
   types: readonly MediaType[] | null;
   steps: readonly number[];
-  emojis: readonly string[];
 }[];
 
 export type BadgeGroup = (typeof BADGE_GROUPS)[number]["key"];
 
+/**
+ * Yılın emoji takımı; adları `badges.names.<takım>` altında. Yeni yılınki o yıl gelene kadar hiçbir yerde gösterilmez.
+ * Yeni takım yazılmadıysa en son takım sürer (çerçeve yine değişir).
+ */
+const EDITIONS = {
+  y2026: {
+    movie: ["🍿", "🎬", "🎥", "🏆"],
+    tv: ["📺", "🛋️", "🌙", "👑"],
+    anime: ["🍥", "🌸", "⛩️", "🐉"],
+    book: ["📖", "📚", "🦉", "🏛️"],
+    comics: ["💬", "🖋️", "🥷", "🦸"],
+    game: ["🎮", "🕹️", "👾", "🚀"],
+    listen: ["🎧", "🎵", "🎸", "🎤"],
+    explorer: ["🧭", "🗺️", "🔭", "🪐"],
+  },
+  // Masal yılı.
+  y2027: {
+    movie: ["🎟️", "🎭", "🔮", "🏰"],
+    tv: ["🕯️", "🐈", "🧙", "🦄"],
+    anime: ["🦊", "🏮", "🎐", "👹"],
+    book: ["🗝️", "📜", "🧚", "🐲"],
+    comics: ["🎨", "🃏", "🦹", "⚡"],
+    game: ["🎲", "🗡️", "🛡️", "💎"],
+    listen: ["🔔", "🎻", "🎺", "🧜"],
+    explorer: ["🥾", "⛵", "🌋", "☄️"],
+  },
+} as const satisfies Record<string, Record<BadgeGroup, readonly [string, string, string, string]>>;
+export type BadgeEdition = keyof typeof EDITIONS;
+export const editionOf = (year: number): BadgeEdition => (year >= 2027 ? "y2027" : "y2026");
+
+const SHAPES = ["circle", "shield", "gem", "arch", "leaf"] as const;
+export type BadgeShapeName = (typeof SHAPES)[number];
+/** Çerçeve şekli her yıl değişir: 2026 yuvarlak, 2027 kalkan... */
+export const shapeOf = (year: number): BadgeShapeName =>
+  SHAPES[(((year - 2026) % SHAPES.length) + SHAPES.length) % SHAPES.length];
+
 export interface Badge {
   /** "2026:book:20" */
   id: string;
+  year: number;
   group: BadgeGroup;
   /** 0-3 */
   level: 0 | 1 | 2 | 3;
@@ -60,9 +96,10 @@ export function badgesOf(finishes: YearFinish[], year: number): Badge[] {
     const have = g.types ? g.types.reduce((n, ty) => n + (done.get(ty) ?? 0), 0) : done.size;
     return g.steps.map((need, i) => ({
       id: `${year}:${g.key}:${need}`,
+      year,
       group: g.key,
       level: i as Badge["level"],
-      emoji: g.emojis[i],
+      emoji: EDITIONS[editionOf(year)][g.key][i],
       need,
       earned: have >= need,
     }));
