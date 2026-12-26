@@ -188,6 +188,21 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
   return mergeDuplicates((data ?? []).filter((r) => r.media_items !== null).map(toItem));
 }
 
+/** O yıl bitirilenler (yıl özeti): sunucudaki özetle aynı kural, durumu "bitti" ve son güncellemesi o yıl içinde. */
+export async function listFinishedIn(userId: string, year: number): Promise<LibraryItem[]> {
+  const { data, error } = await supabase
+    .from("user_library")
+    .select(LIBRARY_SELECT)
+    .eq("user_id", userId)
+    .eq("status", "completed")
+    .gte("updated_at", `${year}-01-01T00:00:00Z`)
+    .lt("updated_at", `${year + 1}-01-01T00:00:00Z`)
+    .order("updated_at", { ascending: false })
+    .returns<LibraryRow[]>();
+  if (error) throw error;
+  return mergeDuplicates((data ?? []).filter((r) => r.media_items !== null).map(toItem));
+}
+
 /** Devam edenler, en son güncellenen önce (ana ekran widget'ı; bütün kütüphaneyi çekmeden). */
 export async function listInProgress(userId: string, limit = 5): Promise<LibraryItem[]> {
   const { data, error } = await supabase
