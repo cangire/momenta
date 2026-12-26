@@ -5,7 +5,6 @@ import {
   channelDays,
   type DayItem,
   interleave,
-  mainChannels,
   pickDay,
   validDay,
   weekStart,
@@ -317,28 +316,6 @@ Deno.test("tmdbTvAiring: günlük dizide sıradan bölümler yok, final var", as
   } finally {
     stub.restore();
   }
-});
-
-Deno.test("mainChannels: aboneye göre; başka dildeki kopya, okunamayan ad ve kapaksız yok", () => {
-  const ch = (handle: string, vote_count: number, title = handle, poster_url: string | null = "https://p/c.jpg") => ({
-    id: handle,
-    title,
-    poster_url,
-    metadata: { handle: `@${handle}`, vote_count, yt_channel_id: "UC" + handle },
-  });
-  const rows = [
-    ch("kurz_es", 900),
-    ch("ozcan", 6000),
-    ch("kurzgesagt_es", 2000),
-    ch("kurzgesagt", 25000),
-    ch("kore", 700, "한눈에"),
-    ch("bos", 800, "bos", null),
-  ];
-  assertEquals(
-    mainChannels(rows, 10).map((c) => c.id),
-    ["kurzgesagt", "ozcan", "kurz_es"],
-  );
-  assertEquals(mainChannels(rows, 1).length, 1);
 });
 
 Deno.test("channelDays: günde en yeni video, aralık dışı ve tarihsiz atlanır", () => {

@@ -11,7 +11,6 @@ import {
   type ChannelRow,
   type DayItem,
   interleave,
-  mainChannels,
   pickDay,
   validDay,
   weekStart,
@@ -32,9 +31,6 @@ const RETRY_MS = 30 * 60 * 1000;
 // Sürüm: kayıt biçimi ya da kaynak değişince eski listeler okunmasın.
 const PREFIX = "day_releases:5:";
 
-/** Kanal en az 500 bin aboneli olsun (vote_count abone sayısının binde biri, channelItem). */
-const MIN_CHANNEL_SCORE = 500;
-const CHANNELS = 10;
 /** Çok izlenen kanalların listesi (haftada bir yenilenir). */
 const POPULAR_KEY = "yt_popular:TR";
 /** Kanal listesi değişince artırılır: haftayı beklemeden yenilenir. */
@@ -104,31 +100,17 @@ async function popularIds(db: SupabaseClient): Promise<string[]> {
   }
 }
 
-/** Çok izlenen kanallar ile katalogdaki büyük kanalların bu haftaki videoları (RSS, kota harcamaz). */
+/** Bilinen kanalların bu haftaki videoları (RSS, kota harcamaz). */
 async function channels(db: SupabaseClient, from: string, to: string): Promise<DayItem[]> {
-  const fields = "id, title, poster_url, metadata";
   const ids = await popularIds(db);
-  const [popular, catalog] = await Promise.all([
-    ids.length ? db.from("media_items").select(fields).in("id", ids) : { data: [], error: null },
-    db
-      .from("media_items")
-      .select(fields)
-      .eq("type", "youtube")
-      .eq("metadata->>yt_kind", "channel")
-      .gte("metadata->vote_count", MIN_CHANNEL_SCORE)
-      .limit(200),
-  ]);
-  if (popular.error || catalog.error) throw popular.error ?? catalog.error;
-  const order = new Map(ids.map((id, i) => [id, i]));
-  const first = (popular.data as ChannelRow[]).sort((a, b) => order.get(a.id)! - order.get(b.id)!);
-  const rest = mainChannels(
-    (catalog.data as ChannelRow[]).filter((c) => !order.has(c.id)),
-    CHANNELS,
-  );
+  if (ids.length === 0) return [];
+  const { data, error } = await db.from("media_items").select("id, title, poster_url, metadata").in("id", ids);
+  if (error) throw error;
   const lists = await Promise.allSettled(
-    [...first.filter((c) => typeof c.metadata.yt_channel_id === "string"), ...rest].map(async (c) =>
-      channelDays(c, await channelRecentVideos(String(c.metadata.yt_channel_id)), from, to),
-    ),
+    (data as ChannelRow[])
+      .filter((c) => typeof c.metadata.yt_channel_id === "string")
+      .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+      .map(async (c) => channelDays(c, await channelRecentVideos(String(c.metadata.yt_channel_id)), from, to)),
   );
   return interleave(lists.map((l) => (l.status === "fulfilled" ? l.value : [])));
 }

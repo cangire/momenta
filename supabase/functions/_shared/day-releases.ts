@@ -85,21 +85,6 @@ export interface ChannelRow {
   metadata: Record<string, unknown>;
 }
 
-/** En çok abonesi olan kanallar; aynı kanalın başka dildeki kopyaları ("kurzgesagt_es") alınmaz. */
-export function mainChannels(rows: ChannelRow[], limit: number): ChannelRow[] {
-  const handles: string[] = [];
-  return rows
-    .filter((r) => !!r.poster_url && isLatin(r.title) && typeof r.metadata.yt_channel_id === "string")
-    .sort((a, b) => Number(b.metadata.vote_count ?? 0) - Number(a.metadata.vote_count ?? 0))
-    .filter((r) => {
-      const handle = String(r.metadata.handle ?? "").replace(/^@/, "").toLowerCase();
-      if (handle && handles.some((h) => handle.includes(h))) return false;
-      if (handle.length >= 5) handles.push(handle);
-      return true;
-    })
-    .slice(0, limit);
-}
-
 /**
  * Kanalın bu aralıkta yayınladığı videolar (Türkiye günleriyle), günde en yenisi. Kısa videolar ve tanıtımlar sayılmaz; neredeyse her
  * gün video koyan kanal hiç önerilmez.
