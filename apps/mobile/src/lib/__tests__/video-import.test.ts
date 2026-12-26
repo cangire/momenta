@@ -66,3 +66,46 @@ it("bitirme tarihi eşleştirmeden kaydetmeye taşınır, aynı yapımda en sonu
     p_items: [{ media_id: "m1", status: "completed", rating: 9, finished_on: "2024-03-02" }],
   });
 });
+
+it("Goodreads: raf, puan, ISBN ve seri eki çözülür", async () => {
+  const list = await read(
+    "goodreads",
+    [
+      "Book Id,Title,Author,ISBN,ISBN13,My Rating,Date Read,Exclusive Shelf",
+      '1,"Dune (Dune, #1)",Frank Herbert,"=""0441172717""","=""9780441172719""",4,2024/05/31,read',
+      '2,Tutunamayanlar,Oğuz Atay,"=""""","=""""",0,,to-read',
+      "3,Ulysses,James Joyce,,,0,,dnf",
+      "4,Körlük,José Saramago,,,5,,favorilerim",
+    ].join("\n"),
+  );
+  expect(list.map((e) => [e.title, e.book, e.status, e.rating, e.finishedOn])).toEqual([
+    ["Dune", { author: "Frank Herbert", isbn: "9780441172719" }, "completed", 8, "2024-05-31"],
+    ["Tutunamayanlar", { author: "Oğuz Atay", isbn: null }, "planned", null, null],
+    ["Ulysses", { author: "James Joyce", isbn: null }, "dropped", null, null],
+    ["Körlük", { author: "José Saramago", isbn: null }, "completed", 10, null],
+  ]);
+});
+
+it("StoryGraph: çeyrek yıldız yuvarlanır, ISBN olmayan kimlik atlanır; kitaplar 25'erli eşleşir", async () => {
+  const rows = Array.from(
+    { length: 26 },
+    (_, i) => `Kitap ${i},"A, B",${i ? "9780441172719" : "abc12"},read,2024/01/02,3.75`,
+  );
+  const list = await read(
+    "storygraph",
+    ["Title,Authors,ISBN/UID,Read Status,Last Date Read,Star Rating", ...rows].join("\n"),
+  );
+  expect(list[0]).toMatchObject({ book: { author: "A", isbn: null }, rating: 8, finishedOn: "2024-01-02" });
+  mockDb.respond("fn:video-match", { data: { books: [{ id: "b1" }, null] } });
+  mockDb.respond("fn:video-match", { data: { books: [{ id: "b2" }] } });
+  const { matched, unmatched } = await matchEntries(list, jest.fn());
+  expect(matched.map((m) => m.media.id)).toEqual(["b1", "b2"]);
+  expect(unmatched).toBe(1);
+  expect(mockDb.count("fn:video-match")).toBe(2);
+});
+
+it("sunucu kitapları tanımıyorsa eşleşmedi demez, hata verir", async () => {
+  mockDb.respond("fn:video-match", { data: { items: [] } });
+  const entry = { title: "Dune", year: null, kind: "any" as const, status: "completed" as const, rating: null };
+  await expect(matchEntries([{ ...entry, book: { author: null, isbn: null } }], jest.fn())).rejects.toThrow();
+});

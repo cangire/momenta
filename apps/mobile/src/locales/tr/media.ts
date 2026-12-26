@@ -94,7 +94,7 @@ const media = {
     status: "Durum",
     everything: "Hepsi",
     accountLinks: "Hesap bağlantıları",
-    importVideo: "Film, dizi, anime aktar",
+    importVideo: "Film, dizi, anime, kitap aktar",
     importMusic: "Spotify / YouTube Music'ten aktar",
     importMusicSub: "Kayıtlı şarkıların, albümlerin, sanatçıların ve podcastlerin",
     empty: "Kütüphanen boş. Sevdiklerini seçerek başla ya da geçmişini başka bir yerden aktar; Ara sekmesinden tek tek de ekleyebilirsin.",

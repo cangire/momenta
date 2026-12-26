@@ -14,6 +14,8 @@ import {
   parsePublishDate,
   parseWorkEnrichment,
   searchOpenLibrary,
+  matchBooks,
+  sameBook,
 } from "./openlibrary.ts";
 import { stubFetch } from "./testing/fetch-stub.ts";
 import { withLang } from "./i18n.ts";
@@ -382,4 +384,40 @@ Deno.test("preferRecentBooks: son 10 yılın kitapları sırasıyla öne, eskile
   );
   assertEquals(preferRecentBooks(works, 10, now).length, 6);
   assertEquals(preferRecentBooks([{ t: "Eski", first_publish_year: 2016 }], 5, now).length, 1);
+});
+
+Deno.test("aktarma: aynı kitap alt başlık, seri eki ve Türkçe harf farkıyla tanınır", () => {
+  const ed = (title: string, local?: string) => ({ title, editions: local ? { docs: [{ title: local }] } : undefined });
+  assertEquals(sameBook(ed("Sapiens"), "Sapiens: İnsan Türünün Kısa Bir Tarihi"), 2);
+  assertEquals(sameBook(ed("Kurk Mantolu Madonna"), "Kürk Mantolu Madonna"), 2);
+  assertEquals(sameBook(ed("Prestuplenie i nakazanie", "Suç ve Ceza"), "Suç ve Ceza"), 2);
+  assertEquals(sameBook(ed("Körlük - Görmek"), "Körlük"), 1);
+  assertEquals(sameBook(ed("Dune Messiah"), "Dün"), 0);
+  assertEquals(sameBook(ed("Körleşme"), "Körlük"), 0);
+});
+
+Deno.test("aktarma: ISBN'ler tek istekte, bulunamayan ad + yazarla", async () => {
+  const real = globalThis.fetch;
+  const urls: URL[] = [];
+  globalThis.fetch = ((input: URL) => {
+    const url = new URL(input);
+    urls.push(url);
+    const d = (key: string, title: string) => ({ key, title, author_name: ["Yazar Adı"], language: ["tur"], editions: { docs: [{ title, language: ["tur"] }] } });
+    const body = url.pathname === "/api/books"
+      ? { "ISBN:9789750718533": { details: { works: [{ key: "/works/OL1W" }] } } }
+      : { docs: url.searchParams.get("q") ? [d("/works/OL1W", "Şeker Portakalı")] : [d("/works/OL2W", "Başka"), d("/works/OL4W", "Körlük - Görmek"), d("/works/OL3W", "Körlük")] };
+    return Promise.resolve(new Response(JSON.stringify(body)));
+  }) as typeof fetch;
+  try {
+    const hits = await matchBooks([
+      { title: "Şeker Portakalı", author: "Yazar", isbn: "9789750718533" },
+      { title: "Körlük", author: "Yazar", isbn: "9789750718534" },
+      { title: "Olmayan", author: null, isbn: null },
+    ]);
+    assertEquals(hits.map((h) => h?.external_id ?? null), ["book:OL1W", "book:OL3W", null]);
+    assertEquals(urls.length, 4);
+    assertEquals(urls[0].searchParams.get("bibkeys"), "ISBN:9789750718533,ISBN:9789750718534");
+  } finally {
+    globalThis.fetch = real;
+  }
 });
