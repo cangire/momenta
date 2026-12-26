@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 
 import ProfileScreen from "@/app/(app)/(tabs)/profile";
 import { t } from "@/lib/i18n";
@@ -76,6 +77,14 @@ it("takipçi / takip sayıları", async () => {
   await waitFor(() => expect(screen.getByText("12")).toBeTruthy());
   expect(screen.getByText("3")).toBeTruthy();
   expect(screen.getByText("@can")).toBeTruthy();
+});
+
+it("sayılara dokununca kendi listesi açılır", async () => {
+  await render(<ProfileScreen />);
+  await fireEvent.press(await screen.findByText("12"));
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/follows", params: { tab: "followers" } });
+  await fireEvent.press(screen.getByText("3"));
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/follows", params: { tab: "following" } });
 });
 
 it("son hareketler 2 ile başlar, 'tümü' ile açılır", async () => {

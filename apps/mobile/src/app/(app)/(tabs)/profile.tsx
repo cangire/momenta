@@ -112,12 +112,27 @@ export default function ProfileScreen() {
             {profile.is_supporter ? <SupporterBadge /> : null}
             <Text style={styles.username}>@{profile.username}</Text>
             {counts ? (
-              <Text style={styles.username}>
-                <Text style={styles.countValue}>{counts.followers}</Text>{" "}
-                {t("userScreen.followers", { count: counts.followers })}
-                {"   "}
-                <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
-              </Text>
+              <View style={styles.counts}>
+                <Pressable
+                  onPress={() => router.push({ pathname: "/follows", params: { tab: "followers" } })}
+                  accessibilityRole="button"
+                  hitSlop={8}
+                >
+                  <Text style={styles.countText}>
+                    <Text style={styles.countValue}>{counts.followers}</Text>{" "}
+                    {t("userScreen.followers", { count: counts.followers })}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => router.push({ pathname: "/follows", params: { tab: "following" } })}
+                  accessibilityRole="button"
+                  hitSlop={8}
+                >
+                  <Text style={styles.countText}>
+                    <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
+                  </Text>
+                </Pressable>
+              </View>
             ) : null}
             <Link href="/profile-edit" asChild>
               <Pressable style={styles.editButton} hitSlop={6}>
@@ -256,6 +271,8 @@ const styles = StyleSheet.create({
   identity: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 8 },
   name: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
   username: { color: colors.textMuted, fontSize: 14, marginTop: 2 },
+  counts: { flexDirection: "row", gap: 16, marginTop: 4 },
+  countText: { color: colors.textMuted, fontSize: 14 },
   countValue: { color: colors.text, fontWeight: "800" },
   editButton: {
     alignSelf: "flex-start",

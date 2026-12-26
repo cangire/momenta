@@ -409,7 +409,8 @@ const social = {
     noMatch: "Bu adla kimse yok.",
     empty: "Henüz yazabileceğin kimse yok. Karşılıklı takipleştiğin kişiler burada çıkar.",
     openFailed: "Sohbet açılamadı",
-    openFailedBody: "Karşılıklı takipleşmeniz gerekiyor ve aranızda engel olmamalı. Bağlantını da kontrol edip tekrar dene.",
+    openFailedBody:
+      "Karşılıklı takipleşmeniz gerekiyor ve aranızda engel olmamalı. Bağlantını da kontrol edip tekrar dene.",
   },
   sendToChat: {
     sentTitle: "Gönderildi",
@@ -535,6 +536,21 @@ const social = {
       'Tek bir gönderiyi yalnızca takipçilerine açmak için gönderi yazarken "Yalnızca takipçilerim" seçeneğini aç.',
     followersOnlyNote: "Yalnızca takipçileri yorum yazabilir.",
     saveFailed: "Kaydedilemedi",
+  },
+  follows: {
+    title: "Takip",
+    followers: "Takipçiler",
+    following: "Takip ettiklerin",
+    remove: "Çıkar",
+    removeLabel: "Takipçilerden çıkar",
+    removeWarning:
+      "{name} artık seni takip etmeyecek. Ona bildirim gitmez. İsterse yeniden takip edebilir; bunu istemiyorsan profilinden engelleyebilirsin.",
+    unfollow: "Bırak",
+    unfollowLabel: "Takibi bırak",
+    unfollowWarning:
+      "{name} adlı kişinin paylaşımları akışında görünmeyecek. Hesabı gizliyse yeniden takip için istek göndermen gerekir.",
+    noFollowers: "Henüz takipçin yok.",
+    noFollowing: "Henüz kimseyi takip etmiyorsun.",
   },
   followRequests: {
     title: "Takip istekleri",

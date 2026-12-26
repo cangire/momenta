@@ -554,6 +554,7 @@ const account = {
       step2: "Takip ettiklerinin izlediği, oynadığı, okuduğu, dinlediği şeyler ve yorumları gün gün Akış'ta görünür.",
       step3:
         "Yorumları beğenebilir, cevap yazabilirsin. Rahatsız eden birini profilinden engelleyebilir ya da şikâyet edebilirsin.",
+      step4: "Profilindeki takipçi ve takip sayılarına dokununca listeler açılır: takipçini çıkarabilir, takibi bırakabilirsin.",
     },
     people: {
       title: "Sanatçı, yönetmen, stüdyo takibi",
