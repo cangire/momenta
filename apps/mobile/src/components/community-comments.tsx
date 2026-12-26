@@ -9,7 +9,14 @@ import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
-import { deleteComment, getComments, postComment, setCommentLike } from "@/lib/community";
+import {
+  deleteComment,
+  getComments,
+  postComment,
+  setCommentLike,
+  type CommentTarget,
+  type EpisodeRef,
+} from "@/lib/community";
 import { canCommentOn } from "@/lib/social";
 import { tap } from "@/lib/haptics";
 import { timeAgoTr } from "@/lib/reviews";
@@ -24,10 +31,14 @@ export function CommunityComments({
   targetId,
   ownerId,
   spoilerGuard = false,
+  episode,
 }: {
-  targetType: "creation" | "meme" | "library" | "post";
+  targetType: CommentTarget;
   targetId: string;
-  ownerId: string;
+  /** Bölüm sohbetinin sahibi yok. */
+  ownerId?: string;
+  /** targetType "episode" ise bölümün yeri. */
+  episode?: EpisodeRef;
   /** Bakan içeriği bitirmedi: başkalarının yorumları "spoiler olabilir" diye kapalı gelir, dokununca açılır. */
   spoilerGuard?: boolean;
 }) {
@@ -49,14 +60,14 @@ export function CommunityComments({
   // Sahibi "yalnızca takipçilerim" dediyse ve takip etmiyorsan yazma alanı yerine kısa not (sunucu da denetler).
   const [canComment, setCanComment] = useState<{ owner: string; ok: boolean } | null>(null);
   useEffect(() => {
-    if (!myId || myId === ownerId) return;
+    if (!myId || !ownerId || myId === ownerId) return;
     let cancelled = false;
     canCommentOn(ownerId).then((ok) => !cancelled && setCanComment({ owner: ownerId, ok }));
     return () => {
       cancelled = true;
     };
   }, [myId, ownerId]);
-  const closed = canComment?.owner === ownerId && !canComment.ok;
+  const closed = !!canComment && canComment.owner === ownerId && !canComment.ok;
 
   const load = useCallback(() => {
     getComments(targetType, targetId)
@@ -79,7 +90,7 @@ export function CommunityComments({
     setSending(true);
     setError(null);
     try {
-      await postComment(targetType, targetId, body, critique && !replyTo, replyTo?.id ?? null);
+      await postComment(targetType, targetId, body, critique && !replyTo, replyTo?.id ?? null, episode);
       setBody("");
       setCritique(false);
       setReplyTo(null);
@@ -137,7 +148,7 @@ export function CommunityComments({
   }
   const critiques = tops.filter((c) => c.isCritique).length;
   const shown = tops.filter((c) => !onlyCritique || c.isCritique);
-  const isOwner = myId === ownerId;
+  const isOwner = !!myId && myId === ownerId;
 
   function row(c: CommunityComment, isReply: boolean) {
     const name = c.user.displayName ?? c.user.username;
@@ -165,7 +176,9 @@ export function CommunityComments({
               accessibilityRole="button"
             >
               <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
-              <Text style={styles.spoilerText}>{t("communityComments.mightSpoil")}</Text>
+              <Text style={styles.spoilerText}>
+                {t(targetType === "episode" ? "episodeTalk.mightSpoil" : "communityComments.mightSpoil")}
+              </Text>
             </Pressable>
           ) : (
             <Text style={styles.body}>{c.body}</Text>
@@ -226,13 +239,19 @@ export function CommunityComments({
       </View>
       {isOwner && critiqueOn ? <Text style={styles.hint}>{t("communityComments.ownerHint")}</Text> : null}
       {spoilerGuard && comments?.some((c) => c.user.id !== myId) ? (
-        <Text style={styles.hint}>{t("communityComments.spoilerGuardHint")}</Text>
+        <Text style={styles.hint}>
+          {t(targetType === "episode" ? "episodeTalk.guardHint" : "communityComments.spoilerGuardHint")}
+        </Text>
       ) : null}
 
       {comments === null ? <ActivityIndicator color={colors.accent} /> : null}
       {comments !== null && shown.length === 0 ? (
         <Text style={styles.empty}>
-          {isOwner ? t("communityComments.noneOwner") : t("communityComments.noneOther")}
+          {targetType === "episode"
+            ? t("episodeTalk.none")
+            : isOwner
+              ? t("communityComments.noneOwner")
+              : t("communityComments.noneOther")}
         </Text>
       ) : null}
       {shown.map((c) => (

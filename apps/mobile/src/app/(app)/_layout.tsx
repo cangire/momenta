@@ -411,6 +411,17 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="episode"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("episodeTalk.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="post-new"
           options={{
             headerShown: true,
