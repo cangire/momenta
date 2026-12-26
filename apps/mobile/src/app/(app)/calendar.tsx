@@ -8,6 +8,7 @@ import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { ConcertSheet } from "@/components/concert-sheet";
 import { PersonAvatar } from "@/components/people-row";
+import { DayReleaseList } from "@/components/day-releases";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -319,6 +320,9 @@ export default function CalendarScreen() {
               <Text style={styles.muted}>{t("calendar.nothingToday")}</Text>
             )}
           </View>
+        ) : null}
+        {events !== null && userId ? (
+          <DayReleaseList date={day} today={today} userId={userId} shown={dayEvents.map((e) => e.mediaId)} />
         ) : null}
 
         {next.length ? (

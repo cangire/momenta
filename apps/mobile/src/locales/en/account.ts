@@ -580,7 +580,7 @@ const account: Shape<typeof tr> = {
     },
     calendar: {
       title: 'Calendar and "coming soon" notifications',
-      step1: "Tap the calendar icon on the home screen.",
+      step1: "Tap the calendar icon on the home screen. Tap a day to also see the new movies, shows and games out that day; “+” adds them to your list.",
       step2:
         "Here you'll find the Turkey theatrical / digital release dates of movies you want to watch, the next episode and new season of shows you watch, the air day of anime and the release of games you're waiting for.",
       step3:

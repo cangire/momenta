@@ -83,7 +83,9 @@ yanıtladı: yeni ortaklık başvuruları geçici olarak durduruldu, en geç Oca
 Durum: **Bekliyor**, henüz başvurulmadı (karar 2026-12-04). Canlıda kullanılıyor (`_shared/anilist.ts`: arama, detay,
 keşfet, Yakında). Aylık gelir 150 $ altındayken ücretsiz; "rakip servis" maddesi var.
 - Gelir aylık 150 $'a yaklaşınca başvurulur (o sırada bekleyen diğer başvurularla birlikte).
-- Başvuru yapılana kadar AniList'e yeni bağımlılık eklenmez. Mevcut sorgu tiplerinin yeni türlere genişletilmesi
+- 2026-12-26 kararı (kullanıcı): gelir yokken yeni sorgu eklenebilir; ilk örnek takvimdeki "o gün çıkanlar" (haftalık yayın
+  takvimi, 12 saat önbellek). Gelir 150 $'a yaklaşınca başvuru yapılır ve bu kullanımlar başvuruda yazılır.
+- Önceki kural (2026-12-04): başvuru yapılana kadar AniList'e yeni bağımlılık eklenmez. Mevcut sorgu tiplerinin yeni türlere genişletilmesi
   bunun dışında (karar 2026-12-17): ör. Yakında rafına manga / novel (anime rafıyla aynı sorgu, 12 saat önbellek).
 
 ## Apple (iTunes Search / Apple Books / Apple Music)

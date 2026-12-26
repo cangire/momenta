@@ -142,7 +142,7 @@ Postgres, Auth, Storage, Realtime ve Edge Functions kullanılır. Yalnızca uzak
 
 ### Edge fonksiyonları (`supabase/functions`)
 
-- **İçerik:** `search`, `media-detail`, `home`, `discover`, `upcoming`, `person`, `reels`, `media-images`.
+- **İçerik:** `search`, `media-detail`, `home`, `discover`, `upcoming`, `day-releases`, `person`, `reels`, `media-images`.
 - **İçe aktarma ve hesap bağlama:** `video-match`, `music-match`, `steam-*`, `xbox-*`, `link-confirm`.
 - **Sosyal ve yaratıcı:** `community` (gönderi ve yorum yazma, dil denetimi, yorum izni), `voice` (LiveKit anahtarı,
   VoIP push).
