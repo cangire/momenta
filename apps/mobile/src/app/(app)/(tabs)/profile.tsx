@@ -9,6 +9,7 @@ import { LoadError } from "@/components/load-error";
 import { Pressable } from "@/components/pressable";
 import { formatNumber, t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
+import { BadgesSection } from "@/components/badges-section";
 import { PersonAvatar } from "@/components/people-row";
 import { ListsShelf } from "@/components/lists-shelf";
 import { SupporterBadge } from "@/components/supporter-badge";
@@ -198,6 +199,7 @@ export default function ProfileScreen() {
                 );
               })}
             </View>
+            <BadgesSection stats={stats} own />
           </>
         )}
 

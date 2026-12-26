@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -8,6 +8,7 @@ import { Pressable } from "@/components/pressable";
 import { ReviewComposer } from "@/components/reviews-section";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
+import { holdFinished } from "@/lib/finished-event";
 import { t } from "@/lib/i18n";
 import { saveLibraryEntry } from "@/lib/library";
 import { saveReview } from "@/lib/reviews";
@@ -36,6 +37,9 @@ export function QuickReviewSheet({
   const { session, profile } = useAuth();
   const userId = session?.user.id;
   const [done, setDone] = useState<{ body: string; hasSpoiler: boolean; rating: number | null } | null>(null);
+
+  // Rozet kutlaması bu pencerenin arkasında kalmasın: kapanınca çıkar.
+  useEffect(() => (visible ? holdFinished() : undefined), [visible]);
 
   function close() {
     setDone(null);
@@ -83,7 +87,8 @@ export function QuickReviewSheet({
                   onCancel={close}
                   onSubmit={async ({ rating, ...input }) => {
                     await saveReview(userId, mediaId, input);
-                    if (rating !== initialRating) await saveLibraryEntry(userId, mediaId, { status: "completed", rating });
+                    if (rating !== initialRating)
+                      await saveLibraryEntry(userId, mediaId, { status: "completed", rating });
                     onSaved?.();
                     setDone({ ...input, rating });
                   }}

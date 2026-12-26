@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { useEffect } from "react";
 
+import { BadgeUnlock } from "@/components/badge-unlock";
 import { OfflinePill } from "@/components/offline-pill";
 import { t } from "@/lib/i18n";
 import { initCallKit } from "@/lib/callkit";
@@ -427,6 +428,28 @@ export default function AppLayout() {
           }}
         />
         <Stack.Screen
+          name="badges"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("badges.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
+          name="episode"
+          options={{
+            headerShown: true,
+            headerTransparent: true,
+            headerTitle: t("episodeTalk.title"),
+            headerBackTitle: t("appLayout.back"),
+            headerTintColor: colors.text,
+            headerStyle: { backgroundColor: colors.bg },
+          }}
+        />
+        <Stack.Screen
           name="post-new"
           options={{
             headerShown: true,
@@ -659,6 +682,7 @@ export default function AppLayout() {
         />
       </Stack>
       <OfflinePill />
+      {userId ? <BadgeUnlock key={userId} userId={userId} /> : null}
     </UnreadProvider>
   );
 }

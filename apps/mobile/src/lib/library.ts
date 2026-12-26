@@ -1,5 +1,6 @@
 import type { LibraryEntry, LibraryItem, LibraryStatus, MediaType } from "@momenta/shared";
 
+import { emitFinished } from "@/lib/finished-event";
 import { refreshCalendarFor } from "@/lib/calendar";
 import { supabase } from "@/lib/supabase";
 
@@ -51,6 +52,7 @@ export async function saveLibraryEntry(
     updated_at: new Date().toISOString(),
   });
   if (error) throw error;
+  if (entry.status === "completed") emitFinished();
   // Takvim tarihleri hemen hesaplansın (arka planda; hata olursa gece işi zaten tarar).
   if (entry.status !== "dropped") refreshCalendarFor([mediaId]).catch(() => {});
 }
@@ -81,6 +83,7 @@ export async function saveProgress(
       source: "manual",
     });
     if (error) throw error;
+    if (status === "completed") emitFinished();
     return;
   }
   const { error } = await supabase
@@ -93,6 +96,7 @@ export async function saveProgress(
     .eq("user_id", userId)
     .eq("media_id", mediaId);
   if (error) throw error;
+  if (status === "completed") emitFinished();
 }
 
 export async function removeLibraryEntry(userId: string, mediaId: string): Promise<void> {
@@ -255,6 +259,7 @@ export async function saveLibraryEntries(
     })),
   );
   if (error) throw error;
+  if (entry.status === "completed") emitFinished();
 }
 
 /**
