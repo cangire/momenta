@@ -14,8 +14,11 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/badges", () => ({ ...jest.requireActual("@/lib/badges"), getFinishesByYear: jest.fn() }));
+let mockSupporter = false;
 const mockSession = { user: { id: "me" } };
-jest.mock("@/providers/auth-provider", () => ({ useAuth: () => ({ session: mockSession }) }));
+jest.mock("@/providers/auth-provider", () => ({
+  useAuth: () => ({ session: mockSession, profile: { is_supporter: mockSupporter } }),
+}));
 
 const year = thisYear();
 
@@ -36,4 +39,18 @@ it("açılmayan rozetin emojisi gösterilmez, gelecek yılınkiler sır", async 
   // Geçmiş yılda "gelecek yıl" yazısı çıkmaz.
   await fireEvent.press(screen.getByText(String(year - 1)));
   expect(screen.queryByText(t("badges.next", { year: year + 1 }))).toBeNull();
+});
+
+it("destekçi rozeti yalnızca destekçide ve bu yılda görünür", async () => {
+  const finishes = [{ type: "book", items: 5, year: year - 1 }] as YearFinish[];
+  jest.mocked(getFinishesByYear).mockResolvedValue(finishes);
+  const other = await render(<BadgesScreen />);
+  await screen.findByText(t("badges.next", { year: year + 1 }));
+  expect(screen.queryByText("💛")).toBeNull();
+  await other.unmount();
+  mockSupporter = true;
+  await render(<BadgesScreen />);
+  expect(await screen.findByText("💛")).toBeTruthy();
+  await fireEvent.press(screen.getByText(String(year - 1)));
+  expect(screen.queryByText("💛")).toBeNull();
 });

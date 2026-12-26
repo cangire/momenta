@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { BadgeShape } from "@/components/badge-shape";
+import { BadgeShape, SUPPORTER_EMOJI } from "@/components/badge-shape";
 import { colors } from "@/constants/colors";
 import { badgeName, badgeNeed } from "@/lib/badge-text";
 import { BADGE_GROUPS, badgesOf, badgeYears, getFinishesByYear, thisYear, type YearFinish } from "@/lib/badges";
@@ -12,7 +12,7 @@ import { useAuth } from "@/providers/auth-provider";
 
 /** Bütün rozetler: açılmayanlar "?" görünür, altında ne gerektiği yazar. Gelecek yılınkiler sır. */
 export default function BadgesScreen() {
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const userId = session?.user.id;
   const [finishes, setFinishes] = useState<YearFinish[] | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -55,6 +55,17 @@ export default function BadgesScreen() {
                 <Text style={[styles.yearText, y === year && styles.yearTextOn]}>{y}</Text>
               </Pressable>
             ))}
+          </View>
+        ) : null}
+        {profile?.is_supporter && year === years[0] ? (
+          <View style={styles.group}>
+            <Text style={styles.groupTitle}>{t("membership.supporter")}</Text>
+            <View style={styles.row}>
+              <View style={styles.badge} accessible accessibilityLabel={t("membership.supporter")}>
+                <BadgeShape badge={{ year, emoji: SUPPORTER_EMOJI, earned: true }} />
+                <Text style={styles.name}>{t("badges.thanks")}</Text>
+              </View>
+            </View>
           </View>
         ) : null}
         {BADGE_GROUPS.map((g) => (

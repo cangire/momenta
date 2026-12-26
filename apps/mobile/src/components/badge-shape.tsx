@@ -3,6 +3,9 @@ import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { colors } from "@/constants/colors";
 import { shapeOf, type Badge, type BadgeShapeName } from "@/lib/badges";
 
+/** Destekçi rozeti; bitirilenlerden bağımsız, yılın çerçevesinde durur. */
+export const SUPPORTER_EMOJI = "💛";
+
 /** Rozet: yılın çerçevesi içinde emojisi. Açılmamışsa ne olduğu gösterilmez, "?" durur. */
 export function BadgeShape({ badge, size = 60 }: { badge: Pick<Badge, "year" | "emoji" | "earned">; size?: number }) {
   const { year, emoji, earned } = badge;
