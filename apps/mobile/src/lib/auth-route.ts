@@ -46,8 +46,8 @@ export function signedInRedirect(
   return { pending: true, go: true };
 }
 
-/** Oturumsuz, bağlantıyla açılabilen sayfalar: mağazalara verilen yasal adresler, paylaşım sayfası, giriş akışı. */
-const PUBLIC_SCREENS = [...SIGNED_OUT_SCREENS, "legal", "privacy", "terms", "kvkk", "delete-account", "s"];
+/** Oturumsuz, bağlantıyla açılabilen sayfalar: mağazalara verilen yasal adresler, paylaşım sayfası, grup daveti, giriş akışı. */
+const PUBLIC_SCREENS = [...SIGNED_OUT_SCREENS, "legal", "privacy", "terms", "kvkk", "delete-account", "s", "join"];
 
 /**
  * İlk açılışta bağlantıyla gelinen ekrana dokunulmasın mı? Oturum açıkken her bağlantı kalır; oturum yokken yalnızca

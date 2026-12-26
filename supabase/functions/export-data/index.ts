@@ -37,6 +37,7 @@ const TABLES: [string, string, string?][] = [
   ["chat_groups", "created_by"],
   ["chat_group_members", "user_id"],
   ["chat_group_messages", "sender_id"],
+  ["group_invites", "created_by"],
   ["group_events", "created_by"],
   ["group_event_rsvps", "user_id"],
   ["notifications", "user_id"],

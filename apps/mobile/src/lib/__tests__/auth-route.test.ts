@@ -75,7 +75,7 @@ describe("firstRouteTarget", () => {
 
 describe("keepsFirstLink", () => {
   it("oturumsuz: yasal sayfalar, paylaşım ve giriş akışı bağlantıyla açık kalır", () => {
-    for (const p of ["privacy", "/terms", "kvkk", "delete-account", "legal", "s/list/1", "auth-callback"])
+    for (const p of ["privacy", "/terms", "kvkk", "delete-account", "legal", "s/list/1", "join/abc", "auth-callback"])
       expect(keepsFirstLink(true, p)).toBe(true);
   });
   it("oturumsuz: korumalı bağlantı ve ana adres giriş ekranına gider", () => {

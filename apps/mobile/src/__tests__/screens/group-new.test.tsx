@@ -73,13 +73,14 @@ beforeEach(() => {
   jest.mocked(getMyGroups).mockResolvedValue([]);
 });
 
-it("arkadaş seçilmeden kurulmaz", async () => {
+it("arkadaş seçmeden de kurulur (sonra bağlantıyla davet edilir)", async () => {
+  jest.mocked(createGroup).mockResolvedValue("g5");
   await render(<NewGroupScreen />);
   await waitFor(() => expect(screen.getByText("seç:ayse")).toBeTruthy());
   await fireEvent.changeText(screen.getByPlaceholderText(t("groupNew.namePlaceholder")), "Film gecesi");
-  await fireEvent.press(screen.getByText(t("groupNew.pickFriends")));
-  expect(screen.getByText(t("groupNew.pickFriend"))).toBeTruthy();
-  expect(createGroup).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText(t("groupNew.createAndInvite")));
+  expect(createGroup).toHaveBeenCalledWith(expect.objectContaining({ name: "Film gecesi", memberIds: [] }));
+  expect(router.replace).toHaveBeenCalledWith({ pathname: "/group/[id]", params: { id: "g5" } });
 });
 
 it("ad boşsa kurulmaz", async () => {
