@@ -229,29 +229,32 @@ export async function getChannels(ids: string[]): Promise<YtChannel[]> {
  */
 const KNOWN_CHANNELS = [
   "barisozcan",
-  "ruhicenet",
+  "ruhicenetdocs",
   "konusanlar",
-  "flutv",
+  "cnklgl",
   "babalatv",
   "140journos",
   "evrimagaci",
-  "webtekno",
+  "webteknotv",
   "shiftdeletenet",
   "technopat",
   "mesutcevik",
   "socratesdergi",
   "orkunisitmak",
-  "kafalar",
+  "kafalarofficial",
   "refikaninmutfagi",
   "nefisyemektarifleri",
   "ibrahimselim",
   "diamondtema",
-  "eniskirazoglu",
+  "eniskirazogluvideolar",
   "hayalhanem",
 ];
 const KNOWN_MIN_SUBSCRIBERS = 100_000;
 
-/** Bilinen kanalların güncel bilgileri (kanal başına 1 birim). Adı başkasına geçmiş olabilir: küçük ve yabancı elenir. */
+/**
+ * Bilinen kanalların güncel bilgileri (kanal başına 1 birim). Adı başkasına geçmiş olabilir: küçük kanal elenir.
+ * Ülkeye bakılmaz: liste elle seçildi, ülke süzgeci Barış Özcan ve Evrim Ağacı'nı da eliyordu.
+ */
 export async function knownChannels(): Promise<CatalogItem[]> {
   const found = await Promise.allSettled(
     KNOWN_CHANNELS.map((handle) =>
@@ -264,7 +267,7 @@ export async function knownChannels(): Promise<CatalogItem[]> {
   if (found.every((f) => f.status === "rejected")) throw new Error("kanallar alınamadı");
   return found
     .flatMap((f) => (f.status === "fulfilled" ? (f.value.items ?? []) : []))
-    .filter((c) => (c.snippet.country ?? "TR") === "TR" && c.status?.madeForKids !== true)
+    .filter((c) => c.status?.madeForKids !== true)
     .map(channelItem)
     .filter((c) => Number(c.metadata.subscribers ?? 0) >= KNOWN_MIN_SUBSCRIBERS);
 }

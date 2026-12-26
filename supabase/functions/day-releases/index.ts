@@ -29,12 +29,12 @@ const THIS_WEEK_TTL_MS = 3 * 60 * 60 * 1000;
 /** Bir kaynak yanıt vermediyse eksik liste yarım saat sonra yeniden denenir. */
 const RETRY_MS = 30 * 60 * 1000;
 // Sürüm: kayıt biçimi ya da kaynak değişince eski listeler okunmasın.
-const PREFIX = "day_releases:5:";
+const PREFIX = "day_releases:6:";
 
 /** Çok izlenen kanalların listesi (haftada bir yenilenir). */
 const POPULAR_KEY = "yt_popular:TR";
 /** Kanal listesi değişince artırılır: haftayı beklemeden yenilenir. */
-const POPULAR_VERSION = 2;
+const POPULAR_VERSION = 3;
 const POPULAR_TTL_MS = 7 * 86400_000;
 /** Kanal ve podcast kaynakları yalnızca son yayınları veriyor: daha eski haftalar sorulmaz. */
 const RECENT_DAYS = 14;
