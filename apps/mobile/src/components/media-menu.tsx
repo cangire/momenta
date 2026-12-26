@@ -8,6 +8,8 @@ import { tap } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { libraryStatusLabel } from "@/lib/labels";
 import { getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
+import { notSuggest } from "@/lib/not-suggested";
+import { showError } from "@/lib/report-error";
 import { trackEvent } from "@/lib/usage";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -27,8 +29,9 @@ export interface MediaMenuTarget {
  * Başlık kartlarında basılı tutunca açılan menü (sayfaya girmeden):
  * İzleyeceğim / İzliyorum / İzledim (türüne göre), devam edende Bıraktım, Listeye ekle, Kütüphaneden çıkar.
  * Seçili durumun yanında ✓ görünür. Değişiklik olunca `onChanged` çağrılır (ör. kütüphane yeniden okunsun).
+ * `suggested`: öneri gösteren ekranlarda "Bunu bana önerme" de çıkar.
  */
-export function useMediaMenu(onChanged?: () => void) {
+export function useMediaMenu(onChanged?: () => void, { suggested = false }: { suggested?: boolean } = {}) {
   const { session } = useAuth();
   const myId = session?.user.id;
   // entry: undefined = henüz okunuyor, null = kütüphanede yok.
@@ -104,6 +107,18 @@ export function useMediaMenu(onChanged?: () => void) {
         icon: "trash-outline",
         destructive: true,
         onPress: () => run(removeLibraryEntry(myId, target.id)),
+      });
+    }
+    if (suggested) {
+      list.push({
+        label: t("notSuggested.action"),
+        icon: "eye-off-outline",
+        onPress: () => {
+          trackEvent("action:not-suggested");
+          notSuggest(myId, { id: target.id, title: target.title }).catch((e) =>
+            showError(e, "notSuggested.add", t("notSuggested.failed")),
+          );
+        },
       });
     }
     return [...list, ...state.extra];

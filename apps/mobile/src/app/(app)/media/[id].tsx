@@ -13,6 +13,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { NotSuggestedButton } from "@/components/not-suggested-button";
 import { PosterImage } from "@/components/poster-image";
 import { MusicTracks } from "@/components/music-tracks";
 import { PodcastEpisodes } from "@/components/podcast-episodes";
@@ -299,6 +300,7 @@ export default function MediaDetailScreen() {
             </View>
           </Pressable>
         </Link>
+        <NotSuggestedButton id={d.id} title={d.title} />
       </View>
 
       {d.genres.length > 0 ? (
