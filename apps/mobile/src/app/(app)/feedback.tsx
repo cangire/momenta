@@ -32,12 +32,18 @@ const hints = (): Record<FeedbackKind, string> => ({
 export default function FeedbackScreen() {
   const { session } = useAuth();
   // Ana sayfadaki "Momenta nasıl gidiyor?" kartından: tür ve ruh hali hazır gelir.
-  const params = useLocalSearchParams<{ kind?: string; mood?: string }>();
+  const params = useLocalSearchParams<{ kind?: string; mood?: string; missing?: string }>();
   const mood = MOODS.includes(params.mood as Mood) ? (params.mood as Mood) : null;
+  // Aramada bulunamayan içerik: ad hazır gelir, kullanıcı türünü ve yılını ekler.
+  const missing = params.missing?.trim() || null;
   const [kind, setKind] = useState<FeedbackKind>(
-    params.kind === "bug" || params.kind === "idea" || params.kind === "other" ? params.kind : "idea",
+    params.kind === "bug" || params.kind === "idea" || params.kind === "other"
+      ? params.kind
+      : missing
+        ? "other"
+        : "idea",
   );
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(missing ? t("feedback.missingBody", { title: missing }) : "");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mine, setMine] = useState<Feedback[]>([]);
@@ -59,7 +65,7 @@ export default function FeedbackScreen() {
     setSending(true);
     setError(null);
     try {
-      await sendFeedback(kind, body, mood ? { mood } : {});
+      await sendFeedback(kind, body, { ...(mood ? { mood } : {}), ...(missing ? { missing } : {}) });
       setBody("");
       success();
       load();
@@ -75,7 +81,9 @@ export default function FeedbackScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.lead}>{mood ? t(`feedbackPrompt.lead.${mood}`) : t("feedback.lead")}</Text>
+        <Text style={styles.lead}>
+          {mood ? t(`feedbackPrompt.lead.${mood}`) : t(missing ? "feedback.missingLead" : "feedback.lead")}
+        </Text>
         <View style={styles.kinds}>
           {(Object.keys(kindLabels) as FeedbackKind[]).map((k) => (
             <Pressable key={k} onPress={() => setKind(k)} style={[styles.kind, kind === k && styles.kindOn]}>
