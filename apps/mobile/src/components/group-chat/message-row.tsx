@@ -6,6 +6,7 @@ import { Text, View } from "react-native";
 import { ChatGifView } from "@/components/chat-gif";
 import { DeletedMessage } from "@/components/deleted-message";
 import { MemeView } from "@/components/meme-view";
+import { MessageReactions } from "@/components/message-reactions";
 import { PersonAvatar } from "@/components/people-row";
 import { PosterImage } from "@/components/poster-image";
 import { PollCard } from "@/components/poll-card";
@@ -14,6 +15,7 @@ import { colors } from "@/constants/colors";
 import type { GroupMember, GroupMessage } from "@/lib/groups";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
+import type { MessageReaction } from "@/lib/message-reactions";
 import type { PollOption } from "@/lib/polls";
 import { timeAgoTr } from "@/lib/reviews";
 
@@ -32,6 +34,8 @@ export function GroupMessageRow({
   seen,
   onDelete,
   onReport,
+  reactions,
+  onReactions,
   onPlan,
 }: {
   item: GroupMessage;
@@ -46,6 +50,9 @@ export function GroupMessageRow({
   onDelete: (m: GroupMessage) => void;
   /** Başkasının mesajına basılı tutunca. */
   onReport: (m: GroupMessage) => void;
+  reactions: MessageReaction[];
+  /** Balonun altındaki tepkilere dokununca. */
+  onReactions: () => void;
   /** Biten anketin kazananı için etkinlik aç. */
   onPlan: (o: PollOption) => void;
 }) {
@@ -141,6 +148,7 @@ export function GroupMessageRow({
           {hidden || poll || gone || !item.body ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
           <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
         </Pressable>
+        {gone ? null : <MessageReactions reactions={reactions} myId={myId} right={mine} onPress={onReactions} />}
         {mine && isLastMine ? <SeenLabel seen={seen} at={item.createdAt} others={members.size - 1} /> : null}
       </View>
     </View>

@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import type { ReactNode } from "react";
 import { Modal, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -21,6 +22,7 @@ export function ActionMenu({
   title,
   message,
   items,
+  header,
   cancelLabel,
   onClose,
 }: {
@@ -28,6 +30,8 @@ export function ActionMenu({
   /** Başlığın altında açıklama (ör. silmeden önce ne olacağı). */
   message?: string;
   items: ActionItem[];
+  /** Satırların üstünde (ör. mesaj tepkileri). */
+  header?: ReactNode;
   /** Verilmezse "Vazgeç". */
   cancelLabel?: string;
   onClose: () => void;
@@ -43,6 +47,7 @@ export function ActionMenu({
               </Text>
             ) : null}
             {message ? <Text style={styles.message}>{message}</Text> : null}
+            {header}
             {items.map((i) => (
               <Pressable
                 key={i.label}

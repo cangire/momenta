@@ -5,6 +5,7 @@ import InboxScreen from "@/app/(app)/inbox";
 import RecommendationChat from "@/app/(app)/recommendation/[id]";
 import { t } from "@/lib/i18n";
 import { getMyGroups, removeMember } from "@/lib/groups";
+import { getReactions, reactToMessage, subscribeReactions } from "@/lib/message-reactions";
 import { router } from "expo-router";
 import {
   blockUser,
@@ -35,6 +36,12 @@ jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: require("react-native").View,
 }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/message-reactions", () => ({
+  ...jest.requireActual("@/lib/message-reactions"),
+  getReactions: jest.fn(() => Promise.resolve([])),
+  reactToMessage: jest.fn(() => Promise.resolve("yeni")),
+  subscribeReactions: jest.fn(() => () => {}),
+}));
 const mockAuth = { session: { user: { id: "me" } } };
 jest.mock("@/providers/auth-provider", () => ({ useAuth: () => mockAuth }));
 const mockUnread = { refresh: jest.fn() };
@@ -287,4 +294,50 @@ it("gruba basılı tutup ayrılınca listeden kalkar", async () => {
   await fireEvent.press(screen.getByText(t("groupInfo.confirmLeave")));
   expect(removeMember).toHaveBeenCalledWith("g1", "me");
   expect(screen.queryByText("Film gecesi")).toBeNull();
+});
+
+describe("mesaja tepki", () => {
+  const label = (text: string) => `${t("messageReactions.title")}: ${text}`;
+  const pick = (emoji: string) => t("messageReactions.react", { emoji });
+  const open = async () => {
+    mockParams.id = "r2";
+    await render(<RecommendationChat />);
+    await fireEvent(await screen.findByText("mesaj a"), "longPress");
+  };
+
+  it("basılı tutup seçince hemen görünür; aynı tepkiye yeniden basınca kalkar", async () => {
+    await open();
+    expect(getReactions).toHaveBeenCalledWith(false, ["r2", "r1"]);
+    expect(screen.getByText(t("feedMenu.report"))).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(pick("❤️")));
+    expect(reactToMessage).toHaveBeenCalledWith("a", false, "❤️");
+    expect(await screen.findByLabelText(label("❤️ 1"))).toBeTruthy();
+    expect(screen.queryByText(t("feedMenu.report"))).toBeNull();
+
+    await fireEvent(screen.getByText("mesaj a"), "longPress");
+    await fireEvent.press(screen.getByLabelText(pick("❤️")));
+    expect(reactToMessage).toHaveBeenLastCalledWith("a", false, null);
+    expect(screen.queryByLabelText(label("❤️ 1"))).toBeNull();
+  });
+
+  it("kaydedilemezse geri alınır ve söylenir", async () => {
+    jest.mocked(reactToMessage).mockRejectedValueOnce(new Error("ağ"));
+    await open();
+    await fireEvent.press(screen.getByLabelText(pick("😂")));
+    expect(await screen.findByText(t("messageReactions.failed"))).toBeTruthy();
+    expect(screen.queryByLabelText(label("😂 1"))).toBeNull();
+  });
+
+  it("karşı tarafın tepkisi canlı gelir ve kalkar; dokununca kimin verdiği yazar", async () => {
+    mockParams.id = "r2";
+    await render(<RecommendationChat />);
+    await screen.findByText("mesaj a");
+    const live = jest.mocked(subscribeReactions).mock.calls.at(-1)![0];
+    await act(async () => live.set({ id: "x", messageId: "a", userId: "o", emoji: "🔥" }));
+    await fireEvent.press(screen.getByLabelText(label("🔥 1")));
+    expect(screen.getByText("🔥  Ayşe")).toBeTruthy();
+    expect(screen.queryByText(t("messageReactions.remove"))).toBeNull();
+    await act(async () => live.removed("x"));
+    expect(screen.queryByLabelText(label("🔥 1"))).toBeNull();
+  });
 });

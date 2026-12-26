@@ -527,7 +527,7 @@ const account: Shape<typeof tr> = {
       step3:
         'It shows up in your friend\'s "Recommended to you" shelf on the home screen; a red badge appears on the Feed tab.',
       step4:
-        "All recommendations and messages with the same person stay in one chat. To write about a specific one, tap “Reply” on its card.",
+        "All recommendations and messages with the same person stay in one chat. To write about a specific one, tap “Reply” on its card. Press and hold a message to react to it.",
       step5: "If you try to recommend the same thing to the same person again, we'll take you to the existing chat.",
       go: "Open messages",
     },
@@ -538,7 +538,7 @@ const account: Shape<typeof tr> = {
       step3:
         "If you're going to give away the ending or a surprise, mark your message as a spoiler with the eye icon; others see it when they tap.",
       step4:
-        "New messages arrive instantly; in the bell they're collapsed into one line per group. You can leave a group any time.",
+        "New messages arrive instantly; in the bell they're collapsed into one line per group. Press and hold a message to react to it. You can leave a group any time.",
       step5:
         'With "Plan a watch", pick a day and time: group members get a notification, RSVPs (going / maybe / can\'t make it) are collected, and we remind you ~1 hour before it starts.',
       step6:

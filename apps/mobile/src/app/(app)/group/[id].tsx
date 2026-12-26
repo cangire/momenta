@@ -29,6 +29,7 @@ import { ReportSheet } from "@/components/report-sheet";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { PersonAvatar } from "@/components/people-row";
 import { ScrollButton } from "@/components/scroll-button";
+import { useMessageReactions } from "@/lib/use-message-reactions";
 import { useStickToEnd } from "@/lib/use-stick-to-end";
 import { colors } from "@/constants/colors";
 import {
@@ -78,9 +79,19 @@ export default function GroupChatScreen() {
   const [planRequest, setPlanRequest] = useState<PlanRequest | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { open: openMenu, openItems, menu } = useConfirmMenu();
+  const { openItems, openMessage, menu } = useConfirmMenu();
   const [reporting, setReporting] = useState<GroupMessage | null>(null);
   const stick = useStickToEnd(messages.at(-1)?.id);
+  const reactions = useMessageReactions({
+    group: true,
+    ids: [id],
+    myId,
+    nameOf: (uid) => {
+      const m = members.get(uid);
+      return m ? (m.displayName ?? m.username) : t("groupChat.formerMember");
+    },
+    menu: { openItems },
+  });
 
   // Bilgi ekranından dönünce (ad, üyeler değişmiş olabilir) tazele.
   useFocusEffect(
@@ -231,8 +242,9 @@ export default function GroupChatScreen() {
   }
 
   const askDelete = (m: GroupMessage) =>
-    openMenu(
+    openMessage(
       t("chatDelete.yourMessage"),
+      reactions.pickerFor(m.id),
       deleteMessageAction(async () => {
         await deleteMessage(m.id, true);
         setMessages((prev) =>
@@ -242,9 +254,11 @@ export default function GroupChatScreen() {
     );
 
   const askReport = (m: GroupMessage) =>
-    openItems(t("chatReport.message"), [
-      { label: t("feedMenu.report"), icon: "flag-outline", onPress: () => setReporting(m) },
-    ]);
+    openMessage(t("chatReport.message"), reactions.pickerFor(m.id), {
+      label: t("feedMenu.report"),
+      icon: "flag-outline",
+      onPress: () => setReporting(m),
+    });
   const reportedSender = reporting ? members.get(reporting.senderId) : undefined;
 
   if (group === undefined) {
@@ -275,7 +289,7 @@ export default function GroupChatScreen() {
           {...stick.list}
           data={messages}
           // Satırlar yalnızca veri değişince çizilir: açılan spoiler'lar ve üye adları için de yeniden çiz.
-          extraData={{ revealed, members, myId }}
+          extraData={{ revealed, members, myId, reactions: reactions.all }}
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.list}
           ListHeaderComponent={
@@ -452,6 +466,8 @@ export default function GroupChatScreen() {
               seen={seen}
               onDelete={askDelete}
               onReport={askReport}
+              reactions={reactions.of(item.id)}
+              onReactions={() => reactions.showWho(item.id)}
               onPlan={(o) =>
                 setPlanRequest({ id: o.id, title: o.title, type: o.type })
               }

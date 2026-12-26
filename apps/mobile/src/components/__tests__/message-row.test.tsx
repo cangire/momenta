@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { GroupMessageRow } from "@/components/group-chat/message-row";
 import { asDeletedGroupMessage, asReportedGroupMessage, type GroupMessage } from "@/lib/groups";
 import { t } from "@/lib/i18n";
+import type { MessageReaction } from "@/lib/message-reactions";
 
 jest.mock("expo-router", () => ({ Link: ({ children }: { children: unknown }) => children }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -32,6 +33,8 @@ const item: GroupMessage = {
   media: null,
 };
 const onDelete = jest.fn();
+const onReactions = jest.fn();
+let reactions: MessageReaction[] = [];
 const onReport = jest.fn();
 const show = (post: GroupMessage["post"], over: Partial<GroupMessage> = {}) =>
   render(
@@ -46,6 +49,8 @@ const show = (post: GroupMessage["post"], over: Partial<GroupMessage> = {}) =>
       seen={new Map()}
       onDelete={onDelete}
       onReport={onReport}
+      reactions={reactions}
+      onReactions={onReactions}
       onPlan={jest.fn()}
     />,
   );
@@ -89,4 +94,20 @@ it("şikâyet ettiğin mesajın içeriği görünmez, yeniden şikâyet edilemez
   expect(screen.queryByText("Hangisi?")).toBeNull();
   await fireEvent(screen.getByText(t("chatReport.reported")), "longPress");
   expect(onReport).not.toHaveBeenCalled();
+});
+
+it("tepkiler balonun altında sayısıyla görünür, dokununca kimin verdiği açılır; silinen mesajda görünmez", async () => {
+  reactions = [
+    { id: "a", messageId: "1", userId: "u2", emoji: "😂" },
+    { id: "b", messageId: "1", userId: "me", emoji: "😂" },
+    { id: "c", messageId: "1", userId: "u3", emoji: "❤️" },
+  ];
+  await show(null);
+  expect(screen.getByText("😂 ❤️")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText(`${t("messageReactions.title")}: 😂 2, ❤️ 1`));
+  expect(onReactions).toHaveBeenCalled();
+  await screen.unmount();
+  await show(null, asDeletedGroupMessage(item));
+  expect(screen.queryByText("😂 ❤️")).toBeNull();
+  reactions = [];
 });

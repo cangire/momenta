@@ -286,6 +286,13 @@ const social = {
     blockFailed: "Engellenemedi. Bağlantını kontrol edip tekrar dene.",
     restricted: "Mesaj göndermen geçici olarak kısıtlandı. Ayrıntısı bildirimlerinde.",
   },
+  messageReactions: {
+    title: "Tepkiler",
+    remove: "Tepkimi kaldır",
+    you: "Sen",
+    react: "{emoji} tepkisi ver",
+    failed: "Tepkin kaydedilemedi. Bağlantını kontrol edip tekrar dene.",
+  },
   chatDelete: {
     yourMessage: "Mesajın",
     message: "Mesajı sil",
