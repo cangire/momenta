@@ -575,7 +575,7 @@ const account = {
     },
     calendar: {
       title: "Takvim ve “yakında” bildirimleri",
-      step1: "Ana sayfadaki takvim simgesine dokun. Bir güne dokununca o gün çıkan yeni film, dizi ve oyunları da görürsün; “+” ile listene ekle.",
+      step1: "Ana sayfadaki takvim simgesine dokun. Bir güne dokununca o gün gelen film, dizi bölümü, oyun, podcast ve videoları da görürsün; “+” ile listene ekle.",
       step2:
         "İzleyeceğin filmlerin Türkiye vizyon / dijital çıkış tarihleri, izlediğin dizilerin sıradaki bölümü ve yeni sezonu, animelerin yayın günü ve beklediğin oyunların çıkışı burada.",
       step3: "Günü gelince bildirim gönderiyoruz. Tarihi kesin olmayan oyunlar (yalnızca yıl) en altta ayrı durur.",

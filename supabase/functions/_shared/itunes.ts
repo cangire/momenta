@@ -3,7 +3,7 @@
 
 import { region } from "./i18n.ts";
 import { nameMatchScore, titleMatchScore, wordOverlap } from "./text.ts";
-import type { CatalogItem } from "./tmdb.ts";
+import type { CatalogItem, DatedRelease } from "./tmdb.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { cachedSearch, itunesSearch, noteItunesLimit } from "./itunes-gate.ts";
 import { podcastGenres } from "./podcast-genres.ts";
@@ -261,6 +261,16 @@ export async function topPodcasts(region: string): Promise<CatalogItem[]> {
     .map((id) => byId.get(id))
     .filter((p): p is ItPodcast => !!p)
     .map(podcastItem);
+}
+
+/** Türkiye'nin popüler podcastlerinden son bölümü bu aralıkta (Türkiye günleriyle) yayınlananlar. */
+export async function podcastsOutBetween(from: string, to: string): Promise<DatedRelease[]> {
+  return (await topPodcasts("TR")).flatMap((item) => {
+    const at = Date.parse(String(item.metadata.last_episode_at ?? ""));
+    if (Number.isNaN(at)) return [];
+    const date = new Date(at + 3 * 3600_000).toISOString().slice(0, 10);
+    return date >= from && date <= to ? [{ item, date, label: "new" as const }] : [];
+  });
 }
 
 // iTunes Search API dakikada ~20 istekle sınırlı: podcast eşleştirmesini yavaş tut.

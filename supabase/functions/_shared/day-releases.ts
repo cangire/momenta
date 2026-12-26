@@ -13,6 +13,8 @@ export interface DayItem {
   date: string;
   label: DatedRelease["label"];
   episode?: number;
+  season?: number;
+  detail?: string;
 }
 
 const DAY = 86400_000;
@@ -41,7 +43,8 @@ const MIN_ANILIST_VOTES = 100;
 export function worthShowing(r: DatedRelease): boolean {
   if (!r.item.poster_url || !isLatin(r.item.title)) return false;
   if (r.item.metadata.anilist_id) return Number(r.item.metadata.vote_count ?? 0) >= MIN_ANILIST_VOTES;
-  return r.item.type === "game" || Number(r.item.metadata.popularity ?? 0) >= MIN_POPULARITY;
+  // Oyunlar IGDB sorgusunda, podcastler Apple listesinde zaten bilinirliğe göre seçiliyor.
+  return r.item.type === "game" || r.item.type === "podcast" || Number(r.item.metadata.popularity ?? 0) >= MIN_POPULARITY;
 }
 
 /** Kaynaklar sırayla birer birer alınır: bir tür (ör. oyun) listenin başını tek başına kaplamasın. */
@@ -71,4 +74,53 @@ export function pickDay(items: DayItem[], date: string, today: string): { day: D
   if (date > today) return { day, week: [] };
   const from = addDays(date, -6);
   return { day, week: capPerType(items.filter((i) => i.date >= from && i.date < date).filter(once)) };
+}
+
+export interface ChannelRow {
+  id: string;
+  title: string;
+  poster_url: string | null;
+  metadata: Record<string, unknown>;
+}
+
+/** En çok abonesi olan kanallar; aynı kanalın başka dildeki kopyaları ("kurzgesagt_es") alınmaz. */
+export function mainChannels(rows: ChannelRow[], limit: number): ChannelRow[] {
+  const handles: string[] = [];
+  return rows
+    .filter((r) => !!r.poster_url && isLatin(r.title) && typeof r.metadata.yt_channel_id === "string")
+    .sort((a, b) => Number(b.metadata.vote_count ?? 0) - Number(a.metadata.vote_count ?? 0))
+    .filter((r) => {
+      const handle = String(r.metadata.handle ?? "").replace(/^@/, "").toLowerCase();
+      if (handle && handles.some((h) => handle.includes(h))) return false;
+      if (handle.length >= 5) handles.push(handle);
+      return true;
+    })
+    .slice(0, limit);
+}
+
+/** Kanalın bu aralıkta yayınladığı videolar (Türkiye günleriyle), günde en yenisi. */
+export function channelDays(
+  c: ChannelRow,
+  videos: { title: string; date: string | null }[],
+  from: string,
+  to: string,
+): DayItem[] {
+  const byDay = new Map<string, DayItem>();
+  for (const v of [...videos].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))) {
+    const at = Date.parse(v.date ?? "");
+    if (Number.isNaN(at)) continue;
+    const date = new Date(at + 3 * 3600_000).toISOString().slice(0, 10);
+    if (date < from || date > to || byDay.has(date)) continue;
+    byDay.set(date, {
+      id: c.id,
+      type: "youtube",
+      title: c.title,
+      originalTitle: null,
+      posterUrl: c.poster_url,
+      date,
+      label: "new",
+      detail: v.title.slice(0, 120),
+    });
+  }
+  return [...byDay.values()];
 }

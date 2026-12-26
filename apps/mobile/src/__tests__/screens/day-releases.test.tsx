@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { DayReleaseList } from "@/components/day-releases";
-import { clearDayReleases } from "@/lib/day-releases";
+import { clearDayReleases, pickReleases, type DayRelease } from "@/lib/day-releases";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { saveLibraryEntry } from "@/lib/library";
@@ -123,7 +123,7 @@ it("kapatılan türün süzgeci çıkmaz; tek tür kaldıysa süzgeç yok", asyn
   expect(screen.queryByRole("button", { name: mediaTypeLabels().game })).toBeNull();
   expect(screen.getByRole("button", { name: mediaTypeLabels().tv })).toBeTruthy();
   await screen.unmount();
-  mockHidden = new Set(["game", "tv", "anime"]);
+  mockHidden = new Set(["game", "tv", "anime", "podcast", "youtube"]);
   await open({ day: [r("1", "digital")], week: [] });
   expect(screen.queryByText(t("calendar.allTypes"))).toBeNull();
 });
@@ -139,5 +139,51 @@ it("animede yeni başlayan, yeni bölüm ve final ayrı yazılır", async () => 
   });
   expect(screen.getByText(t("calendar.newAnime"))).toBeTruthy();
   expect(screen.getByText(t("calendar.episodeOut", { n: 5 }))).toBeTruthy();
-  expect(screen.getByText(t("calendar.finaleOut", { n: 12 }))).toBeTruthy();
+  expect(screen.getByText(`${t("calendar.finaleOut")} · ${t("calendar.episodeOut", { n: 12 })}`)).toBeTruthy();
+});
+
+it("dizi bölümünde sezon, podcastte yeni bölüm, kanalda videonun adı yazar", async () => {
+  await open({
+    day: [
+      { ...r("1", "episode", "tv"), season: 3, episode: 5 },
+      r("2", "new", "podcast"),
+      { ...r("3", "new", "youtube"), detail: "Videonun adı" },
+    ],
+    week: [],
+  });
+  expect(screen.getByText(t("calendar.seasonEpisodeOut", { s: 3, n: 5 }))).toBeTruthy();
+  expect(screen.getByText(t("calendar.newEpisode"))).toBeTruthy();
+  expect(screen.getByText(t("calendar.newVideo"))).toBeTruthy();
+  expect(screen.getByText("Videonun adı")).toBeTruthy();
+});
+
+it("Tümü'nde türler sırayla gelir; tek türde önceki günler yeniden eskiye", () => {
+  const list = (defs: [string, string, string?][]) =>
+    defs.map(([id, type, date]) => r(id, "release", type, date)) as DayRelease[];
+  const ids = (l: DayRelease[]) => l.map((x) => x.id);
+  const day = list([
+    ["a1", "anime"],
+    ["a2", "anime"],
+    ["a3", "anime"],
+    ["f1", "movie"],
+    ["o1", "game"],
+    ["f2", "movie"],
+    ["y1", "youtube"],
+  ]);
+  expect(ids(pickReleases({ day, week: [] }, null, () => false).day)).toEqual([
+    "f1",
+    "a1",
+    "o1",
+    "y1",
+    "f2",
+    "a2",
+    "a3",
+  ]);
+  const week = list([
+    ["a1", "anime", "2026-12-22"],
+    ["a2", "anime", "2026-12-24"],
+    ["f1", "movie", "2026-12-21"],
+  ]);
+  expect(ids(pickReleases({ day: [], week }, null, () => false).week)).toEqual(["f1", "a1", "a2"]);
+  expect(ids(pickReleases({ day: [], week }, "anime", () => false).week)).toEqual(["a2", "a1"]);
 });

@@ -51,6 +51,8 @@ Oynatıcı (`apps/mobile/src/components/youtube-player.tsx`):
   abone sayısı) 30. günde `youtube_purge_stale()` ile silinir, kimlik ve başlık kalır. Sahne önbelleği
   (`scene_videos`) 7 günde yenilenir, 30 günü geçen silinir; arama önbelleği (`home_cache` `yt_search:*`) 24 saat,
   2 günü geçen silinir. Yeni bir YouTube verisi saklanacaksa bu işlere eklenir.
+- **Takvimde "Bugün gelenler"** (`day-releases`): büyük kanalların son videolarının adı RSS'ten okunur (kota harcamaz),
+  `home_cache` `day_releases:*` içinde 3-12 saat, en fazla 7 gün durur. Video değil kanal eklenir; görsel kanalın kapağı.
 - **Kota:** günde 10.000 birim, arama 100 birim. Sahne araması kişi başı günde 12, herkes için toplam 50. Artış
   başvurusu taslağı: `docs/youtube-quota-request.md`.
 
