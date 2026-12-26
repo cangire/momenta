@@ -148,12 +148,13 @@ const social = {
   },
   badges: {
     title: "Rozetler",
-    unlocked: "Yeni rozet açtın",
+    yearTitle: "{year} rozetleri",
+    unlocked: "{year} rozeti açtın",
     unlockedMany: { one: "{count} yeni rozet açtın", other: "{count} yeni rozet açtın" },
     see: "Görmek için dokun",
     locked: "Henüz açılmadı",
-    empty: "Bitirdikçe burada emojiler açılır.",
-    lead: "Bitirdikçe açılırlar. Süresi yok, bildirim de gelmez.",
+    empty: "Bu yıl bitirdikçe burada emojiler açılır.",
+    lead: "Her yıl yeniden başlar, eski yılların rozetleri durur. Bitirme tarihi belirsiz olanlar sayılmaz.",
     groups: {
       movie: "Film",
       tv: "Dizi",

@@ -5,11 +5,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
 import { badgeName, badgeNeed } from "@/lib/badge-text";
-import { badgesOf, takeNewBadges, type Badge } from "@/lib/badges";
+import { badgesOf, getFinishesByYear, takeNewBadges, thisYear, type Badge } from "@/lib/badges";
 import { onFinished } from "@/lib/finished-event";
 import { success } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
-import { getLibraryStats } from "@/lib/profile";
 import { logError } from "@/lib/report-error";
 
 const SHOW_MS = 6000;
@@ -26,7 +25,10 @@ export function BadgeUnlock({ userId }: { userId: string }) {
     const check = () => {
       queue = queue
         .then(async () => {
-          const next = await takeNewBadges(userId, badgesOf(await getLibraryStats(userId)));
+          const finishes = await getFinishesByYear(userId);
+          if (!finishes) return;
+          // Yalnızca bu yılınki kutlanır; eski bir tarihi düzeltmek kart çıkarmaz.
+          const next = await takeNewBadges(userId, badgesOf(finishes, thisYear()));
           if (cancelled || next.length === 0) return;
           success();
           setFresh(next);
@@ -71,7 +73,9 @@ export function BadgeUnlock({ userId }: { userId: string }) {
         </Text>
         <View style={styles.flex}>
           <Text style={styles.title}>
-            {fresh.length > 1 ? t("badges.unlockedMany", { count: fresh.length }) : t("badges.unlocked")}
+            {fresh.length > 1
+              ? t("badges.unlockedMany", { count: fresh.length })
+              : t("badges.unlocked", { year: thisYear() })}
           </Text>
           <Text style={styles.text} numberOfLines={1}>
             {fresh.length > 1 ? t("badges.see") : `${badgeName(last)} · ${badgeNeed(last)}`}

@@ -143,10 +143,10 @@ export default function ProfileScreen() {
                 );
               })}
             </View>
-            <BadgesSection stats={stats} own />
           </>
         )}
 
+        {userId ? <BadgesSection userId={userId} own /> : null}
         {session ? <UserCreations userId={session.user.id} title={t("profile.creations")} /> : null}
         {userId ? <ListsShelf userId={userId} own title={t("profile.lists")} /> : null}
 
