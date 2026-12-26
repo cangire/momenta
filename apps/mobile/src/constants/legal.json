@@ -158,7 +158,7 @@
         {
           "h": "İşlenen veriler ve amaçlar",
           "p": [
-            "Kimlik ve iletişim (kullanıcı adı, görünen ad, e-posta), kullanıcı işlem verileri (kütüphane, puanlar, yorumlar, mesajlar, paylaşımlar, beğeniler, takipler, anketler, anket oyları, mesaj ve öneri tepkileri), görsel ve işitsel veriler (profil fotoğrafı, yüklediğin görsel / video / ses), işlem güvenliği verileri (oturum, cihaz bildirim anahtarları, hata kayıtları) ve müşteri işlem verileri (abonelik ve satın alma durumu).",
+            "Kimlik ve iletişim (kullanıcı adı, görünen ad, e-posta), kullanıcı işlem verileri (kütüphane, puanlar, yorumlar, mesajlar, paylaşımlar, beğeniler, takipler, anketler, anket oyları, mesaj ve öneri tepkileri), görsel ve işitsel veriler (profil fotoğrafı, yüklediğin görsel / video / ses), işlem güvenliği verileri (oturum, cihaz bildirim anahtarları, hata kayıtları) ve müşteri işlem verileri (abonelik ve satın alma durumu, satın alma sırasında IP adresinden belirlenen ülke).",
             "Bu veriler; üyelik sözleşmesinin kurulması ve ifası, hizmetin sunulması ve kişiselleştirilmesi, topluluk güvenliğinin ve içerik denetiminin sağlanması, bilgi güvenliği ve hukuki yükümlülüklerin yerine getirilmesi amaçlarıyla işlenir."
           ]
         },
@@ -383,7 +383,7 @@
           {
             "h": "Data processed and purposes",
             "p": [
-              "Identity and contact (username, display name, email), user transaction data (library, ratings, reviews, messages, posts, likes, follows, polls, poll votes, and reactions to messages and recommendations), visual and audio data (profile photo, images / video / audio you upload), transaction security data (sessions, device notification tokens, error logs) and customer transaction data (subscription and purchase status).",
+              "Identity and contact (username, display name, email), user transaction data (library, ratings, reviews, messages, posts, likes, follows, polls, poll votes, and reactions to messages and recommendations), visual and audio data (profile photo, images / video / audio you upload), transaction security data (sessions, device notification tokens, error logs) and customer transaction data (subscription and purchase status, and the country determined from your IP address during purchases).",
               "This data is processed to establish and perform the membership agreement, provide and personalize the service, ensure community safety and content moderation, and fulfill information security and legal obligations."
             ]
           },

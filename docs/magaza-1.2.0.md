@@ -173,7 +173,7 @@ Hepsi "toplanıyor" ve "geçici olarak işlenmiyor". Tabloda olmayan türler: **
 ### Yaklaşık konum
 
 RevenueCat, IP adresinden ülke çıkarabiliyor; Google bunu yaklaşık konum sayıyor. Cevap **Evet**. Gizlilik politikasının
-"Satın almalar" maddesine cümlesi eklendi (tr + en, 2026-12-26 onaylandı). Kesin konum: **Hayır**.
+"Satın almalar" maddesine ve KVKK metnine eklendi (tr + en, 2026-12-26 onaylandı). Kesin konum: **Hayır**.
 
 ## 5. App Store gizlilik etiketleri
 
