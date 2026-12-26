@@ -73,6 +73,8 @@ export function progressLabel(type: MediaType, info: ProgressInfo | null | undef
     return multi ? t("libraryPoster.progress", { season, episode }) : t("libraryPoster.episode", { n: episode });
   }
   if (episode === 0) return t("libraryPoster.notStarted");
+  // Toplam yazılmaz: katalogdaki sayı kullanıcının baskısı olmayabilir.
+  if (type === "book") return t("libraryPoster.page", { n: episode });
   if (type === "podcast") return t("libraryPoster.episode", { n: episode });
   const key = type === "novel" ? "volume" : type === "comic" ? "issue" : type === "youtube" ? "video" : "chapter";
   const total = info?.readTotal ? `/${info.readTotal}` : "";

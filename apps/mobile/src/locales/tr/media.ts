@@ -577,6 +577,14 @@ const media = {
     subscribers: "{count} abone",
     videos: "{count} video",
   },
+  bookProgress: {
+    page: "Kaldığın sayfa",
+    total: "Kitabın sayfa sayısı",
+    unit: "sayfa",
+    hint: "Kaldığın sayfayı yaz. Senin baskın farklıysa toplamı da değiştirebilirsin; son sayfada kitap bitmiş sayılır.",
+    overTotal: "Kitap {total} sayfa görünüyor. Senin baskın daha uzunsa toplamı değiştir.",
+    tooMany: "En fazla 5000 sayfa yazılabilir.",
+  },
   episodeProgress: {
     saveFailed: "Kaydedilemedi.",
     title: "İlerleme",
@@ -636,6 +644,7 @@ const media = {
     noResults: "Sonuç yok.",
   },
   libraryPoster: {
+    page: "Sayfa {n}",
     minutes: "{count} dk",
     hours: "{count} sa",
     progress: "S{season} · B{episode}",
