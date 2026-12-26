@@ -616,6 +616,8 @@ const social = {
     stats: "İstatistiklerim ve yıl özeti",
     settings: "Ayarlar",
     edit: "Profili düzenle",
+    ownDone: "Bitirdiklerim",
+    ownNow: "Devam edenler",
     entries: "kütüphanende",
     owned: "sahip olunan",
     playHours: "saat oyun",
