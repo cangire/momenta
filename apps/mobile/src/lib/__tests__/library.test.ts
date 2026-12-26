@@ -2,6 +2,7 @@ import type { LibraryItem } from "@momenta/shared";
 
 import { refreshCalendarFor } from "@/lib/calendar";
 import {
+  listFinishedIn,
   addToPlanned,
   getLibraryEntry,
   importLibraryEntries,
@@ -321,4 +322,22 @@ it("listedekileri sonraya eklerken kütüphanede olanlara dokunmaz, yeni eklenen
     ],
     { onConflict: "user_id,media_id", ignoreDuplicates: true },
   ]);
+});
+
+it("yılın bitenlerinde bitirme günü bilinmeyen aktarma yok", async () => {
+  const row = (id: string, source: string, added_at: string) => ({
+    status: "completed",
+    source,
+    updated_at: "2026-12-01",
+    added_at,
+    media_items: { id, type: "movie", title: id, genres: [] },
+  });
+  mockDb.respond("from:user_library", {
+    data: [
+      row("tarihsiz", "import", "2026-12-01"),
+      row("tarihli", "import", "2026-12-20"),
+      row("elle", "manual", "2026-12-01"),
+    ],
+  });
+  expect((await listFinishedIn("me", 2026)).map((i) => i.media.id)).toEqual(["tarihli", "elle"]);
 });
