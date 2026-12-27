@@ -8,7 +8,8 @@ import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
-import { catchUpTarget, noticesPaused } from "@/lib/progress";
+import { shortDate } from "@/lib/calendar";
+import { catchUpTarget, hasAired, noticesPaused } from "@/lib/progress";
 import { useAuth } from "@/providers/auth-provider";
 import { t } from "@/lib/i18n";
 
@@ -31,6 +32,7 @@ export function EpisodeProgress({
   type,
   seasonEpisodes,
   lastAired,
+  nextAiring,
   readTotal,
   ongoing = false,
   videoSeries = false,
@@ -42,6 +44,8 @@ export function EpisodeProgress({
   seasonEpisodes: number[] | null | undefined;
   /** Yayınlanan son bölüm: "Güncele gel" oraya götürür. */
   lastAired?: { season: number; episode: number } | null;
+  /** Sıradaki bölüm: güncel olana günü yazılır. */
+  nextAiring?: { season: number; episode: number; date: string } | null;
   /** Manga: toplam bölüm, novel: toplam cilt (devam eden serilerde çoğu zaman bilinmez). */
   readTotal?: number | null;
   /** Seri devam ediyor: toplam sayı eski olabilir, sona gelince otomatik "okudum" yapılmaz. */
@@ -103,8 +107,12 @@ export function EpisodeProgress({
 
   async function save(season: number, episode: number, undoTo: Undo | null = null, restore?: LibraryStatus) {
     if (!userId) return;
-    // Son sezonun son bölümü: bitti.
-    const done = !!seasons && season === seasons.length && episode >= (seasons[season - 1] ?? Infinity);
+    // Son sezonun son bölümü: bitti (yayınlanmadan bitmiş sayılmaz).
+    const done =
+      !!seasons &&
+      season === seasons.length &&
+      episode >= (seasons[season - 1] ?? Infinity) &&
+      hasAired({ season, episode }, lastAired);
     const status = restore
       ? restore
       : done
@@ -186,6 +194,10 @@ export function EpisodeProgress({
       : `${seasonCount && seasonCount > 1 ? `${t("episodeProgress.seasonN", { n: season })} ` : ""}${unitN(episode)}`;
   // Bitirdim deyip bölüm işaretlememiş olana gösterilmez.
   const target = read || (finished && current.episode === 0) ? null : catchUpTarget(seasons, lastAired, current);
+  // Yayınlanan her şeyi izlemiş: "Sonraki bölümü izledim" yerine sıradakinin günü. "+" yine ilerletir (erken izleyen olabilir).
+  const caughtUp =
+    !read && !!lastAired && !hasAired({ season: current.season, episode: current.episode + 1 }, lastAired);
+  const upcoming = nextAiring && !hasAired(nextAiring, current) ? nextAiring : null;
   // Bölüm işaretlemeyene bildirim gider; dizisi tamamlanmışta beklenen yeni bölüm yok.
   const paused =
     !!target &&
@@ -195,6 +207,7 @@ export function EpisodeProgress({
     noticesPaused(seasons, lastAired, current);
   const before = undo?.mediaId === mediaId ? undo : null;
   const atEnd = !!seasons && current.season === seasons.length && current.episode >= (inSeason ?? Infinity);
+  const allAired = atEnd && hasAired(current, lastAired);
   const percent =
     seasons && seasons.length
       ? Math.round(
@@ -306,6 +319,21 @@ export function EpisodeProgress({
 
       {finished && atEnd ? (
         <Text style={styles.done}>{read ? t("episodeProgress.readFinished") : t("episodeProgress.finished")}</Text>
+      ) : caughtUp && !allAired ? (
+        <Text style={styles.done}>
+          {upcoming
+            ? t("episodeProgress.caughtUpNext", {
+                at: placeText(upcoming.season, upcoming.episode),
+                date: shortDate(upcoming.date).day,
+              })
+            : t("episodeProgress.caughtUp")}
+        </Text>
+      ) : caughtUp ? (
+        // Son bölüm yayınlanmadan önce işaretlenmiş, dizi artık bitti.
+        <Pressable onPress={() => save(current.season, current.episode)} disabled={saving} style={styles.next}>
+          <Ionicons name="checkmark" size={18} color={colors.text} />
+          <Text style={styles.nextText}>{t("episodeProgress.watchedAll")}</Text>
+        </Pressable>
       ) : (
         <Pressable onPress={next} disabled={saving || atEnd} style={[styles.next, atEnd && styles.nextOff]}>
           {saving ? (

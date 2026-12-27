@@ -2,10 +2,12 @@ import type { LibraryEntry } from "@momenta/shared";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { EpisodeProgress } from "@/components/episode-progress";
+import { shortDate } from "@/lib/calendar";
 import { t } from "@/lib/i18n";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
 
 jest.mock("@/components/episode-talk-link", () => ({ EpisodeTalkLink: () => null }));
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn() }));
 jest.mock("@/lib/library", () => ({ getLibraryEntry: jest.fn(), saveProgress: jest.fn(() => Promise.resolve()) }));
 jest.mock("@/providers/auth-provider", () => ({ useAuth: () => ({ session: { user: { id: "me" } } }) }));
@@ -94,4 +96,42 @@ it("az geride olana, bölüm işaretlemeyene ve tamamlanmış dizide not çıkma
     expect(screen.queryByText(t("episodeProgress.noticesPaused"))).toBeNull();
     await screen.unmount();
   }
+});
+
+describe("güncel olan", () => {
+  const nextAiring = { season: 2, episode: 10, date: "2027-01-03" };
+  const text = t("episodeProgress.caughtUpNext", { at: place(2, 10), date: shortDate("2027-01-03").day });
+  const watchedNext = t("episodeProgress.watchedNext");
+
+  it("sıradaki bölümün gününü görür; + ile ilerleyebilir ama dizi bitmiş sayılmaz", async () => {
+    await open({ status: "in_progress", progress: { season: 2, episode: 9 } }, { nextAiring });
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByText(watchedNext)).toBeNull();
+    await fireEvent.press(screen.getByLabelText(t("common.a11y.increase")));
+    await act(async () => {});
+    expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 2, episode: 10 }, undefined);
+    // Sıradakini de izlemiş: günü yazmaz.
+    expect(screen.getByText(t("episodeProgress.caughtUp"))).toBeTruthy();
+  });
+
+  it("sezon arasında yeni sezonun günü; geride olana eski düğme", async () => {
+    const season3 = { seasonEpisodes: [10, 10, 8], lastAired: { season: 2, episode: 10 } };
+    const at = { season: 3, episode: 1, date: "2027-01-03" };
+    await open({ status: "completed", progress: { season: 2, episode: 10 } }, { ...season3, nextAiring: at });
+    expect(
+      screen.getByText(t("episodeProgress.caughtUpNext", { at: place(3, 1), date: shortDate(at.date).day })),
+    ).toBeTruthy();
+    await screen.unmount();
+    await open({ status: "in_progress", progress: { season: 1, episode: 10 } }, season3);
+    expect(screen.getByText(watchedNext)).toBeTruthy();
+  });
+
+  it("son bölümü yayınlanmadan işaretleyen, yayınlanınca bitirebilir", async () => {
+    await open(
+      { status: "in_progress", progress: { season: 2, episode: 10 } },
+      { lastAired: { season: 2, episode: 10 } },
+    );
+    await press(t("episodeProgress.watchedAll"));
+    expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 2, episode: 10 }, "completed");
+  });
 });

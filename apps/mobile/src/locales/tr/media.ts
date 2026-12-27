@@ -718,6 +718,8 @@ const media = {
     tooMany: "En fazla 5000 sayfa yazılabilir.",
   },
   episodeProgress: {
+    caughtUp: "Güncelsin",
+    caughtUpNext: "Güncelsin · {at}: {date}",
     noticesPaused: "Geride olduğun için yeni bölüm bildirimi göndermiyoruz. Güncele gelince yeniden başlar.",
     catchUp: "Güncele gel: {at}",
     watchedAll: "Hepsini izledim",
