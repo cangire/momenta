@@ -3,6 +3,7 @@ import { hasReadProgress, type LibraryStatus, type MediaType } from "@momenta/sh
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
+import { CatchUpButton } from "@/components/catch-up-button";
 import { EpisodeJump } from "@/components/episode-jump";
 import { EpisodeStepper } from "@/components/episode-stepper";
 import { EpisodeTalkLink } from "@/components/episode-talk-link";
@@ -272,14 +273,18 @@ export function EpisodeProgress({
           }
         />
       ) : caughtUp && !allAired ? (
-        <Text style={styles.done}>
-          {upcoming
-            ? t("episodeProgress.caughtUpNext", {
-                at: placeText(upcoming.season, upcoming.episode),
-                date: shortDate(upcoming.date).day,
-              })
-            : t("episodeProgress.caughtUp")}
-        </Text>
+        <FinishedBanner
+          title={t("episodeProgress.caughtUp")}
+          sub={
+            upcoming
+              ? t("episodeProgress.nextOn", {
+                  at: placeText(upcoming.season, upcoming.episode),
+                  date: shortDate(upcoming.date).day,
+                })
+              : null
+          }
+          pop={!!before}
+        />
       ) : caughtUp ? (
         // Son bölüm yayınlanmadan önce işaretlenmiş, dizi artık bitti.
         <Pressable onPress={() => save(current.season, current.episode)} disabled={saving} style={styles.next}>
@@ -298,6 +303,18 @@ export function EpisodeProgress({
           )}
         </Pressable>
       )}
+      {target ? (
+        <CatchUpButton
+          label={
+            target.all
+              ? t("episodeProgress.watchedAll")
+              : t("episodeProgress.catchUp", { at: placeText(target.season, target.episode) })
+          }
+          busy={saving}
+          onPress={() => save(target.season, target.episode, here)}
+        />
+      ) : null}
+      {paused ? <Text style={styles.paused}>{t("episodeProgress.noticesPaused")}</Text> : null}
       {!showFinished ? (
         <Pressable onPress={() => setTyping(true)} style={styles.type} accessibilityRole="button">
           <Ionicons name="create-outline" size={16} color={colors.text} />
@@ -311,25 +328,11 @@ export function EpisodeProgress({
           hitSlop={8}
           accessibilityRole="button"
         >
-          <Text style={styles.catchUp}>
+          <Text style={styles.undo}>
             {t("episodeProgress.undoCatchUp", { at: placeText(before.season, before.episode) })}
           </Text>
         </Pressable>
-      ) : target ? (
-        <Pressable
-          onPress={() => save(target.season, target.episode, here)}
-          disabled={saving}
-          hitSlop={8}
-          accessibilityRole="button"
-        >
-          <Text style={styles.catchUp}>
-            {target.all
-              ? t("episodeProgress.watchedAll")
-              : t("episodeProgress.catchUp", { at: placeText(target.season, target.episode) })}
-          </Text>
-        </Pressable>
       ) : null}
-      {paused ? <Text style={styles.paused}>{t("episodeProgress.noticesPaused")}</Text> : null}
       {!read ? (
         <EpisodeTalkLink mediaId={mediaId} season={current.season} episode={Math.max(1, current.episode)} />
       ) : null}
@@ -388,7 +391,6 @@ const styles = StyleSheet.create({
   nextOff: { opacity: 0.4 },
   nextText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   paused: { color: colors.textMuted, fontSize: 12, lineHeight: 17, textAlign: "center" },
-  catchUp: { color: colors.accent, fontSize: 14, fontWeight: "700", textAlign: "center" },
-  done: { color: colors.ok, fontSize: 13, fontWeight: "700", textAlign: "center" },
+  undo: { color: colors.accent, fontSize: 14, fontWeight: "700", textAlign: "center" },
   error: { color: colors.danger, fontSize: 12 },
 });
