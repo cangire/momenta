@@ -13,6 +13,7 @@ import { SeasonChips } from "@/components/season-chips";
 import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
+import { startAgain, undoStartAgain } from "@/lib/finish";
 import { shortDate } from "@/lib/calendar";
 import { catchUpTarget, finishedAt, finishPlace, hasAired, isBefore, noticesPaused } from "@/lib/progress";
 import { progressTexts, progressUnit } from "@/lib/progress-texts";
@@ -23,6 +24,8 @@ interface Undo {
   season: number;
   episode: number;
   status: LibraryStatus | null;
+  /** Tekrar izlemeye başlanmıştı: geri alınca ilk bitirme tarihi de döner. */
+  again?: boolean;
 }
 
 /**
@@ -135,7 +138,7 @@ export function EpisodeProgress({
     else void save(season, episode, undoTo);
   }
 
-  async function save(season: number, episode: number, undoTo: Undo | null = null, restore?: LibraryStatus) {
+  async function save(season: number, episode: number, undoTo: Undo | null = null, restore?: Undo) {
     if (!userId) return;
     // Son sezonun son bölümü: bitti (yayınlanmadan bitmiş sayılmaz).
     const done =
@@ -143,8 +146,8 @@ export function EpisodeProgress({
       season === seasons.length &&
       episode >= (seasons[season - 1] ?? Infinity) &&
       hasAired({ season, episode }, lastAired);
-    const status = restore
-      ? restore
+    const status = restore?.status
+      ? restore.status
       : done
         ? "completed"
         : current.status === "completed" || !current.status || current.status === "planned"
@@ -153,7 +156,10 @@ export function EpisodeProgress({
     setSaving(true);
     setError(null);
     try {
-      await saveProgress(userId, mediaId, { season, episode }, status);
+      const place = { season, episode };
+      if (undoTo?.again) await startAgain(mediaId, place);
+      else if (restore?.again) await undoStartAgain(mediaId, place);
+      else await saveProgress(userId, mediaId, place, status);
       setState({ key, season, episode, status: status ?? current.status ?? "in_progress", undo: undoTo });
       onChange?.();
     } catch {
@@ -300,7 +306,7 @@ export function EpisodeProgress({
       ) : null}
       {before ? (
         <Pressable
-          onPress={() => save(before.season, before.episode, null, before.status ?? undefined)}
+          onPress={() => save(before.season, before.episode, null, before)}
           disabled={saving}
           hitSlop={8}
           accessibilityRole="button"
@@ -338,7 +344,7 @@ export function EpisodeProgress({
               ? t("episodeProgress.seasonN", { n: rewatch.season })
               : placeText(rewatch.season, Math.max(1, rewatch.episode))
         }
-        onYes={() => rewatch && void save(rewatch.season, rewatch.episode, here)}
+        onYes={() => rewatch && void save(rewatch.season, rewatch.episode, { ...here, again: true })}
         onClose={() => setRewatch(null)}
       />
     </View>

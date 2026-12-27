@@ -5,10 +5,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BadgeShape, SUPPORTER_EMOJI } from "@/components/badge-shape";
 import { Pressable } from "@/components/pressable";
+import { RepeatBadges } from "@/components/repeat-badge";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
 import { badgeName, badgeNeed } from "@/lib/badge-text";
 import { BADGE_GROUPS, badgesOf, badgeYears, getFinishesByYear, thisYear, type YearFinish } from "@/lib/badges";
+import { getRepeats, repeatBadges, type Repeat } from "@/lib/repeat-badges";
 import { t } from "@/lib/i18n";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -17,6 +19,7 @@ export default function BadgesScreen() {
   const { session, profile } = useAuth();
   const userId = session?.user.id;
   const [finishes, setFinishes] = useState<YearFinish[] | null>(null);
+  const [repeats, setRepeats] = useState<Repeat[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
 
   useFocusEffect(
@@ -24,6 +27,7 @@ export default function BadgesScreen() {
       if (!userId) return;
       let cancelled = false;
       getFinishesByYear(userId).then((f) => !cancelled && setFinishes((old) => f ?? old ?? []));
+      getRepeats(userId).then((r) => !cancelled && setRepeats(r));
       return () => {
         cancelled = true;
       };
@@ -92,6 +96,11 @@ export default function BadgesScreen() {
             </View>
           </View>
         ))}
+        <View style={styles.group}>
+          <Text style={styles.groupTitle}>{t("badges.repeat.section")}</Text>
+          <Text style={styles.lead}>{t("badges.repeat.lead")}</Text>
+          <RepeatBadges badges={repeatBadges(repeats)} />
+        </View>
         {year === years[0] ? <Text style={styles.next}>{t("badges.next", { year: year + 1 })}</Text> : null}
       </ScrollView>
     </SafeAreaView>

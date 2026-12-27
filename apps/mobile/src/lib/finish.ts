@@ -1,5 +1,6 @@
 import type { MediaType } from "@momenta/shared";
 
+import { emitFinished } from "@/lib/finished-event";
 import { supabase } from "@/lib/supabase";
 
 /** Bitirme günü ("2024-05-31") ve önceki bitirişler (eskiden yeniye); bilinmeyen tarih null. */
@@ -33,6 +34,27 @@ export async function setFinishedOn(userId: string, mediaId: string, on: string 
 /** "Tekrar izledim": eldeki tarih geçmişe geçer, bugün yeni bitiriş olur. */
 export async function finishAgain(mediaId: string): Promise<void> {
   const { error } = await supabase.rpc("finish_again", { p_media: mediaId });
+  if (error) throw error;
+  emitFinished();
+}
+
+/** Bitirilmiş diziyi yeniden izlemeye başla: ilk bitirme tarihi geçmişe geçer, durum "izliyorum" olur. */
+export async function startAgain(mediaId: string, at: { season: number; episode: number }): Promise<void> {
+  const { error } = await supabase.rpc("start_again", {
+    p_media: mediaId,
+    p_season: at.season,
+    p_episode: at.episode,
+  });
+  if (error) throw error;
+}
+
+/** Yanlış dokunuş: eski bitirme tarihi ve yeri geri gelir. */
+export async function undoStartAgain(mediaId: string, at: { season: number; episode: number }): Promise<void> {
+  const { error } = await supabase.rpc("undo_start_again", {
+    p_media: mediaId,
+    p_season: at.season,
+    p_episode: at.episode,
+  });
   if (error) throw error;
 }
 

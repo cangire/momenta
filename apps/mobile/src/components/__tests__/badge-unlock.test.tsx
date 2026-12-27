@@ -6,8 +6,13 @@ import { BadgesSection } from "@/components/badges-section";
 import { emitFinished } from "@/lib/finished-event";
 import { t } from "@/lib/i18n";
 import { BadgeShape, ringOf } from "@/components/badge-shape";
+import { getRepeats, type Repeat } from "@/lib/repeat-badges";
 import { badgesOf, getFinishesByYear, shapeOf, thisYear, type YearFinish } from "@/lib/badges";
 
+jest.mock("@/lib/repeat-badges", () => ({
+  ...jest.requireActual("@/lib/repeat-badges"),
+  getRepeats: jest.fn(() => Promise.resolve([])),
+}));
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   router: { push: (...a: unknown[]) => mockPush(...a) },
@@ -43,6 +48,38 @@ it("20. kitap bitince kart çıkar, dokununca rozetlere gider", async () => {
   await fireEvent.press(await screen.findByText(emoji(20)));
   expect(mockPush).toHaveBeenCalledWith("/badges");
   expect(screen.queryByTestId("badge-unlock")).toBeNull();
+});
+
+describe("tekrar rozeti", () => {
+  const friends = (times: number): Repeat[] => [
+    { media_id: "m", type: "tv", title: "Friends", names: ["Friends"], year: 1994, times },
+  ];
+  const name = t("badges.repeat.titles.friends");
+
+  it("basamak atlayınca kutlanır, arada kutlanmaz", async () => {
+    jest.mocked(getFinishesByYear).mockResolvedValue([]);
+    jest
+      .mocked(getRepeats)
+      .mockResolvedValueOnce(friends(3))
+      .mockResolvedValueOnce(friends(4))
+      .mockResolvedValueOnce(friends(5));
+    await render(<BadgeUnlock userId="u" />);
+    await waitFor(async () => expect(await AsyncStorage.getItem("momenta.badges:u")).toContain("again:m:3"));
+    await act(async () => emitFinished());
+    expect(screen.queryByTestId("badge-unlock")).toBeNull();
+    await act(async () => emitFinished());
+    expect(await screen.findByText(t("badges.repeat.unlocked"))).toBeTruthy();
+    expect(screen.getByText(new RegExp(name))).toBeTruthy();
+  });
+
+  it("yılın rozeti olmayan profilde de görünür", async () => {
+    jest.mocked(getFinishesByYear).mockResolvedValueOnce([]);
+    jest.mocked(getRepeats).mockResolvedValueOnce(friends(5));
+    await render(<BadgesSection userId="a" />);
+    expect(await screen.findByText(name)).toBeTruthy();
+    expect(screen.getByText("×5")).toBeTruthy();
+    expect(screen.queryByText(t("badges.empty"))).toBeNull();
+  });
 });
 
 it("başkasının profilinde rozet yoksa bölüm yok, kendi profilinde kısa açıklama var", async () => {

@@ -4,6 +4,10 @@ import BadgesScreen from "@/app/(app)/badges";
 import { badgesOf, getFinishesByYear, thisYear, type YearFinish } from "@/lib/badges";
 import { t } from "@/lib/i18n";
 
+jest.mock("@/lib/repeat-badges", () => ({
+  ...jest.requireActual("@/lib/repeat-badges"),
+  getRepeats: jest.fn(() => Promise.resolve([])),
+}));
 jest.mock("expo-router", () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   useFocusEffect: (fn: () => void) => require("react").useEffect(fn, [fn]),
