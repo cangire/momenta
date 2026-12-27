@@ -722,6 +722,10 @@ const media: Shape<typeof tr> = {
     tooMany: "You can enter up to 5000 pages.",
   },
   episodeProgress: {
+    catchUp: "Catch up to {at}",
+    watchedAll: "I watched it all",
+    undoCatchUp: "Undo ({at})",
+    typeHint: "Type the episode number",
     saveFailed: "Couldn't save.",
     title: "Progress",
     percent: "{percent}%",

@@ -718,6 +718,10 @@ const media = {
     tooMany: "En fazla 5000 sayfa yazılabilir.",
   },
   episodeProgress: {
+    catchUp: "Güncele gel: {at}",
+    watchedAll: "Hepsini izledim",
+    undoCatchUp: "Geri al ({at})",
+    typeHint: "Bölüm numarasını yaz",
     saveFailed: "Kaydedilemedi.",
     title: "İlerleme",
     percent: "%{percent}",

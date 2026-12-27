@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
+  getAnilistDetail,
   anilistCountryOptions,
   anilistDiscoverVars,
   anilistUpcoming,
@@ -160,3 +161,26 @@ Deno.test(
     }
   },
 );
+
+Deno.test("getAnilistDetail: yayınlanan son bölüm sıradakinden bir önceki; bitmişte toplam", async () => {
+  const base = {
+    id: 1, title: { romaji: "A" }, genres: [], externalLinks: [], characters: { edges: [] }, staff: { edges: [] }, episodes: 12,
+  };
+  let extra: Record<string, unknown> = {
+    status: "RELEASING",
+    nextAiringEpisode: { airingAt: Date.parse("2026-12-28T15:00:00Z") / 1000, episode: 6 },
+  };
+  const stub = stubFetch(() => ({ data: { Media: { ...base, ...extra } } }));
+  try {
+    assertEquals((await getAnilistDetail(1)).aired, {
+      last: { season: 1, episode: 5 },
+      next: { season: 1, episode: 6, date: "2026-12-28" },
+    });
+    extra = { status: "FINISHED", nextAiringEpisode: null };
+    assertEquals((await getAnilistDetail(1)).aired, { last: { season: 1, episode: 12 }, next: null });
+    extra = { status: "HIATUS", nextAiringEpisode: null };
+    assertEquals((await getAnilistDetail(1)).aired, null);
+  } finally {
+    stub.restore();
+  }
+});

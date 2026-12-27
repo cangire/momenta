@@ -2,7 +2,7 @@
 
 import type { CatalogItem, DatedRelease } from "./tmdb.ts";
 import { normalize, titleMatchScore } from "./text.ts";
-import { episodeKind, episodeLabel, markEpisodes } from "./episodes.ts";
+import { episodeKind, episodeLabel, markEpisodes, type Aired } from "./episodes.ts";
 import { providerAlert } from "./provider-alert.ts";
 
 const ENDPOINT = "https://graphql.anilist.co";
@@ -277,7 +277,7 @@ query ($id: Int, $type: MediaType) {
     id title { romaji english native } format seasonYear startDate { year }
     coverImage { large } bannerImage genres averageScore popularity episodes duration
     description(asHtml: false)
-    status chapters volumes countryOfOrigin
+    status chapters volumes countryOfOrigin nextAiringEpisode { airingAt episode }
     staff(perPage: 8, sort: [RELEVANCE]) { edges { role node { name { full } } } }
     externalLinks { site url type isDisabled icon language }
     characters(sort: [ROLE, RELEVANCE], perPage: 10) {
@@ -291,6 +291,7 @@ query ($id: Int, $type: MediaType) {
 }`;
 
 interface AnilistDetailRaw extends AnilistMedia {
+  nextAiringEpisode?: { airingAt: number; episode: number } | null;
   bannerImage: string | null;
   duration: number | null;
   description: string | null;
@@ -320,6 +321,8 @@ export interface AnilistDetail {
   overview: string | null;
   genres: string[];
   episodes: number | null;
+  /** Anime: yayınlanan son bölüm ve sıradaki (AniList'te her sezon ayrı kayıt: hep 1. sezon). */
+  aired: Aired | null;
   durationMinutes: number | null;
   voteAverage: number | null;
   characters: { name: string; character: string | null; photoUrl: string | null }[];
@@ -346,6 +349,17 @@ function stripHtml(s: string): string {
 
 /** Okuma linklerinde öncelik: dil belirtilmemiş, İngilizce, Türkçe; diğer diller (Tayca MANGA Plus vb.) atlanır. */
 const READ_LANGS = [null, "English", "Turkish"];
+
+function airedOf(m: AnilistDetailRaw): Aired | null {
+  const n = m.nextAiringEpisode;
+  if (n) {
+    return {
+      last: n.episode > 1 ? { season: 1, episode: n.episode - 1 } : null,
+      next: { season: 1, episode: n.episode, date: new Date(n.airingAt * 1000).toISOString().slice(0, 10) },
+    };
+  }
+  return m.status === "FINISHED" && m.episodes ? { last: { season: 1, episode: m.episodes }, next: null } : null;
+}
 
 export async function getAnilistDetail(id: number, kind: "anime" | "read" = "anime"): Promise<AnilistDetail> {
   const read = kind === "read";
@@ -374,6 +388,7 @@ export async function getAnilistDetail(id: number, kind: "anime" | "read" = "ani
     overview: m.description ? stripHtml(m.description) : null,
     genres: m.genres.map((g) => GENRES_TR[g]).filter(Boolean),
     episodes: m.episodes,
+    aired: read ? null : airedOf(m),
     durationMinutes: m.duration,
     voteAverage: m.averageScore ? m.averageScore / 10 : null,
     characters: m.characters.edges.map((e) => ({

@@ -212,6 +212,8 @@ export interface MediaDetail extends SearchResult {
   episodeCount?: number | null;
   /** Bölüm takibi: sezon başına bölüm sayısı. */
   seasonEpisodes?: number[] | null;
+  /** Dizi / anime: yayınlanan son bölüm. */
+  lastAired?: { season: number; episode: number } | null;
   /** Eski sürümler için (artık hep boş). */
   deezerId?: number | null;
   /** Apple Music albüm / şarkı kimliği (müzik). */

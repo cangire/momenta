@@ -1,4 +1,4 @@
-import { isSteppable, progressLabel, stepProgress, type ProgressInfo } from "@/lib/progress";
+import { catchUpTarget, isSteppable, progressLabel, stepProgress, type ProgressInfo } from "@/lib/progress";
 import { t } from "@/lib/i18n";
 
 const info = (p: Partial<ProgressInfo> = {}): ProgressInfo => ({
@@ -105,5 +105,26 @@ describe("podcast", () => {
   });
   it("etiket: 'N. bölüm'", () => {
     expect(progressLabel("podcast", info(), { season: 1, episode: 12 })).toBe(t("libraryPoster.episode", { n: 12 }));
+  });
+});
+
+describe("catchUpTarget (Güncele gel)", () => {
+  const at = (season: number, episode: number) => ({ season, episode });
+
+  it("yayınlanan son bölüme götürür, yayınlanmamışa değil", () => {
+    expect(catchUpTarget([10, 10], at(2, 9), at(1, 4))).toEqual({ season: 2, episode: 9, all: false });
+    expect(catchUpTarget([10, 10], at(2, 10), at(1, 4))).toEqual({ season: 2, episode: 10, all: true });
+    // Toplamı bilinmeyen anime.
+    expect(catchUpTarget(null, at(1, 1100), at(1, 0))).toEqual({ season: 1, episode: 1100, all: false });
+  });
+
+  it("güncelse, bir bölüm gerideyse ya da bilgi yoksa düğme yok", () => {
+    expect(catchUpTarget([10, 10], at(2, 9), at(2, 9))).toBeNull();
+    expect(catchUpTarget([10, 10], at(2, 9), at(2, 8))).toBeNull();
+    expect(catchUpTarget([10, 10], at(2, 1), at(1, 10))).toBeNull();
+    expect(catchUpTarget([10, 10], at(1, 10), at(2, 1))).toBeNull();
+    expect(catchUpTarget([10, 10], null, at(1, 1))).toBeNull();
+    // Sezon listesi eski kalmış: olmayan sezona götürmez.
+    expect(catchUpTarget([10], at(2, 3), at(1, 1))).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { cadence, episodeLabel, isFrequent, markEpisodes, podcastEvents, type Ep } from "./episodes.ts";
+import { cadence, episodeLabel, isFrequent, markEpisodes, podcastEvents, type Ep, lastAired } from "./episodes.ts";
 
 const day = (n: number) => new Date(Date.UTC(2026, 11, 1) + n * 86_400_000).toISOString().slice(0, 10);
 const run = (from: number, count: number, step: number, firstEp: number, season = 1): Ep[] =>
@@ -56,4 +56,12 @@ Deno.test("podcast: yeni bölüm ve tahmini sonraki", () => {
   assertEquals(podcastEvents(eps, day(30)), [
     { kind: "episode", date: day(35), label: "Yeni bölüm bekleniyor · haftalık" },
   ]);
+});
+
+Deno.test("lastAired: sıradaki bölümün günü geçtiyse son yayınlanan odur", () => {
+  const aired = { last: { season: 2, episode: 8 }, next: { season: 2, episode: 9, date: "2026-12-27" } };
+  assertEquals(lastAired(aired, "2026-12-27"), { season: 2, episode: 8 });
+  assertEquals(lastAired(aired, "2026-12-28"), { season: 2, episode: 9 });
+  assertEquals(lastAired({ last: { season: 1, episode: 5 }, next: null }, "2026-12-28"), { season: 1, episode: 5 });
+  assertEquals(lastAired(undefined, "2026-12-28"), null);
 });

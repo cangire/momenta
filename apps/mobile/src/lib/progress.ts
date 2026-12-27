@@ -80,3 +80,22 @@ export function progressLabel(type: MediaType, info: ProgressInfo | null | undef
   const total = info?.readTotal ? `/${info.readTotal}` : "";
   return `${t(`libraryPoster.${key}`, { n: episode })}${total}`;
 }
+
+/**
+ * "Güncele gel" düğmesinin götüreceği bölüm: yayınlanan son bölüm, kişi gerisindeyse. Bir bölüm gerideyse "Sonraki bölümü
+ * izledim" aynı işi yapar: null. `all`: dizinin son bölümü (düğme "Hepsini izledim" yazar).
+ */
+export function catchUpTarget(
+  seasons: number[] | null | undefined,
+  aired: { season: number; episode: number } | null | undefined,
+  cur: { season: number; episode: number },
+): { season: number; episode: number; all: boolean } | null {
+  if (!aired || (seasons?.length && aired.season > seasons.length)) return null;
+  if (cur.season > aired.season || (cur.season === aired.season && cur.episode + 1 >= aired.episode)) return null;
+  const inSeason = seasons?.[cur.season - 1];
+  if (cur.season + 1 === aired.season && aired.episode === 1 && inSeason && cur.episode >= inSeason) return null;
+  return {
+    ...aired,
+    all: !!seasons?.length && aired.season === seasons.length && aired.episode >= seasons[aired.season - 1],
+  };
+}
