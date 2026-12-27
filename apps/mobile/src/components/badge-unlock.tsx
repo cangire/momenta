@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BadgeShape } from "@/components/badge-shape";
 import { colors } from "@/constants/colors";
 import { badgeName, badgeNeed } from "@/lib/badge-text";
 import { badgesOf, getFinishesByYear, takeNewBadges, thisYear, type Badge } from "@/lib/badges";
@@ -63,14 +64,16 @@ export function BadgeUnlock({ userId }: { userId: string }) {
         style={styles.card}
         testID="badge-unlock"
       >
-        <Text style={styles.emoji}>
-          {fresh.length > 1
-            ? fresh
-                .slice(-3)
-                .map((b) => b.emoji)
-                .join("")
-            : last.emoji}
-        </Text>
+        {fresh.length > 1 ? (
+          <Text style={styles.emoji}>
+            {fresh
+              .slice(-3)
+              .map((b) => b.emoji)
+              .join("")}
+          </Text>
+        ) : (
+          <BadgeShape badge={last} size={52} />
+        )}
         <View style={styles.flex}>
           <Text style={styles.title}>
             {fresh.length > 1

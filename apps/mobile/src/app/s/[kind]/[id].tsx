@@ -16,7 +16,7 @@ import { useAuth } from "@/providers/auth-provider";
 
 type Preview = Record<string, unknown> & { kind: ShareKind };
 
-const KINDS: ShareKind[] = ["user", "list", "creation", "meme"];
+const KINDS: ShareKind[] = ["user", "list", "creation", "meme", "group"];
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 
@@ -30,10 +30,11 @@ export default function SharePage() {
   const { session } = useAuth();
   const [data, setData] = useState<Preview | null | undefined>(undefined);
 
-  // Oturum açık (uygulama ya da web): doğrudan ilgili ekran.
+  // Oturum açık (uygulama ya da web): doğrudan ilgili ekran. Grup davetinin kendi ekranı var, oturum gerekmez.
+  const leaving = !!session || kind === "group";
   useEffect(() => {
-    if (session && kind && id) router.replace(inAppPath(kind, id));
-  }, [session, kind, id]);
+    if (leaving && kind && id) router.replace(inAppPath(kind, id));
+  }, [leaving, kind, id]);
 
   // Davet bağlantısı oturumsuz açıldı: kayıt olursa profil oluştururken davet eden önceden dolu gelir.
   useEffect(() => {
@@ -41,7 +42,7 @@ export default function SharePage() {
   }, [session, kind, id, invite]);
 
   useEffect(() => {
-    if (!kind || !id || session) return;
+    if (!kind || !id || leaving) return;
     let active = true;
     supabase.rpc("share_preview", { p_kind: kind, p_id: id }).then(({ data: d }) => {
       if (active) setData((d as Preview | null) ?? null);
@@ -49,9 +50,9 @@ export default function SharePage() {
     return () => {
       active = false;
     };
-  }, [kind, id, session]);
+  }, [kind, id, leaving]);
 
-  if (session || data === undefined) {
+  if (leaving || data === undefined) {
     return (
       <View style={styles.center}>
         <Stack.Screen options={{ headerShown: false, title: "Momenta" }} />

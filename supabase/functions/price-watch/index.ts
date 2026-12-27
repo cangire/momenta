@@ -3,6 +3,7 @@
 // ITAD'de bulunmayan Steam oyunları için Steam'in kendi fiyatı. Yeni indirim görülünce oyunu bekleyenlere bildirim
 // yazar: bir indirim için bir kez, kişi başına günde tek bildirim. İlk görülen fiyat yalnızca kaydedilir.
 
+import { mergeMetadata } from "../_shared/metadata.ts";
 import { type Sale, saleNotice, shouldNotifySale } from "../_shared/sale-notice.ts";
 import { allRows } from "../_shared/all-rows.ts";
 import { adminClient, internalOnly, json, pokeSendPush } from "../_shared/http.ts";
@@ -86,10 +87,9 @@ Deno.serve(withLang(async (req) => {
         if (g.itadId || g.meta.itad_id === "" || lookups >= LOOKUP_LIMIT) continue;
         lookups++;
         g.itadId = await itadLookup({ appid: g.appid, title: g.title });
-        await db
-          .from("media_items")
-          .update({ metadata: { ...g.meta, itad_id: g.itadId ?? "" } })
-          .eq("id", g.id);
+        await mergeMetadata(db, g.id, { itad_id: g.itadId ?? "" }).catch((e) =>
+          console.warn("ITAD kimliği kaydedilemedi:", g.title, e)
+        );
         await pause(150);
       }
       const withItad = games.filter((g) => g.itadId);

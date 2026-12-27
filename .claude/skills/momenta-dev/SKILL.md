@@ -8,6 +8,12 @@ description: Momenta'da (Expo + Supabase monorepo) geliştirme, deploy ve telefo
 Proje: pnpm monorepo — `apps/mobile` (Expo SDK 58, Expo Router, React Compiler açık), `packages/shared`, `supabase/`
 (migration'lar + Deno edge function'ları). Kullanıcı iPhone'da **Expo Go** ile dener; Android geliştirici derlemesi var.
 
+## Dosya boyu
+
+- Yeni kod dosyası **400 satırı geçmez** (testler ve `locales` hariç). Yaklaşınca konuya göre parçalara böl; bölmek
+  gerçekten olmuyorsa **önce kullanıcıdan onay iste**, onaylanırsa `src/__tests__/file-size.test.ts` listesine ekle.
+- Eskiden uzun olan dosyaya (aynı listede) yeni iş eklerken yeni parçayı ayrı dosyaya koy; bölünce listeden çıkar.
+
 ## Kullanıcıyla çalışma
 
 - İlgili skill'ler: PR ve yayın → `momenta-release`; arayüz kararları → `momenta-ux`; veri / dış servis içeren iş → önce `momenta-legal`.

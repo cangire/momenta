@@ -28,6 +28,8 @@ import {
 import { genreLabel } from "@/lib/genres";
 import { t } from "@/lib/i18n";
 import { shortProvider } from "@/lib/labels";
+import { useOpenTime } from "@/lib/open-time";
+import { useNotSuggested } from "@/lib/not-suggested";
 
 const YEARS: YearRange[] = ["all", "2020", "2010", "2000", "1990", "older"];
 const RATINGS = [0, 6, 7, 8, 9];
@@ -43,7 +45,8 @@ type Key = string;
  * oyun IGDB'den; diğer türler daha önce kataloğa girmiş içeriklerden.
  */
 export default function DiscoverScreen() {
-  const media = useMediaMenu();
+  const media = useMediaMenu(undefined, { suggested: true });
+  const unwanted = useNotSuggested();
   const hidden = useHiddenTypes();
   const types = visibleTypes(hidden).filter((x) => !SKIP.has(x));
   const [type, setType] = useState<MediaType>(types.includes("movie") ? "movie" : types[0]);
@@ -130,6 +133,7 @@ export default function DiscoverScreen() {
   }, [key, countryKey, languageKey, page, type, genres, years, minRating, sort, country, providers, language]);
 
   const current = data?.key === key ? data : null;
+  useOpenTime("discover", !!current && !current.error);
   const loadingFirst = current === null || (current.page < page && page === 1);
   const loadingMore = current !== null && current.page < page;
   const genreOptions = options?.type === type ? options.list : [];
@@ -369,7 +373,7 @@ export default function DiscoverScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
         {...listPerfClip}
-        data={current?.results ?? []}
+        data={(current?.results ?? []).filter((r) => !unwanted.has(r.id))}
         keyExtractor={(item, i) => `${item.id}-${i}`}
         ListHeaderComponent={header}
         renderItem={({ item }) => (

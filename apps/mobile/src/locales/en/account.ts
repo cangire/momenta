@@ -421,11 +421,11 @@ const account: Shape<typeof tr> = {
     },
     calendar: {
       title: 'Calendar and "coming soon" notifications',
-      step1: "Tap the calendar icon on the home screen.",
+      step1: "Tap the calendar icon on the home screen. Tap a day to also see the movies, show episodes, games, podcasts and videos new that day; “+” adds them to your list.",
       step2:
         "Here you'll find the Turkey theatrical / digital release dates of movies you want to watch, the next episode and new season of shows you watch, the air day of anime and the release of games you're waiting for.",
       step3:
-        "We send a notification when the day comes. Games without an exact date (year only) are listed separately at the bottom.",
+        "We send a notification when the day comes. New episodes are only announced to people who are up to date: if you're more than 3 episodes behind, they start once you catch up on the show's page. Games without an exact date (year only) are listed separately at the bottom.",
       step4:
         "Daily shows don't flood the calendar: only the start, the last episode before a break, the return and the season finale show. How often the show airs (weekly, monthly…) is written next to its first date.",
       step5:
@@ -638,6 +638,7 @@ const account: Shape<typeof tr> = {
       "For complaints and requests: {contact}. As a consumer you keep your right to apply to consumer arbitration committees or consumer courts.",
   },
   membership: {
+    closed: "Memberships aren't on sale right now. You can keep using Momenta for free.",
     creator: "Creator",
     supporter: "Supporter",
     creatorPerk1: "Share short films, shows, animations, games and articles in From you",
@@ -726,6 +727,17 @@ const account: Shape<typeof tr> = {
     importVideo: "Movies / shows / books",
     importMusic: "Music",
     lead: "Welcome! Tap the movies, shows, anime, games, books and music you like. The more you pick, the more your recommendations and Feed fit you. You can change it any time.",
+    leadFirst: "Tap 5 things you finished and loved. Your library fills up and recommendations come right away.",
+    local: "Turkish movies and shows",
+    more: "Show more",
+    byGenre: "Start with genres instead",
+    progress: "Continue ({count}/{goal})",
+    loadFailed: "Couldn't load the list. You can search for a favorite above.",
+    resultTitle: "Your library is ready",
+    resultLoading: "Picking titles for you…",
+    resultForYou: "You might like these",
+    resultHint: "Tap one to add it to your queue.",
+    resultDone: "Enter Momenta",
     saveLoved: "Save my {count} favorites",
     pickSome: "Pick at least one",
     search: "Search for a favorite",
@@ -733,6 +745,9 @@ const account: Shape<typeof tr> = {
     skip: "Skip for now",
   },
   adminMembers: {
+    payments: "Purchases",
+    paymentsOn: "On: memberships and paid promotions are on sale.",
+    paymentsOff: "Off: the app shows nothing for sale. Existing memberships continue.",
     title: "Grant membership",
     lead: "Give a user a Creator or Supporter membership on request. It doesn't touch their paid subscription; whichever lasts longer applies. The user gets a notification.",
     days: "{count} days",
@@ -842,6 +857,20 @@ const account: Shape<typeof tr> = {
     note: "Estimated: tokens × Claude price list. Check the Anthropic Console for the actual bill.",
   },
   adminUsage: {
+    speedTitle: "How long screens take to open",
+    speedNote: "Last 7 days. Half of the opens were faster than the time shown; on the right, the share that took over 3 seconds and total opens.",
+    speedEmpty: "No measurements yet.",
+    speedUnder: "< {s}s",
+    speedOver: "> {s}s",
+    speedSlow: "{percent}% slow · {count}",
+    speedScreens: {
+      home: "Home",
+      feed: "Feed",
+      library: "Library",
+      media: "Title page",
+      calendar: "Calendar",
+      discover: "Discover",
+    },
     title: "Usage",
     note: "No personal data: opens are counted once per device per day, only as day / platform / language. Other columns count records created that day (UTC).",
     day: "Day",

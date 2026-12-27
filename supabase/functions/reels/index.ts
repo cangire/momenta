@@ -5,6 +5,8 @@
 // `seen`: kullanıcının son günlerde gördüğü reels anahtarları, bunlar elenir. Akış bitince istemci `shuffle` ile
 // baştan, görülenler dahil karışık sırayla devam eder.
 
+import { mergeMetadata } from "../_shared/metadata.ts";
+import { notSuggestedIds } from "../_shared/not-suggested.ts";
 import { allRows } from "../_shared/all-rows.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { hiddenPrivateOwners } from "../_shared/private-owners.ts";
@@ -109,7 +111,9 @@ async function flagVertical<V extends { key: string }>(m: MediaRow, vids: V[]): 
   if (cache?.vids) {
     const vids = cache.vids.map((v) => (flags.has(v.key) ? { ...v, vertical: flags.get(v.key)! } : v));
     const db = adminClient();
-    await db.from("media_items").update({ metadata: { ...meta, scene_videos: { ...cache, vids } } }).eq("id", m.id);
+    await mergeMetadata(db, m.id, { scene_videos: { ...cache, vids } }).catch((e) =>
+      console.warn("Dikeylik kaydedilemedi:", m.title, e)
+    );
     m.metadata = { ...meta, scene_videos: { ...cache, vids } };
   }
   return out;
@@ -148,10 +152,7 @@ Deno.serve(withLang(async (req) => {
       const meta = (m.metadata ?? {}) as Record<string, unknown>;
       const blocked = new Set([...((meta.reel_blocked as string[] | undefined) ?? []), key]);
       const vids = ((meta.reel_videos as TmdbVideo[] | undefined) ?? []).filter((v) => v.key !== key);
-      await db
-        .from("media_items")
-        .update({ metadata: { ...meta, reel_blocked: [...blocked].slice(-20), reel_videos: vids } })
-        .eq("id", input.mediaId);
+      await mergeMetadata(db, String(input.mediaId), { reel_blocked: [...blocked].slice(-20), reel_videos: vids });
     }
     return json({ ok: true });
   }
@@ -170,7 +171,8 @@ Deno.serve(withLang(async (req) => {
   if (limited) return limited;
 
   // 1) Adaylar
-  const [{ data: sugg }, { data: shelves }, { data: creations }, lib] = await Promise.all([
+  const [unwanted, { data: sugg }, { data: shelves }, { data: creations }, lib] = await Promise.all([
+    notSuggestedIds(db, userId),
     db.from("suggestion_cache").select("payload").eq("user_id", userId).maybeSingle(),
     db.from("home_cache").select("key, payload"),
     db
@@ -196,6 +198,8 @@ Deno.serve(withLang(async (req) => {
   const seen = new Set<string>();
   const add = (id: string | undefined, source: Source, reason: string, lane?: "list") => {
     if (!id || seen.has(id) || myStatus.get(id) === "completed") return;
+    // "Bunu bana önerme": kendi listesine eklediği yine gelir.
+    if (lane !== "list" && unwanted.has(id)) return;
     seen.add(id);
     picks.push({ id, source, reason, lane });
   };
@@ -312,10 +316,11 @@ Deno.serve(withLang(async (req) => {
       const blocked = new Set(((m.metadata ?? {}).reel_blocked as string[] | undefined) ?? []);
       const vids = (await videosFor(m)).filter((v) => !blocked.has(v.key));
       vidsById.set(m.id, vids);
-      await db
-        .from("media_items")
-        .update({ metadata: { ...(m.metadata ?? {}), reel_videos: vids, reel_v: VIDEOS_VERSION, reel_checked_at: new Date().toISOString() } })
-        .eq("id", m.id);
+      await mergeMetadata(db, m.id, {
+        reel_videos: vids,
+        reel_v: VIDEOS_VERSION,
+        reel_checked_at: new Date().toISOString(),
+      });
     } catch (e) {
       console.warn("Fragman alınamadı:", m.title, String(e).slice(0, 100));
     }
@@ -341,7 +346,9 @@ Deno.serve(withLang(async (req) => {
   for (const w of watched ?? []) {
     if (w.rating == null || Number(w.rating) >= 7) addScene(w.media_id as string, "for_you", L("İzlediğin yapımdan", "From something you watched"));
   }
-  for (const i of [...shelf("tv").slice(0, 8), ...shelf("movies").slice(0, 4)]) addScene(i.id, "popular", L("Sevilen sahne", "Popular scene"));
+  for (const i of [...shelf("tv").slice(0, 8), ...shelf("movies").slice(0, 4)]) {
+    if (!unwanted.has(i.id)) addScene(i.id, "popular", L("Sevilen sahne", "Popular scene"));
+  }
   const scenesMore = hasMore(sceneCands, PAGE_SCENES);
   sceneCands.splice(0, sceneCands.length, ...slice([...sceneCands], PAGE_SCENES));
   const sceneReels: Reel[] = [];
@@ -374,10 +381,10 @@ Deno.serve(withLang(async (req) => {
         try {
           const titles = [m.title, m.original_title].filter((t): t is string => !!t && t.length >= 2);
           vids = await searchScenes(titles, { lang: lang(), region: region() });
-          const fresh = { ...meta, scene_videos: { v: SCENE_V, at: new Date().toISOString(), vids } };
-          await db.from("media_items").update({ metadata: fresh }).eq("id", m.id);
+          const scene_videos = { v: SCENE_V, at: new Date().toISOString(), vids };
+          await mergeMetadata(db, m.id, { scene_videos });
           // Dikeylik yazılırken (flagVertical) yeni sonucun üstüne eskisi yazılmasın.
-          m.metadata = fresh;
+          m.metadata = { ...meta, scene_videos };
         } catch (e) {
           console.warn("Sahne aranamadı:", m.title, String(e).slice(0, 120));
           vids = null;

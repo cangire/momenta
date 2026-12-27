@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { t } from "@/lib/i18n";
+import { useMediaMenu } from "@/components/media-menu";
 import { MediaRow } from "@/components/media-row";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
@@ -22,6 +23,7 @@ import {
 } from "@/components/search-filters";
 import { sortOptions } from "@/components/search/helpers";
 import { mediaTypeLabels } from "@/lib/labels";
+import { useNotSuggested } from "@/lib/not-suggested";
 
 /**
  * "Bunlar ilgini çekebilir": sevdiklerine benzeyenler ve arkadaşlarının sevdikleri.
@@ -69,7 +71,9 @@ export function SuggestionsList({
 
   // Kapatılan türler ekranda süzülür: ayar değişince liste yeniden yüklenmeden güncellenir.
   const hidden = useHiddenTypes();
-  const visible = (items ?? []).filter((i) => !exclude?.has(i.id) && !hidden.has(i.type));
+  const unwanted = useNotSuggested();
+  const media = useMediaMenu(undefined, { suggested: true });
+  const visible = (items ?? []).filter((i) => !exclude?.has(i.id) && !unwanted.has(i.id) && !hidden.has(i.type));
   const types = [...new Set(visible.map((i) => i.type))];
   const activeType = type !== "all" && !types.includes(type) ? "all" : type;
   const byType = visible.filter((i) => activeType === "all" || i.type === activeType);
@@ -189,12 +193,17 @@ export function SuggestionsList({
         }
         return (
           <Link key={item.id} href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <Pressable
+              style={({ pressed }) => pressed && { opacity: 0.6 }}
+              onLongPress={() => media.open({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind })}
+              delayLongPress={350}
+            >
               <MediaRow item={item} footer={reason} />
             </Pressable>
           </Link>
         );
       })}
+      {media.menu}
       <SearchFilterSheet
         visible={filtersOpen}
         genres={topGenres(byType)}

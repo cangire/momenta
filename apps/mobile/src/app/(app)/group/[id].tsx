@@ -29,6 +29,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
+import { GroupInvite } from "@/components/group-invite";
 import { GroupEvents } from "@/components/group-events";
 import { MemePicker } from "@/components/meme-picker";
 import { klipyCustomerId, klipyShared } from "@/lib/klipy";
@@ -393,6 +394,8 @@ export default function GroupChatScreen() {
                   </Pressable>
                 )}
               </View>
+              {/* Grupta tek başınaysa ilk iş arkadaşlarını çağırmak. */}
+              {memberList.length === 1 ? <GroupInvite groupId={id} name={group.name} /> : null}
               <GroupEvents
                 groupId={id}
                 groupName={group.name}

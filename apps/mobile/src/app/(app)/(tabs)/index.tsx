@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
+import { useMediaMenu, type MediaMenuTarget } from "@/components/media-menu";
 import { PosterImage } from "@/components/poster-image";
 import { DealsShelf } from "@/components/deals-shelf";
 import { ContinueShelf } from "@/components/continue-shelf";
@@ -27,7 +28,10 @@ import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { unreadNotificationCount } from "@/lib/notifications";
+import { rememberGroupInvite, takePendingGroupInvite } from "@/lib/group-invite";
 import { useHiddenTypes } from "@/lib/content-types";
+import { useNotSuggested } from "@/lib/not-suggested";
+import { useOpenTime } from "@/lib/open-time";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { genreLabel } from "@/lib/genres";
@@ -42,6 +46,7 @@ export default function HomeScreen() {
   const { profile, session } = useAuth();
   const userId = session?.user.id;
   const [shelves, setShelves] = useState<Shelf[] | null>(null);
+  useOpenTime("home", shelves !== null);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -55,6 +60,13 @@ export default function HomeScreen() {
       unreadNotificationCount()
         .then((n) => !cancelled && setUnread(n))
         .catch((e) => logError(e, "index.load"));
+      // Grup davetiyle gelip giriş yapan önce gruba katılır; sevdiklerini seçme ekranı ana sayfaya dönünce açılır.
+      const invited = takePendingGroupInvite().then((code) => {
+        // Ekran bu arada kapandıysa davet kaybolmasın: bir sonraki açılışta yeniden denenir.
+        if (code && cancelled) rememberGroupInvite(code);
+        else if (code) router.push({ pathname: "/join/[code]", params: { code } });
+        return !!code;
+      });
       // Kütüphanesi neredeyse boş olana "Zevkini tanıyalım" kartı (yalnızca kendi kütüphanesi sayılır).
       if (userId) {
         supabase
@@ -64,11 +76,11 @@ export default function HomeScreen() {
           .then(async ({ count }) => {
             if (cancelled) return;
             setLibraryCount(count ?? 0);
-            // Yeni kullanıcı: sevdiği türler bir kez kendiliğinden açılır (sonra kart olarak durur).
+            // Yeni kullanıcı: sevdiklerini seçme ekranı bir kez kendiliğinden açılır (sonra kart olarak durur).
             const key = `taste-prompted:${userId}`;
-            if ((count ?? 0) === 0 && !(await AsyncStorage.getItem(key))) {
+            if ((count ?? 0) === 0 && !(await invited) && !(await AsyncStorage.getItem(key))) {
               await AsyncStorage.setItem(key, "1");
-              if (!cancelled) router.push({ pathname: "/genres", params: { first: "1" } });
+              if (!cancelled) router.push({ pathname: "/taste", params: { first: "1" } });
             }
           });
       }
@@ -108,10 +120,12 @@ export default function HomeScreen() {
 
   // Kapatılan türler (Ayarlar → İlgilendiğim türler) raflarda görünmez; boş kalan raf da kalkar.
   const hidden = useHiddenTypes();
+  const unwanted = useNotSuggested();
+  const media = useMediaMenu(undefined, { suggested: true });
   const visibleShelves = (shelves ?? [])
     .map((sh) => ({
       ...sh,
-      items: sh.items.filter((i) => !hidden.has(i.type)),
+      items: sh.items.filter((i) => !hidden.has(i.type) && !unwanted.has(i.id)),
     }))
     .filter((sh) => sh.items.length > 0);
 
@@ -209,10 +223,11 @@ export default function HomeScreen() {
           shelf.key.startsWith("articles") ? (
             <ArticleCorner key={shelf.key} shelf={shelf} />
           ) : (
-            <PosterShelf key={shelf.key} shelf={shelf} />
+            <PosterShelf key={shelf.key} shelf={shelf} onHold={media.open} />
           ),
         )}
       </ScrollView>
+      {media.menu}
     </SafeAreaView>
   );
 }
@@ -248,7 +263,7 @@ function Tile({
   );
 }
 
-function PosterShelf({ shelf }: { shelf: Shelf }) {
+function PosterShelf({ shelf, onHold }: { shelf: Shelf; onHold: (target: MediaMenuTarget) => void }) {
   // Müzikte kapaklar kare; alt satırda yıl yerine sanatçı.
   const square = isSquareCover(shelf.items[0]?.type);
   return (
@@ -264,7 +279,11 @@ function PosterShelf({ shelf }: { shelf: Shelf }) {
           <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
             {/* Genişlik iç View'da: Link asChild ile Pressable'ın fonksiyon stili uygulanmıyor,
                 uzun başlık kartı genişletip yanına boşluk açıyordu. */}
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <Pressable
+              style={({ pressed }) => pressed && { opacity: 0.6 }}
+              onLongPress={() => onHold({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind })}
+              delayLongPress={350}
+            >
               <View style={styles.card}>
                 {item.posterUrl ? (
                   <PosterImage

@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useOpenTime } from "@/lib/open-time";
 import { logError } from "@/lib/report-error";
 import { klipyAvailable } from "@/lib/klipy";
 import { t } from "@/lib/i18n";
@@ -85,6 +86,7 @@ export default function FeedScreen() {
   const [tab, setTab] = useState<"forYou" | "following">("forYou");
   const [forYou, setForYou] = useState<FeedItem[] | null>(null);
   const [forYouMore, setForYouMore] = useState(false);
+  useOpenTime("feed", (tab === "forYou" ? forYou : feed) !== null);
   // Akışa serpiştirilen sponsorlu / fırsat kartları.
   const [promos, setPromos] = useState<Promo[]>([]);
   // Sana özel kısa kalırsa araya serpiştirilen öneriler (zevkine göre içerikler).
@@ -190,18 +192,37 @@ export default function FeedScreen() {
     };
   }, [q, myId]);
 
-  async function loadMore() {
-    if (tab === "forYou") {
-      if (!forYou || !forYouMore || forYou.length === 0) return;
-      const next = await getForYouFeed(forYou.length);
-      setForYou([...forYou, ...next]);
-      setForYouMore(next.length === 30);
-      return;
+  async function refresh() {
+    setRefreshing(true);
+    try {
+      await load();
+    } catch (e) {
+      // Bağlantı yok: eldeki akış kalır, dönen simge durur.
+      logError(e, "feed.refresh");
+    } finally {
+      setRefreshing(false);
     }
-    if (!feed || !more || feed.length === 0) return;
-    const older = await getFeed(feed[feed.length - 1].at);
-    setFeed(appendFeed(feed, older));
-    setMore(older.length >= 30);
+  }
+
+  const loadingMore = useRef(false);
+  async function loadMore() {
+    const mine = tab === "forYou";
+    const list = mine ? forYou : feed;
+    if (loadingMore.current || !list?.length || !(mine ? forYouMore : more)) return;
+    loadingMore.current = true;
+    try {
+      const next = mine ? await getForYouFeed(list.length) : await getFeed(list[list.length - 1].at);
+      const joined = appendFeed(list, next);
+      // Bu arada akış yenilendiyse eski sayfaya ekleme yapılmaz.
+      (mine ? setForYou : setFeed)((now) => (now === list ? joined : now));
+      // Yeni bir şey gelmediyse dur: aynı sayfa tekrar tekrar istenmesin.
+      (mine ? setForYouMore : setMore)(next.length >= 30 && joined.length > list.length);
+    } catch (e) {
+      // Bağlantı koptu: eldekiler kalır, sona yeniden gelince denenir.
+      logError(e, "feed.loadMore");
+    } finally {
+      loadingMore.current = false;
+    }
   }
 
   const blockedIds = useBlockedIds();
@@ -410,6 +431,7 @@ export default function FeedScreen() {
       ) : tab === "forYou" ? (
         <FlatList
           {...listPerfClip}
+          testID="feed-for-you"
           data={forYouList}
           keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}
@@ -419,11 +441,7 @@ export default function FeedScreen() {
             <RefreshControl
               refreshing={refreshing}
               tintColor={colors.accent}
-              onRefresh={async () => {
-                setRefreshing(true);
-                await load();
-                setRefreshing(false);
-              }}
+              onRefresh={refresh}
             />
           }
           ListHeaderComponent={
@@ -478,11 +496,7 @@ export default function FeedScreen() {
             <RefreshControl
               refreshing={refreshing}
               tintColor={colors.accent}
-              onRefresh={async () => {
-                setRefreshing(true);
-                await load();
-                setRefreshing(false);
-              }}
+              onRefresh={refresh}
             />
           }
           ListHeaderComponent={

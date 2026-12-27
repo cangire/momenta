@@ -20,6 +20,8 @@ jest.mock("expo-router", () => {
 });
 jest.mock("expo-constants", () => ({ expoConfig: { version: "1.0.0" } }));
 let mockAdmin = false;
+let mockOpen = true;
+jest.mock("@/lib/payments", () => ({ usePaymentsOpen: () => mockOpen }));
 jest.mock("@/lib/supabase", () => ({
   supabase: {
     rpc: jest.fn((fn: string) => Promise.resolve({ data: fn === "admin_access" ? (mockAdmin ? "ok" : "none") : null, error: null })),
@@ -154,4 +156,15 @@ it("telefonda “Bilgisayardan kullan” web sitesini açar", async () => {
   await fireEvent.press(screen.getByText(t("settings.webVersion")));
   expect(open).toHaveBeenCalledWith(WEB_SITE_URL);
   open.mockRestore();
+});
+
+it("satış kapalıyken üyelik ve yalnızca üyelere açık ayar satırı görünmez", async () => {
+  await render(<SettingsScreen />);
+  expect(await screen.findByText(t("settings.membership"))).toBeTruthy();
+  mockOpen = false;
+  await render(<SettingsScreen />);
+  await waitFor(() => expect(screen.getByText(t("settings.signOut"))).toBeTruthy());
+  expect(screen.queryByText(t("settings.membership"))).toBeNull();
+  expect(screen.queryByText(t("settings.hideTitleMemes"))).toBeNull();
+  mockOpen = true;
 });

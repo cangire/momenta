@@ -1,10 +1,12 @@
 // Takvim işi (pg_cron, her akşam 19:00 TR): kütüphanelerdeki içeriklerin yaklaşan tarihlerini tazeler
-// ve günü gelen olaylar için içeriği kütüphanesinde tutanlara bildirim yazar.
+// ve günü gelen olaylar için içeriği kütüphanesinde tutanlara bildirim yazar (dizide yalnızca güncel takip edene).
 // Gövdeye güvenmez; bir içerik 20 saatte bir taranır, tekrar çağrılması zararsızdır.
 
+import { todayTr } from "../_shared/dates.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { anilistReadEvents, anilistUpcomingEpisodes } from "../_shared/anilist.ts";
 import { podcastEvents } from "../_shared/episodes.ts";
+import { wantsEpisode, type WatchEntry } from "../_shared/episode-notice.ts";
 import { comicUpcomingIssues } from "../_shared/comics.ts";
 import { channelRecentVideos } from "../_shared/youtube.ts";
 import { getPodcastDetail } from "../_shared/itunes.ts";
@@ -19,8 +21,6 @@ const RECHECK_MS = 20 * 60 * 60 * 1000;
 const BUDGET_MS = 100_000;
 const CONCURRENCY = 4;
 
-/** Türkiye'ye göre bugün (YYYY-MM-DD). */
-const todayTr = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
 interface Media {
   id: string;
@@ -301,7 +301,7 @@ Deno.serve(withLang(async (req) => {
     // 2) Günü gelenler için bildirim
     const { data: todays } = await db
       .from("media_events")
-      .select("media_id, kind, event_date, label, media:media_items(title, type)")
+      .select("media_id, kind, event_date, label, media:media_items(title, type, season_episodes:metadata->season_episodes)")
       .eq("event_date", today)
       .eq("notified", false);
     let notified = 0;
@@ -310,19 +310,25 @@ Deno.serve(withLang(async (req) => {
       kind: string;
       event_date: string;
       label: string;
-      media: { title: string; type: string } | null;
+      media: { title: string; type: string; season_episodes: unknown } | null;
     }[]) {
       const wanted = WATCH_STATUSES[e.media?.type ?? ""] ?? ["planned", "in_progress"];
       // Film / oyun çıkışı yalnızca bekleyenlere; dizi bölümü / sezonu izleyenlere ve bitirenlere.
       const statuses = e.kind === "release" ? wanted.filter((s) => s !== "completed") : wanted;
-      const { data: owners } = await db
+      const { data: holders } = await db
         .from("user_library")
-        .select("user_id")
+        .select("user_id, status, progress_season, progress_episode")
         .eq("media_id", e.media_id)
         .in("status", statuses);
-      const langs = await localesOf(db, (owners ?? []).map((o) => o.user_id as string));
-      const rows = (owners ?? []).map((o) => {
-        const l = langs.get(o.user_id as string) ?? "tr";
+      // Dizi / animede yeni bölüm yalnızca güncel takip edene (takvimde yine görünür).
+      const series = (e.media?.type === "tv" || e.media?.type === "anime") && e.kind !== "release";
+      const counts = Array.isArray(e.media?.season_episodes) ? (e.media.season_episodes as number[]) : null;
+      const owners = ((holders ?? []) as (WatchEntry & { user_id: string })[]).filter(
+        (o) => !series || wantsEpisode(o, e.label, counts),
+      );
+      const langs = await localesOf(db, owners.map((o) => o.user_id));
+      const rows = owners.map((o) => {
+        const l = langs.get(o.user_id) ?? "tr";
         return {
           user_id: o.user_id,
           actor_id: null,

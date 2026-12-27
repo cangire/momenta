@@ -227,3 +227,18 @@ describe("Nerede izliyorsun?", () => {
     expect(screen.queryByTestId("watch-provider")).toBeNull();
   });
 });
+
+it("sezonu süren dizide İzledim yerine Bıraktım; daha önce İzledim denmişse seçim görünür kalır", async () => {
+  await render(<LibraryControls mediaId="m1" type="tv" airing />);
+  await loaded();
+  expect(screen.queryByText(label("tv", "completed"))).toBeNull();
+  expect(screen.queryByText(t("libraryControls.markDropped"))).toBeNull();
+  await press(t("libraryControls.dropped"));
+  await waitFor(() =>
+    expect(saveLibraryEntry).toHaveBeenCalledWith("me", "m1", expect.objectContaining({ status: "dropped" })),
+  );
+  await screen.unmount();
+  jest.mocked(getLibraryEntry).mockResolvedValue(entry({ status: "completed" }) as never);
+  await render(<LibraryControls mediaId="m1" type="tv" airing />);
+  await waitFor(() => expect(screen.getByText(`✓ ${label("tv", "completed")}`)).toBeTruthy());
+});

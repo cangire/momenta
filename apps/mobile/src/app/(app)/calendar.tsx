@@ -13,13 +13,17 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useOpenTime } from "@/lib/open-time";
 import { logError } from "@/lib/report-error";
+import { DayReleaseList } from "@/components/day-releases";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import {
   dayTitle,
+  shortDate,
+  upcomingEvents,
   getMyCalendar,
   posterRank,
   refreshRecentAdds,
@@ -44,12 +48,16 @@ function todayIso() {
   return localDayOf(new Date());
 }
 
+/** Alt bölümlerde ilk gösterilen satır sayısı. */
+const SHORT = 4;
+
 /**
  * Takvim: kütüphanendeki film, dizi, anime ve oyunların yaklaşan tarihleri, ay görünümünde.
  * Olay olan günlerde içeriğin posteri; güne dokununca o günün listesi. Kesin tarihi olmayanlar en altta.
  */
 export default function CalendarScreen() {
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
+  useOpenTime("calendar", events !== null);
   const [error, setError] = useState(false);
   const { session } = useAuth();
   const userId = session?.user.id;
@@ -61,6 +69,9 @@ export default function CalendarScreen() {
   }));
   const [selected, setSelected] = useState<string | null>(null);
   const [groupEvents, setGroupEvents] = useState<MyGroupEvent[]>([]);
+  // Uzun bölümler kısa başlar, düğmeyle açılır.
+  const [moreNext, setMoreNext] = useState(false);
+  const [moreApprox, setMoreApprox] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -109,11 +120,7 @@ export default function CalendarScreen() {
   const nextGroup = groupEvents
     .filter((g) => localDayOf(g.startsAt) > day)
     .slice(0, 5);
-  // Sırada: her içerikten yalnızca ilk yaklaşan olay (aynı dizinin bölümleri listeyi uzatmasın; hepsi ızgarada).
-  const seen = new Set<string>();
-  const next = exact
-    .filter((e) => e.date > day && !seen.has(e.mediaId) && seen.add(e.mediaId))
-    .slice(0, 8);
+  const next = upcomingEvents(exact, day);
 
   const cell = Math.floor((width - 40 - 6 * 4) / 7);
   const grid = monthGrid(cursor.y, cursor.m);
@@ -299,11 +306,14 @@ export default function CalendarScreen() {
             )}
           </View>
         ) : null}
+        {events !== null && userId ? (
+          <DayReleaseList date={day} today={today} userId={userId} shown={dayEvents.map((e) => e.mediaId)} />
+        ) : null}
 
         {next.length ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t("calendar.next")}</Text>
-            {next.map((e) => (
+            {(moreNext ? next : next.slice(0, SHORT)).map((e) => (
               <EventRow
                 key={`${e.mediaId}-${e.kind}-${e.date}`}
                 e={e}
@@ -311,6 +321,7 @@ export default function CalendarScreen() {
                 onRemove={removeFromList}
               />
             ))}
+            {!moreNext && next.length > SHORT ? <MoreButton onPress={() => setMoreNext(true)} /> : null}
           </View>
         ) : null}
 
@@ -326,13 +337,14 @@ export default function CalendarScreen() {
         {approx.length ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t("calendar.tentative")}</Text>
-            {approx.map((e) => (
+            {(moreApprox ? approx : approx.slice(0, SHORT)).map((e) => (
               <EventRow
                 key={`${e.mediaId}-${e.kind}-${e.date}`}
                 e={e}
                 onRemove={removeFromList}
               />
             ))}
+            {!moreApprox && approx.length > SHORT ? <MoreButton onPress={() => setMoreApprox(true)} /> : null}
           </View>
         ) : null}
 
@@ -414,6 +426,14 @@ function GroupEventRow({
   );
 }
 
+function MoreButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" style={styles.showMore}>
+      <Text style={styles.showMoreText}>{t("calendar.showMore")}</Text>
+    </Pressable>
+  );
+}
+
 function EventRow({
   e,
   showDate = false,
@@ -423,6 +443,7 @@ function EventRow({
   showDate?: boolean;
   onRemove: (e: CalendarEvent) => void;
 }) {
+  const date = showDate ? shortDate(e.date) : null;
   return (
     <Link href={{ pathname: "/media/[id]", params: { id: e.mediaId } }} asChild>
       <Pressable
@@ -464,7 +485,6 @@ function EventRow({
                 color={colors.accent}
               />
               <Text style={styles.label}>
-                {showDate ? `${dayTitle(e.date)} · ` : ""}
                 {e.label}
               </Text>
             </View>
@@ -473,6 +493,12 @@ function EventRow({
               {libraryStatusLabel(e.type, e.status)}
             </Text>
           </View>
+          {date ? (
+            <View style={styles.date}>
+              <Text style={styles.dateDay}>{date.day}</Text>
+              <Text style={styles.dateSub}>{date.sub}</Text>
+            </View>
+          ) : null}
           <Pressable
             onPress={() => onRemove(e)}
             hitSlop={10}
@@ -612,6 +638,11 @@ const styles = StyleSheet.create({
   label: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   meta: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
   remove: { padding: 4 },
+  date: { alignItems: "flex-end", minWidth: 58 },
+  dateDay: { color: colors.text, fontSize: 14, fontWeight: "700" },
+  dateSub: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  showMore: { marginTop: 8, alignSelf: "flex-start" },
+  showMoreText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   discover: {
     flexDirection: "row",
     alignItems: "center",

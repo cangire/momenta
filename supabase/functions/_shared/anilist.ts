@@ -1,8 +1,8 @@
 // AniList GraphQL istemcisi — anahtar gerektirmez. Limit: dakikada ~30 istek (IP başına).
 
-import type { CatalogItem } from "./tmdb.ts";
+import type { CatalogItem, DatedRelease } from "./tmdb.ts";
 import { normalize, titleMatchScore } from "./text.ts";
-import { episodeKind, episodeLabel, markEpisodes } from "./episodes.ts";
+import { episodeKind, episodeLabel, markEpisodes, type Aired } from "./episodes.ts";
 import { providerAlert } from "./provider-alert.ts";
 
 const ENDPOINT = "https://graphql.anilist.co";
@@ -277,7 +277,7 @@ query ($id: Int, $type: MediaType) {
     id title { romaji english native } format seasonYear startDate { year }
     coverImage { large } bannerImage genres averageScore popularity episodes duration
     description(asHtml: false)
-    status chapters volumes countryOfOrigin
+    status chapters volumes countryOfOrigin nextAiringEpisode { airingAt episode }
     staff(perPage: 8, sort: [RELEVANCE]) { edges { role node { name { full } } } }
     externalLinks { site url type isDisabled icon language }
     characters(sort: [ROLE, RELEVANCE], perPage: 10) {
@@ -291,6 +291,7 @@ query ($id: Int, $type: MediaType) {
 }`;
 
 interface AnilistDetailRaw extends AnilistMedia {
+  nextAiringEpisode?: { airingAt: number; episode: number } | null;
   bannerImage: string | null;
   duration: number | null;
   description: string | null;
@@ -320,6 +321,8 @@ export interface AnilistDetail {
   overview: string | null;
   genres: string[];
   episodes: number | null;
+  /** Anime: yayınlanan son bölüm ve sıradaki (AniList'te her sezon ayrı kayıt: hep 1. sezon). */
+  aired: Aired | null;
   durationMinutes: number | null;
   voteAverage: number | null;
   characters: { name: string; character: string | null; photoUrl: string | null }[];
@@ -346,6 +349,17 @@ function stripHtml(s: string): string {
 
 /** Okuma linklerinde öncelik: dil belirtilmemiş, İngilizce, Türkçe; diğer diller (Tayca MANGA Plus vb.) atlanır. */
 const READ_LANGS = [null, "English", "Turkish"];
+
+function airedOf(m: AnilistDetailRaw): Aired | null {
+  const n = m.nextAiringEpisode;
+  if (n) {
+    return {
+      last: n.episode > 1 ? { season: 1, episode: n.episode - 1 } : null,
+      next: { season: 1, episode: n.episode, date: new Date(n.airingAt * 1000).toISOString().slice(0, 10) },
+    };
+  }
+  return m.status === "FINISHED" && m.episodes ? { last: { season: 1, episode: m.episodes }, next: null } : null;
+}
 
 export async function getAnilistDetail(id: number, kind: "anime" | "read" = "anime"): Promise<AnilistDetail> {
   const read = kind === "read";
@@ -374,6 +388,7 @@ export async function getAnilistDetail(id: number, kind: "anime" | "read" = "ani
     overview: m.description ? stripHtml(m.description) : null,
     genres: m.genres.map((g) => GENRES_TR[g]).filter(Boolean),
     episodes: m.episodes,
+    aired: read ? null : airedOf(m),
     durationMinutes: m.duration,
     voteAverage: m.averageScore ? m.averageScore / 10 : null,
     characters: m.characters.edges.map((e) => ({
@@ -590,6 +605,44 @@ export async function anilistUpcoming(kind: "anime" | "manga" | "novel" = "anime
     }
     return item;
   });
+}
+
+/** Bir haftada en fazla bu kadar sayfa (50'şer bölüm); olağan bir hafta 2 sayfa. */
+const AIRING_PAGES = 4;
+
+/** Aralıkta (Türkiye günleriyle) yayınlanan anime bölümleri; en bilinenler önce. */
+export async function anilistAiring(from: string, to: string): Promise<DatedRelease[]> {
+  const day = (d: string) => Date.parse(`${d}T00:00:00+03:00`) / 1000;
+  const found: { airingAt: number; episode: number; media: AnilistMedia & { isAdult?: boolean } }[] = [];
+  for (let page = 1; page <= AIRING_PAGES; page++) {
+    const { Page } = await gql<{ Page: { pageInfo: { hasNextPage: boolean }; airingSchedules: typeof found } }>(
+      `query ($page: Int, $from: Int, $to: Int) { Page(page: $page, perPage: 50) {
+        pageInfo { hasNextPage }
+        airingSchedules(airingAt_greater: $from, airingAt_lesser: $to, sort: TIME) {
+          airingAt episode media { isAdult ${MEDIA_FIELDS} }
+        }
+      } }`,
+      { page, from: day(from) - 1, to: day(to) + 86400 },
+    );
+    found.push(...Page.airingSchedules);
+    if (!Page.pageInfo.hasNextPage) break;
+  }
+  return found
+    .filter((a) => a.media && !a.media.isAdult)
+    .sort((a, b) => (b.media.popularity ?? 0) - (a.media.popularity ?? 0) || b.episode - a.episode)
+    .map((a) => {
+      const total = a.media.episodes;
+      return {
+        item: toAnilistItem(a.media),
+        date: new Date((a.airingAt + 3 * 3600) * 1000).toISOString().slice(0, 10),
+        // Tek bölümlük yapım (film, özel bölüm) "1. bölüm" değil, çıkıştır.
+        ...(total === 1
+          ? { label: "release" as const }
+          : a.episode === 1
+            ? { label: "series" as const }
+            : { label: a.episode === total ? ("finale" as const) : ("episode" as const), episode: a.episode }),
+      };
+    });
 }
 
 /** Anime fragmanı (YouTube kimliği), varsa. */

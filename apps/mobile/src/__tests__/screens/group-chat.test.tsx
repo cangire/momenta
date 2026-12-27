@@ -49,6 +49,13 @@ jest.mock("@/providers/unread-provider", () => ({ useUnread: () => mockUnread })
 jest.mock("@/components/poster-image", () => ({ PosterImage: () => null }));
 jest.mock("@/components/people-row", () => ({ PersonAvatar: () => null }));
 jest.mock("@/components/group-events", () => ({ GroupEvents: () => null }));
+jest.mock("@/components/group-invite", () => ({
+  GroupInvite: () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text } = require("react-native");
+    return <Text>davet kartı</Text>;
+  },
+}));
 jest.mock("@/components/meme-picker", () => ({ MemePicker: () => null }));
 jest.mock("@/components/group-chat/message-row", () => ({
   GroupMessageRow: ({ item }: { item: GroupMessage }) => {
@@ -138,4 +145,9 @@ it("gruptan ayrılma onay ister, sonra gelen kutusuna döner", async () => {
   await fireEvent.press(screen.getByText(t("groupInfo.confirmLeave")));
   expect(removeMember).toHaveBeenCalledWith("g1", "me");
   expect(router.dismissTo).toHaveBeenCalledWith({ pathname: "/inbox", params: { tab: "groups" } });
+});
+
+it("grupta tek başınaysa davet kartı çıkar", async () => {
+  await render(<GroupChatScreen />);
+  expect(await screen.findByText("davet kartı")).toBeTruthy();
 });

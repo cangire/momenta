@@ -4,10 +4,12 @@
 // böylece var olmayan bir içerik uyduramaz ve "nerede izlenir" bilgisi hep doğrudur. Yanıt yapılandırılmış JSON:
 // kısa bir giriş + 3–5 seçim (aday kimliği ve tek cümlelik Türkçe gerekçe). Kullanıcı başına günlük sınır var.
 
+import { todayTr } from "../_shared/dates.ts";
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { allRows } from "../_shared/all-rows.ts";
+import { notSuggestedIds } from "../_shared/not-suggested.ts";
 import { adminClient, cors, getUserId, json } from "../_shared/http.ts";
 import { aiPausedResponse } from "../_shared/ai-gate.ts";
 import { tmdbProviders } from "../_shared/tmdb.ts";
@@ -83,7 +85,7 @@ Deno.serve(withLang(async (req) => {
 
   // Aynı gün aynı soru: kayıtlı cevabı dön (model çağrılmaz, hak düşmez).
   const questionKey = question.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+  const today = todayTr();
   const { data: cached } = await db
     .from("assistant_cache")
     .select("answer")
@@ -145,7 +147,10 @@ Deno.serve(withLang(async (req) => {
         platforms: [],
       });
     }
-    const { data: cache } = await db.from("suggestion_cache").select("payload").eq("user_id", userId).maybeSingle();
+    const [{ data: cache }, unwanted] = await Promise.all([
+      db.from("suggestion_cache").select("payload").eq("user_id", userId).maybeSingle(),
+      notSuggestedIds(db, userId),
+    ]);
     for (const s of (
       (cache?.payload ?? []) as {
         id: string;
@@ -157,7 +162,7 @@ Deno.serve(withLang(async (req) => {
         reason: string;
       }[]
     ).slice(0, 30)) {
-      if (candidates.has(s.id) || done.has(s.id) || candidates.size >= MAX_CANDIDATES) continue;
+      if (candidates.has(s.id) || done.has(s.id) || unwanted.has(s.id) || candidates.size >= MAX_CANDIDATES) continue;
       candidates.set(s.id, {
         id: s.id,
         type: s.type,
