@@ -3,6 +3,7 @@ import {
   finishPlace,
   catchUpTarget,
   isAiring,
+  isPodcastActive,
   isSteppable,
   noticesPaused,
   progressLabel,
@@ -185,4 +186,13 @@ describe("bitirme yeri", () => {
     expect(finishedAt({ season: 1, episode: 0 }, end, [10, 10, 8])).toEqual(end);
     expect(finishedAt({ season: 2, episode: 10 }, end, [10, 10, 8])).toEqual({ season: 2, episode: 10 });
   });
+});
+
+it("isPodcastActive: son bölümü iki aydan yeniyse yayında; tarihi bilinmeyen bitmiş sayılır", () => {
+  const now = Date.parse("2026-12-27T12:00:00Z");
+  expect(isPodcastActive(["2026-12-10T05:00:00Z"], now)).toBe(true);
+  // Kayıtlardan biri eskiyse yenisi geçerli.
+  expect(isPodcastActive(["2026-05-01T05:00:00Z", "2026-12-10T05:00:00Z"], now)).toBe(true);
+  expect(isPodcastActive(["2026-10-01T05:00:00Z"], now)).toBe(false);
+  expect(isPodcastActive([null, undefined], now)).toBe(false);
 });

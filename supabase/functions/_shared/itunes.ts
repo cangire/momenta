@@ -112,6 +112,8 @@ export interface PodcastDetail {
   genres: string[];
   posterUrl: string | null;
   episodeCount: number | null;
+  /** Son bölümün yayın zamanı (bölüm listesi gelmese de bilinir). */
+  lastEpisodeAt: string | null;
   episodes: PodcastEpisode[];
   appleUrl: string | null;
   host: string;
@@ -223,6 +225,7 @@ export async function getPodcastDetail(id: number): Promise<PodcastDetail> {
     genres: item.genres,
     posterUrl: item.poster_url,
     episodeCount: show.trackCount ?? null,
+    lastEpisodeAt: show.releaseDate ?? null,
     episodes,
     appleUrl: show.collectionViewUrl ?? null,
     host: show.artistName,

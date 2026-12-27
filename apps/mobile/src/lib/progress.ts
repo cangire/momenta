@@ -158,6 +158,14 @@ export function noticesPaused(
   return behind > MAX_MISSED;
 }
 
+/** Bu kadar gündür bölümü çıkmayan podcast bitmiş sayılır. */
+const PODCAST_QUIET_DAYS = 60;
+
+/** Podcast hâlâ yayında mı (son bölümü yeni mi)? O zaman "Dinledim" yerine "Bıraktım" gösterilir. */
+export function isPodcastActive(dates: (string | null | undefined)[], now = Date.now()): boolean {
+  return dates.some((d) => !!d && now - Date.parse(d) < PODCAST_QUIET_DAYS * 86400_000);
+}
+
 /**
  * Sezonu sürüyor mu (yayınlanmamış bölümü var)? O zaman "İzledim" yerine "Bıraktım" gösterilir. Sezon arasında ve bitmiş
  * dizide false: çıkan her şeyi izleyen "İzledim" diyebilir. Toplam bölümü bilinmeyen anime sürüyor sayılır.

@@ -80,3 +80,11 @@ Deno.test("linkRows: sıra korunur, bağlantının kendi türü önce gelir", ()
     ],
   );
 });
+
+Deno.test("mergeMeta: podcastin son bölüm tarihi tazelenir, kaynak yanıt vermezse kayıtlı kalır", () => {
+  const show = { ...game, type: "podcast" } as Media;
+  const old = { last_episode_at: "2026-10-01T00:00:00Z" };
+  const fresh = sources({ podcast: { episodes: [], lastEpisodeAt: "2026-12-16T00:00:00Z" } });
+  assertEquals(mergeMeta(show, old, fresh).last_episode_at, "2026-12-16T00:00:00Z");
+  assertEquals(mergeMeta(show, old, sources()).last_episode_at, old.last_episode_at);
+});
