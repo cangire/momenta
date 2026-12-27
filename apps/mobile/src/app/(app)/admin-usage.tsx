@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AdminAiCosts } from "@/components/admin-ai-costs";
 import { AdminProviderAlerts } from "@/components/admin-provider-alerts";
+import { AdminScreenSpeed } from "@/components/admin-screen-speed";
 import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
@@ -40,6 +41,8 @@ function AdminUsageScreen() {
     }, []),
   );
 
+  // Açılış süreleri ayrı bölümde özetlenir.
+  const counted = (events ?? []).filter((e) => !e.event.startsWith("open:"));
   const total = (k: keyof UsageDay) => (rows ?? []).reduce((s, r) => s + Number(r[k] ?? 0), 0);
   const week = rows?.slice(0, 7) ?? [];
   const weekOpens = week.reduce((s, r) => s + Number(r.opens), 0);
@@ -88,8 +91,8 @@ function AdminUsageScreen() {
           <View style={styles.events}>
             <Text style={styles.sectionTitle}>{t("adminUsage.eventsTitle")}</Text>
             <Text style={styles.note}>{t("adminUsage.eventsNote")}</Text>
-            {events.length === 0 ? <Text style={styles.note}>{t("adminUsage.eventsEmpty")}</Text> : null}
-            {events.slice(0, 40).map((e) => (
+            {counted.length === 0 ? <Text style={styles.note}>{t("adminUsage.eventsEmpty")}</Text> : null}
+            {counted.slice(0, 40).map((e) => (
               <View key={e.event} style={styles.eventRow}>
                 <Text style={styles.eventName} numberOfLines={1}>
                   {e.event}
@@ -102,6 +105,7 @@ function AdminUsageScreen() {
             ))}
           </View>
         ) : null}
+        {events ? <AdminScreenSpeed events={events} /> : null}
         <AdminProviderAlerts />
         <AdminAiCosts />
       </ScrollView>

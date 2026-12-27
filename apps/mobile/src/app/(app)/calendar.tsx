@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useOpenTime } from "@/lib/open-time";
 import { logError } from "@/lib/report-error";
 import { DayReleaseList } from "@/components/day-releases";
 import { PosterImage } from "@/components/poster-image";
@@ -79,6 +80,7 @@ const SHORT = 4;
  */
 export default function CalendarScreen() {
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
+  useOpenTime("calendar", events !== null);
   const [error, setError] = useState(false);
   const { session } = useAuth();
   const userId = session?.user.id;

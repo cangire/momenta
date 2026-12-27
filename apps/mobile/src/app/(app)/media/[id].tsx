@@ -33,6 +33,7 @@ import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels, typeLabelOf } from "@/lib/labels";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
 import { genreLabel } from "@/lib/genres";
+import { useOpenTime } from "@/lib/open-time";
 import { isAiring } from "@/lib/progress";
 import { useHideTitleMemes } from "@/lib/title-memes-pref";
 
@@ -150,6 +151,7 @@ export default function MediaDetailScreen() {
   }, [id]);
 
   const current = state?.id === id ? state : null;
+  useOpenTime("media", !!current?.detail);
   // Kütüphane butonları ile yorumlar aynı puanı gösterir; biri değişince diğeri yeniden okur.
   const [syncKey, setSyncKey] = useState(0);
   const hideMemes = useHideTitleMemes();

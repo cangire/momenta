@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useOpenTime } from "@/lib/open-time";
 import { logError } from "@/lib/report-error";
 import { klipyAvailable } from "@/lib/klipy";
 import { t } from "@/lib/i18n";
@@ -84,6 +85,7 @@ export default function FeedScreen() {
   const [tab, setTab] = useState<"forYou" | "following">("forYou");
   const [forYou, setForYou] = useState<FeedItem[] | null>(null);
   const [forYouMore, setForYouMore] = useState(false);
+  useOpenTime("feed", (tab === "forYou" ? forYou : feed) !== null);
   // Akışa serpiştirilen sponsorlu / fırsat kartları.
   const [promos, setPromos] = useState<Promo[]>([]);
   // Sana özel kısa kalırsa araya serpiştirilen öneriler (zevkine göre içerikler).
