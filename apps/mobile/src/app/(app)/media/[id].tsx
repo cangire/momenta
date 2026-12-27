@@ -33,6 +33,7 @@ import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels, typeLabelOf } from "@/lib/labels";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
 import { genreLabel } from "@/lib/genres";
+import { isAiring } from "@/lib/progress";
 import { useHideTitleMemes } from "@/lib/title-memes-pref";
 
 const kindLabels = (): Record<AvailabilityKind, string> => ({
@@ -259,6 +260,7 @@ export default function MediaDetailScreen() {
         mediaId={d.id}
         type={d.type}
         sub={d.youtube?.kind}
+        airing={isAiring(d.seasonEpisodes, d.lastAired)}
         syncKey={syncKey}
         onChange={bumpSync}
         title={d.title}

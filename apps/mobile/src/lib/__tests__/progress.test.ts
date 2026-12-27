@@ -1,5 +1,6 @@
 import {
   catchUpTarget,
+  isAiring,
   isSteppable,
   noticesPaused,
   progressLabel,
@@ -145,4 +146,13 @@ it("noticesPaused: sunucudaki bildirim kuralıyla aynı sınır (3 bölüm)", ()
   expect(noticesPaused(null, at(2, 2), at(1, 4))).toBe(false);
   expect(noticesPaused(null, at(3, 1), at(1, 4))).toBe(true);
   expect(noticesPaused([10], null, at(1, 4))).toBe(false);
+});
+
+it("isAiring: yayınlanmamış bölümü varsa sürüyor; sezon arası ve bitmiş dizi değil", () => {
+  expect(isAiring([10, 10], { season: 2, episode: 9 })).toBe(true);
+  expect(isAiring([10, 10], { season: 2, episode: 10 })).toBe(false);
+  // 3. sezon duyurulmuş, başlamamış.
+  expect(isAiring([10, 10, 8], { season: 2, episode: 10 })).toBe(false);
+  expect(isAiring(null, { season: 1, episode: 1100 })).toBe(true);
+  expect(isAiring([10], null)).toBe(false);
 });

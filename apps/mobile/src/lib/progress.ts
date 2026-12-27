@@ -119,3 +119,17 @@ export function noticesPaused(
   }
   return behind > MAX_MISSED;
 }
+
+/**
+ * Sezonu sürüyor mu (yayınlanmamış bölümü var)? O zaman "İzledim" yerine "Bıraktım" gösterilir. Sezon arasında ve bitmiş
+ * dizide false: çıkan her şeyi izleyen "İzledim" diyebilir. Toplam bölümü bilinmeyen anime sürüyor sayılır.
+ */
+export function isAiring(
+  seasons: number[] | null | undefined,
+  lastAired: { season: number; episode: number } | null | undefined,
+): boolean {
+  if (!lastAired) return false;
+  if (!seasons?.length) return true;
+  const count = seasons[lastAired.season - 1];
+  return !!count && lastAired.episode < count;
+}
