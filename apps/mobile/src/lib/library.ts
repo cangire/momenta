@@ -2,7 +2,7 @@ import type { LibraryEntry, LibraryItem, LibraryStatus, MediaType } from "@momen
 
 import { emitFinished } from "@/lib/finished-event";
 import { refreshCalendarFor } from "@/lib/calendar";
-import { finishPlace, isAiring, isBefore } from "@/lib/progress";
+import { finishPlace, isAiring, isPodcastActive, isBefore } from "@/lib/progress";
 import { supabase } from "@/lib/supabase";
 
 /** Kullanıcının bu içerik için kütüphane kaydı (yoksa null). */
@@ -85,11 +85,18 @@ export async function getAiring(mediaId: string, waitMs = 500): Promise<boolean>
   const read = async () => {
     const { data } = await supabase
       .from("media_items")
-      .select("season_episodes:metadata->season_episodes, last:metadata->aired->last")
+      .select(
+        "season_episodes:metadata->season_episodes, last:metadata->aired->last, podcast_last:metadata->>last_episode_at, podcast_newest:metadata->podcast_episodes->0->>date",
+      )
       .eq("id", mediaId)
       .maybeSingle();
-    const d = data as { season_episodes: number[] | null; last: { season: number; episode: number } | null } | null;
-    return isAiring(d?.season_episodes, d?.last);
+    const d = data as {
+      season_episodes: number[] | null;
+      last: { season: number; episode: number } | null;
+      podcast_last: string | null;
+      podcast_newest: string | null;
+    } | null;
+    return isAiring(d?.season_episodes, d?.last) || isPodcastActive([d?.podcast_last, d?.podcast_newest]);
   };
   return Promise.race([read().catch(() => false), late]);
 }
