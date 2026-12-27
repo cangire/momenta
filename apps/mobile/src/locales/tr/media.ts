@@ -640,7 +640,6 @@ const media = {
     jumpSeasonMax: "{count} sezon var.",
     jumpUnit: { episode: "Bölüm", volume: "Cilt", issue: "Sayı", video: "Video" },
     caughtUp: "Güncelsin",
-    caughtUpNext: "Güncelsin · {at}: {date}",
     noticesPaused: "Geride olduğun için yeni bölüm bildirimi göndermiyoruz. Güncele gelince yeniden başlar.",
     catchUp: "Güncele gel: {at}",
     watchedAll: "Hepsini izledim",

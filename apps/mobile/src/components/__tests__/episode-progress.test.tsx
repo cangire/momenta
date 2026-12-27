@@ -191,17 +191,20 @@ it("az geride olana, bölüm işaretlemeyene ve tamamlanmış dizide not çıkma
 
 describe("güncel olan", () => {
   const nextAiring = { season: 2, episode: 10, date: "2027-01-03" };
-  const text = t("episodeProgress.caughtUpNext", { at: place(2, 10), date: shortDate("2027-01-03").day });
+  const text = t("episodeProgress.nextOn", { at: place(2, 10), date: shortDate("2027-01-03").day });
   const watchedNext = t("episodeProgress.watchedNext");
 
   it("sıradaki bölümün gününü görür; + ile ilerleyebilir ama dizi bitmiş sayılmaz", async () => {
     await open({ status: "in_progress", progress: { season: 2, episode: 9 } }, { nextAiring });
+    expect(screen.getByTestId("finished-banner")).toBeTruthy();
+    expect(screen.getByText(t("episodeProgress.caughtUp"))).toBeTruthy();
     expect(screen.getByText(text)).toBeTruthy();
     expect(screen.queryByText(watchedNext)).toBeNull();
     await fireEvent.press(screen.getByLabelText(t("common.a11y.increase")));
     await act(async () => {});
     expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 2, episode: 10 }, undefined);
     // Sıradakini de izlemiş: günü yazmaz.
+    expect(screen.queryByText(text)).toBeNull();
     expect(screen.getByText(t("episodeProgress.caughtUp"))).toBeTruthy();
   });
 
@@ -225,4 +228,14 @@ describe("güncel olan", () => {
     await press(t("episodeProgress.watchedAll"));
     expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 2, episode: 10 }, "completed");
   });
+});
+
+it("yeri yazıp hâlâ geride kalana hem Geri al hem Güncele gel görünür", async () => {
+  await open({ status: "in_progress", progress: { season: 1, episode: 2 } });
+  await press(t("episodeProgress.jump"));
+  await fireEvent.changeText(screen.getByLabelText(t("episodeProgress.jumpUnit.episode")), "5");
+  await press(t("episodeProgress.jumpWatched"));
+  await act(async () => {});
+  expect(screen.getByText(t("episodeProgress.undoCatchUp", { at: place(1, 2) }))).toBeTruthy();
+  expect(screen.getByTestId("catch-up")).toBeTruthy();
 });
