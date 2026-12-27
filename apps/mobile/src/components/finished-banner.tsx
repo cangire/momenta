@@ -1,19 +1,24 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Animated, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 
-/** İlerleme kartında "bitirdin" hâli: düğmenin yerinde, belirgin. */
-export function FinishedBanner({ title, sub }: { title: string; sub?: string | null }) {
+/** "Bitirdin / Okudun / Dinledin" hâli: belirgin yeşil kutu. `pop`: az önce işaretlendi, küçük bir sıçramayla gelir. */
+export function FinishedBanner({ title, sub, pop = false }: { title: string; sub?: string | null; pop?: boolean }) {
+  const [scale] = useState(() => new Animated.Value(pop ? 0.85 : 1));
+  useEffect(() => {
+    if (pop) Animated.spring(scale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+  }, [pop, scale]);
   return (
-    <View style={styles.box}>
+    <Animated.View style={[styles.box, { transform: [{ scale }] }]} testID="finished-banner">
       <Ionicons name="checkmark-circle" size={30} color={colors.ok} />
       <View style={styles.texts}>
         <Text style={styles.title}>{title}</Text>
         {sub ? <Text style={styles.sub}>{sub}</Text> : null}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { LibraryControls } from "@/components/library-controls";
 import { t } from "@/lib/i18n";
 import { libraryStatusLabel, ownedPlatformLabels } from "@/lib/labels";
-import { getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
+import { getAiring, getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
 const mockDb = createSupabaseMock();
@@ -14,6 +14,7 @@ jest.mock("@/lib/supabase", () => ({
 }));
 jest.mock("@/lib/library", () => ({
   getLibraryEntry: jest.fn(),
+  getAiring: jest.fn(() => Promise.resolve(false)),
   saveLibraryEntry: jest.fn(() => Promise.resolve()),
   removeLibraryEntry: jest.fn(() => Promise.resolve()),
 }));
@@ -221,4 +222,37 @@ it("sezonu süren dizide İzledim yerine Bıraktım; daha önce İzledim denmiş
   jest.mocked(getLibraryEntry).mockResolvedValue(entry({ status: "completed" }) as never);
   await render(<LibraryControls mediaId="m1" type="tv" airing />);
   await waitFor(() => expect(screen.getByText(`✓ ${label("tv", "completed")}`)).toBeTruthy());
+});
+
+it("yayını süren podcastte Dinledim yerine Bıraktım; bitmişinde Dinledim", async () => {
+  jest.mocked(getAiring).mockResolvedValueOnce(true);
+  const { unmount } = await render(<LibraryControls mediaId="m1" type="podcast" />);
+  expect(await screen.findByText(t("libraryControls.dropped"))).toBeTruthy();
+  expect(screen.queryByText(label("podcast", "completed"))).toBeNull();
+  await unmount();
+  await render(<LibraryControls mediaId="m1" type="podcast" />);
+  expect(await screen.findByText(label("podcast", "completed"))).toBeTruthy();
+});
+
+it.each([
+  ["movie", "watch"],
+  ["book", "read"],
+  ["podcast", "listen"],
+  ["music", "listen"],
+  ["game", "play"],
+] as const)("%s bitince yeşil kutu çıkar, geri alınca kalkar", async (type, verb) => {
+  await render(<LibraryControls mediaId="m1" type={type} />);
+  await loaded();
+  expect(screen.queryByTestId("finished-banner")).toBeNull();
+  await press(label(type, "completed"));
+  expect(await screen.findByText(t(`libraryControls.done.${verb}`))).toBeTruthy();
+  await press(`✓ ${label(type, "completed")}`);
+  await waitFor(() => expect(screen.queryByTestId("finished-banner")).toBeNull());
+});
+
+it("dizide kutu ilerleme kartında: burada ikinci kez çıkmaz", async () => {
+  jest.mocked(getLibraryEntry).mockResolvedValue(entry({ status: "completed" }) as never);
+  await render(<LibraryControls mediaId="m1" type="tv" />);
+  expect(await screen.findByText(`✓ ${label("tv", "completed")}`)).toBeTruthy();
+  expect(screen.queryByTestId("finished-banner")).toBeNull();
 });

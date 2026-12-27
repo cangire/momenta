@@ -1,12 +1,14 @@
-import { type LibraryEntry, type LibraryStatus, type MediaType } from "@momenta/shared";
+import { hasReadProgress, type LibraryEntry, type LibraryStatus, type MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { FinishRow } from "@/components/finish-row";
+import { FinishedBanner } from "@/components/finished-banner";
 import { Pressable } from "@/components/pressable";
 import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
-import { getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
+import { finishVerb } from "@/lib/finish";
+import { getAiring, getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
 import { libraryStatusLabel, ownedPlatformLabels, shortProvider } from "@/lib/labels";
@@ -14,7 +16,7 @@ import { t } from "@/lib/i18n";
 
 const MAIN_STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned"];
 const CHANNEL_STATUSES: LibraryStatus[] = ["in_progress", "planned"];
-/** Sezonu süren dizi: henüz bitirilemez, onun yerine bırakılabilir. */
+/** Sezonu süren dizi, yayını süren podcast: henüz bitirilemez, onun yerine bırakılabilir. */
 const AIRING_STATUSES: LibraryStatus[] = ["in_progress", "planned", "dropped"];
 
 type Entry = Pick<LibraryEntry, "status" | "rating" | "owned" | "ownedPlatform" | "watchProvider"> | null;
@@ -57,31 +59,27 @@ interface Props {
   watchOptions?: string[];
 }
 
-export function LibraryControls({
-  mediaId,
-  type,
-  sub,
-  airing = false,
-  syncKey = 0,
-  onChange,
-  watchOptions,
-}: Props) {
+export function LibraryControls({ mediaId, type, sub, airing = false, syncKey = 0, onChange, watchOptions }: Props) {
   const { session } = useAuth();
   const userId = session?.user.id;
   // `loadedFor`: kaydın hangi içerik için yüklendiği — başka içeriğe geçince eski veri görünmesin.
-  const [state, setState] = useState<{ loadedFor: string; entry: Entry } | null>(null);
+  const [state, setState] = useState<{ loadedFor: string; entry: Entry; active?: boolean } | null>(null);
+  // Az önce "bitirdim" denilen içerik: kutu sıçrayarak gelir.
+  const [justDone, setJustDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    getLibraryEntry(userId, mediaId)
-      .then((entry) => !cancelled && setState({ loadedFor: mediaId, entry }))
-      .catch(() => !cancelled && setState({ loadedFor: mediaId, entry: null }));
+    // Podcastin yayında olup olmadığı kayıtla birlikte gelir: düğmeler sonradan yer değiştirmesin.
+    Promise.all([
+      getLibraryEntry(userId, mediaId).catch(() => null),
+      type === "podcast" ? getAiring(mediaId, 2000) : false,
+    ]).then(([entry, active]) => !cancelled && setState({ loadedFor: mediaId, entry, active }));
     return () => {
       cancelled = true;
     };
-  }, [userId, mediaId, syncKey]);
+  }, [userId, mediaId, type, syncKey]);
 
   const loaded = state?.loadedFor === mediaId;
   const entry = loaded ? state.entry : null;
@@ -91,14 +89,16 @@ export function LibraryControls({
     if (!userId) return;
     tap();
     const previous = entry;
-    setState({ loadedFor: mediaId, entry: next });
+    const active = state?.active;
+    setState({ loadedFor: mediaId, entry: next, active });
+    setJustDone(next?.status === "completed" && previous?.status !== "completed" ? mediaId : null);
     setError(null);
     try {
       if (next) await saveLibraryEntry(userId, mediaId, next);
       else await removeLibraryEntry(userId, mediaId);
       onChange?.();
     } catch {
-      setState({ loadedFor: mediaId, entry: previous });
+      setState({ loadedFor: mediaId, entry: previous, active });
       setError(t("libraryControls.saveFailed"));
     }
   }
@@ -158,7 +158,10 @@ export function LibraryControls({
   })();
 
   // Daha önce "İzledim" denmişse seçimi görünür kalır.
-  const unfinished = airing && entry?.status !== "completed";
+  const unfinished = (airing || (loaded && !!state.active)) && entry?.status !== "completed";
+  // Bölüm takibi olan türlerde kutu ilerleme kartında (EpisodeProgress).
+  const ownBanner =
+    type === "tv" || type === "anime" || hasReadProgress(type) || (type === "youtube" && sub === "playlist");
   const statuses = sub === "channel" ? CHANNEL_STATUSES : unfinished ? AIRING_STATUSES : MAIN_STATUSES;
 
   return (
@@ -169,10 +172,18 @@ export function LibraryControls({
             key={s}
             label={s === "dropped" ? t("libraryControls.dropped") : libraryStatusLabel(type, s, sub)}
             selected={entry?.status === s}
+            done={s === "completed"}
             onPress={() => toggleStatus(s)}
           />
         ))}
       </View>
+      {entry?.status === "completed" && !ownBanner ? (
+        <FinishedBanner
+          title={t(`libraryControls.done.${finishVerb(type)}`)}
+          sub={t("libraryControls.doneSub")}
+          pop={justDone === mediaId}
+        />
+      ) : null}
       {OWNABLE.includes(type) ? (
         <View style={styles.ownedBlock}>
           <Pressable onPress={toggleOwned} style={[styles.ownedToggle, owned && styles.ownedToggleOn]} hitSlop={6}>
@@ -263,11 +274,28 @@ export function LibraryControls({
   );
 }
 
-function StatusButton({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+function StatusButton({
+  label,
+  selected,
+  done,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  /** "İzledim / Okudum": seçilince yeşil. */
+  done: boolean;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.statusButton, selected && styles.statusSelected, pressed && { opacity: 0.7 }]}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      style={({ pressed }) => [
+        styles.statusButton,
+        selected && (done ? styles.statusDone : styles.statusSelected),
+        pressed && { opacity: 0.7 },
+      ]}
     >
       <Text style={[styles.statusText, selected && styles.statusTextSelected]}>
         {selected ? "✓ " : ""}
@@ -291,6 +319,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   statusSelected: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
+  statusDone: { backgroundColor: colors.okFill, borderColor: colors.ok },
   statusText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
   statusTextSelected: { color: colors.text },
   ownedBlock: { gap: 8 },

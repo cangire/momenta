@@ -48,6 +48,8 @@ export function mergeMeta(media: Media, meta: Meta, s: Sources): Meta {
     tracks: music?.tracks ?? null,
     podcast_episodes: podcast?.episodes ?? null,
     episode_count: podcast?.episodeCount ?? meta.episode_count ?? null,
+    // Uygulama bununla podcastin hâlâ yayında olup olmadığını anlar ("Dinledim" / "Bıraktım").
+    last_episode_at: podcast?.lastEpisodeAt ?? meta.last_episode_at ?? null,
     preview_url: music?.previewUrl ?? meta.preview_url ?? null,
     seasons: tmdb?.seasons ?? null,
     // Bölüm takibi: sezon başına bölüm sayısı (animede AniList'in toplam bölümü tek sezon sayılır).

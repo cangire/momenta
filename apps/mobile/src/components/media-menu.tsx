@@ -15,7 +15,7 @@ import { useAuth } from "@/providers/auth-provider";
 
 const MAIN_STATUSES: LibraryStatus[] = ["planned", "in_progress", "completed"];
 const CHANNEL_STATUSES: LibraryStatus[] = ["planned", "in_progress"];
-/** Sezonu süren dizi: "İzledim" yerine "Bıraktım" (içerik sayfasındaki gibi). */
+/** Sezonu süren dizi, yayını süren podcast: "İzledim" yerine "Bıraktım" (içerik sayfasındaki gibi). */
 const AIRING_STATUSES: LibraryStatus[] = ["planned", "in_progress", "dropped"];
 
 /** Menünün hedefi: kütüphaneye eklenebilen içerik (arama sonucu, kütüphane kartı, liste öğesi…). */
@@ -55,8 +55,9 @@ export function useMediaMenu(onChanged?: () => void, { suggested = false }: { su
       setState({ target, entry: undefined, extra, airing });
       void entryJob.then((entry) => setState((cur) => (cur && cur.target === target ? { ...cur, entry } : cur)));
     };
-    // Dizide menü, sezon bilgisi gelince açılır: açıldıktan sonra satır değişirse yanlış yere dokunulur.
-    if (target.type === "tv" || target.type === "anime") void getAiring(target.id).then(show);
+    // Dizi ve podcastte menü, yayın bilgisi gelince açılır: açıldıktan sonra satır değişirse yanlış yere dokunulur.
+    if (target.type === "tv" || target.type === "anime" || target.type === "podcast")
+      void getAiring(target.id).then(show);
     else show(false);
   }
 
