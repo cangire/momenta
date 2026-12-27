@@ -128,7 +128,10 @@ const key = (userId: string) => `momenta.badges:${userId}`;
  * Bu cihazda ilk kez görülen rozetler. İlk çalışmada eldekiler sessizce kaydedilir (eski kullanıcıya art arda kutlama
  * çıkmasın); silinip yeniden eklenen içerik aynı rozeti ikinci kez kutlatmaz.
  */
-export async function takeNewBadges(userId: string, badges: Badge[]): Promise<Badge[]> {
+export async function takeNewBadges<B extends { id: string; earned: boolean }>(
+  userId: string,
+  badges: B[],
+): Promise<B[]> {
   const earned = badges.filter((b) => b.earned);
   let seen: string[] | null = null;
   try {

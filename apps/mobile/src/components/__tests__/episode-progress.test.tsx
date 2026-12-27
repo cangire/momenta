@@ -4,12 +4,17 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { EpisodeProgress } from "@/components/episode-progress";
 import { shortDate } from "@/lib/calendar";
 import { t } from "@/lib/i18n";
+import { startAgain, undoStartAgain } from "@/lib/finish";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
 
 jest.mock("@/components/episode-talk-link", () => ({ EpisodeTalkLink: () => null }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn() }));
 jest.mock("@/lib/library", () => ({ getLibraryEntry: jest.fn(), saveProgress: jest.fn(() => Promise.resolve()) }));
+jest.mock("@/lib/finish", () => ({
+  startAgain: jest.fn(() => Promise.resolve()),
+  undoStartAgain: jest.fn(() => Promise.resolve()),
+}));
 jest.mock("@/providers/auth-provider", () => ({ useAuth: () => ({ session: { user: { id: "me" } } }) }));
 
 const place = (season: number, episode: number) =>
@@ -131,7 +136,13 @@ describe("bitirilmiş dizi", () => {
     expect(screen.getByText(banner)).toBeTruthy();
     await fireEvent.press(screen.getByLabelText(t("common.a11y.decrease")));
     await press(t("episodeProgress.rewatchYes", { at: place(2, 9) }));
-    expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 2, episode: 9 }, "in_progress");
+    // İlk bitirme tarihi silinmesin diye ayrı kaydedilir; geri alınca o da döner.
+    expect(startAgain).toHaveBeenLastCalledWith("m", { season: 2, episode: 9 });
+    expect(saveProgress).not.toHaveBeenCalled();
+    expect(screen.queryByText(banner)).toBeNull();
+    await press(t("episodeProgress.undoCatchUp", { at: place(2, 10) }));
+    expect(undoStartAgain).toHaveBeenLastCalledWith("m", { season: 2, episode: 10 });
+    expect(screen.getByText(banner)).toBeTruthy();
   });
 
   it("yeni sezon gelmişse sona atlanmaz; ilerlerken sorulmaz", async () => {
