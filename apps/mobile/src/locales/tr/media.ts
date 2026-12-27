@@ -76,6 +76,7 @@ const media = {
     readLinks: "Resmî okuma platformları",
     noReadLink: "Resmî bir okuma bağlantısı bulamadık.",
   },
+  filterChoice: { type: "Tür", subject: "Konu" },
   library: {
     sort: { updated: "Son güncellenen", added: "Son eklenen" },
     sortLabel: "Sıralama: {sort}. Değiştirmek için dokun.",
@@ -626,6 +627,9 @@ const media = {
     tooMany: "En fazla 5000 sayfa yazılabilir.",
   },
   episodeProgress: {
+    finishSeason: "{n}. sezonu bitirdim",
+    seasonFinished: "{n}. sezonu bitirdin",
+    upNext: "Sıradaki: {at}",
     finishedTitle: "Bitirdin",
     finished: "Yeni sezon gelince takvimde ve bildirimde haber veririz.",
     nextOn: "Sıradaki: {at}, {date}",
@@ -701,6 +705,7 @@ const media = {
     noResults: "Sonuç yok.",
   },
   libraryPoster: {
+    seasonNext: "{n}. sezon",
     page: "Sayfa {n}",
     minutes: "{count} dk",
     hours: "{count} sa",

@@ -151,7 +151,8 @@ describe("bitirilmiş dizi", () => {
       { seasonEpisodes: [10, 10, 8], lastAired: { season: 3, episode: 2 } },
     );
     expect(screen.queryByText(banner)).toBeNull();
-    await press(t("episodeProgress.watchedNext"));
+    expect(screen.getByText(t("episodeProgress.seasonFinished", { n: 2 }))).toBeTruthy();
+    await press(t("episodeProgress.watchedFirst"));
     expect(screen.queryByText(t("episodeProgress.rewatchAsk"))).toBeNull();
     expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 3, episode: 1 }, "in_progress");
   });
@@ -216,7 +217,7 @@ describe("güncel olan", () => {
       screen.getByText(t("episodeProgress.nextOn", { at: place(3, 1), date: shortDate(at.date).day })),
     ).toBeTruthy();
     await screen.unmount();
-    await open({ status: "in_progress", progress: { season: 1, episode: 10 } }, season3);
+    await open({ status: "in_progress", progress: { season: 1, episode: 9 } }, season3);
     expect(screen.getByText(watchedNext)).toBeTruthy();
   });
 
@@ -238,4 +239,50 @@ it("yeri yazıp hâlâ geride kalana hem Geri al hem Güncele gel görünür", a
   await act(async () => {});
   expect(screen.getByText(t("episodeProgress.undoCatchUp", { at: place(1, 2) }))).toBeTruthy();
   expect(screen.getByTestId("catch-up")).toBeTruthy();
+});
+
+describe("sezon bitince", () => {
+  const seasonBanner = t("episodeProgress.seasonFinished", { n: 1 });
+  const finishSeason = t("episodeProgress.finishSeason", { n: 1 });
+
+  it("son bölüm işaretlenince sonraki sezonun başına geçer; geri alınabilir", async () => {
+    await open({ status: "in_progress", progress: { season: 1, episode: 9 } });
+    // Tek bölüm kalmış: ayrı düğme gerekmez.
+    expect(screen.queryByText(finishSeason)).toBeNull();
+    await press(t("episodeProgress.watchedNext"));
+    expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 1, episode: 10 }, undefined);
+    expect(screen.getByText(seasonBanner)).toBeTruthy();
+    expect(screen.getByText(t("episodeProgress.upNext", { at: place(2, 1) }))).toBeTruthy();
+    expect(screen.getByText(t("episodeProgress.watchedFirst"))).toBeTruthy();
+    await press(t("episodeProgress.undoCatchUp", { at: place(1, 9) }));
+    expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 1, episode: 9 }, "in_progress");
+    expect(screen.queryByText(seasonBanner)).toBeNull();
+  });
+
+  it("'1. sezonu bitirdim' sezonun ortasından geçirir; − son bölümü geri alır", async () => {
+    await open({ status: "in_progress", progress: { season: 1, episode: 4 } });
+    await press(finishSeason);
+    expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 1, episode: 10 }, undefined);
+    await fireEvent.press(screen.getByLabelText(t("common.a11y.decrease")));
+    await act(async () => {});
+    expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 1, episode: 9 }, undefined);
+  });
+
+  it("zaten sezon sonunda duran da sonraki sezonu görür; sıradaki dokunuş ilk bölümü işaretler", async () => {
+    await open({ status: "in_progress", progress: { season: 1, episode: 10 } });
+    expect(screen.getByText(seasonBanner)).toBeTruthy();
+    await press(t("episodeProgress.watchedFirst"));
+    expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 2, episode: 1 }, undefined);
+  });
+
+  it("sonraki sezon yayınlanmadıysa ve son sezonda düğme çıkmaz, yer değişmez", async () => {
+    await open(
+      { status: "in_progress", progress: { season: 1, episode: 4 } },
+      { lastAired: { season: 1, episode: 10 } },
+    );
+    expect(screen.queryByText(finishSeason)).toBeNull();
+    await screen.unmount();
+    await open({ status: "in_progress", progress: { season: 2, episode: 4 } });
+    expect(screen.queryByText(t("episodeProgress.finishSeason", { n: 2 }))).toBeNull();
+  });
 });
