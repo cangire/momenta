@@ -1,13 +1,26 @@
 import { Stack } from "expo-router";
 import { useEffect } from "react";
 
+import { BadgeUnlock } from "@/components/badge-unlock";
 import { t } from "@/lib/i18n";
 import { initCallKit } from "@/lib/callkit";
 import { listenForNotificationTaps, registerForPush } from "@/lib/push";
 import { useAuth } from "@/providers/auth-provider";
 
 import { colors } from "@/constants/colors";
+import { NotSuggestedBar } from "@/components/not-suggested-bar";
 import { UnreadProvider } from "@/providers/unread-provider";
+
+/** Üstte başlık ve geri düğmesi; arkası saydam, içerik altından kayar. */
+const clearHeader = (title: string) => ({
+  headerShown: true,
+  headerTransparent: true,
+  headerTitle: title,
+  headerBackTitle: t("appLayout.back"),
+  headerTintColor: colors.text,
+});
+/** Aynısı, zemini uygulama renginde (uzun listelerde yazı başlığın altına karışmasın). */
+const header = (title: string) => ({ ...clearHeader(title), headerStyle: { backgroundColor: colors.bg } });
 
 export default function AppLayout() {
   const { session } = useAuth();
@@ -31,187 +44,23 @@ export default function AppLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="reels" options={{ headerShown: false, animation: "fade_from_bottom" }} />
-        <Stack.Screen
-          name="media/[id]"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: "",
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-          }}
-        />
-        <Stack.Screen
-          name="person/[id]"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: "",
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-          }}
-        />
-        <Stack.Screen
-          name="profile-edit"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.editProfile"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-          }}
-        />
-        <Stack.Screen
-          name="bulk-add"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.bulkAdd"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-          }}
-        />
-        <Stack.Screen
-          name="user/[username]"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: "",
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-          }}
-        />
-        <Stack.Screen
-          name="inbox"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.recommendations"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-          }}
-        />
-        <Stack.Screen
-          name="video-import"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.importScreen"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="music-import"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.importMusic"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="guide"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.guide"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="list/[id]"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.list"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="list-edit"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.list"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="group/[id]"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.group"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="admin-ads"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.ads"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="membership"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.membership"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="community"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.fromYou"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="creation-new"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.shareCreation"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="creation/[id]"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.fromYou"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
+        <Stack.Screen name="media/[id]" options={clearHeader("")} />
+        <Stack.Screen name="person/[id]" options={clearHeader("")} />
+        <Stack.Screen name="profile-edit" options={clearHeader(t("appLayout.editProfile"))} />
+        <Stack.Screen name="bulk-add" options={clearHeader(t("appLayout.bulkAdd"))} />
+        <Stack.Screen name="user/[username]" options={clearHeader("")} />
+        <Stack.Screen name="inbox" options={clearHeader(t("appLayout.recommendations"))} />
+        <Stack.Screen name="video-import" options={header(t("appLayout.importScreen"))} />
+        <Stack.Screen name="music-import" options={header(t("appLayout.importMusic"))} />
+        <Stack.Screen name="guide" options={header(t("appLayout.guide"))} />
+        <Stack.Screen name="list/[id]" options={header(t("appLayout.list"))} />
+        <Stack.Screen name="list-edit" options={header(t("appLayout.list"))} />
+        <Stack.Screen name="group/[id]" options={header(t("appLayout.group"))} />
+        <Stack.Screen name="admin-ads" options={header(t("appLayout.ads"))} />
+        <Stack.Screen name="membership" options={header(t("appLayout.membership"))} />
+        <Stack.Screen name="community" options={header(t("appLayout.fromYou"))} />
+        <Stack.Screen name="creation-new" options={header(t("appLayout.shareCreation"))} />
+        <Stack.Screen name="creation/[id]" options={header(t("appLayout.fromYou"))} />
         <Stack.Screen
           name="gifs"
           options={{
@@ -223,314 +72,38 @@ export default function AppLayout() {
             headerShadowVisible: false,
           }}
         />
-        <Stack.Screen
-          name="meme-new"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.makeMoment"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="settings"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.settings"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="feedback"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.feedback"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="admin-feedback"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.feedbacks"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="voice"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.voiceChat"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="meme-list"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.moments"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="meme/[id]"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: "",
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="group-new"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.newGroup"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="group-info"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.groupInfo"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="upcoming"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.upcoming"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="calendar"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.calendar"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="creator"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.creatorPanel"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="follow-requests"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("followRequests.title"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="privacy-settings"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("privacy.title"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="notification-settings"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.notifications"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="appeals"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.removedPosts"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="activity"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("activityComments.title"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="post-new"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("post.newTitle"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="post/[id]"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("post.title"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="muted"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("muted.title"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="content-types"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("contentTypes.title"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="discover"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("discover.title"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="data-sources"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("dataSources.title"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="admin-members"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("adminMembers.title"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="admin-team"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("adminTeam.title"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="admin-usage"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("adminUsage.title"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="admin-appeals"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.appeals"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="stats"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.myStats"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
+        <Stack.Screen name="meme-new" options={header(t("appLayout.makeMoment"))} />
+        <Stack.Screen name="settings" options={header(t("appLayout.settings"))} />
+        <Stack.Screen name="feedback" options={header(t("appLayout.feedback"))} />
+        <Stack.Screen name="admin-feedback" options={header(t("appLayout.feedbacks"))} />
+        <Stack.Screen name="voice" options={header(t("appLayout.voiceChat"))} />
+        <Stack.Screen name="meme-list" options={header(t("appLayout.moments"))} />
+        <Stack.Screen name="meme/[id]" options={header("")} />
+        <Stack.Screen name="group-new" options={header(t("appLayout.newGroup"))} />
+        <Stack.Screen name="group-info" options={header(t("appLayout.groupInfo"))} />
+        <Stack.Screen name="upcoming" options={header(t("appLayout.upcoming"))} />
+        <Stack.Screen name="calendar" options={header(t("appLayout.calendar"))} />
+        <Stack.Screen name="creator" options={header(t("appLayout.creatorPanel"))} />
+        <Stack.Screen name="follow-requests" options={header(t("followRequests.title"))} />
+        <Stack.Screen name="privacy-settings" options={header(t("privacy.title"))} />
+        <Stack.Screen name="notification-settings" options={header(t("appLayout.notifications"))} />
+        <Stack.Screen name="appeals" options={header(t("appLayout.removedPosts"))} />
+        <Stack.Screen name="activity" options={header(t("activityComments.title"))} />
+        <Stack.Screen name="badges" options={header(t("badges.title"))} />
+        <Stack.Screen name="episode" options={header(t("episodeTalk.title"))} />
+        <Stack.Screen name="post-new" options={header(t("post.newTitle"))} />
+        <Stack.Screen name="post/[id]" options={header(t("post.title"))} />
+        <Stack.Screen name="muted" options={header(t("muted.title"))} />
+        <Stack.Screen name="not-suggested" options={header(t("notSuggested.title"))} />
+        <Stack.Screen name="content-types" options={header(t("contentTypes.title"))} />
+        <Stack.Screen name="discover" options={header(t("discover.title"))} />
+        <Stack.Screen name="data-sources" options={header(t("dataSources.title"))} />
+        <Stack.Screen name="admin-members" options={header(t("adminMembers.title"))} />
+        <Stack.Screen name="admin-team" options={header(t("adminTeam.title"))} />
+        <Stack.Screen name="admin-security" options={header(t("adminMfa.title"))} />
+        <Stack.Screen name="admin-usage" options={header(t("adminUsage.title"))} />
+        <Stack.Screen name="admin-appeals" options={header(t("appLayout.appeals"))} />
+        <Stack.Screen name="stats" options={header(t("appLayout.myStats"))} />
         <Stack.Screen
           name="year-summary"
           options={{
@@ -541,95 +114,17 @@ export default function AppLayout() {
             headerStyle: { backgroundColor: colors.bg },
           }}
         />
-        <Stack.Screen
-          name="genres"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.favGenres"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="taste"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.getToKnowTaste"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="find-friends"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("findFriends.title"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="admin"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.moderation"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="user-library"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.library"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="assistant"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.assistant"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="notifications"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.notifications"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="recommendation/[id]"
-          options={{
-            headerShown: true,
-            headerTransparent: true,
-            headerTitle: t("appLayout.chat"),
-            headerBackTitle: t("appLayout.back"),
-            headerTintColor: colors.text,
-            headerStyle: { backgroundColor: colors.bg },
-          }}
-        />
+        <Stack.Screen name="genres" options={header(t("appLayout.favGenres"))} />
+        <Stack.Screen name="taste" options={header(t("appLayout.getToKnowTaste"))} />
+        <Stack.Screen name="find-friends" options={header(t("findFriends.title"))} />
+        <Stack.Screen name="admin" options={header(t("appLayout.moderation"))} />
+        <Stack.Screen name="user-library" options={header(t("appLayout.library"))} />
+        <Stack.Screen name="assistant" options={header(t("appLayout.assistant"))} />
+        <Stack.Screen name="notifications" options={header(t("appLayout.notifications"))} />
+        <Stack.Screen name="recommendation/[id]" options={header(t("appLayout.chat"))} />
       </Stack>
+      {userId ? <BadgeUnlock key={userId} userId={userId} /> : null}
+      {userId ? <NotSuggestedBar userId={userId} /> : null}
     </UnreadProvider>
   );
 }

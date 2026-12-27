@@ -13,11 +13,13 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { NotSuggestedButton } from "@/components/not-suggested-button";
 import { PosterImage } from "@/components/poster-image";
 import { MusicTracks } from "@/components/music-tracks";
 import { PodcastEpisodes } from "@/components/podcast-episodes";
 import { LibraryControls } from "@/components/library-controls";
 import { AddToListButton } from "@/components/add-to-list-button";
+import { BookProgress } from "@/components/book-progress";
 import { EpisodeProgress } from "@/components/episode-progress";
 import { RecommendButton } from "@/components/recommend-button";
 import { BookStores } from "@/components/book-stores";
@@ -31,6 +33,7 @@ import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels, typeLabelOf } from "@/lib/labels";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
 import { genreLabel } from "@/lib/genres";
+import { isAiring } from "@/lib/progress";
 import { useHideTitleMemes } from "@/lib/title-memes-pref";
 
 const kindLabels = (): Record<AvailabilityKind, string> => ({
@@ -120,18 +123,30 @@ function formatRuntime(detail: MediaDetail): string | null {
   return h ? t("mediaDetail.hoursMinutes", { h, m }) : t("mediaDetail.minutes", { count: m });
 }
 
+/** Sunucunun arkadaki tazelemesine tanınan süre. */
+const REFRESH_MS = 5000;
+
 export default function MediaDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [state, setState] = useState<{ id: string; detail: MediaDetail | null; error: string | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     supabase.functions.invoke<MediaDetail>("media-detail", { body: { id } }).then(({ data, error }) => {
       if (cancelled) return;
       setState({ id, detail: data ?? null, error: error || !data ? t("mediaDetail.loadFailed") : null });
+      if (!data?.refreshing) return;
+      // Eldeki bilgi gösterildi, sunucu arkada tazeliyor: yenisi gelince yerine geçer (gelmezse eskisi kalır).
+      timer = setTimeout(() => {
+        supabase.functions
+          .invoke<MediaDetail>("media-detail", { body: { id, fresh: true } })
+          .then(({ data: next }) => !cancelled && next && setState({ id, detail: next, error: null }));
+      }, REFRESH_MS);
     });
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [id]);
 
@@ -258,6 +273,7 @@ export default function MediaDetailScreen() {
         mediaId={d.id}
         type={d.type}
         sub={d.youtube?.kind}
+        airing={isAiring(d.seasonEpisodes, d.lastAired)}
         syncKey={syncKey}
         onChange={bumpSync}
         title={d.title}
@@ -267,10 +283,15 @@ export default function MediaDetailScreen() {
           ),
         ]}
       />
+      {d.type === "book" ? (
+        <BookProgress key={d.id} mediaId={d.id} pages={d.pages} syncKey={syncKey} onChange={bumpSync} />
+      ) : null}
       <EpisodeProgress
         mediaId={d.id}
         type={d.type}
         seasonEpisodes={d.seasonEpisodes}
+        lastAired={d.lastAired}
+        nextAiring={d.nextAiring}
         readTotal={
           d.type === "novel"
             ? d.volumes
@@ -296,6 +317,7 @@ export default function MediaDetailScreen() {
             </View>
           </Pressable>
         </Link>
+        <NotSuggestedButton id={d.id} title={d.title} />
       </View>
 
       {d.genres.length > 0 ? (

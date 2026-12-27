@@ -1,6 +1,7 @@
 import { stubFetch } from "./testing/fetch-stub.ts";
 import { assertEquals } from "jsr:@std/assert@1";
 import {
+  getTmdbDetail,
   isLatin,
   pickTitles,
   pickTrProviders,
@@ -206,6 +207,25 @@ Deno.test("tmdbCountryOptions: yalnızca sonucu olan ülkeler, seçili tür ve p
     // Aynı süzgeç (sayfa / sıralama / seçili ülke farklı): yeniden sorulmaz.
     await tmdbCountryOptions("tv", { ...p, page: 1, sort: "popular", country: null });
     assertEquals(stub.calls.length, 12);
+  } finally {
+    stub.restore();
+  }
+});
+
+Deno.test("getTmdbDetail: yayınlanan son bölüm ve sıradaki; özel bölüm (0. sezon) sayılmaz", async () => {
+  Deno.env.set("TMDB_API_KEY", "k");
+  Deno.env.set("TMDB_ACCESS_TOKEN", "k");
+  let last = { season_number: 2, episode_number: 8 };
+  const stub = stubFetch(() => ({
+    overview: "x",
+    last_episode_to_air: last,
+    next_episode_to_air: { season_number: 2, episode_number: 9, air_date: "2026-12-27" },
+  }));
+  try {
+    const next = { season: 2, episode: 9, date: "2026-12-27" };
+    assertEquals((await getTmdbDetail("tv", 1)).aired, { last: { season: 2, episode: 8 }, next });
+    last = { season_number: 0, episode_number: 3 };
+    assertEquals((await getTmdbDetail("tv", 1)).aired, { last: null, next });
   } finally {
     stub.restore();
   }

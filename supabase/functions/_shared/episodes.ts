@@ -24,6 +24,17 @@ export function isFrequent(eps: Ep[]): boolean {
   return gaps[Math.floor(gaps.length / 2)] <= 3;
 }
 
+/**
+ * Haftada 3'ten çok yayın: takip eden zaten her gün görür, takvimde önerilmez. Haftalık ve seyrek yayının günü ise
+ * unutulabilir. Dörtten az tarihle karar verilmez.
+ */
+export function tooOften(dates: string[]): boolean {
+  if (dates.length < 4) return false;
+  const at = dates.map((d) => Date.parse(d)).sort((a, b) => a - b);
+  const days = Math.max(1, (at[at.length - 1] - at[0]) / DAY);
+  return ((at.length - 1) / days) * 7 > 3;
+}
+
 /** Ardışık bölümler arası ortanca gün farkından yayın sıklığı; belirsizse null. */
 export function cadence(eps: Ep[]): string | null {
   if (eps.length < 3) return null;
@@ -128,4 +139,23 @@ export function podcastEvents(
     out.push({ kind: "episode", date: new Date(next).toISOString().slice(0, 10), label: `Yeni ${noun} bekleniyor · ${c}` });
   }
   return out;
+}
+
+/** Yayınlanan son bölüm ve sıradaki (media_items.metadata.aired); "Güncele gel" düğmesi kullanır. */
+export interface Aired {
+  last: { season: number; episode: number } | null;
+  next: { season: number; episode: number; date: string } | null;
+}
+
+/** Kayıt bir güne kadar eski olabilir: sıradaki bölümün günü geçtiyse son yayınlanan odur. */
+export function lastAired(aired: unknown, today: string): Aired["last"] {
+  const a = aired as Partial<Aired> | null | undefined;
+  if (a?.next && a.next.date < today) return { season: a.next.season, episode: a.next.episode };
+  return a?.last ?? null;
+}
+
+/** Sıradaki bölüm ve günü (bugün dahil); günü geçmişse null: yenisi bir sonraki tazelemede gelir. */
+export function nextAiring(aired: unknown, today: string): Aired["next"] {
+  const next = (aired as Partial<Aired> | null | undefined)?.next;
+  return next && next.date >= today ? next : null;
 }

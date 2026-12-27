@@ -378,6 +378,17 @@ const creative = {
     pickOther: "Başka dosya seç",
   },
   videoImport: {
+    goodreadsStep1:
+      "Goodreads'e tarayıcıdan gir: My Books → Import and export → “Export Library”; hazır olunca CSV'yi indir.",
+    goodreadsStep2: "Dosyayı buradan seç.",
+    goodreadsUrlLabel: "Goodreads dışa aktarma",
+    goodreadsNote:
+      "Okuduğun, okumakta olduğun ve okuyacağın kitaplar puanlarınla (5 yıldız → 10 üzerinden) ve bitirme tarihleriyle gelir. Yorumların aktarılmaz. Bazı Türkçe baskılar bulunamayabilir.",
+    storygraphStep1: "StoryGraph'a tarayıcıdan gir: hesap ayarları → Export; hazır olunca CSV'yi indir.",
+    storygraphStep2: "Dosyayı buradan seç.",
+    storygraphUrlLabel: "StoryGraph dışa aktarma",
+    storygraphNote:
+      "Okuduğun, okumakta olduğun, okuyacağın ve bıraktığın kitaplar puanların ve bitirme tarihleriyle gelir. Yorumların aktarılmaz.",
     otherPlatforms: "Diğer platformlar",
     netflixStep1: "Netflix'e tarayıcıdan gir: Hesap → Profil → İzleme etkinliği.",
     netflixStep2: "Sayfanın en altındaki “Tümünü indir”e dokun; NetflixViewingHistory.csv iner.",
@@ -431,7 +442,8 @@ const creative = {
     anilistPlaceholder: "AniList kullanıcı adı",
     pastePlaceholder: "Kızıl Goncalar (2023)\nThe Last of Us\nOppenheimer 2023",
     namesFound: "{count} ad bulundu.",
-    privacy: "Dosya cihazında okunur; sunucuya yalnızca ad, yıl ve kimlikler eşleştirme için gönderilir.",
+    privacy:
+      "Dosya cihazında okunur; sunucuya yalnızca ad, yazar, yıl ve kimlikler (ISBN gibi) eşleştirme için gönderilir.",
     foundInFile: "Dosyada {count} içerik bulundu",
     maxEntries: " (en fazla {max})",
     matching: "Eşleştiriliyor… %{percent}",

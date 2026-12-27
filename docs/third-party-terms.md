@@ -51,6 +51,10 @@ Oynatıcı (`apps/mobile/src/components/youtube-player.tsx`):
   abone sayısı) 30. günde `youtube_purge_stale()` ile silinir, kimlik ve başlık kalır. Sahne önbelleği
   (`scene_videos`) 7 günde yenilenir, 30 günü geçen silinir; arama önbelleği (`home_cache` `yt_search:*`) 24 saat,
   2 günü geçen silinir. Yeni bir YouTube verisi saklanacaksa bu işlere eklenir.
+- **Takvimde "Bugün gelenler"** (`day-releases`): elle seçilmiş bilinen kanalların (`KNOWN_CHANNELS`) bilgileri haftada
+  bir yenilenir (kanal başına 1 birim, `home_cache` `yt_popular:TR`). Son videolarının adı RSS'ten okunur (kota
+  harcamaz), `home_cache` `day_releases:*` içinde 3-12 saat, en fazla 7 gün durur. Video değil kanal eklenir; görsel
+  kanalın kapağı.
 - **Kota:** günde 10.000 birim, arama 100 birim. Sahne araması kişi başı günde 12, herkes için toplam 50. Artış
   başvurusu taslağı: `docs/youtube-quota-request.md`.
 
@@ -83,7 +87,9 @@ yanıtladı: yeni ortaklık başvuruları geçici olarak durduruldu, en geç Oca
 Durum: **Bekliyor**, henüz başvurulmadı (karar 2026-12-04). Canlıda kullanılıyor (`_shared/anilist.ts`: arama, detay,
 keşfet, Yakında). Aylık gelir 150 $ altındayken ücretsiz; "rakip servis" maddesi var.
 - Gelir aylık 150 $'a yaklaşınca başvurulur (o sırada bekleyen diğer başvurularla birlikte).
-- Başvuru yapılana kadar AniList'e yeni bağımlılık eklenmez. Mevcut sorgu tiplerinin yeni türlere genişletilmesi
+- 2026-12-26 kararı (kullanıcı): gelir yokken yeni sorgu eklenebilir; ilk örnek takvimdeki "o gün çıkanlar" (haftalık yayın
+  takvimi, 12 saat önbellek). Gelir 150 $'a yaklaşınca başvuru yapılır ve bu kullanımlar başvuruda yazılır.
+- Önceki kural (2026-12-04): başvuru yapılana kadar AniList'e yeni bağımlılık eklenmez. Mevcut sorgu tiplerinin yeni türlere genişletilmesi
   bunun dışında (karar 2026-12-17): ör. Yakında rafına manga / novel (anime rafıyla aynı sorgu, 12 saat önbellek).
 
 ## Apple (iTunes Search / Apple Books / Apple Music)
@@ -100,6 +106,9 @@ Durum: **Uygun** (künye verisi). Kapak taramaları lisanslı değil, gösterilm
 
 Durum: **Uygun**. Google Books kaldırıldı.
 
+- **Kitap aktarma** (Goodreads / StoryGraph dosyası, `video-match`): 25 kitap için ISBN'ler tek istekte, eserler tek
+  istekte; bulunamayanlar ad + yazarla ikişer ikişer. Kullanıcı başına en çok 1000 kitap. Goodreads / StoryGraph'a
+  bağlanılmaz: kullanıcı kendi indirdiği dosyayı seçer; yorumlar okunmaz.
 - **İstekler:** tanıtıcı User-Agent ile (`Momenta/1.0 (site)`, kişisel bilgi yok). Gece işi `book-details` eksik tür /
   puanı doldurur: gecede en çok 80 eser (eser başına 2 istek), 2'li gruplar ve 700 ms aralıkla; her kitap 60 günde bir.
 - **İstek sınırı:** iTunes Search IP başına dakikada ~20 istek; aşınca 403. Aramalar `_shared/itunes-gate.ts`

@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
+import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
@@ -40,7 +41,7 @@ function snapshotText(s: Record<string, unknown> | null): string {
  * Yönetici: yapay zekâ kararlarına yapılan itirazlar (en eski önce). Kabul edilirse içerik geri gelir; kişiye sonuç
  * bildirilir. Hedef: bir hafta içinde karar.
  */
-export default function AdminAppealsScreen() {
+function AdminAppealsScreen() {
   const [items, setItems] = useState<Appeal[] | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -121,6 +122,8 @@ export default function AdminAppealsScreen() {
     </SafeAreaView>
   );
 }
+
+export default withAdminGate(AdminAppealsScreen);
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },

@@ -5,6 +5,7 @@
 // Steam istek listesi de "İstek listesi"ne (sahip değil + planned, source = 'steam_wishlist') aktarılır.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { allRows } from "../_shared/all-rows.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import {
   getOwnedGames,
@@ -84,15 +85,20 @@ async function syncWishlist(
   }
 
   // Steam'de istek listesinden çıkarılanları temizle.
-  const { data: stale } = await db
-    .from("user_library")
-    .select("media_id")
-    .eq("user_id", userId)
-    .eq("source", "steam_wishlist")
-    .eq("owned", false);
-  const toRemove = (stale ?? []).map((s) => s.media_id).filter((id) => !mediaIds.has(id));
-  if (toRemove.length) {
-    await db.from("user_library").delete().eq("user_id", userId).in("media_id", toRemove);
+  const stale = await allRows<{ media_id: string }>((from, to) =>
+    db
+      .from("user_library")
+      .select("media_id")
+      .eq("user_id", userId)
+      .eq("source", "steam_wishlist")
+      .eq("owned", false)
+      .order("media_id")
+      .range(from, to)
+  );
+  const toRemove = stale.map((s) => s.media_id).filter((id) => !mediaIds.has(id));
+  // Parça parça: kimlikler adrese yazılıyor, uzun adres reddedilir.
+  for (let i = 0; i < toRemove.length; i += 200) {
+    await db.from("user_library").delete().eq("user_id", userId).in("media_id", toRemove.slice(i, i + 200));
   }
 
   return mediaIds.size;

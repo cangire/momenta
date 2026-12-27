@@ -9,6 +9,10 @@ import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
 import { mediaTypeLabels } from "@/lib/labels";
 
+// Web'de fareyle basınca kutu odağı kaybeder ve panel, tıklama işlenmeden kapanırdı: odak kutuda kalsın.
+// (Telefonda karşılığı yok; React Native bu özelliği yok sayar.)
+const keepFocus = { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() };
+
 interface Suggestion {
   id: string;
   type: MediaType;
@@ -41,7 +45,7 @@ export function SearchSuggestions({ query, visible, onPick }: { query: string; v
   if (!visible || items.length === 0) return null;
 
   return (
-    <View style={styles.panel}>
+    <View style={styles.panel} {...keepFocus}>
       {items.map((s) => (
         <Pressable
           key={s.id}

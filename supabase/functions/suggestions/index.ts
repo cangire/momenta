@@ -18,6 +18,8 @@ import { logAi } from "../_shared/ai-log.ts";
 import { seriesKey } from "../_shared/series.ts";
 import { anilistReadRecommendations } from "../_shared/anilist.ts";
 import { artistTopTracks } from "../_shared/applemusic.ts";
+import { allRows } from "../_shared/all-rows.ts";
+import { notSuggestedIds } from "../_shared/not-suggested.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { aiPausedResponse } from "../_shared/ai-gate.ts";
 import { igdbIdForSteam, igdbSimilar } from "../_shared/igdb.ts";
@@ -530,21 +532,27 @@ Deno.serve(withLang(async (req) => {
 
   try {
     // Kütüphane ve önbellek aynı anda okunur (önbellek anahtarı kütüphaneden hesaplanıyor).
-    const [{ data: lib, error }, { data: cached }, { data: genreRows }] = await Promise.all([
-      db
-        .from("user_library")
-        .select("media_id, rating, status, updated_at, playtime_minutes, media:media_items(id, type, title, genres, year, metadata)")
-        .eq("user_id", userId)
-        .order("updated_at", { ascending: false })
-        .limit(2000),
+    const [rows, { data: cached }, { data: genreRows }, unwanted] = await Promise.all([
+      allRows<Seed>(
+        (from, to) =>
+          db
+            .from("user_library")
+            .select("media_id, rating, status, updated_at, playtime_minutes, media:media_items(id, type, title, genres, year, metadata)")
+            .eq("user_id", userId)
+            .order("updated_at", { ascending: false })
+            .order("media_id")
+            .range(from, to)
+            .returns<Seed[]>(),
+        5000,
+      ),
       refresh
         ? Promise.resolve({ data: null })
         : db.from("suggestion_cache").select("seed_key, payload, updated_at").eq("user_id", userId).maybeSingle(),
       db.from("user_genres").select("type, genre").eq("user_id", userId).order("type").order("genre"),
+      notSuggestedIds(db, userId),
     ]);
-    if (error) throw error;
-    const rows = (lib ?? []) as unknown as Seed[];
-    const owned = new Set(rows.map((r) => r.media_id));
+    // "Bunu bana önerme" denenler kütüphanedekiler gibi elenir.
+    const owned = new Set([...rows.map((r) => r.media_id), ...unwanted]);
     const ownedTitles = new Set(rows.filter((r) => r.media).map((r) => titleKey(r.media!.type, r.media!.title)));
 
     // Tohumlar: önce yüksek puanlılar, sonra bitirilen / devam edilenler; tür başına sınırlı.
@@ -582,7 +590,7 @@ Deno.serve(withLang(async (req) => {
       (picks.length ? `|g:${picks.map((p) => `${p.type}.${p.genre}`).join(",")}` : "");
 
     if (cached && cached.seed_key === seedKey && Date.now() - Date.parse(cached.updated_at) < TTL_MS) {
-      return json({ results: cached.payload, cached: true });
+      return json({ results: (cached.payload as { id: string }[]).filter((r) => !unwanted.has(r.id)), cached: true });
     }
 
     // Acil durdurma: önbellek yanıtı verilir, yeni hesaplama (Claude) yapılmaz.

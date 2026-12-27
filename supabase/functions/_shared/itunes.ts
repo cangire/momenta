@@ -1,9 +1,11 @@
 // Podcastler: Apple'ın iTunes Search API'si (anahtar gerektirmez). Arama, bölüm listesi
 // (doğrudan dinlenebilir ses linkleriyle) ve Türkiye'nin en popüler podcastleri.
 
+import { dayTr } from "./dates.ts";
+import { tooOften } from "./episodes.ts";
 import { region } from "./i18n.ts";
 import { nameMatchScore, titleMatchScore, wordOverlap } from "./text.ts";
-import type { CatalogItem } from "./tmdb.ts";
+import type { CatalogItem, DatedRelease } from "./tmdb.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { cachedSearch, itunesSearch, noteItunesLimit } from "./itunes-gate.ts";
 import { podcastGenres } from "./podcast-genres.ts";
@@ -261,6 +263,36 @@ export async function topPodcasts(region: string): Promise<CatalogItem[]> {
     .map((id) => byId.get(id))
     .filter((p): p is ItPodcast => !!p)
     .map(podcastItem);
+}
+
+const PODCAST_EPISODES = 6;
+
+/**
+ * Türkiye'nin popüler podcastlerinden bu aralıkta (Türkiye günleriyle) yeni bölümü gelenler, günde en yenisi. Her gün
+ * yayınlananlar (haber, radyo) alınmaz. Son bölümler tek istekte gelir.
+ */
+export async function podcastsOutBetween(from: string, to: string): Promise<DatedRelease[]> {
+  const top = await topPodcasts("TR");
+  if (top.length === 0) return [];
+  const ids = top.map((p) => p.metadata.itunes_id).join(",");
+  const { results } = await get<{ results: (ItEpisode & { collectionId?: number })[] }>(
+    `https://itunes.apple.com/lookup?id=${ids}&country=tr&entity=podcastEpisode&limit=${PODCAST_EPISODES}`,
+  );
+  return top.flatMap((item) => {
+    const episodes = results
+      .filter((e) => e.wrapperType === "podcastEpisode" && e.collectionId === item.metadata.itunes_id && !!e.releaseDate)
+      .sort((a, b) => b.releaseDate!.localeCompare(a.releaseDate!));
+    if (tooOften(episodes.map((e) => e.releaseDate!))) return [];
+    const byDay = new Map<string, DatedRelease>();
+    for (const e of episodes) {
+      const at = Date.parse(e.releaseDate!);
+      if (Number.isNaN(at)) continue;
+      const date = dayTr(at);
+      if (date < from || date > to || byDay.has(date)) continue;
+      byDay.set(date, { item, date, label: "new", detail: e.trackName?.slice(0, 120) });
+    }
+    return [...byDay.values()];
+  });
 }
 
 // iTunes Search API dakikada ~20 istekle sınırlı: podcast eşleştirmesini yavaş tut.

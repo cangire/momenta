@@ -56,6 +56,8 @@ export interface YtChannel {
   statistics?: { subscriberCount?: string; videoCount?: string; hiddenSubscriberCount?: boolean };
   /** Konu kategorileri: Wikipedia adresleri ("https://en.wikipedia.org/wiki/Video_game_culture"). */
   topicDetails?: { topicCategories?: string[] };
+  /** Yalnızca knownChannels ister. */
+  status?: { madeForKids?: boolean };
 }
 
 export interface YtPlaylist {
@@ -221,6 +223,55 @@ export async function getChannels(ids: string[]): Promise<YtChannel[]> {
   return d.items ?? [];
 }
 
+/**
+ * Türkiye'de çok izlenen, bölüm bölüm takip edilen kanallar (takvimde önerilir). Elle seçildi: YouTube'da "en çok
+ * izlenenler" araması dizi, televizyon ve spor yayıncılarını getiriyor. Adı değişen / bulunamayan kanal atlanır.
+ */
+const KNOWN_CHANNELS = [
+  "barisozcan",
+  "ruhicenetdocs",
+  "konusanlar",
+  "cnklgl",
+  "babalatv",
+  "140journos",
+  "evrimagaci",
+  "webteknotv",
+  "shiftdeletenet",
+  "technopat",
+  "mesutcevik",
+  "socratesdergi",
+  "orkunisitmak",
+  "kafalarofficial",
+  "refikaninmutfagi",
+  "nefisyemektarifleri",
+  "ibrahimselim",
+  "diamondtema",
+  "eniskirazogluvideolar",
+  "hayalhanem",
+];
+const KNOWN_MIN_SUBSCRIBERS = 100_000;
+
+/**
+ * Bilinen kanalların güncel bilgileri (kanal başına 1 birim). Adı başkasına geçmiş olabilir: küçük kanal elenir.
+ * Ülkeye bakılmaz: liste elle seçildi, ülke süzgeci Barış Özcan ve Evrim Ağacı'nı da eliyordu.
+ */
+export async function knownChannels(): Promise<CatalogItem[]> {
+  const found = await Promise.allSettled(
+    KNOWN_CHANNELS.map((handle) =>
+      yt<{ items?: YtChannel[] }>("channels", {
+        part: "snippet,statistics,topicDetails,status",
+        forHandle: `@${handle}`,
+      }),
+    ),
+  );
+  if (found.every((f) => f.status === "rejected")) throw new Error("kanallar alınamadı");
+  return found
+    .flatMap((f) => (f.status === "fulfilled" ? (f.value.items ?? []) : []))
+    .filter((c) => c.status?.madeForKids !== true)
+    .map(channelItem)
+    .filter((c) => Number(c.metadata.subscribers ?? 0) >= KNOWN_MIN_SUBSCRIBERS);
+}
+
 export async function getPlaylists(ids: string[]): Promise<YtPlaylist[]> {
   if (!ids.length) return [];
   const d = await yt<{ items?: YtPlaylist[] }>("playlists", {
@@ -323,6 +374,8 @@ export interface YtVideo {
   date: string | null;
   thumbUrl: string | null;
   position?: number;
+  /** Kısa dikey video. */
+  short?: boolean;
 }
 
 const xmlDecode = (s: string) =>
@@ -345,6 +398,7 @@ export function parseChannelRss(xml: string): YtVideo[] {
         date: e.match(/<published>([^<]+)<\/published>/)?.[1] ?? null,
         thumbUrl:
           e.match(/<media:thumbnail url="([^"]+)"/)?.[1] ?? (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null),
+        ...(e.includes("youtube.com/shorts/") ? { short: true } : {}),
       };
     })
     .filter((v) => v.id);
