@@ -122,18 +122,30 @@ function formatRuntime(detail: MediaDetail): string | null {
   return h ? t("mediaDetail.hoursMinutes", { h, m }) : t("mediaDetail.minutes", { count: m });
 }
 
+/** Sunucunun arkadaki tazelemesine tanınan süre. */
+const REFRESH_MS = 5000;
+
 export default function MediaDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [state, setState] = useState<{ id: string; detail: MediaDetail | null; error: string | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     supabase.functions.invoke<MediaDetail>("media-detail", { body: { id } }).then(({ data, error }) => {
       if (cancelled) return;
       setState({ id, detail: data ?? null, error: error || !data ? t("mediaDetail.loadFailed") : null });
+      if (!data?.refreshing) return;
+      // Eldeki bilgi gösterildi, sunucu arkada tazeliyor: yenisi gelince yerine geçer (gelmezse eskisi kalır).
+      timer = setTimeout(() => {
+        supabase.functions
+          .invoke<MediaDetail>("media-detail", { body: { id, fresh: true } })
+          .then(({ data: next }) => !cancelled && next && setState({ id, detail: next, error: null }));
+      }, REFRESH_MS);
     });
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [id]);
 
