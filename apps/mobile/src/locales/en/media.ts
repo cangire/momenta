@@ -724,6 +724,9 @@ const media: Shape<typeof tr> = {
     tooMany: "You can enter up to 5000 pages.",
   },
   episodeProgress: {
+    finishSeason: "I finished season {n}",
+    seasonFinished: "You finished season {n}",
+    upNext: "Up next: {at}",
     finishedTitle: "Finished",
     finished: "We'll let you know in the calendar and by notification when a new season arrives.",
     nextOn: "Up next: {at}, {date}",
@@ -800,6 +803,7 @@ const media: Shape<typeof tr> = {
     noResults: "No results.",
   },
   libraryPoster: {
+    seasonNext: "Season {n}",
     page: "Page {n}",
     minutes: "{count} min",
     hours: "{count} h",

@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { CatchUpButton } from "@/components/catch-up-button";
 import { EpisodeJump } from "@/components/episode-jump";
+import { EpisodeShortcuts } from "@/components/episode-shortcuts";
 import { EpisodeStepper } from "@/components/episode-stepper";
 import { EpisodeTalkLink } from "@/components/episode-talk-link";
 import { FinishedBanner } from "@/components/finished-banner";
@@ -16,7 +17,7 @@ import { colors } from "@/constants/colors";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
 import { startAgain, undoStartAgain } from "@/lib/finish";
 import { shortDate } from "@/lib/calendar";
-import { catchUpTarget, finishedAt, finishPlace, hasAired, isBefore, noticesPaused } from "@/lib/progress";
+import { catchUpTarget, finishedAt, finishPlace, hasAired, isBefore, noticesPaused, rollSeason } from "@/lib/progress";
 import { progressTexts, progressUnit } from "@/lib/progress-texts";
 import { useAuth } from "@/providers/auth-provider";
 import { t } from "@/lib/i18n";
@@ -129,13 +130,17 @@ export function EpisodeProgress({
     ongoing,
     videoSeries,
   });
-  const current = finished ? { ...saved, ...finishedAt(saved, end, seasons) } : saved;
+  const actual = finished ? { ...saved, ...finishedAt(saved, end, seasons) } : saved;
+  // Kayıt sezonun son bölümünde kalır (istatistik ve spoiler ona bakar); ekranda sonraki sezonun başı görünür.
+  const current = { ...actual, ...rollSeason(seasons, lastAired, actual) };
   const seasonCount = seasons?.length ?? null;
   const inSeason = seasons ? (seasons[current.season - 1] ?? null) : null;
 
+  const here: Undo = { season: actual.season, episode: actual.episode, status: actual.status };
+
   /** Kullanıcının seçtiği yer: bitirilmişte geri gidiliyorsa önce sorulur (durum "izliyorum"a döner). */
   function go(season: number, episode: number, undoTo: Undo | null = null) {
-    if (finished && (current.episode === 0 || isBefore({ season, episode }, current))) setRewatch({ season, episode });
+    if (finished && (actual.episode === 0 || isBefore({ season, episode }, current))) setRewatch({ season, episode });
     else void save(season, episode, undoTo);
   }
 
@@ -172,22 +177,30 @@ export function EpisodeProgress({
 
   function next() {
     if (inSeason !== null && current.episode >= inSeason && seasonCount && current.season < seasonCount) {
-      return save(current.season + 1, 1);
+      return go(current.season + 1, 1);
     }
-    return save(current.season, current.episode + 1);
+    return go(current.season, current.episode + 1, current.episode + 1 === inSeason ? here : null);
   }
 
   const text = progressTexts(progressUnit(type));
   const placeText = (season: number, episode: number) =>
     episode === 0
-      ? t("episodeProgress.notStarted")
+      ? season > 1
+        ? t("episodeProgress.seasonN", { n: season })
+        : t("episodeProgress.notStarted")
       : `${seasonCount && seasonCount > 1 ? `${t("episodeProgress.seasonN", { n: season })} ` : ""}${text.unitN(episode)}`;
   // Bitirdim deyip bölüm işaretlememiş olana gösterilmez.
-  const target = read || (finished && current.episode === 0) ? null : catchUpTarget(seasons, lastAired, current);
+  const target = read || (finished && actual.episode === 0) ? null : catchUpTarget(seasons, lastAired, current);
   // Yayınlanan her şeyi izlemiş: "Sonraki bölümü izledim" yerine sıradakinin günü. "+" yine ilerletir (erken izleyen olabilir).
   const caughtUp =
     !read && !!lastAired && !hasAired({ season: current.season, episode: current.episode + 1 }, lastAired);
-  const upcoming = nextAiring && !hasAired(nextAiring, current) ? nextAiring : null;
+  const upcoming =
+    nextAiring && !hasAired(nextAiring, current)
+      ? t("episodeProgress.nextOn", {
+          at: placeText(nextAiring.season, nextAiring.episode),
+          date: shortDate(nextAiring.date).day,
+        })
+      : null;
   // Bölüm işaretlemeyene bildirim gider; dizisi tamamlanmışta beklenen yeni bölüm yok.
   const paused =
     !!target &&
@@ -196,9 +209,18 @@ export function EpisodeProgress({
     (current.episode > 0 || current.season > 1) &&
     noticesPaused(seasons, lastAired, current);
   const before = current.undo;
-  const here: Undo = { season: current.season, episode: current.episode, status: current.status };
+  const prevCount = seasons?.[current.season - 2] ?? 0;
+  // Önceki sezon bitti, bu sezonun ilk bölümü sırada.
+  const seasonDone = !read && !caughtUp && current.episode === 0 && prevCount > 0 && (!finished || actual.episode > 0);
+  // Tek bölüm kaldıysa "Sonraki bölümü izledim" aynı işi yapar.
+  const canFinishSeason =
+    !read &&
+    inSeason !== null &&
+    current.episode + 1 < inSeason &&
+    rollSeason(seasons, lastAired, { season: current.season, episode: inSeason }).season > current.season;
+
   const atEnd = !!seasons && current.season === seasons.length && current.episode >= (inSeason ?? Infinity);
-  const showFinished = finished && (current.episode === 0 || atEnd || (end ? !isBefore(current, end) : false));
+  const showFinished = finished && (actual.episode === 0 || atEnd || (end ? !isBefore(current, end) : false));
   const allAired = atEnd && hasAired(current, lastAired);
   const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
   const percent = showFinished
@@ -233,14 +255,16 @@ export function EpisodeProgress({
         place={`${seasonCount && seasonCount > 1 ? `${t("episodeProgress.seasonN", { n: current.season })} · ` : ""}${
           current.episode > 0
             ? text.unitN(current.episode)
-            : t(finished ? "episodeProgress.finishedTitle" : "episodeProgress.notStarted")
+            : t(finished && actual.episode === 0 ? "episodeProgress.finishedTitle" : "episodeProgress.notStarted")
         }`}
         of={inSeason ? text.of(inSeason) : readKnown ? text.of(readKnown) : null}
         busy={saving}
-        canBack={current.episode > 0}
+        canBack={current.episode > 0 || prevCount > 0}
         canForward={inSeason === null || current.episode < inSeason}
-        onBack={() => go(current.season, current.episode - 1)}
-        onForward={() => go(current.season, current.episode + 1)}
+        onBack={() =>
+          current.episode > 0 ? go(current.season, current.episode - 1) : go(current.season - 1, prevCount - 1)
+        }
+        onForward={next}
         onType={() => setTyping(true)}
       />
 
@@ -253,38 +277,25 @@ export function EpisodeProgress({
           submitText={text.upToHere}
           onSubmit={(season, episode) => {
             setTyping(false);
-            if (season !== current.season || episode !== current.episode) go(season, episode, here);
+            if (season !== actual.season || episode !== actual.episode) go(season, episode, here);
           }}
           onClose={() => setTyping(false)}
+        />
+      ) : null}
+      {seasonDone ? (
+        <FinishedBanner
+          title={t("episodeProgress.seasonFinished", { n: current.season - 1 })}
+          sub={t("episodeProgress.upNext", { at: placeText(current.season, 1) })}
+          pop={!!before}
         />
       ) : null}
       {showFinished ? (
         <FinishedBanner
           title={t("episodeProgress.finishedTitle")}
-          sub={
-            read
-              ? null
-              : upcoming
-                ? t("episodeProgress.nextOn", {
-                    at: placeText(upcoming.season, upcoming.episode),
-                    date: shortDate(upcoming.date).day,
-                  })
-                : t("episodeProgress.finished")
-          }
+          sub={read ? null : (upcoming ?? t("episodeProgress.finished"))}
         />
       ) : caughtUp && !allAired ? (
-        <FinishedBanner
-          title={t("episodeProgress.caughtUp")}
-          sub={
-            upcoming
-              ? t("episodeProgress.nextOn", {
-                  at: placeText(upcoming.season, upcoming.episode),
-                  date: shortDate(upcoming.date).day,
-                })
-              : null
-          }
-          pop={!!before}
-        />
+        <FinishedBanner title={t("episodeProgress.caughtUp")} sub={upcoming} pop={!!before} />
       ) : caughtUp ? (
         // Son bölüm yayınlanmadan önce işaretlenmiş, dizi artık bitti.
         <Pressable onPress={() => save(current.season, current.episode)} disabled={saving} style={styles.next}>
@@ -316,10 +327,12 @@ export function EpisodeProgress({
       ) : null}
       {paused ? <Text style={styles.paused}>{t("episodeProgress.noticesPaused")}</Text> : null}
       {!showFinished ? (
-        <Pressable onPress={() => setTyping(true)} style={styles.type} accessibilityRole="button">
-          <Ionicons name="create-outline" size={16} color={colors.text} />
-          <Text style={styles.typeText}>{t("episodeProgress.jump")}</Text>
-        </Pressable>
+        <EpisodeShortcuts
+          season={current.season}
+          busy={saving}
+          onSeasonDone={canFinishSeason ? () => go(current.season, inSeason, here) : null}
+          onType={() => setTyping(true)}
+        />
       ) : null}
       {before ? (
         <Pressable
@@ -334,7 +347,7 @@ export function EpisodeProgress({
         </Pressable>
       ) : null}
       {!read ? (
-        <EpisodeTalkLink mediaId={mediaId} season={current.season} episode={Math.max(1, current.episode)} />
+        <EpisodeTalkLink mediaId={mediaId} season={actual.season} episode={Math.max(1, actual.episode)} />
       ) : null}
       {read && ongoing ? <Text style={styles.of}>{t("episodeProgress.ongoing")}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -376,17 +389,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 11,
   },
-  type: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 10,
-  },
-  typeText: { color: colors.text, fontSize: 14, fontWeight: "700" },
   percentDone: { color: colors.ok },
   nextOff: { opacity: 0.4 },
   nextText: { color: colors.text, fontSize: 15, fontWeight: "800" },

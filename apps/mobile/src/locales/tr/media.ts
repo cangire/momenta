@@ -720,6 +720,9 @@ const media = {
     tooMany: "En fazla 5000 sayfa yazılabilir.",
   },
   episodeProgress: {
+    finishSeason: "{n}. sezonu bitirdim",
+    seasonFinished: "{n}. sezonu bitirdin",
+    upNext: "Sıradaki: {at}",
     finishedTitle: "Bitirdin",
     finished: "Yeni sezon gelince takvimde ve bildirimde haber veririz.",
     nextOn: "Sıradaki: {at}, {date}",
@@ -796,6 +799,7 @@ const media = {
     noResults: "Sonuç yok.",
   },
   libraryPoster: {
+    seasonNext: "{n}. sezon",
     page: "Sayfa {n}",
     minutes: "{count} dk",
     hours: "{count} sa",

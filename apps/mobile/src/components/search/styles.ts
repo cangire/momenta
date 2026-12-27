@@ -48,7 +48,6 @@ export const styles = StyleSheet.create({
     textAlign: "center",
   },
   list: { paddingBottom: 24 },
-  // ScrollView varsayılan olarak küçülebilir (flexShrink: 1); uzun listede çipler yarım kalmasın.
   filterRow: { marginTop: 12 },
   filterChip: {
     borderRadius: 999,

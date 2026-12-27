@@ -5,7 +5,7 @@ import { Alert } from "react-native";
 import SearchScreen from "@/app/(app)/(tabs)/search";
 import type { ActionItem } from "@/components/action-menu";
 import { t } from "@/lib/i18n";
-import { libraryStatusLabel } from "@/lib/labels";
+import { libraryStatusLabel, mediaTypeLabels } from "@/lib/labels";
 import { saveLibraryEntries } from "@/lib/library";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
@@ -144,4 +144,18 @@ it("sonuç yoksa eksik içerik bildirilebilir; hepsi kapalı türdeyse nedeni ya
   mockDb.respond("fn:search", { data: { results: [result("p1", "Bir podcast", "podcast")] } });
   await search("bir podcast");
   expect(await screen.findByText(t("search.onlyHidden", { types: "Podcast" }))).toBeTruthy();
+});
+
+it("çok tür olunca tür seçimi tek düğmede; pencereden seçilince liste süzülür", async () => {
+  const types = ["game", "movie", "tv", "anime", "book", "manga"];
+  mockDb.respond("fn:search", {
+    data: { results: types.map((x, i) => result(String(i), `Dune ${x}`, x)), people: [] },
+  });
+  await render(<SearchScreen />);
+  await search("dune");
+  expect(await screen.findByText("Dune game")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: `${t("filterChoice.type")}: ${t("search.all")}` }));
+  await fireEvent.press(screen.getAllByText(mediaTypeLabels().game)[0]);
+  await waitFor(() => expect(screen.queryByText("Dune movie")).toBeNull());
+  expect(screen.getByText("Dune game")).toBeTruthy();
 });
