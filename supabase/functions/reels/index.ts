@@ -5,6 +5,7 @@
 // `seen`: kullanıcının son günlerde gördüğü reels anahtarları, bunlar elenir. Akış bitince istemci `shuffle` ile
 // baştan, görülenler dahil karışık sırayla devam eder.
 
+import { mergeMetadata } from "../_shared/metadata.ts";
 import { notSuggestedIds } from "../_shared/not-suggested.ts";
 import { allRows } from "../_shared/all-rows.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
@@ -110,7 +111,9 @@ async function flagVertical<V extends { key: string }>(m: MediaRow, vids: V[]): 
   if (cache?.vids) {
     const vids = cache.vids.map((v) => (flags.has(v.key) ? { ...v, vertical: flags.get(v.key)! } : v));
     const db = adminClient();
-    await db.from("media_items").update({ metadata: { ...meta, scene_videos: { ...cache, vids } } }).eq("id", m.id);
+    await mergeMetadata(db, m.id, { scene_videos: { ...cache, vids } }).catch((e) =>
+      console.warn("Dikeylik kaydedilemedi:", m.title, e)
+    );
     m.metadata = { ...meta, scene_videos: { ...cache, vids } };
   }
   return out;
@@ -149,10 +152,7 @@ Deno.serve(withLang(async (req) => {
       const meta = (m.metadata ?? {}) as Record<string, unknown>;
       const blocked = new Set([...((meta.reel_blocked as string[] | undefined) ?? []), key]);
       const vids = ((meta.reel_videos as TmdbVideo[] | undefined) ?? []).filter((v) => v.key !== key);
-      await db
-        .from("media_items")
-        .update({ metadata: { ...meta, reel_blocked: [...blocked].slice(-20), reel_videos: vids } })
-        .eq("id", input.mediaId);
+      await mergeMetadata(db, String(input.mediaId), { reel_blocked: [...blocked].slice(-20), reel_videos: vids });
     }
     return json({ ok: true });
   }
@@ -319,10 +319,11 @@ Deno.serve(withLang(async (req) => {
       const blocked = new Set(((m.metadata ?? {}).reel_blocked as string[] | undefined) ?? []);
       const vids = (await videosFor(m)).filter((v) => !blocked.has(v.key));
       vidsById.set(m.id, vids);
-      await db
-        .from("media_items")
-        .update({ metadata: { ...(m.metadata ?? {}), reel_videos: vids, reel_v: VIDEOS_VERSION, reel_checked_at: new Date().toISOString() } })
-        .eq("id", m.id);
+      await mergeMetadata(db, m.id, {
+        reel_videos: vids,
+        reel_v: VIDEOS_VERSION,
+        reel_checked_at: new Date().toISOString(),
+      });
     } catch (e) {
       console.warn("Fragman alınamadı:", m.title, String(e).slice(0, 100));
     }
@@ -383,10 +384,10 @@ Deno.serve(withLang(async (req) => {
         try {
           const titles = [m.title, m.original_title].filter((t): t is string => !!t && t.length >= 2);
           vids = await searchScenes(titles, { lang: lang(), region: region() });
-          const fresh = { ...meta, scene_videos: { v: SCENE_V, at: new Date().toISOString(), vids } };
-          await db.from("media_items").update({ metadata: fresh }).eq("id", m.id);
+          const scene_videos = { v: SCENE_V, at: new Date().toISOString(), vids };
+          await mergeMetadata(db, m.id, { scene_videos });
           // Dikeylik yazılırken (flagVertical) yeni sonucun üstüne eskisi yazılmasın.
-          m.metadata = fresh;
+          m.metadata = { ...meta, scene_videos };
         } catch (e) {
           console.warn("Sahne aranamadı:", m.title, String(e).slice(0, 120));
           vids = null;

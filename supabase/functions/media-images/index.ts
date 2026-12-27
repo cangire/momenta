@@ -1,6 +1,7 @@
 // Meme yapıcı için bir içeriğin kullanılabilir görselleri: TMDB sahne kareleri (film / dizi / anime),
 // yoksa içeriğin kendi arka planı ve posteri. Ayrıca sahne dublajı için YouTube videoları (kesit / fragman). Görseller veritabanındaki meme kuralıyla uyumlu adreslerdir.
 
+import { mergeMetadata } from "../_shared/metadata.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { isShort, mediaVideos, VIDEOS_VERSION } from "../_shared/media-videos.ts";
 import { isSpoilerTitle, isTrailerTitle, type SceneVideo } from "../_shared/youtube.ts";
@@ -55,10 +56,11 @@ Deno.serve(withLang(async (req) => {
     try {
       const blocked = new Set((meta.reel_blocked as string[] | undefined) ?? []);
       videos = (await mediaVideos(meta)).filter((v) => !blocked.has(v.key));
-      await db
-        .from("media_items")
-        .update({ metadata: { ...meta, reel_videos: videos, reel_v: VIDEOS_VERSION, reel_checked_at: new Date().toISOString() } })
-        .eq("id", mediaId);
+      await mergeMetadata(db, mediaId, {
+        reel_videos: videos,
+        reel_v: VIDEOS_VERSION,
+        reel_checked_at: new Date().toISOString(),
+      });
     } catch (e) {
       console.warn("Videolar alınamadı", e);
     }
