@@ -5,7 +5,8 @@ import { BadgeUnlock } from "@/components/badge-unlock";
 import { BadgesSection } from "@/components/badges-section";
 import { emitFinished } from "@/lib/finished-event";
 import { t } from "@/lib/i18n";
-import { badgesOf, getFinishesByYear, thisYear, type YearFinish } from "@/lib/badges";
+import { BadgeShape, ringOf } from "@/components/badge-shape";
+import { badgesOf, getFinishesByYear, shapeOf, thisYear, type YearFinish } from "@/lib/badges";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
@@ -18,7 +19,11 @@ jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({
 jest.mock("@/lib/haptics", () => ({ success: jest.fn() }));
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn() }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
-jest.mock("@/lib/badges", () => ({ ...jest.requireActual("@/lib/badges"), getFinishesByYear: jest.fn() }));
+jest.mock("@/lib/badges", () => ({
+  ...jest.requireActual("@/lib/badges"),
+  getFinishesByYear: jest.fn(),
+  thisYear: () => 2027,
+}));
 
 const emoji = (need: number, year = thisYear()) =>
   badgesOf([], year).find((b) => b.group === "book" && b.need === need)!.emoji;
@@ -57,4 +62,26 @@ it("bu yıl henüz rozet yoksa son rozetli yıl gösterilir", async () => {
   await render(<BadgesSection userId="a" />);
   expect(await screen.findByText(t("badges.yearTitle", { year: last }))).toBeTruthy();
   expect(screen.getByText(emoji(40, last))).toBeTruthy();
+});
+
+it("2026 öncesinin bitirdikleri rozet bölümü açmaz", async () => {
+  jest.mocked(getFinishesByYear).mockResolvedValueOnce(books(90, 2025));
+  await render(<BadgesSection userId="a" />);
+  await waitFor(() => expect(getFinishesByYear).toHaveBeenCalled());
+  expect(screen.queryByTestId("badges-section")).toBeNull();
+});
+
+it("her yılın rengi ve şekli birlikte tekrarlanmaz", () => {
+  const looks = Array.from({ length: 30 }, (_, i) => `${shapeOf(2026 + i)} ${ringOf(2026 + i)}`);
+  expect(new Set(looks).size).toBe(30);
+});
+
+it("süs yalnızca açılmış rozette görünür", async () => {
+  const badge = { year: 2027, emoji: "🔮" };
+  const locked = await render(<BadgeShape badge={{ ...badge, earned: false }} />);
+  expect(screen.queryByText("★")).toBeNull();
+  expect(screen.queryByText("🔮")).toBeNull();
+  await locked.unmount();
+  await render(<BadgeShape badge={{ ...badge, earned: true }} />);
+  expect(screen.getByText("★")).toBeTruthy();
 });

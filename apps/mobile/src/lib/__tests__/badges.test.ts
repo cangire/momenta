@@ -35,8 +35,11 @@ it("profilde her konunun en yükseği görünür", () => {
   expect(topBadges(of(f("movie", 60), f("game", 4))).map((b) => b.emoji)).toEqual(["🎥", "🎮"]);
 });
 
-it("yıllar: bu yıl hep başta, geçmişte yalnızca rozetli yıllar", () => {
-  expect(badgeYears([f("game", 7, 2022), f("game", 1, 2023), f("game", 17, 2024)], 2026)).toEqual([2026, 2024, 2022]);
+it("yıllar: bu yıl hep başta, geçmişte yalnızca rozetli yıllar, 2026 öncesi hiç yok", () => {
+  expect(badgeYears([f("game", 29, 2020), f("game", 12, 2025)], 2026)).toEqual([2026]);
+  expect(badgeYears([f("game", 9, 2025), f("game", 7, 2026), f("game", 1, 2027), f("game", 17, 2028)], 2029)).toEqual([
+    2029, 2028, 2026,
+  ]);
 });
 
 it("ilk açılışta kutlama çıkmaz, sonra her rozet bir kez; yeni yıl aynı rozeti yeniden açar", async () => {
