@@ -12,6 +12,7 @@ import type {
 } from "@momenta/shared";
 
 import { asReported, isThreadVisible } from "@/lib/conversations";
+import { reportGroupPhoto } from "@/lib/group-photo";
 import { getReportedMessageIds, reportMessage } from "@/lib/message-reports";
 import { supabase } from "@/lib/supabase";
 
@@ -254,9 +255,10 @@ export async function getBlockedIds(myId: string): Promise<Set<string>> {
 }
 
 export type ReportTarget =
-  "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post" | "poll" | "message" | "group_message";
+  "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post" | "poll" | "message" | "group_message" | "group_photo";
 
 export async function report(myId: string, targetType: ReportTarget, targetId: string, reason: string) {
+  if (targetType === "group_photo") return reportGroupPhoto(targetId, reason);
   if (targetType === "message" || targetType === "group_message")
     return reportMessage(targetId, targetType === "group_message", reason);
   const { error } = await supabase

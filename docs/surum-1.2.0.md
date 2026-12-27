@@ -21,7 +21,7 @@ bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
 ## Yayın sırası
 
 1. PR'ı birleştir. İçindeki PR'lar kendiliğinden "merged" olur.
-2. Veritabanı: `db push --remote --dry-run --include-all`, 15 migration görünmeli, sonra `--yes`. (Tarihleri yayındaki
+2. Veritabanı: `db push --remote --dry-run --include-all`, 17 migration görünmeli, sonra `--yes`. (Tarihleri yayındaki
    son migration'lardan eski, `--include-all` bu yüzden.) Hemen ardından 3. adım.
 3. Edge function'lar. `--no-verify-jwt` ile: availability-watch book-details media-detail media-en-fill moderate-report
    person-releases podcast-years release-calendar steam-callback steam-reviews storage-cleanup username-login

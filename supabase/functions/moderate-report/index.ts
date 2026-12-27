@@ -93,6 +93,17 @@ Deno.serve(withLang(async (req) => {
         `MEME YAZILARI:\n${(mm ?? []).map((m) => `- ${[m.top_text, m.bottom_text].filter(Boolean).join(" / ")}`).join("\n") || "-"}`,
     });
     if (p.avatar_url) content.push({ type: "image", source: { type: "url", url: p.avatar_url } });
+  } else if (t === "group_photo") {
+    const { data: m } = await db.from("reported_messages").select("snapshot").eq("report_id", reportId).maybeSingle();
+    // Dosya herkese açık değil: yalnızca bu inceleme için kısa süreli bağlantı.
+    const path = m?.snapshot?.photo_path;
+    const { data: signed } = path ? await db.storage.from("group-photos").createSignedUrl(path, 600) : { data: null };
+    if (!signed?.signedUrl) {
+      await setReport({ ai_status: "ok", ai_reason: "Fotoğraf artık yok (değiştirilmiş ya da kaldırılmış)." });
+      return json({ ok: true });
+    }
+    content.push({ type: "text", text: `İÇERİK TÜRÜ: grup fotoğrafı\nGRUP ADI: ${m!.snapshot.group ?? "-"}` });
+    content.push({ type: "image", source: { type: "url", url: signed.signedUrl } });
   } else if (t === "message" || t === "group_message") {
     // Yalnızca şikâyet edilen mesajın kopyası; sohbetin geri kalanı okunmaz.
     const { data: m } = await db.from("reported_messages").select("snapshot").eq("report_id", reportId).maybeSingle();

@@ -207,7 +207,7 @@ Hepsi "toplanıyor" ve "geçici olarak işlenmiyor". Tabloda olmayan türler: **
 | Kişisel bilgiler → Diğer bilgiler | Hayır | Zorunlu | Uygulama işlevi, sahtekârlık önleme ve güvenlik | Yaş aralığı (doğum tarihi saklanmaz), ülke tercihi |
 | Finansal bilgiler → Satın alma geçmişi | Hayır | Zorunlu* | Uygulama işlevi, analiz | Üyelik ve öne çıkarma (RevenueCat) |
 | Mesajlar → Diğer uygulama içi mesajlar | Hayır | İsteğe bağlı | Uygulama işlevi, sahtekârlık önleme ve güvenlik | Kişi ve grup sohbeti; uçtan uca şifreli değil |
-| Fotoğraf ve videolar → Fotoğraflar | Hayır | İsteğe bağlı | Uygulama işlevi, sahtekârlık önleme ve güvenlik | Profil fotoğrafı, anlık, eser |
+| Fotoğraf ve videolar → Fotoğraflar | Hayır | İsteğe bağlı | Uygulama işlevi, sahtekârlık önleme ve güvenlik | Profil ve grup fotoğrafı, anlık, eser |
 | Fotoğraf ve videolar → Videolar | Hayır | İsteğe bağlı | Uygulama işlevi, sahtekârlık önleme ve güvenlik | Kesitler, kendi videosu |
 | Ses → Ses kayıtları | Hayır | İsteğe bağlı | Uygulama işlevi | Anlığa ses; sesli oda canlı, kaydedilmez |
 | Ses → Müzik dosyaları, Diğer ses dosyaları | Hayır | İsteğe bağlı | Uygulama işlevi | Editörde telefondan seçilen ses dosyası |

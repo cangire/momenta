@@ -59,6 +59,7 @@ import { deleteMessage } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
 import { mediaTypeLabels } from "@/lib/labels";
+import { GroupHeaderTitle } from "@/components/group-chat/header-title";
 import { GroupMessageRow } from "@/components/group-chat/message-row";
 import { styles } from "@/components/group-chat/styles";
 
@@ -195,7 +196,8 @@ export default function GroupChatScreen() {
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerTitle: group?.name ?? t("groupChat.group"),
+      headerTitle:
+        group?.photo || group?.cover ? () => <GroupHeaderTitle group={group} /> : (group?.name ?? t("groupChat.group")),
       headerRight: () =>
         group ? (
           <View style={styles.headerIcons}>

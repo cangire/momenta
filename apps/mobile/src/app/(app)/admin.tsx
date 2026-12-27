@@ -7,6 +7,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { GroupCover } from "@/components/group-cover";
 import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
@@ -20,7 +21,17 @@ interface Report {
   created_at: string;
   reason: string;
   target_type:
-    "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post" | "poll" | "message" | "group_message";
+    | "user"
+    | "review"
+    | "reply"
+    | "meme"
+    | "creation"
+    | "comment"
+    | "post"
+    | "poll"
+    | "message"
+    | "group_message"
+    | "group_photo";
   target_id: string;
   reporter: string;
   target_user: string | null;
@@ -87,6 +98,7 @@ const typeLabels = (): Record<string, string> => ({
   poll: t("admin.typePoll"),
   message: t("admin.typeMessage"),
   group_message: t("admin.typeGroupMessage"),
+  group_photo: t("groupPhoto.title"),
   user: t("admin.typeUser"),
 });
 const deleteLabels = (): Record<string, string> => ({
@@ -97,6 +109,7 @@ const deleteLabels = (): Record<string, string> => ({
   post: t("admin.deletePost"),
   poll: t("admin.deletePoll"),
   group_message: t("admin.deleteMessage"),
+  group_photo: t("groupPhoto.remove"),
 });
 
 const logIcons = {
@@ -339,7 +352,11 @@ function AdminScreen() {
             </Text>
             {r.meme_image ? (
               <View>
-                <Image source={r.meme_image} style={styles.memeImage} contentFit="cover" />
+                {r.target_type === "group_photo" ? (
+                  <GroupCover group={{ photo: { path: r.meme_image, mine: false }, media: null }} width={140} />
+                ) : (
+                  <Image source={r.meme_image} style={styles.memeImage} contentFit="cover" />
+                )}
                 {r.meme_text ? <Text style={styles.body}>{r.meme_text}</Text> : null}
               </View>
             ) : null}

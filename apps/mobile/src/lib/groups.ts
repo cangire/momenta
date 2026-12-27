@@ -29,6 +29,9 @@ export interface GroupSummary {
   } | null;
   unread: number;
   updatedAt: string;
+  /** Yöneticinin koyduğu fotoğraf (özel depodaki yolu; lib/group-photo) ya da seçtiği eser kapağı. */
+  photo?: { path: string; mine: boolean } | null;
+  cover?: { type: MediaType; title: string; posterUrl: string | null } | null;
 }
 
 export interface GroupMessage {
@@ -98,6 +101,11 @@ interface GroupRow {
   last_reported?: boolean;
   unread: number;
   updated_at: string;
+  photo_path?: string | null;
+  photo_mine?: boolean;
+  cover_type?: MediaType | null;
+  cover_title?: string | null;
+  cover_poster?: string | null;
 }
 
 export async function getMyGroups(): Promise<GroupSummary[]> {
@@ -127,6 +135,8 @@ export async function getMyGroups(): Promise<GroupSummary[]> {
       : null,
     unread: Number(r.unread),
     updatedAt: r.updated_at,
+    photo: r.photo_path ? { path: r.photo_path, mine: !!r.photo_mine } : null,
+    cover: r.cover_type ? { type: r.cover_type, title: r.cover_title ?? "", posterUrl: r.cover_poster ?? null } : null,
   }));
 }
 
