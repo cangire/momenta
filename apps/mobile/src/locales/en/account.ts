@@ -584,7 +584,7 @@ const account: Shape<typeof tr> = {
       step2:
         "Here you'll find the Turkey theatrical / digital release dates of movies you want to watch, the next episode and new season of shows you watch, the air day of anime and the release of games you're waiting for.",
       step3:
-        "We send a notification when the day comes. Games without an exact date (year only) are listed separately at the bottom.",
+        "We send a notification when the day comes. New episodes are only announced to people who are up to date: if you're more than 3 episodes behind, they start once you catch up on the show's page. Games without an exact date (year only) are listed separately at the bottom.",
       step4:
         "Daily shows don't flood the calendar: only the start, the last episode before a break, the return and the season finale show. How often the show airs (weekly, monthly…) is written next to its first date.",
       step5:

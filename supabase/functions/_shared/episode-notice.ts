@@ -13,7 +13,7 @@ export interface WatchEntry {
   progress_episode: number | null;
 }
 
-/** Yeni bölümden önce izlenmemiş en çok bu kadar bölümü olan "güncel" sayılır (birkaç haftayı biriktirenler). */
+/** Yeni bölümden önce izlenmemiş en çok bu kadar bölümü olan "güncel" sayılır (birkaç haftayı biriktirenler). İstemcide de var: lib/progress.ts. */
 export const MAX_MISSED = 3;
 
 /** Takvim etiketinden (episodes.ts episodeLabel) sezon ve bölüm; bölüm etiketi değilse null. */

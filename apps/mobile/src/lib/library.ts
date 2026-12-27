@@ -2,6 +2,7 @@ import type { LibraryEntry, LibraryItem, LibraryStatus, MediaType } from "@momen
 
 import { emitFinished } from "@/lib/finished-event";
 import { refreshCalendarFor } from "@/lib/calendar";
+import { isAiring } from "@/lib/progress";
 import { supabase } from "@/lib/supabase";
 
 /** Kullanıcının bu içerik için kütüphane kaydı (yoksa null). */
@@ -55,6 +56,21 @@ export async function saveLibraryEntry(
   if (entry.status === "completed") emitFinished();
   // Takvim tarihleri hemen hesaplansın (arka planda; hata olursa gece işi zaten tarar).
   if (entry.status !== "dropped") refreshCalendarFor([mediaId]).catch(() => {});
+}
+
+/** Basılı tutma menüsü için: dizinin sezonu sürüyor mu? Bilgi yoksa ya da geç gelirse false (menü beklemesin). */
+export async function getAiring(mediaId: string, waitMs = 500): Promise<boolean> {
+  const late = new Promise<false>((r) => setTimeout(() => r(false), waitMs));
+  const read = async () => {
+    const { data } = await supabase
+      .from("media_items")
+      .select("season_episodes:metadata->season_episodes, last:metadata->aired->last")
+      .eq("id", mediaId)
+      .maybeSingle();
+    const d = data as { season_episodes: number[] | null; last: { season: number; episode: number } | null } | null;
+    return isAiring(d?.season_episodes, d?.last);
+  };
+  return Promise.race([read().catch(() => false), late]);
 }
 
 /**

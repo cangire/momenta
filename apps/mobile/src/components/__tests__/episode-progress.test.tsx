@@ -75,3 +75,23 @@ it("dizide de numara yazılabilir; bulunduğu sezonda kalır, sezonun bölüm sa
   await act(async () => {});
   expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 2, episode: 7 }, undefined);
 });
+
+it("geride olana bildirimin neden gelmediği yazılır; güncele gelince kalkar", async () => {
+  await open({ status: "in_progress", progress: { season: 1, episode: 4 } });
+  expect(screen.getByText(t("episodeProgress.noticesPaused"))).toBeTruthy();
+  await press(catchUp);
+  expect(screen.queryByText(t("episodeProgress.noticesPaused"))).toBeNull();
+});
+
+it("az geride olana, bölüm işaretlemeyene ve tamamlanmış dizide not çıkmaz", async () => {
+  const cases: [Partial<LibraryEntry>, number][] = [
+    [{ status: "in_progress", progress: { season: 2, episode: 6 } }, 9],
+    [{ status: "in_progress", progress: null }, 9],
+    [{ status: "in_progress", progress: { season: 1, episode: 4 } }, 10],
+  ];
+  for (const [entry, episode] of cases) {
+    await open(entry, { lastAired: { season: 2, episode } });
+    expect(screen.queryByText(t("episodeProgress.noticesPaused"))).toBeNull();
+    await screen.unmount();
+  }
+});

@@ -8,7 +8,7 @@ import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
-import { catchUpTarget } from "@/lib/progress";
+import { catchUpTarget, noticesPaused } from "@/lib/progress";
 import { useAuth } from "@/providers/auth-provider";
 import { t } from "@/lib/i18n";
 
@@ -186,6 +186,13 @@ export function EpisodeProgress({
       : `${seasonCount && seasonCount > 1 ? `${t("episodeProgress.seasonN", { n: season })} ` : ""}${unitN(episode)}`;
   // Bitirdim deyip bölüm işaretlememiş olana gösterilmez.
   const target = read || (finished && current.episode === 0) ? null : catchUpTarget(seasons, lastAired, current);
+  // Bölüm işaretlemeyene bildirim gider; dizisi tamamlanmışta beklenen yeni bölüm yok.
+  const paused =
+    !!target &&
+    !target.all &&
+    current.status === "in_progress" &&
+    (current.episode > 0 || current.season > 1) &&
+    noticesPaused(seasons, lastAired, current);
   const before = undo?.mediaId === mediaId ? undo : null;
   const atEnd = !!seasons && current.season === seasons.length && current.episode >= (inSeason ?? Infinity);
   const percent =
@@ -336,6 +343,7 @@ export function EpisodeProgress({
           </Text>
         </Pressable>
       ) : null}
+      {paused ? <Text style={styles.paused}>{t("episodeProgress.noticesPaused")}</Text> : null}
       {!read ? (
         <EpisodeTalkLink mediaId={mediaId} season={current.season} episode={Math.max(1, current.episode)} />
       ) : null}
@@ -394,6 +402,7 @@ const styles = StyleSheet.create({
   },
   nextOff: { opacity: 0.4 },
   nextText: { color: colors.text, fontSize: 15, fontWeight: "800" },
+  paused: { color: colors.textMuted, fontSize: 12, lineHeight: 17, textAlign: "center" },
   catchUp: { color: colors.accent, fontSize: 14, fontWeight: "700", textAlign: "center" },
   done: { color: colors.ok, fontSize: 13, fontWeight: "700", textAlign: "center" },
   error: { color: colors.danger, fontSize: 12 },

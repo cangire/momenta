@@ -1,4 +1,12 @@
-import { catchUpTarget, isSteppable, progressLabel, stepProgress, type ProgressInfo } from "@/lib/progress";
+import {
+  catchUpTarget,
+  isAiring,
+  isSteppable,
+  noticesPaused,
+  progressLabel,
+  stepProgress,
+  type ProgressInfo,
+} from "@/lib/progress";
 import { t } from "@/lib/i18n";
 
 const info = (p: Partial<ProgressInfo> = {}): ProgressInfo => ({
@@ -127,4 +135,24 @@ describe("catchUpTarget (Güncele gel)", () => {
     // Sezon listesi eski kalmış: olmayan sezona götürmez.
     expect(catchUpTarget([10], at(2, 3), at(1, 1))).toBeNull();
   });
+});
+
+it("noticesPaused: sunucudaki bildirim kuralıyla aynı sınır (3 bölüm)", () => {
+  const at = (season: number, episode: number) => ({ season, episode });
+  expect(noticesPaused([10, 10], at(2, 9), at(1, 4))).toBe(true);
+  expect(noticesPaused([10, 10], at(2, 9), at(2, 6))).toBe(false);
+  expect(noticesPaused([10, 10], at(2, 9), at(2, 5))).toBe(true);
+  expect(noticesPaused([10, 10], at(2, 2), at(1, 9))).toBe(false);
+  expect(noticesPaused(null, at(2, 2), at(1, 4))).toBe(false);
+  expect(noticesPaused(null, at(3, 1), at(1, 4))).toBe(true);
+  expect(noticesPaused([10], null, at(1, 4))).toBe(false);
+});
+
+it("isAiring: yayınlanmamış bölümü varsa sürüyor; sezon arası ve bitmiş dizi değil", () => {
+  expect(isAiring([10, 10], { season: 2, episode: 9 })).toBe(true);
+  expect(isAiring([10, 10], { season: 2, episode: 10 })).toBe(false);
+  // 3. sezon duyurulmuş, başlamamış.
+  expect(isAiring([10, 10, 8], { season: 2, episode: 10 })).toBe(false);
+  expect(isAiring(null, { season: 1, episode: 1100 })).toBe(true);
+  expect(isAiring([10], null)).toBe(false);
 });
