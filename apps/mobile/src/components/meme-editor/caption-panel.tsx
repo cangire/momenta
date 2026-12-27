@@ -1,4 +1,3 @@
-import type { Dispatch, SetStateAction } from "react";
 import { Text, View } from "react-native";
 
 import { CaptionBand, captionFontStyle, captionText } from "@/components/meme-view";
@@ -18,7 +17,7 @@ export function CaptionPanel({
   klipyPick: unknown;
   caption: string;
   captionStyle: CaptionStyle;
-  setCaptionStyle: Dispatch<SetStateAction<CaptionStyle>>;
+  setCaptionStyle: (style: CaptionStyle) => void;
   memeFonts: boolean;
 }) {
   return (
@@ -33,7 +32,7 @@ export function CaptionPanel({
           <Pressable
             key={c}
             accessibilityLabel={c}
-            onPress={() => setCaptionStyle((s) => ({ ...s, bg: c }))}
+            onPress={() => setCaptionStyle({ ...captionStyle, bg: c })}
             style={[styles.swatch, { backgroundColor: c }, captionStyle.bg === c && styles.swatchOn]}
           />
         ))}
@@ -42,7 +41,7 @@ export function CaptionPanel({
         {CAPTION_FONTS.map((f) => (
           <Pressable
             key={f}
-            onPress={() => setCaptionStyle((s) => ({ ...s, font: f }))}
+            onPress={() => setCaptionStyle({ ...captionStyle, font: f })}
             style={[styles.chip, captionStyle.font === f && styles.chipOn]}
           >
             <Text style={[styles.chipText, captionFontStyle(f, 13, "#ffffff", memeFonts)]}>
@@ -55,7 +54,7 @@ export function CaptionPanel({
         {CAPTION_ALIGNS.map((a) => (
           <Pressable
             key={a}
-            onPress={() => setCaptionStyle((s) => ({ ...s, align: a }))}
+            onPress={() => setCaptionStyle({ ...captionStyle, align: a })}
             style={[styles.chip, captionStyle.align === a && styles.chipOn]}
           >
             <Text style={styles.chipText}>{t(`memeNew.captionAligns.${a}`)}</Text>
