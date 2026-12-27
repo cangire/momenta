@@ -212,6 +212,8 @@ export interface MediaDetail extends SearchResult {
   seasonEpisodes?: number[] | null;
   /** Dizi / anime: yayınlanan son bölüm. */
   lastAired?: { season: number; episode: number } | null;
+  /** Sıradaki bölüm ve günü (YYYY-MM-DD). */
+  nextAiring?: { season: number; episode: number; date: string } | null;
   /** Eski sürümler için (artık hep boş). */
   deezerId?: number | null;
   /** Apple Music albüm / şarkı kimliği (müzik). */
@@ -429,6 +431,8 @@ export interface LibraryItem extends LibraryEntry {
   /** Kütüphane kartında ilerleme (+/−) için: sezon başına bölüm, toplam bölüm/cilt/sayı, seri sürüyor mu. */
   track?: {
     seasonEpisodes: number[] | null;
+    /** Yayınlanan son bölüm (biliniyorsa). */
+    lastAired?: { season: number; episode: number } | null;
     readTotal: number | null;
     ongoing: boolean;
     videoSeries: boolean;

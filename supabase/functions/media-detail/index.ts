@@ -17,7 +17,7 @@ import { comicItem, comicLinks, findAppleSeries, findGcdSeries, getGcdDetail, ge
 import { channelItem, getChannelDetail, getPlaylistDetail, playlistItem } from "../_shared/youtube.ts";
 import type { CatalogItem } from "../_shared/tmdb.ts";
 import { getMusicDetail, type MusicDetail } from "../_shared/applemusic.ts";
-import { lastAired } from "../_shared/episodes.ts";
+import { lastAired, nextAiring } from "../_shared/episodes.ts";
 import { findAnilistMatch, getAnilistDetail, type AnilistDetail } from "../_shared/anilist.ts";
 import { getIgdbDetail, type IgdbDetail } from "../_shared/igdb.ts";
 import { getOpenAlexWork, YOK_TEZ_URL, type ArticleDetail } from "../_shared/openalex.ts";
@@ -36,6 +36,8 @@ const PRICE_CACHE_MS = 6 * 60 * 60 * 1000;
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** Detay biçimi değişince artır — eski önbellek beklemeden tazelenir. */
 const DETAIL_VERSION = 16;
+/** Türkiye'ye göre bugün (YYYY-MM-DD). */
+const todayTr = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 
@@ -884,7 +886,8 @@ Deno.serve(withLang(async (req) => {
       podcastEpisodes: Array.isArray(meta.podcast_episodes) ? meta.podcast_episodes : [],
       episodeCount: num(meta.episode_count),
       seasonEpisodes: Array.isArray(meta.season_episodes) ? meta.season_episodes : null,
-      lastAired: lastAired(meta.aired, new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10)),
+      lastAired: lastAired(meta.aired, todayTr()),
+      nextAiring: nextAiring(meta.aired, todayTr()),
       availability: (avail ?? []).map((a) => ({
         provider: L(a.provider, PROVIDER_EN[a.provider] ?? a.provider),
         kind: a.kind,

@@ -156,3 +156,9 @@ it("isAiring: yayınlanmamış bölümü varsa sürüyor; sezon arası ve bitmi�
   expect(isAiring(null, { season: 1, episode: 1100 })).toBe(true);
   expect(isAiring([10], null)).toBe(false);
 });
+
+it("stepProgress: son bölüm yayınlanmadan dizi bitmiş sayılmaz, ama ilerlenebilir", () => {
+  const tv = (episode: number) => info({ seasonEpisodes: [10], lastAired: { season: 1, episode } });
+  expect(stepProgress("tv", tv(9), { season: 1, episode: 9 }, 1)).toEqual({ season: 1, episode: 10, done: false });
+  expect(stepProgress("tv", tv(10), { season: 1, episode: 9 }, 1)).toEqual({ season: 1, episode: 10, done: true });
+});
