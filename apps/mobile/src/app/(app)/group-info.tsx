@@ -10,6 +10,7 @@ import { t } from "@/lib/i18n";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { useConfirmMenu } from "@/components/confirm-menu";
 import { GroupInvite } from "@/components/group-invite";
+import { GroupPhotoEditor } from "@/components/group-photo-editor";
 import { FriendPicker } from "@/components/friend-picker";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
@@ -35,7 +36,7 @@ async function fetchInfo(id: string) {
   return { group: groups.find((x) => x.id === id) ?? null, members };
 }
 
-/** Grup bilgisi: ad, üyeler, kişi ekle, ayrıl. Kurucu yönetici atar ve grubu dağıtır; kurucu ve yönetici üye çıkarır. */
+/** Grup bilgisi: görsel, ad, üyeler, kişi ekle, ayrıl. Kurucu yönetici atar ve grubu dağıtır; kurucu ve yönetici üye çıkarır. */
 export default function GroupInfoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
@@ -182,6 +183,7 @@ export default function GroupInfoScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
+        {group && myId ? <GroupPhotoEditor group={group} userId={myId} onChanged={load} /> : null}
         <Text style={styles.label}>{t("groupNew.groupName")}</Text>
         {owner ? (
           <View style={styles.renameRow}>

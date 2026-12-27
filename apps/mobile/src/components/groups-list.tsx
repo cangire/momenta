@@ -5,7 +5,7 @@ import { Link } from "expo-router";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 
 import { t } from "@/lib/i18n";
-import { PosterImage } from "@/components/poster-image";
+import { GroupCover } from "@/components/group-cover";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import type { GroupSummary } from "@/lib/groups";
@@ -44,7 +44,7 @@ export function GroupsList({
   );
 }
 
-/** Bir grup sohbeti: içeriğinin kapağı, üyeler, son mesaj, okunmamış sayısı; basılı tutunca menü. */
+/** Bir grup sohbeti: görseli, üyeler, son mesaj, okunmamış sayısı; basılı tutunca menü. */
 export function GroupRow({ group: g, onLongPress }: { group: GroupSummary; onLongPress: () => void }) {
   const preview = g.lastMessage
     ? g.lastMessage.deleted
@@ -61,19 +61,7 @@ export function GroupRow({ group: g, onLongPress }: { group: GroupSummary; onLon
       <Pressable onLongPress={onLongPress} delayLongPress={350} style={({ pressed }) => pressed && { opacity: 0.6 }}>
         <View style={styles.row}>
           <View>
-            {g.media?.posterUrl ? (
-              <PosterImage
-                source={g.media.posterUrl}
-                title={g.media.title}
-                type={g.media.type}
-                style={styles.poster}
-                contentFit="cover"
-              />
-            ) : (
-              <View style={[styles.poster, styles.posterEmpty]}>
-                <Ionicons name="chatbubbles" size={22} color={colors.accent} />
-              </View>
-            )}
+            <GroupCover group={g} width={48} />
             <View style={styles.avatars}>
               {g.memberAvatars.slice(0, 2).map((a, i) => (
                 <View key={i} style={[styles.avatarRing, i > 0 && styles.overlap]}>
@@ -123,8 +111,6 @@ const styles = StyleSheet.create({
   empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 24 },
   separator: { height: 1, backgroundColor: colors.border },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
-  poster: { width: 48, height: 72, borderRadius: 6, backgroundColor: colors.surface },
-  posterEmpty: { alignItems: "center", justifyContent: "center" },
   avatars: { position: "absolute", right: -8, bottom: -6, flexDirection: "row" },
   avatarRing: { borderWidth: 2, borderColor: colors.bg, borderRadius: 12 },
   overlap: { marginLeft: -8 },
