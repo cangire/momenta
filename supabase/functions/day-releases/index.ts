@@ -3,6 +3,7 @@
 // Kaynaklar hafta hafta home_cache'te 12 saat (içinde bulunulan hafta 3 saat) tutulur; içerikler media_items'a yazılır ki tek dokunuşla eklenebilsin.
 // Anime: haftanın yayın takvimi AniList'ten (yeni başlayanlar, yeni bölümler, finaller).
 
+import { todayTr } from "../_shared/dates.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { anilistAiring } from "../_shared/anilist.ts";
 import {
@@ -39,7 +40,6 @@ const POPULAR_TTL_MS = 7 * 86400_000;
 /** Kanal ve podcast kaynakları yalnızca son yayınları veriyor: daha eski haftalar sorulmaz. */
 const RECENT_DAYS = 14;
 
-const todayTr = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
 /** Bulunanları media_items'a yazar, uygulamadaki kimlikleriyle döner. */
 async function store(db: SupabaseClient, source: string, found: DatedRelease[]): Promise<DayItem[]> {

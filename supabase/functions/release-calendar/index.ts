@@ -2,6 +2,7 @@
 // ve günü gelen olaylar için içeriği kütüphanesinde tutanlara bildirim yazar (dizide yalnızca güncel takip edene).
 // Gövdeye güvenmez; bir içerik 20 saatte bir taranır, tekrar çağrılması zararsızdır.
 
+import { todayTr } from "../_shared/dates.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { anilistReadEvents, anilistUpcomingEpisodes } from "../_shared/anilist.ts";
 import { podcastEvents } from "../_shared/episodes.ts";
@@ -20,8 +21,6 @@ const RECHECK_MS = 20 * 60 * 60 * 1000;
 const BUDGET_MS = 100_000;
 const CONCURRENCY = 4;
 
-/** Türkiye'ye göre bugün (YYYY-MM-DD). */
-const todayTr = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
 interface Media {
   id: string;
