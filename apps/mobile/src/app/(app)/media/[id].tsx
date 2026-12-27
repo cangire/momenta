@@ -275,6 +275,7 @@ export default function MediaDetailScreen() {
         mediaId={d.id}
         type={d.type}
         seasonEpisodes={d.seasonEpisodes}
+        lastAired={d.lastAired}
         readTotal={
           d.type === "novel"
             ? d.volumes

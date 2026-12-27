@@ -1,6 +1,6 @@
 // TMDB istemcisi — yalnızca Edge Function'larda çalışır, token telefona gitmez.
 
-import { tooOften } from "./episodes.ts";
+import { tooOften, type Aired } from "./episodes.ts";
 import { episodeKind, episodeLabel, markEpisodes } from "./episodes.ts";
 import { L, lang, region, tmdbLanguage } from "./i18n.ts";
 import { apostropheOnlyMatch, nameMatchScore, titleMatchScore } from "./text.ts";
@@ -242,7 +242,29 @@ interface TmdbProvider {
   display_priority: number;
 }
 
+interface TmdbEpisodeRef {
+  air_date?: string | null;
+  season_number: number;
+  episode_number: number;
+}
+
+/** Özel bölümler (0. sezon) sayılmaz. */
+function airedOf(d: TmdbDetail): Aired | null {
+  const l = d.last_episode_to_air;
+  const n = d.next_episode_to_air;
+  const aired: Aired = {
+    last: l && l.season_number > 0 ? { season: l.season_number, episode: l.episode_number } : null,
+    next:
+      n?.air_date && n.season_number > 0
+        ? { season: n.season_number, episode: n.episode_number, date: n.air_date }
+        : null,
+  };
+  return aired.last || aired.next ? aired : null;
+}
+
 interface TmdbDetail {
+  last_episode_to_air?: TmdbEpisodeRef | null;
+  next_episode_to_air?: TmdbEpisodeRef | null;
   title?: string;
   name?: string;
   overview?: string;
@@ -283,6 +305,8 @@ export interface TmdbDetailResult {
   seasons: number | null;
   /** Sezon başına bölüm sayısı (özel bölümler / 0. sezon hariç). */
   season_episodes: number[] | null;
+  /** Dizi: yayınlanan son bölüm ve sıradaki. */
+  aired: Aired | null;
   episodes: number | null;
   vote_average: number | null;
   genres: string[];
@@ -381,6 +405,7 @@ export async function getTmdbDetail(type: "movie" | "tv", id: number, country = 
           .sort((a, b) => a.season_number - b.season_number)
           .map((x) => x.episode_count)
       : null,
+    aired: airedOf(d),
     episodes: d.number_of_episodes ?? null,
     vote_average: d.vote_average ? Math.round(d.vote_average * 10) / 10 : null,
     genres: (d.genres ?? []).map((g) => g.name),

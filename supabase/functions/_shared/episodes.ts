@@ -140,3 +140,16 @@ export function podcastEvents(
   }
   return out;
 }
+
+/** Yayınlanan son bölüm ve sıradaki (media_items.metadata.aired); "Güncele gel" düğmesi kullanır. */
+export interface Aired {
+  last: { season: number; episode: number } | null;
+  next: { season: number; episode: number; date: string } | null;
+}
+
+/** Kayıt bir güne kadar eski olabilir: sıradaki bölümün günü geçtiyse son yayınlanan odur. */
+export function lastAired(aired: unknown, today: string): Aired["last"] {
+  const a = aired as Partial<Aired> | null | undefined;
+  if (a?.next && a.next.date < today) return { season: a.next.season, episode: a.next.episode };
+  return a?.last ?? null;
+}
