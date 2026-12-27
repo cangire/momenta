@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import LibraryScreen from "@/app/(app)/(tabs)/library";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
-import { listLibrary } from "@/lib/library";
+import { syncLibrary } from "@/lib/library-sync";
 
 jest.mock("expo-router", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -22,7 +22,7 @@ jest.mock("react-native-safe-area-context", () => ({
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 const mockAuth = { session: { user: { id: "me" } } };
 jest.mock("@/providers/auth-provider", () => ({ useAuth: () => mockAuth }));
-jest.mock("@/lib/library", () => ({ listLibrary: jest.fn() }));
+jest.mock("@/lib/library-sync", () => ({ syncLibrary: jest.fn() }));
 jest.mock("@/lib/library-sort", () => ({
   ...jest.requireActual("@/lib/library-sort"),
   getLibrarySort: () => Promise.resolve("updated"),
@@ -52,7 +52,7 @@ const item = (n: number, type: string, status: string) =>
 
 beforeEach(() =>
   jest
-    .mocked(listLibrary)
+    .mocked(syncLibrary)
     .mockResolvedValue([
       ...Array.from({ length: 17 }, (_, i) => item(i + 1, "movie", "completed")),
       item(1, "book", "completed"),
@@ -76,7 +76,7 @@ it("tür penceresinden kitap seçilince yalnızca kitaplar kalır", async () => 
 });
 
 it("istek listesi oynayacağım, izleyeceğim diye ayrı raflarda durur", async () => {
-  jest.mocked(listLibrary).mockResolvedValue([item(1, "game", "planned"), item(1, "movie", "planned")]);
+  jest.mocked(syncLibrary).mockResolvedValue([item(1, "game", "planned"), item(1, "movie", "planned")]);
   await render(<LibraryScreen />);
   await screen.findAllByText(/^kapak:/);
   expect(screen.getByText(new RegExp(`^${t("library.short.want_play")}`))).toBeTruthy();

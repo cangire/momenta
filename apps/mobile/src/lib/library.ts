@@ -120,7 +120,8 @@ export async function removeLibraryEntry(userId: string, mediaId: string): Promi
   if (error) throw error;
 }
 
-interface LibraryRow {
+export interface LibraryRow {
+  media_id: string;
   source: string;
   playtime_minutes: number | null;
   progress_season: number | null;
@@ -170,8 +171,8 @@ function trackOf(m: NonNullable<LibraryRow["media_items"]>): LibraryItem["track"
   };
 }
 
-const LIBRARY_SELECT =
-  "status, rating, owned, owned_platform, watch_provider, source, updated_at, added_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, season_episodes:metadata->season_episodes, last_aired:metadata->aired->last, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind)";
+export const LIBRARY_SELECT =
+  "media_id, status, rating, owned, owned_platform, watch_provider, source, updated_at, added_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, season_episodes:metadata->season_episodes, last_aired:metadata->aired->last, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind)";
 
 function toItem(r: LibraryRow): LibraryItem {
   return {
@@ -201,8 +202,15 @@ function toItem(r: LibraryRow): LibraryItem {
 /** Sunucu tek istekte en çok 1000 satır veriyor; büyük kütüphane (Letterboxd, Goodreads aktarımı) sayfa sayfa okunur. */
 const PAGE_ROWS = 1000;
 
-/** Kullanıcının tüm kütüphanesi, en son güncellenen önce. */
-export async function listLibrary(userId: string): Promise<LibraryItem[]> {
+/** Satırlardan kartlar: aynı içeriğin kayıtları birleşir. */
+export const toLibraryItems = (rows: LibraryRow[]): LibraryItem[] =>
+  mergeDuplicates(rows.filter((r) => r.media_items !== null).map(toItem));
+
+/** Kullanıcının tüm kütüphanesi, en son güncellenen önce. Kendi kütüphanem için lib/library-sync. */
+export const listLibrary = async (userId: string): Promise<LibraryItem[]> =>
+  toLibraryItems(await readLibraryRows(userId));
+
+export async function readLibraryRows(userId: string): Promise<LibraryRow[]> {
   const rows: LibraryRow[] = [];
   for (;;) {
     const { data, error } = await supabase
@@ -218,7 +226,7 @@ export async function listLibrary(userId: string): Promise<LibraryItem[]> {
     rows.push(...(data ?? []));
     if ((data?.length ?? 0) < PAGE_ROWS) break;
   }
-  return mergeDuplicates(rows.filter((r) => r.media_items !== null).map(toItem));
+  return rows;
 }
 
 /** O yıl bitirilenler (yıl özeti), en son biten önce: sunucudaki özetle aynı kural, bitirme tarihi o yıl içinde. */
@@ -257,7 +265,7 @@ export async function listInProgress(userId: string, limit = 5): Promise<Library
     .limit(limit * 2)
     .returns<LibraryRow[]>();
   if (error) throw error;
-  return mergeDuplicates((data ?? []).filter((r) => r.media_items !== null).map(toItem)).slice(0, limit);
+  return toLibraryItems(data ?? []).slice(0, limit);
 }
 
 /**

@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, useWindowDimens
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Pressable } from "@/components/pressable";
+import { useOpenTime } from "@/lib/open-time";
 import { logError } from "@/lib/report-error";
 import { ConcertSheet } from "@/components/concert-sheet";
 import { PersonAvatar } from "@/components/people-row";
@@ -52,6 +53,7 @@ const SHORT = 4;
  */
 export default function CalendarScreen() {
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
+  useOpenTime("calendar", events !== null);
   const [error, setError] = useState(false);
   const { session } = useAuth();
   const userId = session?.user.id;

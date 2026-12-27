@@ -24,6 +24,7 @@ import { useTabRepress } from "@/lib/use-scroll-top";
 import { rememberGroupInvite, takePendingGroupInvite } from "@/lib/group-invite";
 import { useHiddenTypes } from "@/lib/content-types";
 import { useNotSuggested } from "@/lib/not-suggested";
+import { useOpenTime } from "@/lib/open-time";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { genreLabel } from "@/lib/genres";
@@ -38,6 +39,7 @@ export default function HomeScreen() {
   const { profile, session } = useAuth();
   const userId = session?.user.id;
   const [shelves, setShelves] = useState<Shelf[] | null>(null);
+  useOpenTime("home", shelves !== null);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [unread, setUnread] = useState(0);
