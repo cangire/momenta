@@ -141,6 +141,7 @@ interface LibraryRow {
     poster_url: string | null;
     genres: string[];
     season_episodes?: unknown;
+    last_aired?: { season: number; episode: number } | null;
     chapters?: string | null;
     volumes?: string | null;
     issues?: string | null;
@@ -160,6 +161,7 @@ function trackOf(m: NonNullable<LibraryRow["media_items"]>): LibraryItem["track"
   const se = Array.isArray(m.season_episodes) ? (m.season_episodes as unknown[]).map((x) => numOrNull(x) ?? 0) : null;
   return {
     seasonEpisodes: se?.length ? se : null,
+    ...(m.last_aired ? { lastAired: m.last_aired } : {}),
     readTotal: numOrNull(
       m.type === "novel" ? m.volumes : m.type === "comic" ? m.issues : m.type === "youtube" ? m.item_count : m.chapters,
     ),
@@ -169,7 +171,7 @@ function trackOf(m: NonNullable<LibraryRow["media_items"]>): LibraryItem["track"
 }
 
 const LIBRARY_SELECT =
-  "status, rating, owned, owned_platform, watch_provider, source, updated_at, added_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, season_episodes:metadata->season_episodes, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind)";
+  "status, rating, owned, owned_platform, watch_provider, source, updated_at, added_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, season_episodes:metadata->season_episodes, last_aired:metadata->aired->last, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind)";
 
 function toItem(r: LibraryRow): LibraryItem {
   return {

@@ -2,10 +2,21 @@ import { hasReadProgress, type LibraryItem, type MediaType } from "@momenta/shar
 
 import { t } from "@/lib/i18n";
 
+interface Place {
+  season: number;
+  episode: number;
+}
+
+/** `p` yayınlanmış mı? Bilgi yoksa yayınlanmış sayılır. */
+export const hasAired = (p: Place, last: Place | null | undefined): boolean =>
+  !last || p.season < last.season || (p.season === last.season && p.episode <= last.episode);
+
 /** Kütüphane kartında ilerleme takibi için gereken bilgiler (media_items.metadata'dan). */
 export interface ProgressInfo {
   /** Dizi / anime: sezon başına bölüm sayısı. */
   seasonEpisodes: number[] | null;
+  /** Yayınlanan son bölüm: dizi, son bölümü yayınlanmadan bitmiş sayılmaz. */
+  lastAired?: Place | null;
   /** Manga bölüm, novel cilt, çizgi roman sayı, YouTube oynatma listesinde video sayısı. */
   readTotal: number | null;
   /** Seri sürüyor: toplam eski olabilir, sona gelince otomatik "bitti" yapılmaz. */
@@ -34,7 +45,7 @@ function seasonsOf(type: MediaType, info: ProgressInfo | null | undefined): numb
 
 /**
  * Bir ileri / bir geri: sezon sonunda sonraki sezona geçer, sezon başında öncekinin son bölümüne döner.
- * Son sezonun son bölümüne gelince `done` (içerik bitti) döner. Başlangıçtan geri gidilmez (null).
+ * Son sezonun son bölümüne gelince, bölüm yayınlandıysa `done` (içerik bitti) döner. Başlangıçtan geri gidilmez (null).
  */
 export function stepProgress(
   type: MediaType,
@@ -50,7 +61,11 @@ export function stepProgress(
       inSeason !== null && cur.episode >= inSeason && cur.season < seasons!.length
         ? { season: cur.season + 1, episode: 1 }
         : { season: cur.season, episode: cur.episode + 1 };
-    const done = !!seasons && next.season === seasons.length && next.episode >= (seasons[next.season - 1] ?? Infinity);
+    const done =
+      !!seasons &&
+      next.season === seasons.length &&
+      next.episode >= (seasons[next.season - 1] ?? Infinity) &&
+      hasAired(next, info?.lastAired);
     return { ...next, done };
   }
   if (cur.episode > 1) return { season: cur.season, episode: cur.episode - 1, done: false };

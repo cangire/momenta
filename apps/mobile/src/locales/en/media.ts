@@ -631,6 +631,8 @@ const media: Shape<typeof tr> = {
     tooMany: "You can enter up to 5000 pages.",
   },
   episodeProgress: {
+    caughtUp: "You're up to date",
+    caughtUpNext: "You're up to date · {at}: {date}",
     noticesPaused: "You're behind, so we're not sending new episode notifications. They start again once you catch up.",
     catchUp: "Catch up to {at}",
     watchedAll: "I watched it all",

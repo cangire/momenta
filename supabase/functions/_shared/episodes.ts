@@ -153,3 +153,9 @@ export function lastAired(aired: unknown, today: string): Aired["last"] {
   if (a?.next && a.next.date < today) return { season: a.next.season, episode: a.next.episode };
   return a?.last ?? null;
 }
+
+/** Sıradaki bölüm ve günü (bugün dahil); günü geçmişse null: yenisi bir sonraki tazelemede gelir. */
+export function nextAiring(aired: unknown, today: string): Aired["next"] {
+  const next = (aired as Partial<Aired> | null | undefined)?.next;
+  return next && next.date >= today ? next : null;
+}
