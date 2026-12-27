@@ -418,7 +418,7 @@ const account = {
       step1: "Ana sayfadaki takvim simgesine dokun. Bir güne dokununca o gün gelen film, dizi bölümü, oyun, podcast ve videoları da görürsün; “+” ile listene ekle.",
       step2:
         "İzleyeceğin filmlerin Türkiye vizyon / dijital çıkış tarihleri, izlediğin dizilerin sıradaki bölümü ve yeni sezonu, animelerin yayın günü ve beklediğin oyunların çıkışı burada.",
-      step3: "Günü gelince bildirim gönderiyoruz. Tarihi kesin olmayan oyunlar (yalnızca yıl) en altta ayrı durur.",
+      step3: "Günü gelince bildirim gönderiyoruz. Yeni bölümü yalnızca diziyi güncel izleyene bildiririz: 3 bölümden fazla gerideysen, dizinin sayfasında güncele gelince başlar. Tarihi kesin olmayan oyunlar (yalnızca yıl) en altta ayrı durur.",
       step4:
         "Günlük diziler takvimi doldurmaz: yalnızca başlangıç, ara öncesi son bölüm, aradan dönüş ve sezon finali görünür. Dizinin yayın sıklığı (haftalık, aylık…) ilk tarihin yanında yazar.",
       step5:
