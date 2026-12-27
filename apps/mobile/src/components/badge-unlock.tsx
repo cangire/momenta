@@ -4,11 +4,13 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BadgeShape } from "@/components/badge-shape";
+import { RepeatShape } from "@/components/repeat-badge";
 import { colors } from "@/constants/colors";
 import { badgeName, badgeNeed } from "@/lib/badge-text";
 import { badgesOf, getFinishesByYear, takeNewBadges, thisYear, type Badge } from "@/lib/badges";
 import { onFinished } from "@/lib/finished-event";
 import { success } from "@/lib/haptics";
+import { getRepeats, repeatBadges, type RepeatBadge } from "@/lib/repeat-badges";
 import { t } from "@/lib/i18n";
 import { logError } from "@/lib/report-error";
 
@@ -16,7 +18,7 @@ const SHOW_MS = 6000;
 
 /** Uygulama içi rozet kutlaması: bir şey bitirip yeni emoji açılınca üstte kısa bir kart. Bildirim gönderilmez. */
 export function BadgeUnlock({ userId }: { userId: string }) {
-  const [fresh, setFresh] = useState<Badge[]>([]);
+  const [fresh, setFresh] = useState<(Badge | RepeatBadge)[]>([]);
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -26,10 +28,13 @@ export function BadgeUnlock({ userId }: { userId: string }) {
     const check = () => {
       queue = queue
         .then(async () => {
-          const finishes = await getFinishesByYear(userId);
+          const [finishes, repeats] = await Promise.all([getFinishesByYear(userId), getRepeats(userId)]);
           if (!finishes) return;
           // Yalnızca bu yılınki kutlanır; eski bir tarihi düzeltmek kart çıkarmaz.
-          const next = await takeNewBadges(userId, badgesOf(finishes, thisYear()));
+          const next = await takeNewBadges<Badge | RepeatBadge>(userId, [
+            ...badgesOf(finishes, thisYear()),
+            ...repeatBadges(repeats),
+          ]);
           if (cancelled || next.length === 0) return;
           success();
           setFresh(next);
@@ -71,6 +76,8 @@ export function BadgeUnlock({ userId }: { userId: string }) {
               .map((b) => b.emoji)
               .join("")}
           </Text>
+        ) : "times" in last ? (
+          <RepeatShape badge={last} size={52} />
         ) : (
           <BadgeShape badge={last} size={52} />
         )}
@@ -78,10 +85,16 @@ export function BadgeUnlock({ userId }: { userId: string }) {
           <Text style={styles.title}>
             {fresh.length > 1
               ? t("badges.unlockedMany", { count: fresh.length })
-              : t("badges.unlocked", { year: thisYear() })}
+              : "times" in last
+                ? t("badges.repeat.unlocked")
+                : t("badges.unlocked", { year: thisYear() })}
           </Text>
           <Text style={styles.text} numberOfLines={1}>
-            {fresh.length > 1 ? t("badges.see") : `${badgeName(last)} · ${badgeNeed(last)}`}
+            {fresh.length > 1
+              ? t("badges.see")
+              : "times" in last
+                ? `${last.name} · ${last.detail}`
+                : `${badgeName(last)} · ${badgeNeed(last)}`}
           </Text>
         </View>
       </Pressable>
