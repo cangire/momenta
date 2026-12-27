@@ -14,12 +14,9 @@ import { timeAgoTr } from "@/lib/reviews";
 /** Öneri kutusundaki "Gruplar" sekmesi. */
 export function GroupsList({
   groups,
-  searching = false,
   onLongPress,
 }: {
   groups: GroupSummary[];
-  /** Arama sonucu gösteriliyor: "yeni grup" satırı gizlenir. */
-  searching?: boolean;
   onLongPress: (g: GroupSummary) => void;
 }) {
   return (
@@ -31,86 +28,83 @@ export function GroupsList({
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       ListHeaderComponent={
-        searching ? undefined : (
-          <Link href="/group-new" asChild>
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
-              <View style={styles.newRow}>
-                <Ionicons name="add-circle" size={22} color={colors.accent} />
-                <Text style={styles.newText}>{t("groupsList.newGroup")}</Text>
-              </View>
-            </Pressable>
-          </Link>
-        )
+        <Link href="/group-new" asChild>
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <View style={styles.newRow}>
+              <Ionicons name="add-circle" size={22} color={colors.accent} />
+              <Text style={styles.newText}>{t("groupsList.newGroup")}</Text>
+            </View>
+          </Pressable>
+        </Link>
       }
-      ListEmptyComponent={<Text style={styles.empty}>{searching ? t("inbox.noMatch") : t("groupsList.empty")}</Text>}
+      ListEmptyComponent={<Text style={styles.empty}>{t("groupsList.empty")}</Text>}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
-      renderItem={({ item: g }) => {
-        const preview = g.lastMessage
-          ? g.lastMessage.deleted
-            ? t("chatDelete.deleted")
-            : g.lastMessage.reported
-              ? t("chatReport.reported")
-              : t("groupsList.preview", {
-                  sender: g.lastMessage.sender,
-                  text: g.lastMessage.spoiler ? t("groupsList.spoiler") : g.lastMessage.body || t("groupsList.shared"),
-                })
-          : t("groupsList.noMessages");
-        return (
-          <Link href={{ pathname: "/group/[id]", params: { id: g.id } }} asChild>
-            <Pressable
-              onLongPress={() => onLongPress(g)}
-              delayLongPress={350}
-              style={({ pressed }) => pressed && { opacity: 0.6 }}
-            >
-              <View style={styles.row}>
-                <View>
-                  {g.media?.posterUrl ? (
-                    <PosterImage
-                      source={g.media.posterUrl}
-                      title={g.media.title}
-                      type={g.media.type}
-                      style={styles.poster}
-                      contentFit="cover"
-                    />
-                  ) : (
-                    <View style={[styles.poster, styles.posterEmpty]}>
-                      <Ionicons name="chatbubbles" size={22} color={colors.accent} />
-                    </View>
-                  )}
-                  <View style={styles.avatars}>
-                    {g.memberAvatars.slice(0, 2).map((a, i) => (
-                      <View key={i} style={[styles.avatarRing, i > 0 && styles.overlap]}>
-                        <PersonAvatar name={g.name} photoUrl={a} size={20} />
-                      </View>
-                    ))}
-                  </View>
-                </View>
-                <View style={styles.flex}>
-                  <Text style={styles.title} numberOfLines={1}>
-                    {g.name}
-                  </Text>
-                  <Text style={styles.meta} numberOfLines={1}>
-                    {t("groupsList.members", { count: g.memberCount })}
-                    {g.media ? ` · ${g.media.title}` : g.list ? ` · ${g.list.title}` : ""}
-                  </Text>
-                  <Text style={[styles.preview, g.unread > 0 && styles.previewUnread]} numberOfLines={2}>
-                    {preview}
-                  </Text>
-                </View>
-                <View style={styles.side}>
-                  <Text style={styles.time}>{timeAgoTr(g.lastMessage?.at ?? g.updatedAt)}</Text>
-                  {g.unread > 0 ? (
-                    <View style={styles.badge}>
-                      <Text style={styles.badgeText}>{g.unread}</Text>
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-            </Pressable>
-          </Link>
-        );
-      }}
+      renderItem={({ item }) => <GroupRow group={item} onLongPress={() => onLongPress(item)} />}
     />
+  );
+}
+
+/** Bir grup sohbeti: içeriğinin kapağı, üyeler, son mesaj, okunmamış sayısı; basılı tutunca menü. */
+export function GroupRow({ group: g, onLongPress }: { group: GroupSummary; onLongPress: () => void }) {
+  const preview = g.lastMessage
+    ? g.lastMessage.deleted
+      ? t("chatDelete.deleted")
+      : g.lastMessage.reported
+        ? t("chatReport.reported")
+        : t("groupsList.preview", {
+            sender: g.lastMessage.sender,
+            text: g.lastMessage.spoiler ? t("groupsList.spoiler") : g.lastMessage.body || t("groupsList.shared"),
+          })
+    : t("groupsList.noMessages");
+  return (
+    <Link href={{ pathname: "/group/[id]", params: { id: g.id } }} asChild>
+      <Pressable onLongPress={onLongPress} delayLongPress={350} style={({ pressed }) => pressed && { opacity: 0.6 }}>
+        <View style={styles.row}>
+          <View>
+            {g.media?.posterUrl ? (
+              <PosterImage
+                source={g.media.posterUrl}
+                title={g.media.title}
+                type={g.media.type}
+                style={styles.poster}
+                contentFit="cover"
+              />
+            ) : (
+              <View style={[styles.poster, styles.posterEmpty]}>
+                <Ionicons name="chatbubbles" size={22} color={colors.accent} />
+              </View>
+            )}
+            <View style={styles.avatars}>
+              {g.memberAvatars.slice(0, 2).map((a, i) => (
+                <View key={i} style={[styles.avatarRing, i > 0 && styles.overlap]}>
+                  <PersonAvatar name={g.name} photoUrl={a} size={20} />
+                </View>
+              ))}
+            </View>
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.title} numberOfLines={1}>
+              {g.name}
+            </Text>
+            <Text style={styles.meta} numberOfLines={1}>
+              {t("groupsList.members", { count: g.memberCount })}
+              {g.media ? ` · ${g.media.title}` : g.list ? ` · ${g.list.title}` : ""}
+            </Text>
+            <Text style={[styles.preview, g.unread > 0 && styles.previewUnread]} numberOfLines={2}>
+              {preview}
+            </Text>
+          </View>
+          <View style={styles.side}>
+            <Text style={styles.time}>{timeAgoTr(g.lastMessage?.at ?? g.updatedAt)}</Text>
+            {g.unread > 0 ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{g.unread}</Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Pressable>
+    </Link>
   );
 }
 

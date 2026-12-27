@@ -342,7 +342,7 @@ const group = (id: string, name: string) =>
     updatedAt: "2026-12-01T00:00:00Z",
   }) as never;
 
-it("arama azken yok; çoğalınca kişi ve grup adında arar, sekmede bulunan sayısı yazar", async () => {
+it("arama azken yok; çoğalınca kişi ve grup adında birlikte arar", async () => {
   await render(<InboxScreen />);
   await screen.findByText("Ayşe");
   expect(screen.queryByPlaceholderText(t("inbox.search"))).toBeNull();
@@ -355,9 +355,8 @@ it("arama azken yok; çoğalınca kişi ve grup adında arar, sekmede bulunan sa
   expect(screen.getByText("Ayşe")).toBeTruthy();
   expect(screen.queryByText("z")).toBeNull();
   await fireEvent.changeText(input, "isik");
-  expect(screen.getByText(t("inbox.noMatch"))).toBeTruthy();
-  await fireEvent.press(screen.getByText(`${t("inbox.groups")} · 1`));
   expect(screen.getByText("Işık grubu")).toBeTruthy();
+  expect(screen.queryByText("Ayşe")).toBeNull();
   expect(screen.queryByText(t("groupsList.newGroup"))).toBeNull();
 });
 

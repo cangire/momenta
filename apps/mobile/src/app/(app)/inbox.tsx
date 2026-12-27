@@ -1,27 +1,26 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { threadPoster, threadTitle, type RecommendationThread } from "@momenta/shared";
+import type { RecommendationThread } from "@momenta/shared";
 import { LoadError } from "@/components/load-error";
 import { logError } from "@/lib/report-error";
 import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
-import { Image } from "expo-image";
-import { Link, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { t } from "@/lib/i18n";
 import { useConfirmMenu } from "@/components/confirm-menu";
+import { ConversationRow } from "@/components/conversation-row";
 import { GroupsList } from "@/components/groups-list";
+import { InboxResults } from "@/components/inbox-results";
 import { NewChatSheet } from "@/components/new-chat-sheet";
-import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
 import { groupByPerson, type Conversation } from "@/lib/conversations";
 import { fold } from "@/lib/fold";
-import { timeAgoTr } from "@/lib/reviews";
 import { getMyGroups, removeMember, type GroupSummary } from "@/lib/groups";
-import { clearConversation, getThreads, POST_BODY } from "@/lib/social";
+import { clearConversation, getThreads } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 import { useUnread } from "@/providers/unread-provider";
 
@@ -30,7 +29,7 @@ type Tab = "people" | "groups";
 /** Arama kutusu bu kadar sohbetten (kişi + grup) sonra çıkar; azken yer kaplamasın. */
 const SEARCH_FROM = 8;
 
-/** Mesajlar: kişi başına tek sohbet (gelen ve gönderilen öneriler birlikte) ve grup sohbetleri. */
+/** Mesajlar: kişi başına tek sohbet (gelen ve gönderilen öneriler birlikte) ve grup sohbetleri; arama ikisinde birden. */
 export default function InboxScreen() {
   const { session } = useAuth();
   const myId = session?.user.id;
@@ -88,11 +87,7 @@ export default function InboxScreen() {
   const matches = (...names: (string | null | undefined)[]) => !q || names.some((n) => n && fold(n).includes(q));
   const shownPeople = people.filter((c) => matches(c.other.displayName, c.other.username));
   const shownGroups = (groups ?? []).filter((g) => matches(g.name, g.media?.title, g.list?.title));
-  // Sekmedeki sayı: okunmamışlar; ararken bulunanlar (sonuç öbür sekmede olabilir).
-  const badge = (tb: Tab) => {
-    const list = tb === "groups" ? shownGroups : shownPeople;
-    return q ? list.length : list.reduce((n, x) => n + x.unread, 0);
-  };
+  const unread = (tb: Tab) => (tb === "groups" ? (groups ?? []) : people).reduce((n, x) => n + x.unread, 0);
 
   const askClear = (c: Conversation) =>
     openMenu(c.other.displayName ?? c.other.username, {
@@ -124,17 +119,6 @@ export default function InboxScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <View style={styles.tabs}>
-        {(["people", "groups"] as Tab[]).map((tb) => (
-          <Pressable key={tb} onPress={() => setTab(tb)} style={[styles.tab, tab === tb && styles.tabOn]}>
-            <Text style={[styles.tabText, tab === tb && styles.tabTextOn]}>
-              {tb === "people" ? t("inbox.people") : t("inbox.groups")}
-              {badge(tb) > 0 ? ` · ${badge(tb)}` : ""}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-
       {canSearch ? (
         <View style={styles.search}>
           <Ionicons name="search" size={16} color={colors.textMuted} />
@@ -160,30 +144,52 @@ export default function InboxScreen() {
         </View>
       ) : null}
 
-      {tab === "groups" ? (
+      {/* Ararken sekme yok: kişiler ve gruplar tek listede. */}
+      {q ? null : (
+        <View style={styles.tabs}>
+          {(["people", "groups"] as Tab[]).map((tb) => (
+            <Pressable key={tb} onPress={() => setTab(tb)} style={[styles.tab, tab === tb && styles.tabOn]}>
+              <Text style={[styles.tabText, tab === tb && styles.tabTextOn]}>
+                {tb === "people" ? t("inbox.people") : t("inbox.groups")}
+                {unread(tb) > 0 ? ` · ${unread(tb)}` : ""}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
+      {q ? (
+        <InboxResults
+          people={shownPeople}
+          groups={shownGroups}
+          loading={(threads === null && !peopleFailed) || (groups === null && !groupsFailed)}
+          failed={(threads === null && peopleFailed) || (groups === null && groupsFailed)}
+          onRetry={retry}
+          onPersonLongPress={askClear}
+          onGroupLongPress={askLeave}
+        />
+      ) : tab === "groups" ? (
         groups === null && groupsFailed ? (
           <LoadError onRetry={retry} style={styles.spinner} />
         ) : groups === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />
         ) : (
-          <GroupsList groups={shownGroups} searching={!!q} onLongPress={askLeave} />
+          <GroupsList groups={groups} onLongPress={askLeave} />
         )
       ) : (
         <FlatList
           {...listPerfClip}
-          data={shownPeople}
+          data={people}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           keyExtractor={(c) => c.other.id}
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           ListHeaderComponent={
-            q ? undefined : (
-              <Pressable onPress={() => setStarting(true)} accessibilityRole="button" style={styles.newRow}>
-                <Ionicons name="add-circle" size={22} color={colors.accent} />
-                <Text style={styles.newText}>{t("inbox.newMessage")}</Text>
-              </Pressable>
-            )
+            <Pressable onPress={() => setStarting(true)} accessibilityRole="button" style={styles.newRow}>
+              <Ionicons name="add-circle" size={22} color={colors.accent} />
+              <Text style={styles.newText}>{t("inbox.newMessage")}</Text>
+            </Pressable>
           }
           ListEmptyComponent={
             threads === null && peopleFailed ? (
@@ -191,10 +197,10 @@ export default function InboxScreen() {
             ) : threads === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
             ) : (
-              <Text style={styles.empty}>{q ? t("inbox.noMatch") : t("inbox.empty")}</Text>
+              <Text style={styles.empty}>{t("inbox.empty")}</Text>
             )
           }
-          renderItem={({ item }) => <PersonRow conversation={item} onLongPress={() => askClear(item)} />}
+          renderItem={({ item }) => <ConversationRow conversation={item} onLongPress={() => askClear(item)} />}
         />
       )}
       {menu}
@@ -203,53 +209,8 @@ export default function InboxScreen() {
   );
 }
 
-function PersonRow({ conversation: c, onLongPress }: { conversation: Conversation; onLongPress: () => void }) {
-  const name = c.other.displayName ?? c.other.username;
-  // Son hareket: mesajsa metni, öneriyse ne önerildiği.
-  const last = c.threads[0];
-  const poster = threadPoster(last);
-  const preview = last.lastMessage
-    ? `${last.lastMessage.fromMe ? t("inbox.me") : ""}${last.lastMessage.deleted ? t("chatDelete.deleted") : last.lastMessage.reported ? t("chatReport.reported") : last.lastMessage.body === POST_BODY ? t("groupsList.shared") : last.lastMessage.body || "🎞️ GIF"}`
-    : `${t(last.direction === "received" ? "inbox.recommendedToYou" : "inbox.youRecommended")}: ${threadTitle(last)}`;
-  return (
-    <Link href={{ pathname: "/recommendation/[id]", params: { id: last.id } }} asChild>
-      <Pressable onLongPress={onLongPress} delayLongPress={350} style={({ pressed }) => pressed && { opacity: 0.6 }}>
-        <View style={styles.row}>
-          <PersonAvatar name={name} photoUrl={c.other.avatarUrl} size={52} />
-          <View style={styles.flex}>
-            <Text style={styles.title} numberOfLines={1}>
-              {name}
-            </Text>
-            <Text style={[styles.preview, c.unread > 0 && styles.previewUnread]} numberOfLines={2}>
-              {preview}
-            </Text>
-          </View>
-          <View style={styles.side}>
-            <Text style={styles.time}>{timeAgoTr(c.at)}</Text>
-            {c.unread > 0 ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{c.unread}</Text>
-              </View>
-            ) : null}
-          </View>
-          {poster ? (
-            <Image
-              source={poster}
-              recyclingKey={last.id}
-              cachePolicy="memory-disk"
-              style={styles.poster}
-              contentFit="cover"
-            />
-          ) : null}
-        </View>
-      </Pressable>
-    </Link>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg, paddingTop: HEADER_SPACE },
-  flex: { flex: 1, gap: 2 },
   tabs: { flexDirection: "row", gap: 8, paddingHorizontal: 20, marginBottom: 8 },
   tab: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 7 },
   tabOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
@@ -273,21 +234,4 @@ const styles = StyleSheet.create({
   empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 30 },
   error: { color: colors.danger, fontSize: 14, textAlign: "center", marginTop: 30 },
   separator: { height: 1, backgroundColor: colors.border },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
-  poster: { width: 36, height: 54, borderRadius: 6, backgroundColor: colors.surface },
-  title: { color: colors.text, fontSize: 15, fontWeight: "700" },
-  preview: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
-  previewUnread: { color: colors.text, fontWeight: "700" },
-  side: { alignItems: "flex-end", gap: 6 },
-  time: { color: colors.textMuted, fontSize: 12 },
-  badge: {
-    backgroundColor: colors.accentFill,
-    borderRadius: 10,
-    minWidth: 20,
-    height: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 5,
-  },
-  badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
 });
