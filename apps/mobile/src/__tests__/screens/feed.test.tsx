@@ -5,6 +5,7 @@ import FeedScreen from "@/app/(app)/(tabs)/feed";
 import { saveCachedFeed } from "@/lib/feed-cache";
 import type { FeedGroup } from "@/lib/feed-groups";
 import { t } from "@/lib/i18n";
+import { logError } from "@/lib/report-error";
 import { getFeed, getForYouFeed, myFollowingCount } from "@/lib/social";
 
 jest.mock("react-native-safe-area-context", () => ({
@@ -197,5 +198,48 @@ describe("açılış", () => {
     await render(<FeedScreen />);
     await waitFor(() => expect(getFeed).toHaveBeenCalled());
     expect(screen.getByText(/kart:r-u8-m8/)).toBeTruthy();
+  });
+});
+
+describe("daha fazla yükle", () => {
+  const page = (from: number) => Array.from({ length: 30 }, (_, i) => item(from + i));
+  // İstek sürerken de dönsün diye sonucu beklenmez.
+  const end = () => act(async () => void screen.getByTestId("feed-for-you").props.onEndReached());
+  const openPage = async () => {
+    jest.mocked(getForYouFeed).mockReset().mockResolvedValue([]).mockResolvedValueOnce(page(1));
+    await render(<FeedScreen />);
+    await act(async () => {});
+  };
+
+  it("sürerken ikinci kez istenmez; tekrar gelen gönderi bir kez görünür", async () => {
+    await openPage();
+    let answer!: (v: FeedItem[]) => void;
+    jest.mocked(getForYouFeed).mockReturnValueOnce(new Promise((r) => (answer = r)));
+    await end();
+    await end();
+    expect(getForYouFeed).toHaveBeenCalledTimes(2);
+    // Sıralama kaydığı için ilk sayfanın son gönderisi yeniden gelir.
+    await act(async () => answer(page(30)));
+    const shown = screen.getByTestId("feed-for-you").props.data as { key: string }[];
+    expect(new Set(shown.map((x) => x.key)).size).toBe(shown.length);
+  });
+
+  it("bağlantı koparsa eldekiler kalır, sonra yeniden denenir", async () => {
+    await openPage();
+    jest.mocked(getForYouFeed).mockRejectedValueOnce(new Error("ağ")).mockResolvedValueOnce([]);
+    await end();
+    await act(async () => {});
+    expect(logError).toHaveBeenCalledWith(expect.any(Error), "feed.loadMore");
+    await end();
+    expect(getForYouFeed).toHaveBeenCalledTimes(3);
+  });
+
+  it("yenilerken bağlantı yoksa dönen simge durur", async () => {
+    await openPage();
+    const control = () => screen.getByTestId("feed-for-you").props.refreshControl.props;
+    jest.mocked(getFeed).mockRejectedValueOnce(new Error("ağ"));
+    await act(async () => control().onRefresh());
+    expect(control().refreshing).toBe(false);
+    expect(logError).toHaveBeenCalledWith(expect.any(Error), "feed.refresh");
   });
 });

@@ -210,6 +210,8 @@ export interface MediaDetail extends SearchResult {
   episodeCount?: number | null;
   /** Bölüm takibi: sezon başına bölüm sayısı. */
   seasonEpisodes?: number[] | null;
+  /** Bilgi eski, arkada tazeleniyor: birkaç saniye sonra `fresh` ile yeniden istenir. */
+  refreshing?: boolean;
   /** Dizi / anime: yayınlanan son bölüm. */
   lastAired?: { season: number; episode: number } | null;
   /** Sıradaki bölüm ve günü (YYYY-MM-DD). */

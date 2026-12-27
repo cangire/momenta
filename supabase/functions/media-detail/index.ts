@@ -2,6 +2,7 @@
 // Kaynaklar: TMDB (film/dizi/anime, TR platformları) ve AniList (anime: açıklama, karakterler,
 // uluslararası yayın linkleri; manga / novel: özet, yazar / çizer, bölüm / cilt, yayın durumu, okuma linkleri). Veri 24 saat önbellekte tutulur.
 
+import { canServeOld, mergeMetadata, metadataDiff } from "../_shared/metadata.ts";
 import { itadEnabled, itadLookup, itadPricesForPage, type GamePrices } from "../_shared/itad.ts";
 import { adminClient, cors, getUserId, internalOnly, rateLimited } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -132,6 +133,8 @@ const PROVIDER_EN: Record<string, string> = {
   Yayın: "Broadcast",
 };
 
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
+
 Deno.serve(withLang(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   // Dış API kotalarını korumak için yalnızca oturum açmış kullanıcılar (uygulama her zaman oturumla çağırır).
@@ -144,15 +147,21 @@ Deno.serve(withLang(async (req) => {
   if (limited) return limited;
 
   let id = "";
+  // Uygulama eski bilgiyi gösterdikten sonra yenisini `fresh` ile ister.
+  let fresh = false;
   try {
-    ({ id = "" } = await req.json());
+    ({ id = "", fresh = false } = await req.json());
   } catch {
     return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
   if (!UUID_RE.test(id)) return json({ error: L("Geçersiz içerik kimliği", "Invalid content ID") }, 400);
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  return detail(db, id, internal || fresh === true);
+}));
 
+/** İçerik ayrıntısı. `wait`: süresi geçmiş bilgi dış kaynaklardan tazelenmeden yanıt verilmez. Hata fırlatmaz. */
+async function detail(db: SupabaseClient, id: string, wait: boolean): Promise<Response> {
   try {
     const { data: media, error } = await db
       .from("media_items")
@@ -163,6 +172,13 @@ Deno.serve(withLang(async (req) => {
     if (!media) return json({ error: L("İçerik bulunamadı", "Content not found") }, 404);
 
     let meta = (media.metadata ?? {}) as Record<string, unknown>;
+    // Kayıtlı hâl: yalnızca buna göre değişen alanlar yazılır.
+    let saved = { ...meta };
+    const saveMeta = async () => {
+      const { patch, remove } = metadataDiff(saved, meta);
+      await mergeMetadata(db, id, patch, remove);
+      saved = { ...meta };
+    };
     let genres = media.genres as string[];
     const fetchedAt = typeof meta.detail_fetched_at === "string" ? Date.parse(meta.detail_fetched_at) : 0;
 
@@ -182,7 +198,12 @@ Deno.serve(withLang(async (req) => {
         },
       ]);
     }
-    if (!feedArticle && (Date.now() - fetchedAt > CACHE_MS || meta.detail_version !== DETAIL_VERSION)) {
+    const stale = !feedArticle && (Date.now() - fetchedAt > CACHE_MS || meta.detail_version !== DETAIL_VERSION);
+    // Elde yakın tarihli bilgi varsa sayfa dış kaynakları beklemez: o gösterilir, arkada tazelenir; uygulama birkaç
+    // saniye sonra yenisini ister (`refreshing`).
+    const refreshing = stale && !wait && canServeOld(fetchedAt);
+    if (refreshing) EdgeRuntime.waitUntil(detail(db, id, true));
+    if (stale && !refreshing) {
       const hasTmdb = typeof meta.tmdb_id === "number";
       const tmdb: TmdbDetailResult | null = hasTmdb
         ? await getTmdbDetail(meta.tmdb_type as "movie" | "tv", Number(meta.tmdb_id), COUNTRY)
@@ -443,10 +464,10 @@ Deno.serve(withLang(async (req) => {
       else if (ytFresh?.genres.length) genres = ytFresh.genres;
       else if (ytChannelGenres.length) genres = ytChannelGenres;
 
+      await saveMeta();
       const { error: upErr } = await db
         .from("media_items")
         .update({
-          metadata: meta,
           genres,
           // Animede başlık AniList'ten (İngilizce/romaji + Japonca).
           ...(anilist ? { title: anilist.title, original_title: anilist.originalTitle } : {}),
@@ -657,7 +678,7 @@ Deno.serve(withLang(async (req) => {
             })),
           );
           meta = { ...meta, region_at: { ...at, [userRegion]: new Date().toISOString() } };
-          await db.from("media_items").update({ metadata: meta }).eq("id", id);
+          await saveMeta();
         } catch (e) {
           console.warn("Bölge platformları alınamadı", userRegion, e);
         }
@@ -670,7 +691,7 @@ Deno.serve(withLang(async (req) => {
     if (media.type === "game" && itadEnabled() && userRegion !== COUNTRY) {
       const all = (meta.itad_regional ?? {}) as Record<string, { at: string; prices: GamePrices | null }>;
       const cur = all[userRegion];
-      if (cur && Date.now() - Date.parse(cur.at) < PRICE_CACHE_MS) storePrices = cur.prices;
+      if (cur && (refreshing || Date.now() - Date.parse(cur.at) < PRICE_CACHE_MS)) storePrices = cur.prices;
       else {
         try {
           let itadId = typeof meta.itad_id === "string" && meta.itad_id ? meta.itad_id : null;
@@ -685,14 +706,14 @@ Deno.serve(withLang(async (req) => {
             itad_id: itadId ?? "",
             itad_regional: { ...all, [userRegion]: { at: new Date().toISOString(), prices: storePrices } },
           };
-          await db.from("media_items").update({ metadata: meta }).eq("id", id);
+          await saveMeta();
         } catch (e) {
           console.warn("ITAD bölge fiyatları alınamadı", userRegion, e);
         }
       }
     } else if (media.type === "game" && itadEnabled()) {
       const checked = typeof meta.itad_checked_at === "string" ? Date.parse(meta.itad_checked_at) : 0;
-      if (Date.now() - checked < PRICE_CACHE_MS) storePrices = (meta.itad_prices as GamePrices | null) ?? null;
+      if (refreshing || Date.now() - checked < PRICE_CACHE_MS) storePrices = (meta.itad_prices as GamePrices | null) ?? null;
       else {
         try {
           let itadId = typeof meta.itad_id === "string" && meta.itad_id ? meta.itad_id : null;
@@ -708,7 +729,7 @@ Deno.serve(withLang(async (req) => {
             itad_prices: storePrices,
             itad_checked_at: new Date().toISOString(),
           };
-          await db.from("media_items").update({ metadata: meta }).eq("id", id);
+          await saveMeta();
         } catch (e) {
           console.warn("ITAD fiyatları alınamadı", e);
         }
@@ -742,7 +763,7 @@ Deno.serve(withLang(async (req) => {
           const loc = await tmdbLocalized(meta.tmdb_type as "movie" | "tv", Number(meta.tmdb_id));
           en = { ...(cur ?? {}), ...loc, fetched_at: new Date().toISOString() };
           meta = { ...meta, en };
-          await db.from("media_items").update({ metadata: meta }).eq("id", id);
+          await saveMeta();
         } catch (e) {
           console.warn("İngilizce katman alınamadı:", e);
           en = cur;
@@ -795,6 +816,7 @@ Deno.serve(withLang(async (req) => {
     });
 
     return json({
+      ...(refreshing ? { refreshing: true } : {}),
       id: media.id,
       type: media.type,
       title: names.title,
@@ -907,4 +929,4 @@ Deno.serve(withLang(async (req) => {
     console.error(e);
     return json({ error: L("Detay şu an alınamıyor", "Details are unavailable right now") }, 500);
   }
-}));
+}
