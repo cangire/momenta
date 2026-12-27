@@ -2,7 +2,7 @@ import type { LibraryEntry, LibraryItem, LibraryStatus, MediaType } from "@momen
 
 import { emitFinished } from "@/lib/finished-event";
 import { refreshCalendarFor } from "@/lib/calendar";
-import { isAiring } from "@/lib/progress";
+import { finishPlace, isAiring, isBefore } from "@/lib/progress";
 import { supabase } from "@/lib/supabase";
 
 /** Kullanıcının bu içerik için kütüphane kaydı (yoksa null). */
@@ -27,6 +27,25 @@ export async function getLibraryEntry(userId: string, mediaId: string): Promise<
     : null;
 }
 
+/**
+ * Yeni "bitirdim" denen içerikte ilerleme son bölüme geçer (kaldığı yerde durmasın). Zaten bitmişte ve son bölümü
+ * bilinmeyende null; okunamazsa da null: durum yine kaydedilir.
+ */
+async function finishProgress(userId: string, mediaId: string) {
+  try {
+    const [entry, { data }] = await Promise.all([
+      getLibraryEntry(userId, mediaId),
+      supabase.from("media_items").select(`type, ${TRACK_SELECT}`).eq("id", mediaId).maybeSingle(),
+    ]);
+    const m = data as unknown as NonNullable<LibraryRow["media_items"]> | null;
+    const end = m ? finishPlace(m.type, trackOf(m)) : null;
+    if (!end || entry?.status === "completed" || (entry?.progress && !isBefore(entry.progress, end))) return null;
+    return { progress_season: end.season, progress_episode: end.episode };
+  } catch {
+    return null;
+  }
+}
+
 /** Kaydı oluşturur ya da günceller. */
 export async function saveLibraryEntry(
   userId: string,
@@ -39,11 +58,13 @@ export async function saveLibraryEntry(
     watchProvider?: string | null;
   },
 ): Promise<void> {
+  const finish = entry.status === "completed" ? await finishProgress(userId, mediaId) : null;
   const { error } = await supabase.from("user_library").upsert({
     user_id: userId,
     media_id: mediaId,
     status: entry.status,
     rating: entry.rating,
+    ...finish,
     // Sahiplik verilmediyse mevcut değere dokunma.
     ...(entry.owned !== undefined ? { owned: entry.owned, owned_platform: entry.ownedPlatform ?? null } : {}),
     // İzleme platformu verilmediyse mevcut değere dokunma.
@@ -171,8 +192,12 @@ function trackOf(m: NonNullable<LibraryRow["media_items"]>): LibraryItem["track"
   };
 }
 
+/** İlerleme bilgisi (trackOf). */
+const TRACK_SELECT =
+  "season_episodes:metadata->season_episodes, last_aired:metadata->aired->last, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind" as const;
+
 export const LIBRARY_SELECT =
-  "media_id, status, rating, owned, owned_platform, watch_provider, source, updated_at, added_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, season_episodes:metadata->season_episodes, last_aired:metadata->aired->last, chapters:metadata->>chapters, volumes:metadata->>volumes, issues:metadata->>issues, item_count:metadata->>item_count, publish_status:metadata->>publish_status, yt_kind:metadata->>yt_kind)";
+  `media_id, status, rating, owned, owned_platform, watch_provider, source, updated_at, added_at, playtime_minutes, progress_season, progress_episode, media_items(id, type, title:title_l, original_title, year, poster_url:poster_l, genres, ${TRACK_SELECT})` as const;
 
 function toItem(r: LibraryRow): LibraryItem {
   return {

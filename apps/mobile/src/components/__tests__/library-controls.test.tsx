@@ -19,7 +19,7 @@ jest.mock("@/lib/library", () => ({
 }));
 jest.mock("@/lib/haptics", () => ({ tap: jest.fn() }));
 jest.mock("@/providers/auth-provider", () => ({ useAuth: () => ({ session: { user: { id: "me" } } }) }));
-// Puan seçici: 8 puan düğmesi; "Nasıldı?" penceresi: açıkken metin.
+// Puan seçici: 8 puan düğmesi.
 jest.mock("@/components/rating-picker", () => ({
   RatingPicker: ({ onChange }: { onChange: (n: number) => void }) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -31,14 +31,6 @@ jest.mock("@/components/rating-picker", () => ({
     );
   },
 }));
-jest.mock("@/components/quick-review-sheet", () => ({
-  QuickReviewSheet: ({ visible }: { visible: boolean }) => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { Text } = require("react-native");
-    return visible ? <Text>nasıldı-penceresi</Text> : null;
-  },
-}));
-
 const entry = (p: Record<string, unknown> = {}) => ({
   status: "in_progress",
   rating: null,
@@ -113,24 +105,12 @@ it("puan verilince mevcut durum korunur (sıradaysa önce duruma geçilir)", asy
   );
 });
 
-it("bitirince yorumu yoksa 'Nasıldı?' sorulur; varsa sorulmaz", async () => {
-  await render(<LibraryControls mediaId="m1" type="movie" title="Dune" />);
-  await loaded();
-  await press(label("movie", "completed"));
-  await waitFor(() => expect(screen.getByText("nasıldı-penceresi")).toBeTruthy());
-  expect(mockDb.call("from:reviews").args("eq")).toEqual([
-    ["user_id", "me"],
-    ["media_id", "m1"],
-  ]);
-});
-
-it("yorum zaten varsa 'Nasıldı?' açılmaz", async () => {
-  mockDb.respond("from:reviews", { data: { id: "r1" } });
-  await render(<LibraryControls mediaId="m1" type="movie" title="Dune" />);
+it("bitirince yorum istenmez; yorum yazmak kullanıcıya kalır", async () => {
+  await render(<LibraryControls mediaId="m1" type="movie" />);
   await loaded();
   await press(label("movie", "completed"));
   await waitFor(() => expect(saveLibraryEntry).toHaveBeenCalled());
-  expect(screen.queryByText("nasıldı-penceresi")).toBeNull();
+  expect(mockDb.count("from:reviews")).toBe(0);
 });
 
 it("kaydetme başarısızsa eski hâline döner ve hata gösterilir", async () => {
