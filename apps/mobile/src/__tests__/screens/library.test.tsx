@@ -31,7 +31,6 @@ jest.mock("@/components/media-menu", () => ({ useMediaMenu: () => ({ open: jest.
 jest.mock("@/components/steam-card", () => ({ SteamCard: () => null }));
 jest.mock("@/components/xbox-card", () => ({ XboxCard: () => null }));
 jest.mock("@/components/empty-library", () => ({ EmptyLibrary: () => null }));
-jest.mock("@/components/quick-review-sheet", () => ({ QuickReviewSheet: () => null }));
 jest.mock("@/components/library-poster", () => ({
   LibraryPoster: ({ item }: { item: LibraryItem }) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports

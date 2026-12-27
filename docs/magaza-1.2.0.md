@@ -32,7 +32,7 @@ GRUBUNLA
 
 ARKADAŞLARINLA
 • Akış'ta takip ettiklerinin ne izlediğini, ne okuduğunu ve ne düşündüğünü gör.
-• Bitirince "Nasıldı?" diye sorulur: puan ver, kısa bir yorum yaz.
+• Bitirdiklerine puan ver, istersen kısa bir yorum yaz.
 • Dizi ve animede bölüm bölüm yorum; o bölüme gelmediysen kapalı durur.
 • Listeler oluştur, paylaş, arkadaşlarını davet et.
 ```
@@ -52,7 +52,7 @@ WITH YOUR GROUP
 
 WITH FRIENDS
 • See what the people you follow are watching, reading and thinking in your Feed.
-• Finish something and Momenta asks "How was it?": rate it and leave a short review.
+• Rate what you finish and, if you like, leave a short review.
 • Comments for every episode of shows and anime, hidden until you reach that episode.
 • Make lists, share them and invite friends.
 ```

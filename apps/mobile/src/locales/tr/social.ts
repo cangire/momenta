@@ -253,14 +253,6 @@ const social = {
     spoilerCover: "Spoiler, göstermek için dokun",
     report: "Şikayet et",
   },
-  quickReview: {
-    title: "{title} nasıldı?",
-    lead: "Birkaç kelime yeter. Yorumun takipçilerinin Akış'ında görünür. Spoiler içeriyorsa işaretle; izlemeyenler dokunmadan görmez.",
-    thanks: "Paylaşıldı",
-    posted: "Yorumun Akış'ta. İstersen arkadaşlarına dışarıdan da gönder.",
-    shareOutside: "Dışarıda da paylaş",
-    spoilerHidden: "(Yorumumda spoiler var, Momenta'da oku.)",
-  },
   reviewsSection: {
     spoilerWarn: "Bu yorum spoiler içeriyor olabilir. İzlemeyenler için işaretlemek ister misin?",
     spoilerMark: "İşaretle",

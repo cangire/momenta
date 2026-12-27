@@ -1,4 +1,6 @@
 import {
+  finishedAt,
+  finishPlace,
   catchUpTarget,
   isAiring,
   isSteppable,
@@ -161,4 +163,26 @@ it("stepProgress: son bölüm yayınlanmadan dizi bitmiş sayılmaz, ama ilerlen
   const tv = (episode: number) => info({ seasonEpisodes: [10], lastAired: { season: 1, episode } });
   expect(stepProgress("tv", tv(9), { season: 1, episode: 9 }, 1)).toEqual({ season: 1, episode: 10, done: false });
   expect(stepProgress("tv", tv(10), { season: 1, episode: 9 }, 1)).toEqual({ season: 1, episode: 10, done: true });
+});
+
+describe("bitirme yeri", () => {
+  const info = (p: object) => ({ seasonEpisodes: null, readTotal: null, ongoing: false, videoSeries: false, ...p });
+
+  it("yayınlanan son bölüm; duyurulmuş sezon sayılmaz, bilinmiyorsa null", () => {
+    expect(finishPlace("tv", info({ seasonEpisodes: [10, 8] }))).toEqual({ season: 2, episode: 8 });
+    expect(finishPlace("tv", info({ seasonEpisodes: [10, 8], lastAired: { season: 1, episode: 10 } }))).toEqual({
+      season: 1,
+      episode: 10,
+    });
+    expect(finishPlace("manga", info({ readTotal: 120 }))).toEqual({ season: 1, episode: 120 });
+    expect(finishPlace("manga", info({ readTotal: 120, ongoing: true }))).toBeNull();
+    expect(finishPlace("movie", info({}))).toBeNull();
+  });
+
+  it("ortada kalan kayıt sona taşınır, sezon sonundaki yeni sezon için yerinde kalır", () => {
+    const end = { season: 3, episode: 8 };
+    expect(finishedAt({ season: 1, episode: 4 }, end, [10, 10, 8])).toEqual(end);
+    expect(finishedAt({ season: 1, episode: 0 }, end, [10, 10, 8])).toEqual(end);
+    expect(finishedAt({ season: 2, episode: 10 }, end, [10, 10, 8])).toEqual({ season: 2, episode: 10 });
+  });
 });

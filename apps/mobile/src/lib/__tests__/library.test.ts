@@ -68,9 +68,32 @@ describe("getLibraryEntry", () => {
 });
 
 describe("saveLibraryEntry", () => {
+  const show = { type: "tv", season_episodes: [10, 8], last_aired: { season: 2, episode: 8 } };
+  const upsertAfter = async (entry: object | null, media: object | null) => {
+    mockDb.reset();
+    mockDb.respond("from:user_library", { data: entry });
+    mockDb.respond("from:media_items", { data: media });
+    await saveLibraryEntry("u1", "m1", { status: "completed", rating: null });
+    return mockDb.call("from:user_library", 1).first("upsert");
+  };
+
+  it("bitirdim deyince ilerleme son bölüme geçer", async () => {
+    const last = { progress_season: 2, progress_episode: 8 };
+    const watching = { status: "in_progress", progress_season: 1, progress_episode: 4 };
+    expect(await upsertAfter(watching, show)).toMatchObject(last);
+    expect(await upsertAfter(null, show)).toMatchObject(last);
+  });
+
+  it("zaten bitmişse (yeni sezon gelmiş olabilir) ve filmde ilerlemeye dokunmaz", async () => {
+    const done = { status: "completed", progress_season: 1, progress_episode: 10 };
+    expect(await upsertAfter(done, show)).not.toHaveProperty("progress_season");
+    expect(await upsertAfter(null, { type: "movie" })).not.toHaveProperty("progress_season");
+  });
+
   it("sahiplik verilmediyse mevcut değere dokunmaz, kaynak elle", async () => {
     await saveLibraryEntry("u1", "m1", { status: "completed", rating: 9 });
-    const body = mockDb.call("from:user_library").first("upsert") as Record<string, unknown>;
+    // İlk çağrı eski kaydı okur (ilerleme son bölüme geçecek mi).
+    const body = mockDb.call("from:user_library", 1).first("upsert") as Record<string, unknown>;
     expect(body).toMatchObject({ user_id: "u1", media_id: "m1", status: "completed", rating: 9, source: "manual" });
     expect(body).not.toHaveProperty("owned");
     expect(refreshCalendarFor).toHaveBeenCalledWith(["m1"]);
@@ -90,7 +113,7 @@ describe("saveLibraryEntry", () => {
     expect(mockDb.call("from:user_library").first("upsert")).toMatchObject({ watch_provider: null });
     mockDb.reset();
     await saveLibraryEntry("u1", "m1", { status: "completed", rating: 8 });
-    expect(mockDb.call("from:user_library").first("upsert")).not.toHaveProperty("watch_provider");
+    expect(mockDb.call("from:user_library", 1).first("upsert")).not.toHaveProperty("watch_provider");
   });
 
   it("hata fırlatılır", async () => {

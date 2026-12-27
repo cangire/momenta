@@ -24,7 +24,6 @@ import { useTabRepress } from "@/lib/use-scroll-top";
 import { useMediaMenu } from "@/components/media-menu";
 import { TextField } from "@/components/form";
 import { LibraryPoster, type ProgressHandler } from "@/components/library-poster";
-import { QuickReviewSheet } from "@/components/quick-review-sheet";
 import { SteamCard } from "@/components/steam-card";
 import { XboxCard } from "@/components/xbox-card";
 import { TYPE_ICONS } from "@/components/type-picker";
@@ -33,7 +32,6 @@ import { fonts } from "@/constants/fonts";
 import { LIBRARY_SHELF_ORDER, type LibraryShelf, libraryShelfOf, shelfShort, shelfTitle } from "@/lib/library-shelves";
 import { syncLibrary } from "@/lib/library-sync";
 import { getLibrarySort, type LibrarySort, setLibrarySort, sortLibrary } from "@/lib/library-sort";
-import { supabase } from "@/lib/supabase";
 import { useOpenTime } from "@/lib/open-time";
 import { useAuth } from "@/providers/auth-provider";
 import { mediaTypeLabels } from "@/lib/labels";
@@ -86,9 +84,6 @@ export default function LibraryScreen() {
   };
   const [showLinks, setShowLinks] = useState<boolean | null>(null);
   const { width } = useWindowDimensions();
-  // Karttaki + ile son bölüme gelinip bitirildiyse ve yorum yoksa: "Nasıldı?"
-  const [askReview, setAskReview] = useState<LibraryItem | null>(null);
-
   // Kart üzerindeki − / + : listeyi yerinde günceller; bitince içerik "Bitti" rafına geçer.
   const onProgress: ProgressHandler = (item, progress, done) => {
     setItems((prev) =>
@@ -104,17 +99,6 @@ export default function LibraryScreen() {
           )
         : prev,
     );
-    if (done && userId) {
-      supabase
-        .from("reviews")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("media_id", item.media.id)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (!data) setAskReview(item);
-        });
-    }
   };
 
   // Yükler; dönen fonksiyon bekleyen isteğin sonucunu yok sayar.
@@ -410,16 +394,6 @@ export default function LibraryScreen() {
           )}
         />
       )}
-      {askReview ? (
-        <QuickReviewSheet
-          visible
-          mediaId={askReview.media.id}
-          title={askReview.media.title}
-          initialRating={askReview.rating}
-          onClose={() => setAskReview(null)}
-          onSaved={load}
-        />
-      ) : null}
       {media.menu}
     </SafeAreaView>
   );

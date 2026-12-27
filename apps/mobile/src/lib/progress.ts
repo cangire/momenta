@@ -78,6 +78,29 @@ export function stepProgress(
   return null;
 }
 
+/** `a`, `b`den önceki bir bölüm mü? */
+export const isBefore = (a: Place, b: Place): boolean =>
+  a.season < b.season || (a.season === b.season && a.episode < b.episode);
+
+/** "Bitirdim" deyince ilerlemenin geçeceği yer: yayınlanan son bölüm. Bilinmiyorsa (film, süren manga…) null. */
+export function finishPlace(type: MediaType, info: ProgressInfo | null | undefined): Place | null {
+  const seasons = seasonsOf(type, info);
+  const last = type === "tv" || type === "anime" ? info?.lastAired : null;
+  const count = seasons?.[seasons.length - 1];
+  const end = count ? { season: seasons!.length, episode: count } : null;
+  return end && hasAired(end, last) ? end : last ? { season: last.season, episode: last.episode } : null;
+}
+
+/**
+ * Bitirilmiş dizide gösterilecek yer. Eskiden "Bitirdim" ilerlemeyi yerinde bırakıyordu: sezon ortasında (ya da başta)
+ * kalan kayıt sonda gösterilir. Sezon sonunda duran kayda dokunulmaz: sonradan yeni sezon gelmiştir.
+ */
+export function finishedAt(cur: Place, end: Place | null, seasons: number[] | null | undefined): Place {
+  if (!end || !isBefore(cur, end)) return cur;
+  const count = seasons?.[cur.season - 1];
+  return cur.episode > 0 && count && cur.episode >= count ? cur : end;
+}
+
 /** Kısa ilerleme etiketi: "S2 · B5", "Böl. 120", "Cilt 3", "#12", "Video 4". */
 export function progressLabel(type: MediaType, info: ProgressInfo | null | undefined, p: LibraryItem["progress"]) {
   const episode = p?.episode ?? 0;

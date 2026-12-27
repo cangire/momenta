@@ -43,7 +43,6 @@ const KNOWN_LONG = new Set([
   "apps/mobile/src/app/sign-in.tsx",
   "apps/mobile/src/components/community-comments.tsx",
   "apps/mobile/src/components/dub-editor.tsx",
-  "apps/mobile/src/components/episode-progress.tsx",
   "apps/mobile/src/components/feed-card.tsx",
   "apps/mobile/src/components/group-events.tsx",
   "apps/mobile/src/components/meme-canvas.tsx",

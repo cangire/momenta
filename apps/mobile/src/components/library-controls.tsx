@@ -4,11 +4,9 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { FinishRow } from "@/components/finish-row";
 import { Pressable } from "@/components/pressable";
-import { QuickReviewSheet } from "@/components/quick-review-sheet";
 import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
 import { libraryStatusLabel, ownedPlatformLabels, shortProvider } from "@/lib/labels";
@@ -55,8 +53,6 @@ interface Props {
   syncKey?: number;
   /** Kayıt değiştikten sonra çağrılır — yorumlar bölümü puanı tazelesin. */
   onChange?: () => void;
-  /** İçeriğin adı: "Bitirdim" deyince açılan "Nasıldı?" penceresinde. */
-  title?: string;
   /** İçeriğin Türkiye'de izlenebildiği platformlar ("Nerede izliyorsun?" seçenekleri; boşsa yaygın platformlar). */
   watchOptions?: string[];
 }
@@ -68,7 +64,6 @@ export function LibraryControls({
   airing = false,
   syncKey = 0,
   onChange,
-  title,
   watchOptions,
 }: Props) {
   const { session } = useAuth();
@@ -76,8 +71,6 @@ export function LibraryControls({
   // `loadedFor`: kaydın hangi içerik için yüklendiği — başka içeriğe geçince eski veri görünmesin.
   const [state, setState] = useState<{ loadedFor: string; entry: Entry } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // "Bitirdim" deyince (yorumu yoksa) "Nasıldı?" penceresi.
-  const [askReview, setAskReview] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
@@ -127,18 +120,6 @@ export function LibraryControls({
       ownedPlatform,
       watchProvider: entry?.watchProvider,
     });
-    // Yeni bitirildiyse ve henüz yorum yoksa: "Nasıldı?" diye sor (takipçilerin Akış'ına düşer).
-    if (status === "completed" && userId && title) {
-      supabase
-        .from("reviews")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("media_id", mediaId)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (!data) setAskReview(true);
-        });
-    }
   }
 
   function toggleOwned() {
@@ -278,16 +259,6 @@ export function LibraryControls({
       ) : null}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {title ? (
-        <QuickReviewSheet
-          visible={askReview}
-          mediaId={mediaId}
-          title={title}
-          initialRating={entry?.rating ?? null}
-          onClose={() => setAskReview(false)}
-          onSaved={() => onChange?.()}
-        />
-      ) : null}
     </View>
   );
 }
