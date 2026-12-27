@@ -648,7 +648,6 @@ const media: Shape<typeof tr> = {
     jumpSeasonMax: { one: "There is {count} season.", other: "There are {count} seasons." },
     jumpUnit: { episode: "Episode", volume: "Volume", issue: "Issue", video: "Video" },
     caughtUp: "You're up to date",
-    caughtUpNext: "You're up to date · {at}: {date}",
     noticesPaused: "You're behind, so we're not sending new episode notifications. They start again once you catch up.",
     catchUp: "Catch up to {at}",
     watchedAll: "I watched it all",
