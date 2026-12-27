@@ -31,9 +31,10 @@ import { QuickReviewSheet } from "@/components/quick-review-sheet";
 import { SteamCard } from "@/components/steam-card";
 import { XboxCard } from "@/components/xbox-card";
 import { colors } from "@/constants/colors";
-import { listLibrary } from "@/lib/library";
+import { syncLibrary } from "@/lib/library-sync";
 import { getLibrarySort, type LibrarySort, setLibrarySort, sortLibrary } from "@/lib/library-sort";
 import { supabase } from "@/lib/supabase";
+import { useOpenTime } from "@/lib/open-time";
 import { useAuth } from "@/providers/auth-provider";
 import { librarySectionLabels, mediaTypeLabels } from "@/lib/labels";
 import { dateLocale, t } from "@/lib/i18n";
@@ -67,6 +68,7 @@ export default function LibraryScreen() {
   const userId = session?.user.id;
   const [items, setItems] = useState<LibraryItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useOpenTime("library", items !== null);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [statusOpen, setStatusOpen] = useState(false);
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>("all");
@@ -123,7 +125,7 @@ export default function LibraryScreen() {
   const load = useCallback(() => {
     if (!userId) return;
     let cancelled = false;
-    listLibrary(userId)
+    syncLibrary(userId)
       .then((data) => {
         if (cancelled) return;
         setItems(data);

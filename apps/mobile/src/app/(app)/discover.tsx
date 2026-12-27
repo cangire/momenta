@@ -28,6 +28,7 @@ import {
 import { genreLabel } from "@/lib/genres";
 import { t } from "@/lib/i18n";
 import { shortProvider } from "@/lib/labels";
+import { useOpenTime } from "@/lib/open-time";
 import { useNotSuggested } from "@/lib/not-suggested";
 
 const YEARS: YearRange[] = ["all", "2020", "2010", "2000", "1990", "older"];
@@ -132,6 +133,7 @@ export default function DiscoverScreen() {
   }, [key, countryKey, languageKey, page, type, genres, years, minRating, sort, country, providers, language]);
 
   const current = data?.key === key ? data : null;
+  useOpenTime("discover", !!current && !current.error);
   const loadingFirst = current === null || (current.page < page && page === 1);
   const loadingMore = current !== null && current.page < page;
   const genreOptions = options?.type === type ? options.list : [];
