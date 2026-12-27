@@ -1,6 +1,7 @@
 // Podcastler: Apple'ın iTunes Search API'si (anahtar gerektirmez). Arama, bölüm listesi
 // (doğrudan dinlenebilir ses linkleriyle) ve Türkiye'nin en popüler podcastleri.
 
+import { dayTr } from "./dates.ts";
 import { tooOften } from "./episodes.ts";
 import { region } from "./i18n.ts";
 import { nameMatchScore, titleMatchScore, wordOverlap } from "./text.ts";
@@ -286,7 +287,7 @@ export async function podcastsOutBetween(from: string, to: string): Promise<Date
     for (const e of episodes) {
       const at = Date.parse(e.releaseDate!);
       if (Number.isNaN(at)) continue;
-      const date = new Date(at + 3 * 3600_000).toISOString().slice(0, 10);
+      const date = dayTr(at);
       if (date < from || date > to || byDay.has(date)) continue;
       byDay.set(date, { item, date, label: "new", detail: e.trackName?.slice(0, 120) });
     }
