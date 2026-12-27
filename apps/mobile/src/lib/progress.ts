@@ -99,3 +99,23 @@ export function catchUpTarget(
     all: !!seasons?.length && aired.season === seasons.length && aired.episode >= seasons[aired.season - 1],
   };
 }
+
+/** Bu kadardan çok bölüm biriktirene yeni bölüm bildirimi gitmez (sunucudaki episode-notice.ts MAX_MISSED ile aynı). */
+const MAX_MISSED = 3;
+
+/** Yeni bölüm bildirimi, kişi geride olduğu için gelmiyor mu? Sayfada nedeni yazılır. */
+export function noticesPaused(
+  seasons: number[] | null | undefined,
+  aired: { season: number; episode: number } | null | undefined,
+  cur: { season: number; episode: number },
+): boolean {
+  if (!aired || cur.season > aired.season) return false;
+  let behind = aired.episode - cur.episode;
+  for (let s = cur.season; s < aired.season; s++) {
+    const count = seasons?.[s - 1];
+    // Bölüm sayısı bilinmiyorsa: hemen önceki sezondaki bitirmiş sayılır, daha gerideki geride.
+    if (!count) return cur.season < aired.season - 1 || aired.episode > MAX_MISSED;
+    behind += count;
+  }
+  return behind > MAX_MISSED;
+}
