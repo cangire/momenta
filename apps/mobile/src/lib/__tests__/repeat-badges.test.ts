@@ -1,6 +1,7 @@
 import { t } from "@/lib/i18n";
 import { repeatBadges, type Repeat } from "@/lib/repeat-badges";
 import { repeatTitleOf } from "@/lib/repeat-titles";
+import tr from "@/locales/tr";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 
@@ -39,10 +40,21 @@ it("ad, tür ve yıl birlikte tutmalı", () => {
   expect(key("tv", "Avrupa Yakası", 2004)).toBe("avrupaYakasi");
   expect(key("tv", "AVRUPA YAKASI", null)).toBe("avrupaYakasi");
   expect(key("tv", "The Office", 2005)).toBe("office");
+  expect(key("tv", "Hatırla Sevgili", 2006)).toBe("hatirlaSevgili");
+  expect(key("tv", "İKİNCİ BAHAR", 1998)).toBe("ikinciBahar");
+  expect(key("tv", "Diriliş: Ertuğrul", 2014)).toBe("dirilis");
+  expect(key("tv", "Prens", 2023)).toBe("prens");
+  expect(key("movie", "Arka Sokaklar", 1963)).toBeUndefined();
+  expect(key("movie", "Düğün Dernek 2: Sünnet", 2015)).toBeUndefined();
   // İngiliz uyarlaması, devam filmi ve aynı adlı film ayrı yapımlar.
   expect(key("tv", "The Office", 2001)).toBeUndefined();
   expect(key("movie", "Baba II", 1974)).toBeUndefined();
   expect(key("movie", "Leyla ile Mecnun", 1983)).toBeUndefined();
   // Yalnızca Latin dışı harfli adlar birbirine karışmaz.
   expect(key("anime", "進撃の巨人", 2013)).toBeUndefined();
+});
+
+it("özel adlar birbirinden farklı", () => {
+  const names = Object.values(tr.badges.repeat.titles);
+  expect(new Set(names).size).toBe(names.length);
 });
