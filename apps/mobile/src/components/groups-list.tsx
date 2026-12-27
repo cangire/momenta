@@ -62,13 +62,16 @@ export function GroupRow({ group: g, onLongPress }: { group: GroupSummary; onLon
         <View style={styles.row}>
           <View>
             <GroupCover group={g} width={48} />
-            <View style={styles.avatars}>
-              {g.memberAvatars.slice(0, 2).map((a, i) => (
-                <View key={i} style={[styles.avatarRing, i > 0 && styles.overlap]}>
-                  <PersonAvatar name={g.name} photoUrl={a} size={20} />
-                </View>
-              ))}
-            </View>
+            {/* Konmuş fotoğrafın üstü kapanmasın. */}
+            {g.photo ? null : (
+              <View style={styles.avatars}>
+                {g.memberAvatars.slice(0, 2).map((a, i) => (
+                  <View key={i} style={[styles.avatarRing, i > 0 && styles.overlap]}>
+                    <PersonAvatar name={g.name} photoUrl={a} size={20} />
+                  </View>
+                ))}
+              </View>
+            )}
           </View>
           <View style={styles.flex}>
             <Text style={styles.title} numberOfLines={1}>

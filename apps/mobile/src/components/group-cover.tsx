@@ -18,23 +18,29 @@ export function GroupCover({
   const path = group.photo?.path ?? null;
   const url = useGroupPhotoUrl(path);
   const title = group.cover ?? group.media;
+  const square = [styles.box, { width, height: width, borderRadius: width / 4 }];
   if (path) {
     return (
       <Image
         source={url ? { uri: url, cacheKey: path } : null}
-        style={[styles.box, { width, height: width, borderRadius: width / 4 }]}
+        style={square}
         contentFit="cover"
         testID="group-photo"
       />
     );
   }
-  const poster = [styles.box, { width, height: width * 1.5, borderRadius: Math.min(6, width / 6) }];
   if (title?.posterUrl)
     return (
-      <PosterImage source={title.posterUrl} title={title.title} type={title.type} style={poster} contentFit="cover" />
+      <PosterImage
+        source={title.posterUrl}
+        title={title.title}
+        type={title.type}
+        style={[styles.box, { width, height: width * 1.5, borderRadius: Math.min(6, width / 6) }]}
+        contentFit="cover"
+      />
     );
   return (
-    <View style={[poster, styles.empty]}>
+    <View style={[square, styles.empty]}>
       <Ionicons name="chatbubbles" size={Math.round(width * 0.46)} color={colors.accent} />
     </View>
   );
