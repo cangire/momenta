@@ -7,6 +7,7 @@ import {
   isSteppable,
   noticesPaused,
   progressLabel,
+  rollSeason,
   stepProgress,
   type ProgressInfo,
 } from "@/lib/progress";
@@ -195,4 +196,24 @@ it("isPodcastActive: son bölümü iki aydan yeniyse yayında; tarihi bilinmeyen
   expect(isPodcastActive(["2026-05-01T05:00:00Z", "2026-12-10T05:00:00Z"], now)).toBe(true);
   expect(isPodcastActive(["2026-10-01T05:00:00Z"], now)).toBe(false);
   expect(isPodcastActive([null, undefined], now)).toBe(false);
+});
+
+it("rollSeason: sezonun son bölümünde sonraki sezonun başına geçer", () => {
+  const roll = (at: { season: number; episode: number }, last: { season: number; episode: number } | null = null) =>
+    rollSeason([10, 8, 6], last, at);
+  expect(roll({ season: 1, episode: 10 })).toEqual({ season: 2, episode: 0 });
+  expect(roll({ season: 1, episode: 9 })).toEqual({ season: 1, episode: 9 });
+  // Son sezon ve henüz başlamamış sezon: yerinde kalır.
+  expect(roll({ season: 3, episode: 6 })).toEqual({ season: 3, episode: 6 });
+  expect(roll({ season: 2, episode: 8 }, { season: 2, episode: 8 })).toEqual({ season: 2, episode: 8 });
+  expect(roll({ season: 2, episode: 8 }, { season: 3, episode: 1 })).toEqual({ season: 3, episode: 0 });
+  expect(rollSeason(null, null, { season: 1, episode: 5 })).toEqual({ season: 1, episode: 5 });
+});
+
+it("kart etiketi: sezon bitince sonraki sezonu yazar; + ilk bölümüne geçer, − son bölümü geri alır", () => {
+  const tv = info({ seasonEpisodes: [3, 2] });
+  const end = { season: 1, episode: 3 };
+  expect(progressLabel("tv", tv, end)).toBe(t("libraryPoster.seasonNext", { n: 2 }));
+  expect(stepProgress("tv", tv, end, 1)).toEqual({ season: 2, episode: 1, done: false });
+  expect(stepProgress("tv", tv, end, -1)).toEqual({ season: 1, episode: 2, done: false });
 });

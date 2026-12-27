@@ -44,6 +44,16 @@ function seasonsOf(type: MediaType, info: ProgressInfo | null | undefined): numb
 }
 
 /**
+ * Ekranda gösterilecek yer: sezonun son bölümü izlendiyse sonraki sezonun başı (bölüm 0: ilk bölüm sırada). Son
+ * sezonda ya da sonraki sezon yayınlanmadıysa yer değişmez. Yalnızca gösterim içindir, kayda yazılmaz.
+ */
+export function rollSeason(seasons: number[] | null | undefined, last: Place | null | undefined, at: Place): Place {
+  const count = seasons?.[at.season - 1];
+  const start = { season: at.season + 1, episode: 1 };
+  return count && at.episode >= count && seasons![at.season] && hasAired(start, last) ? { ...start, episode: 0 } : at;
+}
+
+/**
  * Bir ileri / bir geri: sezon sonunda sonraki sezona geçer, sezon başında öncekinin son bölümüne döner.
  * Son sezonun son bölümüne gelince, bölüm yayınlandıysa `done` (içerik bitti) döner. Başlangıçtan geri gidilmez (null).
  */
@@ -103,10 +113,13 @@ export function finishedAt(cur: Place, end: Place | null, seasons: number[] | nu
 
 /** Kısa ilerleme etiketi: "S2 · B5", "Böl. 120", "Cilt 3", "#12", "Video 4". */
 export function progressLabel(type: MediaType, info: ProgressInfo | null | undefined, p: LibraryItem["progress"]) {
-  const episode = p?.episode ?? 0;
-  const season = p?.season ?? 1;
+  const { season, episode } = rollSeason(
+    type === "tv" || type === "anime" ? info?.seasonEpisodes : null,
+    info?.lastAired,
+    { season: p?.season ?? 1, episode: p?.episode ?? 0 },
+  );
   if (type === "tv" || type === "anime") {
-    if (episode === 0) return t("libraryPoster.notStarted");
+    if (episode === 0) return season > 1 ? t("libraryPoster.seasonNext", { n: season }) : t("libraryPoster.notStarted");
     const multi = (info?.seasonEpisodes?.length ?? 0) > 1 || season > 1;
     return multi ? t("libraryPoster.progress", { season, episode }) : t("libraryPoster.episode", { n: episode });
   }
