@@ -4,6 +4,7 @@
 // böylece var olmayan bir içerik uyduramaz ve "nerede izlenir" bilgisi hep doğrudur. Yanıt yapılandırılmış JSON:
 // kısa bir giriş + 3–5 seçim (aday kimliği ve tek cümlelik Türkçe gerekçe). Kullanıcı başına günlük sınır var.
 
+import { todayTr } from "../_shared/dates.ts";
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
@@ -84,7 +85,7 @@ Deno.serve(withLang(async (req) => {
 
   // Aynı gün aynı soru: kayıtlı cevabı dön (model çağrılmaz, hak düşmez).
   const questionKey = question.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+  const today = todayTr();
   const { data: cached } = await db
     .from("assistant_cache")
     .select("answer")

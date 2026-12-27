@@ -1,5 +1,6 @@
 // "O gün çıkanlar" (takvim): tarih hesapları ve seçim kuralları. Ağ ve veritabanı day-releases/index.ts'te.
 
+import { dayTr } from "./dates.ts";
 import { tooOften } from "./episodes.ts";
 import { isTrailerTitle } from "./youtube.ts";
 import { isLatin, type DatedRelease } from "./tmdb.ts";
@@ -101,7 +102,7 @@ export function channelDays(
   for (const v of [...videos].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))) {
     const at = Date.parse(v.date ?? "");
     if (Number.isNaN(at)) continue;
-    const date = new Date(at + 3 * 3600_000).toISOString().slice(0, 10);
+    const date = dayTr(at);
     if (date < from || date > to || byDay.has(date)) continue;
     byDay.set(date, {
       id: c.id,
