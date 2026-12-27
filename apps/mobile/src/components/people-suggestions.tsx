@@ -6,12 +6,29 @@ import { PersonAvatar } from "@/components/people-row";
 
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
+import { genreLabel } from "@/lib/genres";
 import { t } from "@/lib/i18n";
+import { mediaTypeLabels } from "@/lib/labels";
 import { logError } from "@/lib/report-error";
-import { follow, type PersonSuggestion, suggestPeople, unfollow } from "@/lib/social";
+import { follow, type PersonSuggestion, suggestPeople, type SuggestionReason, unfollow } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 
 type FollowState = "none" | "following" | "requested";
+
+/** "İkiniz de oynuyorsunuz: GTA VI", "Ortak: Dexter", "İkiniz de dinliyorsunuz: BLOK3", "Aynı tür · Film: Korku" */
+export function reasonText(r: SuggestionReason | null): string | null {
+  if (!r) return null;
+  if (r.kind === "artist") return t("feed.suggestBothListen", { value: r.value });
+  if (r.kind === "genre") {
+    return t("feed.suggestSameGenre", { type: mediaTypeLabels()[r.type] ?? r.type, value: genreLabel(r.value) });
+  }
+  if (!r.now) return t("feed.suggestShared", { value: r.value });
+  if (r.type === "game") return t("feed.suggestBothPlay", { value: r.value });
+  if (r.type === "music") return t("feed.suggestBothListen", { value: r.value });
+  if (r.type === "movie" || r.type === "tv" || r.type === "anime")
+    return t("feed.suggestBothWatch", { value: r.value });
+  return t("feed.suggestBothRead", { value: r.value });
+}
 
 /**
  * Tanıyabileceğin kişiler: yeni kullanıcının boş "Takip ettiklerin" akışında. Ortak içeriği olanlar önce; henüz
@@ -80,8 +97,17 @@ function FollowButton({ state, onPress, compact }: { state: FollowState; onPress
   );
 }
 
-export function PeopleSuggestions({ onFollowed }: { onFollowed?: () => void }) {
+export function PeopleSuggestions({
+  onFollowed,
+  onCount,
+}: {
+  onFollowed?: () => void;
+  /** Bu listeden takip edilen (ya da istek gönderilen) kişi sayısı. */
+  onCount?: (n: number) => void;
+}) {
   const { people, states, toggle } = useSuggestions(8, onFollowed);
+  const count = Object.values(states).filter((s) => s !== "none").length;
+  useEffect(() => onCount?.(count), [count, onCount]);
 
   if (people === null) return <ActivityIndicator color={colors.accent} style={styles.spinner} />;
   if (people.length === 0) return null;
@@ -97,6 +123,7 @@ export function PeopleSuggestions({ onFollowed }: { onFollowed?: () => void }) {
             key={p.id}
             user={p}
             note={p.common > 0 ? t("feed.suggestCommon", { count: p.common }) : undefined}
+            detail={reasonText(p.reason)}
             right={<FollowButton state={state} onPress={() => toggle(p)} />}
           />
         );
@@ -132,8 +159,10 @@ export function PeopleStrip() {
                     <Text style={styles.cardName} numberOfLines={1}>
                       {name}
                     </Text>
-                    <Text style={styles.cardNote} numberOfLines={1}>
-                      {p.common > 0 ? t("feed.suggestCommon", { count: p.common }) : `@${p.username}`}
+                    {/* Hep iki satırlık yer: düğmeler kartlar arasında aynı hizada kalsın. */}
+                    <Text style={styles.cardNote} numberOfLines={2}>
+                      {reasonText(p.reason) ??
+                        (p.common > 0 ? t("feed.suggestCommon", { count: p.common }) : `@${p.username}`)}
                     </Text>
                   </View>
                 </Pressable>
@@ -163,7 +192,14 @@ const styles = StyleSheet.create({
   cardLink: { alignSelf: "stretch" },
   cardInner: { alignItems: "center", gap: 4 },
   cardName: { color: colors.text, fontSize: 14, fontWeight: "700", maxWidth: 112 },
-  cardNote: { color: colors.textMuted, fontSize: 12, maxWidth: 112 },
+  cardNote: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 16,
+    minHeight: 32,
+    maxWidth: 112,
+    textAlign: "center",
+  },
   buttonCompact: { minWidth: 0, alignSelf: "stretch" },
   container: { alignSelf: "stretch", marginTop: 8 },
   spinner: { marginTop: 16 },

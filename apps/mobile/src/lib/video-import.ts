@@ -8,9 +8,11 @@ import { supabase } from "@/lib/supabase";
 
 // Film / dizi / anime içe aktarma: Netflix izleme geçmişi (CSV), Letterboxd dışa aktarması (zip),
 // IMDb puanlar / izleme listesi (CSV), MyAnimeList dışa aktarması (xml / xml.gz) ve AniList kullanıcı adı.
+// Kitaplar: Goodreads ve StoryGraph dışa aktarması (CSV).
 // Dosyalar telefonda okunur; sunucuya yalnızca ad, yıl ve kimlikler gider.
 
-export type VideoSource = "netflix" | "prime" | "letterboxd" | "imdb" | "anilist" | "mal" | "paste";
+export type VideoSource =
+  "netflix" | "prime" | "letterboxd" | "imdb" | "anilist" | "mal" | "goodreads" | "storygraph" | "paste";
 
 export interface ImportEntry {
   title: string;
@@ -18,17 +20,27 @@ export interface ImportEntry {
   kind: "movie" | "tv" | "any";
   imdbId?: string;
   malId?: number;
+  /** Kitap satırı: yazar ve ISBN'le aranır. */
+  book?: { author: string | null; isbn: string | null };
   status: LibraryStatus;
   rating: number | null;
+  /** Dosyadaki bitirme tarihi ("2024-05-31"); yoksa yıl özetinde sayılmaz. */
+  finishedOn?: string | null;
 }
 
 export interface MatchedEntry {
   media: SearchResult;
   status: LibraryStatus;
   rating: number | null;
+  finishedOn?: string | null;
 }
 
 export const MAX_ENTRIES = 600;
+/** Kitap aktarmasında daha yüksek: ISBN'ler tek istekte toplu eşleşiyor. */
+export const MAX_BOOKS = 1000;
+
+export const isBookSource = (s: VideoSource) => s === "goodreads" || s === "storygraph";
+export const maxEntries = (s: VideoSource) => (isBookSource(s) ? MAX_BOOKS : MAX_ENTRIES);
 
 // ---------------------------------------------------------------- yardımcılar
 
@@ -71,6 +83,14 @@ function csvObjects(text: string): Record<string, string>[] {
 }
 
 const yearOf = (v: string | undefined) => (v && /^\d{4}/.test(v) ? Number(v.slice(0, 4)) : null);
+
+/** "2024-05-31" ya da "2024/05/31" ile başlayan tarih; "0000-00-00" gibi boş değerler null. */
+const dayOf = (v: string | undefined) => {
+  const m = v?.match(/^((?:19|20)\d\d)[-/](0[1-9]|1[0-2])[-/](0[1-9]|[12]\d|3[01])/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+};
+/** İkisinden sonraki gün ("2024-05-31" yazımında sıralama = alfabe). */
+const later = (a?: string | null, b?: string | null) => (a && b ? (a > b ? a : b) : (a ?? b ?? null));
 
 async function readBytes(asset: { uri: string; file?: File }): Promise<Uint8Array> {
   if (Platform.OS === "web" && asset.file) return new Uint8Array(await asset.file.arrayBuffer());
@@ -130,6 +150,7 @@ function collapseHistory(rows: { raw: string; date: number }[]): ImportEntry[] {
   return [...byTitle.values()].map(({ last, ...e }) => ({
     ...e,
     status: e.kind === "tv" && last > recent ? "in_progress" : "completed",
+    finishedOn: last > 0 ? new Date(last).toISOString().slice(0, 10) : null,
   }));
 }
 
@@ -210,13 +231,23 @@ function readLetterboxd(files: Record<string, string>): ImportEntry[] {
         kind: "movie",
         status: "completed",
         rating: prev?.status === "completed" ? prev.rating : null,
+        // watched.csv'deki tarih işaretlendiği gün; izlendiği gün yalnızca günlükte.
+        finishedOn: later(prev?.finishedOn, dayOf(r["Watched Date"])),
       });
     }
   }
   for (const r of csvObjects(find("ratings.csv") ?? "")) {
     if (!r.Name || !r.Rating) continue;
     const rating = Math.max(1, Math.min(10, Math.round(Number(r.Rating) * 2)));
-    out.set(key(r.Name, r.Year), { title: r.Name, year: yearOf(r.Year), kind: "movie", status: "completed", rating });
+    const finishedOn = out.get(key(r.Name, r.Year))?.finishedOn ?? null;
+    out.set(key(r.Name, r.Year), {
+      title: r.Name,
+      year: yearOf(r.Year),
+      kind: "movie",
+      status: "completed",
+      rating,
+      finishedOn,
+    });
   }
   return [...out.values()];
 }
@@ -243,6 +274,7 @@ function readImdb(text: string): ImportEntry[] {
         // Puan dosyası → izledim + puan; izleme listesi → izleyeceğim.
         status: rated ? ("completed" as const) : ("planned" as const),
         rating: rated ? Math.max(1, Math.min(10, Math.round(Number(r["Your Rating"])))) : null,
+        finishedOn: rated ? dayOf(r["Date Rated"]) : null,
       };
     });
 }
@@ -272,9 +304,52 @@ function readMal(xml: string): ImportEntry[] {
         malId: Number(tag(a, "series_animedb_id")) || undefined,
         status: MAL_STATUS[tag(a, "my_status").toLowerCase()] ?? "completed",
         rating: score > 0 ? Math.min(10, score) : null,
+        finishedOn: dayOf(tag(a, "my_finish_date")),
       };
     })
     .filter((e) => e.malId);
+}
+
+// ---------------------------------------------------------------- Goodreads / StoryGraph
+
+const BOOK_STATUS: Record<string, LibraryStatus> = {
+  read: "completed",
+  "currently-reading": "in_progress",
+  "to-read": "planned",
+  "did-not-finish": "dropped",
+  dnf: "dropped",
+  abandoned: "dropped",
+};
+
+/** Goodreads ISBN'i Excel bozmasın diye ="978…" yazar; StoryGraph'ta ISBN yerine kendi kimliği de olabilir. */
+const isbnOf = (...values: (string | undefined)[]) =>
+  values.map((v) => (v ?? "").replace(/[^\dXx]/g, "").toUpperCase()).find((v) => /^(\d{13}|\d{9}[\dX])$/.test(v)) ??
+  null;
+
+/** İki sitenin dosyası da 5 yıldız üzerinden (StoryGraph çeyrek yıldızlı); 0 = puan verilmemiş. */
+function readBooks(text: string): ImportEntry[] {
+  return csvObjects(text)
+    .filter((r) => r.Title)
+    .map((r) => {
+      const stars = Number(r["My Rating"] ?? r["Star Rating"]) || 0;
+      const shelf = (r["Exclusive Shelf"] ?? r["Read Status"] ?? "").toLowerCase();
+      const day = dayOf(r["Date Read"] ?? r["Last Date Read"]);
+      // Kullanıcının kendi açtığı raf: okuduğuna dair iz varsa bitti, yoksa sonra.
+      const status = BOOK_STATUS[shelf] ?? (day || stars ? "completed" : "planned");
+      return {
+        // "Dune (Dune, #1)" → "Dune"
+        title: r.Title.replace(/\s*\([^()]*#[^()]*\)\s*$/, ""),
+        year: null,
+        kind: "any" as const,
+        book: {
+          author: (r.Author ?? r.Authors ?? "").split(",")[0].trim() || null,
+          isbn: isbnOf(r.ISBN13, r.ISBN, r["ISBN/UID"]),
+        },
+        status,
+        rating: stars > 0 ? Math.max(1, Math.min(10, Math.round(stars * 2))) : null,
+        finishedOn: status === "completed" ? day : null,
+      };
+    });
 }
 
 // ---------------------------------------------------------------- dosya okuma
@@ -307,14 +382,22 @@ export async function parseVideoFile(
     } else entries = readPrime(strFromU8(bytes));
   } else {
     const text = strFromU8(bytes);
-    entries = source === "netflix" ? readNetflix(text) : readImdb(text);
+    entries = isBookSource(source) ? readBooks(text) : source === "netflix" ? readNetflix(text) : readImdb(text);
   }
-  return entries.slice(0, MAX_ENTRIES);
+  return entries.slice(0, maxEntries(source));
 }
 
 // ---------------------------------------------------------------- eşleştirme
 
 const BATCH = 40;
+const BOOK_BATCH = 25;
+
+const withMedia = (media: SearchResult, { status, rating, finishedOn }: ImportEntry): MatchedEntry => ({
+  media,
+  status,
+  rating,
+  finishedOn,
+});
 
 /** Dosyadan okunanları partiler hâlinde eşleştirir; durum ve puan girişten korunur. */
 export async function matchEntries(
@@ -332,22 +415,29 @@ export async function matchEntries(
       body: { malIds: part.map((e) => e.malId) },
     });
     if (error || !data) throw new Error(t("videoImport.matchFailedRetry"));
-    data.mal.forEach((m, j) =>
-      m ? matched.push({ media: m, status: part[j].status, rating: part[j].rating }) : unmatched++,
-    );
+    data.mal.forEach((m, j) => (m ? matched.push(withMedia(m, part[j])) : unmatched++));
     onProgress(Math.min(1, (i + part.length) / entries.length));
   }
 
-  const rest = entries.filter((e) => !e.malId);
+  const books = entries.filter((e) => e.book);
+  for (let i = 0; i < books.length; i += BOOK_BATCH) {
+    const part = books.slice(i, i + BOOK_BATCH);
+    const { data, error } = await supabase.functions.invoke<{ books?: (SearchResult | null)[] }>("video-match", {
+      body: { books: part.map(({ title, book }) => ({ title, ...book })) },
+    });
+    if (error || !data?.books) throw new Error(t("videoImport.matchFailedRetry"));
+    data.books.forEach((m, j) => (m ? matched.push(withMedia(m, part[j])) : unmatched++));
+    onProgress(Math.min(1, (i + part.length) / entries.length));
+  }
+
+  const rest = entries.filter((e) => !e.malId && !e.book);
   for (let i = 0; i < rest.length; i += BATCH) {
     const part = rest.slice(i, i + BATCH);
     const { data, error } = await supabase.functions.invoke<{ items: (SearchResult | null)[] }>("video-match", {
       body: { items: part.map(({ title, year, kind, imdbId }) => ({ title, year, kind, imdbId })) },
     });
     if (error || !data) throw new Error(t("videoImport.matchFailedRetry"));
-    data.items.forEach((m, j) =>
-      m ? matched.push({ media: m, status: part[j].status, rating: part[j].rating }) : unmatched++,
-    );
+    data.items.forEach((m, j) => (m ? matched.push(withMedia(m, part[j])) : unmatched++));
     onProgress(Math.min(1, (mal.length + i + part.length) / entries.length));
   }
 
@@ -362,6 +452,7 @@ export async function matchEntries(
         media: m.media,
         status: rank[m.status] > rank[prev.status] ? m.status : prev.status,
         rating: Math.max(m.rating ?? 0, prev.rating ?? 0) || null,
+        finishedOn: later(m.finishedOn, prev.finishedOn),
       });
   }
   return { matched: [...byId.values()], unmatched };
@@ -385,5 +476,7 @@ export async function fetchAnilist(userName: string): Promise<MatchedEntry[]> {
  * source = "import": Akış'a yüzlerce satır düşmesin (Akış yalnızca elle eklenenleri gösterir).
  */
 export async function saveImported(_userId: string, entries: MatchedEntry[]) {
-  await importLibraryEntries(entries.map((e) => ({ mediaId: e.media.id, status: e.status, rating: e.rating })));
+  await importLibraryEntries(
+    entries.map((e) => ({ mediaId: e.media.id, status: e.status, rating: e.rating, finishedOn: e.finishedOn })),
+  );
 }

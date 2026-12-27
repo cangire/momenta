@@ -1,6 +1,7 @@
 // Sizden gelenler: eser paylaşma ve yorum / eleştiri yazma. Metinler yayından önce dil denetiminden geçer
 // (_shared/moderation.ts); tablolara yalnızca bu fonksiyon yazar.
 
+import { parseEpisodeTarget } from "../_shared/episode-target.ts";
 import { adminClient, cors, getUserId, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
 import { creationLinkError } from "../_shared/creation-link.ts";
 import { moderate } from "../_shared/moderation.ts";
@@ -401,7 +402,7 @@ Deno.serve(
       const targetType = String(input.targetType);
       const targetId = String(input.targetId);
       const body = str(input.body, 2000);
-      if (!["creation", "meme", "library", "post"].includes(targetType) || !UUID_RE.test(targetId))
+      if (!["creation", "meme", "library", "post", "episode"].includes(targetType) || !UUID_RE.test(targetId))
         return json({ error: L("Geçersiz hedef", "Invalid target") }, 400);
       if (!body) return json({ error: L("Bir şey yaz.", "Write something.") }, 400);
       // Cevap: aynı gönderideki bir ana yoruma (cevaba cevap yok).
@@ -429,56 +430,79 @@ Deno.serve(
           );
       }
 
-      // Hedef var mı ve sahibiyle aranızda engel yok mu?
-      const { data: target } = await db
-        .from(
-          targetType === "creation"
-            ? "creations"
-            : targetType === "library"
-              ? "user_library"
-              : targetType === "post"
-                ? "posts"
-                : "memes",
-        )
-        .select("user_id")
-        .eq("id", targetId)
-        .maybeSingle();
-      if (!target) return json({ error: L("Bulunamadı", "Not found") }, 404);
-      const { data: blocked } = await db
-        .from("blocks")
-        .select("blocker_id")
-        .or(
-          `and(blocker_id.eq.${userId},blocked_id.eq.${target.user_id}),and(blocker_id.eq.${target.user_id},blocked_id.eq.${userId})`,
-        )
-        .limit(1);
-      if (blocked?.length)
-        return json({ error: L("Bu kişiyle etkileşimin kapalı.", "Interaction with this person is turned off.") }, 403);
-      // Sahibinin yorum izni ("takipçilerim") ve kilitli gönderiyi görebilme.
-      const { data: allowed } = await db.rpc("comment_allowed", { p_commenter: userId, p_owner: target.user_id });
-      if (allowed !== true)
-        return json(
-          {
-            error: L("Yalnızca takipçileri yorum yazabilir.", "Only their followers can comment."),
-            code: "followers_only",
-          },
-          403,
-        );
-      if (targetType === "post" && target.user_id !== userId) {
-        const { data: post } = await db.from("posts").select("followers_only").eq("id", targetId).maybeSingle();
-        if (post?.followers_only) {
-          const { data: f } = await db
-            .from("follows")
-            .select("follower_id")
-            .eq("follower_id", userId)
-            .eq("following_id", target.user_id)
-            .maybeSingle();
-          if (!f) return json({ error: L("Bulunamadı", "Not found") }, 404);
+      // Bölüm sohbetinin sahibi yok; ilk yorumda açılır.
+      const episode = targetType === "episode" ? parseEpisodeTarget(input.episode) : null;
+      if (targetType === "episode") {
+        const { data: media } = episode
+          ? await db.from("media_items").select("type").eq("id", episode.media_id).maybeSingle()
+          : { data: null };
+        const { data: threadId } = episode
+          ? await db.rpc("episode_thread_id", {
+              p_media: episode.media_id,
+              p_season: episode.season,
+              p_episode: episode.episode,
+            })
+          : { data: null };
+        if (!episode || !["tv", "anime"].includes(media?.type) || threadId !== targetId)
+          return json({ error: L("Geçersiz hedef", "Invalid target") }, 400);
+      } else {
+        // Hedef var mı ve sahibiyle aranızda engel yok mu?
+        const { data: target } = await db
+          .from(
+            targetType === "creation"
+              ? "creations"
+              : targetType === "library"
+                ? "user_library"
+                : targetType === "post"
+                  ? "posts"
+                  : "memes",
+          )
+          .select("user_id")
+          .eq("id", targetId)
+          .maybeSingle();
+        if (!target) return json({ error: L("Bulunamadı", "Not found") }, 404);
+        const { data: blocked } = await db
+          .from("blocks")
+          .select("blocker_id")
+          .or(
+            `and(blocker_id.eq.${userId},blocked_id.eq.${target.user_id}),and(blocker_id.eq.${target.user_id},blocked_id.eq.${userId})`,
+          )
+          .limit(1);
+        if (blocked?.length)
+          return json({ error: L("Bu kişiyle etkileşimin kapalı.", "Interaction with this person is turned off.") }, 403);
+        // Sahibinin yorum izni ("takipçilerim") ve kilitli gönderiyi görebilme.
+        const { data: allowed } = await db.rpc("comment_allowed", { p_commenter: userId, p_owner: target.user_id });
+        if (allowed !== true)
+          return json(
+            {
+              error: L("Yalnızca takipçileri yorum yazabilir.", "Only their followers can comment."),
+              code: "followers_only",
+            },
+            403,
+          );
+        if (targetType === "post" && target.user_id !== userId) {
+          const { data: post } = await db.from("posts").select("followers_only").eq("id", targetId).maybeSingle();
+          if (post?.followers_only) {
+            const { data: f } = await db
+              .from("follows")
+              .select("follower_id")
+              .eq("follower_id", userId)
+              .eq("following_id", target.user_id)
+              .maybeSingle();
+            if (!f) return json({ error: L("Bulunamadı", "Not found") }, 404);
+          }
         }
       }
 
       const verdict = await moderate(body);
       if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
 
+      if (episode) {
+        const { error: tErr } = await db
+          .from("episode_threads")
+          .upsert({ id: targetId, ...episode }, { onConflict: "id", ignoreDuplicates: true });
+        if (tErr) throw tErr;
+      }
       const { data, error } = await db
         .from("comments")
         .insert({

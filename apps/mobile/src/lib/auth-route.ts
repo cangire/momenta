@@ -28,22 +28,35 @@ export function signedInHome(hasProfile: boolean, needsAge: boolean): { segment:
 }
 
 /**
- * Girişten sonra doğru ekrana yönlendirme (signInRedirect'in tersi). Google / Apple ve e-posta onayı /auth-callback'e
- * döner; oturum açılınca o ekran kapanır ve Expo Router erişilebilir ilk ekrana (KVKK metni) düşer. Yalnızca bu oturumda
- * önce çıkış durumu görüldüyse (gerçek bir giriş) devreye girer; uygulama oturum açıkken açıldığında bağlantıyla gelinen
- * ekrana dokunmaz. Hedef ekrana varınca biter.
+ * Oturum açıkken doğru ekrana yönlendirme (signInRedirect'in tersi). Gidilecek ekran değişince (`homeChanged`: giriş
+ * yapıldı, kullanıcı adı seçildi, profil bir an okunamayıp geri geldi…) eski ekran kapanır ve Expo Router erişilebilir
+ * ilk ekrana (KVKK metni) düşer. Uygulama oturum açıkken açıldığında bağlantıyla gelinen ekrana dokunmaz. Hedefe
+ * varınca biter.
  */
 export function signedInRedirect(
   pending: boolean,
-  sawSignedOut: boolean,
+  homeChanged: boolean,
   signedIn: boolean,
   segment: string | undefined,
   target: string,
 ): { pending: boolean; go: boolean } {
   if (!signedIn) return { pending: false, go: false };
-  const next = pending || sawSignedOut;
+  const next = pending || homeChanged;
   if (!next || segment === target) return { pending: false, go: false };
   return { pending: true, go: true };
+}
+
+/** Oturumsuz, bağlantıyla açılabilen sayfalar: mağazalara verilen yasal adresler, paylaşım sayfası, grup daveti, giriş akışı. */
+const PUBLIC_SCREENS = [...SIGNED_OUT_SCREENS, "legal", "privacy", "terms", "kvkk", "delete-account", "s", "join"];
+
+/**
+ * İlk açılışta bağlantıyla gelinen ekrana dokunulmasın mı? Oturum açıkken her bağlantı kalır; oturum yokken yalnızca
+ * herkese açık sayfalar (korumalı bir bağlantı KVKK metnine düşerdi, giriş ekranına gitmeli).
+ */
+export function keepsFirstLink(signedOut: boolean, path: string | null | undefined): boolean {
+  const first = (path ?? "").split("/").find(Boolean);
+  if (!first) return false;
+  return !signedOut || PUBLIC_SCREENS.includes(first);
 }
 
 /**

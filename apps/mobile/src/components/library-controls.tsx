@@ -2,6 +2,7 @@ import { type LibraryEntry, type LibraryStatus, type MediaType } from "@momenta/
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { FinishRow } from "@/components/finish-row";
 import { QuickReviewSheet } from "@/components/quick-review-sheet";
 import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
@@ -14,6 +15,8 @@ import { t } from "@/lib/i18n";
 
 const MAIN_STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned"];
 const CHANNEL_STATUSES: LibraryStatus[] = ["in_progress", "planned"];
+/** Sezonu süren dizi: henüz bitirilemez, onun yerine bırakılabilir. */
+const AIRING_STATUSES: LibraryStatus[] = ["in_progress", "planned", "dropped"];
 
 type Entry = Pick<LibraryEntry, "status" | "rating" | "owned" | "ownedPlatform" | "watchProvider"> | null;
 
@@ -45,6 +48,8 @@ interface Props {
   type: MediaType;
   /** Alt tür: YouTube kanalında durumlar "Takip etmek istiyorum / Takip ediyorum" (bitirme yok). */
   sub?: string | null;
+  /** Dizi / anime: sezonu sürüyor (bkz. isAiring); "İzledim" yerine "Bıraktım" gösterilir. */
+  airing?: boolean;
   /** Değişince kayıt yeniden okunur (ör. yorumdan puan verildiğinde). */
   syncKey?: number;
   /** Kayıt değiştikten sonra çağrılır — yorumlar bölümü puanı tazelesin. */
@@ -55,7 +60,16 @@ interface Props {
   watchOptions?: string[];
 }
 
-export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange, title, watchOptions }: Props) {
+export function LibraryControls({
+  mediaId,
+  type,
+  sub,
+  airing = false,
+  syncKey = 0,
+  onChange,
+  title,
+  watchOptions,
+}: Props) {
   const { session } = useAuth();
   const userId = session?.user.id;
   // `loadedFor`: kaydın hangi içerik için yüklendiği — başka içeriğe geçince eski veri görünmesin.
@@ -161,13 +175,17 @@ export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange, tit
     return watchProvider && !base.includes(watchProvider) ? [watchProvider, ...base] : base;
   })();
 
+  // Daha önce "İzledim" denmişse seçimi görünür kalır.
+  const unfinished = airing && entry?.status !== "completed";
+  const statuses = sub === "channel" ? CHANNEL_STATUSES : unfinished ? AIRING_STATUSES : MAIN_STATUSES;
+
   return (
     <View style={[styles.container, !loaded && styles.loading]} pointerEvents={loaded ? "auto" : "none"}>
       <View style={styles.statusRow}>
-        {(sub === "channel" ? CHANNEL_STATUSES : MAIN_STATUSES).map((s) => (
+        {statuses.map((s) => (
           <StatusButton
             key={s}
-            label={libraryStatusLabel(type, s, sub)}
+            label={s === "dropped" ? t("libraryControls.dropped") : libraryStatusLabel(type, s, sub)}
             selected={entry?.status === s}
             onPress={() => toggleStatus(s)}
           />
@@ -235,11 +253,13 @@ export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange, tit
         </View>
       ) : null}
 
-      <Pressable onPress={() => toggleStatus("dropped")} hitSlop={8}>
-        <Text style={[styles.dropped, entry?.status === "dropped" && styles.droppedSelected]}>
-          {entry?.status === "dropped" ? `✕ ${t("libraryControls.dropped")}` : t("libraryControls.markDropped")}
-        </Text>
-      </Pressable>
+      {unfinished ? null : (
+        <Pressable onPress={() => toggleStatus("dropped")} hitSlop={8}>
+          <Text style={[styles.dropped, entry?.status === "dropped" && styles.droppedSelected]}>
+            {entry?.status === "dropped" ? `✕ ${t("libraryControls.dropped")}` : t("libraryControls.markDropped")}
+          </Text>
+        </Pressable>
+      )}
 
       {entry && entry.status !== "planned" ? (
         <View style={styles.ratingBlock}>
@@ -250,6 +270,10 @@ export function LibraryControls({ mediaId, type, sub, syncKey = 0, onChange, tit
           </Text>
           <RatingPicker value={entry.rating} onChange={setRating} />
         </View>
+      ) : null}
+
+      {userId && entry?.status === "completed" ? (
+        <FinishRow userId={userId} mediaId={mediaId} type={type} syncKey={syncKey} onChange={onChange} />
       ) : null}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}

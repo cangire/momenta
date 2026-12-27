@@ -20,6 +20,7 @@ describe("inAppPath", () => {
     expect(inAppPath("user", "can")).toEqual({ pathname: "/user/[username]", params: { username: "can" } });
     expect(inAppPath("list", "1")).toEqual({ pathname: "/list/[id]", params: { id: "1" } });
     expect(inAppPath("creation", "2")).toEqual({ pathname: "/creation/[id]", params: { id: "2" } });
+    expect(inAppPath("group", "k1")).toEqual({ pathname: "/join/[code]", params: { code: "k1" } });
     expect(inAppPath("meme", "3")).toEqual({ pathname: "/meme/[id]", params: { id: "3" } });
   });
 });

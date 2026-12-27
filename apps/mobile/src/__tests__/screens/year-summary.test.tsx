@@ -56,6 +56,7 @@ it("yılın sayılarını, favorileri ve ilk / son bitirileni gösterir", async 
   expect(screen.getByText(t("yearSummary.first"))).toBeTruthy();
   expect(screen.getAllByText("Hades").length).toBeGreaterThan(0);
   expect(screen.getByText("★ 9")).toBeTruthy();
+  expect(screen.getByText(t("yearSummary.busiest", { month: "Kasım", count: 2 }))).toBeTruthy();
   // Paylaşılan kartta afiş yok, favoriler başlık olarak.
   expect(screen.getByText(t("yearSummary.cardFavs"))).toBeTruthy();
   expect(screen.getByText("1. Dune")).toBeTruthy();

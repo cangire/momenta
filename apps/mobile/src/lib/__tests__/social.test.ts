@@ -48,16 +48,29 @@ describe("suggestPeople", () => {
     const { supabase } = require("@/lib/supabase");
     const rpc = jest.fn(() =>
       Promise.resolve({
-        data: [{ id: "u2", username: "ali", display_name: "Ali", avatar_url: null, common: 3 }],
+        data: [
+          { id: "u2", username: "ali", display_name: "Ali", avatar_url: null, common: 3 },
+          { id: "u3", username: "su", common: 1, reason: { kind: "title", type: "game", value: "GTA VI", now: true } },
+          { id: "u4", username: "ece", common: 0, reason: { kind: "yeni-tür", type: "game", value: "x" } },
+        ],
         error: null,
       }),
     );
     supabase.rpc = rpc;
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { suggestPeople } = require("@/lib/social");
-    await expect(suggestPeople(5)).resolves.toEqual([
-      { id: "u2", username: "ali", displayName: "Ali", avatarUrl: null, common: 3 },
-    ]);
+    const people = await suggestPeople(5);
+    // Eski sunucu neden göndermez; bilinmeyen neden türü yok sayılır.
+    expect(people[0]).toEqual({
+      id: "u2",
+      username: "ali",
+      displayName: "Ali",
+      avatarUrl: null,
+      common: 3,
+      reason: null,
+    });
+    expect(people[1].reason).toEqual({ kind: "title", type: "game", value: "GTA VI", now: true });
+    expect(people[2].reason).toBeNull();
     expect(rpc).toHaveBeenCalledWith("suggest_people", { p_limit: 5 });
   });
   it("hata fırlatır", async () => {

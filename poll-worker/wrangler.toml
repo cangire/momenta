@@ -1,0 +1,34 @@
+# Renk anketi (açıklama: src/index.ts). Web uygulamasından, paylaşım sayfalarından ve Supabase'den bağımsızdır.
+#
+# Yerelde: npx -y wrangler@4 dev --config poll-worker/wrangler.toml
+# Yayın (repo kökünden): npx -y wrangler@4 deploy --config poll-worker/wrangler.toml
+# Kaldırma: npx -y wrangler@4 delete --config poll-worker/wrangler.toml   (oylar D1'de kalır: wrangler d1 delete momenta-anket)
+# Sonuçlar: https://mymomenta.app/anket/sonuc
+# Testler: pnpm -s test:server
+
+name = "momenta-anket"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+account_id = "48b5a674bc85dc0a6907eb1593f96738"
+workers_dev = false
+
+# Sonda * var: sosyal medya bağlantıya ?fbclid=… ekler, rota sorgu dizesiyle de eşleşmeli.
+routes = [
+  { pattern = "mymomenta.app/anket*", zone_name = "mymomenta.app" },
+  { pattern = "www.mymomenta.app/anket*", zone_name = "mymomenta.app" },
+]
+
+[assets]
+directory = "public"
+
+# Kimlik yazılmaz: ilk yayında wrangler veritabanını kendisi oluşturur, sonrakilerde aynısını kullanır.
+# (Durable Object denenmişti; hesapta workers.dev alt alan adı istediği için D1'e geçildi.)
+[[d1_databases]]
+binding = "DB"
+database_name = "momenta-anket"
+
+# Otomatik doldurmayı yavaşlatır; adres hiçbir yere yazılmaz. Mobil operatörlerde çok kişi aynı adresten çıkar.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "3501"
+simple = { limit = 30, period = 60 }

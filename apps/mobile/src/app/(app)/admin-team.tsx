@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View }
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
+import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
@@ -21,7 +22,7 @@ interface AdminRow {
 }
 
 /** Yöneticiler: listele, kullanıcı adıyla ekle, kaldır (kendini ve son yöneticiyi kaldırmak sunucuda engelli). */
-export default function AdminTeamScreen() {
+function AdminTeamScreen() {
   const { session } = useAuth();
   const [rows, setRows] = useState<AdminRow[] | null>(null);
   const [username, setUsername] = useState("");
@@ -114,6 +115,8 @@ export default function AdminTeamScreen() {
     </SafeAreaView>
   );
 }
+
+export default withAdminGate(AdminTeamScreen);
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },

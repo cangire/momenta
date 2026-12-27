@@ -1,9 +1,11 @@
 import type { FeedItem } from "@momenta/shared";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import FeedScreen from "@/app/(app)/(tabs)/feed";
+import { saveCachedFeed } from "@/lib/feed-cache";
 import type { FeedGroup } from "@/lib/feed-groups";
 import { t } from "@/lib/i18n";
+import { logError } from "@/lib/report-error";
 import { getFeed, getForYouFeed, myFollowingCount } from "@/lib/social";
 
 jest.mock("react-native-safe-area-context", () => ({
@@ -28,6 +30,11 @@ jest.mock("@/lib/social", () => ({
   getForYouFeed: jest.fn(() => Promise.resolve([])),
   searchUsers: jest.fn(() => Promise.resolve([])),
   myFollowingCount: jest.fn(() => Promise.resolve(50)),
+}));
+const mockCached: { forYou?: FeedItem[]; following?: FeedItem[] } = {};
+jest.mock("@/lib/feed-cache", () => ({
+  loadCachedFeed: jest.fn(() => Promise.resolve(mockCached)),
+  saveCachedFeed: jest.fn(() => Promise.resolve()),
 }));
 const mockPromos = [{ id: "p1" }];
 jest.mock("@/lib/ads", () => ({
@@ -83,7 +90,10 @@ const item = (i: number, p: Partial<FeedItem> = {}): FeedItem => ({
   ...p,
 });
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  delete mockCached.forYou;
+});
 
 it("Takip ettiklerin boşsa tanıyabileceğin kişileri gösterir", async () => {
   await render(<FeedScreen />);
@@ -163,5 +173,73 @@ describe("Tanıyabileceğin kişiler şeridi", () => {
     await waitFor(() => expect(screen.getByText("kişi-şeridi")).toBeTruthy());
     await fireEvent.press(screen.getByText(t("feed.ratings")));
     await waitFor(() => expect(screen.queryByText("kişi-şeridi")).toBeNull());
+  });
+});
+
+describe("açılış", () => {
+  it("cihazdaki son akış hemen görünür, güncel hali gelince yerini alır", async () => {
+    mockCached.forYou = [item(8)];
+    let answer: (v: FeedItem[]) => void = () => {};
+    jest.mocked(getForYouFeed).mockReturnValue(new Promise((r) => (answer = r)));
+    await render(<FeedScreen />);
+    await waitFor(() => expect(screen.getByText(/kart:r-u8-m8/)).toBeTruthy());
+    // Açık sekmenin isteği bitmeden diğeri istenmez.
+    expect(getFeed).not.toHaveBeenCalled();
+    await act(async () => answer([item(9)]));
+    await waitFor(() => expect(screen.getByText(/kart:r-u9-m9/)).toBeTruthy());
+    expect(screen.queryByText(/kart:r-u8-m8/)).toBeNull();
+    await waitFor(() => expect(getFeed).toHaveBeenCalledTimes(1));
+    expect(saveCachedFeed).toHaveBeenCalledWith("me", { forYou: [item(9)].map(() => expect.anything()) });
+  });
+
+  it("ağ yoksa eldeki akış kalır", async () => {
+    mockCached.forYou = [item(8)];
+    jest.mocked(getForYouFeed).mockRejectedValue(new Error("ağ"));
+    await render(<FeedScreen />);
+    await waitFor(() => expect(getFeed).toHaveBeenCalled());
+    expect(screen.getByText(/kart:r-u8-m8/)).toBeTruthy();
+  });
+});
+
+describe("daha fazla yükle", () => {
+  const page = (from: number) => Array.from({ length: 30 }, (_, i) => item(from + i));
+  // İstek sürerken de dönsün diye sonucu beklenmez.
+  const end = () => act(async () => void screen.getByTestId("feed-for-you").props.onEndReached());
+  const openPage = async () => {
+    jest.mocked(getForYouFeed).mockReset().mockResolvedValue([]).mockResolvedValueOnce(page(1));
+    await render(<FeedScreen />);
+    await act(async () => {});
+  };
+
+  it("sürerken ikinci kez istenmez; tekrar gelen gönderi bir kez görünür", async () => {
+    await openPage();
+    let answer!: (v: FeedItem[]) => void;
+    jest.mocked(getForYouFeed).mockReturnValueOnce(new Promise((r) => (answer = r)));
+    await end();
+    await end();
+    expect(getForYouFeed).toHaveBeenCalledTimes(2);
+    // Sıralama kaydığı için ilk sayfanın son gönderisi yeniden gelir.
+    await act(async () => answer(page(30)));
+    const shown = screen.getByTestId("feed-for-you").props.data as { key: string }[];
+    expect(new Set(shown.map((x) => x.key)).size).toBe(shown.length);
+  });
+
+  it("bağlantı koparsa eldekiler kalır, sonra yeniden denenir", async () => {
+    await openPage();
+    jest.mocked(getForYouFeed).mockRejectedValueOnce(new Error("ağ")).mockResolvedValueOnce([]);
+    await end();
+    await act(async () => {});
+    expect(logError).toHaveBeenCalledWith(expect.any(Error), "feed.loadMore");
+    await end();
+    expect(getForYouFeed).toHaveBeenCalledTimes(3);
+  });
+
+  it("yenilerken bağlantı yoksa dönen simge durur", async () => {
+    await openPage();
+    const control = () => screen.getByTestId("feed-for-you").props.refreshControl.props;
+    jest.mocked(getFeed).mockRejectedValueOnce(new Error("ağ"));
+    await act(async () => control().onRefresh());
+    expect(control().refreshing).toBe(false);
+    expect(logError).toHaveBeenCalledWith(expect.any(Error), "feed.refresh");
   });
 });

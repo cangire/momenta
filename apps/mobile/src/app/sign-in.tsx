@@ -14,6 +14,7 @@ import { colors } from "@/constants/colors";
 import { LOGO_MARK } from "@/constants/logo";
 import { fonts } from "@/constants/fonts";
 import { authErrorTr } from "@/lib/auth-errors";
+import { signOutOtherDevices } from "@/lib/sessions";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { t } from "@/lib/i18n";
@@ -228,6 +229,7 @@ export default function SignInScreen() {
       return;
     }
     const { error } = await supabase.auth.updateUser({ password });
+    if (!error) await signOutOtherDevices().catch(() => {});
     setLoading(false);
     if (error) setError(authErrorTr(error.message));
     // Başarılıysa oturum açık: AuthProvider uygulamaya yönlendirir.

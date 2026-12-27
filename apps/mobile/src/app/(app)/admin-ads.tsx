@@ -22,6 +22,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { showError } from "@/lib/report-error";
 import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
+import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import {
@@ -77,7 +78,7 @@ const ctr = (a: AdStat) => (a.views ? t("adminAds.ctr", { value: ((a.clicks / a.
  * Reklamlar (yalnızca yöneticiler): Akış'taki sponsorlu kartları ekle, düzenle, durdur; tekil gösterim / tıklama.
  * Hedefleme: içerik türleri ve tür (genre) adları; boş bırakılırsa herkese.
  */
-export default function AdminAdsScreen() {
+function AdminAdsScreen() {
   const [ads, setAds] = useState<AdStat[] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
@@ -408,6 +409,8 @@ export default function AdminAdsScreen() {
     </SafeAreaView>
   );
 }
+
+export default withAdminGate(AdminAdsScreen);
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },

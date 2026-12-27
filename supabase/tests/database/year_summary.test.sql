@@ -2,7 +2,7 @@
 -- değer, oturumsuz çağrılamaz.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000007a001', 'ys-me@test.local'),
@@ -41,6 +41,32 @@ select is(my_year_summary(2025)->'first'->>'title', 'YS Film A', 'yılın ilki')
 select is(my_year_summary(2025)->'last'->>'title', 'YS Oyun', 'yılın sonuncusu');
 select is((my_year_summary(2025)->>'reviews')::int, 1, 'o yıl yazılan yorum');
 select is((my_year_summary(2024)->>'total')::int, 1, 'başka yıl ayrı sayılır');
+reset role;
+
+-- Aktarma: tarihli kayıt kendi yılında, tarihsiz hiçbir yılda (20261226250000_import_finish_dates).
+insert into media_items (id, type, title, genres, metadata) values
+  ('10000000-0000-0000-0000-00000007b006', 'book', 'YS Tarihli', '{}', '{}'),
+  ('10000000-0000-0000-0000-00000007b007', 'book', 'YS Tarihsiz', '{}', '{}');
+set local role authenticated;
+select is(import_library('[{"media_id":"10000000-0000-0000-0000-00000007b006","status":"completed","finished_on":"2023-05-31"},
+  {"media_id":"10000000-0000-0000-0000-00000007b007","status":"completed","finished_on":"0000-00-00"}]'), 2, 'ikisi de eklenir');
+select is((my_year_summary(2023)->>'total')::int, 1, 'tarihli aktarma kendi yılında');
+select is((my_year_summary()->>'total')::int, 0, 'tarihsiz aktarma bu yıl sayılmaz');
+select is((my_stats()->>'total')::int, 6, 'toplamlarda ikisi de var');
+reset role;
+
+-- Bitirme tarihi ve tekrar (20261226260000_finished_on).
+set local role authenticated;
+update user_library set rating = 5, updated_at = now() where media_id = '10000000-0000-0000-0000-00000007b004';
+select is((my_year_summary(2024)->>'total')::int, 1, 'sonradan puan verince yılı değişmez');
+select is((my_year_summary()->>'total')::int, 0, 'bu yıla kaymaz');
+select lives_ok($$select finish_again('10000000-0000-0000-0000-00000007b004')$$, 'tekrar bitirdim');
+select is((my_year_summary(2024)->>'total')::int + (my_year_summary()->>'total')::int, 2, 'iki yılda da sayılır');
+select undo_finish_again('10000000-0000-0000-0000-00000007b004');
+select is((my_year_summary()->>'total')::int, 0, 'geri alınır');
+update user_library set finished_on = '2022-02-02' where media_id = '10000000-0000-0000-0000-00000007b007';
+select is((my_year_summary(2022)->>'total')::int, 1, 'elle verilen tarih');
+select throws_ok($$select finish_again('10000000-0000-0000-0000-00000007b005')$$, null, null, 'bitmemiş içerik tekrarlanamaz');
 reset role;
 
 set local role anon;

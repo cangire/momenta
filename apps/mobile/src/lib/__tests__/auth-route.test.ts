@@ -1,4 +1,4 @@
-import { firstRouteTarget, signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
+import { firstRouteTarget, keepsFirstLink, signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
 
 it("oturum kapanınca KVKK / yasal sayfaya değil giriş ekranına", () => {
   expect(signInRedirect(false, false, true, "kvkk")).toEqual({ pending: true, go: true });
@@ -70,5 +70,19 @@ describe("firstRouteTarget", () => {
     expect(firstRouteTarget(true, false, false, "sign-in")).toBeNull();
     expect(firstRouteTarget(false, true, true, "kvkk")).toBe("/age-check");
     expect(firstRouteTarget(false, true, false, "(app)")).toBeNull();
+  });
+});
+
+describe("keepsFirstLink", () => {
+  it("oturumsuz: yasal sayfalar, paylaşım ve giriş akışı bağlantıyla açık kalır", () => {
+    for (const p of ["privacy", "/terms", "kvkk", "delete-account", "legal", "s/list/1", "join/abc", "auth-callback"])
+      expect(keepsFirstLink(true, p)).toBe(true);
+  });
+  it("oturumsuz: korumalı bağlantı ve ana adres giriş ekranına gider", () => {
+    for (const p of ["discover", "media/1", "", "/", null, undefined]) expect(keepsFirstLink(true, p)).toBe(false);
+  });
+  it("oturum açıkken bağlantıya dokunulmaz", () => {
+    expect(keepsFirstLink(false, "media/1")).toBe(true);
+    expect(keepsFirstLink(false, null)).toBe(false);
   });
 });

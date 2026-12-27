@@ -2,6 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { setHiddenCache } from "@/lib/hidden-cache";
+import { clearCachedFeed } from "@/lib/feed-cache";
 import { loadCachedProfile, saveCachedProfile } from "@/lib/profile-cache";
 import { supabase } from "@/lib/supabase";
 
@@ -28,7 +29,8 @@ interface AuthState {
   /** Oturum var ama kullanıcı adı seçilmemişse null. */
   profile: Profile | null;
   refreshProfile: () => Promise<void>;
-  signOut: () => Promise<void>;
+  /** Yalnızca bu cihazda çıkış; `everywhere` ile hesabın bütün cihazlardaki oturumları kapanır (olmazsa hata fırlatır). */
+  signOut: (everywhere?: boolean) => Promise<void>;
   /**
    * Hesap eklerken: mevcut oturum kapatılmadan giriş ekranı gösterilir (kapatmak sunucuda yenileme anahtarını
    * iptal ediyor, sonra o hesaba geri dönülemiyordu). Yeni hesapla giriş yapılınca ya da vazgeçilince biter.
@@ -128,7 +130,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(fresh);
   }, [session]);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (everywhere = false) => {
+    if (everywhere) {
+      // Kayıtlar önce silinir (oturum açıkken RLS izin veriyor); çıkış olmazsa cihazlar açılışta yeniden kaydolur.
+      const userId = (await supabase.auth.getSession()).data.session?.user.id;
+      const { forgetPushDevices } = await import("@/lib/push");
+      if (userId) await forgetPushDevices(userId, "all");
+      const { error } = await supabase.auth.signOut({ scope: "global" });
+      if (error) throw error;
+      const { forgetAccount } = await import("@/lib/accounts");
+      if (userId) await forgetAccount(userId).catch(() => {});
+      return;
+    }
     // Önce bu cihazın bildirim kaydını sil (oturum açıkken RLS izin veriyor).
     const { unregisterPush } = await import("@/lib/push");
     await unregisterPush();
@@ -138,7 +151,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { forgetAccount } = await import("@/lib/accounts");
       await forgetAccount(current).catch(() => {});
     }
-    await supabase.auth.signOut();
+    await clearCachedFeed();
+    // Kapsam açıkça "local": varsayılanı bütün cihazlardaki oturumları kapatıyordu.
+    await supabase.auth.signOut({ scope: "local" });
   }, []);
 
   return (

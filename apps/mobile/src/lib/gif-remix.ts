@@ -6,9 +6,8 @@ import { isKlipyUrl } from "@/lib/klipy";
 export const MAX_OVERLAYS = 12;
 
 /**
- * Editör katmanlarını, görsele basılmadan memenin üstünde çizilen katmanlara çevirir. KLIPY GIF'lerinde bütün
- * katmanlar böyle saklanır: GIF kopyalanmaz, orijinal adresinden yüklenir (KLIPY şartı). Fotoğraf katmanı ayrı
- * yükleme ister, bu yüzden dahil değil.
+ * Editörün animasyonlu katmanlarını, görsele basılmadan memenin üstünde çizilen katmanlara çevirir. Fotoğraf katmanı
+ * ayrı yükleme ister, bu yüzden dahil değil. KLIPY GIF'inde katman yoktur (KLIPY izni yalnızca düz GIF için).
  */
 export function layersToOverlays(layers: MemeLayer[]): TimedOverlay[] {
   return layers

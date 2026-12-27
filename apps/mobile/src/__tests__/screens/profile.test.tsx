@@ -4,6 +4,7 @@ import ProfileScreen from "@/app/(app)/(tabs)/profile";
 import { t } from "@/lib/i18n";
 import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
 
+jest.mock("@/components/badges-section", () => ({ BadgesSection: () => null }));
 jest.mock("react-native-safe-area-context", () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   SafeAreaView: require("react-native").View,

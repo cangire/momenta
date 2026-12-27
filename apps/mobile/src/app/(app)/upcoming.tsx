@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useMediaMenu } from "@/components/media-menu";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -12,6 +13,7 @@ import { fonts } from "@/constants/fonts";
 import { saveLibraryEntry } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
 import { useHiddenTypes } from "@/lib/content-types";
+import { useNotSuggested } from "@/lib/not-suggested";
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel } from "@/lib/labels";
 import { formatDate, t } from "@/lib/i18n";
@@ -60,6 +62,8 @@ export default function UpcomingScreen() {
   const [inLibrary, setInLibrary] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const hidden = useHiddenTypes();
+  const unwanted = useNotSuggested();
+  const media = useMediaMenu(undefined, { suggested: true });
 
   useEffect(() => {
     if (!userId) return;
@@ -103,7 +107,7 @@ export default function UpcomingScreen() {
         {shelves === null ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
         {error ? <Text style={styles.empty}>{t("upcoming.loadFailed")}</Text> : null}
         {(shelves ?? [])
-          .map((s) => ({ ...s, items: s.items.filter((i) => !hidden.has(i.type)) }))
+          .map((s) => ({ ...s, items: s.items.filter((i) => !hidden.has(i.type) && !unwanted.has(i.id)) }))
           .filter((s) => s.items.length > 0)
           .map((s) => (
             <View key={s.key} style={styles.shelf}>
@@ -115,7 +119,11 @@ export default function UpcomingScreen() {
                   return (
                     <View key={i.id} style={styles.card}>
                       <Link href={{ pathname: "/media/[id]", params: { id: i.id } }} asChild>
-                        <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
+                        <Pressable
+                          style={({ pressed }) => pressed && { opacity: 0.7 }}
+                          onLongPress={() => media.open({ id: i.id, type: i.type, title: i.title })}
+                          delayLongPress={350}
+                        >
                           <View>
                             {i.posterUrl ? (
                               <PosterImage
@@ -158,6 +166,7 @@ export default function UpcomingScreen() {
             </View>
           ))}
       </ScrollView>
+      {media.menu}
     </SafeAreaView>
   );
 }

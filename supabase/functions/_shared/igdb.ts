@@ -1,7 +1,7 @@
 // IGDB (Twitch) istemcisi: oyun araması ve detayı. Token sunucuda alınır ve önbellekte tutulur.
 
 import { nameMatchScore, titleMatchScore } from "./text.ts";
-import type { CatalogItem } from "./tmdb.ts";
+import type { CatalogItem, DatedRelease } from "./tmdb.ts";
 import { L } from "./i18n.ts";
 import { providerAlert } from "./provider-alert.ts";
 
@@ -312,6 +312,29 @@ export async function igdbUpcoming(): Promise<CatalogItem[]> {
       else item.metadata.release_date = date;
     }
     return item;
+  });
+}
+
+/** Bundan az bekleyeni olan oyun neredeyse hiç bilinmiyor. */
+const MIN_HYPES = 5;
+
+/** Aralıkta çıkan en çok beklenen (hype) oyunlar. Yıl / çeyrek sonu gelecek tarihler tahmini olduğu için elenir. */
+export async function igdbReleasedBetween(from: string, to: string, today: string): Promise<DatedRelease[]> {
+  const start = Date.parse(`${from}T00:00:00Z`) / 1000;
+  const end = Date.parse(`${to}T00:00:00Z`) / 1000 + 86400;
+  const games = await igdb<IgdbGame[]>(
+    "games",
+    `fields ${GAME_FIELDS}, hypes;
+     where first_release_date >= ${start} & first_release_date < ${end} & version_parent = null
+       & game_type = ${GAME_TYPES} & themes != (${EROTIC_THEME}) & hypes >= ${MIN_HYPES};
+     sort hypes desc;
+     limit 20;`,
+  );
+  return games.flatMap((g) => {
+    if (!g.first_release_date) return [];
+    const date = new Date(g.first_release_date * 1000).toISOString().slice(0, 10);
+    if (date > today && /-(12-31|03-31|06-30|09-30)$/.test(date)) return [];
+    return [{ item: toGameItem(g).item, date, label: "release" as const }];
   });
 }
 

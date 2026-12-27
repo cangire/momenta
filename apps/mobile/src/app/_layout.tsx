@@ -16,7 +16,7 @@ import { flushEvents, screenEventName, trackDailyOpen, trackEvent } from "@/lib/
 import { t } from "@/lib/i18n";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { useWideWeb, WIDE_MAX_WIDTH } from "@/lib/wide-web";
-import { firstRouteTarget, signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
+import { firstRouteTarget, keepsFirstLink, signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
 import { LocaleProvider } from "@/providers/locale-provider";
 import { useShakeToFeedback } from "@/lib/shake";
 import { useWidgetSync } from "@/lib/widget-sync";
@@ -87,8 +87,9 @@ function RootNavigator() {
   // İlk açılış: korumalı ana sayfaya gidilemeyince Expo Router erişilebilir ilk ekrana (ör. KVKK metni) düşüyordu;
   // geri düğmesi olmadığı için uygulama "açılmıyor" gibi görünüyordu (App Review, 2026-12-05). Oturum yoksa giriş
   // ekranına; oturum açık ama kullanıcı adı / yaş eksikse o ekrana (Google ile açılan yeni hesap, 2026-12-15) gönder.
-  // Bağlantıyla açıldıysa (ör. /kvkk) dokunma. Yalnızca bir kez, ilk yüklemede.
+  // Bağlantıyla açıldıysa (ör. /kvkk; bkz. keepsFirstLink) dokunma. Yalnızca bir kez, ilk yüklemede.
   const firstRoute = useRef(true);
+  const signInPending = useRef(false);
   const homePending = useRef(false);
   const signedOut = !loading && (session === null || addingAccount);
   const hasProfileNow = profile !== null;
@@ -99,40 +100,43 @@ function RootNavigator() {
     const target = firstRouteTarget(signedOut, hasProfileNow, needsAgeNow, segments[0]);
     if (!target) return;
     const go = () => {
-      if (!signedOut) homePending.current = true;
+      if (signedOut) signInPending.current = true;
+      else homePending.current = true;
       router.replace(target as never);
     };
     Linking.getInitialURL().then((url) => {
       const path = url ? Linking.parse(url).path : null;
-      if (!path) go();
+      if (!keepsFirstLink(signedOut, path)) go();
     }, go);
   }, [loading, signedOut, hasProfileNow, needsAgeNow, segments, router]);
 
   // Çıkış yapınca (ya da hesap eklerken) da aynı sorun: korumalı ekranlar kapanınca erişilebilir ilk ekrana (KVKK
   // metni) düşülüyordu. Oturum kapandığı anda giriş ekranına gönder.
-  const wasSignedOut = useRef(signedOut);
-  const signInPending = useRef(false);
+  // null: oturum henüz okunmadı. İlk okumada "oturum yok" bir çıkış değildir; öyle sayılınca /privacy gibi herkese açık
+  // sayfalar da giriş ekranına atılıyordu. İlk açılışı yukarıdaki efekt yönetir.
+  const wasSignedOut = useRef<boolean | null>(null);
   useEffect(() => {
     if (loading) return;
-    const r = signInRedirect(signInPending.current, wasSignedOut.current, signedOut, segments[0]);
+    const r = signInRedirect(signInPending.current, wasSignedOut.current ?? signedOut, signedOut, segments[0]);
     wasSignedOut.current = signedOut;
     signInPending.current = r.pending;
     if (r.go) router.replace("/sign-in");
   }, [loading, signedOut, segments, router]);
 
-  // Giriş yapınca: giriş / dönüş ekranı kapanınca da erişilebilir ilk ekrana (KVKK metni) düşülüyordu (Google ile yeni
-  // hesap, 2026-12-15). Çıkış durumu görüldükten sonra oturum açılırsa doğru ekrana (kullanıcı adı, yaş, uygulama) gönder.
-  const sawSignedOut = useRef(false);
+  // Oturum açıkken gidilecek ekran değişince (giriş, kullanıcı adı seçildi, yaş doğrulandı, profil bir an okunamayıp geri
+  // geldi) önceki ekran kapanır ve erişilebilir ilk ekrana (KVKK metni) düşülüyordu: doğru ekrana gönder.
+  const lastHome = useRef<string | null>(null);
   useEffect(() => {
     if (loading) return;
     if (signedOut) {
-      sawSignedOut.current = true;
+      lastHome.current = "sign-in";
       homePending.current = false;
       return;
     }
     const home = signedInHome(hasProfileNow, needsAgeNow);
-    const r = signedInRedirect(homePending.current, sawSignedOut.current, true, segments[0], home.segment);
-    sawSignedOut.current = false;
+    const changed = lastHome.current !== null && lastHome.current !== home.segment;
+    lastHome.current = home.segment;
+    const r = signedInRedirect(homePending.current, changed, true, segments[0], home.segment);
     homePending.current = r.pending;
     if (r.go) router.replace(home.href as never);
   }, [loading, signedOut, hasProfileNow, needsAgeNow, segments, router]);

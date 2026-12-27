@@ -7,6 +7,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { CatalogItem } from "./tmdb.ts";
 import { titleMatchScore } from "./text.ts";
 import { providerAlert } from "./provider-alert.ts";
+import { cachedSearch, itunesSearch } from "./itunes-gate.ts";
 
 const TIMEOUT_MS = 8000;
 const SEARCH_CACHE_MS = 24 * 60 * 60 * 1000;
@@ -76,19 +77,15 @@ export function parseSeries(title: string): { name: string; year: number | null;
 
 const seriesKey = (name: string) => name.toLocaleLowerCase("en").replace(/^the\s+/, "").replace(/\s+/g, " ").trim();
 
-async function appleGet(url: string): Promise<AppleComic[]> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  await providerAlert("itunes", res);
-  if (!res.ok) throw new Error(`iTunes hatası: ${res.status}`);
-  const { results } = (await res.json()) as { results: AppleComic[] };
-  return results.filter((r) => r.genres?.includes(COMICS_GENRE));
-}
-
 /** Çizgi roman mağazası ABD: Türkiye mağazasında çizgi roman neredeyse yok. */
-const appleSearch = (query: string) =>
-  appleGet(
+const appleSearch = async (query: string, db: SupabaseClient | null = null) => {
+  const { results } = await itunesSearch<{ results: AppleComic[] }>(
+    db,
     `https://itunes.apple.com/search?media=ebook&entity=ebook&country=us&limit=50&term=${encodeURIComponent(query)}`,
+    TIMEOUT_MS,
   );
+  return results.filter((r) => r.genres?.includes(COMICS_GENRE));
+};
 
 export interface ComicSeries {
   name: string;
@@ -170,15 +167,8 @@ export interface ComicSearchItem {
 
 /** Çizgi roman serisi araması (Apple Books, 24 saat önbellekli). */
 export async function searchComics(db: SupabaseClient, query: string): Promise<ComicSearchItem[]> {
-  const key = `comic_search:${query.toLocaleLowerCase("en").trim()}`.slice(0, 200);
-  const { data: hit } = await db.from("home_cache").select("payload, updated_at").eq("key", key).maybeSingle();
-  let results: AppleComic[];
-  if (hit && Date.now() - Date.parse(hit.updated_at) < SEARCH_CACHE_MS) {
-    results = (hit.payload as { results: AppleComic[] }).results;
-  } else {
-    results = await appleSearch(query);
-    await db.from("home_cache").upsert({ key, payload: { results }, updated_at: new Date().toISOString() });
-  }
+  const key = `comic_search2:${query.toLocaleLowerCase("en").trim()}`;
+  const results = await cachedSearch(db, key, SEARCH_CACHE_MS, () => appleSearch(query, db));
   return groupSeries(results)
     .map((s, i) => {
       const match = titleMatchScore([s.name], query);

@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { listPerfClip } from "@/lib/list-perf";
 import { threadTitle, type FeedItem, type UserSummary } from "@momenta/shared";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useOpenTime } from "@/lib/open-time";
 import { logError } from "@/lib/report-error";
 import { klipyAvailable } from "@/lib/klipy";
 import { t } from "@/lib/i18n";
@@ -28,6 +29,7 @@ import { PeopleStrip, PeopleSuggestions } from "@/components/people-suggestions"
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
+import { loadCachedFeed, saveCachedFeed } from "@/lib/feed-cache";
 import { groupFeed, sectionByDay, type FeedGroup } from "@/lib/feed-groups";
 import { FEW_FOLLOWS, isPeopleStripItem, sectionsWithPeopleStrip, withPeopleStrip } from "@/lib/people-strip";
 import { getFeedPromos, isPromoItem, isPromoSlot, withPromos, type Promo } from "@/lib/ads";
@@ -53,6 +55,9 @@ function Composer() {
   );
 }
 
+const EXTRAS_MS = 5 * 60_000;
+const SLOW_MS = 1500;
+
 /** Sana özel kartının üstündeki küçük gerekçe ("Kütüphanende de var" vb.). */
 function reasonOf(g: FeedGroup): string | null {
   return (g.kind === "library" ? g.items[0]?.reason : g.item.reason) ?? null;
@@ -67,7 +72,8 @@ export default function FeedScreen() {
   const postedCard =
     posted && closedPost !== posted ? <JustPosted memeId={posted} onClose={() => setClosedPost(posted)} /> : null;
   const [feed, setFeed] = useState<FeedItem[] | null>(null);
-  const [more, setMore] = useState(true);
+  // Sayfalama güncel sayfa gelince açılır (cihazdaki eski sayfaya ekleme yapılmaz).
+  const [more, setMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const { count: unread, latestUnread, refresh: refreshUnread } = useUnread();
   // Satırda okunmamış en son olay anılır: yeni öneri ya da (gelen/gönderilen öneride) yeni mesaj.
@@ -79,7 +85,8 @@ export default function FeedScreen() {
   const [filter, setFilter] = useState<"all" | "reviews" | "ratings" | "memes">("all");
   const [tab, setTab] = useState<"forYou" | "following">("forYou");
   const [forYou, setForYou] = useState<FeedItem[] | null>(null);
-  const [forYouMore, setForYouMore] = useState(true);
+  const [forYouMore, setForYouMore] = useState(false);
+  useOpenTime("feed", (tab === "forYou" ? forYou : feed) !== null);
   // Akışa serpiştirilen sponsorlu / fırsat kartları.
   const [promos, setPromos] = useState<Promo[]>([]);
   // Sana özel kısa kalırsa araya serpiştirilen öneriler (zevkine göre içerikler).
@@ -97,43 +104,83 @@ export default function FeedScreen() {
     setMore(items.length === 30);
     setForYou(picks);
     setForYouMore(picks.length === 30);
+    saveCachedFeed(myId, { forYou: picks, following: items });
     refreshUnread();
   }, [myId, refreshUnread]);
 
-  // Sekmeye dönünce yenile (yeni takip, okunan öneriler).
+  // Açık olan sekme; odak etkisi okur (sekme değişince yeniden yüklenmesin diye bağımlılık değil).
+  const tabRef = useRef(tab);
+  useEffect(() => {
+    tabRef.current = tab;
+  }, [tab]);
+  const extrasAt = useRef<{ id: string; at: number } | null>(null);
+
+  // Sekmeye dönünce yenile (yeni takip). Önce cihazdaki son hali görünür; sunucudan önce açık sekme istenir, gerisi
+  // onun ardından: hepsi aynı anda istenince birbirlerini yavaşlatıyorlardı. Okunmamış sayısını UnreadProvider tutar.
   useFocusEffect(
     useCallback(() => {
+      if (!myId) return;
       let cancelled = false;
-      if (myId) {
+      loadCachedFeed(myId).then((c) => {
+        if (cancelled) return;
+        if (c.forYou) setForYou((v) => v ?? c.forYou!);
+        if (c.following) setFeed((v) => v ?? c.following!);
+      });
+      const following = () =>
         getFeed()
           .then((items) => {
             if (cancelled) return;
             setFeed(items);
             setMore(items.length === 30);
+            saveCachedFeed(myId, { following: items });
           })
-          .catch(() => !cancelled && setFeed([]));
+          // Ağ yoksa eldeki akış kalsın.
+          .catch(() => !cancelled && setFeed((v) => v ?? []));
+      const picked = () =>
         getForYouFeed()
           .then((items) => {
             if (cancelled) return;
             setForYou(items);
             setForYouMore(items.length === 30);
+            saveCachedFeed(myId, { forYou: items });
           })
-          .catch(() => !cancelled && setForYou([]));
-        getFeedPromos()
-          .then((p) => !cancelled && setPromos(p))
-          .catch((e) => logError(e, "feed.load"));
-        getSuggestions()
-          .then((p) => !cancelled && setPicks(p))
-          .catch((e) => logError(e, "feed.load"));
+          .catch(() => !cancelled && setForYou((v) => v ?? []));
+      const rest = () => {
         myFollowingCount(myId)
           .then((n) => !cancelled && setFewFollows(n < FEW_FOLLOWS))
           .catch(() => {});
-        refreshUnread();
-      }
+        // Sponsorlu / fırsat kartları ve öneriler sık değişmez: her dönüşte değil, 5 dakikada bir.
+        const last = extrasAt.current;
+        if (last?.id === myId && Date.now() - last.at < EXTRAS_MS) return;
+        extrasAt.current = { id: myId, at: Date.now() };
+        const failed = (e: unknown) => {
+          extrasAt.current = null;
+          logError(e, "feed.load");
+        };
+        getFeedPromos()
+          .then((p) => !cancelled && setPromos(p))
+          .catch(failed);
+        getSuggestions()
+          .then((p) => !cancelled && setPicks(p))
+          .catch(failed);
+      };
+      const [first, second] = tabRef.current === "forYou" ? [picked, following] : [following, picked];
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      // İlk istek takılırsa gerisi en fazla SLOW_MS bekler.
+      const slow = new Promise<void>((done) => {
+        timer = setTimeout(done, SLOW_MS);
+      });
+      Promise.race([first(), slow]).then(() => {
+        clearTimeout(timer);
+        if (cancelled) return;
+        second();
+        rest();
+      });
       return () => {
         cancelled = true;
+        clearTimeout(timer);
       };
-    }, [myId, refreshUnread]),
+    }, [myId]),
   );
 
   useEffect(() => {
@@ -145,18 +192,37 @@ export default function FeedScreen() {
     };
   }, [q, myId]);
 
-  async function loadMore() {
-    if (tab === "forYou") {
-      if (!forYou || !forYouMore || forYou.length === 0) return;
-      const next = await getForYouFeed(forYou.length);
-      setForYou([...forYou, ...next]);
-      setForYouMore(next.length === 30);
-      return;
+  async function refresh() {
+    setRefreshing(true);
+    try {
+      await load();
+    } catch (e) {
+      // Bağlantı yok: eldeki akış kalır, dönen simge durur.
+      logError(e, "feed.refresh");
+    } finally {
+      setRefreshing(false);
     }
-    if (!feed || !more || feed.length === 0) return;
-    const older = await getFeed(feed[feed.length - 1].at);
-    setFeed(appendFeed(feed, older));
-    setMore(older.length >= 30);
+  }
+
+  const loadingMore = useRef(false);
+  async function loadMore() {
+    const mine = tab === "forYou";
+    const list = mine ? forYou : feed;
+    if (loadingMore.current || !list?.length || !(mine ? forYouMore : more)) return;
+    loadingMore.current = true;
+    try {
+      const next = mine ? await getForYouFeed(list.length) : await getFeed(list[list.length - 1].at);
+      const joined = appendFeed(list, next);
+      // Bu arada akış yenilendiyse eski sayfaya ekleme yapılmaz.
+      (mine ? setForYou : setFeed)((now) => (now === list ? joined : now));
+      // Yeni bir şey gelmediyse dur: aynı sayfa tekrar tekrar istenmesin.
+      (mine ? setForYouMore : setMore)(next.length >= 30 && joined.length > list.length);
+    } catch (e) {
+      // Bağlantı koptu: eldekiler kalır, sona yeniden gelince denenir.
+      logError(e, "feed.loadMore");
+    } finally {
+      loadingMore.current = false;
+    }
   }
 
   const blockedIds = useBlockedIds();
@@ -365,6 +431,7 @@ export default function FeedScreen() {
       ) : tab === "forYou" ? (
         <FlatList
           {...listPerfClip}
+          testID="feed-for-you"
           data={forYouList}
           keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}
@@ -374,11 +441,7 @@ export default function FeedScreen() {
             <RefreshControl
               refreshing={refreshing}
               tintColor={colors.accent}
-              onRefresh={async () => {
-                setRefreshing(true);
-                await load();
-                setRefreshing(false);
-              }}
+              onRefresh={refresh}
             />
           }
           ListHeaderComponent={
@@ -433,11 +496,7 @@ export default function FeedScreen() {
             <RefreshControl
               refreshing={refreshing}
               tintColor={colors.accent}
-              onRefresh={async () => {
-                setRefreshing(true);
-                await load();
-                setRefreshing(false);
-              }}
+              onRefresh={refresh}
             />
           }
           ListHeaderComponent={

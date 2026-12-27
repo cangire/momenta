@@ -3,6 +3,7 @@ import { Alert, type AlertButton, Linking } from "react-native";
 
 import SettingsScreen from "@/app/(app)/settings";
 import { WEB_SITE_URL } from "@/constants/site";
+import { showError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
 import { setHideReadReceipts } from "@/lib/social";
@@ -19,9 +20,11 @@ jest.mock("expo-router", () => {
 });
 jest.mock("expo-constants", () => ({ expoConfig: { version: "1.0.0" } }));
 let mockAdmin = false;
+let mockOpen = true;
+jest.mock("@/lib/payments", () => ({ usePaymentsOpen: () => mockOpen }));
 jest.mock("@/lib/supabase", () => ({
   supabase: {
-    rpc: jest.fn((fn: string) => Promise.resolve({ data: fn === "is_admin" ? mockAdmin : null, error: null })),
+    rpc: jest.fn((fn: string) => Promise.resolve({ data: fn === "admin_access" ? (mockAdmin ? "ok" : "none") : null, error: null })),
   },
 }));
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn(), showError: jest.fn() }));
@@ -41,7 +44,7 @@ jest.mock("@/lib/invite", () => ({ shareInvite: jest.fn() }));
 jest.mock("@/lib/data-export", () => ({ exportMyData: jest.fn(), pickBackup: jest.fn(), restoreBackup: jest.fn() }));
 jest.mock("@/lib/legal", () => ({ legalDoc: (k: string) => ({ title: `belge:${k}` }) }));
 jest.mock("@/components/account-switcher", () => ({ AccountSwitcher: () => null }));
-const mockSignOut = jest.fn(() => Promise.resolve());
+const mockSignOut = jest.fn((_everywhere?: boolean) => Promise.resolve());
 const mockAuth = {
   session: { user: { id: "me" } },
   profile: { username: "can", display_name: "Can", is_supporter: false },
@@ -103,6 +106,26 @@ it("çıkış onay ister", async () => {
   expect(mockSignOut).not.toHaveBeenCalled();
 });
 
+it("çıkış yalnızca bu cihazda, bütün cihazlardan çıkış ayrı satırda", async () => {
+  await render(<SettingsScreen />);
+  await fireEvent.press(screen.getByText(t("settings.signOut")));
+  await pressAlert(t("settings.signOut"));
+  expect(mockSignOut).toHaveBeenLastCalledWith();
+  await fireEvent.press(screen.getByText(t("settings.signOutAll")));
+  await pressAlert(t("settings.signOutAll"));
+  expect(mockSignOut).toHaveBeenLastCalledWith(true);
+});
+
+it("bütün cihazlardan çıkılamazsa söyler", async () => {
+  await render(<SettingsScreen />);
+  mockSignOut.mockRejectedValueOnce(new Error("Network request failed"));
+  await fireEvent.press(screen.getByText(t("settings.signOutAll")));
+  await pressAlert(t("settings.signOutAll"));
+  await waitFor(() =>
+    expect(showError).toHaveBeenCalledWith(expect.any(Error), "settings.signOutAll", t("settings.signOutAllFailed")),
+  );
+});
+
 it("okundu bilgisi: onaydan sonra kapatılır", async () => {
   await render(<SettingsScreen />);
   await waitFor(() => expect(screen.getByText(t("settings.on"))).toBeTruthy());
@@ -133,4 +156,15 @@ it("telefonda “Bilgisayardan kullan” web sitesini açar", async () => {
   await fireEvent.press(screen.getByText(t("settings.webVersion")));
   expect(open).toHaveBeenCalledWith(WEB_SITE_URL);
   open.mockRestore();
+});
+
+it("satış kapalıyken üyelik ve yalnızca üyelere açık ayar satırı görünmez", async () => {
+  await render(<SettingsScreen />);
+  expect(await screen.findByText(t("settings.membership"))).toBeTruthy();
+  mockOpen = false;
+  await render(<SettingsScreen />);
+  await waitFor(() => expect(screen.getByText(t("settings.signOut"))).toBeTruthy());
+  expect(screen.queryByText(t("settings.membership"))).toBeNull();
+  expect(screen.queryByText(t("settings.hideTitleMemes"))).toBeNull();
+  mockOpen = true;
 });

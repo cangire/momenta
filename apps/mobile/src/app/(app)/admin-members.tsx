@@ -6,6 +6,8 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
+import { withAdminGate } from "@/components/admin-gate";
+import { AdminPayments } from "@/components/admin-payments";
 import { colors } from "@/constants/colors";
 import { formatDate, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
@@ -32,7 +34,7 @@ const forever = (d: string | null) => !!d && Date.parse(d) - Date.now() > 50 * 3
  * Yönetici: kullanıcıya isteğe bağlı Üretici / Destekçi üyeliği ver ya da geri al. Satın alınan aboneliğe dokunmaz
  * (ayrı tutulur); geçerli üyelik ikisinden uzun olanıdır.
  */
-export default function AdminMembersScreen() {
+function AdminMembersScreen() {
   const [rows, setRows] = useState<MemberRow[] | null>(null);
   const [username, setUsername] = useState("");
   const [plan, setPlan] = useState<Plan>("creator");
@@ -85,6 +87,7 @@ export default function AdminMembersScreen() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.header}>
+            <AdminPayments />
             <Text style={styles.lead}>{t("adminMembers.lead")}</Text>
             <TextField
               placeholder={t("adminTeam.usernamePlaceholder")}
@@ -170,6 +173,8 @@ export default function AdminMembersScreen() {
     </SafeAreaView>
   );
 }
+
+export default withAdminGate(AdminMembersScreen);
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },

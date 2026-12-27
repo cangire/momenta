@@ -1,5 +1,5 @@
 import type { MediaDetail } from "@momenta/shared";
-import { render, screen, waitFor } from "@testing-library/react-native";
+import { act, render, screen, waitFor } from "@testing-library/react-native";
 
 import MediaDetailScreen from "@/app/(app)/media/[id]";
 import { t } from "@/lib/i18n";
@@ -32,6 +32,7 @@ jest.mock("@/components/book-stores", () => ({ BookStores: () => null }));
 jest.mock("@/components/memes-section", () => ({ MemesSection: () => null }));
 jest.mock("@/components/reviews-section", () => ({ ReviewsSection: () => null }));
 jest.mock("@/components/store-prices", () => ({ StorePrices: () => null }));
+jest.mock("@/components/not-suggested-button", () => ({ NotSuggestedButton: () => null }));
 jest.mock("@/components/fallback-cover", () => ({ FallbackCover: () => null }));
 jest.mock("@/components/youtube-section", () => ({ YoutubeSection: () => null }));
 jest.mock("@/lib/title-memes-pref", () => ({ useHideTitleMemes: () => true }));
@@ -112,4 +113,30 @@ it("TMDB kullanılmadıysa TMDB notu yok", async () => {
   await render(<MediaDetailScreen />);
   await waitFor(() => expect(screen.getByText(has(t("mediaDetail.attribution.igdb")))).toBeTruthy());
   expect(screen.queryByText(has(t("mediaDetail.attribution.tmdbNotice").slice(0, 30)))).toBeNull();
+});
+
+describe("arkada tazelenen bilgi", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const wait = () => act(async () => jest.advanceTimersByTime(5000));
+
+  it("eldeki hemen görünür, yenisi gelince yerine geçer", async () => {
+    mockDb.respond("fn:media-detail", { data: detail({ refreshing: true }) });
+    await render(<MediaDetailScreen />);
+    await act(async () => {});
+    expect(screen.getByText("Dune")).toBeTruthy();
+    mockDb.respond("fn:media-detail", { data: detail({ title: "Dune (yeni)" }) });
+    await wait();
+    expect(screen.getByText("Dune (yeni)")).toBeTruthy();
+  });
+
+  it("yenisi alınamazsa eldeki kalır", async () => {
+    mockDb.respond("fn:media-detail", { data: detail({ refreshing: true }) });
+    await render(<MediaDetailScreen />);
+    await act(async () => {});
+    mockDb.respond("fn:media-detail", { error: { message: "500" } });
+    await wait();
+    expect(screen.getByText("Dune")).toBeTruthy();
+    expect(screen.queryByText(t("mediaDetail.loadFailed"))).toBeNull();
+  });
 });

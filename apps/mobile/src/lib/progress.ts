@@ -2,10 +2,21 @@ import { hasReadProgress, type LibraryItem, type MediaType } from "@momenta/shar
 
 import { t } from "@/lib/i18n";
 
+interface Place {
+  season: number;
+  episode: number;
+}
+
+/** `p` yayınlanmış mı? Bilgi yoksa yayınlanmış sayılır. */
+export const hasAired = (p: Place, last: Place | null | undefined): boolean =>
+  !last || p.season < last.season || (p.season === last.season && p.episode <= last.episode);
+
 /** Kütüphane kartında ilerleme takibi için gereken bilgiler (media_items.metadata'dan). */
 export interface ProgressInfo {
   /** Dizi / anime: sezon başına bölüm sayısı. */
   seasonEpisodes: number[] | null;
+  /** Yayınlanan son bölüm: dizi, son bölümü yayınlanmadan bitmiş sayılmaz. */
+  lastAired?: Place | null;
   /** Manga bölüm, novel cilt, çizgi roman sayı, YouTube oynatma listesinde video sayısı. */
   readTotal: number | null;
   /** Seri sürüyor: toplam eski olabilir, sona gelince otomatik "bitti" yapılmaz. */
@@ -34,7 +45,7 @@ function seasonsOf(type: MediaType, info: ProgressInfo | null | undefined): numb
 
 /**
  * Bir ileri / bir geri: sezon sonunda sonraki sezona geçer, sezon başında öncekinin son bölümüne döner.
- * Son sezonun son bölümüne gelince `done` (içerik bitti) döner. Başlangıçtan geri gidilmez (null).
+ * Son sezonun son bölümüne gelince, bölüm yayınlandıysa `done` (içerik bitti) döner. Başlangıçtan geri gidilmez (null).
  */
 export function stepProgress(
   type: MediaType,
@@ -50,7 +61,11 @@ export function stepProgress(
       inSeason !== null && cur.episode >= inSeason && cur.season < seasons!.length
         ? { season: cur.season + 1, episode: 1 }
         : { season: cur.season, episode: cur.episode + 1 };
-    const done = !!seasons && next.season === seasons.length && next.episode >= (seasons[next.season - 1] ?? Infinity);
+    const done =
+      !!seasons &&
+      next.season === seasons.length &&
+      next.episode >= (seasons[next.season - 1] ?? Infinity) &&
+      hasAired(next, info?.lastAired);
     return { ...next, done };
   }
   if (cur.episode > 1) return { season: cur.season, episode: cur.episode - 1, done: false };
@@ -73,8 +88,63 @@ export function progressLabel(type: MediaType, info: ProgressInfo | null | undef
     return multi ? t("libraryPoster.progress", { season, episode }) : t("libraryPoster.episode", { n: episode });
   }
   if (episode === 0) return t("libraryPoster.notStarted");
+  // Toplam yazılmaz: katalogdaki sayı kullanıcının baskısı olmayabilir.
+  if (type === "book") return t("libraryPoster.page", { n: episode });
   if (type === "podcast") return t("libraryPoster.episode", { n: episode });
   const key = type === "novel" ? "volume" : type === "comic" ? "issue" : type === "youtube" ? "video" : "chapter";
   const total = info?.readTotal ? `/${info.readTotal}` : "";
   return `${t(`libraryPoster.${key}`, { n: episode })}${total}`;
+}
+
+/**
+ * "Güncele gel" düğmesinin götüreceği bölüm: yayınlanan son bölüm, kişi gerisindeyse. Bir bölüm gerideyse "Sonraki bölümü
+ * izledim" aynı işi yapar: null. `all`: dizinin son bölümü (düğme "Hepsini izledim" yazar).
+ */
+export function catchUpTarget(
+  seasons: number[] | null | undefined,
+  aired: { season: number; episode: number } | null | undefined,
+  cur: { season: number; episode: number },
+): { season: number; episode: number; all: boolean } | null {
+  if (!aired || (seasons?.length && aired.season > seasons.length)) return null;
+  if (cur.season > aired.season || (cur.season === aired.season && cur.episode + 1 >= aired.episode)) return null;
+  const inSeason = seasons?.[cur.season - 1];
+  if (cur.season + 1 === aired.season && aired.episode === 1 && inSeason && cur.episode >= inSeason) return null;
+  return {
+    ...aired,
+    all: !!seasons?.length && aired.season === seasons.length && aired.episode >= seasons[aired.season - 1],
+  };
+}
+
+/** Bu kadardan çok bölüm biriktirene yeni bölüm bildirimi gitmez (sunucudaki episode-notice.ts MAX_MISSED ile aynı). */
+const MAX_MISSED = 3;
+
+/** Yeni bölüm bildirimi, kişi geride olduğu için gelmiyor mu? Sayfada nedeni yazılır. */
+export function noticesPaused(
+  seasons: number[] | null | undefined,
+  aired: { season: number; episode: number } | null | undefined,
+  cur: { season: number; episode: number },
+): boolean {
+  if (!aired || cur.season > aired.season) return false;
+  let behind = aired.episode - cur.episode;
+  for (let s = cur.season; s < aired.season; s++) {
+    const count = seasons?.[s - 1];
+    // Bölüm sayısı bilinmiyorsa: hemen önceki sezondaki bitirmiş sayılır, daha gerideki geride.
+    if (!count) return cur.season < aired.season - 1 || aired.episode > MAX_MISSED;
+    behind += count;
+  }
+  return behind > MAX_MISSED;
+}
+
+/**
+ * Sezonu sürüyor mu (yayınlanmamış bölümü var)? O zaman "İzledim" yerine "Bıraktım" gösterilir. Sezon arasında ve bitmiş
+ * dizide false: çıkan her şeyi izleyen "İzledim" diyebilir. Toplam bölümü bilinmeyen anime sürüyor sayılır.
+ */
+export function isAiring(
+  seasons: number[] | null | undefined,
+  lastAired: { season: number; episode: number } | null | undefined,
+): boolean {
+  if (!lastAired) return false;
+  if (!seasons?.length) return true;
+  const count = seasons[lastAired.season - 1];
+  return !!count && lastAired.episode < count;
 }
