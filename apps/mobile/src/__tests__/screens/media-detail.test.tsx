@@ -80,7 +80,7 @@ it("başlık, tür · yıl · süre satırı, puan; kütüphane düğmeleri doğ
   ).toBeTruthy();
   expect(screen.getByText("★ 8.0")).toBeTruthy();
   expect(mockLibraryControls).toHaveBeenLastCalledWith(
-    expect.objectContaining({ mediaId: "m1", type: "movie", title: "Dune" }),
+    expect.objectContaining({ mediaId: "m1", type: "movie" }),
   );
 });
 

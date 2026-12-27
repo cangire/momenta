@@ -9,13 +9,11 @@ import {
   type MediaType,
 } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -27,13 +25,12 @@ import { EmptyLibrary } from "@/components/empty-library";
 import { useMediaMenu } from "@/components/media-menu";
 import { TextField } from "@/components/form";
 import { LibraryPoster, type ProgressHandler } from "@/components/library-poster";
-import { QuickReviewSheet } from "@/components/quick-review-sheet";
+import { FilterButton, SortButton } from "@/components/library-filters";
 import { SteamCard } from "@/components/steam-card";
 import { XboxCard } from "@/components/xbox-card";
 import { colors } from "@/constants/colors";
 import { syncLibrary } from "@/lib/library-sync";
 import { getLibrarySort, type LibrarySort, setLibrarySort, sortLibrary } from "@/lib/library-sort";
-import { supabase } from "@/lib/supabase";
 import { useOpenTime } from "@/lib/open-time";
 import { useAuth } from "@/providers/auth-provider";
 import { librarySectionLabels, mediaTypeLabels } from "@/lib/labels";
@@ -70,7 +67,6 @@ export default function LibraryScreen() {
   const [error, setError] = useState<string | null>(null);
   useOpenTime("library", items !== null);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
-  const [statusOpen, setStatusOpen] = useState(false);
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>("all");
   // Son güncellenen (varsayılan) ⇄ son eklenen; seçim cihazda hatırlanır.
   const [sort, setSort] = useState<LibrarySort>("updated");
@@ -90,9 +86,6 @@ export default function LibraryScreen() {
   const [limit, setLimit] = useState(PAGE);
   const [showLinks, setShowLinks] = useState<boolean | null>(null);
   const { width } = useWindowDimensions();
-  // Karttaki + ile son bölüme gelinip bitirildiyse ve yorum yoksa: "Nasıldı?"
-  const [askReview, setAskReview] = useState<LibraryItem | null>(null);
-
   // Kart üzerindeki − / + : listeyi yerinde günceller; bitince içerik "Bitti" rafına geçer.
   const onProgress: ProgressHandler = (item, progress, done) => {
     setItems((prev) =>
@@ -108,17 +101,6 @@ export default function LibraryScreen() {
           )
         : prev,
     );
-    if (done && userId) {
-      supabase
-        .from("reviews")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("media_id", item.media.id)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (!data) setAskReview(item);
-        });
-    }
   };
 
   // Yükler; dönen fonksiyon bekleyen isteğin sonucunu yok sayar.
@@ -185,71 +167,48 @@ export default function LibraryScreen() {
         />
       ) : null}
 
-      {/* Tek satır: durum seçici (açılır menü) + tür çipleri. Eskiden iki sıra çip ekranın üstünü dolduruyordu. */}
+      {/* Tür, durum, sıralama: üçü de hep görünür (dar ekranda alt satıra iner), seçenekler basınca açılır. */}
       {availableTypes.length > 1 || availableSections.length > 1 ? (
-        <ChipRow
-          options={availableTypes.length > 1 ? (["all", ...availableTypes] as TypeFilter[]) : []}
-          selected={activeType}
-          label={(f) => (f === "all" ? t("library.all") : mediaTypeLabels()[f])}
-          count={(f) => (f === "all" ? all.length : all.filter((i) => i.media.type === f).length)}
-          onSelect={setTypeFilter}
-          leading={
-            <>
-              {availableSections.length > 1 ? (
-                <Pressable
-                  onPress={() => setStatusOpen(true)}
-                  style={[styles.chip, styles.statusChip, activeSection !== "all" && styles.chipSelected]}
-                >
-                  <Ionicons name="options-outline" size={15} color={colors.text} />
-                  <Text style={[styles.chipText, activeSection !== "all" && styles.chipTextSelected]}>
-                    {activeSection === "all" ? t("library.status") : sectionShort()[activeSection]}
-                  </Text>
-                  <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
-                </Pressable>
-              ) : null}
-              <Pressable
-                onPress={toggleSort}
-                style={[styles.chip, styles.statusChip]}
-                accessibilityRole="button"
-                accessibilityLabel={t("library.sortLabel", { sort: t(`library.sort.${sort}`) })}
-                testID="library-sort"
-              >
-                <Ionicons name="swap-vertical" size={15} color={colors.text} />
-                <Text style={styles.chipText}>{t(`library.sort.${sort}`)}</Text>
-              </Pressable>
-            </>
-          }
-        />
+        <View style={styles.filters}>
+          {availableTypes.length > 1 ? (
+            <FilterButton
+              title={t("library.type")}
+              icon="apps-outline"
+              value={activeType}
+              onChange={(k) => setTypeFilter(k as TypeFilter)}
+              options={[
+                { key: "all", label: t("library.all"), count: all.length },
+                ...availableTypes.map((mt) => ({
+                  key: mt,
+                  label: mediaTypeLabels()[mt],
+                  count: all.filter((i) => i.media.type === mt).length,
+                })),
+              ]}
+            />
+          ) : null}
+          {availableSections.length > 1 || activeSection !== "all" ? (
+            <FilterButton
+              title={t("library.status")}
+              icon="options-outline"
+              value={activeSection}
+              onChange={(k) => selectSection(k as SectionFilter)}
+              options={[
+                { key: "all", label: t("library.everything"), count: visible.length },
+                ...availableSections.map((sec) => ({
+                  key: sec,
+                  label: sectionShort()[sec],
+                  count: countBySection(sec),
+                })),
+              ]}
+            />
+          ) : null}
+          <SortButton
+            label={t(`library.sort.${sort}`)}
+            hint={t("library.sortLabel", { sort: t(`library.sort.${sort}`) })}
+            onPress={toggleSort}
+          />
+        </View>
       ) : null}
-
-      <Modal visible={statusOpen} transparent animationType="fade" onRequestClose={() => setStatusOpen(false)}>
-        <Pressable
-          style={styles.sheetBackdrop}
-          onPress={() => setStatusOpen(false)}
-          accessible={false}
-          onAccessibilityEscape={() => setStatusOpen(false)}
-        >
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{t("library.status")}</Text>
-            {(["all", ...availableSections] as SectionFilter[]).map((sec) => (
-              <Pressable
-                key={sec}
-                onPress={() => {
-                  selectSection(sec);
-                  setStatusOpen(false);
-                }}
-                style={styles.sheetRow}
-              >
-                <Text style={[styles.sheetText, sec === activeSection && styles.sheetTextOn]}>
-                  {sec === "all" ? t("library.everything") : sectionShort()[sec]}
-                </Text>
-                <Text style={styles.sheetCount}>{sec === "all" ? visible.length : countBySection(sec)}</Text>
-                {sec === activeSection ? <Ionicons name="checkmark" size={18} color={colors.accent} /> : null}
-              </Pressable>
-            ))}
-          </View>
-        </Pressable>
-      </Modal>
     </View>
   );
 
@@ -429,62 +388,8 @@ export default function LibraryScreen() {
           )}
         />
       )}
-      {askReview ? (
-        <QuickReviewSheet
-          visible
-          mediaId={askReview.media.id}
-          title={askReview.media.title}
-          initialRating={askReview.rating}
-          onClose={() => setAskReview(null)}
-          onSaved={load}
-        />
-      ) : null}
       {media.menu}
     </SafeAreaView>
-  );
-}
-
-function ChipRow<T extends string>({
-  options,
-  selected,
-  label,
-  count,
-  onSelect,
-  small,
-  leading,
-}: {
-  options: T[];
-  selected: T;
-  label: (o: T) => string;
-  count: (o: T) => number;
-  onSelect: (o: T) => void;
-  small?: boolean;
-  /** Çiplerin başında gösterilecek öğe (ör. durum menüsü). */
-  leading?: ReactNode;
-}) {
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={styles.chipScroll}
-      contentContainerStyle={styles.chips}
-    >
-      {leading}
-      {options.map((o) => {
-        const isSelected = o === selected;
-        return (
-          <Pressable
-            key={o}
-            onPress={() => onSelect(o)}
-            style={[styles.chip, small && styles.chipSmall, isSelected && styles.chipSelected]}
-          >
-            <Text style={[styles.chipText, small && styles.chipTextSmall, isSelected && styles.chipTextSelected]}>
-              {label(o)} {count(o)}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
   );
 }
 
@@ -519,30 +424,7 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 24 },
   message: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 24, textAlign: "center" },
   search: { marginTop: 10, paddingVertical: 11 },
-  // ScrollView varsayılan olarak küçülebilir (flexShrink: 1); uzun listede çipler yarım kalmasın.
-  chipScroll: { flexGrow: 0, flexShrink: 0 },
-  chips: { gap: 8 },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 7 },
-  statusChip: { flexDirection: "row", alignItems: "center", gap: 5 },
-  sheetBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" },
-  sheet: {
-    backgroundColor: colors.bg,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    paddingBottom: 40,
-    gap: 4,
-  },
-  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 6 },
-  sheetRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12 },
-  sheetText: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "600" },
-  sheetTextOn: { color: colors.accent },
-  sheetCount: { color: colors.textMuted, fontSize: 14 },
-  chipSmall: { paddingHorizontal: 11, paddingVertical: 5 },
-  chipSelected: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
-  chipText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
-  chipTextSmall: { fontSize: 13 },
-  chipTextSelected: { color: colors.text },
+  filters: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   list: { paddingBottom: 24 },
   sectionHeader: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 16, marginBottom: 12 },
   sectionCount: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },

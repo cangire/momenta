@@ -251,14 +251,6 @@ const social: Shape<typeof tr> = {
     spoilerCover: "⚠︎ Spoiler — tap to show",
     report: "Report",
   },
-  quickReview: {
-    title: "How was {title}?",
-    lead: "A few words are enough. Your review shows up in your followers' feed. If it has spoilers, mark it; people who haven't seen it won't see it unless they tap.",
-    thanks: "Shared",
-    posted: "Your review is in the feed. Want to send it to friends outside the app too?",
-    shareOutside: "Share outside too",
-    spoilerHidden: "(My review has spoilers, read it on Momenta.)",
-  },
   reviewsSection: {
     spoilerWarn: "This review may contain spoilers. Mark it for people who haven't seen it?",
     spoilerMark: "Mark",

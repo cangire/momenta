@@ -29,7 +29,7 @@ KÜTÜPHANEN
 
 ARKADAŞLARINLA
 • Akış'ta takip ettiklerinin ne izlediğini, ne okuduğunu ve ne düşündüğünü gör.
-• Bitirince "Nasıldı?" diye sorulur: puan ver, kısa bir yorum yaz.
+• Bitirdiklerine puan ver, istersen kısa bir yorum yaz.
 • Spoiler koruması: spoiler içeren yorumlar ve paylaşımlar gizli gelir, sen açmadıkça görünmez.
 • Listeler oluştur, paylaş, arkadaşlarını davet et.
 
@@ -74,7 +74,7 @@ YOUR LIBRARY
 
 WITH FRIENDS
 • See what the people you follow are watching, reading and thinking in your Feed.
-• Finish something and Momenta asks "How was it?": rate it and leave a short review.
+• Rate what you finish and, if you like, leave a short review.
 • Spoiler protection: reviews and posts with spoilers stay hidden until you choose to reveal them.
 • Make lists, share them and invite friends.
 

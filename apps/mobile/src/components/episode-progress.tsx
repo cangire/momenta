@@ -1,19 +1,24 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { hasReadProgress, type LibraryStatus, type MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { EpisodeJump } from "@/components/episode-jump";
+import { EpisodeStepper } from "@/components/episode-stepper";
 import { EpisodeTalkLink } from "@/components/episode-talk-link";
+import { FinishedBanner } from "@/components/finished-banner";
+import { RewatchMenu } from "@/components/rewatch-menu";
+import { SeasonChips } from "@/components/season-chips";
 import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
 import { shortDate } from "@/lib/calendar";
-import { catchUpTarget, hasAired, noticesPaused } from "@/lib/progress";
+import { catchUpTarget, finishedAt, finishPlace, hasAired, isBefore, noticesPaused } from "@/lib/progress";
+import { progressTexts, progressUnit } from "@/lib/progress-texts";
 import { useAuth } from "@/providers/auth-provider";
 import { t } from "@/lib/i18n";
 
 interface Undo {
-  mediaId: string;
   season: number;
   episode: number;
   status: LibraryStatus | null;
@@ -24,7 +29,8 @@ interface Undo {
  * sezona geçer, son bölümde içeriği "izledim" yapar. Sezon başına bölüm sayısı bilinmiyorsa sınırsız ilerler.
  *
  * Manga / novel okuma ilerlemesi de aynı kayıtta (progress_episode): mangada bölüm, novelde cilt; tek "sezon".
- * Sayıya dokunup doğrudan numara yazılabilir; "Güncele gel" yayınlanan son bölüme götürür (geri alınabilir).
+ * "Kaldığın yeri yaz" ile numara doğrudan yazılır; "Güncele gel" yayınlanan son bölüme götürür (geri alınabilir).
+ * "Bitirdim" denince son bölümde durur; oradan geri gitmek (yeniden izlemek) önce sorulur.
  */
 export function EpisodeProgress({
   mediaId,
@@ -61,12 +67,14 @@ export function EpisodeProgress({
     season: number;
     episode: number;
     status: LibraryStatus | null;
+    /** Büyük atlamadan önceki yer (güncele gel, numara yaz, "Bitirdim"): yanlış dokunuş geri alınabilsin. */
+    undo: Undo | null;
   } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [typed, setTyped] = useState<string | null>(null);
-  /** "Güncele gel"den önceki yer: yanlış dokunuş geri alınabilsin. */
-  const [undo, setUndo] = useState<Undo | null>(null);
+  const [typing, setTyping] = useState(false);
+  /** Bitirilmişte geri gidilmek istenen yer: "tekrar mı izliyorsun?" penceresi açık. */
+  const [rewatch, setRewatch] = useState<{ season: number; episode: number } | null>(null);
   const key = `${mediaId}:${syncKey}`;
 
   useEffect(() => {
@@ -75,11 +83,21 @@ export function EpisodeProgress({
     getLibraryEntry(userId, mediaId)
       .then((e) => {
         if (cancelled) return;
-        setState({
-          key,
-          season: e?.progress?.season ?? 1,
-          episode: e?.progress?.episode ?? 0,
-          status: e?.status ?? null,
+        const season = e?.progress?.season ?? 1;
+        const episode = e?.progress?.episode ?? 0;
+        const status = e?.status ?? null;
+        setState((cur) => {
+          const same = cur?.key.startsWith(`${mediaId}:`) ? cur : null;
+          // Az önce "Bitirdim" denip son bölüme geçildi: eski yer geri alınabilir.
+          const jumped =
+            !!same && same.status !== "completed" && status === "completed" && isBefore(same, { season, episode });
+          return {
+            key,
+            season,
+            episode,
+            status,
+            undo: jumped ? { season: same.season, episode: same.episode, status: same.status } : (same?.undo ?? null),
+          };
         });
       })
       .catch((e) => logError(e, "episode-progress.load"));
@@ -92,17 +110,29 @@ export function EpisodeProgress({
   const read = hasReadProgress(type) || (type === "youtube" && videoSeries);
   if (type !== "tv" && type !== "anime" && !read) return null;
   const videos = type === "youtube";
-  const current = state?.key === key ? state : null;
-  if (!current) return null;
+  const saved = state?.key === key ? state : null;
+  if (!saved) return null;
 
-  const volumes = type === "novel";
-  const issues = type === "comic";
   const seasons = read ? (readTotal && !ongoing ? [readTotal] : null) : seasonEpisodes?.length ? seasonEpisodes : null;
   // Okuma serisinde bilinen toplam (devam ediyorsa yalnızca bilgi; sınır değil).
   const readKnown = read && readTotal ? readTotal : null;
+  const finished = saved.status === "completed";
+  const end = finishPlace(type, {
+    seasonEpisodes: seasonEpisodes ?? null,
+    lastAired,
+    readTotal: readTotal ?? null,
+    ongoing,
+    videoSeries,
+  });
+  const current = finished ? { ...saved, ...finishedAt(saved, end, seasons) } : saved;
   const seasonCount = seasons?.length ?? null;
   const inSeason = seasons ? (seasons[current.season - 1] ?? null) : null;
-  const finished = current.status === "completed";
+
+  /** Kullanıcının seçtiği yer: bitirilmişte geri gidiliyorsa önce sorulur (durum "izliyorum"a döner). */
+  function go(season: number, episode: number, undoTo: Undo | null = null) {
+    if (finished && (current.episode === 0 || isBefore({ season, episode }, current))) setRewatch({ season, episode });
+    else void save(season, episode, undoTo);
+  }
 
   async function save(season: number, episode: number, undoTo: Undo | null = null, restore?: LibraryStatus) {
     if (!userId) return;
@@ -116,15 +146,14 @@ export function EpisodeProgress({
       ? restore
       : done
         ? "completed"
-        : current!.status === "completed" || !current!.status || current!.status === "planned"
+        : current.status === "completed" || !current.status || current.status === "planned"
           ? "in_progress"
           : undefined;
     setSaving(true);
     setError(null);
     try {
       await saveProgress(userId, mediaId, { season, episode }, status);
-      setState({ key, season, episode, status: status ?? current!.status ?? "in_progress" });
-      setUndo(undoTo);
+      setState({ key, season, episode, status: status ?? current.status ?? "in_progress", undo: undoTo });
       onChange?.();
     } catch {
       setError(t("episodeProgress.saveFailed"));
@@ -134,63 +163,17 @@ export function EpisodeProgress({
   }
 
   function next() {
-    if (inSeason !== null && current!.episode >= inSeason && seasonCount && current!.season < seasonCount) {
-      return save(current!.season + 1, 1);
+    if (inSeason !== null && current.episode >= inSeason && seasonCount && current.season < seasonCount) {
+      return save(current.season + 1, 1);
     }
-    return save(current!.season, current!.episode + 1);
+    return save(current.season, current.episode + 1);
   }
 
-  function submitTyped() {
-    const n = Number.parseInt(typed ?? "", 10);
-    setTyped(null);
-    if (!Number.isFinite(n) || n < 0 || n === current!.episode) return;
-    void save(current!.season, inSeason !== null ? Math.min(n, inSeason) : n);
-  }
-
-  const unitN = (n: number) =>
-    !read || videos
-      ? videos
-        ? t("episodeProgress.videoN", { n })
-        : t("episodeProgress.episodeN", { n })
-      : issues
-        ? t("episodeProgress.issueN", { n })
-        : volumes
-          ? t("episodeProgress.volumeN", { n })
-          : t("episodeProgress.chapterN", { n });
-  const ofText = (count: number) =>
-    !read || videos
-      ? videos
-        ? t("episodeProgress.ofVideos", { count })
-        : t("episodeProgress.ofEpisodes", { count })
-      : issues
-        ? t("episodeProgress.ofIssues", { count })
-        : volumes
-          ? t("episodeProgress.ofVolumes", { count })
-          : t("episodeProgress.ofChapters", { count });
-  const nextText = videos
-    ? current.episode === 0
-      ? t("episodeProgress.watchedFirstVideo")
-      : t("episodeProgress.watchedNextVideo")
-    : current.episode === 0
-      ? !read
-        ? t("episodeProgress.watchedFirst")
-        : issues
-          ? t("episodeProgress.readFirstIssue")
-          : volumes
-            ? t("episodeProgress.readFirstVolume")
-            : t("episodeProgress.readFirstChapter")
-      : !read
-        ? t("episodeProgress.watchedNext")
-        : issues
-          ? t("episodeProgress.readNextIssue")
-          : volumes
-            ? t("episodeProgress.readNextVolume")
-            : t("episodeProgress.readNextChapter");
-
+  const text = progressTexts(progressUnit(type));
   const placeText = (season: number, episode: number) =>
     episode === 0
       ? t("episodeProgress.notStarted")
-      : `${seasonCount && seasonCount > 1 ? `${t("episodeProgress.seasonN", { n: season })} ` : ""}${unitN(episode)}`;
+      : `${seasonCount && seasonCount > 1 ? `${t("episodeProgress.seasonN", { n: season })} ` : ""}${text.unitN(episode)}`;
   // Bitirdim deyip bölüm işaretlememiş olana gösterilmez.
   const target = read || (finished && current.episode === 0) ? null : catchUpTarget(seasons, lastAired, current);
   // Yayınlanan her şeyi izlemiş: "Sonraki bölümü izledim" yerine sıradakinin günü. "+" yine ilerletir (erken izleyen olabilir).
@@ -204,16 +187,16 @@ export function EpisodeProgress({
     current.status === "in_progress" &&
     (current.episode > 0 || current.season > 1) &&
     noticesPaused(seasons, lastAired, current);
-  const before = undo?.mediaId === mediaId ? undo : null;
+  const before = current.undo;
+  const here: Undo = { season: current.season, episode: current.episode, status: current.status };
   const atEnd = !!seasons && current.season === seasons.length && current.episode >= (inSeason ?? Infinity);
+  const showFinished = finished && (current.episode === 0 || atEnd || (end ? !isBefore(current, end) : false));
   const allAired = atEnd && hasAired(current, lastAired);
-  const percent =
-    seasons && seasons.length
-      ? Math.round(
-          ((seasons.slice(0, current.season - 1).reduce((a, b) => a + b, 0) + current.episode) /
-            seasons.reduce((a, b) => a + b, 0)) *
-            100,
-        )
+  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+  const percent = showFinished
+    ? 100
+    : seasons
+      ? Math.min(100, Math.round(((sum(seasons.slice(0, current.season - 1)) + current.episode) / sum(seasons)) * 100))
       : null;
 
   return (
@@ -228,96 +211,59 @@ export function EpisodeProgress({
           {read && !videos ? t("episodeProgress.readTitle") : t("episodeProgress.title")}
         </Text>
         {percent !== null ? (
-          <Text style={styles.percent}>{t("episodeProgress.percent", { percent: Math.min(100, percent) })}</Text>
+          <Text style={[styles.percent, showFinished && styles.percentDone]}>
+            {t("episodeProgress.percent", { percent })}
+          </Text>
         ) : null}
       </View>
 
       {seasonCount && seasonCount > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.seasons}>
-          {seasons!.map((count, i) => {
-            const n = i + 1;
-            const on = n === current.season;
-            return (
-              <Pressable
-                key={n}
-                onPress={() => n !== current.season && save(n, 0)}
-                style={[styles.season, on && styles.seasonOn]}
-              >
-                <Text style={[styles.seasonText, on && styles.seasonTextOn]}>
-                  {t("episodeProgress.seasonN", { n })}
-                </Text>
-                <Text style={[styles.seasonCount, on && styles.seasonTextOn]}>
-                  {t("episodeProgress.episodes", { count })}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <SeasonChips seasons={seasons!} current={current.season} finished={showFinished} onSelect={(n) => go(n, 0)} />
       ) : null}
 
-      <View style={styles.stepRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("common.a11y.decrease")}
-          onPress={() => current.episode > 0 && save(current.season, current.episode - 1)}
-          disabled={saving || current.episode === 0}
-          hitSlop={8}
-          style={styles.stepper}
-        >
-          <Ionicons name="remove" size={20} color={current.episode === 0 ? colors.border : colors.text} />
-        </Pressable>
-        {typed !== null ? (
-          <View style={styles.position}>
-            <TextInput
-              value={typed}
-              onChangeText={(v) => setTyped(v.replace(/[^0-9]/g, ""))}
-              onBlur={submitTyped}
-              keyboardType="number-pad"
-              returnKeyType="done"
-              autoFocus
-              selectTextOnFocus
-              maxLength={5}
-              style={[styles.positionText, styles.input]}
-            />
-          </View>
-        ) : (
-          <Pressable
-            style={styles.position}
-            disabled={saving}
-            accessibilityRole="button"
-            accessibilityHint={t("episodeProgress.typeHint")}
-            onPress={() => setTyped(String(current.episode))}
-            hitSlop={6}
-          >
-            <Text style={styles.positionText}>
-              {seasonCount && seasonCount > 1 ? `${t("episodeProgress.seasonN", { n: current.season })} · ` : ""}
-              {current.episode === 0 ? t("episodeProgress.notStarted") : unitN(current.episode)}
-            </Text>
-            {inSeason ? (
-              <Text style={styles.of}>{ofText(inSeason)}</Text>
-            ) : readKnown ? (
-              <Text style={styles.of}>{ofText(readKnown)}</Text>
-            ) : null}
-          </Pressable>
-        )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("common.a11y.increase")}
-          onPress={() => save(current.season, current.episode + 1)}
-          disabled={saving || (inSeason !== null && current.episode >= inSeason)}
-          hitSlop={8}
-          style={styles.stepper}
-        >
-          <Ionicons
-            name="add"
-            size={20}
-            color={inSeason !== null && current.episode >= inSeason ? colors.border : colors.text}
-          />
-        </Pressable>
-      </View>
+      <EpisodeStepper
+        place={`${seasonCount && seasonCount > 1 ? `${t("episodeProgress.seasonN", { n: current.season })} · ` : ""}${
+          current.episode > 0
+            ? text.unitN(current.episode)
+            : t(finished ? "episodeProgress.finishedTitle" : "episodeProgress.notStarted")
+        }`}
+        of={inSeason ? text.of(inSeason) : readKnown ? text.of(readKnown) : null}
+        busy={saving}
+        canBack={current.episode > 0}
+        canForward={inSeason === null || current.episode < inSeason}
+        onBack={() => go(current.season, current.episode - 1)}
+        onForward={() => go(current.season, current.episode + 1)}
+        onType={() => setTyping(true)}
+      />
 
-      {finished && atEnd ? (
-        <Text style={styles.done}>{read ? t("episodeProgress.readFinished") : t("episodeProgress.finished")}</Text>
+      {typing ? (
+        <EpisodeJump
+          season={current.season}
+          episode={current.episode}
+          seasons={seasons}
+          label={text.label}
+          submitText={text.upToHere}
+          onSubmit={(season, episode) => {
+            setTyping(false);
+            if (season !== current.season || episode !== current.episode) go(season, episode, here);
+          }}
+          onClose={() => setTyping(false)}
+        />
+      ) : null}
+      {showFinished ? (
+        <FinishedBanner
+          title={t("episodeProgress.finishedTitle")}
+          sub={
+            read
+              ? null
+              : upcoming
+                ? t("episodeProgress.nextOn", {
+                    at: placeText(upcoming.season, upcoming.episode),
+                    date: shortDate(upcoming.date).day,
+                  })
+                : t("episodeProgress.finished")
+          }
+        />
       ) : caughtUp && !allAired ? (
         <Text style={styles.done}>
           {upcoming
@@ -340,11 +286,17 @@ export function EpisodeProgress({
           ) : (
             <>
               <Ionicons name="checkmark" size={18} color={colors.text} />
-              <Text style={styles.nextText}>{nextText}</Text>
+              <Text style={styles.nextText}>{current.episode === 0 ? text.first : text.next}</Text>
             </>
           )}
         </Pressable>
       )}
+      {!showFinished ? (
+        <Pressable onPress={() => setTyping(true)} style={styles.type} accessibilityRole="button">
+          <Ionicons name="create-outline" size={16} color={colors.text} />
+          <Text style={styles.typeText}>{t("episodeProgress.jump")}</Text>
+        </Pressable>
+      ) : null}
       {before ? (
         <Pressable
           onPress={() => save(before.season, before.episode, null, before.status ?? undefined)}
@@ -358,7 +310,7 @@ export function EpisodeProgress({
         </Pressable>
       ) : target ? (
         <Pressable
-          onPress={() => save(target.season, target.episode, { ...current, mediaId })}
+          onPress={() => save(target.season, target.episode, here)}
           disabled={saving}
           hitSlop={8}
           accessibilityRole="button"
@@ -376,6 +328,18 @@ export function EpisodeProgress({
       ) : null}
       {read && ongoing ? <Text style={styles.of}>{t("episodeProgress.ongoing")}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      <RewatchMenu
+        ask={rewatch ? text.again : null}
+        at={
+          !rewatch
+            ? ""
+            : rewatch.episode === 0 && seasonCount && seasonCount > 1
+              ? t("episodeProgress.seasonN", { n: rewatch.season })
+              : placeText(rewatch.season, Math.max(1, rewatch.episode))
+        }
+        onYes={() => rewatch && void save(rewatch.season, rewatch.episode, here)}
+        onClose={() => setRewatch(null)}
+      />
     </View>
   );
 }
@@ -392,32 +356,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "800" },
   percent: { color: colors.accent, fontSize: 14, fontWeight: "800" },
-  seasons: { gap: 8 },
-  season: { borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
-  seasonOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
-  seasonText: { color: colors.textSoft, fontSize: 13, fontWeight: "700" },
-  seasonCount: { color: colors.textMuted, fontSize: 12 },
-  seasonTextOn: { color: colors.text },
-  stepRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  stepper: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  position: { flex: 1, alignItems: "center" },
-  positionText: { color: colors.text, fontSize: 17, fontWeight: "800" },
   of: { color: colors.textMuted, fontSize: 12 },
-  input: {
-    minWidth: 80,
-    textAlign: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.accent,
-    paddingVertical: 2,
-  },
   next: {
     flexDirection: "row",
     alignItems: "center",
@@ -427,6 +366,18 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 11,
   },
+  type: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 10,
+  },
+  typeText: { color: colors.text, fontSize: 14, fontWeight: "700" },
+  percentDone: { color: "#34D399" },
   nextOff: { opacity: 0.4 },
   nextText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   paused: { color: colors.textMuted, fontSize: 12, lineHeight: 17, textAlign: "center" },
