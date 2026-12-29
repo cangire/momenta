@@ -15,8 +15,8 @@ async function rpc(name: string, args: Record<string, unknown>) {
   return { status: r.status, body: await r.json().catch(() => null) };
 }
 
-async function select(table: string) {
-  const r = await fetch(`${URL_}/rest/v1/${table}?select=*&limit=1`, { headers: headers() });
+async function select(table: string, columns = "*") {
+  const r = await fetch(`${URL_}/rest/v1/${table}?select=${columns}&limit=1`, { headers: headers() });
   return { status: r.status, body: await r.json().catch(() => null) };
 }
 
@@ -78,9 +78,10 @@ Deno.test({
   name: "keşif: herkese açık profiller okunabilir, e-posta sütunu yok",
   ignore,
   async fn() {
-    const { status, body } = await select("profiles");
+    const { status, body } = await select("profiles", "id,username,display_name,avatar_url");
     assertEquals(status, 200);
     assert(Array.isArray(body));
-    if (body.length) assert(!("email" in body[0]), "profilde e-posta olmamalı");
+    const email = await select("profiles", "email");
+    assert([400, 401, 403].includes(email.status), "e-posta anonim olarak okunamamalı");
   },
 });
