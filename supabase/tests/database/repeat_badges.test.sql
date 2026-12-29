@@ -32,13 +32,13 @@ select is((select count(*)::int from mine where title = 'RB Dizi'), 0, 'bir kez 
 select start_again('10000000-0000-0000-0000-00000008b001', 1, 0);
 select results_eq($$select status::text, finished_on, past_finishes, progress_season, progress_episode from user_library
   where user_id = auth.uid() and media_id = '10000000-0000-0000-0000-00000008b001'$$,
-  $$values ('in_progress', null::date, '{2024-05-01}'::date[], 1, 0)$$, 'baştan başlayınca ilk bitiriş geçmişte durur');
+  $$values ('in_progress', null::date, '{2024-05-01}'::date[], 1::smallint, 0::smallint)$$, 'baştan başlayınca ilk bitiriş geçmişte durur');
 select is((select count(*)::int from mine where title = 'RB Dizi'), 0, 'yarıdaki tekrar sayılmaz');
 
 select undo_start_again('10000000-0000-0000-0000-00000008b001', 2, 8);
 select results_eq($$select status::text, finished_on, past_finishes, progress_season, progress_episode from user_library
   where user_id = auth.uid() and media_id = '10000000-0000-0000-0000-00000008b001'$$,
-  $$values ('completed', '2024-05-01'::date, '{}'::date[], 2, 8)$$, 'geri alınca eski tarih ve yer döner');
+  $$values ('completed', '2024-05-01'::date, '{}'::date[], 2::smallint, 8::smallint)$$, 'geri alınca eski tarih ve yer döner');
 
 select start_again('10000000-0000-0000-0000-00000008b001', 1, 0);
 update user_library set status = 'completed', progress_season = 2, progress_episode = 8
