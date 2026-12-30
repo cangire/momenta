@@ -72,7 +72,7 @@ it("hatırlatma baştan kapalı; açılınca kaydedilir, telefonda izin yoksa s�
   jest.mocked(registerForPush).mockResolvedValue("denied");
   await render(<ConcertSheet concert={concert} onClose={jest.fn()} />);
   const toggle = screen.getByLabelText(t("concert.remind"));
-  expect(toggle.props.value).toBe(false);
+  expect(toggle.props.value ?? toggle.props.on).toBe(false);
   await fireEvent(toggle, "valueChange", true);
   expect(await screen.findByText(t("concert.remindDenied"))).toBeTruthy();
   await fireEvent.press(screen.getByText(t("common.save")));

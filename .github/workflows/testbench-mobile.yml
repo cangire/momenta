@@ -1,0 +1,62 @@
+name: Testbench Mobile
+on:
+  push:
+    branches: [test/mobile-1.2.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testbench-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile:
+    name: Jest / ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, android]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter mobile exec jest --ci --maxWorkers=3 --preset=jest-expo/${{ matrix.platform }}
+      - name: Check platform bundle
+        run: pnpm --filter mobile exec expo export --platform ${{ matrix.platform }} --output-dir "$RUNNER_TEMP/bundle"
+        env:
+          EXPO_NO_TELEMETRY: "1"
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+
+  concurrent:
+    name: Supabase / multiuser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - name: Run with ephemeral accounts on runner only
+        env:
+          DOCKER_HOST: unix:///var/run/docker.sock
+        run: |
+          set -euo pipefail
+          project="tbdb$(openssl rand -hex 6)"
+          mkdir "$RUNNER_TEMP/$project"
+          cp -R supabase "$RUNNER_TEMP/$project/"
+          cd "$RUNNER_TEMP/$project"
+          sed -i "s/\"project_id\": \"momenta\"/\"project_id\": \"$project\"/" supabase/config.jsonc
+          trap 'supabase stop --no-backup >/dev/null 2>&1 || true' EXIT
+          supabase start --exclude realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/stack.log" 2>&1
+          python3 "$GITHUB_WORKSPACE/.github/testbench/multiuser.py"
