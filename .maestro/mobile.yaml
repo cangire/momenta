@@ -1,5 +1,5 @@
 appId: app.momenta.mobile
-name: Momenta mobile
+name: Momenta native group journey
 ---
 - launchApp:
     clearState: true
@@ -14,9 +14,41 @@ name: Momenta mobile
       id: auth-submit
 - tapOn:
     id: auth-submit
-- assertVisible: ".*(Accept the Terms|Kullanım Şartları).*"
+- assertVisible: "Accept the Terms of Use to continue.|Devam etmek için Kullanım Şartları.*"
 - tapOn:
     id: terms-checkbox
 - tapOn:
     id: auth-submit
 - assertVisible: ".*(email and password are required|şifre gerekli).*"
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: auth-email
+- tapOn:
+    id: auth-email
+- inputText: reader@example.invalid
+- tapOn:
+    id: auth-password
+- inputText: Demo12345
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: auth-submit
+- tapOn:
+    id: auth-submit
+- extendedWaitUntil:
+    visible: "Skip for now|Şimdilik geç"
+    timeout: 25000
+- tapOn: "Skip for now|Şimdilik geç"
+- assertVisible: ".*(Invite your friends|Arkadaşlarını davet et).*"
+- tapOn: "Skip for now|Şimdilik geç"
+- tapOn: "(Feed|Akış).*"
+- tapOn: "Recommendations and chats|Öneriler ve sohbetler"
+- tapOn: "Groups|Gruplar"
+- tapOn: ".*Film Club.*"
+- extendedWaitUntil:
+    visible:
+      id: group-input
+    timeout: 15000
+- runFlow: poll.yaml
+- runFlow: message.yaml
