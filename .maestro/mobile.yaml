@@ -64,6 +64,18 @@ name: Momenta native group journey
             id: auth-submit
       - tapOn:
           id: auth-submit
+# The iOS password manager can cover onboarding on a fresh simulator.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Skip for now|Şimdilik geç|Not Now|Şimdi Değil"
+          timeout: 30000
+      - waitForAnimationToEnd
+      - tapOn:
+          text: "Not Now|Şimdi Değil"
+          optional: true
 - extendedWaitUntil:
     visible: "Skip for now|Şimdilik geç"
     timeout: 25000
