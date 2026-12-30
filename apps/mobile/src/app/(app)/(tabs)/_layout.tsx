@@ -8,7 +8,7 @@ import { SIDEBAR_WIDTH, useSideTabs } from "@/lib/wide-web";
 
 export default function AppLayout() {
   const { count } = useUnread();
-  // Bilgisayarda ve geniş iPad pencerelerinde sekmeler solda menü olarak, simgenin yanında adıyla.
+  // Bilgisayarda ve geniş tablet pencerelerinde sekmeler solda menü olarak, simgenin yanında adıyla.
   const wide = useSideTabs();
   return (
     <Tabs
@@ -44,6 +44,7 @@ export default function AppLayout() {
         name="feed"
         options={{
           title: t("tabs.feed"),
+          tabBarButtonTestID: wide ? "feed-side" : "feed-bottom",
           // Gelen öneri ya da mesaj varsa sekmede rozet.
           tabBarBadge: count > 0 ? (count > 9 ? "9+" : count) : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.dangerFill, fontSize: 11, fontWeight: "800" },

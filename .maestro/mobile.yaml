@@ -59,7 +59,21 @@ name: Momenta native group journey
 - tapOn: "Skip for now|Şimdilik geç"
 - assertVisible: ".*(Invite your friends|Arkadaşlarını davet et).*"
 - tapOn: "Skip for now|Şimdilik geç"
-- tapOn: "(Feed|Akış).*"
+- runFlow:
+    when:
+      true: ${TABLET == 'true'}
+    commands:
+      - setOrientation: PORTRAIT
+      - assertVisible:
+          id: feed-bottom
+      - setOrientation: LANDSCAPE_LEFT
+      - assertVisible:
+          id: feed-side
+      - setOrientation: PORTRAIT
+      - assertVisible:
+          id: feed-bottom
+- tapOn:
+    id: feed-bottom
 - tapOn: "Recommendations and chats|Öneriler ve sohbetler"
 - tapOn: "Groups|Gruplar"
 - tapOn: ".*Film Club.*"
@@ -71,7 +85,7 @@ name: Momenta native group journey
 - runFlow: message.yaml
 - runFlow:
     when:
-      true: ${DEVICE_PROFILE == 'ipad'}
+      true: ${TABLET == 'true'}
     commands:
       - setOrientation: LANDSCAPE_LEFT
       - waitForAnimationToEnd

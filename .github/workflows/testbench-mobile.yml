@@ -120,6 +120,8 @@ jobs:
           - { platform: android, device: android, runner: ubuntu-latest, api: 35, profile: pixel_6 }
           - { platform: android, device: android-29, runner: ubuntu-latest, api: 29, profile: Nexus 5 }
           - { platform: android, device: android-24, runner: ubuntu-latest, api: 24, profile: pixel }
+          - { platform: android, device: tablet-small, runner: ubuntu-latest, api: 29, profile: "Nexus 7 2013" }
+          - { platform: android, device: tablet-large, runner: ubuntu-latest, api: 35, profile: pixel_tablet }
           - { platform: ios, device: ios, runner: macos-26 }
           - { platform: ios, device: ios-se, runner: macos-15 }
           - { platform: ios, device: ipad, runner: macos-26 }

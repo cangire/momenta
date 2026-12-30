@@ -13,10 +13,11 @@ if [[ "$RUNNER_OS" = macOS ]]; then
 else
   api_level=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
   test "$api_level" = "$EXPECTED_API"
-  if [[ "$api_level" -lt 30 ]]; then
-    adb shell wm size 720x1280
-    adb shell wm density 320
-  fi
+  case "$DEVICE_PROFILE" in
+    tablet-small) adb shell wm size 1280x1920; adb shell wm density 320 ;;
+    tablet-large) adb shell wm size 1600x2560; adb shell wm density 320 ;;
+    android-24|android-29) adb shell wm size 720x1280; adb shell wm density 320 ;;
+  esac
   { echo "API $api_level"; adb shell wm size; adb shell wm density; } | tee evidence/device.txt
   adb reverse tcp:54321 tcp:54321
   adb install "$RUNNER_TEMP/native/app.apk"
@@ -35,5 +36,9 @@ capture() {
   fi
 }
 trap capture EXIT
-maestro test -e DEVICE_PROFILE="$DEVICE_PROFILE" --format junit --output evidence/results.xml --debug-output evidence .maestro/mobile.yaml
+tablet=false
+case "$DEVICE_PROFILE" in
+  ipad|tablet-*) tablet=true ;;
+esac
+maestro test -e TABLET="$tablet" --format junit --output evidence/results.xml --debug-output evidence .maestro/mobile.yaml
 curl -fsS http://127.0.0.1:54321/verified | tee evidence/confirmed.json

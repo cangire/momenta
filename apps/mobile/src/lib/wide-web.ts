@@ -15,11 +15,13 @@ export function useWideWeb(): boolean {
   return isWideWeb(Platform.OS, width);
 }
 
-/** iPad'de bölünmüş pencere daraldığında menü alta döner. Telefon yatayda da alt sekmeleri korur. */
-export const hasSideTabs = (os: string, pad: boolean, width: number) =>
-  isWideWeb(os, width) || (os === "ios" && pad && width >= WIDE_MIN_WIDTH);
+/** Tabletin dar penceresinde menü alta döner. Yatay telefon geniş olsa da kısa kenarı küçüktür. */
+export function hasSideTabs(os: string, pad: boolean, width: number, height: number) {
+  const tablet = (os === "ios" && pad) || (os === "android" && Math.min(width, height) >= 600);
+  return isWideWeb(os, width) || (tablet && width >= WIDE_MIN_WIDTH);
+}
 
 export function useSideTabs(): boolean {
-  const { width } = useWindowDimensions();
-  return hasSideTabs(Platform.OS, Platform.OS === "ios" && Platform.isPad, width);
+  const { width, height } = useWindowDimensions();
+  return hasSideTabs(Platform.OS, Platform.OS === "ios" && Platform.isPad, width, height);
 }
