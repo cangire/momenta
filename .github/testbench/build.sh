@@ -17,7 +17,7 @@ case "$1" in
     pod install
     xcodebuild -workspace Momenta.xcworkspace -scheme Momenta -configuration Release \
       -destination 'generic/platform=iOS Simulator' -sdk iphonesimulator \
-      -derivedDataPath "$RUNNER_TEMP/Derived" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+      -derivedDataPath "$RUNNER_TEMP/Derived" ARCHS=arm64 CODE_SIGN_IDENTITY="-" \
       COMPILER_INDEX_STORE_ENABLE=NO -quiet
     tar -C "$RUNNER_TEMP/Derived/Build/Products/Release-iphonesimulator" -czf "$RUNNER_TEMP/native/app.tgz" Momenta.app
     ;;

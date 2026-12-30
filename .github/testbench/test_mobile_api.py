@@ -39,3 +39,12 @@ class MobileJourney(unittest.TestCase):
             self.assertEqual(self.story.reaction, emoji)
         self.post("rpc/delete_message", p_id=MESSAGE, p_group=True)
         self.assertEqual(self.story.call("GET", "/verified", {}, None), STEPS)
+
+    def test_session_required_after_login(self):
+        for path in ("/functions/v1/suggestions", "/rest/v1/rpc/my_groups"):
+            with self.assertRaisesRegex(ValueError, "Missing fixture session"):
+                self.story.call("POST", path, {}, None)
+        self.assertEqual(
+            self.story.call("POST", "/functions/v1/suggestions", {}, "Bearer " + TOKEN),
+            {"results": []},
+        )

@@ -62,22 +62,13 @@ jobs:
           supabase start --exclude realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/stack.log" 2>&1
           python3 "$GITHUB_WORKSPACE/.github/testbench/multiuser.py"
 
-  binaries:
-    name: Build / ${{ matrix.platform }}
+  build_android:
+    name: Build / android
+    runs-on: ubuntu-latest
     timeout-minutes: 55
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { platform: android, runner: ubuntu-latest }
-          - { platform: ios, runner: macos-26 }
-    runs-on: ${{ matrix.runner }}
     env:
-      EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
-      EXPO_NO_TELEMETRY: "1"
-      SENTRY_DISABLE_AUTO_UPLOAD: "true"
-    steps:
+      BUILD_PLATFORM: android
+    steps: &build_steps
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -89,7 +80,7 @@ jobs:
         id: binary
         with:
           path: ${{ runner.temp }}/native
-          key: maestro-v1-${{ matrix.platform }}-${{ hashFiles('apps/mobile/**', 'packages/**', 'pnpm*', 'package.json', '.github/testbench/build.sh', '.github/testbench/app.config.js') }}
+          key: maestro-v1-${{ env.BUILD_PLATFORM }}-${{ hashFiles('apps/mobile/**', 'packages/**', 'pnpm*', 'package.json', '.github/testbench/build.sh', '.github/testbench/app.config.js') }}
       - uses: pnpm/action-setup@v4
         if: steps.binary.outputs.cache-hit != 'true'
       - uses: actions/setup-node@v4
@@ -98,19 +89,31 @@ jobs:
           node-version: 24
           cache: pnpm
       - name: Build simulator app
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+          EXPO_NO_TELEMETRY: "1"
+          SENTRY_DISABLE_AUTO_UPLOAD: "true"
         if: steps.binary.outputs.cache-hit != 'true'
         run: |
           pnpm install --frozen-lockfile
-          bash .github/testbench/build.sh ${{ matrix.platform }}
+          bash .github/testbench/build.sh ${{ env.BUILD_PLATFORM }}
       - uses: actions/cache/save@v4
         if: steps.binary.outputs.cache-hit != 'true'
         with:
           path: ${{ runner.temp }}/native
           key: ${{ steps.binary.outputs.cache-primary-key }}
 
-  native:
-    needs: binaries
-    if: ${{ !cancelled() }}
+  build_ios:
+    name: Build / ios
+    runs-on: macos-26
+    timeout-minutes: 55
+    env:
+      BUILD_PLATFORM: ios
+    steps: *build_steps
+
+  native_android:
+    needs: build_android
     name: Maestro / ${{ matrix.device }}
     timeout-minutes: 55
     strategy:
@@ -122,20 +125,13 @@ jobs:
           - { platform: android, device: android-24, runner: ubuntu-latest, api: 24, profile: pixel }
           - { platform: android, device: tablet-small, runner: ubuntu-latest, api: 29, profile: "Nexus 7 2013" }
           - { platform: android, device: tablet-large, runner: ubuntu-latest, api: 35, profile: pixel_tablet }
-          - { platform: ios, device: ios, runner: macos-26 }
-          - { platform: ios, device: ios-se, runner: macos-15 }
-          - { platform: ios, device: ipad, runner: macos-26 }
     runs-on: ${{ matrix.runner }}
-    env:
-      EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
-      EXPO_NO_TELEMETRY: "1"
-      SENTRY_DISABLE_AUTO_UPLOAD: "true"
+    env: &device_env
       DEVICE_PROFILE: ${{ matrix.device }}
       EXPECTED_API: ${{ matrix.api }}
       MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
       MAESTRO_CLI_NO_ANALYTICS: "1"
-    steps:
+    steps: &device_steps
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -182,3 +178,18 @@ jobs:
           name: maestro-${{ matrix.device }}
           path: evidence/
           retention-days: 5
+
+  native_ios:
+    needs: build_ios
+    name: Maestro / ${{ matrix.device }}
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: ios, device: ios, runner: macos-26 }
+          - { platform: ios, device: ios-se, runner: macos-15 }
+          - { platform: ios, device: ipad, runner: macos-26 }
+    runs-on: ${{ matrix.runner }}
+    env: *device_env
+    steps: *device_steps

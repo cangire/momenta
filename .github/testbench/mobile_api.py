@@ -106,15 +106,12 @@ class Story:
             }
         if path == "/auth/v1/user":
             return USER
-        # The profile and age data belong only to this one disposable login.
-        if (
-            method == "GET"
-            and self.steps
-            and path in ("/rest/v1/profiles", "/rest/v1/age_checks")
-        ):
-            return [PROFILE] if path.endswith("/profiles") else [{"band": "13+"}]
-        if auth != "Bearer " + TOKEN:
+        if auth != "Bearer " + TOKEN or not self.steps:
+            if path in ("/functions/v1/suggestions", "/rest/v1/rpc/my_groups"):
+                raise ValueError("Missing fixture session for " + path)
             return []
+        if method == "GET" and path in ("/rest/v1/profiles", "/rest/v1/age_checks"):
+            return [PROFILE] if path.endswith("/profiles") else [{"band": "13+"}]
         if path == "/functions/v1/suggestions":
             return {"results": []}
         if path == "/rest/v1/rpc/my_groups":
