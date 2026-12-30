@@ -8,6 +8,7 @@ if [[ "$RUNNER_OS" = macOS ]]; then
   xcrun simctl bootstatus "$id" -b
   tar -xzf "$RUNNER_TEMP/native/app.tgz" -C "$RUNNER_TEMP"
   plutil -extract UIDeviceFamily json -o evidence/device-family.json "$RUNNER_TEMP/Momenta.app/Info.plist"
+  python3 -c 'import json; assert sorted(json.load(open("evidence/device-family.json"))) == [1, 2], "Expected universal iPhone and iPad app"'
   xcrun simctl install "$id" "$RUNNER_TEMP/Momenta.app"
 else
   api_level=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
@@ -34,5 +35,5 @@ capture() {
   fi
 }
 trap capture EXIT
-maestro test --format junit --output evidence/results.xml --debug-output evidence .maestro/mobile.yaml
+maestro test -e DEVICE_PROFILE="$DEVICE_PROFILE" --format junit --output evidence/results.xml --debug-output evidence .maestro/mobile.yaml
 curl -fsS http://127.0.0.1:54321/verified | tee evidence/confirmed.json

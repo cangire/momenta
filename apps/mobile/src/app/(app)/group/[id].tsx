@@ -316,7 +316,7 @@ export default function GroupChatScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <KeyboardAvoidingView
-        style={styles.flex}
+        style={styles.conversation}
         behavior="padding"
       >
         <View style={styles.flex}>

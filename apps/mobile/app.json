@@ -12,6 +12,7 @@
       "en": "./native-locales/en.json"
     },
     "ios": {
+      "supportsTablet": true,
       "bundleIdentifier": "app.momenta.mobile",
       "infoPlist": {
         "UIBackgroundModes": ["remote-notification", "audio", "voip"],

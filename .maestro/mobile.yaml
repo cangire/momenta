@@ -56,3 +56,16 @@ name: Momenta native group journey
     timeout: 15000
 - runFlow: poll.yaml
 - runFlow: message.yaml
+- runFlow:
+    when:
+      true: ${DEVICE_PROFILE == 'ipad'}
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+      - assertVisible:
+          id: group-input
+      - assertVisible: "This message was deleted|Bu mesaj silindi"
+      - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
+      - assertVisible:
+          id: group-input

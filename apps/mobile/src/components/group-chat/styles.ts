@@ -14,6 +14,7 @@ export const styles = StyleSheet.create({
   headerIcons: { flexDirection: "row", alignItems: "center", gap: 18 },
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
+  conversation: { flex: 1, alignSelf: "center", width: "100%", maxWidth: 820 },
   center: {
     flex: 1,
     backgroundColor: colors.bg,

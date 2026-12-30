@@ -7,13 +7,21 @@ appId: app.momenta.mobile
     id: group-send
 - hideKeyboard
 - assertVisible: "HelloDeniz"
+- waitForAnimationToEnd
 - longPressOn: "HelloDeniz"
+- runFlow:
+    when:
+      notVisible: "React with 👍|👍 tepkisi ver"
+    commands:
+      - longPressOn: "HelloDeniz"
 - tapOn: "React with 👍|👍 tepkisi ver"
 - assertVisible: "(Reactions|Tepkiler): 👍 1"
+- waitForAnimationToEnd
 - longPressOn: "HelloDeniz"
 - tapOn: "React with 🔥|🔥 tepkisi ver"
 - assertVisible: "(Reactions|Tepkiler): 🔥 1"
 - assertNotVisible: ".*👍 1.*"
+- waitForAnimationToEnd
 - longPressOn: "HelloDeniz"
 - tapOn: "Delete message|Mesajı sil"
 - tapOn: "Yes, delete|Evet, sil"

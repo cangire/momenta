@@ -14,3 +14,12 @@ export function useWideWeb(): boolean {
   const { width } = useWindowDimensions();
   return isWideWeb(Platform.OS, width);
 }
+
+/** iPad'de bölünmüş pencere daraldığında menü alta döner. Telefon yatayda da alt sekmeleri korur. */
+export const hasSideTabs = (os: string, pad: boolean, width: number) =>
+  isWideWeb(os, width) || (os === "ios" && pad && width >= WIDE_MIN_WIDTH);
+
+export function useSideTabs(): boolean {
+  const { width } = useWindowDimensions();
+  return hasSideTabs(Platform.OS, Platform.OS === "ios" && Platform.isPad, width);
+}
