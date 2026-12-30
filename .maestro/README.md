@@ -7,3 +7,5 @@ The workflow builds unsigned simulator or debug-key emulator binaries in tempora
 The fixture checks the login, vote, vote change, withdrawal, message, two reactions and deletion in order. It rejects incomplete runs even when the UI is optimistic. The second member and their vote are synthetic. The separate Supabase job exercises real concurrent requests with four disposable accounts. WebSocket delivery, purchases and physical devices are outside this flow.
 
 Open the Maestro job artifacts to see JUnit, failure diagnostics and fixture requests. A successful run includes `confirmed.json`. No production keys or personal accounts are needed.
+
+The device matrix targets Android APIs 24, 29 and 35, iPhone SE (3rd generation) on iOS 18, iPhone 17 and iPad (A16) on OS 26. Android 24 and 29 use a 360 × 640 dp viewport before system insets. Each job records the actual device in its artifact. The SE run does not substitute a recent iPhone. The iPad uses the same iPhone-targeted app as the other simulators to check compatibility mode. This does not measure native tablet layout or physical hardware performance.

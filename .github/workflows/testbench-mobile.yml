@@ -63,22 +63,27 @@ jobs:
           python3 "$GITHUB_WORKSPACE/.github/testbench/multiuser.py"
 
   native:
-    name: Maestro / ${{ matrix.platform }}
+    name: Maestro / ${{ matrix.device }}
     timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: android
-            runner: ubuntu-latest
-          - platform: ios
-            runner: macos-26
+          - { platform: android, device: android, runner: ubuntu-latest, api: 35, profile: pixel_6 }
+          - { platform: android, device: android-29, runner: ubuntu-latest, api: 29, profile: Nexus 5 }
+          - { platform: android, device: android-24, runner: ubuntu-latest, api: 24, profile: pixel }
+          - { platform: ios, device: ios, runner: macos-26 }
+          - { platform: ios, device: ios-se, runner: macos-15 }
+          - { platform: ios, device: ipad, runner: macos-26 }
     runs-on: ${{ matrix.runner }}
     env:
       EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
       EXPO_NO_TELEMETRY: "1"
       SENTRY_DISABLE_AUTO_UPLOAD: "true"
+      DEVICE_PROFILE: ${{ matrix.device }}
+      EXPECTED_API: ${{ matrix.api }}
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
       MAESTRO_CLI_NO_ANALYTICS: "1"
     steps:
       - uses: actions/checkout@v4
@@ -88,6 +93,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Select Xcode for iOS 18 and 26
+        if: matrix.device == 'ios-se'
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
       - uses: actions/cache/restore@v4
         id: binary
         with:
@@ -118,7 +126,10 @@ jobs:
           chmod +x "$RUNNER_TEMP/maestro/bin/maestro"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
       - name: iPhone Simulator
-        if: matrix.platform == 'ios'
+        if: matrix.platform == 'ios' && matrix.device != 'ipad'
+        run: bash .github/testbench/device.sh
+      - name: iPad Simulator
+        if: matrix.device == 'ipad'
         run: bash .github/testbench/device.sh
       - name: Enable KVM
         if: matrix.platform == 'android'
@@ -127,13 +138,14 @@ jobs:
         if: matrix.platform == 'android'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           arch: x86_64
-          profile: pixel_6
+          profile: ${{ matrix.profile }}
+          ram-size: 2048M
           script: bash .github/testbench/device.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: maestro-${{ matrix.platform }}
+          name: maestro-${{ matrix.device }}
           path: evidence/
           retention-days: 5
