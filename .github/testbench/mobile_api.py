@@ -2,7 +2,7 @@
 
 import json
 from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 
@@ -106,14 +106,17 @@ class Story:
             }
         if path == "/auth/v1/user":
             return USER
+        # The profile and age data belong only to this one disposable login.
+        if (
+            method == "GET"
+            and self.steps
+            and path in ("/rest/v1/profiles", "/rest/v1/age_checks")
+        ):
+            return [PROFILE] if path.endswith("/profiles") else [{"band": "13+"}]
         if auth != "Bearer " + TOKEN:
             return []
         if path == "/functions/v1/suggestions":
             return {"results": []}
-        if path == "/rest/v1/profiles":
-            return [PROFILE]
-        if path == "/rest/v1/age_checks":
-            return [{"band": "13+"}]
         if path == "/rest/v1/rpc/my_groups":
             return [
                 {
@@ -207,7 +210,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    HTTPServer.request_queue_size = 128
-    server = HTTPServer(("127.0.0.1", 54321), Handler)
+    ThreadingHTTPServer.request_queue_size = 128
+    server = ThreadingHTTPServer(("127.0.0.1", 54321), Handler)
     server.story = Story()
     server.serve_forever()

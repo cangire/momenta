@@ -1,5 +1,5 @@
 import { libraryGrid } from "@/lib/library-grid";
-import { hasSideTabs } from "@/lib/wide-web";
+import { hasSideTabs, tabletSize } from "@/lib/wide-web";
 
 it("geniş iPad'de sol menü, dar bölünmüş pencerede ve yatay telefonda alt sekmeler", () => {
   expect(hasSideTabs("ios", true, 1180, 820)).toBe(true);
@@ -25,3 +25,11 @@ it.each([[320, 3], [390, 3], [600, 4], [1280 - 220, 7], [820, 5], [1180 - 220, 6
     expect(cell * columns + (columns - 1) * 10 + 40).toBeLessThanOrEqual(width);
   },
 );
+
+it("tablet ekranı dikey konumdayken de dönüşe izin verir", () => {
+  expect(tabletSize("android", false, 640, 960)).toBe(true);
+  expect(tabletSize("android", false, 960, 640)).toBe(true);
+  expect(tabletSize("android", false, 412, 915)).toBe(false);
+  expect(tabletSize("ios", true, 480, 720)).toBe(true);
+  expect(tabletSize("ios", false, 390, 844)).toBe(false);
+});

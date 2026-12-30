@@ -15,9 +15,12 @@ export function useWideWeb(): boolean {
   return isWideWeb(Platform.OS, width);
 }
 
+export const tabletSize = (os: string, pad: boolean, width: number, height: number) =>
+  (os === "ios" && pad) || (os === "android" && Math.min(width, height) >= 600);
+
 /** Tabletin dar penceresinde menü alta döner. Yatay telefon geniş olsa da kısa kenarı küçüktür. */
 export function hasSideTabs(os: string, pad: boolean, width: number, height: number) {
-  const tablet = (os === "ios" && pad) || (os === "android" && Math.min(width, height) >= 600);
+  const tablet = tabletSize(os, pad, width, height);
   return isWideWeb(os, width) || (tablet && width >= WIDE_MIN_WIDTH);
 }
 

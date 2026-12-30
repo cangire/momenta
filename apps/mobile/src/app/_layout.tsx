@@ -57,7 +57,7 @@ function RootNavigator() {
     return () => sub.remove();
   }, []);
 
-  // Uygulama dik çalışır; yalnızca Reels ekranı yan çevrilebilir (orada kilit açılır).
+  // Telefon dikey başlar, tabletin yönü serbesttir.
   useEffect(() => {
     if (Platform.OS !== "web") {
       lockPortrait();

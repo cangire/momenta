@@ -20,7 +20,11 @@ else
   esac
   { echo "API $api_level"; adb shell wm size; adb shell wm density; } | tee evidence/device.txt
   adb reverse tcp:54321 tcp:54321
-  adb install "$RUNNER_TEMP/native/app.apk"
+  timeout 120 adb push "$RUNNER_TEMP/native/app.apk" /data/local/tmp/momenta.apk
+  timeout 180 adb shell pm install -r /data/local/tmp/momenta.apk | tee evidence/install.txt
+  grep -q Success evidence/install.txt
+  adb shell input keyevent KEYCODE_HOME
+  sleep 10
 fi
 python3 .github/testbench/mobile_api.py > evidence/fixture.log 2>&1 &
 api=$!

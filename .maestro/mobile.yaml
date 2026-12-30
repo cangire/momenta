@@ -5,6 +5,11 @@ name: Momenta native group journey
     clearState: true
     permissions:
       all: deny
+- runFlow:
+    when:
+      visible: "Quickstep isn't responding|Quickstep isn’t responding"
+    commands:
+      - tapOn: "Wait"
 - extendedWaitUntil:
     visible:
       id: auth-email
