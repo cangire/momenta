@@ -5,7 +5,16 @@ appId: app.momenta.mobile
 - inputText: HelloDeniz
 - tapOn:
     id: group-send
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "HelloDeniz"
 - assertVisible: "HelloDeniz"
 - waitForAnimationToEnd
 - longPressOn: "HelloDeniz"
