@@ -4,12 +4,12 @@ import { Tabs } from "expo-router";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 import { useUnread } from "@/providers/unread-provider";
-import { SIDEBAR_WIDTH, useWideWeb } from "@/lib/wide-web";
+import { SIDEBAR_WIDTH, useSideTabs } from "@/lib/wide-web";
 
 export default function AppLayout() {
   const { count } = useUnread();
-  // Bilgisayarda (geniş web penceresi) sekmeler solda menü olarak, simgenin yanında adıyla.
-  const wide = useWideWeb();
+  // Bilgisayarda ve geniş tablet pencerelerinde sekmeler solda menü olarak, simgenin yanında adıyla.
+  const wide = useSideTabs();
   return (
     <Tabs
       screenOptions={{
@@ -44,6 +44,7 @@ export default function AppLayout() {
         name="feed"
         options={{
           title: t("tabs.feed"),
+          tabBarButtonTestID: wide ? "feed-side" : "feed-bottom",
           // Gelen öneri ya da mesaj varsa sekmede rozet.
           tabBarBadge: count > 0 ? (count > 9 ? "9+" : count) : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.dangerFill, fontSize: 11, fontWeight: "800" },

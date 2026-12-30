@@ -316,7 +316,7 @@ export default function GroupChatScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <KeyboardAvoidingView
-        style={styles.flex}
+        style={styles.conversation}
         behavior="padding"
       >
         <View style={styles.flex}>
@@ -577,6 +577,7 @@ export default function GroupChatScreen() {
             />
           </Pressable>
           <TextInput
+            testID="group-input"
             ref={input}
             style={styles.input}
             placeholder={
@@ -592,6 +593,7 @@ export default function GroupChatScreen() {
           />
           <Pressable
             accessibilityRole="button"
+            testID="group-send"
             accessibilityLabel={t("common.send")}
             onPress={() => send()}
             disabled={sending || !body.trim()}

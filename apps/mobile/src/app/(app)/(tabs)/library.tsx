@@ -30,6 +30,7 @@ import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { LIBRARY_SHELF_ORDER, type LibraryShelf, libraryShelfOf, shelfShort, shelfTitle } from "@/lib/library-shelves";
+import { libraryGrid } from "@/lib/library-grid";
 import { syncLibrary } from "@/lib/library-sync";
 import { getLibrarySort, type LibrarySort, setLibrarySort, sortLibrary } from "@/lib/library-sort";
 import { useOpenTime } from "@/lib/open-time";
@@ -40,7 +41,7 @@ import { dateLocale, t } from "@/lib/i18n";
 type TypeFilter = "all" | MediaType;
 type SectionFilter = "all" | LibraryShelf;
 
-const COLUMNS = 3;
+
 /** "Hepsi" görünümünde her bölüm rafındaki kart sayısı. */
 const PREVIEW = 15;
 const SHELF_CARD = 108;
@@ -84,6 +85,7 @@ export default function LibraryScreen() {
   };
   const [showLinks, setShowLinks] = useState<boolean | null>(null);
   const { width } = useWindowDimensions();
+  const [paneWidth, setPaneWidth] = useState(0);
   // Kart üzerindeki − / + : listeyi yerinde günceller; bitince içerik "Bitti" rafına geçer.
   const onProgress: ProgressHandler = (item, progress, done) => {
     setItems((prev) =>
@@ -280,10 +282,10 @@ export default function LibraryScreen() {
   const gridMode = activeSection !== "all" || !!q;
   const gridItems = gridMode ? sections.flatMap((s) => s.data) : [];
   const gridTotal = gridMode ? sections.reduce((n, s) => n + s.total, 0) : 0;
-  const cell = Math.floor((width - 40 - GAP * (COLUMNS - 1)) / COLUMNS);
+  const { columns, cell } = libraryGrid(paneWidth || width, GAP);
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <SafeAreaView style={styles.container} edges={["top"]} onLayout={(e) => setPaneWidth(e.nativeEvent.layout.width)}>
       <View style={styles.headingRow}>
         <Text style={styles.heading}>{t("library.heading")}</Text>
         <Link href="/bulk-add" asChild>
@@ -299,9 +301,9 @@ export default function LibraryScreen() {
         <FlatList
           {...listPerfClip}
           {...scroll}
-          key="grid"
+          key={`grid-${columns}`}
           data={gridItems}
-          numColumns={COLUMNS}
+          numColumns={columns}
           keyExtractor={(item) => item.media.id}
           columnWrapperStyle={styles.gridRow}
           contentContainerStyle={styles.list}

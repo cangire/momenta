@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import Purchases from "react-native-purchases";
 
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
@@ -28,6 +29,7 @@ jest.mock("react-native-purchases", () => ({
 
 // Anahtar modül yüklenirken okunur: testte sahte anahtarla yükle.
 process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY = "test_key";
+process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY = "test_android";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const purchases = require("@/lib/purchases") as typeof import("@/lib/purchases");
 const P = Purchases as jest.Mocked<typeof Purchases>;
@@ -40,7 +42,7 @@ beforeEach(() => {
 it("RevenueCat kullanıcı kimliği Supabase kimliğidir; ilk kez configure, sonra logIn", async () => {
   P.restorePurchases.mockResolvedValue({} as never);
   await purchases.restore("u1");
-  expect(P.configure).toHaveBeenCalledWith({ apiKey: "test_key", appUserID: "u1" });
+  expect(P.configure).toHaveBeenCalledWith({ apiKey: Platform.OS === "android" ? "test_android" : "test_key", appUserID: "u1" });
   await purchases.restore("u1");
   expect(P.logIn).not.toHaveBeenCalled();
   await purchases.restore("u2");

@@ -1,5 +1,7 @@
 import { requireOptionalNativeModule } from "expo";
-import { Platform } from "react-native";
+import { Dimensions, Platform } from "react-native";
+
+import { tabletSize } from "@/lib/wide-web";
 
 /**
  * Ekran yönü (expo-screen-orientation) güvenli sarmalayıcı: modül yalnızca uygulama derlemesinde varsa yüklenir.
@@ -30,7 +32,10 @@ function apply(next: "portrait" | "free") {
 }
 
 export function lockPortrait() {
-  return apply("portrait");
+  // Klavye veya bölünmüş pencere yönü değiştirmesin. Menü ise pencere genişliğine uyar.
+  const { width, height } = Dimensions.get("screen");
+  const tablet = tabletSize(Platform.OS, Platform.OS === "ios" && Platform.isPad, width, height);
+  return apply(tablet ? "free" : "portrait");
 }
 
 export function unlockOrientation() {
