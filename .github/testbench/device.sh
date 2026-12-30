@@ -34,8 +34,12 @@ kill -0 "$api"
 capture() {
   kill "$api" 2>/dev/null || true
   if [[ "$RUNNER_OS" = macOS ]]; then
+    mkdir -p evidence/crashes
+    find "$HOME/Library/Logs/DiagnosticReports" -name 'Momenta*.ips' -exec cp {} evidence/crashes/ \; || true
+    xcrun simctl spawn "$id" log show --last 10m --style compact --predicate 'process == "Momenta" AND (messageType == error OR messageType == fault)' > evidence/errors.log || true
     xcrun simctl io "$id" screenshot evidence/screen.png || true
   else
+    adb logcat -b crash -d > evidence/crash.log || true
     adb exec-out screencap -p > evidence/screen.png || true
   fi
 }
@@ -44,5 +48,9 @@ tablet=false
 case "$DEVICE_PROFILE" in
   ipad|tablet-*) tablet=true ;;
 esac
-maestro test -e TABLET="$tablet" --format junit --output evidence/results.xml --debug-output evidence .maestro/mobile.yaml
+use_back=false
+if [[ "$RUNNER_OS" != macOS && "$DEVICE_PROFILE" != android-24 ]]; then
+  use_back=true
+fi
+maestro test -e USE_BACK="$use_back" -e TABLET="$tablet" --format junit --output evidence/results.xml --debug-output evidence .maestro/mobile.yaml
 curl -fsS http://127.0.0.1:54321/verified | tee evidence/confirmed.json

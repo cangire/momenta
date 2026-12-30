@@ -7,12 +7,12 @@ appId: app.momenta.mobile
     id: group-send
 - runFlow:
     when:
-      platform: Android
+      true: ${USE_BACK == 'true'}
     commands:
       - hideKeyboard
 - runFlow:
     when:
-      platform: iOS
+      true: ${USE_BACK == 'false'}
     commands:
       - tapOn: "HelloDeniz"
 - assertVisible: "HelloDeniz"

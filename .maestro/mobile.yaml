@@ -35,6 +35,12 @@ name: Momenta native group journey
 - runFlow:
     when:
       platform: Android
+      true: ${USE_BACK == 'false'}
+    commands:
+      - pressKey: Enter
+- runFlow:
+    when:
+      true: ${USE_BACK == 'true'}
     commands:
       - hideKeyboard
 - scrollUntilVisible:
@@ -45,12 +51,12 @@ name: Momenta native group journey
 - inputText: Demo12345
 - runFlow:
     when:
-      platform: iOS
+      true: ${USE_BACK == 'false'}
     commands:
       - pressKey: Enter
 - runFlow:
     when:
-      platform: Android
+      true: ${USE_BACK == 'true'}
     commands:
       - hideKeyboard
       - scrollUntilVisible:
@@ -69,12 +75,15 @@ name: Momenta native group journey
       true: ${TABLET == 'true'}
     commands:
       - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
       - assertVisible:
           id: feed-bottom
       - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
       - assertVisible:
           id: feed-side
       - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
       - assertVisible:
           id: feed-bottom
 - tapOn:
