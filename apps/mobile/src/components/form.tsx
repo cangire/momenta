@@ -21,6 +21,7 @@ export function TextField(props: TextInputProps & { ref?: Ref<ComponentRef<typeo
 const ON_PRIMARY = themeMode === "night" ? colors.bg : colors.text;
 
 interface ButtonProps {
+  testID?: string;
   title: string;
   onPress: () => void;
   loading?: boolean;
@@ -28,10 +29,11 @@ interface ButtonProps {
   variant?: "primary" | "ghost";
 }
 
-export function Button({ title, onPress, loading, disabled = false, variant = "primary" }: ButtonProps) {
+export function Button({ testID, title, onPress, loading, disabled = false, variant = "primary" }: ButtonProps) {
   const primary = variant === "primary";
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       disabled={loading || disabled}
       accessibilityState={{ disabled: loading || disabled, busy: !!loading }}

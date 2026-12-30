@@ -60,3 +60,79 @@ jobs:
           trap 'supabase stop --no-backup >/dev/null 2>&1 || true' EXIT
           supabase start --exclude realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/stack.log" 2>&1
           python3 "$GITHUB_WORKSPACE/.github/testbench/multiuser.py"
+
+  native:
+    name: Maestro / ${{ matrix.platform }}
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+          - platform: ios
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+      EXPO_NO_TELEMETRY: "1"
+      SENTRY_DISABLE_AUTO_UPLOAD: "true"
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache/restore@v4
+        id: binary
+        with:
+          path: ${{ runner.temp }}/native
+          key: maestro-v1-${{ matrix.platform }}-${{ hashFiles('apps/mobile/**', 'packages/**', 'pnpm*', 'package.json', '.github/testbench/build.sh', '.github/testbench/app.config.js') }}
+      - uses: pnpm/action-setup@v4
+        if: steps.binary.outputs.cache-hit != 'true'
+      - uses: actions/setup-node@v4
+        if: steps.binary.outputs.cache-hit != 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Build simulator app
+        if: steps.binary.outputs.cache-hit != 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          bash .github/testbench/build.sh ${{ matrix.platform }}
+      - uses: actions/cache/save@v4
+        if: steps.binary.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/native
+          key: ${{ steps.binary.outputs.cache-primary-key }}
+      - name: Install Maestro
+        run: |
+          curl -fsSL --retry 3 https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip -o maestro.zip
+          echo '8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip' | shasum -a 256 -c -
+          unzip -q maestro.zip -d "$RUNNER_TEMP"
+          chmod +x "$RUNNER_TEMP/maestro/bin/maestro"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: iPhone Simulator
+        if: matrix.platform == 'ios'
+        run: bash .github/testbench/device.sh
+      - name: Enable KVM
+        if: matrix.platform == 'android'
+        run: sudo chmod 666 /dev/kvm
+      - name: Android Emulator
+        if: matrix.platform == 'android'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          script: bash .github/testbench/device.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-${{ matrix.platform }}
+          path: evidence/
+          retention-days: 5

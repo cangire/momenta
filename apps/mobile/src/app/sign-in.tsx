@@ -354,6 +354,7 @@ export default function SignInScreen() {
                 <Button variant="ghost" title={t("signIn.cancelAddAccount")} onPress={() => setAddingAccount(false)} />
               ) : null}
               <TextField
+                testID="auth-email"
                 placeholder={isSignIn ? t("signIn.emailOrUsername") : t("signIn.email")}
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -364,6 +365,7 @@ export default function SignInScreen() {
                 onChangeText={setEmail}
               />
               <TextField
+                testID="auth-password"
                 placeholder={t("signIn.password")}
                 secureTextEntry
                 autoComplete={isSignIn ? "current-password" : "new-password"}
@@ -385,7 +387,7 @@ export default function SignInScreen() {
               <ErrorText>{error}</ErrorText>
               {info ? <Text style={styles.info}>{info}</Text> : null}
               <TermsConsent accepted={accepted} onChange={setAccepted} />
-              <Button title={isSignIn ? t("signIn.signIn") : t("signIn.signUp")} onPress={submit} loading={loading} />
+              <Button testID="auth-submit" title={isSignIn ? t("signIn.signIn") : t("signIn.signUp")} onPress={submit} loading={loading} />
               {isSignIn ? (
                 <Button
                   variant="ghost"

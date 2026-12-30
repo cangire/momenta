@@ -1,0 +1,22 @@
+appId: app.momenta.mobile
+name: Momenta mobile
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible:
+      id: auth-email
+    timeout: 45000
+- scrollUntilVisible:
+    element:
+      id: auth-submit
+- tapOn:
+    id: auth-submit
+- assertVisible: ".*(Accept the Terms|Kullanım Şartları).*"
+- tapOn:
+    id: terms-checkbox
+- tapOn:
+    id: auth-submit
+- assertVisible: ".*(email and password are required|şifre gerekli).*"
