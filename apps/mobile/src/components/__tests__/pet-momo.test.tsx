@@ -102,7 +102,7 @@ it("sevinince iki patisini birden kaldırır, sonra ikisi de yere iner", async (
   await render(<PetMomo size={112} season={null} />);
   await pet();
   await pet();
-  expect(screen.getAllByTestId("momo-cheer", hidden)).toHaveLength(2);
+  expect(["momo-cheer", "momo-cheer-other"].every((arm) => screen.queryByTestId(arm, hidden))).toBe(true);
   await act(async () => jest.advanceTimersByTime(3000));
   expect(screen.getAllByTestId("momo-leg", hidden)).toHaveLength(2);
 });

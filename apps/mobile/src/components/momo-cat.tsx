@@ -3,16 +3,18 @@ import { Animated, Easing, Image, type ImageSourcePropType, StyleSheet, View } f
 
 import { MomoArm } from "@/components/momo-arm";
 import { MomoButterfly } from "@/components/momo-butterfly";
+import { CUSHION_IMAGE, MomoCushion } from "@/components/momo-cushion";
 import { MomoEars } from "@/components/momo-ears";
 import { MomoEyes } from "@/components/momo-eyes";
 import { LyingBody, NAP_IMAGES, NapBehind, NapFront, Snores } from "@/components/momo-nap";
 import { MomoNose, MomoSneeze } from "@/components/momo-nose";
 import { MomoPopcorn } from "@/components/momo-popcorn";
 import { ScratchMarks } from "@/components/momo-scratch";
+import { HindLegs, STAND_IMAGES, UprightBody } from "@/components/momo-stand";
 import { MomoTail } from "@/components/momo-tail";
 import type { CatMood, MomoMood } from "@/lib/momo";
 import { hatFits, type MomoGear } from "@/lib/momo-gear";
-import { SNEEZE } from "@/lib/momo-flight";
+import { ASLEEP, HISS, SQUINT } from "@/lib/momo-face";
 import {
   LOOP_NATIVE,
   type MomoGesture,
@@ -23,8 +25,10 @@ import {
   useMomoGesture,
   useWave,
 } from "@/lib/momo-gesture";
+import { PERCH } from "@/lib/momo-knead";
 import { LIE_HEAD, LIE_MS, NAP_HEAD, NIGHT_SNORES, SITTER } from "@/lib/momo-nap";
 import { useAllLoaded } from "@/lib/momo-loaded";
+import { RISE, SEATED } from "@/lib/momo-stand";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import type { Season } from "@/lib/supporter-theme";
 
@@ -61,6 +65,8 @@ const LATER: ImageSourcePropType[] = [
   require("@/assets/images/momo/popcorn.png"),
   require("@/assets/images/momo/butterfly.png"),
   ...NAP_IMAGES,
+  ...STAND_IMAGES,
+  CUSHION_IMAGE,
 ];
 /** Her zaman duran resimler: oturan ve yatan gövde, iki kulak, dört yüz, göz akı, iki göz bebeği, burun. */
 const PARTS = 12;
@@ -78,40 +84,6 @@ const REST: Track = [
   [0, 1],
   [1, 1],
 ];
-/** Sıkılan gözlerin göründüğü anlar ve ağzın açıklığı: esnerken ağır ağır, hapşırırken bir anda. */
-const OPENING = [0, 0.12, 0.36, 0.62, 0.78, 1];
-/** Kutuda uyanınca gerinirken esner (lib/momo-nap.ts). */
-const WAKING = [0, 0.5939, 0.6236, 0.6491, 0.6618, 1];
-const SNEEZING = [0, 0.785, SNEEZE - 0.015, SNEEZE, 0.885, 0.905, 1];
-const SQUINT: Partial<Record<MomoGesture, { shut: number[]; wide: Track; tall: Track }>> = {
-  yawn: {
-    shut: [0, 0.1, 0.118, 0.78, 0.798, 1],
-    wide: smooth([OPENING, [0.5, 0.5, 1, 1, 0.5, 0.5]]),
-    tall: smooth([OPENING, [0.1, 0.1, 1, 1, 0.1, 0.1]]),
-  },
-  box: {
-    shut: [0, 0.5939, 0.5982, 0.6576, 0.6618, 1],
-    wide: smooth([WAKING, [0.5, 0.5, 1, 1, 0.5, 0.5]]),
-    tall: smooth([WAKING, [0.1, 0.1, 1, 0.9, 0.1, 0.1]]),
-  },
-  chase: {
-    shut: [0, 0.785, 0.793, 0.905, 0.913, 1],
-    wide: smooth([SNEEZING, [0.4, 0.4, 0.55, 0.9, 0.8, 0.4, 0.4]]),
-    tall: smooth([SNEEZING, [0.1, 0.1, 0.35, 0.8, 0.65, 0.1, 0.1]]),
-  },
-};
-/** Gözlerin kapandığı ve açıldığı anlar: göz kırpar gibi çabuk. */
-const ASLEEP: Partial<Record<MomoGesture, number[]>> = {
-  lick: [0, 0.09, 0.106, 0.82, 0.836, 1],
-  box: [0, 0.2461, 0.2503, 0.5982, 0.6024, 1],
-};
-/** Tıslarken ağzın açıldığı an ve büyüklüğü. */
-const HISSING = [0, 0.18, 0.26, 0.66, 0.76, 1];
-const HISS = {
-  shown: [0, 0.18, 0.181, 0.75, 0.751, 1],
-  wide: smooth([HISSING, [0.6, 0.6, 1.05, 1, 0.6, 0.6]]),
-  tall: smooth([HISSING, [0.15, 0.15, 0.75, 0.65, 0.15, 0.15]]),
-};
 /** Dilin kökü (0,-57.5) ve yalarken boyu: patiye değince uzar (momo-arm.tsx, lick), sonunda ağza çekilir. */
 const TONGUE_ORIGIN = ["50%", "57.9%", 0];
 export const TONGUE_OUT = smooth([
@@ -136,6 +108,8 @@ interface Props {
   act?: { gesture: MomoGesture; at: Animated.Value };
   /** Kıvrılıp yatar: gece uykusu. Verilmezse uyuyunca yatar. */
   lying?: boolean;
+  /** Jest başlayınca ve bitince: kutu gelirken yanında yer açılır (ask-momo.tsx). */
+  onGesture?: (gesture: MomoGesture | null) => void;
 }
 
 /**
@@ -151,6 +125,7 @@ export function MomoCat({
   gestures,
   act,
   lying = mood === "sleep",
+  onGesture,
 }: Props) {
   const still = useReducedMotion();
   const own = useMomoGesture(gestures && mood === "sleep" ? SLEEP_GESTURES : gestures);
@@ -192,6 +167,8 @@ export function MomoCat({
     }).start();
   }, [lying, still, lie]);
 
+  useEffect(() => onGesture?.(gesture), [onGesture, gesture]);
+
   // Sevinince yerinde yaylanır: altı çizili olmadığından yerden kalkmaz.
   const bounce = hop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
   const turn = (moves: Track) => {
@@ -203,6 +180,10 @@ export function MomoCat({
   const track = (inputRange: number[], outputRange: number[]) => at.interpolate({ inputRange, outputRange });
   const shut = gesture ? ASLEEP[gesture] : undefined;
   const boxed = gesture === "box";
+  const stands = gesture === "scratch";
+  const kneads = gesture === "knead";
+  // Doğrulunca ya da minderdeyken yerden yükselir.
+  const rise = stands ? RISE : kneads ? PERCH : undefined;
   const squint = gesture ? SQUINT[gesture] : undefined;
   // Başın yeri: kutu jestinde kendi yolu, yoksa oturma ile yatma arası.
   const pose = (nap: Track, to: number, from = 0, unit = 1) =>
@@ -231,18 +212,29 @@ export function MomoCat({
     >
       <View testID="momo-parts" style={[styles.layer, mirror && styles.mirror, { opacity: ready ? 1 : 0 }]}>
         {gesture === "push" ? <MomoPopcorn at={at} size={size} /> : null}
+        {stands ? <HindLegs at={at} /> : null}
         <Animated.View
           style={[
             styles.layer,
             gesture && {
               transformOrigin: GROUND_ORIGIN,
-              transform: [turn(MOVES[gesture].body), { scaleY: plain(smooth(MOVES[gesture].stretch ?? REST)) }],
+              transform: [
+                turn(MOVES[gesture].body),
+                { scaleY: plain(smooth(MOVES[gesture].stretch ?? REST)) },
+                { translateY: rise ? plain(rise, size / 146) : 0 },
+              ],
             },
           ]}
         >
           <Animated.View style={[styles.layer, sitter]}>
             <MomoTail size={size} mood={mood} still={still} />
-            <Image source={BODY} fadeDuration={0} onLoad={() => loaded("body")} style={styles.layer} />
+            {stands ? <UprightBody at={at} /> : null}
+            <Animated.Image
+              source={BODY}
+              fadeDuration={0}
+              onLoad={() => loaded("body")}
+              style={[styles.layer, { opacity: stands ? plain(SEATED) : 1 }]}
+            />
           </Animated.View>
           <LyingBody lie={lie} breath={breath} onLoad={() => loaded("lying")} />
           {boxed ? <NapBehind at={at} size={size} /> : null}
@@ -362,10 +354,11 @@ export function MomoCat({
               ) : null}
             </Animated.View>
           </Animated.View>
+          {kneads ? <MomoCushion at={at} size={size} /> : null}
           <Animated.View style={[styles.layer, sitter]}>
-            {/* Öbür ön bacak: aynı bacağın aynası; yalnızca iki patisini kaldırınca oynar. */}
+            {/* Öbür ön bacak: aynı bacağın aynası; yalnızca iki patili jestlerde oynar. */}
             <View style={[styles.layer, styles.mirror]}>
-              <MomoArm gesture={gesture === "cheer" ? gesture : null} at={at} size={size} />
+              <MomoArm gesture={gesture} at={at} size={size} other />
             </View>
             <MomoArm gesture={gesture} at={at} size={size} />
           </Animated.View>
@@ -374,7 +367,7 @@ export function MomoCat({
         {lying && !still && !gesture ? (
           <Snores at={breath} size={size} mirror={mirror} from={NIGHT_SNORES} x={10} y={-82} />
         ) : null}
-        {gesture === "scratch" ? <ScratchMarks at={at} size={size} /> : null}
+        {stands ? <ScratchMarks at={at} size={size} /> : null}
         {gesture === "chase" ? (
           <>
             <MomoSneeze at={at} size={size} />

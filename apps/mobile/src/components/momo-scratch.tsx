@@ -1,13 +1,8 @@
 import { Animated, StyleSheet, View } from "react-native";
 
 import { smooth, type Track } from "@/lib/momo-gesture";
+import { SWIPES, TALL } from "@/lib/momo-stand";
 
-/** Ekranı üç kez tırmalar: çekişin anları (0 → 1), yeri ve boyu (tuval birimi, scripts/momo-kedi.mjs). */
-export const SWIPES = [
-  { from: 0.18, to: 0.3, x: -59, top: -73, bottom: -33 },
-  { from: 0.41, to: 0.52, x: -53, top: -72, bottom: -32 },
-  { from: 0.63, to: 0.74, x: -59, top: -73, bottom: -33 },
-];
 /** İzler bu kadar durur, sonra bu sürede silinir. */
 const STAY = 0.1;
 const FADE = 0.14;
@@ -18,7 +13,8 @@ export function ScratchMarks({ at, size }: { at: Animated.Value; size: number })
   const unit = size / 146;
   return (
     <View style={styles.fill} testID="momo-marks">
-      {SWIPES.map(({ from, to, x, top, bottom }) => {
+      {SWIPES.map(({ other, from, to, x, top, bottom }) => {
+        const side = other ? -1 : 1;
         const [when, grown] = smooth([
           [0, from, to, 1],
           [0, 0, 1, 1],
@@ -29,9 +25,9 @@ export function ScratchMarks({ at, size }: { at: Animated.Value; size: number })
             style={[
               styles.mark,
               {
-                left: (x + 73 + dx - 2.4) * unit,
+                left: (x * side + 73 + dx - 2.4) * unit,
                 // Ortadaki pençe biraz önde.
-                top: (top + 142 - (dx ? 0 : 4)) * unit,
+                top: (top - TALL + 142 - (dx ? 0 : 4)) * unit,
                 width: 4.8 * unit,
                 height: (bottom - top) * unit,
                 borderRadius: 2.4 * unit,
@@ -40,7 +36,10 @@ export function ScratchMarks({ at, size }: { at: Animated.Value; size: number })
                   inputRange: [0, from, from + 0.01, to + STAY, to + STAY + FADE, 1],
                   outputRange: [0, 0, 1, 1, 0, 0],
                 }),
-                transform: [{ rotate: "-6deg" }, { scaleY: at.interpolate({ inputRange: when, outputRange: grown }) }],
+                transform: [
+                  { rotate: `${-6 * side}deg` },
+                  { scaleY: at.interpolate({ inputRange: when, outputRange: grown }) },
+                ],
               },
             ]}
           >
@@ -56,11 +55,14 @@ export function ScratchMarks({ at, size }: { at: Animated.Value; size: number })
 export const PAD_BOX = 150;
 const PALM = 92;
 type PadGesture = "scratch" | "paw" | "cheer" | "swat";
-const OPEN: Record<PadGesture, Track> = {
-  scratch: [
-    [0, 0.08, 0.17, ...SWIPES.flatMap(({ from, to }) => [from, (from + to) / 2, to]), 0.84, 0.9, 1],
-    [0, 0, 1.4, 1.4, 1.9, 1.5, 1.4, 1.9, 1.5, 1.4, 1.9, 1.5, 0.4, 0, 0],
-  ],
+const scratching = (other: boolean): Track => {
+  const own = SWIPES.filter((w) => w.other === other);
+  return [
+    [0, 0.08, 0.16, ...own.flatMap(({ from, to }) => [from, (from + to) / 2, to]), 0.84, 0.9, 1],
+    [0, 0, 1.3, ...own.flatMap(() => [1.4, 1.9, 1.5]), 0.4, 0, 0],
+  ];
+};
+const OPEN: Record<Exclude<PadGesture, "scratch">, Track> = {
   cheer: [
     [0, 0.08, 0.22, 0.74, 0.86, 0.92, 1],
     [0, 0, 0.9, 0.9, 0.4, 0, 0],
@@ -74,12 +76,21 @@ const OPEN: Record<PadGesture, Track> = {
     [0, 0, 1, 1.1, 1, 1.1, 1, 0.4, 0, 0],
   ],
 };
-export const showsPad = (gesture: string | null): gesture is PadGesture => !!gesture && gesture in OPEN;
+export const showsPad = (gesture: string | null): gesture is PadGesture =>
+  gesture === "scratch" || (!!gesture && gesture in OPEN);
 /** Parmak uçları: patinin yönüne göre açı (derece). */
 const TOES = [-54, -18, 18, 54];
 
-export function PawPad({ gesture, at, outline }: { gesture: PadGesture; at: Animated.Value; outline: boolean }) {
-  const [inputRange, open] = smooth(OPEN[gesture]);
+interface PadProps {
+  gesture: PadGesture;
+  at: Animated.Value;
+  outline: boolean;
+  /** Öbür pati. */
+  other: boolean;
+}
+
+export function PawPad({ gesture, at, outline, other }: PadProps) {
+  const [inputRange, open] = smooth(gesture === "scratch" ? scratching(other) : OPEN[gesture]);
   const spot = (angle: number, far: number, length: number, thick: number) => ({
     left: PAD_BOX / 2 + Math.cos((angle * Math.PI) / 180) * far - length / 2,
     top: PAD_BOX / 2 + Math.sin((angle * Math.PI) / 180) * far - thick / 2,
@@ -91,7 +102,7 @@ export function PawPad({ gesture, at, outline }: { gesture: PadGesture; at: Anim
   const round = PALM + (outline ? 18 : 0);
   return (
     <Animated.View
-      testID={outline ? undefined : "momo-pad"}
+      testID={outline ? undefined : other ? "momo-pad-other" : "momo-pad"}
       style={[
         styles.fill,
         {

@@ -1,14 +1,15 @@
 import { Animated, Image, type ImageSourcePropType, StyleSheet } from "react-native";
 
-import { ARMS } from "@/components/momo-arm";
 import { FLIGHT, gaze } from "@/lib/momo-flight";
 import { type MomoGesture, type Track } from "@/lib/momo-gesture";
+import { SWIPES } from "@/lib/momo-stand";
 
 const WHITES: ImageSourcePropType = require("@/assets/images/momo/eyes.png");
 const PUPIL: ImageSourcePropType = require("@/assets/images/momo/pupil.png");
 
-const steps = ARMS.scratch ?? [];
 const NAP_AT = [0, 0.024, 0.027, 0.085, 0.102, 0.254, 0.255, 0.735, 0.78, 0.9, 0.92, 0.96, 1];
+/** Tırmalarken o an çeken patisine bakar. */
+const SWIPE_AT = [0, 0.1, ...SWIPES.flatMap((w) => [w.from, w.to]), 0.85, 1];
 const PUSH_AT = [0, 0.1, 0.4, 0.56, 0.68, 0.76, 0.84, 0.9, 1];
 /** Jestte baktığı yer (tuval birimi, scripts/momo-kedi.mjs): kelebek, düşen kutu (momo-popcorn.tsx) ya da kendi patisi. */
 export const LOOKS: Partial<Record<MomoGesture, { x: Track; y: Track }>> = {
@@ -44,7 +45,10 @@ export const LOOKS: Partial<Record<MomoGesture, { x: Track; y: Track }>> = {
       [-95, -95],
     ],
   },
-  scratch: { x: [steps.map((s) => s[0]), steps.map((s) => s[1])], y: [steps.map((s) => s[0]), steps.map((s) => s[2])] },
+  scratch: {
+    x: [SWIPE_AT, [0, 0, ...SWIPES.flatMap((w) => Array(2).fill(w.other ? -w.x : w.x)), 0, 0]],
+    y: [SWIPE_AT, [-77, -77, ...SWIPES.flatMap((w) => [w.top, w.bottom]), -77, -77]],
+  },
 };
 /** Göz bebeği resmi sol gözde çizili; sağ göz için 34 birim kayar. */
 const EYES = [-17, 17];

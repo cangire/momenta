@@ -78,8 +78,8 @@ it("sıra sayfadan çıkınca kaldığı yerden sürer: kısa ziyaretlerde hep a
     await pass(FIRST_MS);
     if (id(`momo-${g}`)) seen.push(g);
     if (g === "chase") expect(id("momo-butterfly")).toBeTruthy();
-    // Ekranı tırmalar: patisinin içi ve izler görünür.
-    if (g === "scratch") expect([id("momo-pad"), id("momo-marks")].every(Boolean)).toBe(true);
+    // Arka ayaklarının üstünde iki patisiyle ekranı tırmalar: patilerinin içi ve izler görünür.
+    if (g === "scratch") expect(["pad", "pad-other", "marks", "hind"].every((part) => id(`momo-${part}`))).toBe(true);
     await view.unmount();
     // Taklit canlandırma durdurulamaz: kapanan ekranın sayacı sıradakini tüketmesin.
     jest.clearAllTimers();
