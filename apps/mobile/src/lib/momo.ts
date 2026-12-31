@@ -8,6 +8,8 @@ import { onFinished } from "@/lib/finished-event";
  * çağrılmaz, hiçbir şey sunucuya gitmez); yalnızca dokunup soru sorunca Asistan çalışır. Kendiliğinden bildirim atmaz.
  */
 export type MomoMood = "idle" | "happy" | "sleep";
+/** Çizimin hâlleri: kızgınlık yalnızca çok sevilince (lib/momo-pets.ts). */
+export type CatMood = MomoMood | "cross";
 
 /** Bir şey bitirince bu kadar süre sevinçli kalır. */
 const HAPPY_MS = 2 * 60 * 60_000;

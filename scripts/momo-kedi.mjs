@@ -45,6 +45,8 @@ const SMILE = `<path d="M0 17v2.500M-8 20q4 5 8 0 4 5 8 0" fill="none" ${st(2)}/
 const LAUGH = `<path d="M-9 18q9 5 18 0-1 10-9 10t-9-10Z" fill="#8E2F36" ${st(1.8)}/><path d="M-4 25q4-3 8 0-1 3-4 3t-4-3Z" fill="#F28B82"/>`;
 /** Burun ayrı katman: koklarken ve hapşırırken oynar (momo-nose.tsx). */
 const NOSE_SHAPE = `<path d="M-6.800 11.500C-6.800 8.500-3 8.300 0 8.300S6.800 8.500 6.800 11.500 2.500 17.300 0 17.300-6.800 14.500-6.800 11.500Z" fill="${NOSE}" ${st(1.7)}/><ellipse cx="-2.200" cy="10.700" rx="2.300" ry="1.100" fill="#fff" opacity=".55"/><path d="M-3.600 14l1.200.8M3.600 14l-1.200.8" ${st(1.3)}/>`;
+/** Kızınca: aynı gözlerin üstüne inen çatık göz kapakları ve gülüşün yerine asık ağız. */
+const CROSS = `${[-1, 1].map((s) => `<path d="M${s * 28.5}-7L${s * 28}-13H${s * 6}L${s * 5.5}-.5Z" fill="${FUR}"/><path d="M${s * 28}-7.500L${s * 6}-.5" ${st(3.2)}/>`).join("")}<ellipse cx="0" cy="21.500" rx="12" ry="6.500" fill="${BELLY}"/><path d="M0 17v2.500M-8 24q3-4.500 8-4.500T8 24" fill="none" ${st(2)}/>`;
 const CHEEKS = `<ellipse cx="-31" cy="14" rx="6" ry="4" fill="#F28B82" opacity=".55"/><ellipse cx="31" cy="14" rx="6" ry="4" fill="#F28B82" opacity=".55"/>`;
 const onHead = (inner) => `<g transform="translate(0 -78)">${inner}</g>`;
 const head = (eyes) =>
@@ -94,6 +96,7 @@ const layers = {
   tongue: onHead(TONGUE),
   smile: onHead(SMILE),
   nose: onHead(NOSE_SHAPE),
+  cross: onHead(CROSS),
   "head-yawn": head("yawn"),
   "head-blank": head("none"),
   eyes: onHead(whites),

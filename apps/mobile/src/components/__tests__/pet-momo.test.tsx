@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { PetMomo } from "@/components/pet-momo";
 import { t } from "@/lib/i18n";
 import { LENGTH, MOVES } from "@/lib/momo-gesture";
-import { nextPet, PETS, resetPets } from "@/lib/momo-pets";
+import { CALM_MS, CROSS, nextPet, PATIENCE, PETS, resetPets } from "@/lib/momo-pets";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
 jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: jest.fn(() => false) }));
@@ -14,11 +14,16 @@ const hidden = { includeHiddenElements: true };
 const pet = () => fireEvent.press(screen.getByLabelText(t("momo.pet")));
 
 beforeEach(() => {
+  // Karıştırma listeyi olduğu gibi bırakır, sabrı en uzun olur.
+  jest.spyOn(Math, "random").mockReturnValue(0.999);
   resetPets();
   jest.useFakeTimers();
   jest.mocked(useReducedMotion).mockReturnValue(false);
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 it("dokundukça sevinir ve başka bir şey söyler; bırakınca karşılamaya döner", async () => {
   await render(<PetMomo size={112} season={null} />);
@@ -47,17 +52,31 @@ it("hareket azaltıldıysa kalp uçmaz ama yine tepki verir", async () => {
 });
 
 it("tepkiler çeşitlidir: aynısı art arda gelmez, ekran yeniden açılınca sıra sürer", async () => {
-  const seen = Array.from({ length: PETS.length * 2 }, nextPet);
+  jest.mocked(Math.random).mockRestore();
+  // Aralıklı sevilince hiç kızmaz; her turda her tepki bir kez gelir.
+  const seen = Array.from({ length: PETS.length * 20 }, (_, i) => nextPet(i * CALM_MS));
+  for (let i = 0; i < seen.length; i += PETS.length)
+    expect(new Set(seen.slice(i, i + PETS.length))).toEqual(new Set(PETS));
+  // Sıra her turda aynı değil.
+  const rounds = seen.map((p, i) => `${Math.floor(i / PETS.length)}:${PETS.indexOf(p)}`);
+  const orders = Array.from({ length: 20 }, (_, n) =>
+    rounds
+      .slice(n * 6, n * 6 + 6)
+      .map((x) => x.split(":")[1])
+      .join(),
+  );
+  expect(new Set(orders).size).toBeGreaterThan(1);
   expect(seen.every((p, i) => !i || p !== seen[i - 1])).toBe(true);
   expect(new Set(PETS.map((p) => p.line)).size).toBe(PETS.length);
   expect(new Set(PETS.map((p) => p.gesture)).size).toBe(PETS.length);
   // Altı çizili değil: gövde yerden kalkmaz, yan yatmaz.
-  for (const { gesture } of PETS) expect(MOVES[gesture].body[1].every((d) => d === 0)).toBe(true);
+  for (const { gesture } of [...PETS, ...CROSS]) expect(MOVES[gesture].body[1].every((d) => d === 0)).toBe(true);
   // Baş titremez: iki duruş arası en az 200 ms sürer.
   for (const { gesture } of PETS) {
     const [at] = MOVES[gesture].head;
     expect(Math.min(...at.slice(1).map((x, i) => (x - at[i]) * LENGTH[gesture]))).toBeGreaterThan(200);
   }
+  jest.spyOn(Math, "random").mockReturnValue(0.999);
   resetPets();
   const view = await render(<PetMomo size={112} season={null} />);
   await pet();
@@ -86,4 +105,39 @@ it("sevinince iki patisini birden kaldırır, sonra ikisi de yere iner", async (
   expect(screen.getAllByTestId("momo-cheer", hidden)).toHaveLength(2);
   await act(async () => jest.advanceTimersByTime(3000));
   expect(screen.getAllByTestId("momo-leg", hidden)).toHaveLength(2);
+});
+
+it("ara vermeden zorlanınca kızar: önce surat asar, sonra pati atar ya da tıslar; rahat bırakılınca geçer", async () => {
+  await render(<PetMomo size={112} season={null} />);
+  for (let i = 0; i < PATIENCE.most; i++) await pet();
+  expect(screen.queryByTestId("momo-cross", hidden)).toBeNull();
+  await pet();
+  expect(screen.getByTestId("momo-cross", hidden)).toBeTruthy();
+  expect(screen.getByText(t("momo.cross1"))).toBeTruthy();
+  expect(screen.getAllByTestId("momo-cloud", hidden)).toHaveLength(3);
+  const seen = new Set<string>();
+  for (let i = 0; i < 2; i++) {
+    await pet();
+    for (const g of ["swat", "hiss"]) if (screen.queryByTestId(`momo-${g}`, hidden)) seen.add(g);
+  }
+  expect(seen).toEqual(new Set(["swat", "hiss"]));
+  // Kızgınlığı sevincinden uzun sürer.
+  await act(async () => jest.advanceTimersByTime(CALM_MS - 100));
+  expect(screen.getByTestId("momo-cross", hidden)).toBeTruthy();
+  await act(async () => jest.advanceTimersByTime(200));
+  expect(screen.getByText(t("momo.hello"))).toBeTruthy();
+  await pet();
+  expect(screen.queryByTestId("momo-cross", hidden)).toBeNull();
+});
+
+it("ne zaman bıkacağı her seferinde değişir ama hep aralığın içindedir", () => {
+  jest.mocked(Math.random).mockRestore();
+  const counts = Array.from({ length: 60 }, (_, n) => {
+    let i = 0;
+    while (nextPet(n * 1e6 + i * 100).mood !== "cross") i++;
+    return i;
+  });
+  expect(Math.min(...counts)).toBeGreaterThanOrEqual(PATIENCE.least);
+  expect(Math.max(...counts)).toBeLessThanOrEqual(PATIENCE.most);
+  expect(new Set(counts).size).toBeGreaterThan(1);
 });

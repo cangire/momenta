@@ -9,7 +9,7 @@ import { MomoNose, MomoSneeze } from "@/components/momo-nose";
 import { MomoPopcorn } from "@/components/momo-popcorn";
 import { ScratchMarks } from "@/components/momo-scratch";
 import { MomoTail } from "@/components/momo-tail";
-import type { MomoMood } from "@/lib/momo";
+import type { CatMood, MomoMood } from "@/lib/momo";
 import { hatFits, type MomoGear } from "@/lib/momo-gear";
 import {
   LOOP_NATIVE,
@@ -43,6 +43,8 @@ const GEAR: Record<MomoGear, ImageSourcePropType> = {
   reading: require("@/assets/images/momo/gear-reading.png"),
   headphones: require("@/assets/images/momo/gear-headphones.png"),
 };
+/** Çatık göz kapakları ve asık ağız: açık gözlerin üstüne gelir. */
+const CROSS: ImageSourcePropType = require("@/assets/images/momo/cross.png");
 const YAWN: ImageSourcePropType = require("@/assets/images/momo/head-yawn.png");
 const MOUTH: ImageSourcePropType = require("@/assets/images/momo/yawn.png");
 const TONGUE: ImageSourcePropType = require("@/assets/images/momo/tongue.png");
@@ -56,8 +58,8 @@ const LATER: ImageSourcePropType[] = [
   require("@/assets/images/momo/popcorn.png"),
   require("@/assets/images/momo/butterfly.png"),
 ];
-/** Her zaman duran resimler: gövde, iki kulak, üç yüz, göz akı, iki göz bebeği, burun. */
-const PARTS = 10;
+/** Her zaman duran resimler: gövde, iki kulak, dört yüz, göz akı, iki göz bebeği, burun. */
+const PARTS = 11;
 /** Boyun (0,-46). */
 const HEAD_ORIGIN = ["50%", "65.8%", 0];
 /** Esneyen ağzın üst kenarı (0,-62): oradan aşağı açılır. */
@@ -85,6 +87,13 @@ const SQUINT: Partial<Record<MomoGesture, { shut: number[]; wide: Track; tall: T
     tall: smooth([SNEEZING, [0.1, 0.1, 0.35, 0.8, 0.65, 0.1, 0.1]]),
   },
 };
+/** Tıslarken ağzın açıldığı an ve büyüklüğü. */
+const HISSING = [0, 0.18, 0.26, 0.66, 0.76, 1];
+const HISS = {
+  shown: [0, 0.18, 0.181, 0.75, 0.751, 1],
+  wide: smooth([HISSING, [0.6, 0.6, 1.05, 1, 0.6, 0.6]]),
+  tall: smooth([HISSING, [0.15, 0.15, 0.75, 0.65, 0.15, 0.15]]),
+};
 /** Dilin kökü (0,-57.5) ve yalarken boyu: patiye değince uzar (momo-arm.tsx, lick), sonunda ağza çekilir. */
 const TONGUE_ORIGIN = ["50%", "57.9%", 0];
 export const TONGUE_OUT = smooth([
@@ -96,7 +105,7 @@ const GROUND_ORIGIN = ["50%", "97.3%", 0];
 
 interface Props {
   size: number;
-  mood?: MomoMood;
+  mood?: CatMood;
   /** Destekçinin teması: bere, çiçek, gözlük, yaprak ya da yılbaşı şapkası. */
   season?: Season | null;
   /** Bitirdiği şeye göre taktığı gözlük ya da kulaklık. */
@@ -200,6 +209,27 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
                 style={[styles.layer, { opacity: mood === face ? 1 : 0 }]}
               />
             ))}
+            <Image
+              testID="momo-face-cross"
+              source={CROSS}
+              fadeDuration={0}
+              onLoad={() => loaded("cross")}
+              style={[styles.layer, { opacity: mood === "cross" ? 1 : 0 }]}
+            />
+            {gesture === "hiss" ? (
+              <Animated.Image
+                testID="momo-hiss"
+                source={MOUTH}
+                style={[
+                  styles.layer,
+                  {
+                    opacity: track(HISS.shown, [0, 0, 1, 1, 0, 0]),
+                    transformOrigin: MOUTH_ORIGIN,
+                    transform: [{ scaleX: plain(HISS.wide) }, { scaleY: plain(HISS.tall) }],
+                  },
+                ]}
+              />
+            ) : null}
             {/* Göz kırpma en altta: yalarken ya da hapşırırken yüzü örtmez. */}
             {mood === "idle" ? (
               <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} />
@@ -263,7 +293,7 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
           </>
         ) : null}
       </View>
-      {gestures && ready
+      {(gestures || act) && ready
         ? LATER.map((source, i) => <Image key={i} source={source} style={[styles.layer, styles.unseen]} />)
         : null}
     </Animated.View>

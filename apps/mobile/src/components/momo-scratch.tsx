@@ -55,7 +55,7 @@ export function ScratchMarks({ at, size }: { at: Animated.Value; size: number })
 /** Patinin içi (momo-arm.tsx ölçüsünde, dört kat büyük): bize doğru kaldırınca açılır, ekrana değince büyür. */
 export const PAD_BOX = 150;
 const PALM = 92;
-type PadGesture = "scratch" | "paw" | "cheer";
+type PadGesture = "scratch" | "paw" | "cheer" | "swat";
 const OPEN: Record<PadGesture, Track> = {
   scratch: [
     [0, 0.08, 0.17, ...SWIPES.flatMap(({ from, to }) => [from, (from + to) / 2, to]), 0.84, 0.9, 1],
@@ -64,6 +64,10 @@ const OPEN: Record<PadGesture, Track> = {
   cheer: [
     [0, 0.08, 0.22, 0.74, 0.86, 0.92, 1],
     [0, 0, 0.9, 0.9, 0.4, 0, 0],
+  ],
+  swat: [
+    [0, 0.07, 0.18, 0.25, 0.3, 0.45, 0.5, 0.55, 0.68, 0.8, 0.86, 1],
+    [0, 0, 1.1, 1.7, 1.4, 1.1, 1.7, 1.4, 1, 0.3, 0, 0],
   ],
   paw: [
     [0, 0.08, 0.2, 0.36, 0.5, 0.64, 0.76, 0.86, 0.92, 1],
@@ -96,7 +100,7 @@ export function PawPad({ gesture, at, outline }: { gesture: PadGesture; at: Anim
         },
       ]}
     >
-      {outline && gesture === "scratch"
+      {(outline && gesture === "scratch") || gesture === "swat"
         ? TOES.map((a) => <View key={a} style={[styles.claw, spot(a, 55, 30, 13)]} />)
         : null}
       <View style={[styles.palm, spot(0, 0, round, round), outline && styles.line]} />

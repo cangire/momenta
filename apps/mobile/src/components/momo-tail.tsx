@@ -1,6 +1,6 @@
 import { Animated, StyleSheet, View } from "react-native";
 
-import type { MomoMood } from "@/lib/momo";
+import type { CatMood } from "@/lib/momo";
 import { useWave } from "@/lib/momo-gesture";
 
 /** scripts/momo-kedi.mjs tuvali: 146 birim; kuyruğun kökü (31,-13). */
@@ -27,11 +27,12 @@ export const LINKS = [
   { rest: 12, swing: 13, length: 26, thick: 50 },
   { rest: 24, swing: 16, length: 26, thick: 48 },
 ];
-/** Bir dalganın süresi ve büyüklüğü: sevinince hızlı, uyurken ağır ve küçük. */
-const PACE: Record<MomoMood, [ms: number, scale: number]> = {
+/** Bir dalganın süresi ve büyüklüğü: sevinince hızlı, uyurken ağır ve küçük, kızınca sert. */
+const PACE: Record<CatMood, [ms: number, scale: number]> = {
   idle: [3000, 1],
   happy: [1000, 1.15],
   sleep: [6500, 0.45],
+  cross: [800, 1.5],
 };
 const STEPS = 24;
 
@@ -45,7 +46,7 @@ export function linkAngles(i: number, scale = 1): number[] {
 }
 
 /** Momo'nun kuyruğu: iç içe eklemler. Önce bütün dış çizgi, üstüne renk çizilir; ek yerleri görünmez. */
-export function MomoTail({ size, mood, still }: { size: number; mood: MomoMood; still: boolean }) {
+export function MomoTail({ size, mood, still }: { size: number; mood: CatMood; still: boolean }) {
   const [duration, scale] = PACE[mood];
   const wave = useWave(duration, still);
   const inputRange = Array.from({ length: STEPS + 1 }, (_, s) => s / STEPS);

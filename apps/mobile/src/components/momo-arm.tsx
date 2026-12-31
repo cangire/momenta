@@ -72,6 +72,18 @@ export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
     [0.92, ...DOWN],
     [1, ...DOWN],
   ],
+  // "Dokunma": patisini kaldırıp iki kez hızla indirir.
+  swat: [
+    [0, ...DOWN],
+    [0.04, ...DOWN],
+    [0.2, -50, -64, 45],
+    [0.3, -58, -30, -10],
+    [0.45, -50, -62, 45],
+    [0.55, -58, -30, -10],
+    [0.66, -54, -34, 0],
+    [0.84, ...DOWN],
+    [1, ...DOWN],
+  ],
   // Yaşasın: iki pati birden havada sallanır (öbür bacak aynısının aynası).
   cheer: [
     [0, ...DOWN],

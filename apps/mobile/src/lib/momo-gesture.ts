@@ -2,10 +2,25 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Platform } from "react-native";
 
 import { useReducedMotion } from "@/lib/reduced-motion";
+import { shuffled } from "@/lib/shuffled";
 
 /** Patisini yalar, ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, esneyip gerinir; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
 export type MomoGesture =
-  "lick" | "scratch" | "push" | "chase" | "yawn" | "sniff" | "nuzzle" | "cheer" | "purr" | "paw" | "melt" | "itch";
+  | "lick"
+  | "scratch"
+  | "push"
+  | "chase"
+  | "yawn"
+  | "sniff"
+  | "nuzzle"
+  | "cheer"
+  | "purr"
+  | "paw"
+  | "melt"
+  | "itch"
+  | "sulk"
+  | "swat"
+  | "hiss";
 export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "chase", "sniff", "scratch", "yawn"];
 /** Uyurken yalnızca esner. */
 export const SLEEP_GESTURES: MomoGesture[] = ["yawn"];
@@ -23,18 +38,25 @@ export const LENGTH: Record<MomoGesture, number> = {
   paw: 2600,
   melt: 2500,
   itch: 2700,
+  sulk: 2600,
+  swat: 2000,
+  hiss: 2200,
 };
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
 export const EVERY_MS = 25_000;
 
 /** Sıra sayfalar arasında sürer: yoksa kısa ziyaretlerde hep ilk jest görülür. */
-let turn = 0;
+const rounds = new Map<MomoGesture[], () => MomoGesture>();
 export function resetGestures() {
-  turn = 0;
+  rounds.clear();
+}
+function nextGesture(gestures: MomoGesture[]): MomoGesture {
+  if (!rounds.has(gestures)) rounds.set(gestures, shuffled(gestures));
+  return rounds.get(gestures)!();
 }
 
-/** Sırayla ve arada bir oynayan jest; `at` jestin başından sonuna 0 → 1. Liste boşsa ya da hareket azaltıldıysa yok. */
+/** Karışık sırayla ve arada bir oynayan jest; `at` jestin başından sonuna 0 → 1. Liste boşsa ya da hareket azaltıldıysa yok. */
 export function useMomoGesture(gestures?: MomoGesture[]): { gesture: MomoGesture | null; at: Animated.Value } {
   const still = useReducedMotion();
   const [gesture, setGesture] = useState<MomoGesture | null>(null);
@@ -44,7 +66,7 @@ export function useMomoGesture(gestures?: MomoGesture[]): { gesture: MomoGesture
     if (still || !gestures?.length) return;
     let timer: ReturnType<typeof setTimeout>;
     const play = () => {
-      const next = gestures[turn++ % gestures.length];
+      const next = nextGesture(gestures);
       at.setValue(0);
       setGesture(next);
       Animated.timing(at, {
@@ -244,6 +266,50 @@ export const MOVES: Record<MomoGesture, Moves> = {
     stretch: [
       [0, 0.24, 0.42, 0.6, 0.78, 1],
       [1, 1.04, 1.01, 1.04, 1.01, 1],
+    ],
+  },
+  // Kızınca: başını öbür yana çevirir, omuz silker gibi çöker.
+  sulk: {
+    head: [
+      [0, 0.18, 0.8, 1],
+      [0, 13, 13, 0],
+    ],
+    body: FLAT,
+    nod: [
+      [0, 0.18, 0.8, 1],
+      [0, -3, -3, 0],
+    ],
+    stretch: [
+      [0, 0.14, 0.34, 0.5, 1],
+      [1, 1.05, 0.96, 1, 1],
+    ],
+  },
+  // İki kez pati atar (momo-arm.tsx), her vuruşta başı öne iner.
+  swat: {
+    head: [
+      [0, 0.2, 0.32, 0.46, 0.58, 0.8, 1],
+      [0, 6, -5, 5, -5, 0, 0],
+    ],
+    body: FLAT,
+    nod: [
+      [0, 0.2, 0.32, 0.46, 0.58, 0.8, 1],
+      [0, -3, 3, -2, 3, 0, 0],
+    ],
+  },
+  // Kabarır, başını öne uzatıp tıslar.
+  hiss: {
+    head: [
+      [0, 0.2, 0.7, 1],
+      [0, -4, -4, 0],
+    ],
+    body: FLAT,
+    nod: [
+      [0, 0.14, 0.26, 0.7, 0.9, 1],
+      [0, -4, 4, 4, 0, 0],
+    ],
+    stretch: [
+      [0, 0.16, 0.7, 0.9, 1],
+      [1, 1.1, 1.08, 1, 1],
     ],
   },
   // Başını geriye atıp ağzını açar, boyu uzar.

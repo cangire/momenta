@@ -23,6 +23,7 @@ import {
 } from "@/lib/momo-gesture";
 import { WAIT_MS } from "@/lib/momo-loaded";
 import { useReducedMotion } from "@/lib/reduced-motion";
+import { shuffled } from "@/lib/shuffled";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: jest.fn(() => false) }));
@@ -32,6 +33,8 @@ const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
 beforeEach(() => {
   resetGestures();
+  // Karıştırma listeyi olduğu gibi bırakır.
+  jest.spyOn(Math, "random").mockReturnValue(0.999);
   jest.useFakeTimers();
   jest.mocked(useReducedMotion).mockReturnValue(false);
   // Zamana bağlı ilerleyen sade bir canlandırma: jest bitince sıradaki beklenir.
@@ -89,6 +92,16 @@ it("sıra sayfadan çıkınca kaldığı yerden sürer: kısa ziyaretlerde hep a
     await view.unmount();
   }
   expect(seen).toEqual(MOMO_GESTURES);
+});
+
+it("jestler karışık sırayla gelir: her turda hepsi bir kez, aynısı art arda değil", () => {
+  jest.mocked(Math.random).mockRestore();
+  const next = shuffled(MOMO_GESTURES);
+  const seen = Array.from({ length: MOMO_GESTURES.length * 30 }, next);
+  expect(seen.every((g, i) => !i || g !== seen[i - 1])).toBe(true);
+  for (let i = 0; i < seen.length; i += MOMO_GESTURES.length)
+    expect([...seen.slice(i, i + MOMO_GESTURES.length)].sort()).toEqual([...MOMO_GESTURES].sort());
+  expect(shuffled(["tek"])()).toBe("tek");
 });
 
 it("uyurken yalnızca esner", async () => {
@@ -294,7 +307,7 @@ describe("bütün resimler yüklenmeden görünmez", () => {
   it("son parça gelince tek seferde belirir, sonradan takılan şapka yeniden gizlemez", async () => {
     await render(<MomoCat size={84} gear="cinema" />);
     const all = pictures();
-    expect(all).toHaveLength(11);
+    expect(all).toHaveLength(12);
     for (const picture of all) {
       expect(seen()).toBe(false);
       await fireEvent(picture, "load");

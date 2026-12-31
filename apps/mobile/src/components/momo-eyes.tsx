@@ -26,6 +26,17 @@ export const LOOKS: Partial<Record<MomoGesture, { x: Track; y: Track }>> = {
       [-110, -110, -110, -60, -60, -60],
     ],
   },
+  // Küsünce yüzüne bakmaz.
+  sulk: {
+    x: [
+      [0, 1],
+      [150, 150],
+    ],
+    y: [
+      [0, 1],
+      [-95, -95],
+    ],
+  },
   scratch: { x: [steps.map((s) => s[0]), steps.map((s) => s[1])], y: [steps.map((s) => s[0]), steps.map((s) => s[2])] },
 };
 /** Göz bebeği resmi sol gözde çizili; sağ göz için 34 birim kayar. */
