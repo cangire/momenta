@@ -2,7 +2,8 @@ import { act, render, screen } from "@testing-library/react-native";
 import { Animated } from "react-native";
 
 import { DenizCat } from "@/components/deniz-cat";
-import { DENIZ_GESTURES, EVERY_MS, FIRST_MS, MOVES } from "@/lib/deniz-gesture";
+import { fall, KERNELS } from "@/components/deniz-popcorn";
+import { DENIZ_GESTURES, EVERY_MS, FIRST_MS, MOVES, smooth } from "@/lib/deniz-gesture";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
 jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: jest.fn(() => false) }));
@@ -58,9 +59,31 @@ it("uyurken, hareket azaltıldığında ve jest istenmediğinde oynamaz", async 
 
 it("hareket çizelgeleri düzgün: anlar 0'dan 1'e artar, her ana bir değer düşer", () => {
   for (const { paw, head } of Object.values(MOVES))
-    for (const [at, value] of [paw, head]) {
+    for (const [at, value] of [paw, head, smooth(paw), smooth(head)]) {
       expect(value).toHaveLength(at.length);
       expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
       expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
     }
+});
+
+it("yumuşatma ana noktaları korur; düşüş gittikçe hızlanır ve sonunda durur", () => {
+  const [at, value] = smooth([
+    [0, 0.5, 1],
+    [0, 10, 0],
+  ]);
+  expect(value[at.indexOf(0.5)]).toBeCloseTo(10);
+  const [, y] = fall(0.6, 0.8, 2);
+  const steps = y.slice(1, -1).map((v, i) => y[i + 2] - v);
+  expect(steps.slice(0, -1).every((d, i) => !i || d > steps[i - 1])).toBe(true);
+  expect(steps[steps.length - 1]).toBe(0);
+});
+
+it("mısırlar hem vuruşta hem düşerken saçılır, jest bitmeden kaybolur", () => {
+  expect(KERNELS.filter((k) => k.from < 0.6)).toHaveLength(4);
+  const spilled = KERNELS.filter((k) => k.from >= 0.68);
+  expect(spilled).toHaveLength(8);
+  // Kutunun düştüğü yerden çıkarlar, iki yana dağılırlar.
+  expect(spilled.every((k) => k.x < -0.2)).toBe(true);
+  expect(new Set(spilled.map((k) => Math.sign(k.dx))).size).toBe(2);
+  expect(KERNELS.every((k) => k.to < 1)).toBe(true);
 });

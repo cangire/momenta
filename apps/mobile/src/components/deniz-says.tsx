@@ -16,12 +16,12 @@ const SHOW_MS = 6000;
 
 /**
  * Kütüphanede bir şey eklenince, ilerletilince ya da bitirilince Deniz ara sıra içerikle ilgili tek cümle söyler; yazı
- * kendiliğinden kaybolur, dokununca hemen kapanır. Günde en çok 5; kedi kapalıysa hiç. Bildirim değildir.
+ * kendiliğinden kaybolur, dokununca hemen kapanır. Üstte, başlık çubuğunun altında durur: bölüm ilerletme düğmeleri açıkta kalır. Günde en çok 5; kedi kapalıysa hiç. Bildirim değildir.
  */
 export function DenizSays() {
   const hidden = useDenizHidden();
   const season = useOwnSeason();
-  const { bottom } = useSafeAreaInsets();
+  const { top } = useSafeAreaInsets();
   const [saying, setSaying] = useState<(DenizSaying & { happy: boolean }) | null>(null);
   const [fade] = useState(() => new Animated.Value(0));
 
@@ -68,7 +68,7 @@ export function DenizSays() {
   if (!saying) return null;
   return (
     <Animated.View
-      style={[styles.wrap, { bottom: bottom + 64, opacity: fade }]}
+      style={[styles.wrap, { top: top + 52, opacity: fade }]}
       pointerEvents="box-none"
       accessibilityLiveRegion="polite"
       testID="deniz-says"

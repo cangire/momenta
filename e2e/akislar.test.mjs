@@ -54,6 +54,8 @@ test("listeye ekle: Deniz bir söz söyler (yapay zekâ yokken hazır cümle), s
   await page.getByText("Oynayacağım", { exact: true }).first().click();
   const soz = page.getByTestId("deniz-says");
   await soz.getByText("“Minik Orman”", { exact: false }).waitFor();
+  // Söz dururken durum düğmeleri basılabilir: üstlerini kapatmaz.
+  await page.getByText("Oynuyorum", { exact: true }).first().click({ trial: true });
   await soz.waitFor({ state: "detached" });
   clean(errors);
 });

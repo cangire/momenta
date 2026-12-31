@@ -148,8 +148,8 @@ export default function AppLayout() {
         <Stack.Screen name="recommendation/[id]" options={header(t("appLayout.chat"))} />
       </Stack>
       <OfflinePill />
-      {userId ? <BadgeUnlock key={userId} userId={userId} /> : null}
       {userId ? <DenizSays /> : null}
+      {userId ? <BadgeUnlock key={userId} userId={userId} /> : null}
       {userId ? <NotSuggestedBar userId={userId} /> : null}
     </UnreadProvider>
   );

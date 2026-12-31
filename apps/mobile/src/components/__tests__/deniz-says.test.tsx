@@ -8,7 +8,7 @@ import { t } from "@/lib/i18n";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("expo-router", () => ({ useFocusEffect: jest.fn() }));
-jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
+jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 40 }) }));
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("@/lib/feedback", () => ({ reportAiOutput: jest.fn() }));
 jest.mock("@/lib/deniz-says", () => ({ takeTurn: jest.fn(), denizSays: jest.fn() }));
@@ -28,6 +28,8 @@ it("söz çıkar ve kendiliğinden kaybolur; dokununca hemen kapanır", async ()
   await render(<DenizSays />);
   await moment();
   expect(screen.getByText("Bitti!")).toBeTruthy();
+  // Üstte: bölüm ilerletme düğmelerini kapatmaz.
+  expect(says()).toHaveStyle({ top: 92 });
   await act(async () => jest.advanceTimersByTime(7000));
   expect(says()).toBeNull();
   await moment();

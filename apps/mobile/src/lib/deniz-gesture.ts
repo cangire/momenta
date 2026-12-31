@@ -3,11 +3,11 @@ import { Animated, Easing } from "react-native";
 
 import { useReducedMotion } from "@/lib/reduced-motion";
 
-/** Patisini yalar, havayı tırmalar, mısır kutusunu itip düşürür. */
+/** Patisini yalar, havayı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür. */
 export type DenizGesture = "lick" | "scratch" | "push";
 export const DENIZ_GESTURES: DenizGesture[] = ["lick", "push", "scratch"];
 
-const LENGTH: Record<DenizGesture, number> = { lick: 3200, scratch: 1900, push: 3000 };
+const LENGTH: Record<DenizGesture, number> = { lick: 3200, scratch: 1900, push: 4200 };
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
 export const EVERY_MS = 25_000;
@@ -48,7 +48,7 @@ export function useDenizGesture(gestures?: DenizGesture[]): { gesture: DenizGest
   return { gesture, at };
 }
 
-type Track = [at: number[], value: number[]];
+export type Track = [at: number[], value: number[]];
 interface Moves {
   /** Pati omuzdan döner (derece; 0 sola uzanmış). */
   paw: Track;
@@ -79,15 +79,27 @@ export const MOVES: Record<DenizGesture, Moves> = {
       [0, -5, -5, 0],
     ],
   },
-  // İki kez yoklar, üçüncüde iter; sonra düşene bakar.
+  // Sağa döner, iki kez yoklar, gerilip vurur; kutu kenarda sallanıp düşerken arkasından bakar.
   push: {
     paw: [
-      [0, 0.16, 0.24, 0.32, 0.42, 0.52, 0.7, 1],
-      [15, 0, -26, 0, -26, 2, -38, 10],
+      [0, 0.1, 0.17, 0.21, 0.27, 0.32, 0.38, 0.48, 0.52, 0.58, 0.68, 0.9, 1],
+      [15, 5, 4, -31, 0, -33, 2, 24, -40, -42, -8, 5, 15],
     ],
     head: [
-      [0, 0.16, 0.6, 0.72, 0.9, 1],
-      [0, -6, -6, -11, -11, 0],
+      [0, 0.1, 0.32, 0.46, 0.53, 0.68, 0.76, 0.86, 0.94, 1],
+      [0, -4, -5, 3, -9, -9, -15, -15, 0, 0],
     ],
   },
 };
+
+/** Anlar arasını yumuşatır (hızlanıp yavaşlayarak): düz çizgi hareket robot gibi durur. */
+export function smooth([at, value]: Track, steps = 5): Track {
+  const out: Track = [[at[0]], [value[0]]];
+  for (let i = 1; i < at.length; i++)
+    for (let s = 1; s <= steps; s++) {
+      const ease = (1 - Math.cos((Math.PI * s) / steps)) / 2;
+      out[0].push(at[i - 1] + ((at[i] - at[i - 1]) * s) / steps);
+      out[1].push(value[i - 1] + (value[i] - value[i - 1]) * ease);
+    }
+  return out;
+}
