@@ -14,8 +14,9 @@ bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
 - [ ] Yayın günü `legal.json` içindeki `updated` tarihini o güne çek, `node scripts/build-legal.mjs`.
 - [ ] Telefonda baştan sona deneme (iPhone + Android).
 - [ ] Sürüm notlarının onayı (`magaza-1.2.0.md`, taslak hazır).
-- [x] Yeni mağaza ekran görüntüleri, Türkçe (2026-12-31 çekildi; sahibinin Mac'inde `store-assets/1.2.0/`, depoya girmez).
-- [ ] Yüklemeden önce takvim görselini (5) yenile: "Aralık 2026" yazıyor. İngilizce görseller çekilmedi.
+- [x] Yeni mağaza ekran görüntüleri, Türkçe ve İngilizce (2026-12-31 çekildi; sahibinin Mac'inde
+  `store-assets/1.2.0/` ve içindeki `en/`, depoya girmez).
+- [ ] Yüklemeden önce takvim görselini (5) iki dilde yenile: "Aralık 2026" yazıyor.
 - [ ] Google Play Veri güvenliği formunu doldur (cevaplar `magaza-1.2.0.md` 4. bölümde).
 - [ ] App Store gizlilik etiketinde "Yaklaşık konum"u işaretle.
 - [ ] EAS derleme onayı (iOS + Android; kota düşük).
