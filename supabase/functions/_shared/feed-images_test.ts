@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { coverCaption, freeCredit } from "./feed-images.ts";
+import { coverCaption, freeCredit, shareImage } from "./feed-images.ts";
 import { feedToItem, FEED_SOURCES } from "./feeds.ts";
 import { stubFetch } from "./testing/fetch-stub.ts";
 
@@ -59,4 +59,34 @@ Deno.test("Sarkaç: hakkı belli kapak kaynağıyla gelir; sayfa açılmazsa ya 
   assertEquals(await load(() => new Response(page("Fotoğraf: Alp Akoğlu"))), [IMG, "Özet\n\nGörsel: Alp Akoğlu"]);
   assertEquals(await load(() => new Response(page("Shutterstock"))), [null, "Özet"]);
   assertEquals(await load(() => new Response("", { status: 500 })), [null, "Özet"]);
+});
+
+Deno.test("shareImage: yayının kendi https görseli; başka site, http ve eksik etiket alınmaz", () => {
+  const url = "https://www.matematiksel.org/lindy/";
+  const at = (image: string) => shareImage(`<head><meta property="og:image" content="${image}" /></head>`, url);
+  assertEquals(at("https://www.matematiksel.org/a.jpg?x=1&amp;y=2"), "https://www.matematiksel.org/a.jpg?x=1&y=2");
+  assertEquals(at("https://cdn.matematiksel.org/a.jpg"), "https://cdn.matematiksel.org/a.jpg");
+  assertEquals(shareImage(`<meta content="https://matematiksel.org/b.jpg" property='og:image'>`, url), "https://matematiksel.org/b.jpg");
+  assertEquals(at("https://baska.org/a.jpg"), null);
+  assertEquals(at("https://sahtematematiksel.org/a.jpg"), null);
+  assertEquals(at("http://www.matematiksel.org/a.jpg"), null);
+  assertEquals(at("https://["), null);
+  assertEquals(shareImage(`<meta property="og:image:width" content="1200">`, url), null);
+});
+
+Deno.test("Matematiksel: akışta görsel yoksa kapak yazının sayfasından; sayfa açılmazsa görselsiz", async () => {
+  const src = FEED_SOURCES.find((s) => s.id === "matematiksel")!;
+  const url = "https://www.matematiksel.org/lindy/";
+  const f = { title: "Lindy", url, published: null, summary: "Özet", image: null, categories: [], author: null };
+  const poster = async (res: () => Response) => {
+    const stub = stubFetch(res);
+    try {
+      return (await feedToItem(src, f)).poster_url;
+    } finally {
+      stub.restore();
+    }
+  };
+  const kapak = "https://www.matematiksel.org/kapak.jpg";
+  assertEquals(await poster(() => new Response(`<meta property="og:image" content="${kapak}">`)), kapak);
+  assertEquals(await poster(() => new Response("", { status: 503 })), null);
 });

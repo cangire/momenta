@@ -271,7 +271,8 @@ Mevcut kaynaklar:
   özetin altında yazar. Not yoksa, belirsizse ya da başka bir kaynak anılıyorsa (Wikimedia dahil: lisansı ayrıca
   belirtilmeli) görselsiz. Özet ve bağlantıya itiraz gelmedi.
 - **Matematiksel** (matematiksel.org), Bilim: **Eklendi** (2026-12-31). Yazılı izin 2026-12-30: başlık, kısa özet ve
-  kapak görseli gösterilebilir, yazının tamamı için kendi sitelerine yönlendirilir. Yayına alınınca haber vermemizi
+  kapak görseli gösterilebilir, yazının tamamı için kendi sitelerine yönlendirilir. Akışta görsel yok:
+  kapak yazının sayfasındaki paylaşım görselinden alınır (`coverFromPage`). Yayına alınınca haber vermemizi
   istediler.
 - **sosyalbilimler.org**, Fikir: **Eklendi** (2026-12-31). Yazılı izin 2026-12-29 ("kullanabilirsiniz"). Yazıların
   çoğu çeviri ve akışta kapak yok: görselsiz, en fazla 300 karakter özet, son 120 günün yazıları.
