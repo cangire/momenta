@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [test/testbench-coverage-sim]
   pull_request:
 
 permissions:
@@ -27,13 +27,13 @@ jobs:
       - name: Testbench AI · değişiklikten senaryo üret
         timeout-minutes: 12
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_SHA: 6c964f66ae26460b47c90c25768fd9f6d65617be
         run: |
           node --test .github/testbench/targets.test.mjs
           bash .github/testbench/model.sh
       - name: Testbench · değişen davranışlar için test üret
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_SHA: 6c964f66ae26460b47c90c25768fd9f6d65617be
         run: node .github/testbench/functional.mjs generate
       - name: Mobil testler
         id: mobile
