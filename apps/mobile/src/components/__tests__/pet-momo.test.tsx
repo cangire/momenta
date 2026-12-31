@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { PetMomo } from "@/components/pet-momo";
 import { t } from "@/lib/i18n";
-import { MOVES } from "@/lib/momo-gesture";
+import { LENGTH, MOVES } from "@/lib/momo-gesture";
 import { nextPet, PETS, resetPets } from "@/lib/momo-pets";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
@@ -53,6 +53,11 @@ it("tepkiler çeşitlidir: aynısı art arda gelmez, ekran yeniden açılınca s
   expect(new Set(PETS.map((p) => p.gesture)).size).toBe(PETS.length);
   // Altı çizili değil: gövde yerden kalkmaz, yan yatmaz.
   for (const { gesture } of PETS) expect(MOVES[gesture].body[1].every((d) => d === 0)).toBe(true);
+  // Baş titremez: iki duruş arası en az 200 ms sürer.
+  for (const { gesture } of PETS) {
+    const [at] = MOVES[gesture].head;
+    expect(Math.min(...at.slice(1).map((x, i) => (x - at[i]) * LENGTH[gesture]))).toBeGreaterThan(200);
+  }
   resetPets();
   const view = await render(<PetMomo size={112} season={null} />);
   await pet();
