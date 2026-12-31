@@ -108,8 +108,6 @@ interface Props {
   act?: { gesture: MomoGesture; at: Animated.Value };
   /** Kıvrılıp yatar: gece uykusu. Verilmezse uyuyunca yatar. */
   lying?: boolean;
-  /** Jest başlayınca ve bitince: kutu gelirken yanında yer açılır (ask-momo.tsx). */
-  onGesture?: (gesture: MomoGesture | null) => void;
 }
 
 /**
@@ -125,7 +123,6 @@ export function MomoCat({
   gestures,
   act,
   lying = mood === "sleep",
-  onGesture,
 }: Props) {
   const still = useReducedMotion();
   const own = useMomoGesture(gestures && mood === "sleep" ? SLEEP_GESTURES : gestures);
@@ -166,8 +163,6 @@ export function MomoCat({
       useNativeDriver: LOOP_NATIVE,
     }).start();
   }, [lying, still, lie]);
-
-  useEffect(() => onGesture?.(gesture), [onGesture, gesture]);
 
   // Sevinince yerinde yaylanır: altı çizili olmadığından yerden kalkmaz.
   const bounce = hop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });

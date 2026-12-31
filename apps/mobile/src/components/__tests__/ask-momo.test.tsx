@@ -1,12 +1,12 @@
 import { act, render, screen } from "@testing-library/react-native";
-import { Animated, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 
 import { AskMomo } from "@/components/ask-momo";
 import { setMomoHidden } from "@/lib/momo";
 import { emitFinished } from "@/lib/finished-event";
 import { t } from "@/lib/i18n";
-import { EVERY_MS, FIRST_MS, LENGTH, MOMO_GESTURES, resetGestures } from "@/lib/momo-gesture";
 import { emitMomoMoment } from "@/lib/momo-moment";
+import { LEAPS } from "@/lib/momo-nap";
 import { loadOwnTheme, setOwnTheme, THEME_WAIT_MS } from "@/lib/own-season";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getThemeChoice, type ThemeChoice } from "@/lib/supporter-theme";
@@ -31,8 +31,6 @@ jest.mock("@/lib/supporter-theme", () => ({
   ...jest.requireActual("@/lib/supporter-theme"),
   getThemeChoice: jest.fn(async () => null),
 }));
-
-jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: () => false }));
 
 const hidden = { includeHiddenElements: true };
 
@@ -121,37 +119,10 @@ it("kapatılınca kedi gider, Asistan çubuğu kalır", async () => {
   expect(screen.getByText(t("home.subtitle"))).toBeTruthy();
 });
 
-it("kutu gelirken söz çekilir, Momo'ya yer açılır; jest bitince geri gelir", async () => {
-  resetGestures();
-  // Karıştırma listeyi olduğu gibi bırakır; canlandırma hedefine hemen varır, süresi dolunca biter.
-  jest.spyOn(Math, "random").mockReturnValue(0.999);
-  jest.spyOn(Animated, "timing").mockImplementation((value, { toValue, duration }) => {
-    let timer: ReturnType<typeof setTimeout>;
-    return {
-      start: (done?: (result: { finished: boolean }) => void) => {
-        (value as Animated.Value).setValue(toValue as number);
-        timer = setTimeout(() => done?.({ finished: true }), duration);
-      },
-      stop: () => clearTimeout(timer),
-      reset: () => {},
-      _isUsingNativeDriver: () => false,
-    } as unknown as Animated.CompositeAnimation;
-  });
+it("kutu jestinde Momo sözün üstüne binmez: balonla arasında yanaşacağı kadar yer vardır", async () => {
   await render(<AskMomo />);
-  await act(async () => mockFocus?.());
-  const voice = () => StyleSheet.flatten(screen.getByTestId("momo-line").props.style).opacity;
-  const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
-  await pass(FIRST_MS);
-  for (const g of MOMO_GESTURES.slice(0, MOMO_GESTURES.indexOf("box"))) {
-    expect(screen.getByTestId(`momo-${g}`, hidden)).toBeTruthy();
-    expect(voice()).toBe(1);
-    await pass(LENGTH[g]);
-    await pass(EVERY_MS);
-  }
-  expect(screen.getByTestId("momo-box", hidden)).toBeTruthy();
-  expect(voice()).toBe(0);
-  await pass(LENGTH.box);
-  expect(screen.queryByTestId("momo-box", hidden)).toBeNull();
-  expect(voice()).toBe(1);
-  jest.restoreAllMocks();
+  const row = StyleSheet.flatten(screen.getByTestId("momo-line").parent!.props.style);
+  // Sıçrayan gövdenin (scripts/momo-kedi.mjs, leap) kuyruğu ortasından 74 birim geride; tuvalin yarısı 73.
+  const [{ x }] = LEAPS;
+  expect(((Math.max(...x[1]) + 74 - 73) * 84) / 146).toBeLessThan(row.gap);
 });
