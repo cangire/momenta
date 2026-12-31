@@ -14,7 +14,7 @@ import { HindLegs, STAND_IMAGES, UprightBody } from "@/components/momo-stand";
 import { MomoTail } from "@/components/momo-tail";
 import type { CatMood, MomoMood } from "@/lib/momo";
 import { hatFits, type MomoGear } from "@/lib/momo-gear";
-import { ASLEEP, HISS, SQUINT } from "@/lib/momo-face";
+import { ASLEEP, HISS, SQUINT, TONGUES } from "@/lib/momo-face";
 import {
   LOOP_NATIVE,
   type MomoGesture,
@@ -84,12 +84,8 @@ const REST: Track = [
   [0, 1],
   [1, 1],
 ];
-/** Dilin kökü (0,-57.5) ve yalarken boyu: patiye değince uzar (momo-arm.tsx, lick), sonunda ağza çekilir. */
+/** Dilin kökü (0,-57.5). */
 const TONGUE_ORIGIN = ["50%", "57.9%", 0];
-export const TONGUE_OUT = smooth([
-  [0, 0.12, 0.18, 0.26, 0.35, 0.44, 0.53, 0.62, 0.71, 0.79, 1],
-  [0, 0, 1, 0.55, 1, 0.55, 1, 0.55, 1, 0, 0],
-]);
 /** Oturduğu yer (0,0): beden buradan eğilir. */
 const GROUND_ORIGIN = ["50%", "97.3%", 0];
 
@@ -174,6 +170,7 @@ export function MomoCat({
     at.interpolate({ inputRange, outputRange: value.map((v) => v * unit) });
   const track = (inputRange: number[], outputRange: number[]) => at.interpolate({ inputRange, outputRange });
   const shut = gesture ? ASLEEP[gesture] : undefined;
+  const tongue = gesture ? TONGUES[gesture] : undefined;
   const boxed = gesture === "box";
   const stands = gesture === "scratch";
   const kneads = gesture === "knead";
@@ -304,16 +301,13 @@ export function MomoCat({
                   style={[styles.layer, { opacity: track(shut, [0, 0, 1, 1, 0, 0]) }]}
                 />
               ) : null}
-              {gesture === "lick" ? (
+              {tongue ? (
                 <>
                   {/* Dil ağızdan uzar, her yalayışta biraz çekilir. */}
                   <Animated.Image
                     testID="momo-tongue"
                     source={TONGUE}
-                    style={[
-                      styles.layer,
-                      { transformOrigin: TONGUE_ORIGIN, transform: [{ scaleY: plain(TONGUE_OUT) }] },
-                    ]}
+                    style={[styles.layer, { transformOrigin: TONGUE_ORIGIN, transform: [{ scaleY: plain(tongue) }] }]}
                   />
                   <Image source={SMILE} style={styles.layer} />
                 </>

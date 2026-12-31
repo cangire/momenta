@@ -3,6 +3,7 @@ import { Animated } from "react-native";
 
 import { ARMS, OTHER_ARM } from "@/components/momo-arm";
 import { MomoCat } from "@/components/momo-cat";
+import { TONGUES } from "@/lib/momo-face";
 import { claws, CUSHION, PERCH, PRESSES, pricks } from "@/lib/momo-knead";
 import { RISE, SEATED, SWIPES, TALL, UPRIGHT } from "@/lib/momo-stand";
 
@@ -55,4 +56,16 @@ it("minderde patilerini sırayla basar: minder altında kabarır, sönünce yere
   expect(screen.getAllByTestId("momo-claws", { includeHiddenElements: true })).toHaveLength(2);
   await screen.rerender(<MomoCat size={84} />);
   expect(id("momo-cushion")).toBeNull();
+});
+
+it("temizlenirken önce patisini, sonra göğsünü yalar; arada patisiyle yüzünü siler", async () => {
+  const [at, out] = TONGUES.wash!;
+  const licking = (from: number, to: number) => at.some((t, i) => t > from && t < to && out[i] === 1);
+  const wipes = ARMS.wash!.filter((step) => step[2] === -80).map((step) => step[0]);
+  expect(wipes).toHaveLength(3);
+  expect(licking(0, wipes[0])).toBe(true);
+  expect(licking(wipes[0], wipes[2])).toBe(false);
+  expect(licking(wipes[2], 1)).toBe(true);
+  await render(<MomoCat size={84} act={{ gesture: "wash", at: new Animated.Value(0.5) }} />);
+  expect(["wash", "tongue"].every((part) => id(`momo-${part}`))).toBe(true);
 });

@@ -4,11 +4,12 @@ import { Animated, Easing, Platform } from "react-native";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { shuffled } from "@/lib/shuffled";
 
-/** Patisini yalar, iki ayağının üstünde ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, yanına gelen kutuya atlayıp uyur, esneyip gerinir, minderde hamur yoğurur; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
+/** Patisini yalar, iki ayağının üstünde ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, ağzında getirdiği kutuda uyur, esneyip gerinir, minderde hamur yoğurur, yüzünü silip temizlenir; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
 export type MomoGesture =
   | "lick"
   | "scratch"
   | "knead"
+  | "wash"
   | "push"
   | "chase"
   | "yawn"
@@ -23,7 +24,17 @@ export type MomoGesture =
   | "swat"
   | "hiss"
   | "box";
-export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "chase", "sniff", "scratch", "box", "yawn", "knead"];
+export const MOMO_GESTURES: MomoGesture[] = [
+  "lick",
+  "push",
+  "chase",
+  "sniff",
+  "scratch",
+  "box",
+  "yawn",
+  "knead",
+  "wash",
+];
 /** Uyurken yalnızca esner. */
 export const SLEEP_GESTURES: MomoGesture[] = ["yawn"];
 
@@ -31,6 +42,7 @@ export const LENGTH: Record<MomoGesture, number> = {
   lick: 4400,
   scratch: 5400,
   knead: 8000,
+  wash: 8400,
   push: 5200,
   chase: 9200,
   sniff: 4600,
@@ -44,7 +56,8 @@ export const LENGTH: Record<MomoGesture, number> = {
   sulk: 2600,
   swat: 2000,
   hiss: 2200,
-  box: 16500,
+  // lib/momo-nap.ts, NAP_SECONDS.
+  box: 20500,
 };
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
@@ -148,7 +161,7 @@ export const MOVES: Record<MomoGesture, Moves> = {
   scratch: {
     head: [
       [0, 0.16, 0.27, 0.365, 0.46, 0.555, 0.65, 0.745, 0.9, 1],
-      [0, 0, -5, 5, -5, 5, -5, 5, 0, 0],
+      [0, 0, -3, 3, -3, 3, -3, 3, 0, 0],
     ],
     body: [
       [0, 0.16, 0.27, 0.365, 0.46, 0.555, 0.65, 0.745, 0.88, 1],
@@ -157,6 +170,18 @@ export const MOVES: Record<MomoGesture, Moves> = {
     stretch: [
       [0, 0.06, 0.15, 0.2, 0.82, 0.91, 0.95, 1],
       [1, 0.93, 1.04, 1, 1, 0.94, 1.01, 1],
+    ],
+  },
+  // Patisini yalar, onunla yüzünü siler, sonra başını eğip göğsünü yalar. Kol: momo-arm.tsx.
+  wash: {
+    head: [
+      [0, 0.06, 0.14, 0.18, 0.22, 0.26, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.68, 0.77, 0.83, 0.89, 0.96, 1],
+      [0, -2, -5, 0, -5, 0, -5, -14, -7, -14, -7, -14, -7, 0, 6, -5, 6, 0, 0],
+    ],
+    body: FLAT,
+    nod: [
+      [0, 0.1, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.68, 0.74, 0.77, 0.8, 0.83, 0.86, 0.89, 0.95, 1],
+      [0, 0, 0, 9, 4, 9, 4, 9, 4, 0, 13, 17, 11, 17, 11, 17, 0, 0],
     ],
   },
   // Gözlerini yumar, patileri basarken başı usulca sallanır. Anları: lib/momo-knead.ts.
@@ -284,7 +309,7 @@ export const MOVES: Record<MomoGesture, Moves> = {
       [1, 1.04, 1.01, 1.04, 1.01, 1],
     ],
   },
-  // Yanına gelen kutuya atlar, yan yatıp uyur; uyanınca gerinip silkelenir, dışarı atlar, kutuyu itip çubuktan düşürür. Yolu ve duruşları: lib/momo-nap.ts.
+  // Kutuyu ağzında getirir, içinde yan yatıp uyur; uyanınca gerinip silkelenir, dışarı atlar, kutuyu itip çubuktan düşürür. Yolu ve duruşları: lib/momo-nap.ts.
   box: { head: FLAT, body: FLAT },
   // Kızınca: başını öbür yana çevirir, omuz silker gibi çöker.
   sulk: {

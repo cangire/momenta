@@ -18,8 +18,8 @@ const LINES: Record<MomoMood, TKey[]> = {
   sleep: ["momo.sleep1", "momo.sleep2"],
 };
 const CAT = 84;
-/** Kutu gelince Momo bu yana yürüyüp oradan atlar (lib/momo-nap.ts): sözün üstüne binmesin. */
-const ROOM = 46;
+/** Momo kutudan bu yana atlar, oradan kutuyu iter (lib/momo-nap.ts): kuyruğu sözün üstüne binmesin. */
+const ROOM = 52;
 
 /** Ana sayfadaki Asistan girişi: çubuğun üstünde Momo ve sözü. Kedi kapatıldıysa yalnızca alt başlık ve çubuk. */
 export function AskMomo() {

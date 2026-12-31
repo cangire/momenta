@@ -6,7 +6,7 @@ import { setMomoHidden } from "@/lib/momo";
 import { emitFinished } from "@/lib/finished-event";
 import { t } from "@/lib/i18n";
 import { emitMomoMoment } from "@/lib/momo-moment";
-import { LEAPS } from "@/lib/momo-nap";
+import { WALKS } from "@/lib/momo-nap";
 import { loadOwnTheme, setOwnTheme, THEME_WAIT_MS } from "@/lib/own-season";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getThemeChoice, type ThemeChoice } from "@/lib/supporter-theme";
@@ -122,7 +122,7 @@ it("kapatılınca kedi gider, Asistan çubuğu kalır", async () => {
 it("kutu jestinde Momo sözün üstüne binmez: balonla arasında yanaşacağı kadar yer vardır", async () => {
   await render(<AskMomo />);
   const row = StyleSheet.flatten(screen.getByTestId("momo-line").parent!.props.style);
-  // Sıçrayan gövdenin (scripts/momo-kedi.mjs, leap) kuyruğu ortasından 74 birim geride; tuvalin yarısı 73.
-  const [{ x }] = LEAPS;
-  expect(((Math.max(...x[1]) + 74 - 73) * 84) / 146).toBeLessThan(row.gap);
+  // Yürüyen gövdenin (scripts/momo-kedi.mjs, walk) kuyruğu ortasından 70 birim geride; tuvalin yarısı 73.
+  const { x } = WALKS[2];
+  expect(((Math.max(...x[1]) + 70 - 73) * 84) / 146).toBeLessThan(row.gap);
 });

@@ -2,16 +2,17 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Animated, StyleSheet } from "react-native";
 
 import { aim, ARMS, LINKS as ARM_LINKS } from "@/components/momo-arm";
-import { MomoCat, TONGUE_OUT } from "@/components/momo-cat";
+import { MomoCat } from "@/components/momo-cat";
 import { FLICKS } from "@/components/momo-ears";
 import { LOOKS } from "@/components/momo-eyes";
 import { TWITCHES } from "@/components/momo-nose";
 import { KERNELS, MomoPopcorn } from "@/components/momo-popcorn";
 import { linkAngles, LINKS } from "@/components/momo-tail";
 import type { Track } from "@/lib/momo-gesture";
+import { TONGUES } from "@/lib/momo-face";
 import { FLAP, FLIGHT, gaze, SNEEZE } from "@/lib/momo-flight";
 import { fall, EVERY_MS, FIRST_MS, LENGTH, MOMO_GESTURES, MOVES, resetGestures, smooth } from "@/lib/momo-gesture";
-import { CARTON, CURLED, DRAPED, LEAPS, NAP_HEAD, SITTER, WALKS } from "@/lib/momo-nap";
+import { CARTON, CURLED, DRAPED, LEAPS, NAP_HEAD, NAP_SECONDS, sec, SITTER, WALKS } from "@/lib/momo-nap";
 import { WAIT_MS } from "@/lib/momo-loaded";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { shuffled } from "@/lib/shuffled";
@@ -262,8 +263,8 @@ it("kol ve dil belirip silinmez: ön bacaklar hep durur, jestte kalkıp yerine i
   expect(StyleSheet.flatten(id("momo-tongue")!.props.style).opacity).toBeUndefined();
   await pass(LENGTH.lick);
   expect(legs()).toBe(2);
-  const [, out] = TONGUE_OUT;
-  expect([out[0], out[out.length - 1], Math.max(...out)]).toEqual([0, 0, 1]);
+  for (const [, out] of Object.values(TONGUES))
+    expect([out[0], out[out.length - 1], Math.max(...out)]).toEqual([0, 0, 1]);
 });
 
 it("kelebek burnunu gıdıklar, hapşırınca kaçar; koklarken burnu kıpırdar", async () => {
@@ -289,7 +290,7 @@ it("kelebek burnunu gıdıklar, hapşırınca kaçar; koklarken burnu kıpırdar
   expect(id("momo-puffs")).toBeNull();
 });
 
-it("kutu yanına gelir: içine atlayıp uyur, esneyip silkelenir, dışarı atlar ve kutuyu çubuktan düşürür", async () => {
+it("kutuyu ağzında getirir: içinde uyur, esneyip silkelenir, dışarı atlar ve kutuyu çubuktan düşürür", async () => {
   const tracks = [
     ...Object.values(NAP_HEAD),
     ...Object.values(SITTER),
@@ -327,13 +328,23 @@ it("kutu yanına gelir: içine atlayıp uyur, esneyip silkelenir, dışarı atla
   const counts = Array.from({ length: 2000 }, (_, i) => bodies.filter((b) => shown(b, (i + 0.5) / 2000) > 0.99).length);
   expect(Math.max(...counts)).toBeLessThanOrEqual(2);
   expect(Math.min(...counts)).toBe(1);
-  expect(counts.filter((c) => c !== 1).length).toBeLessThan(80);
+  expect(counts.filter((c) => c !== 1).length).toBeLessThan(160);
+  expect(LENGTH.box).toBe(NAP_SECONDS * 1000);
+  // Kutu gelirken hep ağzındadır; içindeyken küçülmez.
+  const [came, went] = [WALKS[1].steps[0][0][2], sec(4.5)];
+  for (let t = came; t < went; t += 0.005) expect(shown(CARTON.x, t) - shown(NAP_HEAD.x, t)).toBeCloseTo(46, 0);
+  expect(Math.min(...CARTON.tall[1])).toBeGreaterThanOrEqual(0.95);
+  // İçinden çıkarken arka ayakları (resimde (62,-40)) kutunun altından görünmez.
+  const { y, tilt } = LEAPS[1];
+  const start = LEAPS[1].shown[0][2];
+  const angle = (shown(tilt, start) * Math.PI) / 180;
+  expect(shown(y, start + 1e-4) - 65 + 62 * Math.sin(angle) + 25 * Math.cos(angle)).toBeLessThan(-2);
   // Kutu ancak Momo dışarıda oturunca, patisi değdikten sonra düşer; düşmeden silinmez.
   const drop = CARTON.y[0][CARTON.y[1].findIndex((y) => y > 0) - 1];
-  expect(drop).toBeGreaterThan(WALKS[1].steps[1][0][WALKS[1].steps[1][0].length - 2]);
+  expect(drop).toBeGreaterThan(WALKS[2].steps[1][0][WALKS[2].steps[1][0].length - 2]);
   const reach = ARMS.box!.reduce((far, step) => (step[1] < far[1] ? step : far));
   expect(Math.abs(reach[0] - drop)).toBeLessThan(0.02);
-  expect(shown(CARTON.y, CARTON.shown[0][1])).toBeGreaterThan(146);
+  expect(shown(CARTON.y, CARTON.shown[0][3])).toBeGreaterThan(146);
 
   await render(<MomoCat size={84} gestures={["box", "lick"]} />);
   await pass(FIRST_MS);

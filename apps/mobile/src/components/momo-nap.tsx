@@ -18,7 +18,7 @@ const LYING: ImageSourcePropType = require("@/assets/images/momo/lying.png");
 /** Jest başlayınca geç gelmesin diye baştan yüklenenler (momo-cat.tsx). */
 export const NAP_IMAGES = [BACK, FRONT, LEAP, CURL, DRAPE, ...STEPS];
 
-/** Zemin (0,0), sıçrayan gövdenin ortası (0,-65) ve kutunun ağzı (0,-25). */
+/** Zemin (0,0), sıçrayan gövdenin ortası (0,-65) ve kenardan sarkanların kıvrıldığı yer (0,-25). */
 const GROUND = ["50%", "97.3%", 0];
 const MIDDLE = ["50%", "52.7%", 0];
 const RIM = ["50%", "80.1%", 0];
@@ -65,10 +65,10 @@ export function NapBehind({ at, size }: Props) {
   return (
     <>
       <Carton at={at} size={size} source={BACK} testID="momo-carton" />
-      {WALKS.map(({ x, steps, side }) =>
+      {WALKS.map(({ x, steps, side }, w) =>
         steps.map((shown, i) => (
           <Animated.Image
-            key={`${side}${i}`}
+            key={`${w}${i}`}
             source={STEPS[i]}
             fadeDuration={0}
             style={[
@@ -78,9 +78,9 @@ export function NapBehind({ at, size }: Props) {
           />
         )),
       )}
-      {LEAPS.map(({ x, y, tilt, shown, side }) => (
+      {LEAPS.map(({ x, y, tilt, shown, side }, i) => (
         <Animated.Image
-          key={side}
+          key={i}
           source={LEAP}
           fadeDuration={0}
           style={[
@@ -106,7 +106,7 @@ export function NapBehind({ at, size }: Props) {
           {
             opacity: move(CURLED.shown),
             transformOrigin: GROUND,
-            transform: [{ translateX: BOX_AT * unit }, { scaleY: move(CURLED.tall) }],
+            transform: [{ translateX: BOX_AT * unit }, { scaleX: 1.1 }, { scaleY: move(CURLED.tall) }],
           },
         ]}
       />
@@ -117,6 +117,7 @@ export function NapBehind({ at, size }: Props) {
 /** Başın önünde kalanlar: kutunun önü, kenardan sarkan patisi ve kuyruğu, z'ler. */
 export function NapFront({ at, size, mirror }: Props & { mirror: boolean }) {
   const move = mover(at);
+  const unit = size / 146;
   return (
     <>
       <Carton at={at} size={size} source={FRONT} testID="momo-carton-front" />
@@ -129,11 +130,11 @@ export function NapFront({ at, size, mirror }: Props & { mirror: boolean }) {
           {
             opacity: move([DRAPED[0], DRAPED[1].map((v) => Math.min(1, v * 4))]),
             transformOrigin: RIM,
-            transform: [{ translateX: (BOX_AT * size) / 146 }, { scaleY: move(DRAPED) }],
+            transform: [{ translateX: BOX_AT * unit }, { translateY: -8 * unit }, { scaleY: move(DRAPED) }],
           },
         ]}
       />
-      <Snores at={at} size={size} mirror={mirror} from={NAP_SNORES} x={-22} y={-78} />
+      <Snores at={at} size={size} mirror={mirror} from={NAP_SNORES} x={BOX_AT + 18} y={-86} />
     </>
   );
 }
