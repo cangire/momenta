@@ -39,49 +39,63 @@ const valueAt = ([at, value]: Track, t: number) => {
 };
 
 interface Kernel {
+  /** Kutudaki yeri (kedi boyuna oran); `from` anında buradan çıkar, `to` anında kaybolur. */
+  slot: [x: number, y: number];
   from: number;
   to: number;
-  /** Çıktığı yer: kutunun o anki yeri. */
-  x: number;
-  y: number;
   /** Yana gidiş, yukarı ilk hız, düşüş ve yarıçap. */
   dx: number;
   up: number;
   down: number;
   r: number;
 }
-const spill = (from: number, dx: number, up: number, r: number): Kernel => ({
+/** Tuvaldeki yer → orana (scripts/deniz-kedi.mjs, VIEW). */
+const slot = (x: number, y: number): [number, number] => [(x + 73) / 146, (y + 142) / 146];
+const pop = (x: number, y: number, dx: number, up: number, r: number): Kernel => ({
+  slot: slot(x, y),
+  from: HIT,
+  to: 0.72,
+  dx,
+  up,
+  down: 0.35,
+  r,
+});
+const spill = (x: number, y: number, from: number, dx: number, up: number, r: number): Kernel => ({
+  slot: slot(x, y),
   from,
   to: from + 0.18,
-  x: valueAt(SLIDE, from),
-  y: valueAt(FALL, from),
   dx,
   up,
   down: 1.25,
   r,
 });
-/** Taneler: ilk dördü vuruşta havaya sıçrar, kalanı kutu devrilip düşerken içinden dökülür. */
+/** Kutudaki taneler, alttan üste. Üst sıra vuruşta havaya sıçrar, kalanı kutu düşerken dökülür; kutu boş kalır. */
 export const KERNELS: Kernel[] = [
-  ...[
-    { dx: -0.2, up: 1.15, r: 0.036 },
-    { dx: -0.33, up: 0.8, r: 0.042 },
-    { dx: 0.07, up: 0.95, r: 0.032 },
-    { dx: -0.1, up: 1.4, r: 0.038 },
-  ].map((k) => ({ ...k, from: HIT, to: 0.72, x: 0, y: 0, down: 0.35 })),
-  spill(0.685, -0.13, 0.5, 0.036),
-  spill(0.7, 0.16, 0.75, 0.04),
-  spill(0.715, -0.08, 0.9, 0.032),
-  spill(0.73, 0.27, 0.6, 0.036),
-  spill(0.745, -0.02, 0.5, 0.042),
-  spill(0.76, 0.1, 0.8, 0.034),
-  spill(0.775, -0.1, 0.45, 0.038),
-  spill(0.79, 0.2, 0.5, 0.032),
+  spill(-60, -20.5, 0.79, 0.2, 0.5, 0.03),
+  spill(-67, -21, 0.775, -0.1, 0.45, 0.031),
+  spill(-53, -21, 0.76, 0.1, 0.8, 0.031),
+  spill(-63.5, -21.5, 0.745, -0.02, 0.5, 0.032),
+  spill(-56.5, -21.5, 0.73, 0.27, 0.6, 0.031),
+  spill(-65, -25.5, 0.715, -0.08, 0.9, 0.03),
+  spill(-55, -25.5, 0.7, 0.16, 0.75, 0.031),
+  spill(-60, -25.5, 0.685, -0.13, 0.5, 0.032),
+  pop(-66, -28, -0.2, 1.15, 0.03),
+  pop(-54, -28, 0.07, 0.95, 0.029),
+  pop(-62, -30.5, -0.33, 0.8, 0.032),
+  pop(-57.5, -31, -0.1, 1.4, 0.031),
 ];
 
 /** Deniz'in ittiği patlamış mısır kutusu; `at` jestin 0 → 1 ilerleyişi. Kedinin sağında, aynalı durur. */
 export function DenizPopcorn({ at, size }: { at: Animated.Value; size: number }) {
   const px = ([inputRange, y]: Track, start = 0) =>
     at.interpolate({ inputRange, outputRange: y.map((v) => (start + v) * size) });
+  const place = ({ slot: [x, y], r }: Kernel) => ({
+    left: (x - r) * size,
+    top: (y - r) * size,
+    width: size * r * 2,
+    height: size * r * 2,
+    borderRadius: size * r,
+  });
   return (
     <View style={[styles.fill, styles.mirror]} testID="deniz-popcorn">
       <Animated.View
@@ -99,33 +113,47 @@ export function DenizPopcorn({ at, size }: { at: Animated.Value; size: number })
         ]}
       >
         <Image source={BOX} style={styles.fill} />
+        {KERNELS.map((k) => (
+          <Animated.View
+            key={k.slot.join()}
+            testID="deniz-popcorn-inside"
+            style={[
+              styles.kernel,
+              place(k),
+              { opacity: at.interpolate({ inputRange: [0, k.from, k.from + 0.01, 1], outputRange: [1, 1, 0, 0] }) },
+            ]}
+          />
+        ))}
       </Animated.View>
-      {KERNELS.map(({ from, to, x, y, dx, up, down, r }) => (
-        <Animated.View
-          key={`${from}${dx}`}
-          style={[
-            styles.kernel,
-            {
-              width: size * r * 2,
-              height: size * r * 2,
-              borderRadius: size * r,
-              opacity: at.interpolate({
-                inputRange: [0, from, from + 0.01, to - 0.05, to, 1],
-                outputRange: [0, 0, 1, 1, 0, 0],
-              }),
-              transform: [
-                {
-                  translateX: at.interpolate({
-                    inputRange: [0, from, to, 1],
-                    outputRange: [x, x, x + dx, x + dx].map((v) => v * size),
-                  }),
-                },
-                { translateY: px(fall(from, to, down, up), y) },
-              ],
-            },
-          ]}
-        />
-      ))}
+      {KERNELS.map((k) => {
+        const { from, to, dx, up, down } = k;
+        // Kutunun o an bulunduğu yerden çıkar.
+        const x = valueAt(SLIDE, from);
+        return (
+          <Animated.View
+            key={k.slot.join()}
+            style={[
+              styles.kernel,
+              place(k),
+              {
+                opacity: at.interpolate({
+                  inputRange: [0, from, from + 0.01, to - 0.05, to, 1],
+                  outputRange: [0, 0, 1, 1, 0, 0],
+                }),
+                transform: [
+                  {
+                    translateX: at.interpolate({
+                      inputRange: [0, from, to, 1],
+                      outputRange: [x, x, x + dx, x + dx].map((v) => v * size),
+                    }),
+                  },
+                  { translateY: px(fall(from, to, down, up), valueAt(FALL, from)) },
+                ],
+              },
+            ]}
+          />
+        );
+      })}
     </View>
   );
 }
@@ -135,8 +163,6 @@ const styles = StyleSheet.create({
   mirror: { transform: [{ scaleX: -1 }] },
   kernel: {
     position: "absolute",
-    left: "6%",
-    top: "79%",
     backgroundColor: "#FFF1C2",
     borderWidth: 0.8,
     borderColor: "#C99A3B",

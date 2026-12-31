@@ -1,8 +1,8 @@
 import { act, render, screen } from "@testing-library/react-native";
-import { Animated } from "react-native";
+import { Animated, StyleSheet } from "react-native";
 
 import { DenizCat } from "@/components/deniz-cat";
-import { fall, KERNELS } from "@/components/deniz-popcorn";
+import { DenizPopcorn, fall, KERNELS } from "@/components/deniz-popcorn";
 import { DENIZ_GESTURES, EVERY_MS, FIRST_MS, MOVES, smooth } from "@/lib/deniz-gesture";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
@@ -78,12 +78,21 @@ it("yumuşatma ana noktaları korur; düşüş gittikçe hızlanır ve sonunda d
   expect(steps[steps.length - 1]).toBe(0);
 });
 
-it("mısırlar hem vuruşta hem düşerken saçılır, jest bitmeden kaybolur", () => {
+it("mısırlar vuruşta ve düşerken dökülür; sonunda kutu boş kalır", async () => {
   expect(KERNELS.filter((k) => k.from < 0.6)).toHaveLength(4);
+  // Kalanı iki yana, farklı anlarda dökülür: kutu bir anda değil, giderek boşalır.
   const spilled = KERNELS.filter((k) => k.from >= 0.68);
-  expect(spilled).toHaveLength(8);
-  // Kutunun düştüğü yerden çıkarlar, iki yana dağılırlar.
-  expect(spilled.every((k) => k.x < -0.2)).toBe(true);
+  expect(new Set(spilled.map((k) => k.from)).size).toBe(8);
   expect(new Set(spilled.map((k) => Math.sign(k.dx))).size).toBe(2);
   expect(KERNELS.every((k) => k.to < 1)).toBe(true);
+
+  const inside = async (at: number) => {
+    const view = await render(<DenizPopcorn at={new Animated.Value(at)} size={84} />);
+    const count = screen
+      .getAllByTestId("deniz-popcorn-inside", { includeHiddenElements: true })
+      .filter((k) => StyleSheet.flatten(k.props.style).opacity === 1).length;
+    await view.unmount();
+    return count;
+  };
+  expect([await inside(0.3), await inside(0.6), await inside(0.74), await inside(0.82)]).toEqual([12, 8, 4, 0]);
 });
