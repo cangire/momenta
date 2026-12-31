@@ -2,6 +2,7 @@
 // Akademik veri tabanı (OpenAlex) yerine okunası güncel yazılar; her yazı uygulamada "makale" olarak açılır, "Oku"
 // düğmesi yayının kendi sayfasına götürür. Bağımlılık yok: XML, düzenli ifadelerle okunur.
 
+import { pageCredit } from "./feed-images.ts";
 import type { CatalogItem } from "./tmdb.ts";
 
 export interface FeedSource {
@@ -15,6 +16,8 @@ export interface FeedSource {
   topicFor?: (categories: string[]) => string;
   /** false: akıştaki görsel gösterilmez (izin yalnızca metin alıntısını kapsıyorsa; yedek kapak çıkar). */
   images?: boolean;
+  /** Görsel yalnızca yazının sayfasındaki nottan hakkı anlaşılırsa gösterilir (feed-images.ts), kaynağıyla. */
+  checkImages?: boolean;
   /** Özetin en fazla uzunluğu (varsayılan 600; izin "kısmen alıntı" ise daha kısa). */
   summaryMax?: number;
   /** Bu kategorideki yazılar alınmaz (ör. başka yayından çeviri: izin o yazıyı kapsamaz). */
@@ -38,8 +41,8 @@ export function essayTopic(categories: string[]): string {
 
 export const FEED_SOURCES: FeedSource[] = [
   { id: "evrimagaci", name: "Evrim Ağacı", url: "https://evrimagaci.org/rss.xml", topic: "Bilim", lang: "tr" },
-  // Lisans: CC BY-NC 4.0 (gayri ticari). Görsel izni kısmi (2026-12-29): stok fotoğraflar hariç, ama akış görselin
-  // kaynağını yazmıyor, ayırt edilemiyor. Bu yüzden görsel gösterilmez, özet kısa alıntı.
+  // Lisans: CC BY-NC 4.0 (gayri ticari), özet kısa alıntı. Görsel izni kısmi (2026-12-29): stok ve özel izinli görseller
+  // hariç; kaynağı yazının sayfasından okunur, belirsizse gösterilmez.
   // Bkz. docs/third-party-terms.md → Okuma köşesi.
   {
     id: "sarkac",
@@ -47,7 +50,7 @@ export const FEED_SOURCES: FeedSource[] = [
     url: "https://sarkac.org/feed/",
     topic: "Bilim ve Kültür",
     lang: "tr",
-    images: false,
+    checkImages: true,
     summaryMax: 300,
   },
   { id: "bianet", name: "bianet", url: "https://bianet.org/rss/bianet", topic: "Toplum", lang: "tr" },
@@ -135,6 +138,7 @@ export interface FeedItem {
   summary: string;
   image: string | null;
   categories: string[];
+  author: string | null;
 }
 
 // Sık kullanılan adlandırılmış HTML varlıkları (akışlarda çoğu zaman iki kez kodlanmış geliyor: "&amp;mdash;").
@@ -205,6 +209,7 @@ export function parseFeed(xml: string): FeedItem[] {
       summary: stripTags(rawBody).slice(0, 600),
       image: image && /^https:\/\//.test(image) ? image : null,
       categories,
+      author: stripTags(tag(b, "dc:creator") ?? "") || null,
     });
   }
   return items;
@@ -220,21 +225,24 @@ async function urlId(url: string): Promise<string> {
 }
 
 export async function feedToItem(src: FeedSource, f: FeedItem): Promise<CatalogItem> {
+  const credit = src.checkImages && f.image ? await pageCredit(f.url, f.image, f.author) : null;
+  const hideImage = src.images === false || (src.checkImages && !credit);
+  const summary = src.summaryMax && f.summary.length > src.summaryMax
+    ? `${f.summary.slice(0, src.summaryMax).trimEnd()}…`
+    : f.summary;
   return {
     external_id: `feed:${await urlId(f.url)}`,
     type: "article",
     title: f.title,
     original_title: src.name, // ikinci satırda yayın
     year: f.published ? new Date(f.published).getFullYear() : null,
-    poster_url: src.images === false ? null : f.image,
+    poster_url: hideImage ? null : f.image,
     genres: [src.topicFor ? src.topicFor(f.categories) : src.topic],
     metadata: {
       feed_source: src.id,
       venue: src.name,
       article_url: f.url,
-      overview: src.summaryMax && f.summary.length > src.summaryMax
-        ? `${f.summary.slice(0, src.summaryMax).trimEnd()}…`
-        : f.summary,
+      overview: credit ? `${summary}\n\nGörsel: ${credit}` : summary,
       published_at: f.published,
       language: src.lang,
       authors: [],

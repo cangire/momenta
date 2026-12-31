@@ -22,6 +22,7 @@ Deno.test("parseFeed: RSS 2.0 öğesi (CDATA, iki kez kodlanmış varlık, görs
       summary: "Kısa özet",
       image: "https://ornek.org/k.jpg",
       categories: ["Bilim", "Uzay"],
+      author: null,
     },
   ]);
 });
@@ -68,7 +69,7 @@ Deno.test("perspektifTopic: Siyaset kategorisi (Türkçe büyük harf) Siyaset, 
 });
 
 Deno.test("Kısmi alıntı izni olan yayınlar görselsiz ve kısa özetli (lisans / izin görselleri kapsamıyor)", () => {
-  for (const id of ["sarkac", "perspektif", "fikirturu", "daktilo1984", "sosyalbilimler"]) {
+  for (const id of ["perspektif", "fikirturu", "daktilo1984", "sosyalbilimler"]) {
     const s = FEED_SOURCES.find((x) => x.id === id)!;
     assertEquals(s.images, false);
     assertEquals(s.summaryMax, 300);
@@ -85,6 +86,7 @@ Deno.test("feedToItem: Perspektif görselsiz, konu kategoriden; diğer yayınlar
     summary: "Özet",
     image: "https://perspektif.online/a.jpg",
     categories: ["SİYASET"],
+    author: null,
   };
   const p = await feedToItem(perspektif, f);
   assertEquals(p.poster_url, null);
@@ -134,6 +136,7 @@ Deno.test("Matematiksel: izin kapağı da kapsıyor; özet 300 karakter, bağlan
     summary: "a".repeat(600),
     image: "https://www.matematiksel.org/kapak.jpg",
     categories: ["Matematik"],
+    author: null,
   });
   assertEquals(item.poster_url, "https://www.matematiksel.org/kapak.jpg");
   assertEquals(item.genres, ["Bilim"]);
