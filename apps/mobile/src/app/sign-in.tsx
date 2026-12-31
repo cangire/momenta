@@ -1,7 +1,8 @@
 import { Image } from "expo-image";
 import * as Linking from "expo-linking";
+import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
@@ -13,7 +14,7 @@ import { TermsConsent, useTermsAccepted } from "@/components/terms-consent";
 import { colors } from "@/constants/colors";
 import { LOGO_MARK } from "@/constants/logo";
 import { fonts } from "@/constants/fonts";
-import { authErrorTr } from "@/lib/auth-errors";
+import { authErrorTr, isLeakedPassword } from "@/lib/auth-errors";
 import { signOutOtherDevices } from "@/lib/sessions";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -161,7 +162,7 @@ export default function SignInScreen() {
         setMode("verify");
         return;
       }
-      setError(authErrorTr(error.message));
+      setError(authErrorTr(error));
       return;
     }
     // Supabase, e-posta zaten kayıtlıysa güvenlik gereği hata döndürmez ve mail göndermez;
@@ -231,8 +232,21 @@ export default function SignInScreen() {
     const { error } = await supabase.auth.updateUser({ password });
     if (!error) await signOutOtherDevices().catch(() => {});
     setLoading(false);
-    if (error) setError(authErrorTr(error.message));
-    // Başarılıysa oturum açık: AuthProvider uygulamaya yönlendirir.
+    if (error) {
+      // Kod kabul edildi, oturum açıldı: bu ekran kapanır, hata burada kalsa görülmezdi. Kod da artık geçersiz;
+      // yeni şifre uygulamanın içindeki ekrandan seçilir.
+      Alert.alert(
+        t("authErrors.passwordNotChanged"),
+        authErrorTr(error),
+        isLeakedPassword(error)
+          ? [
+              { text: t("common.cancel"), style: "cancel" },
+              { text: t("authErrors.chooseAnother"), onPress: () => router.push("/new-password") },
+            ]
+          : undefined,
+      );
+    }
+    // Oturum açık: AuthProvider uygulamaya yönlendirir.
   }
 
   const backToSignIn = () => {
@@ -387,7 +401,12 @@ export default function SignInScreen() {
               <ErrorText>{error}</ErrorText>
               {info ? <Text style={styles.info}>{info}</Text> : null}
               <TermsConsent accepted={accepted} onChange={setAccepted} />
-              <Button testID="auth-submit" title={isSignIn ? t("signIn.signIn") : t("signIn.signUp")} onPress={submit} loading={loading} />
+              <Button
+                testID="auth-submit"
+                title={isSignIn ? t("signIn.signIn") : t("signIn.signUp")}
+                onPress={submit}
+                loading={loading}
+              />
               {isSignIn ? (
                 <Button
                   variant="ghost"

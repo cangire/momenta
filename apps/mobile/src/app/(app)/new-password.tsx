@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
+import { authErrorTr, isLeakedPassword } from "@/lib/auth-errors";
 import { t } from "@/lib/i18n";
 import { signOutOtherDevices } from "@/lib/sessions";
 import { supabase } from "@/lib/supabase";
@@ -45,7 +46,9 @@ export default function NewPasswordScreen() {
     if (!e) await signOutOtherDevices().catch(() => {});
     setSaving(false);
     if (e) {
-      setError(/different from the old/i.test(e.message) ? t("newPassword.sameAsOld") : t("newPassword.saveFailed"));
+      if (isLeakedPassword(e)) setError(authErrorTr(e));
+      else
+        setError(/different from the old/i.test(e.message) ? t("newPassword.sameAsOld") : t("newPassword.saveFailed"));
       return;
     }
     Alert.alert(t("newPassword.doneTitle"), t("newPassword.doneBody"));
