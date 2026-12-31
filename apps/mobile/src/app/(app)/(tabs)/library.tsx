@@ -1,11 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import {
-  LIBRARY_SECTION_ORDER,
   MEDIA_TYPES,
-  librarySectionOf,
   type LibraryItem,
-  type LibrarySection,
   type MediaType,
 } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
@@ -13,7 +11,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -21,44 +18,38 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { FilterPicker } from "@/components/filter-choice";
 import { EmptyLibrary } from "@/components/empty-library";
+import { useTabRepress } from "@/lib/use-scroll-top";
 import { useMediaMenu } from "@/components/media-menu";
 import { TextField } from "@/components/form";
 import { LibraryPoster, type ProgressHandler } from "@/components/library-poster";
-import { FilterButton, SortButton } from "@/components/library-filters";
 import { SteamCard } from "@/components/steam-card";
 import { XboxCard } from "@/components/xbox-card";
+import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
+import { LIBRARY_SHELF_ORDER, type LibraryShelf, libraryShelfOf, shelfShort, shelfTitle } from "@/lib/library-shelves";
+import { libraryGrid } from "@/lib/library-grid";
 import { syncLibrary } from "@/lib/library-sync";
 import { getLibrarySort, type LibrarySort, setLibrarySort, sortLibrary } from "@/lib/library-sort";
 import { useOpenTime } from "@/lib/open-time";
 import { useAuth } from "@/providers/auth-provider";
-import { librarySectionLabels, mediaTypeLabels } from "@/lib/labels";
+import { mediaTypeLabels } from "@/lib/labels";
 import { dateLocale, t } from "@/lib/i18n";
 
 type TypeFilter = "all" | MediaType;
-type SectionFilter = "all" | LibrarySection;
+type SectionFilter = "all" | LibraryShelf;
+
 
 /** "Hepsi" görünümünde her bölüm rafındaki kart sayısı. */
 const PREVIEW = 15;
-const COLUMNS = 3;
-const GAP = 10;
 const SHELF_CARD = 108;
+const GAP = 10;
 /** Tek bölüm seçiliyken kaydırdıkça eklenen kayıt sayısı. */
 const PAGE = 30;
 
 const normalize = (s: string) => s.toLocaleLowerCase(dateLocale()).normalize("NFD").replace(/[̀-ͯ]/g, "");
-
-/** Bölüm çipleri için kısa adlar. */
-const sectionShort = (): Record<LibrarySection, string> => ({
-  in_progress: t("library.short.in_progress"),
-  playing: t("library.short.playing"),
-  listening: t("library.short.listening"),
-  backlog: t("library.short.backlog"),
-  wishlist: t("library.short.wishlist"),
-  completed: t("library.short.completed"),
-  dropped: t("library.short.dropped"),
-});
 
 export default function LibraryScreen() {
   const { session } = useAuth();
@@ -77,15 +68,24 @@ export default function LibraryScreen() {
       cancelled = true;
     };
   }, []);
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(PAGE);
+  const clearFilters = useCallback(() => {
+    setTypeFilter("all");
+    setSectionFilter("all");
+    setQuery("");
+    setLimit(PAGE);
+  }, []);
+  const { list: scroll, toTop } = useTabRepress(clearFilters);
   const toggleSort = () => {
+    toTop(false);
     const next: LibrarySort = sort === "updated" ? "added" : "updated";
     setSort(next);
     void setLibrarySort(next);
   };
-  const [query, setQuery] = useState("");
-  const [limit, setLimit] = useState(PAGE);
   const [showLinks, setShowLinks] = useState<boolean | null>(null);
   const { width } = useWindowDimensions();
+  const [paneWidth, setPaneWidth] = useState(0);
   // Kart üzerindeki − / + : listeyi yerinde günceller; bitince içerik "Bitti" rafına geçer.
   const onProgress: ProgressHandler = (item, progress, done) => {
     setItems((prev) =>
@@ -124,6 +124,7 @@ export default function LibraryScreen() {
   const media = useMediaMenu(load);
 
   function selectSection(next: SectionFilter) {
+    toTop(false);
     setSectionFilter(next);
     setLimit(PAGE);
   }
@@ -137,20 +138,20 @@ export default function LibraryScreen() {
       (activeType === "all" || i.media.type === activeType) &&
       (!q || normalize(i.media.title).includes(q) || normalize(i.media.originalTitle ?? "").includes(q)),
   );
-  const countBySection = (key: LibrarySection) => visible.filter((i) => librarySectionOf(i) === key).length;
-  const availableSections = LIBRARY_SECTION_ORDER.filter((key) => countBySection(key) > 0);
+  const countBySection = (key: LibraryShelf) => visible.filter((i) => libraryShelfOf(i) === key).length;
+  const availableSections = LIBRARY_SHELF_ORDER.filter((key) => countBySection(key) > 0);
   const activeSection: SectionFilter =
     sectionFilter !== "all" && !availableSections.includes(sectionFilter) ? "all" : sectionFilter;
 
   // Tümü: her bölümden kısa ön izleme ("Tümünü gör" ile o bölüme geçilir).
   // Tek bölüm: kaydırdıkça yüklenen tam liste. Arama varken eşleşmelerin hepsi.
-  const sections = LIBRARY_SECTION_ORDER.filter((key) => activeSection === "all" || key === activeSection)
+  const sections = LIBRARY_SHELF_ORDER.filter((key) => activeSection === "all" || key === activeSection)
     .map((key) => {
-      const matching = visible.filter((i) => librarySectionOf(i) === key);
+      const matching = visible.filter((i) => libraryShelfOf(i) === key);
       // Oynadıklarım: en çok oynanan önce (son eklenen seçiliyse ona uyulur).
       if (key === "playing" && sort === "updated") matching.sort((x, y) => (y.playtimeMinutes ?? 0) - (x.playtimeMinutes ?? 0));
       const shown = q ? matching.length : activeSection === "all" ? PREVIEW : limit;
-      return { key, title: librarySectionLabels()[key], total: matching.length, data: matching.slice(0, shown) };
+      return { key, title: shelfTitle(key), total: matching.length, data: matching.slice(0, shown) };
     })
     .filter((s) => s.total > 0);
 
@@ -160,53 +161,57 @@ export default function LibraryScreen() {
         <TextField
           placeholder={t("library.searchPlaceholder")}
           value={query}
-          onChangeText={setQuery}
+          onChangeText={(text) => {
+            toTop(false);
+            setQuery(text);
+          }}
           style={styles.search}
           clearButtonMode="while-editing"
           returnKeyType="search"
         />
       ) : null}
 
-      {/* Tür, durum, sıralama: üçü de hep görünür (dar ekranda alt satıra iner), seçenekler basınca açılır. */}
+      {/* Yana kaydırma yok: tür ve durum birer pencereden seçilir, sıralama dokununca değişir. */}
       {availableTypes.length > 1 || availableSections.length > 1 ? (
         <View style={styles.filters}>
           {availableTypes.length > 1 ? (
-            <FilterButton
-              title={t("library.type")}
-              icon="apps-outline"
+            <FilterPicker<TypeFilter>
+              title={t("filterChoice.type")}
               value={activeType}
-              onChange={(k) => setTypeFilter(k as TypeFilter)}
-              options={[
-                { key: "all", label: t("library.all"), count: all.length },
-                ...availableTypes.map((mt) => ({
-                  key: mt,
-                  label: mediaTypeLabels()[mt],
-                  count: all.filter((i) => i.media.type === mt).length,
-                })),
-              ]}
+              onChange={(next) => {
+                toTop(false);
+                setTypeFilter(next);
+              }}
+              options={(["all", ...availableTypes] as TypeFilter[]).map((f) => ({
+                key: f,
+                label: f === "all" ? t("library.all") : mediaTypeLabels()[f],
+                count: f === "all" ? all.length : all.filter((i) => i.media.type === f).length,
+                icon: f === "all" ? "apps-outline" : TYPE_ICONS[f],
+              }))}
             />
           ) : null}
-          {availableSections.length > 1 || activeSection !== "all" ? (
-            <FilterButton
+          {availableSections.length > 1 ? (
+            <FilterPicker<SectionFilter>
               title={t("library.status")}
-              icon="options-outline"
               value={activeSection}
-              onChange={(k) => selectSection(k as SectionFilter)}
-              options={[
-                { key: "all", label: t("library.everything"), count: visible.length },
-                ...availableSections.map((sec) => ({
-                  key: sec,
-                  label: sectionShort()[sec],
-                  count: countBySection(sec),
-                })),
-              ]}
+              onChange={selectSection}
+              options={(["all", ...availableSections] as SectionFilter[]).map((sec) => ({
+                key: sec,
+                label: sec === "all" ? t("library.everything") : shelfShort(sec),
+                count: sec === "all" ? visible.length : countBySection(sec),
+              }))}
             />
           ) : null}
-          <SortButton
-            label={t(`library.sort.${sort}`)}
-            hint={t("library.sortLabel", { sort: t(`library.sort.${sort}`) })}
+          <Pressable
             onPress={toggleSort}
-          />
+            style={styles.sort}
+            accessibilityRole="button"
+            accessibilityLabel={t("library.sortLabel", { sort: t(`library.sort.${sort}`) })}
+            testID="library-sort"
+          >
+            <Ionicons name="swap-vertical" size={15} color={colors.text} />
+            <Text style={styles.sortText}>{t(`library.sort.${sort}`)}</Text>
+          </Pressable>
         </View>
       ) : null}
     </View>
@@ -277,10 +282,10 @@ export default function LibraryScreen() {
   const gridMode = activeSection !== "all" || !!q;
   const gridItems = gridMode ? sections.flatMap((s) => s.data) : [];
   const gridTotal = gridMode ? sections.reduce((n, s) => n + s.total, 0) : 0;
-  const cell = Math.floor((width - 40 - GAP * (COLUMNS - 1)) / COLUMNS);
+  const { columns, cell } = libraryGrid(paneWidth || width, GAP);
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <SafeAreaView style={styles.container} edges={["top"]} onLayout={(e) => setPaneWidth(e.nativeEvent.layout.width)}>
       <View style={styles.headingRow}>
         <Text style={styles.heading}>{t("library.heading")}</Text>
         <Link href="/bulk-add" asChild>
@@ -295,9 +300,10 @@ export default function LibraryScreen() {
       {gridMode ? (
         <FlatList
           {...listPerfClip}
-          key="grid"
+          {...scroll}
+          key={`grid-${columns}`}
           data={gridItems}
-          numColumns={COLUMNS}
+          numColumns={columns}
           keyExtractor={(item) => item.media.id}
           columnWrapperStyle={styles.gridRow}
           contentContainerStyle={styles.list}
@@ -340,6 +346,7 @@ export default function LibraryScreen() {
       ) : (
         <FlatList
           {...listPerfClip}
+          {...scroll}
           key="shelves"
           data={sections}
           keyExtractor={(s) => s.key}
@@ -364,6 +371,7 @@ export default function LibraryScreen() {
               </View>
               <FlatList
                 horizontal
+                scrollsToTop={false}
                 data={section.data}
                 keyExtractor={(i) => i.media.id}
                 showsHorizontalScrollIndicator={false}
@@ -419,14 +427,26 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   bulkText: { color: colors.accent, fontSize: 13, fontWeight: "800" },
-  heading: { color: colors.text, fontSize: 28, fontWeight: "800", marginTop: 8 },
+  heading: { color: colors.text, fontSize: 28, fontFamily: fonts.display, marginTop: 8 },
   header: { gap: 8, paddingBottom: 6 },
   spinner: { marginTop: 24 },
   message: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 24, textAlign: "center" },
   search: { marginTop: 10, paddingVertical: 11 },
   filters: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  sort: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    minHeight: 36,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  sortText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
   list: { paddingBottom: 24 },
-  sectionHeader: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 16, marginBottom: 12 },
+  sectionHeader: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 16, marginBottom: 12 },
   sectionCount: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   moreText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   linksBlock: { marginTop: 6, marginBottom: 4 },
@@ -444,7 +464,7 @@ const styles = StyleSheet.create({
   linksIcons: { flexDirection: "row", gap: 6, marginRight: 4 },
   shelf: { marginTop: 18 },
   shelfHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  sectionHeaderInline: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  sectionHeaderInline: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   shelfRow: { gap: 12 },
   gridRow: { gap: GAP, marginBottom: 16 },
 });

@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import type { PurchasesStoreProduct } from "react-native-purchases";
 
+import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";

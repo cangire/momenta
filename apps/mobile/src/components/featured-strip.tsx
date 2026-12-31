@@ -3,8 +3,9 @@ import { type CreationKind } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { KIND_ICON } from "@/components/community-tile";
 import { colors } from "@/constants/colors";
@@ -45,7 +46,7 @@ export function FeaturedStrip() {
         <Text style={styles.title}>{t("featuredStrip.title")}</Text>
         <Text style={styles.sponsored}>{t("featuredStrip.sponsored")}</Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {items.map((f) => {
           const kind = f.kind as CreationKind;
           return (

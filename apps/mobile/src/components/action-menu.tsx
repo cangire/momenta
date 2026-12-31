@@ -1,7 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Modal, Pressable, StyleSheet, Text } from "react-native";
+import type { ReactNode } from "react";
+import { Modal, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 
@@ -18,11 +20,20 @@ export interface ActionItem {
  */
 export function ActionMenu({
   title,
+  message,
   items,
+  header,
+  cancelLabel,
   onClose,
 }: {
   title: string | null;
+  /** Başlığın altında açıklama (ör. silmeden önce ne olacağı). */
+  message?: string;
   items: ActionItem[];
+  /** Satırların üstünde (ör. mesaj tepkileri). */
+  header?: ReactNode;
+  /** Verilmezse "Vazgeç". */
+  cancelLabel?: string;
   onClose: () => void;
 }) {
   return (
@@ -35,6 +46,8 @@ export function ActionMenu({
                 {title}
               </Text>
             ) : null}
+            {message ? <Text style={styles.message}>{message}</Text> : null}
+            {header}
             {items.map((i) => (
               <Pressable
                 key={i.label}
@@ -50,7 +63,7 @@ export function ActionMenu({
               </Pressable>
             ))}
             <Pressable onPress={onClose} style={styles.cancel} accessibilityRole="button">
-              <Text style={styles.cancelText}>{t("common.cancel")}</Text>
+              <Text style={styles.cancelText}>{cancelLabel ?? t("common.cancel")}</Text>
             </Pressable>
           </Pressable>
         </SafeAreaView>
@@ -70,6 +83,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingVertical: 10,
     paddingHorizontal: 16,
+  },
+  message: {
+    color: colors.text,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+    paddingHorizontal: 20,
+    paddingBottom: 8,
   },
   item: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 20 },
   itemText: { color: colors.text, fontSize: 16, fontWeight: "600" },

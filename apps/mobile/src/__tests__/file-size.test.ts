@@ -32,7 +32,6 @@ const KNOWN_LONG = new Set([
   "apps/mobile/src/app/(app)/guide.tsx",
   "apps/mobile/src/app/(app)/list/[id].tsx",
   "apps/mobile/src/app/(app)/media/[id].tsx",
-  "apps/mobile/src/app/(app)/meme-new.tsx",
   "apps/mobile/src/app/(app)/meme/[id].tsx",
   "apps/mobile/src/app/(app)/music-import.tsx",
   "apps/mobile/src/app/(app)/recommendation/[id].tsx",

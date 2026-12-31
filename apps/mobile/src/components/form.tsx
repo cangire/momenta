@@ -1,15 +1,11 @@
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  type TextInputProps,
-} from "react-native";
+import type { ComponentRef, Ref } from "react";
+import { ActivityIndicator, StyleSheet, Text, TextInput, type TextInputProps } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { themeMode } from "@/lib/theme";
 
-export function TextField(props: TextInputProps) {
+export function TextField(props: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>> }) {
   return (
     <TextInput
       placeholderTextColor={colors.textMuted}
@@ -21,7 +17,11 @@ export function TextField(props: TextInputProps) {
   );
 }
 
+// Gecede ana düğme parlak vurgu renginde, yazısı zemin rengi.
+const ON_PRIMARY = themeMode === "night" ? colors.bg : colors.text;
+
 interface ButtonProps {
+  testID?: string;
   title: string;
   onPress: () => void;
   loading?: boolean;
@@ -29,10 +29,11 @@ interface ButtonProps {
   variant?: "primary" | "ghost";
 }
 
-export function Button({ title, onPress, loading, disabled = false, variant = "primary" }: ButtonProps) {
+export function Button({ testID, title, onPress, loading, disabled = false, variant = "primary" }: ButtonProps) {
   const primary = variant === "primary";
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       disabled={loading || disabled}
       accessibilityState={{ disabled: loading || disabled, busy: !!loading }}
@@ -44,7 +45,7 @@ export function Button({ title, onPress, loading, disabled = false, variant = "p
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={colors.text} />
+        <ActivityIndicator color={primary ? ON_PRIMARY : colors.text} />
       ) : (
         <Text style={[styles.buttonText, !primary && { color: colors.textMuted }]}>{title}</Text>
       )}
@@ -69,8 +70,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   button: { borderRadius: 12, paddingVertical: 15, alignItems: "center" },
-  primary: { backgroundColor: colors.accentFill },
+  primary: { backgroundColor: themeMode === "night" ? colors.accent : colors.accentFill },
   ghost: { backgroundColor: "transparent" },
-  buttonText: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  buttonText: { color: ON_PRIMARY, fontSize: 16, fontWeight: "700" },
   error: { color: colors.danger, fontSize: 14 },
 });

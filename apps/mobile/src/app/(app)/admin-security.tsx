@@ -68,7 +68,7 @@ export default function AdminSecurityScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView
         contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
         {access === undefined ? (

@@ -2,10 +2,12 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { Meme } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { LoadError } from "@/components/load-error";
 import { useEntryMenu } from "@/components/entry-menu";
 import { MemeView } from "@/components/meme-view";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { klipyAvailable } from "@/lib/klipy";
 import { t } from "@/lib/i18n";
@@ -44,6 +46,7 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
   const [scenes, setScenes] = useState<Map<string, string>>(new Map());
   // Basılı tutma menüsü (yıldızla, sen de yap, paylaş; kendininse düzenle, sil).
   const [version, setVersion] = useState(0);
+  const [failed, setFailed] = useState(false);
   const { open, menu } = useEntryMenu(() => setVersion((v) => v + 1));
 
   useFocusEffect(
@@ -55,8 +58,9 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
           if (cancelled) return;
           setScenes(sc);
           setMemes(list);
+          setFailed(false);
         })
-        .catch(() => !cancelled && setMemes([]));
+        .catch(() => !cancelled && setFailed(true));
       return () => {
         cancelled = true;
       };
@@ -90,7 +94,7 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
         ) : null}
       </View>
       {memes && memes.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
           {groupByScene(memes, scenes)
             .slice(0, SHELF)
             .map(({ meme: m, count, scene }) => (
@@ -141,6 +145,13 @@ export function MemesSection({ mediaId, title, kind }: { mediaId: string; title:
         </ScrollView>
       ) : memes ? (
         <Text style={styles.empty}>{kind === "clip" ? t("memesSection.emptyClip") : t("memesSection.emptyStill")}</Text>
+      ) : failed ? (
+        <LoadError
+          onRetry={() => {
+            setFailed(false);
+            setVersion((v) => v + 1);
+          }}
+        />
       ) : null}
       {menu}
     </View>

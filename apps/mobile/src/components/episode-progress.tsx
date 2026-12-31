@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { hasReadProgress, type LibraryStatus, type MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { CatchUpButton } from "@/components/catch-up-button";
 import { EpisodeJump } from "@/components/episode-jump";
@@ -9,6 +9,7 @@ import { EpisodeShortcuts } from "@/components/episode-shortcuts";
 import { EpisodeStepper } from "@/components/episode-stepper";
 import { EpisodeTalkLink } from "@/components/episode-talk-link";
 import { FinishedBanner } from "@/components/finished-banner";
+import { Pressable } from "@/components/pressable";
 import { RewatchMenu } from "@/components/rewatch-menu";
 import { SeasonChips } from "@/components/season-chips";
 import { logError } from "@/lib/report-error";
@@ -388,7 +389,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 11,
   },
-  percentDone: { color: "#34D399" },
+  percentDone: { color: colors.ok },
   nextOff: { opacity: 0.4 },
   nextText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   paused: { color: colors.textMuted, fontSize: 12, lineHeight: 17, textAlign: "center" },

@@ -1,7 +1,9 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, Text } from "react-native";
+import type Ionicons from "@expo/vector-icons/Ionicons";
+import { Text } from "react-native";
 
-import { colors } from "@/constants/colors";
+// Zemin hep siyah: gündüz görünümünde de gece renkleri.
+import { ReactionButton } from "@/components/reaction-button";
+import { night as colors } from "@/constants/colors";
 
 import { styles } from "./styles";
 
@@ -17,11 +19,19 @@ export function Action({
   on?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]} hitSlop={4}>
-      <Ionicons name={icon} size={26} color={on ? colors.accent : colors.text} />
+    <ReactionButton
+      effect="check"
+      active={on}
+      icon={icon}
+      size={26}
+      color={on ? colors.accent : colors.text}
+      onPress={onPress}
+      style={styles.action}
+      hitSlop={4}
+    >
       <Text style={styles.actionText} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </ReactionButton>
   );
 }

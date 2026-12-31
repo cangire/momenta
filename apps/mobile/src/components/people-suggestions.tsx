@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, router } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { PersonAvatar } from "@/components/people-row";
 
+import { Pressable } from "@/components/pressable";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
 import { genreLabel } from "@/lib/genres";
@@ -147,7 +148,7 @@ export function PeopleStrip() {
           <Text style={styles.all}>{t("feed.suggestAll")}</Text>
         </Pressable>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stripRow}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stripRow}>
         {people.map((p) => {
           const name = p.displayName ?? p.username;
           return (

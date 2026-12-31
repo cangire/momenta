@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Modal, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 
 const digits = (v: string) => v.replace(/[^0-9]/g, "");
@@ -101,8 +103,9 @@ export function EpisodeJump({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", paddingTop: 110, paddingHorizontal: 20 },
+  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", paddingHorizontal: 20 },
   box: {
+    marginTop: "26%",
     width: "100%",
     maxWidth: 420,
     alignSelf: "center",
@@ -111,7 +114,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: colors.surface,
   },
-  title: { color: colors.text, fontSize: 17, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 17, fontFamily: fonts.display },
   row: { flexDirection: "row", gap: 10 },
   field: { flex: 1, gap: 4 },
   label: { color: colors.textSoft, fontSize: 13, fontWeight: "700" },

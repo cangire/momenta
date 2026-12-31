@@ -1,7 +1,8 @@
 import type { LibraryItem } from "@momenta/shared";
 
 import { getLocale } from "@/lib/i18n";
-import { LIBRARY_SELECT, type LibraryRow, readLibraryRows, toLibraryItems } from "@/lib/library";
+import { readLibraryRows, toLibraryItems } from "@/lib/library";
+import { LIBRARY_SELECT, type LibraryRow } from "@/lib/library-rows";
 import { supabase } from "@/lib/supabase";
 import { getTitleMode } from "@/lib/title-mode";
 

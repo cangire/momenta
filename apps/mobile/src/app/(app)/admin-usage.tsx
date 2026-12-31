@@ -8,6 +8,8 @@ import { AdminProviderAlerts } from "@/components/admin-provider-alerts";
 import { AdminScreenSpeed } from "@/components/admin-screen-speed";
 import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 import { getUsageEvents, getUsageStats, type UsageDay, type UsageEvent } from "@/lib/usage";
 
@@ -60,7 +62,7 @@ function AdminUsageScreen() {
               <Tile label={t("adminUsage.signups14")} value={total("signups")} />
               <Tile label={t("adminUsage.content14")} value={total("reviews") + total("memes") + total("creations")} />
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false}>
               <View>
                 <View style={styles.row}>
                   <Text style={[styles.cell, styles.dayCell, styles.head]}>{t("adminUsage.day")}</Text>
@@ -126,12 +128,12 @@ export default withAdminGate(AdminUsageScreen);
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, paddingTop: 110, gap: 16 },
+  content: { padding: 16, paddingTop: HEADER_SPACE + 10, gap: 16 },
   note: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
   error: { color: colors.danger },
   tiles: { flexDirection: "row", gap: 10 },
   tile: { flex: 1, padding: 12, borderRadius: 14, backgroundColor: colors.surface, gap: 4 },
-  tileValue: { color: colors.text, fontSize: 22, fontWeight: "800" },
+  tileValue: { color: colors.text, fontSize: 22, fontFamily: fonts.display },
   tileLabel: { color: colors.textMuted, fontSize: 12 },
   row: { flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.surface },
   cell: { width: 64, paddingVertical: 8, color: colors.text, fontSize: 13, textAlign: "right" },

@@ -31,3 +31,13 @@ it("Link asChild altındaki Pressable işlev stilinde düzen stili taşımaz", (
   }
   expect(bad).toEqual([]);
 });
+
+it("yatay listeler durum çubuğu dokunuşunu kapmaz (iPhone'da sayfa başa dönsün)", () => {
+  const bad = files(join(__dirname, "..")).flatMap((f) => {
+    const src = readFileSync(f, "utf8");
+    return [...src.matchAll(/<(?:ScrollView|FlatList)\b[^>]*?\shorizontal\s(?!\s*scrollsToTop=\{false\})/g)].map(() =>
+      f.slice(f.indexOf("src/")),
+    );
+  });
+  expect(bad).toEqual([]);
+});

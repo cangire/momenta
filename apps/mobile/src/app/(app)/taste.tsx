@@ -2,15 +2,18 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { isSquareCover, type SearchResult } from "@momenta/shared";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { Button, ErrorText } from "@/components/form";
 import { MediaSearchSheet } from "@/components/media-link-picker";
+import { Pressable } from "@/components/pressable";
 import { TasteResult } from "@/components/taste-result";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import { useHiddenTypes } from "@/lib/content-types";
 import { importLibraryEntries } from "@/lib/library";
 import { takeFindFriendsPrompt } from "@/lib/find-friends";
@@ -290,7 +293,7 @@ export default function TasteScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 30 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 30 },
   lead: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   search: {
     flexDirection: "row",
@@ -305,7 +308,7 @@ const styles = StyleSheet.create({
   searchText: { color: colors.text, fontSize: 15, fontWeight: "700" },
   spinner: { marginTop: 30 },
   block: { marginTop: 18 },
-  section: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 10 },
+  section: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginBottom: 10 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   cell: { width: 100 },
   poster: { width: 100, height: 150, borderRadius: 10, backgroundColor: colors.surface },

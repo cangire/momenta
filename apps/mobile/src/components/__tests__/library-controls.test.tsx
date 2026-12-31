@@ -6,6 +6,8 @@ import { libraryStatusLabel, ownedPlatformLabels } from "@/lib/labels";
 import { getAiring, getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
+jest.mock("@/components/date-field", () => ({ DateField: () => null }));
+
 const mockDb = createSupabaseMock();
 jest.mock("@/lib/supabase", () => ({
   get supabase() {

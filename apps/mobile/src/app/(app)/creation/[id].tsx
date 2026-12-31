@@ -3,13 +3,17 @@ import { CREATION_MEDIA_TYPE, type Creation } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CommunityComments } from "@/components/community-comments";
 import { PersonAvatar } from "@/components/people-row";
+import { Pressable } from "@/components/pressable";
+import { ReactionButton } from "@/components/reaction-button";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import {
   deleteCreation,
   formatTrDate,
@@ -170,6 +174,7 @@ export default function CreationScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
         {c.coverUrl ? <Image source={c.coverUrl} style={styles.cover} contentFit="cover" /> : null}
@@ -236,14 +241,20 @@ export default function CreationScreen() {
         )}
 
         <View style={styles.actions}>
-          <Pressable onPress={toggleLike} style={styles.action} hitSlop={8}>
-            <Ionicons
-              name={c.likedByMe ? "heart" : "heart-outline"}
-              size={22}
-              color={c.likedByMe ? colors.danger : colors.text}
-            />
+          <ReactionButton
+            effect="like"
+            active={c.likedByMe}
+            icon={c.likedByMe ? "heart" : "heart-outline"}
+            size={22}
+            color={c.likedByMe ? colors.danger : colors.text}
+            onPress={toggleLike}
+            style={styles.action}
+            hitSlop={8}
+            accessibilityLabel={t("common.a11y.like")}
+            accessibilityValue={{ text: String(c.likeCount) }}
+          >
             <Text style={styles.actionText}>{c.likeCount}</Text>
-          </Pressable>
+          </ReactionButton>
           <Pressable
             onPress={() => shareLink("creation", c.id, t("share.creationText", { title: c.title, author: name }))}
             style={styles.action}
@@ -255,18 +266,16 @@ export default function CreationScreen() {
           <View style={styles.flex} />
           {mine ? (
             <View style={styles.ownActions}>
-              <Pressable
+              <ReactionButton
+                effect="pin"
+                active={pinned}
+                icon={pinned ? "pin" : "pin-outline"}
+                size={20}
+                color={pinned ? colors.accent : colors.text}
                 onPress={togglePin}
                 hitSlop={8}
                 accessibilityLabel={pinned ? t("creationDetail.unpin") : t("creationDetail.pin")}
-                accessibilityState={{ selected: pinned }}
-              >
-                <Ionicons
-                  name={pinned ? "pin" : "pin-outline"}
-                  size={20}
-                  color={pinned ? colors.accent : colors.text}
-                />
-              </Pressable>
+              />
               <Link href={{ pathname: "/creation-new", params: { id: c.id } }} asChild>
                 <Pressable hitSlop={8} accessibilityLabel={t("common.edit")}>
                   <Ionicons name="create-outline" size={21} color={colors.text} />
@@ -313,12 +322,12 @@ export default function CreationScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 60, gap: 14 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 60, gap: 14 },
   spinner: { marginTop: 140 },
   empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", marginTop: 140 },
   cover: { width: "100%", aspectRatio: 16 / 9, borderRadius: 14, backgroundColor: colors.surface },
   kind: { color: colors.accent, fontSize: 13, fontWeight: "800" },
-  title: { color: colors.text, fontSize: 24, fontWeight: "800", marginTop: -8 },
+  title: { color: colors.text, fontSize: 24, fontFamily: fonts.display, marginTop: -8 },
   byline: { flexDirection: "row", alignItems: "center", gap: 10 },
   flex: { flex: 1 },
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },

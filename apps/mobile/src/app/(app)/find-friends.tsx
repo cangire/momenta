@@ -1,13 +1,15 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, TextField } from "@/components/form";
 import { PeopleSuggestions } from "@/components/people-suggestions";
+import { Pressable } from "@/components/pressable";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
 import { shareInvite } from "@/lib/invite";
 import type { UserSummary } from "@momenta/shared";
@@ -54,7 +56,11 @@ export default function FindFriendsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <Text style={styles.lead}>{t("findFriends.lead")}</Text>
         {first ? <PeopleSuggestions onCount={setFollowed} /> : null}
 
@@ -118,7 +124,7 @@ export default function FindFriendsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, gap: 14, paddingBottom: 40 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 14, paddingBottom: 40 },
   lead: { color: colors.textMuted, fontSize: 15, lineHeight: 21 },
   inviteCard: {
     flexDirection: "row",
@@ -126,7 +132,7 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 16,
     borderRadius: 14,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
   },
   flex: { flex: 1 },
   inviteTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },

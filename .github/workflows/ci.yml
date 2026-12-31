@@ -39,5 +39,8 @@ jobs:
         with:
           # Sabit sürüm: "latest" her çalışmada GitHub API'ye soruyor, istek sınırına ya da 504'e takılabiliyor.
           version: 3.6.0
+      # Supabase'in portları (54320-54329) Linux'un giden bağlantılara rastgele verdiği aralıkta: arada bir dolu çıkıp
+      # "address already in use" ile kalıyordu. Ayrılınca sistem bu portları başka bağlantıya vermez.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: supabase db start
       - run: supabase test db

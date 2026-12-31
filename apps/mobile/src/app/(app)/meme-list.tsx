@@ -1,16 +1,20 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import type { Meme } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useEntryMenu } from "@/components/entry-menu";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
+import { ScrollButton } from "@/components/scroll-button";
+import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
 import { getMemes, getMemeScenes, MEME_WORDS, memeCountLabel, type MemeKind } from "@/lib/memes";
 import { timeAgoTr } from "@/lib/reviews";
@@ -19,6 +23,7 @@ type Sort = "popular" | "new";
 
 /** Bir içeriğin bütün memeleri: iki sütunlu ızgara, "Popüler" / "Yeni" sıralama; yenilerde aşağı indikçe yüklenir. */
 export default function MemeListScreen() {
+  const { list: scroll, toTop, far } = useScrollTop();
   // `scene`: yalnızca o sahneden (aynı kaynak kareden) yapılan memeler.
   const {
     mediaId,
@@ -87,6 +92,7 @@ export default function MemeListScreen() {
       />
       <FlatList
         {...listPerfClip}
+        {...scroll}
         data={memes ?? []}
         keyExtractor={(m) => m.id}
         // Aynı sahne: tek sütun, büyük kartlar; tümü: iki sütunlu ızgara. (Sütun sayısı değişince liste yeniden kurulur.)
@@ -209,13 +215,14 @@ export default function MemeListScreen() {
         }
       />
       {menu}
+      <ScrollButton to="up" visible={far} onPress={() => toTop()} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 30, gap: 14 },
+  list: { paddingHorizontal: 20, paddingTop: HEADER_SPACE, paddingBottom: 30, gap: 14 },
   columns: { gap: 10 },
   sceneHead: { height: 150, borderRadius: 16, overflow: "hidden", marginBottom: 14, backgroundColor: colors.surface },
   sceneImage: { ...StyleSheet.absoluteFill },

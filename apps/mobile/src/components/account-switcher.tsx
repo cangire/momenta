@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
 
 import { PersonAvatar } from "@/components/people-row";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { accountsSupported, forgetAccount, getSavedAccounts, switchToAccount, type SavedAccount } from "@/lib/accounts";
 import { useAuth } from "@/providers/auth-provider";

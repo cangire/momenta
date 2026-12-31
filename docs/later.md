@@ -14,6 +14,12 @@ tamamı: `docs/third-party-terms.md`.
 - **IsThereAnyDeal teyit e-postası.** Taslak: `docs/api-requests.md`. İstek listesi indirim bildirimi (`price-watch`)
   ITAD'ın Waitlist'ine benziyor; "rakip değil" teyidi istenecek. Gönderilene ve yanıt gelene kadar fiyat özelliği
   büyütülmez (ayrı fiyat sayfası, fiyat geçmişi, mağaza bazlı uyarı yok).
+- **Open Library izin e-postası.** Taslak: `docs/open-library-email.md` (kapakları kendi önbelleğimizden sunma ve ticari
+  kullanım). İzin gelirse kapaklar için önbellekli bir Worker yolu yazılır; gelmezse bugünkü gibi kalır.
+- **Yayınevi / kitapçı izin e-postaları.** Taslaklar ve adres listesi: `docs/yayinevi-email.md` (yeni Türkçe kitapların
+  bilgisi ve kapağı).
+- **ISBNdb (yeni Türkçe kitaplar, hızlı kapaklar).** Kod hazır, taslak PR #364'te bekliyor; ayda 14,99 $ olduğu için
+  uygulama gelir getirince yeniden değerlendirilecek. Açmak için: abonelik + `ISBNDB_API_KEY` sırrı + PR.
 - **AniList başvurusu.** Aylık gelir 150 $'a yaklaşınca, bekleyen diğer başvurularla birlikte.
 - **IGDB ortaklığı.** Bekleme listesindeyiz; başvurular en geç Ocak'ta açılacak, IGDB yazacak. Yazınca ortaklığı
   tamamla (veri dökümleri açılır).
@@ -39,10 +45,8 @@ tamamı: `docs/third-party-terms.md`.
 - **TestFlight 422:** Apple destek talebi 103030570935 (2026-12-01); yanıt gelince bak.
 - **App Store:** 1.0 yalnızca Türkiye'de; diğer ülkeler sonra eklenecek.
 - **Bir sonraki native derleme** (Android versionCode 6 + iOS build 12; kota az, işleri biriktirip tek seferde):
-  - **Editörde arka plan silme ve birleştirme:** fotoğraftaki kişiyi / nesneyi telefonda ayır (iOS Vision "konu
-    ayırma", Android ML Kit Subject Segmentation), kesilen kişiyi başka fotoğrafa / fragman karesine yapıştır, kendi
-    fotoğrafından çıkartma yap. Dış servis yok: maliyet sıfır, fotoğraf telefondan çıkmaz, gizlilik metni değişmez.
-    Üretici üyeliğinde (editör yapay zekâsı gibi). Yerel modül: eski derlemede `requireOptionalNativeModule` ile gizle.
+  - **Arka plan silme** hazır (`modules/momenta-cutout`). Android sürümü mağazaya gitmeden: Google Play
+    Veri güvenliği formuna ML Kit ölçümleri (`third-party-terms.md` → ML Kit).
   - Derlemeden önce main'e gir (fingerprint değişir; dağıtılana kadar main'den OTA gitmez). Derlemeden sonra
     gerçek telefonda dene.
 

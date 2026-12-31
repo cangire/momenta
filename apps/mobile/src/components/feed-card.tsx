@@ -2,16 +2,23 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { type FeedItem } from "@momenta/shared";
 import { Link, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
+import { ReactionButton } from "@/components/reaction-button";
 import { dateLocale, t } from "@/lib/i18n";
+import { PollCard } from "@/components/poll-card";
 import { PosterImage } from "@/components/poster-image";
 import { ListCover } from "@/components/list-card";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { FeedCardMenu } from "@/components/feed-card-menu";
+import { SendToChatSheet } from "@/components/send-to-chat-sheet";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
+import { bigPoster } from "@/lib/big-poster";
+import { sendPostToChat } from "@/lib/chat-posts";
 import { libraryActionText, type FeedGroup } from "@/lib/feed-groups";
 import { tap } from "@/lib/haptics";
 import {
@@ -38,7 +45,7 @@ function Stars({ rating }: { rating: number }) {
           key={i}
           name={stars >= i ? "star" : stars >= i - 0.5 ? "star-half" : "star-outline"}
           size={13}
-          color="#FBBF24"
+          color={colors.star}
         />
       ))}
       <Text style={styles.ratingNumber}>{rating}/10</Text>
@@ -104,10 +111,18 @@ export function FeedCard({ group }: { group: FeedGroup }) {
       {banner}
       <View>
         <FeedCardBody group={group} />
-        {first ? <FeedCardMenu item={first} /> : null}
+        {first ? <FeedCardMenu item={first} onImage={isWide(group)} /> : null}
       </View>
     </View>
   );
+}
+
+/** Kart geniş kapakla mı çiziliyor (menü düğmesi görselin üstüne gelir). */
+export function isWide(group: FeedGroup): boolean {
+  if (group.kind === "review") return !!group.item.body && !!group.item.media.posterUrl;
+  return group.kind === "library" && group.items.length === 1
+    ? !!group.items[0].review && !!group.items[0].media.posterUrl
+    : false;
 }
 
 /** "Ayşe yeniden gönderdi", "Ayşe ve Can yeniden gönderdi", "Ayşe ve 3 kişi daha yeniden gönderdi". */
@@ -140,6 +155,17 @@ function FeedCardBody({ group }: { group: FeedGroup }) {
 
   const { items, status, user, at } = group;
   const single = items.length === 1 ? items[0] : null;
+  if (single?.review && single.media.posterUrl) {
+    return (
+      <WideReview
+        item={single}
+        poster={single.media.posterUrl}
+        body={single.review.body}
+        hasSpoiler={single.review.hasSpoiler}
+        commentHref={{ pathname: "/activity", params: { user: user.id, media: single.media.id } }}
+      />
+    );
+  }
 
   return (
     <View style={styles.card}>
@@ -161,7 +187,12 @@ function FeedCardBody({ group }: { group: FeedGroup }) {
         </View>
       ) : (
         // Birden çok içerik: yatay poster şeridi.
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+        <ScrollView
+          horizontal
+          scrollsToTop={false}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.strip}
+        >
           {items.map((i) => (
             <Poster key={i.media.id} item={i} width={104} />
           ))}
@@ -178,7 +209,7 @@ function FeedCardBody({ group }: { group: FeedGroup }) {
 }
 
 /**
- * Kartın altı: beğen, yorum, yeniden gönder (sayılarıyla). Sayılar akış yüklenince toplu istenir. Listelerde beğeni,
+ * Kartın altı: beğen, yorum, yeniden gönder (sayılarıyla), sohbete gönder. Sayılar akış yüklenince toplu istenir. Listelerde beğeni,
  * yorumda (henüz) yorum düğmesi yok; kendi gönderini yeniden gönderemezsin.
  */
 function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }) {
@@ -186,6 +217,7 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
   const myId = session?.user.id;
   const key = postKey(item);
   const withComments = !!commentHref;
+  const [sending, setSending] = useState(false);
   const [stats, setStats] = useState<{ key: string; s: PostStats; previews: CommentPreviews | null } | null>(null);
   // Ekrana her dönüşte yenilenir: yorum sayfasından ya da başka karttan dönünce sayılar ve son yorumlar güncel olsun.
   useFocusEffect(
@@ -238,21 +270,19 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
     <View style={styles.actionsWrap}>
       <View style={styles.actions}>
         {item.kind !== "list" ? (
-          <Pressable
+          <ReactionButton
+            effect="like"
+            active={s.liked}
+            icon={s.liked ? "heart" : "heart-outline"}
+            size={17}
+            color={s.liked ? colors.danger : colors.textMuted}
             onPress={like}
             hitSlop={6}
             style={styles.action}
-            accessibilityRole="button"
             accessibilityLabel={t("common.a11y.like")}
-            accessibilityState={{ selected: s.liked }}
           >
-            <Ionicons
-              name={s.liked ? "heart" : "heart-outline"}
-              size={17}
-              color={s.liked ? colors.danger : colors.textMuted}
-            />
             {s.likes ? <Text style={styles.actionText}>{s.likes}</Text> : null}
-          </Pressable>
+          </ReactionButton>
         ) : null}
         {commentHref ? (
           <Link href={commentHref} asChild>
@@ -267,18 +297,17 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
           </Link>
         ) : null}
         {/* Kendi gönderinde düğme soluk: dokununca neden yeniden gönderilemediği söylenir; sayı yine görünür. */}
-        <Pressable
+        <ReactionButton
+          effect="repeat"
+          active={s.reposted}
+          icon={s.locked ? "lock-closed-outline" : "repeat"}
+          size={s.locked ? 15 : 18}
+          color={s.reposted ? colors.accent : colors.textMuted}
           onPress={repost}
           hitSlop={6}
           style={[styles.action, (mine || s.locked) && styles.actionDim]}
-          accessibilityRole="button"
-          accessibilityState={{ selected: s.reposted, disabled: mine || s.locked }}
+          accessibilityState={{ disabled: mine || s.locked }}
         >
-          <Ionicons
-            name={s.locked ? "lock-closed-outline" : "repeat"}
-            size={s.locked ? 15 : 18}
-            color={s.reposted ? colors.accent : colors.textMuted}
-          />
           <Text style={[styles.actionText, s.reposted && { color: colors.accent }]}>
             {mine
               ? s.reposts
@@ -289,8 +318,26 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
                 : t("feedCard.repost")}
             {!mine && s.reposts ? ` · ${s.reposts}` : ""}
           </Text>
+        </ReactionButton>
+        <Pressable
+          onPress={() => setSending(true)}
+          hitSlop={10}
+          style={styles.actionSend}
+          accessibilityRole="button"
+          accessibilityLabel={t("sendToChat.postTitle")}
+          testID="send-post"
+        >
+          <Ionicons name="paper-plane-outline" size={17} color={colors.textMuted} />
         </Pressable>
       </View>
+      {sending ? (
+        <SendToChatSheet
+          title={t("sendToChat.postTitle")}
+          sentBody={(name) => t("sendToChat.postSent", { name })}
+          onSend={(to) => sendPostToChat(to, item)}
+          onClose={() => setSending(false)}
+        />
+      ) : null}
       {previews && commentHref ? <CommentPreviewList previews={previews} href={commentHref} myId={myId} /> : null}
     </View>
   );
@@ -300,7 +347,7 @@ function ActionBar({ item, commentHref }: { item: FeedItem; commentHref?: Href }
  * Kartın altında son 2 yorum: tıklamadan okunur, dokununca yorum sayfası. Bağlı içeriği bitirmediysen başkalarının
  * yorumları "spoiler olabilir" diye kapalı (kendi yorumların açık).
  */
-function CommentPreviewList({ previews, href, myId }: { previews: CommentPreviews; href: Href; myId?: string }) {
+export function CommentPreviewList({ previews, href, myId }: { previews: CommentPreviews; href: Href; myId?: string }) {
   if (!previews.comments.length) return null;
   return (
     <Link href={href} asChild>
@@ -314,7 +361,19 @@ function CommentPreviewList({ previews, href, myId }: { previews: CommentPreview
             return (
               <Text key={c.id} style={styles.previewText} numberOfLines={2}>
                 <Text style={styles.previewName}>{c.user.displayName ?? c.user.username}</Text>{" "}
-                {hidden ? <Text style={styles.previewHidden}>{t("feedCard.commentSpoiler")}</Text> : c.body}
+                {hidden ? (
+                  <Text style={styles.previewHidden}>{t("feedCard.commentSpoiler")}</Text>
+                ) : (
+                  <>
+                    {c.attachment ? (
+                      <Text style={styles.previewHidden}>
+                        {t(`feedCard.attached.${c.attachment}`)}
+                        {c.body ? " · " : ""}
+                      </Text>
+                    ) : null}
+                    {c.body}
+                  </>
+                )}
               </Text>
             );
           })}
@@ -480,6 +539,7 @@ function PostFeedCard({ item }: { item: FeedItem }) {
           </Pressable>
         </Link>
       ) : null}
+      {hidden ? null : <PollCard postId={id} />}
       <ActionBar item={item} commentHref={{ pathname: "/post/[id]", params: { id } }} />
     </View>
   );
@@ -503,7 +563,69 @@ function ReviewQuote({ body, hasSpoiler }: { body: string; hasSpoiler: boolean }
   );
 }
 
+/** Bundan uzun yorum başlık gibi değil, gövde yazısıyla gösterilir. */
+const HEADLINE_MAX = 140;
+
+/**
+ * Yorumlu paylaşım: kapak kenardan kenara, altında yorumun kendisi başlık gibi, sonra kimin ne için yazdığı. Yorumsuz
+ * hareketler (izledi, listesine ekledi) küçük posterle kalır: akışta yazılanlar öne çıkar.
+ */
+function WideReview({
+  item,
+  poster,
+  body,
+  hasSpoiler,
+  commentHref,
+}: {
+  item: FeedItem;
+  poster: string;
+  body: string;
+  hasSpoiler: boolean;
+  commentHref?: Href;
+}) {
+  const [revealed, setRevealed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const long = body.length > HEADLINE_MAX;
+  return (
+    <View style={[styles.card, styles.wideCard]} testID="wide-review">
+      <Link href={{ pathname: "/media/[id]", params: { id: item.media.id } }} asChild>
+        <Pressable accessibilityRole="link" accessibilityLabel={item.media.title}>
+          <View style={styles.wideBox}>
+            <PosterImage
+              source={bigPoster(poster)}
+              title={item.media.title}
+              type={item.media.type}
+              style={styles.wideImage}
+              contentFit="cover"
+              contentPosition={{ top: "20%", left: "50%" }}
+              transition={150}
+            />
+          </View>
+        </Pressable>
+      </Link>
+      {hasSpoiler && !revealed ? (
+        <Pressable onPress={() => setRevealed(true)} style={styles.spoiler}>
+          <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
+          <Text style={styles.spoilerText}>{t("feedCard.spoiler")}</Text>
+        </Pressable>
+      ) : (
+        <Pressable onPress={() => setExpanded((v) => !v)}>
+          <Text style={long ? styles.quoteText : styles.headline} numberOfLines={expanded ? undefined : 6}>
+            {body}
+          </Text>
+        </Pressable>
+      )}
+      <Header user={item.user} text={t("feedCard.wroteAbout", { title: item.media.title })} at={item.at} />
+      {item.rating ? <Stars rating={item.rating} /> : null}
+      <ActionBar item={item} commentHref={commentHref} />
+    </View>
+  );
+}
+
 function ReviewCard({ item }: { item: FeedItem }) {
+  if (item.body && item.media.posterUrl) {
+    return <WideReview item={item} poster={item.media.posterUrl} body={item.body} hasSpoiler={item.hasSpoiler} />;
+  }
   return (
     <View style={styles.card}>
       <Header user={item.user} text={t("feedCard.reviewed")} at={item.at} />
@@ -557,7 +679,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingVertical: 1,
   },
-  posterRatingText: { color: colors.text, fontSize: 11, fontWeight: "800" },
+  posterRatingText: { color: colors.onImage, fontSize: 11, fontWeight: "800" },
   mediaTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
   meta: { color: colors.textMuted, fontSize: 12 },
   actionsWrap: { gap: 8 },
@@ -569,12 +691,19 @@ const styles = StyleSheet.create({
   previewName: { color: colors.text, fontWeight: "700" },
   previewHidden: { color: colors.textMuted, fontStyle: "italic" },
   action: { flexDirection: "row", alignItems: "center", gap: 5 },
+  // Yalnız simge, satırın sağ ucunda.
+  actionSend: { marginLeft: "auto" },
   actionText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   banner: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingBottom: 6 },
   bannerText: { color: colors.textMuted, fontSize: 12, fontWeight: "600", flexShrink: 1 },
   stars: { flexDirection: "row", alignItems: "center", gap: 1 },
   ratingNumber: { color: colors.textMuted, fontSize: 12, marginLeft: 4 },
-  quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 10, marginTop: 4 },
+  quote: { marginTop: 4 },
+  // Akış listesinin 16'lık kenar boşluğunu aşar.
+  wideCard: { paddingTop: 0 },
+  wideBox: { marginHorizontal: -16 },
+  wideImage: { width: "100%", height: 280, backgroundColor: colors.surface },
+  headline: { color: colors.text, fontSize: 24, lineHeight: 28, letterSpacing: -0.3, fontFamily: fonts.display },
   quoteText: { color: colors.textSoft, fontSize: 15, lineHeight: 22 },
   postText: { color: colors.text, fontSize: 16, lineHeight: 23 },
   postMedia: {

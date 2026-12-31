@@ -1,0 +1,30 @@
+name: Android modülleri
+# Yerel Android modülleri (apps/mobile/modules/*/android) bilgisayarda derlenemiyor (Android Studio yok); bozuk Kotlin
+# EAS derleme hakkını harcamasın diye yalnızca bu dosyalar değişince burada derlenir.
+on:
+  pull_request:
+    paths:
+      - "apps/mobile/modules/*/android/**"
+      - "apps/mobile/modules/*/expo-module.config.json"
+      - ".github/workflows/android-modules.yml"
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+      - run: npx expo prebuild -p android --no-install
+        working-directory: apps/mobile
+      - run: ./gradlew :momenta-cutout:compileReleaseKotlin :momenta-cutout:processReleaseManifest --no-daemon
+        working-directory: apps/mobile/android

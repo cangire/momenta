@@ -2,17 +2,22 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import Constants from "expo-constants";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import { WEB_SITE_LABEL, WEB_SITE_URL } from "@/constants/site";
+import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { getLangPref, setLangPref, t, type LangPref, type TKey } from "@/lib/i18n";
 import { getTitleMode, setTitleMode, TITLE_MODES, type TitleMode } from "@/lib/title-mode";
 import { shareInvite } from "@/lib/invite";
 import { exportMyData, pickBackup, restoreBackup } from "@/lib/data-export";
 import { legalDoc } from "@/lib/legal";
+import { clearCutouts } from "@/lib/cutout";
 import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
 import { usePaymentsOpen } from "@/lib/payments";
 import { logError, showError } from "@/lib/report-error";
@@ -32,6 +37,13 @@ type Row = {
 };
 
 const LANG_PREFS: LangPref[] = ["system", "tr", "en"];
+
+const THEME_TEXT: Record<ThemePref, TKey> = {
+  system: "settings.themeSystem",
+  night: "settings.themeNight",
+  day: "settings.themeDay",
+};
+const THEME_PREFS = Object.keys(THEME_TEXT) as ThemePref[];
 
 const TITLE_MODE_TEXT: Record<TitleMode, { label: TKey; hint: TKey }> = {
   auto: { label: "settings.titleModeAuto", hint: "settings.titleModeAutoHint" },
@@ -86,6 +98,7 @@ export default function SettingsScreen() {
       setExporting(false);
     }
   }
+  const [pickingTheme, setPickingTheme] = useState(false);
   const [pickingLang, setPickingLang] = useState(false);
   const [pickingTitles, setPickingTitles] = useState(false);
   const [hideReceipts, setHideReceipts] = useState<boolean | null>(null);
@@ -190,6 +203,7 @@ export default function SettingsScreen() {
                 setDeleting(true);
                 try {
                   await deleteAccount();
+                  if (session) await clearCutouts(session.user.id).catch(() => {});
                   await signOut();
                 } catch (e) {
                   setDeleting(false);
@@ -262,6 +276,16 @@ export default function SettingsScreen() {
               } as Row,
             ]
           : []),
+        ...(selling || profile?.is_supporter
+          ? [
+              {
+                icon: "snow-outline",
+                label: t("supporterTheme.title"),
+                hint: profile?.is_supporter ? t("supporterTheme.settingsHint") : t("settings.supporterOnly"),
+                href: "/supporter-theme",
+              } as Row,
+            ]
+          : []),
         {
           icon: "lock-closed-outline",
           label: t("privacy.title"),
@@ -324,6 +348,12 @@ export default function SettingsScreen() {
           icon: "people-outline",
           label: t("settings.switchAccount"),
           onPress: () => setSwitching(true),
+        },
+        {
+          icon: "contrast-outline",
+          label: t("settings.theme"),
+          hint: t(THEME_TEXT[getThemePref()]),
+          onPress: () => setPickingTheme(true),
         },
         {
           icon: "language-outline",
@@ -535,6 +565,36 @@ export default function SettingsScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      <Modal visible={pickingTheme} transparent animationType="slide" onRequestClose={() => setPickingTheme(false)}>
+        <Pressable
+          style={styles.switchBackdrop}
+          onPress={() => setPickingTheme(false)}
+          accessible={false}
+          onAccessibilityEscape={() => setPickingTheme(false)}
+        >
+          <Pressable style={styles.switchSheet} onPress={() => {}} accessible={false}>
+            <Text style={styles.switchTitle}>{t("settings.theme")}</Text>
+            <View style={styles.card}>
+              {THEME_PREFS.map((p, i) => (
+                <Pressable
+                  key={p}
+                  onPress={() => {
+                    setPickingTheme(false);
+                    setThemePref(p).catch((e) => logError(e, "settings.theme"));
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: getThemePref() === p }}
+                  style={({ pressed }) => [styles.row, i > 0 && styles.rowBorder, pressed && { opacity: 0.6 }]}
+                >
+                  <Text style={[styles.label, styles.flex]}>{t(THEME_TEXT[p])}</Text>
+                  {getThemePref() === p ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
+                </Pressable>
+              ))}
+            </View>
+            <Text style={styles.hint}>{t("settings.themeHint")}</Text>
+          </Pressable>
+        </Pressable>
+      </Modal>
       <Modal visible={pickingLang} transparent animationType="slide" onRequestClose={() => setPickingLang(false)}>
         <Pressable
           style={styles.switchBackdrop}
@@ -603,7 +663,7 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, gap: 22, paddingBottom: 40 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 22, paddingBottom: 40 },
   group: { gap: 8 },
   groupTitle: {
     color: colors.textMuted,
@@ -645,5 +705,5 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     gap: 12,
   },
-  switchTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  switchTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
 });

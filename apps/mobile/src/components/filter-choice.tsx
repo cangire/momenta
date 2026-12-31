@@ -1,8 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 
 export interface FilterOption<T extends string> {
   key: T;
@@ -94,7 +96,7 @@ export function FilterPicker<T extends string>({
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <Pressable style={styles.backdrop} onPress={close} accessible={false} onAccessibilityEscape={close}>
           {/* Pencerenin boş yerine dokunmak kapatmasın. */}
-          <Pressable style={styles.sheet} onPress={() => {}} accessible={false}>
+          <Pressable style={styles.sheet} onPress={() => {}} accessible={false} feedback={false}>
             <Text style={styles.title}>{title}</Text>
             <ScrollView contentContainerStyle={styles.grid}>
               {options.map((o) => {
@@ -152,7 +154,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 20,
   },
-  title: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 12 },
+  title: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginBottom: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingBottom: 40 },
   cell: {
     flexBasis: "47%",

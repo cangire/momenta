@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 
 /** "Güncele gel: 1180. bölüm" / "Hepsini izledim": geride kalanı tek dokunuşla son bölüme getirir. */
@@ -28,7 +29,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1.5,
     borderColor: colors.accent,
-    backgroundColor: "rgba(139,92,246,0.16)",
+    backgroundColor: colors.accentSoft,
     paddingHorizontal: 12,
     paddingVertical: 11,
   },

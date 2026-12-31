@@ -19,6 +19,7 @@ jest.mock("expo-router", () => {
   };
 });
 jest.mock("@/providers/auth-provider", () => ({ useAuth: () => ({ session: { user: { id: "me" } } }) }));
+jest.mock("@/components/concert-sheet", () => ({ ConcertSheet: () => null }));
 jest.mock("@/components/day-releases", () => ({ DayReleaseList: () => null }));
 jest.mock("@/components/poster-image", () => ({ PosterImage: () => null }));
 jest.mock("@/components/fallback-cover", () => ({ FallbackCover: () => null }));

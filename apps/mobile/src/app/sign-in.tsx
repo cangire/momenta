@@ -1,7 +1,8 @@
 import { Image } from "expo-image";
 import * as Linking from "expo-linking";
+import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AccountSwitcher } from "@/components/account-switcher";
@@ -11,7 +12,9 @@ import { Button, ErrorText, TextField } from "@/components/form";
 import { SocialSignIn } from "@/components/social-sign-in";
 import { TermsConsent, useTermsAccepted } from "@/components/terms-consent";
 import { colors } from "@/constants/colors";
-import { authErrorTr } from "@/lib/auth-errors";
+import { LOGO_MARK } from "@/constants/logo";
+import { fonts } from "@/constants/fonts";
+import { authErrorTr, isLeakedPassword } from "@/lib/auth-errors";
 import { signOutOtherDevices } from "@/lib/sessions";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -159,7 +162,7 @@ export default function SignInScreen() {
         setMode("verify");
         return;
       }
-      setError(authErrorTr(error.message));
+      setError(authErrorTr(error));
       return;
     }
     // Supabase, e-posta zaten kayıtlıysa güvenlik gereği hata döndürmez ve mail göndermez;
@@ -229,8 +232,21 @@ export default function SignInScreen() {
     const { error } = await supabase.auth.updateUser({ password });
     if (!error) await signOutOtherDevices().catch(() => {});
     setLoading(false);
-    if (error) setError(authErrorTr(error.message));
-    // Başarılıysa oturum açık: AuthProvider uygulamaya yönlendirir.
+    if (error) {
+      // Kod kabul edildi, oturum açıldı: bu ekran kapanır, hata burada kalsa görülmezdi. Kod da artık geçersiz;
+      // yeni şifre uygulamanın içindeki ekrandan seçilir.
+      Alert.alert(
+        t("authErrors.passwordNotChanged"),
+        authErrorTr(error),
+        isLeakedPassword(error)
+          ? [
+              { text: t("common.cancel"), style: "cancel" },
+              { text: t("authErrors.chooseAnother"), onPress: () => router.push("/new-password") },
+            ]
+          : undefined,
+      );
+    }
+    // Oturum açık: AuthProvider uygulamaya yönlendirir.
   }
 
   const backToSignIn = () => {
@@ -249,9 +265,10 @@ export default function SignInScreen() {
           testID="sign-in-scroll"
           contentContainerStyle={styles.inner}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          <Image source={require("@/assets/images/logo-mark.png")} style={styles.logo} contentFit="contain" />
+          <Image source={LOGO_MARK} style={styles.logo} contentFit="contain" />
           <Text style={styles.title}>Momenta</Text>
           <Text style={styles.slogan}>{t("signIn.slogan")}</Text>
           <Text style={styles.subtitle}>{isSignIn ? t("signIn.welcomeBack") : t("signIn.tagline")}</Text>
@@ -351,6 +368,7 @@ export default function SignInScreen() {
                 <Button variant="ghost" title={t("signIn.cancelAddAccount")} onPress={() => setAddingAccount(false)} />
               ) : null}
               <TextField
+                testID="auth-email"
                 placeholder={isSignIn ? t("signIn.emailOrUsername") : t("signIn.email")}
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -361,6 +379,7 @@ export default function SignInScreen() {
                 onChangeText={setEmail}
               />
               <TextField
+                testID="auth-password"
                 placeholder={t("signIn.password")}
                 secureTextEntry
                 autoComplete={isSignIn ? "current-password" : "new-password"}
@@ -382,7 +401,12 @@ export default function SignInScreen() {
               <ErrorText>{error}</ErrorText>
               {info ? <Text style={styles.info}>{info}</Text> : null}
               <TermsConsent accepted={accepted} onChange={setAccepted} />
-              <Button title={isSignIn ? t("signIn.signIn") : t("signIn.signUp")} onPress={submit} loading={loading} />
+              <Button
+                testID="auth-submit"
+                title={isSignIn ? t("signIn.signIn") : t("signIn.signUp")}
+                onPress={submit}
+                loading={loading}
+              />
               {isSignIn ? (
                 <Button
                   variant="ghost"
@@ -415,13 +439,13 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   rules: { gap: 2, paddingHorizontal: 4 },
   rule: { color: colors.textMuted, fontSize: 12 },
-  ruleOk: { color: "#22C55E" },
+  ruleOk: { color: colors.ok },
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   // Bilgisayarda form ekran boyunca uzamasın. Kısa formda ortada durur, uzunsa kaydırılır.
   inner: { flexGrow: 1, padding: 24, justifyContent: "center", width: "100%", maxWidth: 480, alignSelf: "center" },
   logo: { width: 96, height: 96, marginLeft: -12, marginBottom: 4 },
-  title: { color: colors.text, fontSize: 40, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 40, fontFamily: fonts.display },
   slogan: { color: colors.accent, fontSize: 13, fontWeight: "700", letterSpacing: 0.5, marginTop: 2 },
   subtitle: { color: colors.textMuted, fontSize: 16, marginTop: 8 },
   form: { gap: 12, marginTop: 32 },

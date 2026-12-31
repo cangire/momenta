@@ -1,13 +1,16 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { REVIEW_MAX_LENGTH, type LibraryEntry, type MediaType, type Review } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { dateLocale, t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { getLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { deleteReview, listReviews, saveReview, timeAgoTr } from "@/lib/reviews";
 import { ReportSheet } from "@/components/report-sheet";
@@ -279,7 +282,7 @@ export function ReviewComposer({
       />
       <Pressable style={styles.spoilerToggle} onPress={() => setHasSpoiler((v) => !v)} hitSlop={6}>
         <View style={[styles.checkbox, hasSpoiler && styles.checkboxOn]}>
-          {hasSpoiler ? <Text style={styles.checkmark}>✓</Text> : null}
+          {hasSpoiler ? <Ionicons name="checkmark" size={14} color={colors.text} /> : null}
         </View>
         <Text style={styles.spoilerLabel}>{t("reviewThread.spoilerOff")}</Text>
       </Pressable>
@@ -371,6 +374,7 @@ function ReviewCard({
 
       {review.hasSpoiler && !revealed ? (
         <Pressable style={styles.spoilerCover} onPress={() => setRevealed(true)}>
+          <Ionicons name="warning-outline" size={16} color={colors.textMuted} />
           <Text style={styles.spoilerCoverText}>{t("reviewsSection.spoilerCover")}</Text>
         </Pressable>
       ) : (
@@ -410,10 +414,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "rgba(245,158,11,0.12)",
   },
-  spoilerWarnText: { flex: 1, color: "#F59E0B", fontSize: 13, lineHeight: 18 },
-  spoilerWarnAction: { color: "#F59E0B", fontSize: 13, fontWeight: "800" },
+  spoilerWarnText: { flex: 1, color: colors.star, fontSize: 13, lineHeight: 18 },
+  spoilerWarnAction: { color: colors.star, fontSize: 13, fontWeight: "800" },
   container: { paddingHorizontal: 20, marginTop: 28, gap: 12 },
-  title: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
   count: { color: colors.textMuted, fontSize: 16, fontWeight: "600" },
   muted: { color: colors.textMuted, fontSize: 14 },
   flex: { flex: 1 },
@@ -439,7 +443,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checkboxOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
-  checkmark: { color: colors.text, fontSize: 13, fontWeight: "800" },
   spoilerLabel: { color: colors.textSoft, fontSize: 14 },
   composerActions: { flexDirection: "row", gap: 10 },
   card: {
@@ -459,7 +462,7 @@ const styles = StyleSheet.create({
   avatarLetter: { color: colors.text, fontWeight: "800" },
   name: { color: colors.text, fontSize: 14, fontWeight: "700" },
   meta: { color: colors.textMuted, fontSize: 12 },
-  rating: { color: "#FBBF24", fontSize: 13, fontWeight: "700" },
+  rating: { color: colors.star, fontSize: 13, fontWeight: "700" },
   statusTag: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   ratingLabel: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   body: { color: colors.textSoft, fontSize: 15, lineHeight: 22 },
@@ -467,6 +470,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
     borderRadius: 8,
     paddingVertical: 16,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 6,
     alignItems: "center",
   },
   spoilerCoverText: {

@@ -1,12 +1,15 @@
 import type { UserSummary } from "@momenta/shared";
+import { LoadError } from "@/components/load-error";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
 import { listMuted, unmuteUser } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
@@ -16,18 +19,29 @@ export default function MutedScreen() {
   const { session } = useAuth();
   const myId = session?.user.id;
   const [users, setUsers] = useState<UserSummary[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   useFocusEffect(
     useCallback(() => {
       if (!myId) return;
       let cancelled = false;
       listMuted(myId)
-        .then((u) => !cancelled && setUsers(u))
-        .catch(() => !cancelled && setUsers([]));
+        .then((u) => {
+          if (cancelled) return;
+          setUsers(u);
+          setFailed(false);
+        })
+        .catch(() => !cancelled && setFailed(true));
       return () => {
         cancelled = true;
       };
-    }, [myId]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- attempt: "Tekrar dene"
+    }, [myId, attempt]),
   );
 
   async function unmute(u: UserSummary) {
@@ -38,7 +52,9 @@ export default function MutedScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      {!users ? (
+      {!users && failed ? (
+        <LoadError onRetry={retry} style={styles.loading} />
+      ) : !users ? (
         <ActivityIndicator color={colors.accent} style={styles.loading} />
       ) : (
         <FlatList
@@ -67,7 +83,7 @@ export default function MutedScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   loading: { marginTop: 140 },
-  list: { paddingHorizontal: 16, paddingTop: 100, paddingBottom: 32 },
+  list: { paddingHorizontal: 16, paddingTop: HEADER_SPACE, paddingBottom: 32 },
   hint: { color: colors.textMuted, fontSize: 13, lineHeight: 18, marginVertical: 12 },
   empty: { color: colors.textMuted, textAlign: "center", marginTop: 32 },
   button: {

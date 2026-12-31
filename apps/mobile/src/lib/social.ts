@@ -11,6 +11,9 @@ import type {
   UserSummary,
 } from "@momenta/shared";
 
+import { asReported, isThreadVisible } from "@/lib/conversations";
+import { reportGroupPhoto } from "@/lib/group-photo";
+import { getReportedMessageIds, reportMessage } from "@/lib/message-reports";
 import { supabase } from "@/lib/supabase";
 
 interface ProfileRow {
@@ -177,14 +180,34 @@ export async function setPrivateAccount(isPrivate: boolean) {
 }
 
 /** Takip ettiklerim (öneri gönderirken alıcı listesi). */
-export async function listFollowing(myId: string): Promise<UserSummary[]> {
-  const { data, error } = await supabase
-    .from("follows")
-    .select("profiles!follows_following_id_fkey(id, username, display_name, avatar_url)")
-    .eq("follower_id", myId)
-    .returns<{ profiles: ProfileRow | null }[]>();
+/** Takip satırlarındaki kişiler, en yeni takip önce. Sunucu tek seferde en çok 1000 satır verir; kalanı da istenir. */
+async function followList(myId: string, mine: "follower_id" | "following_id"): Promise<UserSummary[]> {
+  const other = mine === "follower_id" ? "following_id" : "follower_id";
+  const out: UserSummary[] = [];
+  for (let from = 0; ; from += FOLLOW_PAGE) {
+    const { data, error } = await supabase
+      .from("follows")
+      .select(`profiles!follows_${other}_fkey(id, username, display_name, avatar_url)`)
+      .eq(mine, myId)
+      .order("created_at", { ascending: false })
+      .order(other)
+      .range(from, from + FOLLOW_PAGE - 1)
+      .returns<{ profiles: ProfileRow | null }[]>();
+    if (error) throw error;
+    const rows = data ?? [];
+    out.push(...rows.filter((r) => r.profiles).map((r) => toUser(r.profiles!)));
+    if (rows.length < FOLLOW_PAGE) return out;
+  }
+}
+const FOLLOW_PAGE = 1000;
+
+export const listFollowing = (myId: string) => followList(myId, "follower_id");
+export const listFollowers = (myId: string) => followList(myId, "following_id");
+
+/** Takipçini çıkar; ona bildirim gitmez. */
+export async function removeFollower(otherId: string) {
+  const { error } = await supabase.rpc("remove_follower", { p_user: otherId });
   if (error) throw error;
-  return (data ?? []).filter((r) => r.profiles).map((r) => toUser(r.profiles!));
 }
 
 // ---------------------------------------------------------------------------
@@ -231,9 +254,13 @@ export async function getBlockedIds(myId: string): Promise<Set<string>> {
   return new Set((data ?? []).map((b) => b.blocked_id));
 }
 
-export type ReportTarget = "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post";
+export type ReportTarget =
+  "user" | "review" | "reply" | "meme" | "creation" | "comment" | "post" | "poll" | "message" | "group_message" | "group_photo";
 
 export async function report(myId: string, targetType: ReportTarget, targetId: string, reason: string) {
+  if (targetType === "group_photo") return reportGroupPhoto(targetId, reason);
+  if (targetType === "message" || targetType === "group_message")
+    return reportMessage(targetId, targetType === "group_message", reason);
   const { error } = await supabase
     .from("reports")
     .insert({ reporter_id: myId, target_type: targetType, target_id: targetId, reason: reason.slice(0, 500) });
@@ -415,6 +442,8 @@ export function postStats(i: FeedItem): Promise<PostStats | null> {
 export interface CommentPreview {
   id: string;
   body: string;
+  /** Yoruma eklenen GIF, çıkartma ya da anlık (yalnızca türü). */
+  attachment?: "gif" | "sticker" | "meme" | null;
   createdAt: string;
   user: UserSummary;
 }
@@ -455,6 +484,7 @@ export function commentPreviews(i: FeedItem): Promise<CommentPreviews> {
         username: string;
         display_name: string | null;
         avatar_url: string | null;
+        attachment?: CommentPreview["attachment"];
       };
       const map = new Map<string, CommentPreviews>();
       for (const r of (data as Row[]) ?? []) {
@@ -462,6 +492,7 @@ export function commentPreviews(i: FeedItem): Promise<CommentPreviews> {
         entry.comments.push({
           id: r.id,
           body: r.body,
+          attachment: r.attachment ?? null,
           createdAt: r.created_at,
           user: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
         });
@@ -633,12 +664,16 @@ interface ThreadRow {
   last_message_at: string | null;
   last_sender_id: string | null;
   unread: number;
+  last_deleted?: boolean;
+  last_reported?: boolean;
+  cleared_at?: string | null;
 }
 
-export async function getThreads(myId: string): Promise<RecommendationThread[]> {
+/** Kişi sohbetlerinin önerileri. Sildiğin sohbetler gelmez; `cleared` verilirse onlar da gelir (bağlantıyla açınca). */
+export async function getThreads(myId: string, opts?: { cleared: boolean }): Promise<RecommendationThread[]> {
   const { data, error } = await supabase.rpc("my_recommendation_threads");
   if (error) throw error;
-  return ((data as ThreadRow[]) ?? []).map((r) => ({
+  const threads = ((data as ThreadRow[]) ?? []).map((r) => ({
     id: r.id,
     direction: r.direction,
     createdAt: r.created_at,
@@ -663,38 +698,65 @@ export async function getThreads(myId: string): Promise<RecommendationThread[]> 
     list: r.list_id
       ? { id: r.list_id, title: r.list_title ?? "", count: r.list_count ?? 0, covers: r.list_covers ?? [] }
       : null,
-    lastMessage: r.last_message
-      ? { body: r.last_message, at: r.last_message_at!, fromMe: r.last_sender_id === myId }
+    // Yazısız GIF'te metin boş gelir; mesaj yine de vardır.
+    lastMessage: r.last_message_at
+      ? {
+          body: r.last_message ?? "",
+          at: r.last_message_at,
+          fromMe: r.last_sender_id === myId,
+          deleted: !!r.last_deleted,
+          reported: !!r.last_reported,
+        }
       : null,
     unread: Number(r.unread),
+    clearedAt: r.cleared_at ?? null,
   }));
+  return opts?.cleared ? threads : threads.filter(isThreadVisible);
 }
 
-export async function getMessages(recId: string): Promise<ChatMessage[]> {
+/** İstek adresi uzamasın diye öneri kimlikleri bu boyda parçalara bölünür. */
+const ID_CHUNK = 60;
+/** Parça başına en son bu kadar mesaj. */
+const MESSAGE_LIMIT = 500;
+
+/** Verilen önerilerin (bir kişiyle olan bütün önerilerin) mesajları, eskiden yeniye. */
+export async function getMessages(recIds: string[]): Promise<ChatMessage[]> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < recIds.length; i += ID_CHUNK) chunks.push(recIds.slice(i, i + ID_CHUNK));
+  const [reported, ...parts] = await Promise.all([getReportedMessageIds(), ...chunks.map(messagesOf)]);
+  return parts
+    .flat()
+    .map((m) => (reported.has(m.id) && !m.deleted ? asReported(m) : m))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+async function messagesOf(recIds: string[]): Promise<ChatMessage[]> {
   const query = () =>
     supabase
       .from("recommendation_messages")
       .select(messageColumns())
-      .eq("recommendation_id", recId)
-      .order("created_at")
-      .limit(500);
+      .in("recommendation_id", recIds)
+      .order("created_at", { ascending: false })
+      .limit(MESSAGE_LIMIT);
   let { data, error } = await query();
-  if (gifColumnMissing(error)) ({ data, error } = await query());
+  while (dropMissingColumn(error)) ({ data, error } = await query());
   if (error) throw error;
   return ((data ?? []) as unknown as MessageRow[]).map(toChatMessage);
 }
 
-const MESSAGE_COLUMNS = "id, sender_id, body, created_at, read_at, seen_at, meme, gif";
-// `gif` sütunu sunucuda henüz yoksa (migration uygulama güncellemesinden önce yayınlanır; bu yalnızca yedek) onsuz sorgula.
-let hasGifColumn = true;
-const messageColumns = () => (hasGifColumn ? MESSAGE_COLUMNS : MESSAGE_COLUMNS.replace(", gif", ""));
-function gifColumnMissing(error: { message?: string } | null): boolean {
-  if (!error || !hasGifColumn || !/gif/.test(error.message ?? "")) return false;
-  hasGifColumn = false;
+const MESSAGE_COLUMNS = "id, recommendation_id, sender_id, body, created_at, read_at, seen_at, meme, gif";
+// Bu sütunlar sunucuda henüz yoksa (migration uygulama güncellemesinden önce yayınlanır; bu yalnızca yedek) onlarsız sorgula.
+let newColumns = ["poll_id", "deleted_at", "post_type", "post_id", "reply_to", "replies_rec"];
+const messageColumns = () => [MESSAGE_COLUMNS, ...newColumns].join(", ");
+function dropMissingColumn(error: { message?: string } | null): boolean {
+  const missing = newColumns.find((c) => error?.message?.includes(c));
+  if (!missing) return false;
+  newColumns = newColumns.filter((c) => c !== missing);
   return true;
 }
 interface MessageRow {
   id: string;
+  recommendation_id: string;
   sender_id: string;
   body: string;
   created_at: string;
@@ -702,17 +764,65 @@ interface MessageRow {
   seen_at?: string | null;
   meme: MemeImage | null;
   gif?: ChatGif | null;
+  poll_id?: string | null;
+  post_type?: PostType | null;
+  post_id?: string | null;
+  deleted_at?: string | null;
+  reply_to?: string | null;
+  replies_rec?: boolean;
 }
 const toChatMessage = (m: MessageRow): ChatMessage => ({
   id: m.id,
+  recommendationId: m.recommendation_id,
   senderId: m.sender_id,
-  body: m.body,
+  // Paylaşımda metin yalnızca eski sürümler için bir simge.
+  body: m.post_id ? "" : m.body,
   createdAt: m.created_at,
   readAt: m.read_at,
   seenAt: m.seen_at ?? null,
   meme: m.meme ?? null,
   gif: m.gif ?? null,
+  pollId: m.poll_id ?? null,
+  post: m.post_type && m.post_id ? { type: m.post_type, id: m.post_id } : null,
+  deleted: !!m.deleted_at,
+  replyTo: m.reply_to ?? null,
+  repliesRec: !!m.replies_rec,
 });
+
+/** Kendi mesajını iki taraftan da sil; yerinde "silindi" izi kalır. */
+export async function deleteMessage(id: string, group = false) {
+  const { error } = await supabase.rpc("delete_message", { p_id: id, p_group: group });
+  if (error) throw error;
+}
+
+/** Kişiyle sohbeti yalnızca kendi listenden sil. Yeni mesaj ya da öneri gelirse sohbet geri gelir, eskiler gelmez. */
+export async function clearConversation(otherId: string) {
+  const { error } = await supabase.rpc("clear_conversation", { p_other: otherId });
+  if (error) throw error;
+}
+
+/** Paylaşım mesajının sunucudaki metni (send_post_to_person). */
+export const POST_BODY = "🔗";
+
+/** Kişiyle sohbeti aç: varsa o, yoksa önerisiz yeni sohbet. Yalnızca karşılıklı takipleştiklerinle. */
+export async function startChat(otherId: string): Promise<string> {
+  const { data, error } = await supabase.rpc("start_chat", { p_other: otherId });
+  if (error) throw error;
+  return data as string;
+}
+
+/** Bu kişi seni takip ediyor mu (karşılıklıysa mesaj yazılabilir). */
+export async function followsMe(myId: string, userId: string): Promise<boolean> {
+  const { count } = await supabase
+    .from("follows")
+    .select("follower_id", { count: "exact", head: true })
+    .eq("follower_id", userId)
+    .eq("following_id", myId);
+  return !!count;
+}
+
+/** Neyi yanıtlıyor: bir mesajı ya da önerinin kendisini. */
+export type ReplyRef = { kind: "message" | "rec"; id: string };
 
 /** Mesaj gönder; `memeId` ya da `gif` (KLIPY) verilirse eklenir (yazı boş olabilir). */
 export async function sendMessage(
@@ -720,6 +830,7 @@ export async function sendMessage(
   recId: string,
   body: string,
   attach?: { memeId?: string; gif?: ChatGif },
+  reply?: ReplyRef | null,
 ): Promise<ChatMessage> {
   const { data, error } = await supabase
     .from("recommendation_messages")
@@ -729,6 +840,8 @@ export async function sendMessage(
       body: body.trim(),
       meme_id: attach?.memeId ?? null,
       ...(attach?.gif ? { gif: attach.gif } : {}),
+      ...(reply?.kind === "message" && newColumns.includes("reply_to") ? { reply_to: reply.id } : {}),
+      ...(reply?.kind === "rec" && newColumns.includes("replies_rec") ? { replies_rec: true } : {}),
     })
     .select(messageColumns())
     .single();
@@ -736,46 +849,61 @@ export async function sendMessage(
   return toChatMessage(data as unknown as MessageRow);
 }
 
-/** Konuşmadaki karşı tarafın mesajlarını ve (alıcıysan) önerinin kendisini okundu yap. */
-export async function markThreadRead(myId: string, recId: string) {
+/** Bu önerilerin altındaki karşı taraf mesajlarını ve (alıcıysan) önerilerin kendisini okundu yap. */
+export async function markThreadsRead(myId: string, recIds: string[]) {
+  if (recIds.length === 0) return;
   const now = new Date().toISOString();
   await Promise.all([
     supabase
       .from("recommendation_messages")
       .update({ read_at: now })
-      .eq("recommendation_id", recId)
+      .in("recommendation_id", recIds)
       .neq("sender_id", myId)
       .is("read_at", null),
-    supabase.from("recommendations").update({ read_at: now }).eq("id", recId).eq("to_user", myId).is("read_at", null),
+    supabase.from("recommendations").update({ read_at: now }).in("id", recIds).eq("to_user", myId).is("read_at", null),
     // Bu sohbetin zildeki bildirimleri de (öneri + mesajlar) okundu sayılsın.
     supabase
       .from("notifications")
       .update({ read_at: now })
       .eq("user_id", myId)
-      .eq("url", `/recommendation/${recId}`)
+      .in(
+        "url",
+        recIds.map((id) => `/recommendation/${id}`),
+      )
       .is("read_at", null),
   ]);
 }
 
-/** Yeni mesajları canlı dinle; dönen fonksiyon aboneliği kapatır. */
-export function subscribeMessages(
-  recId: string,
-  onMessage: (m: ChatMessage) => void,
-  /** Mesaj güncellendi (karşı taraf okudu: readAt doldu). */
-  onUpdate?: (m: ChatMessage) => void,
+/**
+ * Bir kişiyle olan sohbeti canlı dinle; dönen fonksiyon aboneliği kapatır. Mesajlar öneriye göre süzülmez
+ * (sunucu yalnızca bana ait olanları yollar); hangi sohbete ait olduğuna çağıran `recommendationId` ile bakar.
+ */
+export function subscribeConversation(
+  myId: string,
+  otherId: string,
+  on: {
+    message: (m: ChatMessage) => void;
+    /** Mesaj güncellendi (karşı taraf okudu: seenAt doldu). */
+    update: (m: ChatMessage) => void;
+    /** Bu kişiden yeni bir öneri geldi. */
+    recommendation: () => void;
+  },
 ): () => void {
-  const filter = `recommendation_id=eq.${recId}`;
+  const table = "recommendation_messages";
   const channel = supabase
-    .channel(`rec-chat:${recId}`)
-    .on(
-      "postgres_changes",
-      { event: "INSERT", schema: "public", table: "recommendation_messages", filter },
-      (payload) => onMessage(toChatMessage(payload.new as MessageRow)),
+    .channel(`rec-chat:${otherId}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table }, (payload) =>
+      on.message(toChatMessage(payload.new as MessageRow)),
+    )
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table }, (payload) =>
+      on.update(toChatMessage(payload.new as MessageRow)),
     )
     .on(
       "postgres_changes",
-      { event: "UPDATE", schema: "public", table: "recommendation_messages", filter },
-      (payload) => onUpdate?.(toChatMessage(payload.new as MessageRow)),
+      { event: "INSERT", schema: "public", table: "recommendations", filter: `to_user=eq.${myId}` },
+      (payload) => {
+        if ((payload.new as { from_user?: string }).from_user === otherId) on.recommendation();
+      },
     )
     .subscribe();
   return () => {

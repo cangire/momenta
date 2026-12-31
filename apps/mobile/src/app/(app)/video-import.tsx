@@ -2,16 +2,19 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { type LibraryStatus } from "@momenta/shared";
 import * as DocumentPicker from "expo-document-picker";
 import { FileDropHint, FileDropOverlay } from "@/components/file-drop-overlay";
+import { Pressable } from "@/components/pressable";
 import { type DroppedFile, useFileDrop } from "@/lib/file-drop";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import {
   fetchAnilist,
   parsePastedList,
@@ -201,7 +204,7 @@ export default function VideoImportScreen() {
   if (done) {
     return (
       <SafeAreaView style={styles.center} edges={["bottom"]}>
-        <Ionicons name="checkmark-circle" size={56} color="#34D399" />
+        <Ionicons name="checkmark-circle" size={56} color={colors.ok} />
         <Text style={styles.doneText}>{done}</Text>
         <Button title={t("videoImport.goLibrary")} onPress={() => router.replace("/library")} />
       </SafeAreaView>
@@ -277,13 +280,12 @@ export default function VideoImportScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.tabScroll}
-          contentContainerStyle={styles.tabs}
-        >
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        <View style={styles.tabs}>
           {SOURCES.map((s) => (
             <Pressable key={s.key} onPress={() => reset(s.key)} style={[styles.tab, source === s.key && styles.tabOn]}>
               <Text style={[styles.tabText, source === s.key && styles.tabTextOn]}>
@@ -291,7 +293,7 @@ export default function VideoImportScreen() {
               </Text>
             </Pressable>
           ))}
-        </ScrollView>
+        </View>
 
         <View style={styles.card}>
           {guide.steps.map((step, i) => (
@@ -391,10 +393,9 @@ export default function VideoImportScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
-  content: { padding: 20, paddingTop: 100, gap: 14, paddingBottom: 30 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 14, paddingBottom: 30 },
   flex: { flex: 1 },
-  tabScroll: { flexGrow: 0, flexShrink: 0 },
-  tabs: { gap: 8 },
+  tabs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tab: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 8 },
   tabOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   tabText: { color: colors.textMuted, fontSize: 14, fontWeight: "700" },
@@ -421,17 +422,17 @@ const styles = StyleSheet.create({
   privacy: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
   progress: { gap: 6 },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: "hidden" },
-  barFill: { height: 6, backgroundColor: colors.accentFill },
+  barFill: { height: 6, backgroundColor: colors.accent },
   footer: { padding: 20, gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   summary: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   block: { gap: 4 },
-  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 8 },
+  sectionTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 8 },
   count: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   itemRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   dim: { opacity: 0.35 },
   pasteBlock: { gap: 10 },
   pasteInput: { minHeight: 160, textAlignVertical: "top" },
   statusRow: { flexDirection: "row", gap: 8 },
-  myRating: { color: "#FBBF24", fontSize: 12, fontWeight: "700" },
+  myRating: { color: colors.star, fontSize: 12, fontWeight: "700" },
   doneText: { color: colors.text, fontSize: 16, fontWeight: "700", textAlign: "center" },
 });

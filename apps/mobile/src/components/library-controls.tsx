@@ -1,9 +1,10 @@
 import { hasReadProgress, type LibraryEntry, type LibraryStatus, type MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { FinishRow } from "@/components/finish-row";
 import { FinishedBanner } from "@/components/finished-banner";
+import { Pressable } from "@/components/pressable";
 import { RatingPicker } from "@/components/rating-picker";
 import { colors } from "@/constants/colors";
 import { finishVerb } from "@/lib/finish";
@@ -318,7 +319,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   statusSelected: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
-  statusDone: { backgroundColor: "#065F46", borderColor: "#34D399" },
+  statusDone: { backgroundColor: colors.okFill, borderColor: colors.ok },
   statusText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
   statusTextSelected: { color: colors.text },
   ownedBlock: { gap: 8 },
@@ -330,15 +331,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
   },
-  ownedToggleOn: { backgroundColor: "#065F46", borderColor: "#10B981" },
+  ownedToggleOn: { backgroundColor: colors.okFill, borderColor: colors.okFill },
   ownedText: { color: colors.textSoft, fontSize: 13, fontWeight: "700" },
-  ownedTextOn: { color: "#D1FAE5" },
+  ownedTextOn: { color: colors.text },
   platformRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   watchLabel: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   platformChip: { borderRadius: 8, backgroundColor: colors.surface, paddingHorizontal: 10, paddingVertical: 5 },
-  platformChipOn: { backgroundColor: "#10B981" },
+  platformChipOn: { backgroundColor: colors.okFill },
   platformText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
-  platformTextOn: { color: "#04291E" },
+  platformTextOn: { color: colors.text },
   dropped: { color: colors.textMuted, fontSize: 13, textAlign: "center" },
   droppedSelected: { color: colors.danger, fontWeight: "700" },
   ratingBlock: { marginTop: 6, gap: 8 },

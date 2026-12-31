@@ -1,12 +1,14 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { feedbackKindLabels, getMyFeedback, sendFeedback, type Feedback, type FeedbackKind } from "@/lib/feedback";
 import type { Mood } from "@/lib/feedback-prompt";
 import { timeAgoTr } from "@/lib/reviews";
@@ -80,10 +82,12 @@ export default function FeedbackScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.lead}>
-          {mood ? t(`feedbackPrompt.lead.${mood}`) : t(missing ? "feedback.missingLead" : "feedback.lead")}
-        </Text>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        <Text style={styles.lead}>{mood ? t(`feedbackPrompt.lead.${mood}`) : t(missing ? "feedback.missingLead" : "feedback.lead")}</Text>
         <View style={styles.kinds}>
           {(Object.keys(kindLabels) as FeedbackKind[]).map((k) => (
             <Pressable key={k} onPress={() => setKind(k)} style={[styles.kind, kind === k && styles.kindOn]}>
@@ -138,7 +142,7 @@ export default function FeedbackScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, gap: 12, paddingBottom: 40 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 12, paddingBottom: 40 },
   lead: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   kinds: { flexDirection: "row", gap: 8 },
   kind: {
@@ -172,8 +176,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   meta: { color: colors.textMuted, fontSize: 12 },
   status: { color: colors.textMuted, fontSize: 12, fontWeight: "700" },
-  statusDone: { color: "#4ade80" },
+  statusDone: { color: colors.ok },
   body: { color: colors.text, fontSize: 14, lineHeight: 20 },
-  reply: { gap: 4, padding: 10, borderRadius: 10, borderLeftWidth: 3, borderLeftColor: colors.accent },
+  reply: { gap: 4, padding: 10, borderRadius: 10, backgroundColor: colors.accentSoft },
   replyLabel: { color: colors.accent, fontSize: 12, fontWeight: "800" },
 });

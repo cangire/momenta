@@ -1,4 +1,5 @@
 import { setHiddenCache } from "@/lib/hidden-cache";
+import { supabase } from "@/lib/supabase";
 import { getSuggestions } from "@/lib/suggestions";
 
 jest.mock("@/lib/supabase", () => ({
@@ -22,4 +23,10 @@ it("kapatılan türleri yüklerken silmez (ekran süzer; tür yeniden açılınc
   const r = await getSuggestions();
   expect(r.map((x) => x.type)).toEqual(["anime", "movie"]);
   setHiddenCache([]);
+});
+
+it("öneri listesi olmayan yanıtı akışa aktarmadan reddeder", async () => {
+  const invoke = jest.mocked(supabase.functions.invoke);
+  invoke.mockResolvedValueOnce({ data: [], error: null });
+  await expect(getSuggestions()).rejects.toThrow();
 });

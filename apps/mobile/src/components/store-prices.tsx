@@ -2,9 +2,11 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { formatMoney, type StorePrice } from "@momenta/shared";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 
 /** Oyun sayfası: mağazalar arası fiyat karşılaştırması (IsThereAnyDeal). İlk 4 mağaza, gerisi "Tümü"nde. */
@@ -62,7 +64,7 @@ export function StorePrices({
 
 const styles = StyleSheet.create({
   box: { gap: 8, marginTop: 28, paddingHorizontal: 20 },
-  title: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
   sub: { color: colors.textSoft, fontSize: 13 },
   row: {
     flexDirection: "row",
@@ -76,7 +78,7 @@ const styles = StyleSheet.create({
   rowBest: { borderWidth: 1, borderColor: colors.accent },
   shop: { flex: 1, color: colors.text, fontSize: 14, fontWeight: "700" },
   lowTag: { color: colors.accent, fontSize: 11, fontWeight: "800" },
-  cut: { color: "#4ade80", fontSize: 13, fontWeight: "800" },
+  cut: { color: colors.ok, fontSize: 13, fontWeight: "800" },
   regular: { color: colors.textMuted, fontSize: 12, textDecorationLine: "line-through" },
   price: { color: colors.text, fontSize: 14, fontWeight: "800" },
   more: { color: colors.accent, fontSize: 13, fontWeight: "700", textAlign: "center", paddingVertical: 4 },

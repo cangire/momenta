@@ -7,8 +7,7 @@ import { AuthProvider, useAuth, type Profile } from "@/providers/auth-provider";
 jest.mock("@/lib/hidden-cache", () => ({ setHiddenCache: jest.fn() }));
 
 // Sunucudaki profil isteği: testte elle çözülür / hata verdirilir.
-type ProfileReply = (r: { data: unknown; error: unknown }) => void;
-let mockProfileReply: ProfileReply | null = null;
+let mockProfileReply: ((r: { data: unknown; error: unknown }) => void) | null = null;
 jest.mock("@/lib/supabase", () => {
   const chain = (table: string) => {
     const q: Record<string, unknown> = {};
@@ -50,13 +49,13 @@ function Probe() {
   return <Text>{loading ? "loading" : (profile?.username ?? "none")}</Text>;
 }
 
-beforeEach(async () => {
+beforeEach(() => {
   mockProfileReply = null;
-  await AsyncStorage.clear();
+  return AsyncStorage.clear();
 });
 
-/** İstek başlamadan cevap verilirse boşa gider (yoğun makinede sabit süre yetmiyordu). */
-async function replyProfile(r: Parameters<ProfileReply>[0]) {
+/** İstek gerçekten başlayınca yanıtla (sabit süre beklemek yoğun makinede yetmiyordu). */
+async function replyProfile(r: { data: unknown; error: unknown }) {
   await waitFor(() => expect(mockProfileReply).not.toBeNull());
   mockProfileReply!(r);
 }

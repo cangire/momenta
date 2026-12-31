@@ -2,6 +2,7 @@ import "react-native-url-polyfill/auto";
 import { createClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
 
+import { requestFailed, requestSucceeded, setProbe } from "@/lib/network-status";
 import { getLocale, getRegion } from "@/lib/i18n";
 import { getTitleMode } from "@/lib/title-mode";
 import { secureStorage } from "@/lib/secure-storage";
@@ -37,11 +38,24 @@ export const supabase = createClient(
         if (String(input instanceof Request ? input.url : input).includes("/functions/v1/")) {
           headers.set("X-Region", getRegion());
         }
-        return fetch(input, { ...init, headers });
+        return fetch(input, { ...init, headers }).then(
+          (res) => {
+            requestSucceeded();
+            return res;
+          },
+          (e) => {
+            requestFailed(e);
+            throw e;
+          },
+        );
       },
     },
   },
 );
+
+// Bağlantı yoklaması (lib/network-status.ts): oturum istemeyen en küçük uç.
+if (isSupabaseConfigured)
+  setProbe((signal) => fetch(`${url}/auth/v1/health`, { headers: { apikey: publishableKey }, signal }));
 
 // Uygulama ön plandayken oturum token'ını otomatik yenile.
 if (Platform.OS !== "web") {

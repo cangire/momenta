@@ -2,8 +2,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { Meme } from "@momenta/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { MemeView } from "@/components/meme-view";
 import { colors } from "@/constants/colors";

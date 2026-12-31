@@ -196,6 +196,9 @@ importers:
       '@expo-google-fonts/bangers':
         specifier: ^0.4.1
         version: 0.4.1
+      '@expo-google-fonts/bricolage-grotesque':
+        specifier: ^0.4.2
+        version: 0.4.2
       '@expo-google-fonts/caveat':
         specifier: ^0.4.2
         version: 0.4.2
@@ -971,6 +974,9 @@ packages:
 
   '@expo-google-fonts/bangers@0.4.1':
     resolution: {integrity: sha512-yc/iz6OOs3b6JW5KXZFhiwyAxsZHR3JQC854frmsOVWcOeZzCuwvFE/dIywHR+wy6Y7pv0eBwgMJqO7gkav2mQ==}
+
+  '@expo-google-fonts/bricolage-grotesque@0.4.2':
+    resolution: {integrity: sha512-3GubQsba64icub09CnJJgpgMGjHKRfUuGNzeGZfX9TNLDJMiMXxt6FpeqkbRq5PuizFUHDBwKgsnRp4zxff4iA==}
 
   '@expo-google-fonts/caveat@0.4.2':
     resolution: {integrity: sha512-kCG35tRUX8Wi+u0Jh5ck3K1u7vZkdLnwRTuKMrEnlVmikvxQFXN1KjF5cL2vqRG7Hwm7648Zl8xe1BWAoIsPCA==}
@@ -6553,6 +6559,8 @@ snapshots:
   '@expo-google-fonts/anton@0.4.2': {}
 
   '@expo-google-fonts/bangers@0.4.1': {}
+
+  '@expo-google-fonts/bricolage-grotesque@0.4.2': {}
 
   '@expo-google-fonts/caveat@0.4.2': {}
 

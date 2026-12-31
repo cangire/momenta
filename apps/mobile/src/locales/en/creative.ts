@@ -71,7 +71,7 @@ const creative: Shape<typeof tr> = {
     releaseOut: "Released: ",
     notifyOnRelease: " · notify me on release",
     aboutLabel: "From the creator",
-    spoilerTap: "Contains spoilers — tap to show",
+    spoilerTap: "Contains spoilers, tap to show",
     reportTitle: "Report post",
   },
   creator: {
@@ -284,6 +284,20 @@ const creative: Shape<typeof tr> = {
     spoiler: "Contains spoilers",
     spoilerHint: "If checked, it's blurred at first.",
     rules: "Insults, hate speech and other people's personal images are not allowed; reported memes are removed.",
+  },
+  cutout: {
+    title: "Your stickers",
+    pick: "Cut from photo",
+    cutting: "Cutting…",
+    remove: "Remove background",
+    edge: "White edge",
+    saved: "Your sticker {n}",
+    hint: "The person or object is separated from the background. Your photo stays on your phone.",
+    noSubject: "No person or object to cut out was found in this photo. Try a clearer one.",
+    downloading: "The cutout tool is downloading to your phone. Try again in a moment.",
+    failed: "The photo couldn't be cut out. Try again.",
+    deleteTitle: "Delete this sticker?",
+    deleteBody: "It's removed from your phone; what you've shared isn't affected.",
   },
   memes: {
     stillOne: "Moment",
@@ -644,6 +658,8 @@ const creative: Shape<typeof tr> = {
       "Recording starts when the video starts over and stops when it ends; talk while watching the video. Or pick a sound from your files: it plays over the video.",
   },
   memePicker: {
+    tabMine: "Mine",
+    emptyMine: "You haven't shared a Moment or Clip yet.",
     tabStickers: "Stickers",
     tabMedia: "This title",
     tabStarred: "Starred",
@@ -654,7 +670,7 @@ const creative: Shape<typeof tr> = {
     makeForTitle: "Make a Moment for this title",
   },
   memeView: {
-    spoiler: "Spoiler — tap to show",
+    spoiler: "Spoiler, tap to show",
   },
   memeVoice: {
     stop: "Stop voice-over",

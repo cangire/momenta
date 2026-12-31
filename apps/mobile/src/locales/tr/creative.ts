@@ -69,7 +69,7 @@ const creative = {
     releaseOut: "Çıktı: ",
     notifyOnRelease: " · çıkınca haber ver",
     aboutLabel: "Üretici anlatıyor",
-    spoilerTap: "Spoiler içeriyor — göstermek için dokun",
+    spoilerTap: "Spoiler içeriyor, göstermek için dokun",
     reportTitle: "Paylaşımı şikâyet et",
   },
   creator: {
@@ -281,6 +281,20 @@ const creative = {
     spoiler: "Spoiler içeriyor",
     spoilerHint: "İşaretlersen önce bulanık görünür.",
     rules: "Hakaret, nefret söylemi ve başkasına ait kişisel görseller yasak; şikâyet edilen memeler kaldırılır.",
+  },
+  cutout: {
+    title: "Çıkartmaların",
+    pick: "Fotoğraftan kes",
+    cutting: "Kesiliyor…",
+    remove: "Arka planı sil",
+    edge: "Beyaz kenar",
+    saved: "{n}. çıkartman",
+    hint: "Fotoğraftaki kişi ya da nesne arka plandan ayrılır. Fotoğrafın telefonundan çıkmaz.",
+    noSubject: "Bu fotoğrafta kesilecek bir kişi ya da nesne bulunamadı. Daha net bir fotoğraf dene.",
+    downloading: "Kesme aracı telefonuna iniyor. Birazdan tekrar dene.",
+    failed: "Fotoğraf kesilemedi. Tekrar dene.",
+    deleteTitle: "Çıkartma silinsin mi?",
+    deleteBody: "Telefonundan silinir; paylaştıkların etkilenmez.",
   },
   memes: {
     stillOne: "Anlık",
@@ -640,6 +654,8 @@ const creative = {
       "Kayıt video baştan başlarken başlar, video bitince durur; videoya bakarak konuş. Ya da dosyalarından bir ses seç: videonun üstünde o çalar.",
   },
   memePicker: {
+    tabMine: "Benimkiler",
+    emptyMine: "Henüz bir anlık ya da kesit paylaşmadın.",
     tabStickers: "Çıkartma",
     tabMedia: "Bu içerik",
     tabStarred: "Yıldızlı",
@@ -650,7 +666,7 @@ const creative = {
     makeForTitle: "Bu içerik için anlık yap",
   },
   memeView: {
-    spoiler: "Spoiler — göstermek için dokun",
+    spoiler: "Spoiler, göstermek için dokun",
   },
   memeVoice: {
     stop: "Seslendirmeyi durdur",

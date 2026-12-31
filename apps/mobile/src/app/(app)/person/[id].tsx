@@ -1,15 +1,22 @@
 import type { PersonDetail } from "@momenta/shared";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { Link, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
+import { ConcertButton } from "@/components/concert-button";
 import { FollowPersonButton } from "@/components/follow-person-button";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
+import { ScrollButton } from "@/components/scroll-button";
+import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
+import { isMusician } from "@/lib/concerts";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/i18n";
 
@@ -17,6 +24,7 @@ import { t } from "@/lib/i18n";
 const PREVIEW = 8;
 
 export default function PersonScreen() {
+  const { list: scroll, toTop, far } = useScrollTop();
   const media = useMediaMenu();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [state, setState] = useState<{ id: string; person: PersonDetail | null; error: string | null } | null>(null);
@@ -65,6 +73,7 @@ export default function PersonScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <SectionList
         {...listPerfClip}
+        {...scroll}
         sections={sections}
         keyExtractor={(item, index) => `${item.id}-${index}`}
         stickySectionHeadersEnabled={false}
@@ -81,6 +90,9 @@ export default function PersonScreen() {
               </View>
             </View>
             <FollowPersonButton person={p} />
+            {isMusician(p.id) ? (
+              <ConcertButton artist={{ personId: p.id, artist: p.name, photoUrl: p.photoUrl ?? null }} />
+            ) : null}
             {p.bio ? (
               <Pressable onPress={() => setBioOpen((v) => !v)}>
                 <Text style={styles.bio} numberOfLines={bioOpen ? undefined : 4}>
@@ -91,6 +103,7 @@ export default function PersonScreen() {
             {p.groups.length > 1 ? (
               <ScrollView
                 horizontal
+                scrollsToTop={false}
                 showsHorizontalScrollIndicator={false}
                 style={styles.chipScroll}
                 contentContainerStyle={styles.chips}
@@ -150,18 +163,19 @@ export default function PersonScreen() {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
       {media.menu}
+      <ScrollButton to="up" visible={far} onPress={() => toTop()} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
+  content: { paddingHorizontal: 20, paddingTop: HEADER_SPACE, paddingBottom: 40 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
   flex: { flex: 1 },
   header: { gap: 14 },
   identity: { flexDirection: "row", alignItems: "center", gap: 16 },
-  name: { color: colors.text, fontSize: 26, fontWeight: "800" },
+  name: { color: colors.text, fontSize: 26, fontFamily: fonts.display },
   role: { color: colors.accent, fontSize: 14, fontWeight: "700", marginTop: 2 },
   muted: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   bio: { color: colors.textSoft, fontSize: 14, lineHeight: 21 },
@@ -171,7 +185,7 @@ const styles = StyleSheet.create({
   chipSelected: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
   chipTextSelected: { color: colors.text },
-  sectionHeader: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 20, marginBottom: 4 },
+  sectionHeader: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 20, marginBottom: 4 },
   sectionCount: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   credit: { color: colors.textSoft, fontSize: 13, fontStyle: "italic", marginTop: 2 },
   more: { paddingVertical: 12, alignItems: "center" },

@@ -2,13 +2,16 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { type MediaType } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import { saveLibraryEntry } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
 import { useHiddenTypes } from "@/lib/content-types";
@@ -111,7 +114,7 @@ export default function UpcomingScreen() {
           .map((s) => (
             <View key={s.key} style={styles.shelf}>
               <Text style={styles.heading}>{s.title}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+              <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
                 {s.items.map((i) => {
                   const added = inLibrary.has(i.id);
                   const when = dateText(i);
@@ -172,12 +175,12 @@ export default function UpcomingScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingTop: 100, paddingBottom: 40 },
+  content: { paddingTop: HEADER_SPACE, paddingBottom: 40 },
   lead: { color: colors.textSoft, fontSize: 14, lineHeight: 20, paddingHorizontal: 20 },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 14, textAlign: "center", marginTop: 20 },
   shelf: { marginTop: 24 },
-  heading: { color: colors.text, fontSize: 19, fontWeight: "800", paddingHorizontal: 20, marginBottom: 10 },
+  heading: { color: colors.text, fontSize: 19, fontFamily: fonts.display, paddingHorizontal: 20, marginBottom: 10 },
   row: { paddingHorizontal: 20, gap: 12 },
   card: { width: W },
   poster: { width: W, height: W * 1.5, borderRadius: 10, backgroundColor: colors.surface },
@@ -190,7 +193,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
-  dateText: { color: colors.text, fontSize: 11, fontWeight: "800" },
+  dateText: { color: colors.onImage, fontSize: 11, fontWeight: "800" },
   title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, minHeight: 34 },
   add: {
     flexDirection: "row",

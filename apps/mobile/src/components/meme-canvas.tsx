@@ -1,8 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { useRef, useState, type Ref } from "react";
-import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
+import { StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { FxAnim, FxBubble } from "@/components/fx-layer";
 import { filterOverlay, fontFamily, type FilterKey, type FontKey } from "@/lib/editor-presets";
@@ -26,6 +27,8 @@ export interface MemeLayer {
   /** Fotoğraf: genişlik / yükseklik. */
   aspect?: number;
   round?: boolean;
+  /** Arka planı silinmiş fotoğraf: düz ve beyaz kenarlı hâli (`uri` ikisinden biri). */
+  cutout?: { plain: string; outlined: string };
   color?: string;
   /** Yazı: klasik meme (beyaz, kalın gölge) yerine renkli kutu içinde. */
   boxed?: boolean;
@@ -403,7 +406,7 @@ export function LayerBody({ layer, w }: { layer: Omit<MemeLayer, "id" | "x" | "y
     return (
       <Image
         source={layer.uri}
-        style={{ width: px, height: px / ar, borderRadius: layer.round ? px / 2 : 6 }}
+        style={{ width: px, height: px / ar, borderRadius: layer.round ? px / 2 : layer.cutout ? 0 : 6 }}
         contentFit="cover"
       />
     );
@@ -459,7 +462,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerFill,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,

@@ -1,12 +1,19 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { LoadError } from "@/components/load-error";
+import { logError } from "@/lib/report-error";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { Link, useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PersonAvatar } from "@/components/people-row";
+import { ScrollButton } from "@/components/scroll-button";
+import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import { getNotifications, markAllNotificationsRead, type AppNotification } from "@/lib/notifications";
 import { getFollowedPeople, type FollowedPerson } from "@/lib/person-follows";
 import { timeAgoTr } from "@/lib/reviews";
@@ -31,16 +38,23 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   voice: "mic",
   promo: "megaphone",
   creation: "color-palette",
+  concert: "ticket",
 };
 
 /** Bildirimler: yeni eserler (takip edilen kişiler) ve sosyal olaylar. Açılınca hepsi okundu sayılır. */
 export default function NotificationsScreen() {
+  const { list: scroll, toTop, far } = useScrollTop();
   const { session } = useAuth();
   const myId = session?.user.id;
   const router = useRouter();
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [people, setPeople] = useState<FollowedPerson[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -51,25 +65,27 @@ export default function NotificationsScreen() {
           if (cancelled) return;
           setItems(n);
           setPeople(p);
-          setError(null);
+          setFailed(false);
           // Okunmamış vurgusu bu ziyarette kalsın; sunucuda okundu işaretle.
           if (n.some((x) => !x.readAt)) markAllNotificationsRead(myId);
         })
-        .catch((e: { message?: string }) => {
+        .catch((e) => {
           if (cancelled) return;
-          setItems([]);
-          setError(e?.message ?? t("notifications.loadFailed"));
+          setFailed(true);
+          logError(e, "notifications.load");
         });
       return () => {
         cancelled = true;
       };
-    }, [myId]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- attempt: "Tekrar dene"
+    }, [myId, attempt]),
   );
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
         {...listPerfClip}
+        {...scroll}
         data={items ?? []}
         keyExtractor={(n) => n.id}
         contentContainerStyle={styles.list}
@@ -80,7 +96,7 @@ export default function NotificationsScreen() {
             {people.length === 0 ? (
               <Text style={styles.muted}>{t("notifications.followingEmpty")}</Text>
             ) : (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
+              <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
                 {people.map((p) => (
                   <Link key={p.personId} href={{ pathname: "/person/[id]", params: { id: p.personId } }} asChild>
                     <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
@@ -104,10 +120,10 @@ export default function NotificationsScreen() {
           </View>
         }
         ListEmptyComponent={
-          items === null ? (
+          items === null && failed ? (
+            <LoadError onRetry={retry} style={styles.spinner} />
+          ) : items === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
-          ) : error ? (
-            <Text style={styles.error}>{error}</Text>
           ) : (
             <Text style={styles.muted}>{t("notifications.empty")}</Text>
           )
@@ -145,19 +161,20 @@ export default function NotificationsScreen() {
           );
         }}
       />
+      <ScrollButton to="up" visible={far} onPress={() => toTop()} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
+  list: { paddingHorizontal: 20, paddingTop: HEADER_SPACE, paddingBottom: 40 },
   flex: { flex: 1, gap: 2 },
   spinner: { marginTop: 30 },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   error: { color: colors.danger, fontSize: 14 },
   peopleBlock: { gap: 10, marginBottom: 6 },
-  blockTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  blockTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   spaced: { marginTop: 14 },
   people: { gap: 14 },
   person: { width: 72, alignItems: "center", gap: 4 },
@@ -177,5 +194,5 @@ const styles = StyleSheet.create({
   titleUnread: { color: colors.text, fontWeight: "800" },
   body: { color: colors.textMuted, fontSize: 13 },
   time: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accentFill },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent },
 });

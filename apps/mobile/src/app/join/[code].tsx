@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { getGroupInvite, joinGroup, rememberGroupInvite, type GroupInvitePreview } from "@/lib/group-invite";
 import { t } from "@/lib/i18n";
 import { logError } from "@/lib/report-error";
@@ -120,7 +121,7 @@ export default function JoinGroupScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg, justifyContent: "center" },
   content: { padding: 24, gap: 10, alignItems: "center", maxWidth: 480, width: "100%", alignSelf: "center" },
-  title: { color: colors.text, fontSize: 24, fontWeight: "800", textAlign: "center" },
+  title: { color: colors.text, fontSize: 26, fontFamily: fonts.display, textAlign: "center" },
   body: { color: colors.textSoft, fontSize: 16, lineHeight: 23, textAlign: "center" },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20, textAlign: "center" },
   actions: { alignSelf: "stretch", gap: 10, marginTop: 14 },

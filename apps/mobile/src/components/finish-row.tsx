@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { DateField } from "@/components/date-field";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { finishAgain, finishVerb, getFinish, setFinishedOn, undoFinishAgain, type Finish } from "@/lib/finish";
 import { tap } from "@/lib/haptics";
