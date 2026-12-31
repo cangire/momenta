@@ -5,11 +5,13 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { SeasonCard } from "@/components/season-card";
+import { FinishedBanner } from "@/components/finished-banner";
 import { Button } from "@/components/form";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
+import { setOwnTheme } from "@/lib/own-season";
 import { showError } from "@/lib/report-error";
 import { getThemeChoice, resolveTheme, setThemeChoice, THEME_CHOICES, type ThemeChoice } from "@/lib/supporter-theme";
 import { useAuth } from "@/providers/auth-provider";
@@ -37,6 +39,7 @@ export default function SupporterThemeScreen() {
     setChoice(next);
     try {
       await setThemeChoice(userId, next);
+      setOwnTheme(userId, next);
     } catch (e) {
       setChoice(before);
       showError(e, "supporterTheme.save");
@@ -47,6 +50,12 @@ export default function SupporterThemeScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.lead}>{t("supporterTheme.lead")}</Text>
+        <Text style={styles.sample}>{t("supporterTheme.sample")}</Text>
+        <FinishedBanner
+          title={t("libraryControls.done.watch")}
+          sub={t("supporterTheme.sampleSub")}
+          season={resolveTheme(choice ?? "auto")}
+        />
         {THEME_CHOICES.map((c) => (
           <Pressable
             key={c}
@@ -77,6 +86,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 6 },
   lead: { color: colors.textMuted, fontSize: 14, marginBottom: 6 },
+  sample: { color: colors.textMuted, fontSize: 13, fontWeight: "700", marginTop: 4 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
   plain: {
     borderWidth: 1,
