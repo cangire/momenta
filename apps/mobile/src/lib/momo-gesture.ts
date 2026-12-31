@@ -4,10 +4,11 @@ import { Animated, Easing, Platform } from "react-native";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { shuffled } from "@/lib/shuffled";
 
-/** Patisini yalar, ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, yanına gelen kutuya atlayıp uyur, esneyip gerinir; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
+/** Patisini yalar, iki ayağının üstünde ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, yanına gelen kutuya atlayıp uyur, esneyip gerinir, minderde hamur yoğurur; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
 export type MomoGesture =
   | "lick"
   | "scratch"
+  | "knead"
   | "push"
   | "chase"
   | "yawn"
@@ -22,13 +23,14 @@ export type MomoGesture =
   | "swat"
   | "hiss"
   | "box";
-export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "chase", "sniff", "scratch", "box", "yawn"];
+export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "chase", "sniff", "scratch", "box", "yawn", "knead"];
 /** Uyurken yalnızca esner. */
 export const SLEEP_GESTURES: MomoGesture[] = ["yawn"];
 
 export const LENGTH: Record<MomoGesture, number> = {
   lick: 4400,
-  scratch: 4400,
+  scratch: 5400,
+  knead: 8000,
   push: 5200,
   chase: 9200,
   sniff: 4600,
@@ -142,19 +144,31 @@ export const MOVES: Record<MomoGesture, Moves> = {
       [0, 0],
     ],
   },
-  // Ekrana bakar; her çekişte ağırlığını patisine verir.
+  // Çömelip arka ayaklarının üstünde doğrulur, çeken patisine doğru eğilir. Anları: lib/momo-stand.ts.
   scratch: {
     head: [
-      [0, 0.18, 0.3, 0.41, 0.52, 0.63, 0.74, 0.9, 1],
-      [0, 4, -3, 4, -3, 4, -3, 0, 0],
+      [0, 0.16, 0.27, 0.365, 0.46, 0.555, 0.65, 0.745, 0.9, 1],
+      [0, 0, -5, 5, -5, 5, -5, 5, 0, 0],
     ],
     body: [
-      [0, 0.18, 0.3, 0.41, 0.52, 0.63, 0.74, 0.9, 1],
-      [0, 0.5, -1.5, 0.5, -1.5, 0.5, -1.5, 0, 0],
+      [0, 0.16, 0.27, 0.365, 0.46, 0.555, 0.65, 0.745, 0.88, 1],
+      [0, 0, -1.6, 1.6, -1.6, 1.6, -1.6, 1.6, 0, 0],
     ],
     stretch: [
-      [0, 0.18, 0.3, 0.41, 0.52, 0.63, 0.74, 0.9, 1],
-      [1, 1.05, 0.98, 1.05, 0.98, 1.05, 0.98, 1, 1],
+      [0, 0.06, 0.15, 0.2, 0.82, 0.91, 0.95, 1],
+      [1, 0.93, 1.04, 1, 1, 0.94, 1.01, 1],
+    ],
+  },
+  // Gözlerini yumar, patileri basarken başı usulca sallanır. Anları: lib/momo-knead.ts.
+  knead: {
+    head: [
+      [0, 0.16, 0.24, 0.37, 0.5, 0.63, 0.76, 0.9, 1],
+      [0, 0, -4, 4, -4, 4, -4, 0, 0],
+    ],
+    body: FLAT,
+    nod: [
+      [0, 0.16, 0.24, 0.3, 0.37, 0.43, 0.5, 0.56, 0.63, 0.69, 0.76, 0.9, 1],
+      [0, 0, 2.5, 0.5, 2.5, 0.5, 2.5, 0.5, 2.5, 0.5, 2.5, 0, 0],
     ],
   },
   // Patisini uzatırken başını yana eğer.

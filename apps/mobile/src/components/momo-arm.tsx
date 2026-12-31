@@ -1,7 +1,9 @@
 import { Animated, StyleSheet, View } from "react-native";
 
-import { PAD_BOX, PawPad, showsPad, SWIPES } from "@/components/momo-scratch";
+import { PAD_BOX, PawPad, showsPad } from "@/components/momo-scratch";
 import { type MomoGesture, smooth, type Track } from "@/lib/momo-gesture";
+import { PRESSES } from "@/lib/momo-knead";
+import { SWIPES } from "@/lib/momo-stand";
 
 /** scripts/momo-kedi.mjs tuvali (146 birim): omuz gövdenin içinde, kol oradan çizgisiz çıkar. */
 const SHOULDER = { x: -23, y: -34 };
@@ -31,6 +33,28 @@ type Step = [at: number, x: number, y: number, bend: number];
 /** Otururken bastığı yer: her jest burada başlar ve biter. */
 const DOWN = [-13.5, 0, 0] as const;
 
+const scratching = (other: boolean): Step[] => [
+  [0, ...DOWN],
+  [0.07, ...DOWN],
+  [0.16, -50, -62, 30],
+  ...SWIPES.filter((w) => w.other === other).flatMap(({ from, to, x, top, bottom }): Step[] => [
+    [from, x, top, 25],
+    [to, x + 2, bottom, -10],
+  ]),
+  [0.8, -44, -34, 10],
+  [0.9, ...DOWN],
+  [1, ...DOWN],
+];
+
+/** Biri basarken öbürü kalkar. */
+const kneading = (other: boolean): Step[] => [
+  [0, ...DOWN],
+  [0.15, ...DOWN],
+  ...PRESSES.map((p): Step => (p.other === other ? [p.at, -17, 3, 0] : [p.at, -27, -13, 25])),
+  [0.86, ...DOWN],
+  [1, ...DOWN],
+];
+
 export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
   // Pati yandan ağza çıkar, dört kez iner kalkar.
   lick: [
@@ -48,18 +72,10 @@ export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
     [0.91, ...DOWN],
     [1, ...DOWN],
   ],
-  // Patisini ekrana kaldırır, üç kez aşağı çeker. Çekiş anları ve izler: momo-scratch.tsx.
-  scratch: [
-    [0, ...DOWN],
-    [0.05, ...DOWN],
-    [0.12, -48, -40, 35],
-    ...SWIPES.flatMap(({ from, to, x, top, bottom }): Step[] => [
-      [from, x, top, 25],
-      [to, x + 2, bottom, -10],
-    ]),
-    [0.9, ...DOWN],
-    [1, ...DOWN],
-  ],
+  // Arka ayaklarının üstünde ekranı tırmalar; öbür pati sıradaki çekişi yapar. Anları: lib/momo-stand.ts.
+  scratch: scratching(false),
+  // Minderde hamur yoğurur.
+  knead: kneading(false),
   // Patisini uzatır, sevilirken usulca oynatır.
   paw: [
     [0, ...DOWN],
@@ -145,6 +161,13 @@ export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
   ],
 };
 
+/** Öbür ön bacağın da oynadığı jestler (aynada, kendi yanından bakınca). */
+export const OTHER_ARM: Partial<Record<MomoGesture, Step[]>> = {
+  cheer: ARMS.cheer,
+  scratch: scratching(true),
+  knead: kneading(true),
+};
+
 const REST: Step[] = [
   [0, ...DOWN],
   [1, ...DOWN],
@@ -165,14 +188,17 @@ interface Props {
   gesture: MomoGesture | null;
   at: Animated.Value;
   size: number;
+  /** Öbür ön bacak: aynada çizilir, yalnızca iki patili jestlerde oynar. */
+  other?: boolean;
 }
 
 /**
  * Momo'nun ön bacağı: otururken yere basar, jestte omuzdan kalkıp uzanır, sonra yerine iner. Hep aynı parça olduğu için
  * hiçbir anda belirip kaybolmaz. `at` jestin 0 → 1 ilerleyişi.
  */
-export function MomoArm({ gesture, at, size }: Props) {
-  const steps = (gesture && ARMS[gesture]) || REST;
+export function MomoArm({ gesture, at, size, other = false }: Props) {
+  const acts = gesture ? (other ? OTHER_ARM : ARMS)[gesture] : undefined;
+  const steps = acts ?? REST;
   const { lift, reach, bend } = aim(steps);
   const turn = ([inputRange, degrees]: Track) => ({
     rotate: at.interpolate({ inputRange, outputRange: degrees.map((d) => `${d}deg`) }),
@@ -216,9 +242,9 @@ export function MomoArm({ gesture, at, size }: Props) {
               <View key={y} style={[styles.toe, { left: BOX / 2 + length + 4, top: BOX / 2 + y - 3 }]} />
             ))
           : null}
-        {i === LINKS.length - 1 && showsPad(gesture) ? (
+        {i === LINKS.length - 1 && acts && showsPad(gesture) ? (
           <View style={[styles.pad, { left: BOX / 2 + length - PAD_BOX / 2 }]}>
-            <PawPad gesture={gesture} at={at} outline={outline} />
+            <PawPad gesture={gesture} at={at} outline={outline} other={other} />
           </View>
         ) : null}
         {chain(i + 1, outline)}
@@ -227,7 +253,7 @@ export function MomoArm({ gesture, at, size }: Props) {
   };
   return (
     <Animated.View
-      testID={gesture && ARMS[gesture] ? `momo-${gesture}` : "momo-leg"}
+      testID={!acts ? "momo-leg" : other ? `momo-${gesture}-other` : `momo-${gesture}`}
       style={[
         styles.box,
         {

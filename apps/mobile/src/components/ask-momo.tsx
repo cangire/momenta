@@ -1,14 +1,14 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 
 import { MomoCat } from "@/components/momo-cat";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { momoState, useMomoHidden, type MomoMood } from "@/lib/momo";
 import { useFinishedGear } from "@/lib/momo-gear";
-import { MOMO_GESTURES } from "@/lib/momo-gesture";
+import { type MomoGesture, MOMO_GESTURES } from "@/lib/momo-gesture";
 import { t, type TKey } from "@/lib/i18n";
 import { useOwnSeason, useOwnSeasonWaiting } from "@/lib/own-season";
 
@@ -18,6 +18,8 @@ const LINES: Record<MomoMood, TKey[]> = {
   sleep: ["momo.sleep1", "momo.sleep2"],
 };
 const CAT = 84;
+/** Kutu gelirken Momo yana yürür: söz bu sürede çekilip yer açar. */
+const HUSH_MS = 300;
 
 /** Ana sayfadaki Asistan girişi: çubuğun üstünde Momo ve sözü. Kedi kapatıldıysa yalnızca alt başlık ve çubuk. */
 export function AskMomo() {
@@ -26,6 +28,17 @@ export function AskMomo() {
   const waiting = useOwnSeasonWaiting();
   const [state, setState] = useState(() => momoState());
   const [focused, setFocused] = useState(false);
+  const [voice] = useState(() => new Animated.Value(1));
+  const makeRoom = useCallback(
+    (gesture: MomoGesture | null) =>
+      Animated.timing(voice, {
+        toValue: gesture === "box" ? 0 : 1,
+        duration: HUSH_MS,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      }).start(),
+    [voice],
+  );
   // Sayfaya her dönüşte: az önce bir şey bitirildiyse sevinir, gece olduysa uyur.
   useFocusEffect(
     useCallback(() => {
@@ -52,11 +65,11 @@ export function AskMomo() {
             <View style={styles.perch}>
               {hidden === null || waiting ? null : (
                 <>
-                  <View style={styles.bubble}>
+                  <Animated.View testID="momo-line" style={[styles.bubble, { opacity: voice }]}>
                     <Text style={styles.line} numberOfLines={2}>
                       {line}
                     </Text>
-                  </View>
+                  </Animated.View>
                   <MomoCat
                     size={CAT}
                     mood={state.mood}
@@ -64,6 +77,7 @@ export function AskMomo() {
                     gear={gear}
                     mirror
                     gestures={focused ? MOMO_GESTURES : undefined}
+                    onGesture={makeRoom}
                   />
                 </>
               )}

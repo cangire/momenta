@@ -27,6 +27,16 @@ const popcorn = `<path d="M-70-20h20l-3 20h-14Z" fill="#fff" stroke="#8E1B22" st
 const limb = (d) =>
   `<path d="${d}" ${st(16.4)} fill="none"/><path d="${d}" stroke="${FUR}" stroke-width="11.600" stroke-linecap="round" fill="none"/>`;
 const leap = `${limb("M52-74C66-78 70-90 63-100")}<path d="M65-95L63-100" stroke="${DARK}" stroke-width="11.600" stroke-linecap="round"/>${limb("M44-58L62-40")}${limb("M-8-56L-34-42")}<path d="M-34-84C-14-94 34-90 50-76 62-64 56-48 42-46 20-42-16-44-34-56Z" fill="${FUR}" ${st(2.4)}/><path d="M-30-56C-10-46 16-45 36-47 20-56-10-58-30-60Z" fill="${BELLY}"/><path d="M14-86q4 7 2 14M29-83q4 7 1 14M43-77q3 6-1 12" stroke="${DARK}" stroke-width="4.500" stroke-linecap="round" fill="none"/>${limb("M36-54L50-34")}${limb("M-16-54L-44-48")}`;
+/** Arka ayaklarının üstünde: altı yuvarlak gövde ve yerde kalan iki bacak (momo-stand.tsx). */
+const upright = `<path d="M-31-14C-39-36-26-66 0-66S39-36 31-14C27 3-27 3-31-14Z" fill="${FUR}" ${st()}/><path d="M-16-12C-20-28-12-46 0-46S20-28 16-12C12-1-12-1-16-12Z" fill="${BELLY}"/><path d="M-36-24l10 1M-36-15l10-1M36-24l-10 1M36-15l-10-1" stroke="${DARK}" stroke-width="4" stroke-linecap="round"/>`;
+const hind = [-1, 1]
+  .map(
+    (s) =>
+      `<path d="M${s * 16}-36V-9" ${st(21)} fill="none"/><path d="M${s * 8}0C${s * 4}-11 ${s * 28}-12 ${s * 29}-4 ${s * 29} 0 ${s * 27} 0 ${s * 25} 0Z" fill="${FUR}" ${st()}/><path d="M${s * 16}-36V-8" stroke="${FUR}" stroke-width="16.200" stroke-linecap="round" fill="none"/><path d="M${s * 16}-1.500v-3.500M${s * 21.5}-1.500v-3.500" ${st(1.6)}/>`,
+  )
+  .join("");
+/** Üstünde hamur yoğurduğu minder (momo-cushion.tsx). */
+const cushion = `<path d="M-40-26C-20-31 20-31 40-26 48-24 45-19 43-13 45-6 48-1 40 0 20 3-20 3-40 0-48-1-45-6-43-13-45-19-48-24-40-26Z" fill="#8F7BFF" stroke="#4A3BA8" stroke-width="2.400" stroke-linejoin="round"/><path d="M-36-21C-18-25 18-25 36-21" fill="none" stroke="#B9ACFF" stroke-width="3" stroke-linecap="round"/><path d="M-30-3C-14-1 14-1 30-3" fill="none" stroke="#6F5BE0" stroke-width="2.600" stroke-linecap="round"/><circle cx="-42" cy="-24" r="3" fill="#FFD34D" stroke="#4A3BA8" stroke-width="1.600"/><circle cx="42" cy="-24" r="3" fill="#FFD34D" stroke="#4A3BA8" stroke-width="1.600"/>`;
 /** Yandan yürüyüş: iki adım resmi sırayla görünür. Bacaklar [omuzdan, yere]; ilk ikisi arkada kalan bacaklar. */
 const walk = ([farFront, farHind, front, hind]) => {
   const leg = (x, to) => limb(`M${x}-25L${to}-8.500`);
@@ -123,6 +133,9 @@ const layers = {
   butterfly,
   ...Object.fromEntries(Object.entries(GEAR).map(([name, svg]) => [`gear-${name}`, onHead(svg)])),
   popcorn,
+  upright,
+  hind,
+  cushion,
   leap,
   "walk-1": walk([-2, 27, -24, 48]),
   "walk-2": walk([-20, 42, -9, 34]),
