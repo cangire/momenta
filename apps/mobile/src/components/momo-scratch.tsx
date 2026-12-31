@@ -3,9 +3,9 @@ import { Animated, StyleSheet, View } from "react-native";
 import { smooth, type Track } from "@/lib/momo-gesture";
 import { SWIPES, TALL } from "@/lib/momo-stand";
 
-/** İzler bu kadar durur, sonra bu sürede silinir. */
-const STAY = 0.1;
-const FADE = 0.14;
+/** Yüzünün önünde birikmesinler: izler bu kadar durur, sonra bu sürede silinir. */
+const STAY = 0.015;
+const FADE = 0.075;
 const CLAWS = [-8, 0, 8];
 
 /** Ekranda kalan pençe izleri: pati inerken uzar, sonra silinir. Her temada seçilsin diye beyaz, koyu kenarlı. */

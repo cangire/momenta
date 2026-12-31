@@ -21,7 +21,7 @@ import { shuffled } from "@/lib/shuffled";
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: jest.fn(() => false) }));
 
-const id = (testID: string) => screen.queryByTestId(testID, { includeHiddenElements: true });
+const id = (testID: string) => screen.queryAllByTestId(testID, { includeHiddenElements: true })[0] ?? null;
 const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
 beforeEach(() => {

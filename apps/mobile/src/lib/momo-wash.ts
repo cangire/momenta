@@ -47,3 +47,9 @@ export const LEG_UP: { grown: Track; shown: Track } = {
     [0, 0, 1, 1, 0, 0],
   ],
 };
+/** Ön bacakları yüzünü silerken başının önünde, karnına eğilince arkasındadır: yer değiştirdiği an yerde ve baş diktir. */
+export const UNDER: Track = [
+  [0, 0.576, 0.577, 0.99, 0.991, 1],
+  [0, 0, 1, 1, 0, 0],
+];
+export const OVER: Track = [UNDER[0], UNDER[1].map((v) => 1 - v)];

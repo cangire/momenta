@@ -30,6 +30,7 @@ import { LIE_HEAD, LIE_MS, NIGHT_SNORES } from "@/lib/momo-lie";
 import { NAP_HEAD, SITTER } from "@/lib/momo-nap";
 import { useAllLoaded } from "@/lib/momo-loaded";
 import { RISE, SEATED } from "@/lib/momo-stand";
+import { OVER, UNDER } from "@/lib/momo-wash";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import type { Season } from "@/lib/supporter-theme";
 
@@ -184,6 +185,16 @@ export function MomoCat({
   const poseTilt = boxed
     ? at.interpolate({ inputRange: NAP_HEAD.tilt[0], outputRange: NAP_HEAD.tilt[1].map((d) => `${d}deg`) })
     : lie.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `${LIE_HEAD.tilt}deg`] });
+  const curls = gesture === "wash";
+  const arms = (
+    <>
+      {/* Öbür ön bacak: aynı bacağın aynası; yalnızca iki patili jestlerde oynar. */}
+      <View style={[styles.layer, styles.mirror]}>
+        <MomoArm gesture={gesture} at={at} size={size} other />
+      </View>
+      <MomoArm gesture={gesture} at={at} size={size} />
+    </>
+  );
   // Oturan gövde: yatarken alçalıp yerini yatan gövdeye bırakır.
   const sitter = {
     opacity: boxed
@@ -221,7 +232,7 @@ export function MomoCat({
         >
           <Animated.View style={[styles.layer, sitter]}>
             <MomoTail size={size} mood={mood} still={still} />
-            {gesture === "wash" ? <RaisedLeg at={at} /> : null}
+            {curls ? <RaisedLeg at={at} /> : null}
             {stands ? <UprightBody at={at} /> : null}
             <Animated.Image
               source={BODY}
@@ -232,6 +243,7 @@ export function MomoCat({
           </Animated.View>
           <LyingBody lie={lie} breath={breath} onLoad={() => loaded("lying")} />
           {boxed ? <NapBehind at={at} size={size} /> : null}
+          {curls ? <Animated.View style={[styles.layer, { opacity: plain(UNDER) }]}>{arms}</Animated.View> : null}
           <Animated.View
             style={[
               styles.layer,
@@ -347,11 +359,7 @@ export function MomoCat({
           </Animated.View>
           {kneads ? <MomoCushion at={at} size={size} /> : null}
           <Animated.View style={[styles.layer, sitter]}>
-            {/* Öbür ön bacak: aynı bacağın aynası; yalnızca iki patili jestlerde oynar. */}
-            <View style={[styles.layer, styles.mirror]}>
-              <MomoArm gesture={gesture} at={at} size={size} other />
-            </View>
-            <MomoArm gesture={gesture} at={at} size={size} />
+            {curls ? <Animated.View style={[styles.layer, { opacity: plain(OVER) }]}>{arms}</Animated.View> : arms}
           </Animated.View>
         </Animated.View>
         {boxed ? <NapFront at={at} size={size} mirror={mirror} /> : null}
