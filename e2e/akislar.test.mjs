@@ -41,8 +41,11 @@ test("yanlış şifre girişi açmaz, nedenini söyler", async () => {
 test("filmi bitir: kutu çıkar, yenileyince kütüphanede bitmiş durur", async () => {
   const { page, errors } = await signIn(env, "deniz");
   await open(page, `/media/${MEDIA.film}`);
+  // Kutu kayıt bitmeden çıkar; yenilemeden önce kaydın sunucuya ulaşması beklenir.
+  const kayit = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/user_library"));
   await page.getByText("İzledim", { exact: true }).first().click();
   await page.getByTestId("finished-banner").getByTestId("momo-happy").waitFor();
+  assert.ok((await kayit).ok());
   await page.reload();
   await page.getByTestId("finished-banner").waitFor();
   clean(errors);

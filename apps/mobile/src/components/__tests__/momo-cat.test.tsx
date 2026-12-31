@@ -5,7 +5,7 @@ import { MomoCat } from "@/components/momo-cat";
 import { FLICKS } from "@/components/momo-ears";
 import { MomoPopcorn, fall, KERNELS } from "@/components/momo-popcorn";
 import { linkAngles, LINKS } from "@/components/momo-tail";
-import { MOMO_GESTURES, EVERY_MS, FIRST_MS, MOVES, smooth } from "@/lib/momo-gesture";
+import { MOMO_GESTURES, EVERY_MS, FIRST_MS, LENGTH, MOVES, smooth } from "@/lib/momo-gesture";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
 jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: jest.fn(() => false) }));
@@ -38,7 +38,7 @@ it("jestler arada bir ve sırayla oynar, aralarında sakin oturur", async () => 
   expect(id("momo-lick")).toBeNull();
   await pass(FIRST_MS);
   expect(id("momo-lick")).toBeTruthy();
-  await pass(3200);
+  await pass(LENGTH.lick);
   expect(id("momo-lick")).toBeNull();
   await pass(EVERY_MS - 1);
   expect(id("momo-push")).toBeNull();
@@ -61,8 +61,8 @@ it("uyurken, hareket azaltıldığında ve jest istenmediğinde oynamaz", async 
 });
 
 it("hareket çizelgeleri düzgün: anlar 0'dan 1'e artar, her ana bir değer düşer", () => {
-  for (const { paw, head } of Object.values(MOVES))
-    for (const [at, value] of [paw, head, smooth(paw), smooth(head)]) {
+  for (const { paw, head, body } of Object.values(MOVES))
+    for (const [at, value] of [paw, head, body, smooth(paw), smooth(head), smooth(body)]) {
       expect(value).toHaveLength(at.length);
       expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
       expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
@@ -119,5 +119,20 @@ it("kulaklar arada bir seğirir: çoğu zaman kıpırtısız, dalga başta ve so
     expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
     const moving = at.reduce((sum, x, i) => (i && (angle[i] || angle[i - 1]) ? sum + x - at[i - 1] : sum), 0);
     expect(moving).toBeLessThan(0.3);
+  }
+});
+
+it("jestler dinlenme duruşunda başlar ve biter: pati gövdede, baş ve beden dik", () => {
+  for (const { paw, head, body } of Object.values(MOVES)) {
+    // Pati gövdeye indikten sonra silinir (son %10'da kıpırdamaz).
+    const [at, value] = paw;
+    expect(value[at.length - 2]).toBe(-70);
+    expect(at[at.length - 2]).toBeLessThanOrEqual(0.9);
+    const ends = ([, value]: [number[], number[]]) => [value[0], value[value.length - 1]];
+    expect([ends(paw), ends(head), ends(body)]).toEqual([
+      [-70, -70],
+      [0, 0],
+      [0, 0],
+    ]);
   }
 });

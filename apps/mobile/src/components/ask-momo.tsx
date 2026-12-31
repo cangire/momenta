@@ -58,6 +58,7 @@ export function AskMomo() {
                     size={CAT}
                     mood={state.mood}
                     season={season}
+                    mirror
                     gestures={focused ? MOMO_GESTURES : undefined}
                   />
                 </>

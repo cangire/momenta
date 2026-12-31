@@ -28,12 +28,16 @@ const MARKS: ImageSourcePropType = require("@/assets/images/momo/marks.png");
 /** Omuz (-25,-32) ve boyun (0,-46). */
 const PAW_ORIGIN = ["32.9%", "75.3%", 0];
 const HEAD_ORIGIN = ["50%", "65.8%", 0];
+/** Oturduğu yer (0,0): beden buradan eğilir. */
+const GROUND_ORIGIN = ["50%", "97.3%", 0];
 
 interface Props {
   size: number;
   mood?: MomoMood;
   /** Destekçinin teması: bere, çiçek, gözlük, yaprak ya da yılbaşı şapkası. */
   season?: Season | null;
+  /** Aynalı oturur: patisi ve ittiği kutu sağda, kuyruğu solda (ana sayfada çubuğun yakın kenarı sağda). */
+  mirror?: boolean;
   /** Arada bir oynayacağı jestler; verilmezse yalnızca kuyruk ve göz. Uyurken oynamaz. */
   gestures?: MomoGesture[];
 }
@@ -42,7 +46,7 @@ interface Props {
  * Momo: hepsi aynı tuvaldeki katmanlar. Kuyruk kıvrılır, kulaklar seğirir, gözler kırpılır, sevinince zıplar, arada bir jest yapar. "Hareketi Azalt" açıksa
  * durur. Süs sayılır, ekran okuyucu atlar; adı ve işi üstünde durduğu düğmede yazar.
  */
-export function MomoCat({ size, mood = "idle", season = null, gestures }: Props) {
+export function MomoCat({ size, mood = "idle", season = null, mirror = false, gestures }: Props) {
   const still = useReducedMotion();
   const { gesture, at } = useMomoGesture(mood === "sleep" ? undefined : gestures);
   const [blink] = useState(() => new Animated.Value(0));
@@ -82,53 +86,60 @@ export function MomoCat({ size, mood = "idle", season = null, gestures }: Props)
       importantForAccessibility="no-hide-descendants"
       testID={`momo-${mood}`}
     >
-      {gesture === "push" ? <MomoPopcorn at={at} size={size} /> : null}
-      {/* Kutuyu çubuğun yakın kenarına, sağa iter: jest boyunca o yana döner. */}
-      <Animated.View
-        style={[
-          styles.layer,
-          gesture === "push" && { transform: [{ scaleX: track([0, 0.035, 0.965, 1], [1, -1, -1, 1]) }] },
-        ]}
-      >
-        <MomoTail size={size} mood={mood} still={still} />
-        <Image source={BODY} style={styles.layer} />
-        {gesture === "scratch" ? (
-          <Animated.Image
-            source={MARKS}
-            style={[styles.layer, { opacity: track([0, 0.26, 0.34, 0.8, 1], [0, 0, 0.8, 0.8, 0]) }]}
-          />
-        ) : null}
+      <View style={[styles.layer, mirror && styles.mirror]}>
+        {gesture === "push" ? <MomoPopcorn at={at} size={size} /> : null}
         <Animated.View
-          style={[styles.layer, gesture && { transformOrigin: HEAD_ORIGIN, transform: [turn(MOVES[gesture].head)] }]}
+          style={[styles.layer, gesture && { transformOrigin: GROUND_ORIGIN, transform: [turn(MOVES[gesture].body)] }]}
         >
-          <MomoEars mood={mood} still={still} />
-          <Image source={gesture === "lick" ? LICK : HEADS[mood]} style={styles.layer} />
-          {mood === "idle" && gesture !== "lick" ? (
-            <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} />
+          <MomoTail size={size} mood={mood} still={still} />
+          <Image source={BODY} style={styles.layer} />
+          {gesture === "scratch" ? (
+            <Animated.Image
+              source={MARKS}
+              style={[styles.layer, { opacity: track([0, 0.26, 0.34, 0.8, 1], [0, 0, 0.8, 0.8, 0]) }]}
+            />
           ) : null}
-          {season ? (
-            <View style={styles.layer} testID={`momo-hat-${season}`}>
-              <Image source={HATS[season]} style={styles.layer} />
-            </View>
+          <Animated.View
+            style={[styles.layer, gesture && { transformOrigin: HEAD_ORIGIN, transform: [turn(MOVES[gesture].head)] }]}
+          >
+            <MomoEars mood={mood} still={still} />
+            <Image source={HEADS[mood]} style={styles.layer} />
+            {gesture === "lick" ? (
+              <Animated.Image
+                source={LICK}
+                style={[styles.layer, { opacity: track([0, 0.09, 0.14, 0.76, 0.84, 1], [0, 0, 1, 1, 0, 0]) }]}
+              />
+            ) : null}
+            {mood === "idle" && gesture !== "lick" ? (
+              <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} />
+            ) : null}
+            {season ? (
+              <View style={styles.layer} testID={`momo-hat-${season}`}>
+                <Image source={HATS[season]} style={styles.layer} />
+              </View>
+            ) : null}
+          </Animated.View>
+          {gesture ? (
+            <Animated.Image
+              testID={`momo-${gesture}`}
+              source={PAW}
+              style={[
+                styles.layer,
+                {
+                  transformOrigin: PAW_ORIGIN,
+                  opacity: track([0, 0.07, 0.88, 1], [0, 1, 1, 0]),
+                  transform: [turn(MOVES[gesture].paw)],
+                },
+              ]}
+            />
           ) : null}
         </Animated.View>
-        {gesture ? (
-          <Animated.Image
-            testID={`momo-${gesture}`}
-            source={PAW}
-            style={[
-              styles.layer,
-              {
-                transformOrigin: PAW_ORIGIN,
-                opacity: track([0, 0.05, 0.95, 1], [0, 1, 1, 0]),
-                transform: [turn(MOVES[gesture].paw)],
-              },
-            ]}
-          />
-        ) : null}
-      </Animated.View>
+      </View>
     </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({ layer: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" } });
+const styles = StyleSheet.create({
+  layer: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" },
+  mirror: { transform: [{ scaleX: -1 }] },
+});

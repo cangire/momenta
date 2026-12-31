@@ -7,7 +7,7 @@ import { useReducedMotion } from "@/lib/reduced-motion";
 export type MomoGesture = "lick" | "scratch" | "push";
 export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "scratch"];
 
-const LENGTH: Record<MomoGesture, number> = { lick: 3200, scratch: 1900, push: 4200 };
+export const LENGTH: Record<MomoGesture, number> = { lick: 4400, scratch: 2500, push: 4200 };
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
 export const EVERY_MS = 25_000;
@@ -70,44 +70,58 @@ export function useWave(duration: number, still: boolean): Animated.Value {
 
 export type Track = [at: number[], value: number[]];
 interface Moves {
-  /** Pati omuzdan döner (derece; 0 sola uzanmış). */
+  /** Pati omuzdan döner (derece; 0 yana uzanmış, -70 gövdenin üstünde dinlenir). */
   paw: Track;
   /** Baş boyundan eğilir (derece). */
   head: Track;
+  /** Beden oturduğu yerden eğilir (derece; eksi patinin yanına). */
+  body: Track;
 }
 
 export const MOVES: Record<MomoGesture, Moves> = {
   // Pati ağza çıkar, baş dört kez iner kalkar.
   lick: {
     paw: [
-      [0, 0.14, 0.26, 0.38, 0.5, 0.62, 0.74, 0.86, 1],
-      [20, 126, 116, 126, 116, 126, 116, 126, 20],
+      [0, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.74, 0.9, 1],
+      [-70, 126, 116, 126, 116, 126, 116, 126, -70, -70],
     ],
     head: [
-      [0, 0.14, 0.26, 0.38, 0.5, 0.62, 0.74, 0.86, 1],
-      [0, -5, 3, -5, 3, -5, 3, -5, 0],
+      [0, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.74, 0.9, 1],
+      [0, -5, 3, -5, 3, -5, 3, -5, 0, 0],
+    ],
+    body: [
+      [0, 1],
+      [0, 0],
     ],
   },
   // Üç hızlı çekiş.
   scratch: {
     paw: [
-      [0, 0.2, 0.32, 0.45, 0.57, 0.7, 0.82, 1],
-      [0, 32, -34, 32, -34, 32, -34, 0],
+      [0, 0.18, 0.3, 0.41, 0.52, 0.63, 0.74, 0.9, 1],
+      [-70, 32, -34, 32, -34, 32, -34, -70, -70],
     ],
     head: [
       [0, 0.2, 0.82, 1],
       [0, -5, -5, 0],
     ],
+    body: [
+      [0, 0.2, 0.82, 1],
+      [0, -2, -2, 0],
+    ],
   },
-  // Sağa döner, iki kez yoklar, gerilip vurur; kutu kenarda sallanıp düşerken arkasından bakar.
+  // Kutuya doğru eğilir, iki kez yoklar, gerilip vurur; kutu kenarda sallanıp düşerken arkasından bakar.
   push: {
     paw: [
-      [0, 0.1, 0.17, 0.21, 0.27, 0.32, 0.38, 0.48, 0.52, 0.58, 0.68, 0.9, 1],
-      [15, 5, 4, -31, 0, -33, 2, 24, -40, -42, -8, 5, 15],
+      [0, 0.1, 0.17, 0.21, 0.27, 0.32, 0.38, 0.48, 0.52, 0.58, 0.68, 0.88, 1],
+      [-70, -10, 2, -31, 0, -33, 2, 24, -38, -40, -30, -70, -70],
     ],
     head: [
       [0, 0.1, 0.32, 0.46, 0.53, 0.68, 0.76, 0.86, 0.94, 1],
-      [0, -4, -5, 3, -9, -9, -15, -15, 0, 0],
+      [0, -5, -5, 4, -7, -6, -11, -11, 0, 0],
+    ],
+    body: [
+      [0, 0.1, 0.21, 0.27, 0.32, 0.38, 0.47, 0.525, 0.62, 0.76, 0.86, 0.96, 1],
+      [0, -1, -2.5, -1, -2.5, -1, 3, -7, -4, -6, -6, 0, 0],
     ],
   },
 };
