@@ -9,20 +9,25 @@ import { fonts } from "@/constants/fonts";
 import { tap } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { LENGTH } from "@/lib/momo-gesture";
-import { nextPet, type Pet } from "@/lib/momo-pets";
+import { CALM_MS, nextPet, type Pet } from "@/lib/momo-pets";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import type { Season } from "@/lib/supporter-theme";
 
 /** Son okşamadan sonra bu kadar sevinçli kalır, sonra karşılama yazısına döner. */
 const GLOW_MS = 2800;
-/** Uçan kalp, nota ya da ışıltılar: yana kayma ve boy (kedinin boyuna oran), gecikme (0-1). */
+const ICON_COLOR: Partial<Record<Pet["icon"], "danger" | "textMuted">> = {
+  heart: "danger",
+  flash: "danger",
+  cloud: "textMuted",
+};
+/** Uçan kalp, nota, ışıltı; kızınca bulut ya da şimşek: yana kayma ve boy (kedinin boyuna oran), gecikme (0-1). */
 const FLOATS = [
   { x: -0.26, size: 0.13, wait: 0.12 },
   { x: 0.04, size: 0.17, wait: 0 },
   { x: 0.3, size: 0.12, wait: 0.22 },
 ];
 
-/** Asistan ekranındaki Momo: dokununca sevilir. Her dokunuşta başka bir tepki verir (lib/momo-pets.ts). */
+/** Asistan ekranındaki Momo: dokununca sevilir. Her dokunuşta başka bir tepki verir, çok zorlanınca kızar (lib/momo-pets.ts). */
 export function PetMomo({ size, season }: { size: number; season: Season | null }) {
   const still = useReducedMotion();
   // Boşken karşılama yazısı durur.
@@ -36,7 +41,7 @@ export function PetMomo({ size, season }: { size: number; season: Season | null 
     const next = nextPet();
     setPet(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setPet(null), GLOW_MS);
+    timer.current = setTimeout(() => setPet(null), next.mood === "cross" ? CALM_MS : GLOW_MS);
     if (still) return;
     love.setValue(0);
     Animated.timing(love, {
@@ -81,11 +86,7 @@ export function PetMomo({ size, season }: { size: number; season: Season | null 
                   },
                 ]}
               >
-                <Ionicons
-                  name={pet.icon}
-                  size={size * h.size}
-                  color={pet.icon === "heart" ? colors.danger : colors.accent}
-                />
+                <Ionicons name={pet.icon} size={size * h.size} color={colors[ICON_COLOR[pet.icon] ?? "accent"]} />
               </Animated.View>
             ))
           : null}

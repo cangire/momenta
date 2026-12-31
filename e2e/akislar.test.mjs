@@ -81,9 +81,13 @@ test("asistanda Momo sevilir: tepki verir, sayfa zıplamaz, sonra karşılamaya 
   const alt = page.getByText("Ne istediğini anlat", { exact: false });
   const once = (await alt.boundingBox()).y;
   await page.getByLabel("Momo'yu sev").click();
-  await page.getByText("Mırrr…").waitFor();
+  // Tepkiler karışık sırayla gelir: hangisi olduğu değil, karşılamanın yerini alıp geri vermesi denenir.
+  const selam = page.getByText("Ben Momo. Bugün ne yapmak istersin?");
+  const gizli = (el) => el.getAttribute("aria-hidden");
+  assert.equal(await gizli(selam), "true");
   assert.equal((await alt.boundingBox()).y, once);
-  await page.getByText("Mırrr…").waitFor({ state: "detached" });
+  await page.waitForTimeout(3500);
+  assert.notEqual(await gizli(selam), "true");
   clean(errors);
 });
 
