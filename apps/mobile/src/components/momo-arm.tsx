@@ -10,14 +10,14 @@ const BOX = 80;
 const OUTLINE = 18;
 const FUR = "#F2A33A";
 const LINE = "#4A2A0C";
-/** Omuzdan uca: boy, kalınlık, hafif yay ve kıvrımdan aldığı pay. */
+/** Omuzdan uca: boy, kalınlık, dirsekten yay (önce aşağı sarkar, sonra uca doğru kalkar) ve kıvrımdan aldığı pay. */
 export const LINKS = [
-  { length: 30, thick: 36, rest: -6, share: 0 },
-  { length: 30, thick: 39, rest: 2, share: 0.05 },
-  { length: 30, thick: 41, rest: 4, share: 0.15 },
-  { length: 30, thick: 42, rest: 4, share: 0.25 },
-  { length: 28, thick: 44, rest: 0, share: 0.3 },
-  { length: 26, thick: 48, rest: -2, share: 0.25 },
+  { length: 30, thick: 36, rest: -20, share: 0 },
+  { length: 30, thick: 39, rest: 8, share: 0.05 },
+  { length: 30, thick: 41, rest: 14, share: 0.15 },
+  { length: 30, thick: 42, rest: 14, share: 0.25 },
+  { length: 28, thick: 44, rest: 8, share: 0.3 },
+  { length: 26, thick: 48, rest: -6, share: 0.25 },
 ];
 /** Omuzdan parmak ucuna, kol açıkken (birim). */
 const LENGTH = 50;
@@ -68,7 +68,7 @@ export const ARMS: Record<MomoGesture, Arm> = {
     ],
     curl: [
       [0, 0.08, 0.2, 0.27, 0.42, 0.48, 0.63, 0.7, 0.87, 1],
-      [0, 0, 24, -28, 24, -28, 24, -28, 0, 0],
+      [0, 0, 40, -44, 40, -44, 40, -44, 0, 0],
     ],
   },
   // Yana gerinir, ucu titrer.
@@ -85,7 +85,7 @@ export const ARMS: Record<MomoGesture, Arm> = {
     ],
     curl: [
       [0, 0.1, 0.34, 0.46, 0.6, 0.84, 1],
-      [0, 0, 6, 26, 26, 0, 0],
+      [0, 0, 10, 46, 46, 0, 0],
     ],
   },
   // İki yoklama, yavaş itiş, minik dokunuş. Kutuya değdiği anlar momo-popcorn.tsx'teki SLIDE ile aynı.
@@ -111,7 +111,7 @@ export const ARMS: Record<MomoGesture, Arm> = {
     ],
     curl: [
       [0, 0.07, 0.13, 0.17, 0.21, 0.25, 0.28, 0.32, 0.36, 0.4, 0.56, 0.595, 0.625, 0.65, 0.7, 0.84, 1],
-      [0, 0, -28, 0, 6, -24, 0, 6, -22, 0, 8, -28, 0, 16, 0, 0, 0],
+      [0, 0, -48, 0, 14, -44, 0, 14, -40, 0, 16, -46, 0, 28, 0, 0, 0],
     ],
   },
   // Kelebeğe iki kez uzanır; pati açılır, kapanır, boş kalır.
@@ -131,7 +131,7 @@ export const ARMS: Record<MomoGesture, Arm> = {
     ],
     curl: [
       [0, 0.2, 0.29, 0.34, 0.37, 0.44, 0.52, 0.57, 0.61, 0.72, 1],
-      [0, 0, 20, -6, -40, -24, 22, -6, -40, 0, 0],
+      [0, 0, 40, 0, -60, -40, 42, 0, -60, 0, 0],
     ],
   },
 };
