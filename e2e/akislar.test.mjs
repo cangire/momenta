@@ -1,0 +1,104 @@
+// Ana akışlar, gerçek tarayıcıda ve gerçek veritabanıyla: kullanıcı gibi basar, sonra sayfayı yenileyip kaydı arar.
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+
+import { MEDIA, open, signIn, start, visitor } from "./lib.mjs";
+
+let env;
+before(async () => (env = await start()));
+after(() => env?.stop());
+
+const GRUP = "/group/90000000-0000-4000-8000-000000000001";
+const clean = (errors) => assert.deepEqual(errors, [], "sayfa ya da veritabanı hatası");
+
+test("kayıt ol, kullanıcı adı seç, uygulamaya gir", async () => {
+  const { page, errors } = await visitor(env);
+  await page.goto("/sign-in");
+  await page.getByText("Hesabın yok mu? Kayıt ol").click();
+  await page.getByTestId("terms-checkbox").click();
+  await page.getByTestId("auth-email").fill("yeni@ornek.test");
+  await page.getByTestId("auth-password").fill("yeni-sifre-2026");
+  await page.getByTestId("auth-submit").click();
+  await page.getByPlaceholder("kullanici_adi", { exact: true }).fill("yeni_kisi");
+  await page.getByTestId("onboarding-birth-year").fill("1995");
+  await page.getByText("Devam", { exact: true }).click();
+  await page.waitForURL((u) => !/onboarding|sign-in/.test(u.pathname));
+  await open(page, "/profile");
+  await page.getByText("@yeni_kisi").first().waitFor();
+  clean(errors);
+});
+
+test("yanlış şifre girişi açmaz, nedenini söyler", async () => {
+  const { page } = await visitor(env);
+  await page.goto("/sign-in");
+  await page.getByTestId("terms-checkbox").click();
+  await page.getByTestId("auth-email").fill("deniz@ornek.test");
+  await page.getByTestId("auth-password").fill("yanlis-sifre-1");
+  await page.getByTestId("auth-submit").click();
+  await page.getByText("E-posta veya şifre hatalı.").waitFor();
+});
+
+test("filmi bitir: kutu çıkar, yenileyince kütüphanede bitmiş durur", async () => {
+  const { page, errors } = await signIn(env, "deniz");
+  await open(page, `/media/${MEDIA.film}`);
+  await page.getByText("İzledim", { exact: true }).first().click();
+  await page.getByTestId("finished-banner").waitFor();
+  await page.reload();
+  await page.getByTestId("finished-banner").waitFor();
+  clean(errors);
+});
+
+test("bölüme yorum yaz: başkası görür", async () => {
+  const path = `/episode?media=${MEDIA.dizi}&season=1&episode=1`;
+  const deniz = await signIn(env, "deniz");
+  await open(deniz.page, path);
+  await deniz.page.getByPlaceholder("Yorum yaz…").fill("Fenerin ışığı üç kez yandı");
+  await deniz.page.getByText("Gönder", { exact: true }).click();
+  // Kutudaki yazı değil, yayınlanan yorum: gönderilince kutu boşalır.
+  await deniz.page
+    .locator(":not(textarea)", { hasText: /^Fenerin ışığı üç kez yandı$/ })
+    .first()
+    .waitFor();
+  clean(deniz.errors);
+  const elif = await signIn(env, "elif");
+  await open(elif.page, path);
+  // Elif bu bölüme gelmedi: yorum spoiler korumasıyla kapalı gelir, dokununca açılır.
+  await elif.page.getByText("Spoiler olabilir", { exact: false }).first().click();
+  await elif.page.getByText("Fenerin ışığı üç kez yandı").waitFor();
+  clean(elif.errors);
+});
+
+test("grupta mesaj gönder: başkası görür", async () => {
+  const deniz = await signIn(env, "deniz");
+  await open(deniz.page, GRUP);
+  await deniz.page.getByTestId("group-input").fill("Saat sekizde bekliyorum");
+  await deniz.page.getByTestId("group-send").click();
+  await deniz.page
+    .locator(":not(textarea)", { hasText: /^Saat sekizde bekliyorum$/ })
+    .first()
+    .waitFor();
+  clean(deniz.errors);
+  const elif = await signIn(env, "elif");
+  await open(elif.page, GRUP);
+  await elif.page.getByText("Saat sekizde bekliyorum").waitFor();
+  clean(elif.errors);
+});
+
+test("ankete oy ver: yenileyince oy durur", async () => {
+  const { page, errors } = await signIn(env, "mert");
+  await open(page, GRUP);
+  const poll = page.getByTestId("poll-card");
+  await poll.getByRole("radio", { name: "Tuzlu Rüzgâr" }).click();
+  await poll.getByRole("radio", { name: "Tuzlu Rüzgâr, yüzde 100, 1 oy" }).waitFor();
+  await open(page, GRUP);
+  await poll.getByRole("radio", { name: "Tuzlu Rüzgâr, yüzde 100, 1 oy" }).waitFor();
+  clean(errors);
+});
+
+test("gizli liste başkasına görünmez", async () => {
+  const { page } = await signIn(env, "elif");
+  await open(page, "/list/80000000-0000-4000-8000-000000000001");
+  await page.getByText("Yaz listem").first().waitFor();
+  await open(page, "/list/80000000-0000-4000-8000-000000000002");
+  assert.equal(await page.getByText("Gizli liste").count(), 0);
+});

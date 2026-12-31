@@ -57,6 +57,8 @@ pgTAP testleri yerelde çalışmaz (Docker yok); CI'daki `db` işi çalıştır�
 - **Edge function mantığı:** `supabase/functions/_shared/*_test.ts` (deno). Test edilecek mantık `index.ts`'ten
   `_shared`'e çıkarılır.
 - **RLS, tetikleyici, security definer, yetkiler:** `supabase/tests/database/*.test.sql` (pgTAP).
+- **Uçtan uca:** `e2e/` (gerçek tarayıcı, yerel Supabase; CI'daki `e2e` işi). Yeni sayfanın adresi `e2e/sayfalar.test.mjs`'e
+  yazılır. Edge function üzerinden giden yeni bir akış burada görünmez; önemliyse `akislar.test.mjs`'e eklenir.
 - Test sayıları PR açıklamasına yazılır. Kırmızı ya da atlanmış bir test grubu varsa PR açılmaz.
 - Test edilmemiş bir alana dokunulduysa, en azından dokunulan kısım için test eklenir.
 - Ekran testleri `apps/mobile/src/__tests__/screens/` altında; **`src/app` altına test koyma**: Expo Router oradaki her
