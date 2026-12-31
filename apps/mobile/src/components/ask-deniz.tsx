@@ -7,6 +7,7 @@ import { DenizCat } from "@/components/deniz-cat";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { denizState, useDenizHidden, type DenizMood } from "@/lib/deniz";
+import { DENIZ_GESTURES } from "@/lib/deniz-gesture";
 import { t, type TKey } from "@/lib/i18n";
 import { useOwnSeason } from "@/lib/own-season";
 
@@ -22,8 +23,15 @@ export function AskDeniz() {
   const hidden = useDenizHidden();
   const season = useOwnSeason();
   const [state, setState] = useState(() => denizState());
+  const [focused, setFocused] = useState(false);
   // Sayfaya her dönüşte: az önce bir şey bitirildiyse sevinir, gece olduysa uyur.
-  useFocusEffect(useCallback(() => setState(denizState()), []));
+  useFocusEffect(
+    useCallback(() => {
+      setState(denizState());
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
 
   const lines = LINES[state.mood];
   const line = t(lines[state.turn % lines.length]);
@@ -46,7 +54,12 @@ export function AskDeniz() {
                       {line}
                     </Text>
                   </View>
-                  <DenizCat size={CAT} mood={state.mood} season={season} />
+                  <DenizCat
+                    size={CAT}
+                    mood={state.mood}
+                    season={season}
+                    gestures={focused ? DENIZ_GESTURES : undefined}
+                  />
                 </>
               )}
             </View>
@@ -70,6 +83,8 @@ const styles = StyleSheet.create({
     gap: 6,
     height: CAT,
     marginTop: 6,
+    // İttiği kutu çubuğun önünden düşer.
+    zIndex: 1,
     // Patiler çubuğun üst çizgisine basar.
     marginBottom: -3,
     paddingLeft: 20,

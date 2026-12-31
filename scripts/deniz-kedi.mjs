@@ -1,10 +1,11 @@
 // Asistan kedisi Deniz'in görselleri. Çizim burada; değişince: node scripts/deniz-kedi.mjs
-// Katmanlar aynı tuvalde üst üste gelir (components/deniz-cat.tsx): kuyruk, gövde, baş (açık / kapalı / sevinçli), şapka.
+// Katmanlar aynı tuvalde üst üste gelir (components/deniz-cat.tsx): kuyruk, gövde, baş (açık / kapalı / sevinçli / yalayan), şapka; jestlerde
+// pati, tırmık izi ve mısır kutusu.
 // Kullanılan tarayıcı: kurulu Chrome ya da E2E_CHROME.
 import { chromium } from "playwright-core";
 
 const OUT = "apps/mobile/assets/images/deniz";
-/** Tuval: zemin çizgisi y=0; kuyruğun kökü (30,-17) denizcat'teki TAIL_ORIGIN ile aynı. */
+/** Tuval: zemin çizgisi y=0; kuyruğun kökü (30,-17), omuz (-25,-32) ve boyun (0,-46) deniz-cat'teki *_ORIGIN ile aynı. */
 const VIEW = [-73, -142, 146, 146];
 const PX = 384;
 const FUR = "#F2A33A",
@@ -22,6 +23,23 @@ const body = `<path d="M-32 0C-40-30-26-66 0-66S40-30 32 0Z" fill="${FUR}" ${st(
 <path d="M-36-22l10 1M-37-13l10 0M36-22l-10 1M37-13l-10 0" stroke="${DARK}" stroke-width="4" stroke-linecap="round"/>
 <path d="M-22 0c-2-12 18-12 18 0ZM4 0c0-12 20-12 18 0Z" fill="${BELLY}" ${st()}/>`;
 
+/** Omuzdan sola uzanan pati; uygulama omuzdan döndürür. Omuz ucu çizgisiz: gövdeden çıkıyor gibi durur. */
+const paw = `<path d="M-25-41.500C-32-42.500-40-42-47-41.500A9.500 9.500 0 0 0-47-22.500C-40-22-32-22-25-23C-18-25-17-38-25-41.500Z" fill="${FUR}"/>
+<path d="M-46.500-41.600C-41-37-41-27-46.500-22.500A9.500 9.500 0 0 1-46.500-41.600Z" fill="${BELLY}"/>
+<path d="M-31-42.500C-36-42.400-42-42-47-41.500A9.500 9.500 0 0 0-47-22.500C-43-22.200-39-22-35-22" fill="none" ${st()}/>
+<path d="M-56-35l4.500.8M-56-29.200l4.500-.6" fill="none" ${st(1.7)}/>`;
+const marks = `<path d="M-64-52q-6 16-1 32M-55-54q-6 17-1 35M-46-52q-6 16-1 32" fill="none" stroke="${DARK}" stroke-width="3" stroke-linecap="round"/>`;
+const popcorn = `<path d="M-70-20h20l-3 20h-14Z" fill="#fff" stroke="#8E1B22" stroke-width="2" stroke-linejoin="round"/><path d="M-66.500-19h4l.8 18h-3Z M-57.500-19h4l-1.800 18h-3Z" fill="#D93A3F"/>
+${[
+  [-67, -22],
+  [-60, -25],
+  [-53, -22],
+  [-63, -21],
+  [-57, -21],
+]
+  .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.300" fill="#FFF1C2" stroke="#C99A3B" stroke-width="1.400"/>`)
+  .join("")}`;
+
 const ear = (
   s,
 ) => `<path d="M${s * 38}-12C${s * 42}-32 ${s * 41}-46 ${s * 37}-50 ${s * 28}-49 ${s * 16}-40 ${s * 10}-32Z" fill="${FUR}" ${st()}/>
@@ -36,6 +54,8 @@ const EYES = {
   closed: `<path d="M-23 3q7 6 14 0M9 3q7 6 14 0" fill="none" ${st(3)}/>`,
   happy: `<path d="M-24 5q8-10 15 0M9 5q8-10 15 0" fill="none" ${st(3.2)}/>`,
 };
+EYES.lick = EYES.closed;
+const TONGUE = `<path d="M-8 19q8 5 16 0" fill="none" ${st(2)}/><path d="M-5 20.500q5 2 10 0v7a5 5 0 0 1-10 0Z" fill="#F28B82" ${st(1.8)}/><path d="M0 22v6" ${st(1.2)}/>`;
 const SMILE = `<path d="M0 17v2.500M-8 20q4 5 8 0 4 5 8 0" fill="none" ${st(2)}/>`;
 const LAUGH = `<path d="M-9 18q9 5 18 0-1 10-9 10t-9-10Z" fill="#8E2F36" ${st(1.8)}/><path d="M-4 25q4-3 8 0-1 3-4 3t-4-3Z" fill="#F28B82"/>`;
 const CHEEKS = `<ellipse cx="-31" cy="14" rx="6" ry="4" fill="#F28B82" opacity=".55"/><ellipse cx="31" cy="14" rx="6" ry="4" fill="#F28B82" opacity=".55"/>`;
@@ -45,7 +65,7 @@ const head = (eyes) =>
 <path d="M0-35C27-35 45-19 45 3 45 23 27 34 0 34S-45 23-45 3C-45-19-27-35 0-35Z" fill="${FUR}" ${st()}/>
 <path d="M0-33v11M-10-31l2 9M10-31l-2 9M-43 4l9 1M-41 12l8-1M43 4l-9 1M41 12l-8-1" stroke="${DARK}" stroke-width="4" stroke-linecap="round" fill="none"/>
 <ellipse cx="0" cy="18" rx="17" ry="12" fill="${BELLY}"/>${eyes === "happy" ? CHEEKS : ""}${EYES[eyes]}
-<path d="M-4.5 11h9q-1 5-4.5 6-3.500-1-4.500-6Z" fill="${NOSE}"/>${eyes === "happy" ? LAUGH : SMILE}
+<path d="M-4.5 11h9q-1 5-4.5 6-3.500-1-4.500-6Z" fill="${NOSE}"/>${eyes === "happy" ? LAUGH : eyes === "lick" ? TONGUE : SMILE}
 <path d="M-27 16l-23-3M-27 21l-21 5M27 16l23-3M27 21l21 5" stroke="${LINE}" stroke-width="1.3" opacity=".6" stroke-linecap="round"/>`);
 
 function hat(t) {
@@ -76,6 +96,10 @@ const layers = {
   "head-open": head("open"),
   "head-closed": head("closed"),
   "head-happy": head("happy"),
+  "head-lick": head("lick"),
+  paw,
+  marks,
+  popcorn,
   ...Object.fromEntries(["winter", "spring", "summer", "autumn", "newyear"].map((s) => [`hat-${s}`, onHead(hat(s))])),
 };
 const browser = await chromium.launch(
