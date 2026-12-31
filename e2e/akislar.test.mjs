@@ -60,6 +60,18 @@ test("listeye ekle: Deniz bir söz söyler (yapay zekâ yokken hazır cümle), s
   clean(errors);
 });
 
+test("Deniz'in kuyruğu ilk turdan sonra da oynar", async () => {
+  const { page } = await signIn(env, "deniz");
+  const uc = page.getByTestId("deniz-tail").first().locator("div").last();
+  await uc.waitFor({ state: "attached" });
+  // Bir tur 3 saniye: ikinci turda duruş hâlâ değişiyor mu?
+  await page.waitForTimeout(4000);
+  const yer = () => uc.evaluate((e) => JSON.stringify(e.getBoundingClientRect()));
+  const once = await yer();
+  await page.waitForTimeout(400);
+  assert.notEqual(await yer(), once);
+});
+
 test("bölüme yorum yaz: başkası görür", async () => {
   const path = `/episode?media=${MEDIA.dizi}&season=1&episode=1`;
   const deniz = await signIn(env, "deniz");

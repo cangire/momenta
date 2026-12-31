@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Animated, Easing } from "react-native";
+import { Animated, Easing, Platform } from "react-native";
 
 import { useReducedMotion } from "@/lib/reduced-motion";
 
@@ -46,6 +46,26 @@ export function useDenizGesture(gestures?: DenizGesture[]): { gesture: DenizGest
   }, [still, gestures, at]);
 
   return { gesture, at };
+}
+
+/** Dönen hareketlerde: tarayıcıda yerel sürücü istenirse Animated.loop tek tur oynayıp donuyor. */
+export const LOOP_NATIVE = Platform.OS !== "web";
+
+/** Durmadan 0 → 1 dönen değer: kuyruk dalgası ve kulaklar. Hareket azaltıldıysa 0'da durur. */
+export function useWave(duration: number, still: boolean): Animated.Value {
+  const [wave] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (still) return;
+    const run = Animated.loop(
+      Animated.timing(wave, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: LOOP_NATIVE }),
+    );
+    run.start();
+    return () => {
+      run.stop();
+      wave.setValue(0);
+    };
+  }, [still, duration, wave]);
+  return wave;
 }
 
 export type Track = [at: number[], value: number[]];

@@ -1,11 +1,11 @@
 // Asistan kedisi Deniz'in görselleri. Çizim burada; değişince: node scripts/deniz-kedi.mjs
-// Katmanlar aynı tuvalde üst üste gelir (components/deniz-cat.tsx): kuyruk, gövde, baş (açık / kapalı / sevinçli / yalayan), şapka; jestlerde
-// pati, tırmık izi ve mısır kutusu.
+// Katmanlar aynı tuvalde üst üste gelir (components/deniz-cat.tsx): gövde, kulaklar, baş (açık / kapalı / sevinçli / yalayan), şapka;
+// jestlerde pati, tırmık izi ve mısır kutusu. Kuyruk resim değil: components/deniz-tail.tsx.
 // Kullanılan tarayıcı: kurulu Chrome ya da E2E_CHROME.
 import { chromium } from "playwright-core";
 
 const OUT = "apps/mobile/assets/images/deniz";
-/** Tuval: zemin çizgisi y=0; kuyruğun kökü (30,-17), omuz (-25,-32) ve boyun (0,-46) deniz-cat'teki *_ORIGIN ile aynı. */
+/** Tuval: zemin çizgisi y=0; omuz (-25,-32), boyun (0,-46) ve kulak dipleri (±27,-97) bileşenlerdeki *ORIGIN ile aynı. */
 const VIEW = [-73, -142, 146, 146];
 const PX = 384;
 const FUR = "#F2A33A",
@@ -17,8 +17,6 @@ const FUR = "#F2A33A",
   EYE = "#2B1A0B";
 const st = (w = 2.4) => `stroke="${LINE}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 
-const tail = `<path d="M30-10C62-6 70-28 58-44 53-51 45-46 49-39 56-26 46-20 28-24Z" fill="${FUR}" ${st()}/>
-<path d="M57-43q-6-8-9-1" stroke="${DARK}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 const body = `<path d="M-32 0C-40-30-26-66 0-66S40-30 32 0Z" fill="${FUR}" ${st()}/><path d="M-15 0C-20-24-12-46 0-46S20-24 15 0Z" fill="${BELLY}"/>
 <path d="M-36-22l10 1M-37-13l10 0M36-22l-10 1M37-13l-10 0" stroke="${DARK}" stroke-width="4" stroke-linecap="round"/>
 <path d="M-22 0c-2-12 18-12 18 0ZM4 0c0-12 20-12 18 0Z" fill="${BELLY}" ${st()}/>`;
@@ -32,10 +30,10 @@ const marks = `<path d="M-64-52q-6 16-1 32M-55-54q-6 17-1 35M-46-52q-6 16-1 32" 
 /** Boş kutu: içindeki taneleri uygulama çizer (deniz-popcorn.tsx), döküldükçe eksilsinler. */
 const popcorn = `<path d="M-70-20h20l-3 20h-14Z" fill="#fff" stroke="#8E1B22" stroke-width="2" stroke-linejoin="round"/><path d="M-66.500-19h4l.8 18h-3Z M-57.500-19h4l-1.800 18h-3Z" fill="#D93A3F"/><ellipse cx="-60" cy="-20" rx="10" ry="3.200" fill="#5A1519" stroke="#8E1B22" stroke-width="2"/>`;
 
-const ear = (
-  s,
-) => `<path d="M${s * 38}-12C${s * 42}-32 ${s * 41}-46 ${s * 37}-50 ${s * 28}-49 ${s * 16}-40 ${s * 10}-32Z" fill="${FUR}" ${st()}/>
-<path d="M${s * 33}-24C${s * 35}-35 ${s * 35}-40 ${s * 33}-42 ${s * 27}-40 ${s * 21}-35 ${s * 18}-31Z" fill="${EAR}"/>`;
+/** Kulaklar ayrı katman: baştan önce çizilir, dipleri yüzün altında kalır, uygulama dibinden oynatır. */
+const ear = (s) =>
+  onHead(`<path d="M${s * 38}-12C${s * 42}-32 ${s * 41}-46 ${s * 37}-50 ${s * 28}-49 ${s * 16}-40 ${s * 10}-32L${s * 20}-4Z" fill="${FUR}" ${st()}/>
+<path d="M${s * 33}-24C${s * 35}-35 ${s * 35}-40 ${s * 33}-42 ${s * 27}-40 ${s * 21}-35 ${s * 18}-31Z" fill="${EAR}"/>`);
 const EYES = {
   open: [-17, 17]
     .map(
@@ -53,8 +51,7 @@ const LAUGH = `<path d="M-9 18q9 5 18 0-1 10-9 10t-9-10Z" fill="#8E2F36" ${st(1.
 const CHEEKS = `<ellipse cx="-31" cy="14" rx="6" ry="4" fill="#F28B82" opacity=".55"/><ellipse cx="31" cy="14" rx="6" ry="4" fill="#F28B82" opacity=".55"/>`;
 const onHead = (inner) => `<g transform="translate(0 -78)">${inner}</g>`;
 const head = (eyes) =>
-  onHead(`${ear(-1)}${ear(1)}
-<path d="M0-35C27-35 45-19 45 3 45 23 27 34 0 34S-45 23-45 3C-45-19-27-35 0-35Z" fill="${FUR}" ${st()}/>
+  onHead(`<path d="M0-35C27-35 45-19 45 3 45 23 27 34 0 34S-45 23-45 3C-45-19-27-35 0-35Z" fill="${FUR}" ${st()}/>
 <path d="M0-33v11M-10-31l2 9M10-31l-2 9M-43 4l9 1M-41 12l8-1M43 4l-9 1M41 12l-8-1" stroke="${DARK}" stroke-width="4" stroke-linecap="round" fill="none"/>
 <ellipse cx="0" cy="18" rx="17" ry="12" fill="${BELLY}"/>${eyes === "happy" ? CHEEKS : ""}${EYES[eyes]}
 <path d="M-4.5 11h9q-1 5-4.5 6-3.500-1-4.500-6Z" fill="${NOSE}"/>${eyes === "happy" ? LAUGH : eyes === "lick" ? TONGUE : SMILE}
@@ -83,8 +80,9 @@ function hat(t) {
 }
 
 const layers = {
-  tail,
   body,
+  "ear-left": ear(-1),
+  "ear-right": ear(1),
   "head-open": head("open"),
   "head-closed": head("closed"),
   "head-happy": head("happy"),

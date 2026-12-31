@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
+import { DenizEars } from "@/components/deniz-ears";
 import { DenizPopcorn } from "@/components/deniz-popcorn";
+import { DenizTail } from "@/components/deniz-tail";
 import type { DenizMood } from "@/lib/deniz";
-import { MOVES, smooth, type Track, useDenizGesture, type DenizGesture } from "@/lib/deniz-gesture";
+import { LOOP_NATIVE, MOVES, smooth, type Track, useDenizGesture, type DenizGesture } from "@/lib/deniz-gesture";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import type { Season } from "@/lib/supporter-theme";
 
 const BODY: ImageSourcePropType = require("@/assets/images/deniz/body.png");
-const TAIL: ImageSourcePropType = require("@/assets/images/deniz/tail.png");
 const HEADS: Record<DenizMood, ImageSourcePropType> = {
   idle: require("@/assets/images/deniz/head-open.png"),
   happy: require("@/assets/images/deniz/head-happy.png"),
@@ -24,8 +25,6 @@ const HATS: Record<Season, ImageSourcePropType> = {
 const LICK: ImageSourcePropType = require("@/assets/images/deniz/head-lick.png");
 const PAW: ImageSourcePropType = require("@/assets/images/deniz/paw.png");
 const MARKS: ImageSourcePropType = require("@/assets/images/deniz/marks.png");
-/** Kuyruğun gövdeye bağlandığı yer (scripts/deniz-kedi.mjs tuvalinde 30,-17). */
-const TAIL_ORIGIN = ["70.5%", "85.6%", 0];
 /** Omuz (-25,-32) ve boyun (0,-46). */
 const PAW_ORIGIN = ["32.9%", "75.3%", 0];
 const HEAD_ORIGIN = ["50%", "65.8%", 0];
@@ -40,22 +39,20 @@ interface Props {
 }
 
 /**
- * Deniz: hepsi aynı tuvaldeki katmanlar. Kuyruk sallanır, gözler kırpılır, sevinince zıplar, arada bir jest yapar. "Hareketi Azalt" açıksa
+ * Deniz: hepsi aynı tuvaldeki katmanlar. Kuyruk kıvrılır, kulaklar seğirir, gözler kırpılır, sevinince zıplar, arada bir jest yapar. "Hareketi Azalt" açıksa
  * durur. Süs sayılır, ekran okuyucu atlar; adı ve işi üstünde durduğu düğmede yazar.
  */
 export function DenizCat({ size, mood = "idle", season = null, gestures }: Props) {
   const still = useReducedMotion();
   const { gesture, at } = useDenizGesture(mood === "sleep" ? undefined : gestures);
-  const [wag] = useState(() => new Animated.Value(0));
   const [blink] = useState(() => new Animated.Value(0));
   const [hop] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (still) return;
     const to = (value: Animated.Value, toValue: number, duration: number) =>
-      Animated.timing(value, { toValue, duration, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
-    const speed = mood === "happy" ? 320 : mood === "sleep" ? 2600 : 1300;
-    const runs = [Animated.loop(Animated.sequence([to(wag, 1, speed), to(wag, 0, speed)]))];
+      Animated.timing(value, { toValue, duration, easing: Easing.inOut(Easing.quad), useNativeDriver: LOOP_NATIVE });
+    const runs: Animated.CompositeAnimation[] = [];
     if (mood === "idle")
       runs.push(
         Animated.loop(
@@ -67,11 +64,10 @@ export function DenizCat({ size, mood = "idle", season = null, gestures }: Props
     runs.forEach((r) => r.start());
     return () => {
       runs.forEach((r) => r.stop());
-      [wag, blink, hop].forEach((v) => v.setValue(0));
+      [blink, hop].forEach((v) => v.setValue(0));
     };
-  }, [still, mood, wag, blink, hop]);
+  }, [still, mood, blink, hop]);
 
-  const rotate = wag.interpolate({ inputRange: [0, 1], outputRange: ["-5deg", "9deg"] });
   const translateY = hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.09] });
   const turn = (moves: Track) => {
     const [inputRange, degrees] = smooth(moves);
@@ -94,10 +90,7 @@ export function DenizCat({ size, mood = "idle", season = null, gestures }: Props
           gesture === "push" && { transform: [{ scaleX: track([0, 0.035, 0.965, 1], [1, -1, -1, 1]) }] },
         ]}
       >
-        <Animated.Image
-          source={TAIL}
-          style={[styles.layer, { transformOrigin: TAIL_ORIGIN, transform: [{ rotate }] }]}
-        />
+        <DenizTail size={size} mood={mood} still={still} />
         <Image source={BODY} style={styles.layer} />
         {gesture === "scratch" ? (
           <Animated.Image
@@ -108,6 +101,7 @@ export function DenizCat({ size, mood = "idle", season = null, gestures }: Props
         <Animated.View
           style={[styles.layer, gesture && { transformOrigin: HEAD_ORIGIN, transform: [turn(MOVES[gesture].head)] }]}
         >
+          <DenizEars mood={mood} still={still} />
           <Image source={gesture === "lick" ? LICK : HEADS[mood]} style={styles.layer} />
           {mood === "idle" && gesture !== "lick" ? (
             <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} />

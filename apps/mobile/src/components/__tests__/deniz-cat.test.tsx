@@ -2,7 +2,9 @@ import { act, render, screen } from "@testing-library/react-native";
 import { Animated, StyleSheet } from "react-native";
 
 import { DenizCat } from "@/components/deniz-cat";
+import { FLICKS } from "@/components/deniz-ears";
 import { DenizPopcorn, fall, KERNELS } from "@/components/deniz-popcorn";
+import { linkAngles, LINKS } from "@/components/deniz-tail";
 import { DENIZ_GESTURES, EVERY_MS, FIRST_MS, MOVES, smooth } from "@/lib/deniz-gesture";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
@@ -22,6 +24,7 @@ beforeEach(() => {
         void (timer = setTimeout(() => done?.({ finished: true }), config.duration)),
       stop: () => clearTimeout(timer),
       reset: () => {},
+      _isUsingNativeDriver: () => false,
     } as unknown as Animated.CompositeAnimation;
   });
 });
@@ -95,4 +98,26 @@ it("mısırlar vuruşta ve düşerken dökülür; sonunda kutu boş kalır", asy
     return count;
   };
   expect([await inside(0.3), await inside(0.6), await inside(0.74), await inside(0.82)]).toEqual([12, 8, 4, 0]);
+});
+
+it("kuyruk dalgası kesintisiz döner ve uca doğru daha çok kıvrılır", () => {
+  const spread = LINKS.map((_, i) => {
+    const angles = linkAngles(i);
+    expect(angles[0]).toBeCloseTo(angles[angles.length - 1]);
+    return Math.max(...angles) - Math.min(...angles);
+  });
+  expect(spread.every((s, i) => !i || s > spread[i - 1])).toBe(true);
+  // Uyurken aynı kıvrımın küçüğü.
+  const calm = linkAngles(LINKS.length - 1, 0.45);
+  expect(Math.max(...calm) - Math.min(...calm)).toBeLessThan(spread[LINKS.length - 1] / 2);
+});
+
+it("kulaklar arada bir seğirir: çoğu zaman kıpırtısız, dalga başta ve sonda durur", () => {
+  for (const [at, angle] of Object.values(FLICKS)) {
+    expect(angle).toHaveLength(at.length);
+    expect([at[0], at[at.length - 1], angle[0], angle[angle.length - 1]]).toEqual([0, 1, 0, 0]);
+    expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
+    const moving = at.reduce((sum, x, i) => (i && (angle[i] || angle[i - 1]) ? sum + x - at[i - 1] : sum), 0);
+    expect(moving).toBeLessThan(0.3);
+  }
 });
