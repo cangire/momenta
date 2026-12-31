@@ -21,7 +21,7 @@ export const LENGTH: Record<MomoGesture, number> = {
   purr: 2700,
   paw: 2600,
   melt: 2500,
-  itch: 2000,
+  itch: 2700,
 };
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
@@ -93,14 +93,6 @@ const FLAT: Track = [
   [0, 1],
   [0, 0],
 ];
-/** `from` ile `to` arasında `middle` çevresinde hızlı titreme; başta ve sonda düz. */
-const shiver = (from: number, to: number, times: number, middle: number, by: number): Track => {
-  const at = Array.from({ length: times }, (_, i) => from + ((to - from) * i) / (times - 1));
-  return [
-    [0, ...at, 1],
-    [0, ...at.map((_, i) => middle + (i % 2 ? by : -by)), 0],
-  ];
-};
 interface Moves {
   /** Baş boyundan eğilir (derece). */
   head: Track;
@@ -219,8 +211,18 @@ export const MOVES: Record<MomoGesture, Moves> = {
       [1, 0.94, 0.94, 1],
     ],
   },
-  // Kulağı kaşınıyormuş gibi başını uzatıp hızlı hızlı titretir.
-  itch: { head: shiver(0.2, 0.78, 13, -13, 2.5), body: FLAT },
+  // Kulağını uzatır, kaşıyan ele iki kez usulca sürter.
+  itch: {
+    head: [
+      [0, 0.24, 0.42, 0.6, 0.78, 1],
+      [0, -14, -8, -14, -9, 0],
+    ],
+    body: FLAT,
+    stretch: [
+      [0, 0.24, 0.42, 0.6, 0.78, 1],
+      [1, 1.04, 1.01, 1.04, 1.01, 1],
+    ],
+  },
   // Başını geriye atıp ağzını açar, boyu uzar.
   yawn: {
     head: [

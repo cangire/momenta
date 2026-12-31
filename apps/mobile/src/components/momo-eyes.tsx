@@ -20,12 +20,19 @@ export const LOOKS: Partial<Record<MomoGesture, { x: Track; y: Track }>> = {
 /** Göz bebeği resmi sol gözde çizili; sağ göz için 34 birim kayar. */
 const EYES = [-17, 17];
 
+interface Props {
+  gesture: MomoGesture | null;
+  at: Animated.Value;
+  size: number;
+  onLoad: (part: string) => void;
+}
+
 /** Momo'nun açık gözleri: her zaman aynı göz, yalnızca göz bebekleri oynar. Bakacak bir şey yoksa düz bakar. */
-export function MomoEyes({ gesture, at, size }: { gesture: MomoGesture | null; at: Animated.Value; size: number }) {
+export function MomoEyes({ gesture, at, size, onLoad }: Props) {
   const path = gesture ? LOOKS[gesture] : undefined;
   return (
     <>
-      <Image source={WHITES} style={styles.layer} />
+      <Image source={WHITES} fadeDuration={0} onLoad={() => onLoad("eyes")} style={styles.layer} />
       {EYES.map((eye) => {
         const shift = eye + 17;
         const look = path && gaze(eye, path);
@@ -36,6 +43,8 @@ export function MomoEyes({ gesture, at, size }: { gesture: MomoGesture | null; a
             key={eye}
             testID="momo-pupil"
             source={PUPIL}
+            fadeDuration={0}
+            onLoad={() => onLoad(`pupil${eye}`)}
             style={[
               styles.layer,
               {
