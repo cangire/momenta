@@ -59,6 +59,54 @@ Bu söz yalnızca o PR için merge + deploy + OTA onayıdır; başka PR'ları ka
 9. **Sentry yayın kontrolü** (aşağıda): yayından önce yeni üretim hatası var mı; varsa kullanıcıya söyle.
 10. Kullanıcıya: ne yayınlandı, telefonda nasıl denenir ("uygulamayı kapatıp aç"), denenmeyen kısım varsa açıkça.
 
+# Buluttan yayın (Claude Code bulut oturumu)
+
+Adımlar ve onay kuralı yukarıdakiyle aynı; yalnızca aşağıdakiler değişir. Oturum **`momenta` ortamında** açılmış
+olmalı (Default ortamında anahtar yok). Anahtarlar ortamın "Network secrets" bölümünde durur ve isteğe ağda eklenir;
+oturum değerlerini göremez. CLI'lar anahtarsız başlamadığı için her komuttan önce yer tutucu değerler verilir:
+
+```bash
+export EXPO_TOKEN=proxy-injected CLOUDFLARE_API_TOKEN=proxy-injected \
+  SUPABASE_ACCESS_TOKEN="sbp_$(printf '0%.0s' {1..40})" \
+  NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 CI=1 WRANGLER_SEND_METRICS=false
+```
+
+- **Hazırlık:** `pnpm install --frozen-lockfile`, sonra bir kez
+  `npx -y supabase@latest link --project-ref rehpwcshcvsrjwgoqccy`.
+- **Birleştirme (1):** `gh pr merge` çalışmaz: `gh api -X PUT repos/cangire/momenta/pulls/<n>/merge -f merge_method=merge`.
+  Taslak PR önce `gh api -X POST repos/cangire/momenta/pulls/<n>/ccr/ready_for_review` ile hazır yapılır.
+- **Migration (3):** `db push` ve `migration list` **çalışmaz** (Postgres'e doğrudan bağlantı kapalı). `db query`
+  Supabase API'sinden geçtiği için çalışır. Supabase'in migration API'si de kullanılmaz: sürüm numarasını kendisi verir,
+  dosya adıyla uyuşmaz. **Bu yol yazıldığında henüz denenmemişti**; ilk kullanım küçük bir migration'la ve kullanıcıya
+  söylenerek yapılır, büyük sürüm (1.2.0) bilgisayardan `db push` ile gönderilir.
+  1. Bekleyenleri bul: `npx -y supabase@latest db query --remote --read-only "select version from supabase_migrations.schema_migrations order by version desc limit 20"`
+     çıktısını `supabase/migrations/` ile karşılaştır.
+  2. Her dosyayı **sırayla ve tek tek** gönder; migration ile geçmiş kaydı aynı işlemde yazılır, hata olursa ikisi de
+     geri alınır ve sonrakine geçilmez:
+     ```bash
+     F=supabase/migrations/<sürüm>_<ad>.sql; OUT=$(mktemp --suffix=.sql)
+     python3 -I - "$F" > "$OUT" <<'PY'
+     import pathlib, sys
+     f = pathlib.Path(sys.argv[1]); version, name = f.stem.split("_", 1); sql = f.read_text()
+     tag = "$momenta_migration$"
+     assert tag not in sql
+     print(f"begin;\n{sql}\n;\ninsert into supabase_migrations.schema_migrations (version, name, statements)")
+     print(f"values ('{version}', '{name}', array[{tag}{sql}{tag}]);\ncommit;")
+     PY
+     npx -y supabase@latest db query --remote --yes --file "$OUT"
+     ```
+     Dosyanın kendisinde `begin` / `commit` ya da `concurrently` varsa bu yol kullanılmaz.
+  3. Birinci adımdaki sorguyla sürümün kaydedildiğini, ayrıca değişen tablo ya da fonksiyonun oluştuğunu doğrula.
+- **Function (4):** Docker olmadığı için `--use-api` ekle: `npx -y supabase@latest functions deploy <ad> --use-api --yes`
+  (iç işlerde yine `--no-verify-jwt`).
+- **Web yayını (8):** komut aynı. `Cannot use the access token from location` (9109) hatası, Cloudflare anahtarındaki
+  IP kısıtlamasıdır; kullanıcı kısıtlamayı Cloudflare'den kaldırır.
+- **Sentry (9):** `sentry` CLI yok; aynı sorgu API ile (anahtar okuma için; hatayı kapatma bilgisayardan):
+  `curl -s "https://de.sentry.io/api/0/projects/momenta-ll/momenta-mobile/issues/?query=is:unresolved%20environment:production&statsPeriod=14d"`
+- **Buluttan olmaz:** telefonda deneme sunucusu (`exp://…`) ve mağazaya gönderme (Google Play anahtar dosyası
+  bilgisayarda).
+- Bir adres `Host not in allowlist` ile reddedilirse o adresi `momenta` ortamına eklemek için kullanıcıdan onay istenir.
+
 # Sentry (proje `momenta-ll/momenta-mobile`; istemci ve function hataları aynı projede)
 
 CLI: `sentry` (oturum açık). Ortamlar: `development` (Metro / Expo Go / web önizleme), `production` (mağaza ve OTA).
