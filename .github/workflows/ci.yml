@@ -24,6 +24,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       # İstemci (jest-expo) + packages/shared (node --test) birim testleri; ağ ve gizli anahtar gerekmez.
+      - name: Testbench AI · değişiklikten senaryo üret
+        timeout-minutes: 12
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash .github/testbench/model.sh
       - name: Testbench · değişen davranışlar için test üret
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -34,11 +39,16 @@ jobs:
       - name: Testbench · üretilen testlerin sonuçlarını doğrula
         if: always() && steps.mobile.outcome != 'skipped'
         run: node .github/testbench/functional.mjs verify
+      - name: Testbench AI · yeni senaryoları doğrula
+        if: always() && steps.mobile.outcome != 'skipped'
+        run: node .github/testbench/verify-ai.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: testbench-${{ github.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/testbench.json
+          path: |
+            ${{ runner.temp }}/testbench.json
+            ${{ runner.temp }}/testbench-ai.json
           if-no-files-found: error
           retention-days: 30
       - run: pnpm --filter @momenta/shared test
