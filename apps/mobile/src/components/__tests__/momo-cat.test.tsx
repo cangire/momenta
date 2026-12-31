@@ -1,8 +1,8 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { Animated, StyleSheet } from "react-native";
 
-import { aim, ARMS, LINKS as ARM_LINKS, SHOWN } from "@/components/momo-arm";
-import { MomoCat } from "@/components/momo-cat";
+import { aim, ARMS, LINKS as ARM_LINKS } from "@/components/momo-arm";
+import { MomoCat, TONGUE_OUT } from "@/components/momo-cat";
 import { FLICKS } from "@/components/momo-ears";
 import { LOOKS } from "@/components/momo-eyes";
 import { fall, KERNELS, MomoPopcorn } from "@/components/momo-popcorn";
@@ -231,13 +231,24 @@ it("uzanan kol ön ayağın yerinde başlar ve biter; boyunu aşmaz, kıvrım ek
     }
     const down = steps[0].slice(1);
     expect(steps[steps.length - 1].slice(1)).toEqual(down);
-    // Kol görünürken ve silinirken pati ayağın yerinde durur.
-    expect([steps[1][0] >= SHOWN[1], steps[1].slice(1)]).toEqual([true, down]);
-    expect([steps[steps.length - 2][0] <= SHOWN[2], steps[steps.length - 2].slice(1)]).toEqual([true, down]);
     expect(Math.max(...reach[1])).toBeLessThan(1.2);
     expect(Math.min(...reach[1])).toBeGreaterThan(0.25);
   }
   expect(aim([[0, -69, -34, 0]]).lift[1][0]).toBeCloseTo(0);
   expect(ARM_LINKS.reduce((sum, l) => sum + l.share, 0)).toBeCloseTo(1);
   expect(Math.max(...ARM_LINKS.map((l) => l.share))).toBeLessThan(0.4);
+});
+
+it("kol ve dil belirip silinmez: ön bacaklar hep durur, jestte kalkıp yerine iner; dil ağızdan uzar, geri çekilir", async () => {
+  await render(<MomoCat size={84} gestures={MOMO_GESTURES} />);
+  const legs = () => screen.queryAllByTestId("momo-leg", { includeHiddenElements: true }).length;
+  expect(legs()).toBe(2);
+  await pass(FIRST_MS);
+  expect(legs()).toBe(1);
+  expect(StyleSheet.flatten(id("momo-lick")!.props.style).opacity).toBeUndefined();
+  expect(StyleSheet.flatten(id("momo-tongue")!.props.style).opacity).toBeUndefined();
+  await pass(LENGTH.lick);
+  expect(legs()).toBe(2);
+  const [, out] = TONGUE_OUT;
+  expect([out[0], out[out.length - 1], Math.max(...out)]).toEqual([0, 0, 1]);
 });

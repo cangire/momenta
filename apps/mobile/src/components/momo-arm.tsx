@@ -28,7 +28,7 @@ const DRIFT = 0.42;
 
 /** [an, x, y, kıvrım]: patinin ucu (tuval birimi) ve kolun yayı (derece; artı ucu yukarı kalkar). Eğim ve uzunluk buradan çıkar. */
 type Step = [at: number, x: number, y: number, bend: number];
-/** Ön ayağın yeri: jest burada başlar ve biter, kol o sırada ayağın üstündedir. */
+/** Otururken bastığı yer: her jest burada başlar ve biter. */
 const DOWN = [-13.5, 0, 0] as const;
 
 export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
@@ -110,6 +110,11 @@ export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
   ],
 };
 
+const REST: Step[] = [
+  [0, ...DOWN],
+  [1, ...DOWN],
+];
+
 /** Omuzdaki eğim (derece; artı yukarı), ilk eklemlerin boyu (1: açık) ve kıvrım. */
 export function aim(steps: Step[]): { lift: Track; reach: Track; bend: Track } {
   const at = steps.map(([t]) => t);
@@ -120,13 +125,19 @@ export function aim(steps: Step[]): { lift: Track; reach: Track; bend: Track } {
   return { lift: [at, lift], reach: [at, reach], bend: [at, steps.map((s) => s[3])] };
 }
 
-/** Kolun ayağın yerini aldığı ve geri bıraktığı anlar. */
-export const SHOWN = [0, 0.05, 0.94, 1];
+interface Props {
+  /** Oynadığı jest; yoksa yere basar. */
+  gesture: MomoGesture | null;
+  at: Animated.Value;
+  size: number;
+}
 
-/** Momo'nun uzanan kolu: omuzdan açılır, iş bitince patisini önüne koyar. `at` jestin 0 → 1 ilerleyişi. */
-export function MomoArm({ gesture, at, size }: { gesture: MomoGesture; at: Animated.Value; size: number }) {
-  const steps = ARMS[gesture];
-  if (!steps) return null;
+/**
+ * Momo'nun ön bacağı: otururken yere basar, jestte omuzdan kalkıp uzanır, sonra yerine iner. Hep aynı parça olduğu için
+ * hiçbir anda belirip kaybolmaz. `at` jestin 0 → 1 ilerleyişi.
+ */
+export function MomoArm({ gesture, at, size }: Props) {
+  const steps = (gesture && ARMS[gesture]) || REST;
   const { lift, reach, bend } = aim(steps);
   const turn = ([inputRange, degrees]: Track) => ({
     rotate: at.interpolate({ inputRange, outputRange: degrees.map((d) => `${d}deg`) }),
@@ -181,13 +192,12 @@ export function MomoArm({ gesture, at, size }: { gesture: MomoGesture; at: Anima
   };
   return (
     <Animated.View
-      testID={`momo-${gesture}`}
+      testID={gesture && ARMS[gesture] ? `momo-${gesture}` : "momo-leg"}
       style={[
         styles.box,
         {
           left: ((SHOULDER.x + 73) / 146) * size - BOX / 2,
           top: ((SHOULDER.y + 142) / 146) * size - BOX / 2,
-          opacity: at.interpolate({ inputRange: SHOWN, outputRange: [0, 1, 1, 0] }),
           transform: [
             { scale: size / (146 * SCALE) },
             turn(smooth(lift)),
