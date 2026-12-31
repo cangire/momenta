@@ -49,7 +49,9 @@ Bu söz yalnızca o PR için merge + deploy + OTA onayıdır; başka PR'ları ka
    her biri o platformun son derlemesinin fingerprint'iyle aynı olmalı. Biri uyuşmuyorsa o platformu
    `--platform ios|android` ile ayrı yayınla.
    **Hemen ardından, `dist` silinmeden kod haritalarını Sentry'ye yükle** (apps/mobile içinden; web derlemesi `dist`'i
-   siler): `SENTRY_ORG=momenta-ll SENTRY_PROJECT=momenta-mobile SENTRY_URL=https://de.sentry.io/ npx sentry-expo-upload-sourcemaps dist`
+   siler): `SENTRY_ORG=momenta-ll SENTRY_PROJECT=momenta-mobile SENTRY_URL=https://de.sentry.io/ npx sentry-expo-upload-sourcemaps <klasör>`,
+   klasör olarak sırayla `dist/_expo/static/js/ios` ve `dist/_expo/static/js/android` (`dist`'in tamamı web parçalarını da
+   tek tek yükler, dakikalar sürer)
    (`SENTRY_AUTH_TOKEN` ister; anahtarda yayın yazma yetkisi olmalı). Yüklenmezse yayın çalışır ama güncelleme alan
    telefonların hataları Sentry'de **ilgisiz dosya ve satırla** görünür: 2026-12-31'e kadar OTA haritaları hiç
    yüklenmemişti, yalnızca mağaza derlemelerininki vardı.
@@ -58,6 +60,8 @@ Bu söz yalnızca o PR için merge + deploy + OTA onayıdır; başka PR'ları ka
    **mymomenta.app**'te, Cloudflare Worker `momenta-web` (web-host/wrangler.toml) üzerinden sunulur; yayın
    `eas deploy` ile **değil**, wrangler ile (wrangler'a giriş yapılı; ilk deneme zaman aşımına uğrarsa tekrar dene):
    `cd apps/mobile && rm -rf dist && npx expo export -p web && cd ../.. && npx -y wrangler@4 deploy --config web-host/wrangler.toml`.
+   Bilgisayar gerekmeden: GitHub → Actions → "Web sitesini yayınla" → Run workflow (`.github/workflows/web-deploy.yml`;
+   main'i derler, ayarları ve canlı siteyi kendisi denetler).
    Doğrulama: `mymomenta.app/<sayfa>?v=<n>` (önbellek atlamak için sorgu ekle) yeni hali gösteriyor mu.
    - `npx eas-cli@latest deploy --prod` (expo.app) yalnızca AASA / assetlinks (`/.well-known/*`, paylaşım
      Worker'ı bunları expo.app'ten aktarır) ya da `og.png` değiştiyse; expo.app eski bağlantılar için yedek.
@@ -105,10 +109,12 @@ export EXPO_TOKEN=proxy-injected CLOUDFLARE_API_TOKEN=proxy-injected \
   3. Birinci adımdaki sorguyla sürümün kaydedildiğini, ayrıca değişen tablo ya da fonksiyonun oluştuğunu doğrula.
 - **Function (4):** Docker olmadığı için `--use-api` ekle: `npx -y supabase@latest functions deploy <ad> --use-api --yes`
   (iç işlerde yine `--no-verify-jwt`).
-- **Kod haritaları (6):** aynı komut, başına `SENTRY_AUTH_TOKEN=proxy-injected`. 403 dönerse kayıtlı Sentry anahtarı
+- **Kod haritaları (6):** aynı komut, başına `SENTRY_AUTH_TOKEN=proxy-injected` (2026-12-31'de çalıştı). 403 dönerse kayıtlı Sentry anahtarı
   yalnızca okuyabiliyordur; kullanıcıdan yayın yazma yetkili (`project:releases`) anahtar istenir.
-- **Web yayını (8):** komut aynı. `Cannot use the access token from location` (9109) hatası, Cloudflare anahtarındaki
-  IP kısıtlamasıdır; kullanıcı kısıtlamayı Cloudflare'den kaldırır.
+- **Web yayını (8):** wrangler buradan **çalışmaz** (dosya yüklemesi 401): Cloudflare yüklemede kısa ömürlü ikinci bir
+  anahtar kullanıyor, ortam ise kayıtlı anahtarı onun üstüne yazıyor; `--dry-run` bunu göstermez. Yerine GitHub'daki
+  "Web sitesini yayınla" düğmesi: `gh api -X POST repos/cangire/momenta/actions/workflows/web-deploy.yml/dispatches -f ref=main`
+  (reddedilirse kullanıcı düğmeye basar).
 - **Sentry (9):** `sentry` CLI yok; aynı sorgu API ile (anahtar okuma için; hatayı kapatma bilgisayardan):
   `curl -s "https://de.sentry.io/api/0/projects/momenta-ll/momenta-mobile/issues/?query=is:unresolved%20environment:production&statsPeriod=14d"`
 - **Buluttan olmaz:** telefonda deneme sunucusu (`exp://…`) ve mağazaya gönderme (Google Play anahtar dosyası
