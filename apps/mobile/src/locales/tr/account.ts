@@ -646,7 +646,7 @@ const account = {
     reading: {
       title: "Okuma köşesi",
       step1:
-        "Ana sayfanın altında: Evrim Ağacı, Sarkaç, bianet, Quanta, Aeon, Nautilus, The Conversation, Scientific American ve Jacobin'den güncel yazılar.",
+        "Ana sayfanın altında: Evrim Ağacı, Sarkaç, Matematiksel, sosyalbilimler.org, bianet, Perspektif, Fikir Turu, Daktilo1984, Quanta, Aeon, Nautilus, The Conversation, Scientific American ve Jacobin'den güncel yazılar.",
       step2:
         "Konuya göre süz (Bilim, Fikir, Toplum…); yazıyı açınca özet, “Nereden okunur?” altında yayının bağlantısı.",
       step3: "Okuyacaklarına ekleyebilir, puan verip yorum yazabilirsin.",

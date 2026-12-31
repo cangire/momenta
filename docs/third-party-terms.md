@@ -138,6 +138,21 @@ Durum: **Uygun, sınırlarla** (son okuma: 2026-12-22). Google Books kaldırıld
   Books'ta aranır (önce TR, sonra ABD mağazası; gecede 15 kitap, istekler arası 3 sn: iTunes dakikada ~20 istek).
   Yalnızca tür (Türkçe türlere eşlenir) ve eksikse kapak alınır; kapak Apple'ın verdiği adresten gösterilir.
 
+- **Yanıt (2026-12-28):** kapakları kendi alan adımızdan sunma ve ücretli üyelik sorularına tek tek onay vermiyorlar;
+  genel kurallara yönlendirdiler. Kurallar: yanıtlar önbelleğe alınabilir; yoğun trafikli ticari hizmetin arka ucu
+  olarak kullanılamaz; toplu veri için aylık dökümler; User-Agent'ta uygulama adı **ve e-posta** varsa saniyede 3,
+  yoksa 1 istek. Kapak kopyası için açık izin sayılmaz: kapaklar kendi adreslerinden yüklenmeye devam eder.
+- **Yapılacak:** User-Agent'ta e-posta yok, `book-details` ise saniyede 3 isteğe yaklaşıyor. İletişim adresi
+  eklenmeli ya da iş yavaşlatılmalı.
+
+## Kitap yayınevleri (kapak ve tanıtım bilgisi)
+
+Durum: **Bekliyor**. 2026-12-24'te yazıldı; açık kapak izni veren yok, hiçbir yayınevinin kapağı alınmıyor.
+
+- **İş Bankası Kültür Yayınları (2026-12-28):** kitap içeriği paylaşılmadan tanıtım yapmak ve konusunu anlatmak izne
+  tabi değil; kaynak göstererek, kitabı oranla çok kısa alıntı genel olarak sakıncasız; eser sahiplerinin manevi hakları
+  korunmalı. Kapak görseli ve sunucumuzda kopya tutma sorusu yanıtlanmadı: kapak için izin sayılmaz.
+
 ## Comic Vine
 
 Durum: **Uygun değil** (yalnızca ticari olmayan kullanım). Kodda kullanılmıyor; `COMIC_VINE_API_KEY` sırrı
@@ -290,6 +305,14 @@ Mevcut kaynaklar:
 - **Sarkaç:** içerik CC BY-NC 4.0 (Gayri Ticari), **görseller lisans dışı**. Momenta ticari sayıldığı için 2026-12-15'ten
   beri **görsel gösterilmez** (`images: false`), özet en fazla 300 karakter (kısa alıntı + kaynak + bağlantı). Özetin de
   tamamen kalkması için ya da görsel için Sarkaç'tan izin istenebilir.
+  **Yanıt (2026-12-29):** kendi görselleri ve açık kaynak görseller kullanılabilir; stok (Shutterstock) ve özel izinle
+  aldıkları görseller kullanılamaz. Kaynak yazının sayfasında, fotoğrafın altında yazıyor ama akışta yok; ayırt
+  edilemediği için görselsiz devam. Özet ve bağlantıya itiraz gelmedi.
+- **Matematiksel** (matematiksel.org), Bilim: **Eklendi** (2026-12-31). Yazılı izin 2026-12-30: başlık, kısa özet ve
+  kapak görseli gösterilebilir, yazının tamamı için kendi sitelerine yönlendirilir. Yayına alınınca haber vermemizi
+  istediler.
+- **sosyalbilimler.org**, Fikir: **Eklendi** (2026-12-31). Yazılı izin 2026-12-29 ("kullanabilirsiniz"). Yazıların
+  çoğu çeviri ve akışta kapak yok: görselsiz, en fazla 300 karakter özet, son 120 günün yazıları.
 - **The Conversation:** yazılar yeniden yayın kurallarıyla (Republishing guidelines, CC BY-ND) paylaşılıyor; kurallar
   ayrıntılı okunmalı (atıf biçimi, görseller hariç olabilir).
 - **Evrim Ağacı, bianet, Quanta, Aeon, Nautilus, Scientific American, Jacobin:** "tüm hakları saklıdır" / © notu;
@@ -306,10 +329,9 @@ Türkçe "Fikir" / "Siyaset" adayları (hepsinin RSS'i çalışıyor, 2026-12-15
 - **Daktilo1984** (daktilo1984.com): **Eklendi** (2026-12-25). Yayın ilkeleri: başka yerde yayımlayan site "yazının bir
   kısmını alıntılayıp Daktilo1984 websitesi linkine referans" verir. Görselsiz, en fazla 300 karakter özet; Project
   Syndicate çevirileri alınmaz (`skipCategory`).
-- **İzin istenecekler (2026-12-25 taraması, akışları güncel):** Arkeofili, Matematiksel, İklim Haber, Argonotlar, Sanat
-  Kritik, Terrabayt; Altyazı ("izin alınmaksızın kullanılamaz"), Bilim Genç (izinsiz alıntı yasak), sosyalbilimler.org
-  (yazı başına 200 kelimeye kadar alıntı serbest ama sitenin ticari amaçla kullanımı yasak: sorulmalı). Metinler:
-  `okuma-kosesi-email.md`.
+- **İzin istenecekler (2026-12-25 taraması, akışları güncel):** Arkeofili, İklim Haber, Argonotlar, Sanat
+  Kritik, Terrabayt; Altyazı ("izin alınmaksızın kullanılamaz"), Bilim Genç (izinsiz alıntı yasak). Hepsine
+  2026-12-25'te yazıldı, 2026-12-31 itibarıyla yanıt yok. Metinler: `okuma-kosesi-email.md`.
 - **Eklenmeyecek:** ArtDog ("izinsiz alıntı yapılamaz"), GazeteBilim (yalnızca ticari olmayan kullanım).
 - **Yeni Arayış** (yeniarayis.com), Siyaset / analiz: güncel, görselli. Yalnızca "Copyright ©"; izin istenmeli.
 - **marksist.org**, Siyaset / Teori (Jacobin'e en yakın Türkçe): görsel çoğunlukla yok. "Tüm hakları saklıdır"; izin

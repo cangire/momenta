@@ -1,6 +1,9 @@
 # Okuma köşesi: Türkçe yayınlara izin e-postaları
 
-**Durum:** 2026-12-25'te gönderildi, yanıt bekleniyor: birinci listenin tamamı (11), Sarkaç ve Perspektif. Fikir Turu ve
+**Yanıtlar (2026-12-31):** Matematiksel ve sosyalbilimler.org izin verdi, Sarkaç görsellere kısmi izin verdi; diğerlerinden
+yanıt yok. Koşullar: `third-party-terms.md` → Okuma köşesi.
+
+**Durum:** 2026-12-25'te gönderildi: birinci listenin tamamı (11), Sarkaç ve Perspektif. Fikir Turu ve
 Daktilo1984'e görsel izni için henüz yazılmadı. Adresler aynı gün yayınların kendi sitelerinden alındı. Her birine ayrı
 gönderilir (toplu / gizli kopya değil). İzin gelen yayın `_shared/feeds.ts`'e eklenir, yanıt `third-party-terms.md`'ye
 yazılır. İzin gelmeden eklenmez.
