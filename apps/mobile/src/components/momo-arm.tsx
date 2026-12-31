@@ -10,160 +10,138 @@ const BOX = 80;
 const OUTLINE = 18;
 const FUR = "#F2A33A";
 const LINE = "#4A2A0C";
-/** Omuzdan uca: boy, kalınlık, dirsekten yay (önce aşağı sarkar, sonra uca doğru kalkar) ve kıvrımdan aldığı pay. */
+/** Omuzdan uca: boy, kalınlık ve kıvrımdan aldığı pay. */
 export const LINKS = [
-  { length: 30, thick: 36, rest: -20, share: 0 },
-  { length: 30, thick: 39, rest: 8, share: 0.05 },
-  { length: 30, thick: 41, rest: 14, share: 0.15 },
-  { length: 30, thick: 42, rest: 14, share: 0.25 },
-  { length: 28, thick: 44, rest: 8, share: 0.3 },
-  { length: 26, thick: 48, rest: -6, share: 0.25 },
+  { length: 30, thick: 36, share: 0 },
+  { length: 30, thick: 39, share: 0.1 },
+  { length: 30, thick: 41, share: 0.2 },
+  { length: 30, thick: 42, share: 0.25 },
+  { length: 28, thick: 44, share: 0.25 },
+  { length: 22, thick: 48, share: 0.2 },
 ];
-/** Omuzdan parmak ucuna, kol açıkken (birim). */
-const LENGTH = 50;
+/** Yalnızca ilk beş eklem uzayıp kısalır, pati ezilmez (birim): açıkken boyları ve patinin boyu. */
+const ARM_LENGTH = 37;
+const PAW_LENGTH = 11.5;
+/** Kıvrımın ucun yönüne etkisi: bu payı omuzdan geri alınır, pati hedefinde kalır. */
+const DRIFT = 0.42;
 
-interface Arm {
-  /** Patinin ucu: [an, x, y] (tuval birimi). Eğim ve uzunluk buradan çıkar. */
-  paw: [at: number, x: number, y: number][];
-  /** Dirsekten uca yayılan kıvrım (derece; eksi aşağı sarkar). */
-  curl: Track;
-}
-/** Patisi önünde yerdeyken: jest burada başlar ve biter. */
-const DOWN = [-25, -5] as const;
+/** [an, x, y, kıvrım]: patinin ucu (tuval birimi) ve kolun yayı (derece; artı ucu yukarı kalkar). Eğim ve uzunluk buradan çıkar. */
+type Step = [at: number, x: number, y: number, bend: number];
+/** Ön ayağın yeri: jest burada başlar ve biter, kol o sırada ayağın üstündedir. */
+const DOWN = [-13.5, 0, 0] as const;
 
-export const ARMS: Record<MomoGesture, Arm> = {
-  // Pati ağza çıkar, dört kez iner kalkar.
-  lick: {
-    paw: [
-      [0, ...DOWN],
-      [0.06, ...DOWN],
-      [0.16, -8, -58],
-      [0.25, -11, -52],
-      [0.35, -8, -58],
-      [0.45, -11, -52],
-      [0.55, -8, -58],
-      [0.65, -11, -52],
-      [0.74, -8, -58],
-      [0.88, ...DOWN],
-      [1, ...DOWN],
-    ],
-    curl: [
-      [0, 0.06, 0.16, 0.74, 0.88, 1],
-      [0, 0, 24, 24, 0, 0],
-    ],
-  },
-  // Üç hızlı çekiş.
-  scratch: {
-    paw: [
-      [0, ...DOWN],
-      [0.08, ...DOWN],
-      [0.2, -56, -58],
-      [0.31, -55, -20],
-      [0.42, -56, -58],
-      [0.52, -55, -20],
-      [0.63, -56, -58],
-      [0.74, -55, -20],
-      [0.87, ...DOWN],
-      [1, ...DOWN],
-    ],
-    curl: [
-      [0, 0.08, 0.2, 0.27, 0.42, 0.48, 0.63, 0.7, 0.87, 1],
-      [0, 0, 40, -44, 40, -44, 40, -44, 0, 0],
-    ],
-  },
-  // Yana gerinir, ucu titrer.
-  yawn: {
-    paw: [
-      [0, ...DOWN],
-      [0.1, ...DOWN],
-      [0.34, -68, -50],
-      [0.44, -70, -53],
-      [0.52, -69, -51],
-      [0.6, -70, -53],
-      [0.84, ...DOWN],
-      [1, ...DOWN],
-    ],
-    curl: [
-      [0, 0.1, 0.34, 0.46, 0.6, 0.84, 1],
-      [0, 0, 10, 46, 46, 0, 0],
-    ],
-  },
+export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
+  // Pati yandan ağza çıkar, dört kez iner kalkar.
+  lick: [
+    [0, ...DOWN],
+    [0.05, ...DOWN],
+    [0.11, -50, -28, 20],
+    [0.18, -2, -53, 85],
+    [0.26, -4, -49, 75],
+    [0.35, -2, -53, 85],
+    [0.44, -4, -49, 75],
+    [0.53, -2, -53, 85],
+    [0.62, -4, -49, 75],
+    [0.71, -2, -53, 85],
+    [0.81, -50, -30, 20],
+    [0.91, ...DOWN],
+    [1, ...DOWN],
+  ],
+  // Oturduğu yeri tırmalar: uzanır, üç kez kendine çeker.
+  scratch: [
+    [0, ...DOWN],
+    [0.06, ...DOWN],
+    [0.16, -48, -18, 25],
+    [0.21, -52, -5, 10],
+    [0.33, -34, -2, -10],
+    [0.4, -48, -14, 30],
+    [0.45, -52, -5, 10],
+    [0.57, -34, -2, -10],
+    [0.64, -48, -14, 30],
+    [0.69, -52, -5, 10],
+    [0.8, -34, -2, -10],
+    [0.92, ...DOWN],
+    [1, ...DOWN],
+  ],
   // İki yoklama, yavaş itiş, minik dokunuş. Kutuya değdiği anlar momo-popcorn.tsx'teki SLIDE ile aynı.
-  push: {
-    paw: [
-      [0, ...DOWN],
-      [0.07, ...DOWN],
-      [0.13, -44, -24],
-      [0.17, -50, -16],
-      [0.21, -53, -17],
-      [0.25, -46, -23],
-      [0.28, -53, -17],
-      [0.32, -56, -18],
-      [0.36, -50, -23],
-      [0.4, -56, -19],
-      [0.56, -67, -23],
-      [0.595, -61, -28],
-      [0.625, -67, -23],
-      [0.65, -70, -23],
-      [0.7, -66, -24],
-      [0.84, ...DOWN],
-      [1, ...DOWN],
-    ],
-    curl: [
-      [0, 0.07, 0.13, 0.17, 0.21, 0.25, 0.28, 0.32, 0.36, 0.4, 0.56, 0.595, 0.625, 0.65, 0.7, 0.84, 1],
-      [0, 0, -48, 0, 14, -44, 0, 14, -40, 0, 16, -46, 0, 28, 0, 0, 0],
-    ],
-  },
+  push: [
+    [0, ...DOWN],
+    [0.05, ...DOWN],
+    [0.13, -43, -26, 0],
+    [0.17, -50, -17, 35],
+    [0.21, -53, -17, 45],
+    [0.25, -46, -24, 5],
+    [0.28, -53, -17, 35],
+    [0.32, -56.5, -18, 45],
+    [0.36, -50, -24, 5],
+    [0.4, -56.5, -18, 35],
+    [0.56, -67, -20, 45],
+    [0.595, -61, -26, 0],
+    [0.625, -67, -20, 35],
+    [0.65, -69.5, -20, 55],
+    [0.7, -65, -22, 30],
+    [0.78, -40, -12, 10],
+    [0.85, ...DOWN],
+    [1, ...DOWN],
+  ],
   // Kelebeğe iki kez uzanır; pati açılır, kapanır, boş kalır.
-  chase: {
-    paw: [
-      [0, ...DOWN],
-      [0.2, ...DOWN],
-      [0.28, -48, -46],
-      [0.33, -61, -63],
-      [0.37, -59, -52],
-      [0.44, -44, -34],
-      [0.5, -50, -44],
-      [0.56, -66, -66],
-      [0.6, -64, -52],
-      [0.72, ...DOWN],
-      [1, ...DOWN],
-    ],
-    curl: [
-      [0, 0.2, 0.29, 0.34, 0.37, 0.44, 0.52, 0.57, 0.61, 0.72, 1],
-      [0, 0, 40, 0, -60, -40, 42, 0, -60, 0, 0],
-    ],
-  },
+  chase: [
+    [0, ...DOWN],
+    [0.18, ...DOWN],
+    [0.27, -50, -40, 70],
+    [0.33, -62, -60, 40],
+    [0.37, -60, -48, -15],
+    [0.44, -46, -34, 10],
+    [0.5, -52, -42, 70],
+    [0.56, -66, -64, 40],
+    [0.6, -64, -48, -15],
+    [0.67, -44, -17, 10],
+    [0.72, ...DOWN],
+    [1, ...DOWN],
+  ],
 };
 
-/** Patinin ucundan omuzdaki eğime (derece; artı yukarı) ve boya (1: açık). Kol kısalınca öne doğru bükülmüş sayılır. */
-export function aim(paw: Arm["paw"]): { lift: Track; reach: Track } {
-  const at = paw.map(([t]) => t);
-  const lift = paw.map(([, x, y]) => (Math.atan2(SHOULDER.y - y, SHOULDER.x - x) * 180) / Math.PI);
-  const reach = paw.map(([, x, y]) => Math.hypot(x - SHOULDER.x, y - SHOULDER.y) / LENGTH);
-  return { lift: [at, lift], reach: [at, reach] };
+/** Omuzdaki eğim (derece; artı yukarı), ilk eklemlerin boyu (1: açık) ve kıvrım. */
+export function aim(steps: Step[]): { lift: Track; reach: Track; bend: Track } {
+  const at = steps.map(([t]) => t);
+  const lift = steps.map(
+    ([, x, y, bend]) => (Math.atan2(SHOULDER.y - y, SHOULDER.x - x) * 180) / Math.PI - bend * DRIFT,
+  );
+  const reach = steps.map(([, x, y]) => (Math.hypot(x - SHOULDER.x, y - SHOULDER.y) - PAW_LENGTH) / ARM_LENGTH);
+  return { lift: [at, lift], reach: [at, reach], bend: [at, steps.map((s) => s[3])] };
 }
+
+/** Kolun ayağın yerini aldığı ve geri bıraktığı anlar. */
+export const SHOWN = [0, 0.05, 0.94, 1];
 
 /** Momo'nun uzanan kolu: omuzdan açılır, iş bitince patisini önüne koyar. `at` jestin 0 → 1 ilerleyişi. */
 export function MomoArm({ gesture, at, size }: { gesture: MomoGesture; at: Animated.Value; size: number }) {
-  const { paw, curl } = ARMS[gesture];
-  const { lift, reach } = aim(paw);
+  const steps = ARMS[gesture];
+  if (!steps) return null;
+  const { lift, reach, bend } = aim(steps);
   const turn = ([inputRange, degrees]: Track) => ({
     rotate: at.interpolate({ inputRange, outputRange: degrees.map((d) => `${d}deg`) }),
   });
-  const [inputRange, outputRange] = smooth(reach);
-  const [curlAt, bend] = smooth(curl);
+  const [inputRange, open] = smooth(reach);
+  const [bendAt, angle] = smooth(bend);
 
   // Önce bütün dış çizgi, üstüne renk: ek yerleri görünmez.
   const chain = (i: number, outline: boolean): React.ReactNode => {
     if (i === LINKS.length) return null;
-    const { length, thick, rest, share } = LINKS[i];
+    const { length, thick, share } = LINKS[i];
+    const before = i ? LINKS[i - 1].length : 0;
     const t = thick + (outline ? OUTLINE : 0);
     return (
       <Animated.View
         style={[
           styles.box,
-          { left: i ? LINKS[i - 1].length : 0, transform: [turn([curlAt, bend.map((d) => rest + d * share)])] },
+          {
+            left: before,
+            transform: [
+              { translateX: at.interpolate({ inputRange, outputRange: open.map((v) => before * (v - 1)) }) },
+              turn([bendAt, angle.map((d) => d * share)]),
+            ],
+          },
         ]}
       >
         <View
@@ -171,6 +149,7 @@ export function MomoArm({ gesture, at, size }: { gesture: MomoGesture; at: Anima
             position: "absolute",
             left: (BOX - t) / 2,
             top: (BOX - t) / 2,
+            // Sonraki eklem uzaklaşınca (açıklık 1'i geçince) arada boşluk kalmasın.
             width: length + t,
             height: t,
             borderRadius: t / 2,
@@ -194,13 +173,12 @@ export function MomoArm({ gesture, at, size }: { gesture: MomoGesture; at: Anima
         {
           left: ((SHOULDER.x + 73) / 146) * size - BOX / 2,
           top: ((SHOULDER.y + 142) / 146) * size - BOX / 2,
-          opacity: at.interpolate({ inputRange: [0, 0.06, 0.88, 1], outputRange: [0, 1, 1, 0] }),
+          opacity: at.interpolate({ inputRange: SHOWN, outputRange: [0, 1, 1, 0] }),
           transform: [
             { scale: size / (146 * SCALE) },
             turn(smooth(lift)),
             // Eklemler sağa doğru dizilir; kol sola uzanır.
             { rotate: "180deg" },
-            { scaleX: at.interpolate({ inputRange, outputRange }) },
           ],
         },
       ]}

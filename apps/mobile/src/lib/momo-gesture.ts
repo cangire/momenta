@@ -3,13 +3,13 @@ import { Animated, Easing, Platform } from "react-native";
 
 import { useReducedMotion } from "@/lib/reduced-motion";
 
-/** Patisini yalar, havayı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, esneyip gerinir. */
+/** Patisini yalar, oturduğu yeri tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, esneyip gerinir. */
 export type MomoGesture = "lick" | "scratch" | "push" | "chase" | "yawn";
 export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "chase", "scratch", "yawn"];
 /** Uyurken yalnızca esner. */
 export const SLEEP_GESTURES: MomoGesture[] = ["yawn"];
 
-export const LENGTH: Record<MomoGesture, number> = { lick: 4400, scratch: 2500, push: 5200, chase: 7600, yawn: 3800 };
+export const LENGTH: Record<MomoGesture, number> = { lick: 4400, scratch: 3400, push: 5200, chase: 7600, yawn: 3800 };
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
 export const EVERY_MS = 25_000;
@@ -90,23 +90,23 @@ export const MOVES: Record<MomoGesture, Moves> = {
   // Pati ağza çıkar, baş dört kez iner kalkar.
   lick: {
     head: [
-      [0, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.74, 0.9, 1],
-      [0, -5, 3, -5, 3, -5, 3, -5, 0, 0],
+      [0, 0.08, 0.18, 0.26, 0.35, 0.44, 0.53, 0.62, 0.71, 0.82, 1],
+      [0, -3, -5, 1, -5, 1, -5, 1, -5, 0, 0],
     ],
     body: [
       [0, 1],
       [0, 0],
     ],
   },
-  // Üç hızlı çekiş.
+  // Uzandığı yere bakar.
   scratch: {
     head: [
-      [0, 0.2, 0.82, 1],
-      [0, -5, -5, 0],
+      [0, 0.18, 0.33, 0.45, 0.57, 0.69, 0.8, 0.92, 1],
+      [0, -9, -6, -9, -6, -9, -6, 0, 0],
     ],
     body: [
-      [0, 0.2, 0.82, 1],
-      [0, -2, -2, 0],
+      [0, 0.18, 0.33, 0.45, 0.57, 0.69, 0.8, 0.92, 1],
+      [0, -2, 0, -2, 0, -2, 0, 0, 0],
     ],
   },
   // Kutuyu usulca iterken ona doğru eğilir, düşerken arkasından bakar. Kutu: components/momo-popcorn.tsx.
@@ -117,7 +117,7 @@ export const MOVES: Record<MomoGesture, Moves> = {
     ],
     body: [
       [0, 0.12, 0.42, 0.56, 0.6, 0.64, 0.76, 0.86, 0.96, 1],
-      [0, -1, -2, -5, -3.5, -5.5, -5, -5, 0, 0],
+      [0, -0.5, -1, -2.2, -1.5, -2.4, -2, -2, 0, 0],
     ],
   },
   // Kelebeği izler, iki kez uzanıp kaçırır; burnuna konunca kıpırdamadan bakar.
@@ -128,18 +128,18 @@ export const MOVES: Record<MomoGesture, Moves> = {
     ],
     body: [
       [0, 0.22, 0.29, 0.35, 0.44, 0.53, 0.59, 0.7, 1],
-      [0, 0, 2, -6, -1, 1, -4, 0, 0],
+      [0, 0, 1, -2.4, -0.5, 0.5, -2, 0, 0],
     ],
   },
-  // Başını geriye atıp ağzını açar, boyu uzar, patisini yana gerer.
+  // Başını geriye atıp ağzını açar, boyu uzar.
   yawn: {
     head: [
       [0, 0.12, 0.38, 0.62, 0.82, 1],
       [0, -2, 9, 9, 0, 0],
     ],
     body: [
-      [0, 0.36, 0.62, 0.84, 1],
-      [0, 2, 2, 0, 0],
+      [0, 1],
+      [0, 0],
     ],
     stretch: [
       [0, 0.12, 0.4, 0.62, 0.8, 0.88, 1],

@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { Animated, StyleSheet } from "react-native";
 
-import { aim, ARMS, LINKS as ARM_LINKS } from "@/components/momo-arm";
+import { aim, ARMS, LINKS as ARM_LINKS, SHOWN } from "@/components/momo-arm";
 import { MomoCat } from "@/components/momo-cat";
 import { FLICKS } from "@/components/momo-ears";
 import { fall, KERNELS, MomoPopcorn } from "@/components/momo-popcorn";
@@ -181,22 +181,23 @@ it("jestler dinlenme duruşunda başlar ve biter: baş ve beden dik", () => {
     for (const [, value] of [head, body]) expect([value[0], value[value.length - 1]]).toEqual([0, 0]);
 });
 
-it("uzanan kol patisi yerdeyken başlar ve biter; boyunu aşmaz, kıvrım eklemlere paylaşılır", () => {
-  for (const { paw, curl } of Object.values(ARMS)) {
-    const { lift, reach } = aim(paw);
-    for (const [at, value] of [lift, reach, curl]) {
+it("uzanan kol ön ayağın yerinde başlar ve biter; boyunu aşmaz, kıvrım eklemlere paylaşılır", () => {
+  for (const steps of Object.values(ARMS)) {
+    const { lift, reach, bend } = aim(steps);
+    for (const [at, value] of [lift, reach, bend]) {
       expect(value).toHaveLength(at.length);
       expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
       expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
     }
-    expect(paw[0].slice(1)).toEqual(paw[paw.length - 1].slice(1));
-    // Pati yere indikten sonra silinir: son %12'de kıpırdamaz.
-    expect(paw[paw.length - 2][0]).toBeLessThanOrEqual(0.88);
-    expect(paw[paw.length - 2].slice(1)).toEqual(paw[0].slice(1));
-    expect(Math.max(...reach[1])).toBeLessThan(1.15);
-    expect(Math.min(...reach[1])).toBeGreaterThan(0.4);
+    const down = steps[0].slice(1);
+    expect(steps[steps.length - 1].slice(1)).toEqual(down);
+    // Kol görünürken ve silinirken pati ayağın yerinde durur.
+    expect([steps[1][0] >= SHOWN[1], steps[1].slice(1)]).toEqual([true, down]);
+    expect([steps[steps.length - 2][0] <= SHOWN[2], steps[steps.length - 2].slice(1)]).toEqual([true, down]);
+    expect(Math.max(...reach[1])).toBeLessThan(1.2);
+    expect(Math.min(...reach[1])).toBeGreaterThan(0.25);
   }
-  expect(aim([[0, -69, -34]]).lift[1][0]).toBeCloseTo(0);
+  expect(aim([[0, -69, -34, 0]]).lift[1][0]).toBeCloseTo(0);
   expect(ARM_LINKS.reduce((sum, l) => sum + l.share, 0)).toBeCloseTo(1);
   expect(Math.max(...ARM_LINKS.map((l) => l.share))).toBeLessThan(0.4);
 });

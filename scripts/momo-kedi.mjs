@@ -1,6 +1,6 @@
 // Asistan kedisi Momo'nun görselleri. Çizim burada; değişince: node scripts/momo-kedi.mjs
 // Katmanlar aynı tuvalde üst üste gelir (components/momo-cat.tsx): gövde, kulaklar, baş (açık / kapalı / sevinçli / yalayan), şapka;
-// jestlerde tırmık izi, mısır kutusu, esneyen ağız ve kelebek; bitirince gözlük ya da kulaklık. Kuyruk ve uzanan kol resim değil: components/momo-tail.tsx, momo-arm.tsx.
+// jestlerde mısır kutusu, esneyen ağız ve kelebek; bitirince gözlük ya da kulaklık. Kuyruk ve uzanan kol resim değil: components/momo-tail.tsx, momo-arm.tsx.
 // Kullanılan tarayıcı: kurulu Chrome ya da E2E_CHROME.
 import { chromium } from "playwright-core";
 
@@ -19,9 +19,10 @@ const st = (w = 2.4) => `stroke="${LINE}" stroke-width="${w}" stroke-linecap="ro
 
 const body = `<path d="M-32 0C-40-30-26-66 0-66S40-30 32 0Z" fill="${FUR}" ${st()}/><path d="M-15 0C-20-24-12-46 0-46S20-24 15 0Z" fill="${BELLY}"/>
 <path d="M-36-22l10 1M-37-13l10 0M36-22l-10 1M37-13l-10 0" stroke="${DARK}" stroke-width="4" stroke-linecap="round"/>
-<path d="M-22 0c-2-12 18-12 18 0ZM4 0c0-12 20-12 18 0Z" fill="${BELLY}" ${st()}/>`;
+<path d="M4 0c0-12 20-12 18 0Z" fill="${FUR}" ${st()}/><path d="M10-4v3.500M15.500-4v3.500" fill="none" ${st(1.5)}/>`;
+/** Kalkan ön ayak ayrı katman: jestte yerini uzanan kola (momo-arm.tsx) bırakır, kedi üç bacaklı görünmez. */
+const foot = `<path d="M-22 0c-2-12 18-12 18 0Z" fill="${FUR}" ${st()}/><path d="M-15.500-4v3.500M-10-4v3.500" fill="none" ${st(1.5)}/>`;
 
-const marks = `<path d="M-64-52q-6 16-1 32M-55-54q-6 17-1 35M-46-52q-6 16-1 32" fill="none" stroke="${DARK}" stroke-width="3" stroke-linecap="round"/>`;
 /** Boş kutu: içindeki taneleri uygulama çizer (momo-popcorn.tsx), döküldükçe eksilsinler. */
 const popcorn = `<path d="M-70-20h20l-3 20h-14Z" fill="#fff" stroke="#8E1B22" stroke-width="2" stroke-linejoin="round"/><path d="M-66.500-19h4l.8 18h-3Z M-57.500-19h4l-1.800 18h-3Z" fill="#D93A3F"/><ellipse cx="-60" cy="-20" rx="10" ry="3.200" fill="#5A1519" stroke="#8E1B22" stroke-width="2"/>`;
 
@@ -91,6 +92,7 @@ const butterfly = `<g transform="translate(0 -69)">${[-1, 1].map((s) => `<path d
 
 const layers = {
   body,
+  foot,
   "ear-left": ear(-1),
   "ear-right": ear(1),
   "head-open": head("open"),
@@ -103,7 +105,6 @@ const layers = {
   yawn: onHead(yawn),
   butterfly,
   ...Object.fromEntries(Object.entries(GEAR).map(([name, svg]) => [`gear-${name}`, onHead(svg)])),
-  marks,
   popcorn,
   ...Object.fromEntries(["winter", "spring", "summer", "autumn", "newyear"].map((s) => [`hat-${s}`, onHead(hat(s))])),
 };
