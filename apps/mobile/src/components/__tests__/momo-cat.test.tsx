@@ -4,6 +4,7 @@ import { Animated, StyleSheet } from "react-native";
 import { aim, ARMS, LINKS as ARM_LINKS, SHOWN } from "@/components/momo-arm";
 import { MomoCat } from "@/components/momo-cat";
 import { FLICKS } from "@/components/momo-ears";
+import { LOOKS } from "@/components/momo-eyes";
 import { fall, KERNELS, MomoPopcorn } from "@/components/momo-popcorn";
 import { linkAngles, LINKS } from "@/components/momo-tail";
 import {
@@ -94,21 +95,42 @@ it("uyurken yalnızca esner", async () => {
 });
 
 it("kelebek dışarıdan gelip gider, kanadı hep oynar; gözler onu izler ve sonunda düz bakar", () => {
-  for (const [at, value] of [FLIGHT.x, FLIGHT.y, FLAP, gaze(-17).x, gaze(17).y]) {
+  for (const [at, value] of [FLIGHT.x, FLIGHT.y, FLAP, gaze(-17, FLIGHT).x, gaze(17, FLIGHT).y]) {
     expect(value).toHaveLength(at.length);
     expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
     expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
   }
-  const [left, right] = [gaze(-17), gaze(17)];
+  const [left, right] = [gaze(-17, FLIGHT), gaze(17, FLIGHT)];
   for (const { x, y } of [left, right]) {
     const far = x[1].map((dx, i) => Math.hypot(dx, y[1][i]));
-    expect(Math.max(...far)).toBeCloseTo(3.6);
+    expect(Math.max(...far)).toBeCloseTo(2.7);
     expect(far[far.length - 1]).toBeCloseTo(0);
   }
   // Yandayken iki göz de o yana, burnundayken birbirine bakar (şaşı).
   const when = (t: number) => left.x[0].findIndex((at) => at >= t);
   expect([left.x[1][when(0.3)] < -2, right.x[1][when(0.3)] < -2]).toEqual([true, true]);
   expect([left.x[1][when(0.8)] > 2, right.x[1][when(0.8)] < -2]).toEqual([true, true]);
+});
+
+it("gözleri hep aynı gözdür: jest olsa da olmasa da göz bebekleri durur, yalnızca bakış değişir", async () => {
+  await render(<MomoCat size={84} gestures={MOMO_GESTURES} />);
+  const pupils = () => screen.queryAllByTestId("momo-pupil", { includeHiddenElements: true });
+  expect(pupils()).toHaveLength(2);
+  await pass(FIRST_MS);
+  for (const g of MOMO_GESTURES) {
+    expect(id(`momo-${g}`)).toBeTruthy();
+    expect(pupils()).toHaveLength(2);
+    await pass(LENGTH[g] + EVERY_MS);
+  }
+  await screen.rerender(<MomoCat size={84} mood="sleep" />);
+  expect(pupils()).toHaveLength(0);
+  for (const { x, y } of Object.values(LOOKS)) {
+    expect(y[0]).toEqual(x[0]);
+    expect([x[1].length, y[1].length]).toEqual([x[0].length, x[0].length]);
+  }
+  // Kutu düşerken aşağı bakar.
+  const { y } = gaze(-17, LOOKS.push!);
+  expect(y[1][y[0].findIndex((at) => at >= 0.84)]).toBeGreaterThan(2);
 });
 
 it("takılan gözlük şapkayla durur, kulaklık şapkanın yerine geçer; yaz gözlüğü ikinci gözlükle çakışmaz", async () => {
