@@ -19,6 +19,8 @@ export interface FeedSource {
   summaryMax?: number;
   /** Bu kategorideki yazılar alınmaz (ör. başka yayından çeviri: izin o yazıyı kapsamaz). */
   skipCategory?: string;
+  /** Seyrek yayımlayanlarda bundan eski yazılar alınmaz (köşe "güncel yazılar"). */
+  maxAgeDays?: number;
 }
 
 /** Perspektif: kategorisinde "Siyaset" ya da "Jeopolitik" olan yazılar Siyaset, diğerleri Fikir. */
@@ -36,7 +38,8 @@ export function essayTopic(categories: string[]): string {
 
 export const FEED_SOURCES: FeedSource[] = [
   { id: "evrimagaci", name: "Evrim Ağacı", url: "https://evrimagaci.org/rss.xml", topic: "Bilim", lang: "tr" },
-  // Lisans: CC BY-NC 4.0 (gayri ticari), görseller lisans dışı. Momenta ticari: görsel gösterilmez, özet kısa alıntı.
+  // Lisans: CC BY-NC 4.0 (gayri ticari). Görsel izni kısmi (2026-12-29): stok fotoğraflar hariç, ama akış görselin
+  // kaynağını yazmıyor, ayırt edilemiyor. Bu yüzden görsel gösterilmez, özet kısa alıntı.
   // Bkz. docs/third-party-terms.md → Okuma köşesi.
   {
     id: "sarkac",
@@ -84,6 +87,26 @@ export const FEED_SOURCES: FeedSource[] = [
     images: false,
     summaryMax: 300,
     skipCategory: "PROJECT SYNDICATE",
+  },
+  // Yazılı izin (2026-12-30): başlık, kısa özet ve kapak görseli; yazının tamamı için kendi sitelerine bağlantı.
+  {
+    id: "matematiksel",
+    name: "Matematiksel",
+    url: "https://www.matematiksel.org/feed/",
+    topic: "Bilim",
+    lang: "tr",
+    summaryMax: 300,
+  },
+  // Yazılı izin (2026-12-29). Akışta kapak yok, yalnızca yazının içindeki görseller var (çoğu yazı çeviri): görselsiz.
+  {
+    id: "sosyalbilimler",
+    name: "sosyalbilimler.org",
+    url: "https://www.sosyalbilimler.org/feed/",
+    topic: "Fikir",
+    lang: "tr",
+    images: false,
+    summaryMax: 300,
+    maxAgeDays: 120,
   },
   { id: "quanta", name: "Quanta Magazine", url: "https://www.quantamagazine.org/feed/", topic: "Bilim", lang: "en" },
   { id: "aeon", name: "Aeon", url: "https://aeon.co/feed.rss", topic: "Fikir", lang: "en" },
@@ -225,7 +248,12 @@ async function loadSource(src: FeedSource): Promise<FeedItem[]> {
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`${src.id}: ${res.status}`);
-  return parseFeed(await res.text()).filter((f) => !src.skipCategory || !f.categories.includes(src.skipCategory));
+  const oldest = src.maxAgeDays ? new Date(Date.now() - src.maxAgeDays * 86_400_000).toISOString() : null;
+  return parseFeed(await res.text()).filter(
+    (f) =>
+      (!src.skipCategory || !f.categories.includes(src.skipCategory)) &&
+      (!oldest || (f.published ?? "") >= oldest),
+  );
 }
 
 /**
