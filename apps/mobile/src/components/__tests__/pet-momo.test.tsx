@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { PetMomo } from "@/components/pet-momo";
 import { t } from "@/lib/i18n";
+import { MOVES } from "@/lib/momo-gesture";
 import { nextPet, PETS, resetPets } from "@/lib/momo-pets";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
@@ -49,15 +50,9 @@ it("tepkiler çeşitlidir: aynısı art arda gelmez, ekran yeniden açılınca s
   const seen = Array.from({ length: PETS.length * 2 }, nextPet);
   expect(seen.every((p, i) => !i || p !== seen[i - 1])).toBe(true);
   expect(new Set(PETS.map((p) => p.line)).size).toBe(PETS.length);
-  for (const p of PETS)
-    for (const track of [p.lean, p.x, p.y, p.squash]) {
-      if (!track) continue;
-      const [at, value] = track;
-      const rest = track === p.squash ? 1 : 0;
-      expect(value).toHaveLength(at.length);
-      expect([at[0], at[at.length - 1], value[0], value[value.length - 1]]).toEqual([0, 1, rest, rest]);
-      expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
-    }
+  expect(new Set(PETS.map((p) => p.gesture)).size).toBe(PETS.length);
+  // Altı çizili değil: gövde yerden kalkmaz, yan yatmaz.
+  for (const { gesture } of PETS) expect(MOVES[gesture].body[1].every((d) => d === 0)).toBe(true);
   resetPets();
   const view = await render(<PetMomo size={112} season={null} />);
   await pet();
@@ -77,4 +72,13 @@ it("sıra patiye gelince patisini uzatır, içi görünür; mırlarken gözleri 
   expect(screen.getByTestId("momo-pad", hidden)).toBeTruthy();
   await act(async () => jest.advanceTimersByTime(3000));
   expect(screen.queryByTestId("momo-paw", hidden)).toBeNull();
+});
+
+it("sevinince iki patisini birden kaldırır, sonra ikisi de yere iner", async () => {
+  await render(<PetMomo size={112} season={null} />);
+  await pet();
+  await pet();
+  expect(screen.getAllByTestId("momo-cheer", hidden)).toHaveLength(2);
+  await act(async () => jest.advanceTimersByTime(3000));
+  expect(screen.getAllByTestId("momo-leg", hidden)).toHaveLength(2);
 });

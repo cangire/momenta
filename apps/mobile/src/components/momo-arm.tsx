@@ -1,6 +1,6 @@
 import { Animated, StyleSheet, View } from "react-native";
 
-import { PAD_BOX, PawPad, SWIPES } from "@/components/momo-scratch";
+import { PAD_BOX, PawPad, showsPad, SWIPES } from "@/components/momo-scratch";
 import { type MomoGesture, smooth, type Track } from "@/lib/momo-gesture";
 
 /** scripts/momo-kedi.mjs tuvali (146 birim): omuz gövdenin içinde, kol oradan çizgisiz çıkar. */
@@ -69,6 +69,18 @@ export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
     [0.5, -50, -56, 40],
     [0.64, -48, -51, 30],
     [0.76, -50, -55, 40],
+    [0.92, ...DOWN],
+    [1, ...DOWN],
+  ],
+  // Yaşasın: iki pati birden havada sallanır (öbür bacak aynısının aynası).
+  cheer: [
+    [0, ...DOWN],
+    [0.08, ...DOWN],
+    [0.24, -56, -66, 30],
+    [0.36, -50, -60, 45],
+    [0.48, -56, -66, 30],
+    [0.6, -50, -60, 45],
+    [0.72, -56, -66, 30],
     [0.92, ...DOWN],
     [1, ...DOWN],
   ],
@@ -181,7 +193,7 @@ export function MomoArm({ gesture, at, size }: Props) {
               <View key={y} style={[styles.toe, { left: BOX / 2 + length + 4, top: BOX / 2 + y - 3 }]} />
             ))
           : null}
-        {i === LINKS.length - 1 && (gesture === "scratch" || gesture === "paw") ? (
+        {i === LINKS.length - 1 && showsPad(gesture) ? (
           <View style={[styles.pad, { left: BOX / 2 + length - PAD_BOX / 2 }]}>
             <PawPad gesture={gesture} at={at} outline={outline} />
           </View>

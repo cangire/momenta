@@ -55,20 +55,26 @@ export function ScratchMarks({ at, size }: { at: Animated.Value; size: number })
 /** Patinin içi (momo-arm.tsx ölçüsünde, dört kat büyük): bize doğru kaldırınca açılır, ekrana değince büyür. */
 export const PAD_BOX = 150;
 const PALM = 92;
-const OPEN: Record<"scratch" | "paw", Track> = {
+type PadGesture = "scratch" | "paw" | "cheer";
+const OPEN: Record<PadGesture, Track> = {
   scratch: [
     [0, 0.08, 0.17, ...SWIPES.flatMap(({ from, to }) => [from, (from + to) / 2, to]), 0.84, 0.9, 1],
     [0, 0, 1.4, 1.4, 1.9, 1.5, 1.4, 1.9, 1.5, 1.4, 1.9, 1.5, 0.4, 0, 0],
+  ],
+  cheer: [
+    [0, 0.08, 0.22, 0.74, 0.86, 0.92, 1],
+    [0, 0, 0.9, 0.9, 0.4, 0, 0],
   ],
   paw: [
     [0, 0.08, 0.2, 0.36, 0.5, 0.64, 0.76, 0.86, 0.92, 1],
     [0, 0, 1, 1.1, 1, 1.1, 1, 0.4, 0, 0],
   ],
 };
+export const showsPad = (gesture: string | null): gesture is PadGesture => !!gesture && gesture in OPEN;
 /** Parmak uçları: patinin yönüne göre açı (derece). */
 const TOES = [-54, -18, 18, 54];
 
-export function PawPad({ gesture, at, outline }: { gesture: "scratch" | "paw"; at: Animated.Value; outline: boolean }) {
+export function PawPad({ gesture, at, outline }: { gesture: PadGesture; at: Animated.Value; outline: boolean }) {
   const [inputRange, open] = smooth(OPEN[gesture]);
   const spot = (angle: number, far: number, length: number, thick: number) => ({
     left: PAD_BOX / 2 + Math.cos((angle * Math.PI) / 180) * far - length / 2,

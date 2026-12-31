@@ -123,7 +123,11 @@ it("gözleri hep aynı gözdür: jest olsa da olmasa da göz bebekleri durur, ya
     await pass(LENGTH[g] + EVERY_MS);
   }
   await screen.rerender(<MomoCat size={84} mood="sleep" />);
-  expect(pupils()).toHaveLength(0);
+  // Uyurken kapalı gözlü yüz üstünü örter; uyanınca gözler yeniden yüklenmez.
+  const shown = (face: string) => StyleSheet.flatten(id(`momo-face-${face}`)!.props.style).opacity;
+  expect([shown("sleep"), shown("happy"), pupils().length]).toEqual([1, 0, 2]);
+  await screen.rerender(<MomoCat size={84} mood="happy" />);
+  expect([shown("sleep"), shown("happy"), pupils().length]).toEqual([0, 1, 2]);
   for (const { x, y } of Object.values(LOOKS)) {
     expect(y[0]).toEqual(x[0]);
     expect([x[1].length, y[1].length]).toEqual([x[0].length, x[0].length]);

@@ -8,7 +8,7 @@ import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { tap } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
-import { smooth, type Track } from "@/lib/momo-gesture";
+import { LENGTH } from "@/lib/momo-gesture";
 import { nextPet, type Pet } from "@/lib/momo-pets";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import type { Season } from "@/lib/supporter-theme";
@@ -39,37 +39,23 @@ export function PetMomo({ size, season }: { size: number; season: Season | null 
     timer.current = setTimeout(() => setPet(null), GLOW_MS);
     if (still) return;
     love.setValue(0);
-    Animated.timing(love, { toValue: 1, duration: next.ms, easing: Easing.linear, useNativeDriver: true }).start();
+    Animated.timing(love, {
+      toValue: 1,
+      duration: LENGTH[next.gesture],
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start();
   }
 
-  const play = (track: Track | undefined, rest: number, unit = 1) => {
-    const [inputRange, value] = smooth(
-      track ?? [
-        [0, 1],
-        [rest, rest],
-      ],
-    );
-    return { inputRange, outputRange: value.map((v) => v * unit) };
-  };
-  const lean = play(pet?.lean, 0);
-  const move = [
-    { translateX: love.interpolate(play(pet?.x, 0, size)) },
-    { translateY: love.interpolate(play(pet?.y, 0, size)) },
-    { rotate: love.interpolate({ ...lean, outputRange: lean.outputRange.map((d) => `${d}deg`) }) },
-    { scaleY: love.interpolate(play(pet?.squash, 1)) },
-  ];
   return (
     <View style={styles.wrap}>
       <Pressable onPress={stroke} accessibilityRole="button" accessibilityLabel={t("momo.pet")} testID="pet-momo">
-        <Animated.View style={[styles.ground, { transform: move }]}>
-          <MomoCat
-            size={size}
-            mood={pet?.mood ?? "idle"}
-            season={season}
-            hops={false}
-            act={pet?.gesture && !still ? { gesture: pet.gesture, at: love } : undefined}
-          />
-        </Animated.View>
+        <MomoCat
+          size={size}
+          mood={pet?.mood ?? "idle"}
+          season={season}
+          act={pet && !still ? { gesture: pet.gesture, at: love } : undefined}
+        />
         {pet && !still
           ? FLOATS.map((h) => (
               <Animated.View
@@ -117,7 +103,6 @@ export function PetMomo({ size, season }: { size: number; season: Season | null 
 
 const styles = StyleSheet.create({
   wrap: { alignItems: "center", gap: 10 },
-  ground: { transformOrigin: "50% 100% 0" },
   heart: { position: "absolute", top: 0 },
   line: { color: colors.text, fontSize: 22, fontFamily: fonts.display, textAlign: "center" },
   gone: { opacity: 0 },
