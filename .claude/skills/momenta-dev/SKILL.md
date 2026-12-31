@@ -96,6 +96,7 @@ U=$(curl -s -H "expo-platform: ios" -H "accept: application/json" http://localho
 ## Supabase
 
 - Migration: `npx -y supabase@latest db push --remote --yes`. Veri değiştiren sorgular CLI'dan çalışmaz → migration yaz.
+  Bulut oturumunda `db push` çalışmaz: `momenta-release` → "Buluttan yayın".
 - Okuma: `npx -y supabase@latest db query --remote --read-only "<sql>"` (yetki gerektiren fonksiyonları çağıramaz;
   gövdeyi elle çalıştırarak test et).
 - Yeni enum değeri **ayrı migration dosyasında** (aynı işlemde kullanılamaz).
