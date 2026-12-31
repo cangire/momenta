@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import type { DenizMoment } from "@/lib/deniz-moment";
-import { DAILY, denizSays, GAP_MS, momentLine, takeTurn, WAIT_MS } from "@/lib/deniz-says";
+import type { MomoMoment } from "@/lib/momo-moment";
+import { DAILY, momoSays, GAP_MS, momentLine, takeTurn, WAIT_MS } from "@/lib/momo-says";
 import { t } from "@/lib/i18n";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
@@ -13,7 +13,7 @@ jest.mock("@/lib/supabase", () => ({
   },
 }));
 
-const moment = (kind: DenizMoment["kind"], episode?: number): DenizMoment => ({ mediaId: "m1", kind, episode });
+const moment = (kind: MomoMoment["kind"], episode?: number): MomoMoment => ({ mediaId: "m1", kind, episode });
 
 beforeEach(async () => {
   mockDb.reset();
@@ -33,31 +33,31 @@ it("günde en çok 5 söz, aralarında en az 10 dakika; ertesi gün yeniden baş
 it("yapay zekânın cümlesi varsa o söylenir", async () => {
   mockInvoke.mockResolvedValue({ data: { line: "Battaniye hazır." }, error: null });
   mockDb.respond("from:media_items", { data: { title: "Gece Vapuru", type: "movie" } });
-  expect(await denizSays(moment("planned"), 1)).toEqual({ text: "Battaniye hazır.", ai: true });
-  expect(mockInvoke).toHaveBeenCalledWith("deniz", { body: { mediaId: "m1", kind: "planned", episode: undefined } });
+  expect(await momoSays(moment("planned"), 1)).toEqual({ text: "Battaniye hazır.", ai: true });
+  expect(mockInvoke).toHaveBeenCalledWith("momo", { body: { mediaId: "m1", kind: "planned", episode: undefined } });
 });
 
 it("yapay zekâ cevap vermezse, hata verirse ya da gecikirse hazır cümle söylenir", async () => {
   const media = () => mockDb.respond("from:media_items", { data: { title: "Tuzlu Rüzgâr", type: "tv" } });
-  const ready = { text: t("deniz.says.episode2", { title: "Tuzlu Rüzgâr", n: 3 }), ai: false };
+  const ready = { text: t("momo.says.episode2", { title: "Tuzlu Rüzgâr", n: 3 }), ai: false };
   media();
   mockInvoke.mockResolvedValueOnce({ data: { line: null }, error: null });
-  expect(await denizSays(moment("progress", 3), 1)).toEqual(ready);
+  expect(await momoSays(moment("progress", 3), 1)).toEqual(ready);
   media();
   mockInvoke.mockRejectedValueOnce(new Error("ağ"));
-  expect(await denizSays(moment("progress", 3), 1)).toEqual(ready);
+  expect(await momoSays(moment("progress", 3), 1)).toEqual(ready);
   media();
   jest.useFakeTimers();
   mockInvoke.mockReturnValueOnce(new Promise(() => {}));
-  const late = denizSays(moment("progress", 3), 1);
+  const late = momoSays(moment("progress", 3), 1);
   await jest.advanceTimersByTimeAsync(WAIT_MS);
   expect(await late).toEqual(ready);
   jest.useRealTimers();
 });
 
 it("hazır cümle türe uyar; bölüm numarası yalnızca dizi ve animede", () => {
-  expect(momentLine(moment("progress", 3), "tv", 2)).toBe("deniz.says.episode1");
-  expect(momentLine(moment("progress", 3), "novel", 2)).toBe("deniz.says.going.read");
-  expect(momentLine(moment("in_progress"), "game", 1)).toBe("deniz.says.started.play");
-  expect(momentLine(moment("completed", 8), "music", 1)).toBe("deniz.says.finished.listen");
+  expect(momentLine(moment("progress", 3), "tv", 2)).toBe("momo.says.episode1");
+  expect(momentLine(moment("progress", 3), "novel", 2)).toBe("momo.says.going.read");
+  expect(momentLine(moment("in_progress"), "game", 1)).toBe("momo.says.started.play");
+  expect(momentLine(moment("completed", 8), "music", 1)).toBe("momo.says.finished.listen");
 });

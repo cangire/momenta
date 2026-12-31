@@ -4,15 +4,15 @@ import { useSyncExternalStore } from "react";
 import { onFinished } from "@/lib/finished-event";
 
 /**
- * Asistan kedisi Deniz: ana sayfada "Asistana sor" çubuğunun üstünde oturur. Tepkileri hazırdır (yapay zekâ
+ * Asistan kedisi Momo: ana sayfada "Asistana sor" çubuğunun üstünde oturur. Tepkileri hazırdır (yapay zekâ
  * çağrılmaz, hiçbir şey sunucuya gitmez); yalnızca dokunup soru sorunca Asistan çalışır. Kendiliğinden bildirim atmaz.
  */
-export type DenizMood = "idle" | "happy" | "sleep";
+export type MomoMood = "idle" | "happy" | "sleep";
 
 /** Bir şey bitirince bu kadar süre sevinçli kalır. */
 const HAPPY_MS = 2 * 60 * 60_000;
 const SLEEP_UNTIL = 6;
-const KEY = "momenta.denizHidden";
+const KEY = "momenta.momoHidden";
 
 let finishedAt: number | null = null;
 /** Kaçıncı bitirme: sevinç cümlesi her seferinde değişsin. */
@@ -22,13 +22,13 @@ onFinished(() => {
   finishes++;
 });
 
-export interface DenizState {
-  mood: DenizMood;
+export interface MomoState {
+  mood: MomoMood;
   /** Cümlelerden hangisi (0, 1, 2…); ekran kendi listesinin uzunluğuna göre seçer. */
   turn: number;
 }
 
-export function denizState(now = new Date()): DenizState {
+export function momoState(now = new Date()): MomoState {
   if (finishedAt !== null && now.getTime() - finishedAt < HAPPY_MS) return { mood: "happy", turn: finishes };
   // Gün içinde aynı cümle kalır, her dönüşte değişip dikkat dağıtmaz.
   return { mood: now.getHours() < SLEEP_UNTIL ? "sleep" : "idle", turn: now.getDate() };
@@ -56,7 +56,7 @@ function subscribe(listener: () => void) {
 }
 
 /** Kullanıcı kediyi kapattı mı; tercih okunana kadar null (açılışta bir görünüp kaybolmasın). */
-export function useDenizHidden(): boolean | null {
+export function useMomoHidden(): boolean | null {
   return useSyncExternalStore(
     subscribe,
     () => hidden,
@@ -64,21 +64,21 @@ export function useDenizHidden(): boolean | null {
   );
 }
 
-export async function setDenizHidden(value: boolean) {
+export async function setMomoHidden(value: boolean) {
   hidden = value;
   emit();
   await AsyncStorage.setItem(KEY, value ? "1" : "0").catch(() => {});
 }
 
 let talking = false;
-/** Deniz altta konuşurken "bitirdin" kutusundaki yerinden iner: ekranda tek kedi olsun. */
-export function setDenizTalking(value: boolean) {
+/** Momo altta konuşurken "bitirdin" kutusundaki yerinden iner: ekranda tek kedi olsun. */
+export function setMomoTalking(value: boolean) {
   if (value === talking) return;
   talking = value;
   emit();
 }
 
-export function useDenizTalking(): boolean {
+export function useMomoTalking(): boolean {
   return useSyncExternalStore(
     subscribe,
     () => talking,

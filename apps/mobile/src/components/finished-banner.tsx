@@ -2,17 +2,17 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 
-import { DenizCat } from "@/components/deniz-cat";
+import { MomoCat } from "@/components/momo-cat";
 import { SeasonSparks } from "@/components/season-sparks";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
-import { useDenizHidden, useDenizTalking } from "@/lib/deniz";
+import { useMomoHidden, useMomoTalking } from "@/lib/momo";
 import { useOwnSeason } from "@/lib/own-season";
 import { SEASONS, type Season } from "@/lib/supporter-theme";
 
 /**
  * "Bitirdin / Okudun / Dinledin" hâli: belirgin yeşil kutu; destekçide seçtiği mevsimin renginde ve emojileriyle.
- * `pop`: az önce işaretlendi, küçük bir sıçramayla gelir ve kedi Deniz kutunun ucunda sevinir (kapatılmadıysa).
+ * `pop`: az önce işaretlendi, küçük bir sıçramayla gelir ve kedi Momo kutunun ucunda sevinir (kapatılmadıysa).
  */
 export function FinishedBanner({
   title,
@@ -27,8 +27,8 @@ export function FinishedBanner({
   season?: Season | null;
 }) {
   const own = useOwnSeason();
-  const talking = useDenizTalking();
-  const cat = useDenizHidden() === false && !talking && (pop || preview !== undefined);
+  const talking = useMomoTalking();
+  const cat = useMomoHidden() === false && !talking && (pop || preview !== undefined);
   const season = preview === undefined ? own : preview;
   const [scale] = useState(() => new Animated.Value(pop ? 0.85 : 1));
   useEffect(() => {
@@ -51,7 +51,7 @@ export function FinishedBanner({
       </View>
       {cat ? (
         <View style={styles.cat}>
-          <DenizCat size={62} mood="happy" season={season} />
+          <MomoCat size={62} mood="happy" season={season} />
         </View>
       ) : null}
     </Animated.View>

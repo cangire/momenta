@@ -1,11 +1,11 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { Animated, StyleSheet } from "react-native";
 
-import { DenizCat } from "@/components/deniz-cat";
-import { FLICKS } from "@/components/deniz-ears";
-import { DenizPopcorn, fall, KERNELS } from "@/components/deniz-popcorn";
-import { linkAngles, LINKS } from "@/components/deniz-tail";
-import { DENIZ_GESTURES, EVERY_MS, FIRST_MS, MOVES, smooth } from "@/lib/deniz-gesture";
+import { MomoCat } from "@/components/momo-cat";
+import { FLICKS } from "@/components/momo-ears";
+import { MomoPopcorn, fall, KERNELS } from "@/components/momo-popcorn";
+import { linkAngles, LINKS } from "@/components/momo-tail";
+import { MOMO_GESTURES, EVERY_MS, FIRST_MS, MOVES, smooth } from "@/lib/momo-gesture";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
 jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: jest.fn(() => false) }));
@@ -34,30 +34,30 @@ afterEach(() => {
 });
 
 it("jestler arada bir ve sırayla oynar, aralarında sakin oturur", async () => {
-  await render(<DenizCat size={84} gestures={DENIZ_GESTURES} />);
-  expect(id("deniz-lick")).toBeNull();
+  await render(<MomoCat size={84} gestures={MOMO_GESTURES} />);
+  expect(id("momo-lick")).toBeNull();
   await pass(FIRST_MS);
-  expect(id("deniz-lick")).toBeTruthy();
+  expect(id("momo-lick")).toBeTruthy();
   await pass(3200);
-  expect(id("deniz-lick")).toBeNull();
+  expect(id("momo-lick")).toBeNull();
   await pass(EVERY_MS - 1);
-  expect(id("deniz-push")).toBeNull();
+  expect(id("momo-push")).toBeNull();
   await pass(1);
-  expect(id("deniz-push")).toBeTruthy();
-  expect(id("deniz-popcorn")).toBeTruthy();
+  expect(id("momo-push")).toBeTruthy();
+  expect(id("momo-popcorn")).toBeTruthy();
 });
 
 it("uyurken, hareket azaltıldığında ve jest istenmediğinde oynamaz", async () => {
   const quiet = async (ui: React.ReactElement) => {
     const view = await render(ui);
     await pass(FIRST_MS + 100);
-    expect(id("deniz-lick")).toBeNull();
+    expect(id("momo-lick")).toBeNull();
     await view.unmount();
   };
-  await quiet(<DenizCat size={84} mood="sleep" gestures={DENIZ_GESTURES} />);
-  await quiet(<DenizCat size={84} />);
+  await quiet(<MomoCat size={84} mood="sleep" gestures={MOMO_GESTURES} />);
+  await quiet(<MomoCat size={84} />);
   jest.mocked(useReducedMotion).mockReturnValue(true);
-  await quiet(<DenizCat size={84} gestures={DENIZ_GESTURES} />);
+  await quiet(<MomoCat size={84} gestures={MOMO_GESTURES} />);
 });
 
 it("hareket çizelgeleri düzgün: anlar 0'dan 1'e artar, her ana bir değer düşer", () => {
@@ -90,9 +90,9 @@ it("mısırlar vuruşta ve düşerken dökülür; sonunda kutu boş kalır", asy
   expect(KERNELS.every((k) => k.to < 1)).toBe(true);
 
   const inside = async (at: number) => {
-    const view = await render(<DenizPopcorn at={new Animated.Value(at)} size={84} />);
+    const view = await render(<MomoPopcorn at={new Animated.Value(at)} size={84} />);
     const count = screen
-      .getAllByTestId("deniz-popcorn-inside", { includeHiddenElements: true })
+      .getAllByTestId("momo-popcorn-inside", { includeHiddenElements: true })
       .filter((k) => StyleSheet.flatten(k.props.style).opacity === 1).length;
     await view.unmount();
     return count;

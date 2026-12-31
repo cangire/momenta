@@ -1,9 +1,9 @@
 import { Animated, Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
-import { smooth, type Track } from "@/lib/deniz-gesture";
+import { smooth, type Track } from "@/lib/momo-gesture";
 
-const BOX: ImageSourcePropType = require("@/assets/images/deniz/popcorn.png");
-/** Kutunun ortası (scripts/deniz-kedi.mjs tuvalinde -60,-12). */
+const BOX: ImageSourcePropType = require("@/assets/images/momo/popcorn.png");
+/** Kutunun ortası (scripts/momo-kedi.mjs tuvalinde -60,-12). */
 const ORIGIN = ["8.9%", "89%", 0];
 
 /** Pati değince iki kez azıcık, vurunca kenara kadar kayar; orada sallanır, sonra düşer. Uzaklıklar kedinin boyuna oran. */
@@ -49,7 +49,7 @@ interface Kernel {
   down: number;
   r: number;
 }
-/** Tuvaldeki yer → orana (scripts/deniz-kedi.mjs, VIEW). */
+/** Tuvaldeki yer → orana (scripts/momo-kedi.mjs, VIEW). */
 const slot = (x: number, y: number): [number, number] => [(x + 73) / 146, (y + 142) / 146];
 const pop = (x: number, y: number, dx: number, up: number, r: number): Kernel => ({
   slot: slot(x, y),
@@ -85,8 +85,8 @@ export const KERNELS: Kernel[] = [
   pop(-57.5, -31, -0.1, 1.4, 0.031),
 ];
 
-/** Deniz'in ittiği patlamış mısır kutusu; `at` jestin 0 → 1 ilerleyişi. Kedinin sağında, aynalı durur. */
-export function DenizPopcorn({ at, size }: { at: Animated.Value; size: number }) {
+/** Momo'nun ittiği patlamış mısır kutusu; `at` jestin 0 → 1 ilerleyişi. Kedinin sağında, aynalı durur. */
+export function MomoPopcorn({ at, size }: { at: Animated.Value; size: number }) {
   const px = ([inputRange, y]: Track, start = 0) =>
     at.interpolate({ inputRange, outputRange: y.map((v) => (start + v) * size) });
   const place = ({ slot: [x, y], r }: Kernel) => ({
@@ -97,7 +97,7 @@ export function DenizPopcorn({ at, size }: { at: Animated.Value; size: number })
     borderRadius: size * r,
   });
   return (
-    <View style={[styles.fill, styles.mirror]} testID="deniz-popcorn">
+    <View style={[styles.fill, styles.mirror]} testID="momo-popcorn">
       <Animated.View
         style={[
           styles.fill,
@@ -116,7 +116,7 @@ export function DenizPopcorn({ at, size }: { at: Animated.Value; size: number })
         {KERNELS.map((k) => (
           <Animated.View
             key={k.slot.join()}
-            testID="deniz-popcorn-inside"
+            testID="momo-popcorn-inside"
             style={[
               styles.kernel,
               place(k),

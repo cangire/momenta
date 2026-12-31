@@ -1,50 +1,50 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
-import { DenizEars } from "@/components/deniz-ears";
-import { DenizPopcorn } from "@/components/deniz-popcorn";
-import { DenizTail } from "@/components/deniz-tail";
-import type { DenizMood } from "@/lib/deniz";
-import { LOOP_NATIVE, MOVES, smooth, type Track, useDenizGesture, type DenizGesture } from "@/lib/deniz-gesture";
+import { MomoEars } from "@/components/momo-ears";
+import { MomoPopcorn } from "@/components/momo-popcorn";
+import { MomoTail } from "@/components/momo-tail";
+import type { MomoMood } from "@/lib/momo";
+import { LOOP_NATIVE, MOVES, smooth, type Track, useMomoGesture, type MomoGesture } from "@/lib/momo-gesture";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import type { Season } from "@/lib/supporter-theme";
 
-const BODY: ImageSourcePropType = require("@/assets/images/deniz/body.png");
-const HEADS: Record<DenizMood, ImageSourcePropType> = {
-  idle: require("@/assets/images/deniz/head-open.png"),
-  happy: require("@/assets/images/deniz/head-happy.png"),
-  sleep: require("@/assets/images/deniz/head-closed.png"),
+const BODY: ImageSourcePropType = require("@/assets/images/momo/body.png");
+const HEADS: Record<MomoMood, ImageSourcePropType> = {
+  idle: require("@/assets/images/momo/head-open.png"),
+  happy: require("@/assets/images/momo/head-happy.png"),
+  sleep: require("@/assets/images/momo/head-closed.png"),
 };
 const HATS: Record<Season, ImageSourcePropType> = {
-  winter: require("@/assets/images/deniz/hat-winter.png"),
-  spring: require("@/assets/images/deniz/hat-spring.png"),
-  summer: require("@/assets/images/deniz/hat-summer.png"),
-  autumn: require("@/assets/images/deniz/hat-autumn.png"),
-  newyear: require("@/assets/images/deniz/hat-newyear.png"),
+  winter: require("@/assets/images/momo/hat-winter.png"),
+  spring: require("@/assets/images/momo/hat-spring.png"),
+  summer: require("@/assets/images/momo/hat-summer.png"),
+  autumn: require("@/assets/images/momo/hat-autumn.png"),
+  newyear: require("@/assets/images/momo/hat-newyear.png"),
 };
-const LICK: ImageSourcePropType = require("@/assets/images/deniz/head-lick.png");
-const PAW: ImageSourcePropType = require("@/assets/images/deniz/paw.png");
-const MARKS: ImageSourcePropType = require("@/assets/images/deniz/marks.png");
+const LICK: ImageSourcePropType = require("@/assets/images/momo/head-lick.png");
+const PAW: ImageSourcePropType = require("@/assets/images/momo/paw.png");
+const MARKS: ImageSourcePropType = require("@/assets/images/momo/marks.png");
 /** Omuz (-25,-32) ve boyun (0,-46). */
 const PAW_ORIGIN = ["32.9%", "75.3%", 0];
 const HEAD_ORIGIN = ["50%", "65.8%", 0];
 
 interface Props {
   size: number;
-  mood?: DenizMood;
+  mood?: MomoMood;
   /** Destekçinin teması: bere, çiçek, gözlük, yaprak ya da yılbaşı şapkası. */
   season?: Season | null;
   /** Arada bir oynayacağı jestler; verilmezse yalnızca kuyruk ve göz. Uyurken oynamaz. */
-  gestures?: DenizGesture[];
+  gestures?: MomoGesture[];
 }
 
 /**
- * Deniz: hepsi aynı tuvaldeki katmanlar. Kuyruk kıvrılır, kulaklar seğirir, gözler kırpılır, sevinince zıplar, arada bir jest yapar. "Hareketi Azalt" açıksa
+ * Momo: hepsi aynı tuvaldeki katmanlar. Kuyruk kıvrılır, kulaklar seğirir, gözler kırpılır, sevinince zıplar, arada bir jest yapar. "Hareketi Azalt" açıksa
  * durur. Süs sayılır, ekran okuyucu atlar; adı ve işi üstünde durduğu düğmede yazar.
  */
-export function DenizCat({ size, mood = "idle", season = null, gestures }: Props) {
+export function MomoCat({ size, mood = "idle", season = null, gestures }: Props) {
   const still = useReducedMotion();
-  const { gesture, at } = useDenizGesture(mood === "sleep" ? undefined : gestures);
+  const { gesture, at } = useMomoGesture(mood === "sleep" ? undefined : gestures);
   const [blink] = useState(() => new Animated.Value(0));
   const [hop] = useState(() => new Animated.Value(0));
 
@@ -80,9 +80,9 @@ export function DenizCat({ size, mood = "idle", season = null, gestures }: Props
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      testID={`deniz-${mood}`}
+      testID={`momo-${mood}`}
     >
-      {gesture === "push" ? <DenizPopcorn at={at} size={size} /> : null}
+      {gesture === "push" ? <MomoPopcorn at={at} size={size} /> : null}
       {/* Kutuyu çubuğun yakın kenarına, sağa iter: jest boyunca o yana döner. */}
       <Animated.View
         style={[
@@ -90,7 +90,7 @@ export function DenizCat({ size, mood = "idle", season = null, gestures }: Props
           gesture === "push" && { transform: [{ scaleX: track([0, 0.035, 0.965, 1], [1, -1, -1, 1]) }] },
         ]}
       >
-        <DenizTail size={size} mood={mood} still={still} />
+        <MomoTail size={size} mood={mood} still={still} />
         <Image source={BODY} style={styles.layer} />
         {gesture === "scratch" ? (
           <Animated.Image
@@ -101,20 +101,20 @@ export function DenizCat({ size, mood = "idle", season = null, gestures }: Props
         <Animated.View
           style={[styles.layer, gesture && { transformOrigin: HEAD_ORIGIN, transform: [turn(MOVES[gesture].head)] }]}
         >
-          <DenizEars mood={mood} still={still} />
+          <MomoEars mood={mood} still={still} />
           <Image source={gesture === "lick" ? LICK : HEADS[mood]} style={styles.layer} />
           {mood === "idle" && gesture !== "lick" ? (
             <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} />
           ) : null}
           {season ? (
-            <View style={styles.layer} testID={`deniz-hat-${season}`}>
+            <View style={styles.layer} testID={`momo-hat-${season}`}>
               <Image source={HATS[season]} style={styles.layer} />
             </View>
           ) : null}
         </Animated.View>
         {gesture ? (
           <Animated.Image
-            testID={`deniz-${gesture}`}
+            testID={`momo-${gesture}`}
             source={PAW}
             style={[
               styles.layer,

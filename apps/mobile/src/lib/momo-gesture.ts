@@ -4,18 +4,18 @@ import { Animated, Easing, Platform } from "react-native";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
 /** Patisini yalar, havayı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür. */
-export type DenizGesture = "lick" | "scratch" | "push";
-export const DENIZ_GESTURES: DenizGesture[] = ["lick", "push", "scratch"];
+export type MomoGesture = "lick" | "scratch" | "push";
+export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "scratch"];
 
-const LENGTH: Record<DenizGesture, number> = { lick: 3200, scratch: 1900, push: 4200 };
+const LENGTH: Record<MomoGesture, number> = { lick: 3200, scratch: 1900, push: 4200 };
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
 export const EVERY_MS = 25_000;
 
 /** Sırayla ve arada bir oynayan jest; `at` jestin başından sonuna 0 → 1. Liste boşsa ya da hareket azaltıldıysa yok. */
-export function useDenizGesture(gestures?: DenizGesture[]): { gesture: DenizGesture | null; at: Animated.Value } {
+export function useMomoGesture(gestures?: MomoGesture[]): { gesture: MomoGesture | null; at: Animated.Value } {
   const still = useReducedMotion();
-  const [gesture, setGesture] = useState<DenizGesture | null>(null);
+  const [gesture, setGesture] = useState<MomoGesture | null>(null);
   const [at] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -76,7 +76,7 @@ interface Moves {
   head: Track;
 }
 
-export const MOVES: Record<DenizGesture, Moves> = {
+export const MOVES: Record<MomoGesture, Moves> = {
   // Pati ağza çıkar, baş dört kez iner kalkar.
   lick: {
     paw: [

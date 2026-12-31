@@ -3,26 +3,26 @@ import { Animated, StyleSheet, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AiReportButton } from "@/components/ai-report-button";
-import { DenizCat } from "@/components/deniz-cat";
+import { MomoCat } from "@/components/momo-cat";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
-import { setDenizTalking, useDenizHidden } from "@/lib/deniz";
-import { onDenizMoment } from "@/lib/deniz-moment";
-import { denizSays, takeTurn, type DenizSaying } from "@/lib/deniz-says";
+import { setMomoTalking, useMomoHidden } from "@/lib/momo";
+import { onMomoMoment } from "@/lib/momo-moment";
+import { momoSays, takeTurn, type MomoSaying } from "@/lib/momo-says";
 import { useOwnSeason } from "@/lib/own-season";
 import { logError } from "@/lib/report-error";
 
 const SHOW_MS = 6000;
 
 /**
- * Kütüphanede bir şey eklenince, ilerletilince ya da bitirilince Deniz ara sıra içerikle ilgili tek cümle söyler; yazı
+ * Kütüphanede bir şey eklenince, ilerletilince ya da bitirilince Momo ara sıra içerikle ilgili tek cümle söyler; yazı
  * kendiliğinden kaybolur, dokununca hemen kapanır. Üstte, başlık çubuğunun altında durur: bölüm ilerletme düğmeleri açıkta kalır. Günde en çok 5; kedi kapalıysa hiç. Bildirim değildir.
  */
-export function DenizSays() {
-  const hidden = useDenizHidden();
+export function MomoSays() {
+  const hidden = useMomoHidden();
   const season = useOwnSeason();
   const { top } = useSafeAreaInsets();
-  const [saying, setSaying] = useState<(DenizSaying & { happy: boolean }) | null>(null);
+  const [saying, setSaying] = useState<(MomoSaying & { happy: boolean }) | null>(null);
   const [fade] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -30,14 +30,14 @@ export function DenizSays() {
     let cancelled = false;
     // Hakkı okuyup yazan adımlar üst üste binmesin (art arda iki kayıt tek söz).
     let queue = Promise.resolve();
-    const stop = onDenizMoment((m) => {
+    const stop = onMomoMoment((m) => {
       queue = queue
         .then(async () => {
           const turn = await takeTurn();
-          const next = turn === null ? null : await denizSays(m, turn);
+          const next = turn === null ? null : await momoSays(m, turn);
           if (next && !cancelled) setSaying({ ...next, happy: m.kind === "completed" });
         })
-        .catch((e) => logError(e, "deniz.says"));
+        .catch((e) => logError(e, "momo.says"));
     });
     return () => {
       cancelled = true;
@@ -47,8 +47,8 @@ export function DenizSays() {
   }, [hidden]);
 
   useEffect(() => {
-    setDenizTalking(!!saying);
-    return () => setDenizTalking(false);
+    setMomoTalking(!!saying);
+    return () => setMomoTalking(false);
   }, [saying]);
 
   useEffect(() => {
@@ -71,12 +71,12 @@ export function DenizSays() {
       style={[styles.wrap, { top: top + 52, opacity: fade }]}
       pointerEvents="box-none"
       accessibilityLiveRegion="polite"
-      testID="deniz-says"
+      testID="momo-says"
     >
       <Pressable onPress={() => setSaying(null)} accessibilityRole="button" style={styles.card}>
-        <DenizCat size={54} mood={saying.happy ? "happy" : "idle"} season={season} />
+        <MomoCat size={54} mood={saying.happy ? "happy" : "idle"} season={season} />
         <Text style={styles.text}>{saying.text}</Text>
-        {saying.ai ? <AiReportButton feature="deniz" output={saying.text} compact /> : null}
+        {saying.ai ? <AiReportButton feature="momo" output={saying.text} compact /> : null}
       </Pressable>
     </Animated.View>
   );

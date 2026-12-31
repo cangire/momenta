@@ -11,7 +11,7 @@ import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { useMediaMenu, type MediaMenuTarget } from "@/components/media-menu";
 import { PosterImage } from "@/components/poster-image";
-import { AskDeniz } from "@/components/ask-deniz";
+import { AskMomo } from "@/components/ask-momo";
 import { DealsShelf } from "@/components/deals-shelf";
 import { ContinueShelf } from "@/components/continue-shelf";
 import { seasonYear } from "@/lib/year-summary";
@@ -154,7 +154,7 @@ export default function HomeScreen() {
             </Pressable>
           </Link>
         </View>
-        <AskDeniz />
+        <AskMomo />
         {/* En sık yapılan iş: devam edilenlerde bölüm işaretlemek (kütüphaneye gitmeden). */}
         {userId ? <ContinueShelf userId={userId} /> : null}
         {libraryCount !== null && libraryCount < 5 ? (

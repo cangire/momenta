@@ -1,12 +1,12 @@
 import { Animated, type ImageSourcePropType, StyleSheet } from "react-native";
 
-import type { DenizMood } from "@/lib/deniz";
-import { type Track, useWave } from "@/lib/deniz-gesture";
+import type { MomoMood } from "@/lib/momo";
+import { type Track, useWave } from "@/lib/momo-gesture";
 
-/** Kulakların dibi: scripts/deniz-kedi.mjs tuvalinde (±27,-97). */
+/** Kulakların dibi: scripts/momo-kedi.mjs tuvalinde (±27,-97). */
 const EARS: Record<"left" | "right", { source: ImageSourcePropType; origin: (string | number)[]; out: 1 | -1 }> = {
-  left: { source: require("@/assets/images/deniz/ear-left.png"), origin: ["31.5%", "30.8%", 0], out: -1 },
-  right: { source: require("@/assets/images/deniz/ear-right.png"), origin: ["68.5%", "30.8%", 0], out: 1 },
+  left: { source: require("@/assets/images/momo/ear-left.png"), origin: ["31.5%", "30.8%", 0], out: -1 },
+  right: { source: require("@/assets/images/momo/ear-right.png"), origin: ["68.5%", "30.8%", 0], out: 1 },
 };
 /** Seğirmeler (dışa doğru derece): önce sol tek başına iki kez, sonra ikisi, sonra sağ. Arası kıpırtısız. */
 export const FLICKS: Record<"left" | "right", Track> = {
@@ -19,10 +19,10 @@ export const FLICKS: Record<"left" | "right", Track> = {
     [0, 0, 13, 13, 0, 0, 17, 2, 14, 0, 0],
   ],
 };
-const ROUND: Record<DenizMood, number> = { idle: 8000, happy: 4500, sleep: 14000 };
+const ROUND: Record<MomoMood, number> = { idle: 8000, happy: 4500, sleep: 14000 };
 
-/** Deniz'in kulakları: yüzün arkasında durur, arada bir seğirir. */
-export function DenizEars({ mood, still }: { mood: DenizMood; still: boolean }) {
+/** Momo'nun kulakları: yüzün arkasında durur, arada bir seğirir. */
+export function MomoEars({ mood, still }: { mood: MomoMood; still: boolean }) {
   const wave = useWave(ROUND[mood], still);
   return (["left", "right"] as const).map((side) => {
     const { source, origin, out } = EARS[side];

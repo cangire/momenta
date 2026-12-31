@@ -1,10 +1,10 @@
-// Asistan kedisi Deniz'in görselleri. Çizim burada; değişince: node scripts/deniz-kedi.mjs
-// Katmanlar aynı tuvalde üst üste gelir (components/deniz-cat.tsx): gövde, kulaklar, baş (açık / kapalı / sevinçli / yalayan), şapka;
-// jestlerde pati, tırmık izi ve mısır kutusu. Kuyruk resim değil: components/deniz-tail.tsx.
+// Asistan kedisi Momo'nun görselleri. Çizim burada; değişince: node scripts/momo-kedi.mjs
+// Katmanlar aynı tuvalde üst üste gelir (components/momo-cat.tsx): gövde, kulaklar, baş (açık / kapalı / sevinçli / yalayan), şapka;
+// jestlerde pati, tırmık izi ve mısır kutusu. Kuyruk resim değil: components/momo-tail.tsx.
 // Kullanılan tarayıcı: kurulu Chrome ya da E2E_CHROME.
 import { chromium } from "playwright-core";
 
-const OUT = "apps/mobile/assets/images/deniz";
+const OUT = "apps/mobile/assets/images/momo";
 /** Tuval: zemin çizgisi y=0; omuz (-25,-32), boyun (0,-46) ve kulak dipleri (±27,-97) bileşenlerdeki *ORIGIN ile aynı. */
 const VIEW = [-73, -142, 146, 146];
 const PX = 384;
@@ -27,7 +27,7 @@ const paw = `<path d="M-25-41.500C-32-42.500-40-42-47-41.500A9.500 9.500 0 0 0-4
 <path d="M-31-42.500C-36-42.400-42-42-47-41.500A9.500 9.500 0 0 0-47-22.500C-43-22.200-39-22-35-22" fill="none" ${st()}/>
 <path d="M-56-35l4.500.8M-56-29.200l4.500-.6" fill="none" ${st(1.7)}/>`;
 const marks = `<path d="M-64-52q-6 16-1 32M-55-54q-6 17-1 35M-46-52q-6 16-1 32" fill="none" stroke="${DARK}" stroke-width="3" stroke-linecap="round"/>`;
-/** Boş kutu: içindeki taneleri uygulama çizer (deniz-popcorn.tsx), döküldükçe eksilsinler. */
+/** Boş kutu: içindeki taneleri uygulama çizer (momo-popcorn.tsx), döküldükçe eksilsinler. */
 const popcorn = `<path d="M-70-20h20l-3 20h-14Z" fill="#fff" stroke="#8E1B22" stroke-width="2" stroke-linejoin="round"/><path d="M-66.500-19h4l.8 18h-3Z M-57.500-19h4l-1.800 18h-3Z" fill="#D93A3F"/><ellipse cx="-60" cy="-20" rx="10" ry="3.200" fill="#5A1519" stroke="#8E1B22" stroke-width="2"/>`;
 
 /** Kulaklar ayrı katman: baştan önce çizilir, dipleri yüzün altında kalır, uygulama dibinden oynatır. */

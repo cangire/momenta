@@ -501,9 +501,9 @@ const social: Shape<typeof tr> = {
     seenAt: "Seen · {time}",
     sent: "Sent",
   },
-  deniz: {
-    ask: "What should I watch tonight? Ask Deniz…",
-    hello: "I'm Deniz. What shall we watch, play or read?",
+  momo: {
+    ask: "What should I watch tonight? Ask Momo…",
+    hello: "I'm Momo. What shall we watch, play or read?",
     idle1: "What shall we watch, play or read today?",
     idle2: "If your lap is free, shall I pick a movie?",
     idle3: "I'm ready. Have you got the blanket?",
@@ -537,7 +537,7 @@ const social: Shape<typeof tr> = {
         play: "“{title}” is finished! Let's celebrate with treats.",
       },
     },
-    setting: "Deniz the cat",
+    setting: "Momo the cat",
     settingOn: "On: sits on the home screen, comments on your library now and then",
     settingOff: "Off",
   },

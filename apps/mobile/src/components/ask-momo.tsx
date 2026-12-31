@@ -3,31 +3,31 @@ import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { DenizCat } from "@/components/deniz-cat";
+import { MomoCat } from "@/components/momo-cat";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
-import { denizState, useDenizHidden, type DenizMood } from "@/lib/deniz";
-import { DENIZ_GESTURES } from "@/lib/deniz-gesture";
+import { momoState, useMomoHidden, type MomoMood } from "@/lib/momo";
+import { MOMO_GESTURES } from "@/lib/momo-gesture";
 import { t, type TKey } from "@/lib/i18n";
 import { useOwnSeason } from "@/lib/own-season";
 
-const LINES: Record<DenizMood, TKey[]> = {
-  idle: ["deniz.idle1", "deniz.idle2", "deniz.idle3", "deniz.idle4"],
-  happy: ["deniz.happy1", "deniz.happy2", "deniz.happy3"],
-  sleep: ["deniz.sleep1", "deniz.sleep2"],
+const LINES: Record<MomoMood, TKey[]> = {
+  idle: ["momo.idle1", "momo.idle2", "momo.idle3", "momo.idle4"],
+  happy: ["momo.happy1", "momo.happy2", "momo.happy3"],
+  sleep: ["momo.sleep1", "momo.sleep2"],
 };
 const CAT = 84;
 
-/** Ana sayfadaki Asistan girişi: çubuğun üstünde Deniz ve sözü. Kedi kapatıldıysa yalnızca alt başlık ve çubuk. */
-export function AskDeniz() {
-  const hidden = useDenizHidden();
+/** Ana sayfadaki Asistan girişi: çubuğun üstünde Momo ve sözü. Kedi kapatıldıysa yalnızca alt başlık ve çubuk. */
+export function AskMomo() {
+  const hidden = useMomoHidden();
   const season = useOwnSeason();
-  const [state, setState] = useState(() => denizState());
+  const [state, setState] = useState(() => momoState());
   const [focused, setFocused] = useState(false);
   // Sayfaya her dönüşte: az önce bir şey bitirildiyse sevinir, gece olduysa uyur.
   useFocusEffect(
     useCallback(() => {
-      setState(denizState());
+      setState(momoState());
       setFocused(true);
       return () => setFocused(false);
     }, []),
@@ -42,7 +42,7 @@ export function AskDeniz() {
         <Pressable
           style={({ pressed }) => pressed && { opacity: 0.8 }}
           accessibilityRole="button"
-          accessibilityLabel={hidden ? t("home.ask") : `${line} ${t("deniz.ask")}`}
+          accessibilityLabel={hidden ? t("home.ask") : `${line} ${t("momo.ask")}`}
         >
           {/* Tercih okunana kadar yeri boş durur: sayfa sonradan kaymasın. */}
           {hidden ? null : (
@@ -54,11 +54,11 @@ export function AskDeniz() {
                       {line}
                     </Text>
                   </View>
-                  <DenizCat
+                  <MomoCat
                     size={CAT}
                     mood={state.mood}
                     season={season}
-                    gestures={focused ? DENIZ_GESTURES : undefined}
+                    gestures={focused ? MOMO_GESTURES : undefined}
                   />
                 </>
               )}
@@ -66,7 +66,7 @@ export function AskDeniz() {
           )}
           <View style={[styles.bar, hidden && styles.barAlone]}>
             <Ionicons name="sparkles" size={18} color={colors.accent} />
-            <Text style={styles.ask}>{t(hidden ? "home.ask" : "deniz.ask")}</Text>
+            <Text style={styles.ask}>{t(hidden ? "home.ask" : "momo.ask")}</Text>
           </View>
         </Pressable>
       </Link>

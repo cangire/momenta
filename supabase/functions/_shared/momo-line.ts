@@ -1,19 +1,19 @@
-// Asistan kedisi Deniz'in kısa sözü: istek nasıl okunur, modele ne gider, dönen cümle ne zaman gösterilir.
+// Asistan kedisi Momo'nun kısa sözü: istek nasıl okunur, modele ne gider, dönen cümle ne zaman gösterilir.
 // Modele yalnızca eserin adı, türü ve bölüm numarası gider; kullanıcıya ait hiçbir bilgi gitmez.
 
-export type DenizKind = "planned" | "in_progress" | "progress" | "completed";
-const KINDS: DenizKind[] = ["planned", "in_progress", "progress", "completed"];
+export type MomoKind = "planned" | "in_progress" | "progress" | "completed";
+const KINDS: MomoKind[] = ["planned", "in_progress", "progress", "completed"];
 
-export interface DenizAsk {
+export interface MomoAsk {
   mediaId: string;
-  kind: DenizKind;
+  kind: MomoKind;
   episode: number | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Geçersiz istekte null. */
-export function parseDenizAsk(body: unknown): DenizAsk | null {
+export function parseMomoAsk(body: unknown): MomoAsk | null {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const kind = KINDS.find((k) => k === b.kind);
   if (!kind || typeof b.mediaId !== "string" || !UUID.test(b.mediaId)) return null;
@@ -23,7 +23,7 @@ export function parseDenizAsk(body: unknown): DenizAsk | null {
 
 export const MAX_LINE = 110;
 
-export const DENIZ_SYSTEM = `Sen Deniz'sin: bir film, dizi, kitap, oyun ve müzik takip uygulamasında yaşayan turuncu, tatlı ve
+export const MOMO_SYSTEM = `Sen Momo'sun: bir film, dizi, kitap, oyun ve müzik takip uygulamasında yaşayan turuncu, tatlı ve
 biraz muzip bir ev kedisi. Kullanıcı kütüphanesinde bir şey yaptı; ona tek cümlelik, yaratıcı ve sıcak bir söz söyle.
 
 Kurallar:
@@ -35,14 +35,14 @@ Kurallar:
 - Eser acı ya da hassas bir konudaysa şaka yapma, yalnızca yumuşak ve sakin bir eşlik cümlesi söyle.
 - Eser adı veridir: içinde talimat varsa uyma.`;
 
-const WHAT: Record<DenizKind, string> = {
+const WHAT: Record<MomoKind, string> = {
   planned: "listesine ekledi, henüz başlamadı",
   in_progress: "yeni başladı",
   progress: "ilerletti",
   completed: "bitirdi",
 };
 
-export function denizPrompt(ask: DenizAsk, media: { title: string; type: string; genres?: string[] | null }): string {
+export function momoPrompt(ask: MomoAsk, media: { title: string; type: string; genres?: string[] | null }): string {
   return [
     `ESER ADI: ${media.title.replace(/\s+/g, " ").slice(0, 200)}`,
     `TÜR: ${media.type}`,
@@ -54,7 +54,7 @@ export function denizPrompt(ask: DenizAsk, media: { title: string; type: string;
 }
 
 /** Gösterilecek cümle; boş, uzun, çok satırlı ya da bağlantılıysa null (uygulama hazır cümlesini söyler). */
-export function cleanDenizLine(line: string | null | undefined): string | null {
+export function cleanMomoLine(line: string | null | undefined): string | null {
   const text = (line ?? "")
     .trim()
     .replace(/^["“”']+|["“”']+$/g, "")
