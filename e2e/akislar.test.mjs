@@ -42,9 +42,19 @@ test("filmi bitir: kutu çıkar, yenileyince kütüphanede bitmiş durur", async
   const { page, errors } = await signIn(env, "deniz");
   await open(page, `/media/${MEDIA.film}`);
   await page.getByText("İzledim", { exact: true }).first().click();
-  await page.getByTestId("finished-banner").waitFor();
+  await page.getByTestId("finished-banner").getByTestId("deniz-happy").waitFor();
   await page.reload();
   await page.getByTestId("finished-banner").waitFor();
+  clean(errors);
+});
+
+test("listeye ekle: Deniz bir söz söyler (yapay zekâ yokken hazır cümle), sonra kaybolur", async () => {
+  const { page, errors } = await signIn(env, "deniz");
+  await open(page, `/media/${MEDIA.oyun}`);
+  await page.getByText("Oynayacağım", { exact: true }).first().click();
+  const soz = page.getByTestId("deniz-says");
+  await soz.getByText("“Minik Orman”", { exact: false }).waitFor();
+  await soz.waitFor({ state: "detached" });
   clean(errors);
 });
 

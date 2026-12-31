@@ -169,3 +169,10 @@ it("satış kapalıyken üyelik ve yalnızca üyelere açık ayar satırı gör�
   expect(screen.queryByText(t("supporterTheme.title"))).toBeNull();
   mockOpen = true;
 });
+
+it("kedi Deniz ayarlardan kapatılır ve yeniden açılır", async () => {
+  await render(<SettingsScreen />);
+  await fireEvent.press(await screen.findByText(t("deniz.settingOn")));
+  await fireEvent.press(await screen.findByText(t("deniz.settingOff")));
+  expect(await screen.findByText(t("deniz.settingOn"))).toBeTruthy();
+});

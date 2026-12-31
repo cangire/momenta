@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 
 import { FinishedBanner } from "@/components/finished-banner";
 import { colors } from "@/constants/colors";
+import { setDenizHidden } from "@/lib/deniz";
 import { loadOwnTheme, setOwnTheme } from "@/lib/own-season";
 import { SEASONS } from "@/lib/supporter-theme";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
@@ -50,4 +51,15 @@ it("okuma sürerken hesap değişirse eski hesabın teması uygulanmaz", async (
   await slow;
   await render(<FinishedBanner title="İzledin" />);
   expect(box().borderColor).toBe(colors.ok);
+});
+
+it("Deniz yalnızca az önce bitirilince sevinir; kapatıldıysa hiç görünmez", async () => {
+  const cat = () => screen.queryByTestId("deniz-happy", { includeHiddenElements: true });
+  await setDenizHidden(false);
+  await render(<FinishedBanner title="İzledin" />);
+  expect(cat()).toBeNull();
+  await screen.rerender(<FinishedBanner title="İzledin" pop />);
+  expect(cat()).toBeTruthy();
+  await act(async () => setDenizHidden(true));
+  expect(cat()).toBeNull();
 });

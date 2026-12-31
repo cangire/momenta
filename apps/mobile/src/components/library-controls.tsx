@@ -94,7 +94,8 @@ export function LibraryControls({ mediaId, type, sub, airing = false, syncKey = 
     setJustDone(next?.status === "completed" && previous?.status !== "completed" ? mediaId : null);
     setError(null);
     try {
-      if (next) await saveLibraryEntry(userId, mediaId, next);
+      if (next && next.status === previous?.status) await saveLibraryEntry(userId, mediaId, next, { quiet: true });
+      else if (next) await saveLibraryEntry(userId, mediaId, next);
       else await removeLibraryEntry(userId, mediaId);
       onChange?.();
     } catch {

@@ -11,6 +11,7 @@ import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { useMediaMenu, type MediaMenuTarget } from "@/components/media-menu";
 import { PosterImage } from "@/components/poster-image";
+import { AskDeniz } from "@/components/ask-deniz";
 import { DealsShelf } from "@/components/deals-shelf";
 import { ContinueShelf } from "@/components/continue-shelf";
 import { seasonYear } from "@/lib/year-summary";
@@ -153,15 +154,7 @@ export default function HomeScreen() {
             </Pressable>
           </Link>
         </View>
-        <Text style={styles.subtitle}>{t("home.subtitle")}</Text>
-        <Link href="/assistant" asChild>
-          <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
-            <View style={styles.askBar}>
-              <Ionicons name="sparkles" size={18} color={colors.accent} />
-              <Text style={styles.askText}>{t("home.ask")}</Text>
-            </View>
-          </Pressable>
-        </Link>
+        <AskDeniz />
         {/* En sık yapılan iş: devam edilenlerde bölüm işaretlemek (kütüphaneye gitmeden). */}
         {userId ? <ContinueShelf userId={userId} /> : null}
         {libraryCount !== null && libraryCount < 5 ? (
@@ -409,21 +402,6 @@ const styles = StyleSheet.create({
   upcomingSub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   container: { flex: 1, backgroundColor: colors.bg },
   content: { paddingVertical: 16, paddingBottom: 40 },
-  askBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginHorizontal: 20,
-    marginTop: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    // Tek vurgu ana sayfadaki duruma özel kartta (yıl özeti / zevk); çubuk sakin kalır, simgesi vurgu renginde.
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  askText: { color: colors.textSoft, fontSize: 15, fontWeight: "600" },
   // Yıl özeti kartı: zevk kartından ayrılsın diye sakin zemin.
   yearCard: {
     flexDirection: "row",
@@ -472,12 +450,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 28,
     fontFamily: fonts.display,
-    paddingHorizontal: 20,
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: 15,
-    marginTop: 4,
     paddingHorizontal: 20,
   },
   spinner: { marginTop: 40 },
