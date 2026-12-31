@@ -161,18 +161,17 @@ for (let at = 0, open = false; at < 1; open = !open) {
   FLAP[0].push(at);
   FLAP[1].push(open ? 1 : 0.3);
 }
-/** Gözler başın ortasından (0,-77) kelebeğe bakar; en çok `reach` birim kayar. */
-export function gaze(reach = 3.4): { x: Track; y: Track } {
+/** Göz (x'i ±17, y'si -77) kendi yerinden kelebeğe bakar; göz bebeği en çok `reach` birim kayar. Burnundakine şaşı bakar. */
+export function gaze(eye: number, reach = 3.6): { x: Track; y: Track } {
   const [at, x] = smooth(FLIGHT.x);
   const y = smooth(FLIGHT.y)[1];
-  const look = (i: number) => {
-    const [dx, dy] = [x[i], y[i] + 77];
-    const far = Math.hypot(dx, dy) || 1;
+  const look = at.map((t, i) => {
+    const [dx, dy] = [x[i] - eye, y[i] + 77];
     // Baştan ve sonda düz bakışa döner.
-    const on = Math.min(1, at[i] / 0.1, (1 - at[i]) / 0.06) * reach;
-    return [(dx / far) * on, (dy / far) * on];
-  };
-  return { x: [at, at.map((_, i) => look(i)[0])], y: [at, at.map((_, i) => look(i)[1])] };
+    const on = (Math.min(1, t / 0.08, (1 - t) / 0.05) * reach) / (Math.hypot(dx, dy) || 1);
+    return [dx * on, dy * on];
+  });
+  return { x: [at, look.map((l) => l[0])], y: [at, look.map((l) => l[1])] };
 }
 
 /** Anlar arasını yumuşatır (hızlanıp yavaşlayarak): düz çizgi hareket robot gibi durur. */

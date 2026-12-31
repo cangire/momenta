@@ -43,7 +43,11 @@ const EYES = {
 EYES.lick = EYES.closed;
 /** Esnerken gözler sıkılır. */
 EYES.yawn = `<path d="M-25-1q8 9 16 1M9 0q8 8 16-1" fill="none" ${st(3)}/>`;
-/** Bakışı uygulama kaydırır: gözler ayrı katman. */
+/** Kelebeğe bakarken gözler açılır; göz bebeği (sol gözde çizili) ayrı katman, uygulama her gözde ayrı kaydırır. */
+const wide = [-17, 17]
+  .map((x) => `<ellipse cx="${x}" cy="1" rx="9.500" ry="10.500" fill="#FFFDF7" ${st(2.2)}/>`)
+  .join("");
+const pupil = `<ellipse cx="-17" cy="1" rx="5.200" ry="6.400" fill="${EYE}"/><circle cx="-15.200" cy="-1.800" r="2" fill="#fff"/>`;
 EYES.none = "";
 /** Esneyen ağız ayrı katman; uygulama üst kenarından aşağı açar. */
 const yawn = `<path d="M-11 19C-11 15 11 15 11 19 13 32 8 38 0 38S-13 32-11 19Z" fill="#8E2F36" ${st(2)}/><path d="M-7.500 32q7.500-7 15 0-2 5-7.500 5t-7.500-5Z" fill="#F28B82"/><path d="M-8 17.500l1.800 4.500 1.800-5M8 17.500l-1.800 4.500-1.800-5" fill="#fff"/>`;
@@ -101,7 +105,8 @@ const layers = {
   "head-lick": head("lick"),
   "head-yawn": head("yawn"),
   "head-blank": head("none"),
-  eyes: onHead(EYES.open),
+  "eyes-wide": onHead(wide),
+  pupil: onHead(pupil),
   yawn: onHead(yawn),
   butterfly,
   ...Object.fromEntries(Object.entries(GEAR).map(([name, svg]) => [`gear-${name}`, onHead(svg)])),
