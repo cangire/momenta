@@ -13,6 +13,7 @@ import { MomoPopcorn } from "@/components/momo-popcorn";
 import { ScratchMarks } from "@/components/momo-scratch";
 import { HindLegs, RaisedLeg, STAND_IMAGES, UprightBody } from "@/components/momo-stand";
 import { MomoTail } from "@/components/momo-tail";
+import { MomoWhiskers } from "@/components/momo-whiskers";
 import type { CatMood, MomoMood } from "@/lib/momo";
 import { hatFits, type MomoGear } from "@/lib/momo-gear";
 import { ASLEEP, HISS, SQUINT, TONGUES } from "@/lib/momo-face";
@@ -63,8 +64,8 @@ const LATER: ImageSourcePropType[] = [
   ...STAND_IMAGES,
   CUSHION_IMAGE,
 ];
-/** Her zaman duran resimler: oturan ve yatan gövde, iki kulak, dört yüz, göz akı, iki göz bebeği, burun. */
-const PARTS = 12;
+/** Her zaman duran resimler: oturan ve yatan gövde, iki kulak, dört yüz, göz akı, iki göz bebeği, burun, iki bıyık. */
+const PARTS = 14;
 /** Başın ortası (0,-78): yatarken ve sıçrarken baş buradan taşınır. */
 const POSE_ORIGIN = ["50%", "43.8%", 0];
 /** Boyun (0,-46). */
@@ -339,6 +340,7 @@ export function MomoCat({
                   </Animated.View>
                 ) : null}
                 {boxed ? <BittenFlap at={at} /> : null}
+                <MomoWhiskers mood={mood} gesture={gesture} at={at} still={still} onLoad={loaded} />
                 <MomoNose gesture={gesture} at={at} size={size} onLoad={loaded} />
                 {hat ? (
                   <View style={styles.layer} testID={`momo-hat-${hat}`}>

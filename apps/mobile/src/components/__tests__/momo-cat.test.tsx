@@ -374,7 +374,7 @@ describe("bütün resimler yüklenmeden görünmez", () => {
   it("son parça gelince tek seferde belirir, sonradan takılan şapka yeniden gizlemez", async () => {
     await render(<MomoCat size={84} gear="cinema" />);
     const all = pictures();
-    expect(all).toHaveLength(13);
+    expect(all).toHaveLength(15);
     for (const picture of all) {
       expect(seen()).toBe(false);
       await fireEvent(picture, "load");
