@@ -17,7 +17,7 @@ import { Pressable } from "@/components/pressable";
 import { aiErrorMessage } from "@/lib/ai-error";
 import { t } from "@/lib/i18n";
 import { AiReportButton } from "@/components/ai-report-button";
-import { MomoCat } from "@/components/momo-cat";
+import { PetMomo } from "@/components/pet-momo";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
@@ -85,11 +85,13 @@ export default function AssistantScreen() {
           {!answer && !loading ? (
             <View style={styles.hero}>
               {hidden === false ? (
-                <MomoCat size={112} season={season} />
+                <PetMomo size={112} season={season} />
               ) : (
-                <Ionicons name="sparkles" size={30} color={colors.accent} />
+                <>
+                  <Ionicons name="sparkles" size={30} color={colors.accent} />
+                  <Text style={styles.heroTitle}>{t("assistant.heroTitle")}</Text>
+                </>
               )}
-              <Text style={styles.heroTitle}>{t(hidden === false ? "momo.hello" : "assistant.heroTitle")}</Text>
               <Text style={styles.heroSub}>{t("assistant.heroSub")}</Text>
               <View style={styles.examples}>
                 {examples().map((e) => (
