@@ -42,14 +42,16 @@ const GEAR: Record<MomoGear, ImageSourcePropType> = {
 const YAWN: ImageSourcePropType = require("@/assets/images/momo/head-yawn.png");
 const MOUTH: ImageSourcePropType = require("@/assets/images/momo/yawn.png");
 const BLANK: ImageSourcePropType = require("@/assets/images/momo/head-blank.png");
-const EYES: ImageSourcePropType = require("@/assets/images/momo/eyes.png");
+const WIDE: ImageSourcePropType = require("@/assets/images/momo/eyes-wide.png");
+const PUPIL: ImageSourcePropType = require("@/assets/images/momo/pupil.png");
 const LICK: ImageSourcePropType = require("@/assets/images/momo/head-lick.png");
 const FOOT: ImageSourcePropType = require("@/assets/images/momo/foot.png");
 /** Boyun (0,-46). */
 const HEAD_ORIGIN = ["50%", "65.8%", 0];
 /** Esneyen ağzın üst kenarı (0,-62): oradan aşağı açılır. */
 const MOUTH_ORIGIN = ["50%", "54.8%", 0];
-const GAZE = gaze();
+/** Göz bebeği resmi sol gözde çizili; sağ göz için 34 birim kayar. */
+const GAZES = [-17, 17].map((eye) => ({ ...gaze(eye), shift: eye + 17 }));
 const REST: Track = [
   [0, 1],
   [1, 1],
@@ -171,18 +173,28 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
               </Animated.View>
             ) : null}
             {gesture === "chase" && mood === "idle" ? (
-              <>
+              <Animated.View
+                style={[styles.layer, { opacity: track([0, 0.03, 0.07, 0.94, 0.98, 1], [0, 0, 1, 1, 0, 0]) }]}
+              >
                 <Image source={BLANK} style={styles.layer} />
-                <Animated.Image
-                  source={EYES}
-                  style={[
-                    styles.layer,
-                    {
-                      transform: [{ translateX: plain(GAZE.x, size / 146) }, { translateY: plain(GAZE.y, size / 146) }],
-                    },
-                  ]}
-                />
-              </>
+                <Image source={WIDE} style={styles.layer} />
+                {GAZES.map(({ x, y, shift }) => (
+                  <Animated.Image
+                    key={shift}
+                    testID="momo-pupil"
+                    source={PUPIL}
+                    style={[
+                      styles.layer,
+                      {
+                        transform: [
+                          { translateX: plain([x[0], x[1].map((v) => v + shift)], size / 146) },
+                          { translateY: plain(y, size / 146) },
+                        ],
+                      },
+                    ]}
+                  />
+                ))}
+              </Animated.View>
             ) : null}
             {mood === "idle" && gesture !== "lick" && gesture !== "yawn" ? (
               <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} />

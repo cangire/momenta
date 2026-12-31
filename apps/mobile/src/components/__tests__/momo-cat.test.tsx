@@ -80,17 +80,21 @@ it("uyurken yalnızca esner", async () => {
 });
 
 it("kelebek dışarıdan gelip gider, kanadı hep oynar; gözler onu izler ve sonunda düz bakar", () => {
-  for (const [at, value] of [FLIGHT.x, FLIGHT.y, FLAP, gaze().x, gaze().y]) {
+  for (const [at, value] of [FLIGHT.x, FLIGHT.y, FLAP, gaze(-17).x, gaze(17).y]) {
     expect(value).toHaveLength(at.length);
     expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
     expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
   }
-  const { x, y } = gaze(3);
-  expect(x[1].every((dx, i) => Math.hypot(dx, y[1][i]) <= 3.001)).toBe(true);
-  expect(Math.hypot(x[1][x[1].length - 1], y[1][y[1].length - 1])).toBeCloseTo(0);
-  // Burnuna konunca aşağı, burnuna bakar.
-  const landed = x[0].findIndex((t) => t >= 0.8);
-  expect(y[1][landed]).toBeGreaterThan(2);
+  const [left, right] = [gaze(-17), gaze(17)];
+  for (const { x, y } of [left, right]) {
+    const far = x[1].map((dx, i) => Math.hypot(dx, y[1][i]));
+    expect(Math.max(...far)).toBeCloseTo(3.6);
+    expect(far[far.length - 1]).toBeCloseTo(0);
+  }
+  // Yandayken iki göz de o yana, burnundayken birbirine bakar (şaşı).
+  const when = (t: number) => left.x[0].findIndex((at) => at >= t);
+  expect([left.x[1][when(0.3)] < -2, right.x[1][when(0.3)] < -2]).toEqual([true, true]);
+  expect([left.x[1][when(0.8)] > 2, right.x[1][when(0.8)] < -2]).toEqual([true, true]);
 });
 
 it("takılan gözlük şapkayla durur, kulaklık şapkanın yerine geçer; yaz gözlüğü ikinci gözlükle çakışmaz", async () => {
