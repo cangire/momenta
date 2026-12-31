@@ -31,8 +31,8 @@ const BACK = 20.4;
 /** Yerler (tuval birimi): kenarda (yalnızca yüzü dışarıda), kutu, kutunun yanı, çubuğun kenarı, itince durduğu yer. */
 const REACH = -163;
 export const BOX_AT = -53;
-/** Kutuyu kapağından dişler, yüzü açık kalır: kutunun ortası başından bu kadar öndedir. */
-export const HELD = -66;
+/** Kutunun kendi kenarını dişler; kenar ağzının hizasındadır, gözleri açık kalır: kutunun ortası başından bu kadar öndedir. */
+export const HELD = -49;
 const LANDED = 29;
 const BRINK = -117;
 const SPOT = -35;
@@ -329,7 +329,7 @@ export const DRAPED: Track = plan([
 const carried = plan([
   [0, -10],
   [RETURN, -10],
-  ...bob(RETURN + 0.01, ARRIVE).map(([t, y]): [number, number] => [t, y - 29]),
+  ...bob(RETURN + 0.01, ARRIVE).map(([t, y]): [number, number] => [t, y - 24]),
   [4.4, 0],
 ]);
 const falling = fall(sec(DROP), sec(GONE), 215);

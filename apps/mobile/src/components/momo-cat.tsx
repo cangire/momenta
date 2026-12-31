@@ -7,7 +7,7 @@ import { MomoButterfly } from "@/components/momo-butterfly";
 import { CUSHION_IMAGE, MomoCushion } from "@/components/momo-cushion";
 import { MomoEars } from "@/components/momo-ears";
 import { MomoEyes } from "@/components/momo-eyes";
-import { BittenFlap, LyingBody, NAP_IMAGES, NapBehind, NapFront, Snores } from "@/components/momo-nap";
+import { LyingBody, NAP_IMAGES, NapBehind, NapFront, Snores } from "@/components/momo-nap";
 import { MomoNose, MomoSneeze } from "@/components/momo-nose";
 import { MomoPopcorn } from "@/components/momo-popcorn";
 import { ScratchMarks } from "@/components/momo-scratch";
@@ -339,7 +339,6 @@ export function MomoCat({
                     />
                   </Animated.View>
                 ) : null}
-                {boxed ? <BittenFlap at={at} /> : null}
                 <MomoWhiskers mood={mood} gesture={gesture} at={at} still={still} onLoad={loaded} />
                 <MomoNose gesture={gesture} at={at} size={size} onLoad={loaded} />
                 {hat ? (

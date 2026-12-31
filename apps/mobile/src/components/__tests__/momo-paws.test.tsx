@@ -8,8 +8,8 @@ import { TONGUES } from "@/lib/momo-face";
 import { gaze } from "@/lib/momo-flight";
 import { LENGTH } from "@/lib/momo-gesture";
 import { claws, CUSHION, PERCH, PRESSES, pricks } from "@/lib/momo-knead";
-import { HELD } from "@/lib/momo-nap";
-import { FLAP, sec } from "@/lib/momo-plan";
+import { HELD, NAP_HEAD } from "@/lib/momo-nap";
+import { BITES, sec } from "@/lib/momo-plan";
 import { LEG_UP, UNDER, WASH_MOVES, WASH_TONGUE } from "@/lib/momo-wash";
 import { RISE, SEATED, SWIPES, TALL, UPRIGHT } from "@/lib/momo-stand";
 
@@ -108,14 +108,17 @@ it("tırmalarken gözleri iki patisine de bakar ama sağa sola atlamaz", () => {
   expect(Math.max(...speed)).toBeLessThan(15);
 });
 
-it("kutuyu kapağından dişler: kapak kutu yere değene dek ağzındadır, sonra katlanır", async () => {
-  const set = sec(4.4);
-  expect(FLAP[1][FLAP[0].indexOf(set)]).toBe(1);
-  expect(FLAP[1][FLAP[1].length - 1]).toBe(0);
-  // Kutunun yakın kenarı ağzın hemen yanında: kapak ikisini bağlar, kutu yüzünü örtmez.
-  const edge = HELD + 52;
-  expect(edge).toBeLessThan(-8);
-  expect(edge).toBeGreaterThan(-24);
+it("kutunun kendi kenarını dişler: giderken ağzı boştur, kutu yere değince bırakır", async () => {
+  const [at, shown] = BITES;
+  const from = at[shown.indexOf(1)];
+  // Kutuyu ekranın dışındayken kapar; ekranda görünürken ağzında bir şeyle gitmez.
+  const outside = NAP_HEAD.x[0].filter((_, i) => NAP_HEAD.x[1][i] <= -160);
+  expect(from).toBeGreaterThan(outside[0]);
+  expect(from).toBeLessThan(outside[outside.length - 1]);
+  expect(at[shown.lastIndexOf(1)]).toBeCloseTo(sec(4.46));
+  // Kutunun yakın kenarı ağzın içinde: ortasını geçer, yanağı aşmaz.
+  expect(HELD + 52).toBeGreaterThan(-2);
+  expect(HELD + 52).toBeLessThan(9);
   await render(<MomoCat size={84} act={{ gesture: "box", at: new Animated.Value(sec(3)) }} />);
-  expect(id("momo-flap")).toBeTruthy();
+  expect(id("momo-bite")).toBeTruthy();
 });
