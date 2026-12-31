@@ -23,9 +23,23 @@ const body = `<path d="M-32 0C-40-30-26-66 0-66S40-30 32 0Z" fill="${FUR}" ${st(
 /** Boş kutu: içindeki taneleri uygulama çizer (momo-popcorn.tsx), döküldükçe eksilsinler. */
 const popcorn = `<path d="M-70-20h20l-3 20h-14Z" fill="#fff" stroke="#8E1B22" stroke-width="2" stroke-linejoin="round"/><path d="M-66.500-19h4l.8 18h-3Z M-57.500-19h4l-1.800 18h-3Z" fill="#D93A3F"/><ellipse cx="-60" cy="-20" rx="10" ry="3.200" fill="#5A1519" stroke="#8E1B22" stroke-width="2"/>`;
 
-/** İçine girip uyuduğu karton kutu (momo-box.tsx): arkası Momo'nun ardında, önü önünde durur; ağzı y=-36. */
-const boxBack = `<path d="M-54-36L-67-47-61-53-47-45ZM54-36L67-47 61-53 47-45Z" fill="#DDB07A" stroke="#6B4520" stroke-width="2.2" stroke-linejoin="round"/><path d="M-54-36L-47-45H47L54-36Z" fill="#8A6237" stroke="#6B4520" stroke-width="2.2" stroke-linejoin="round"/>`;
-const boxFront = `<path d="M-54-36H54L51 0H-51Z" fill="#CB9A60" stroke="#6B4520" stroke-width="2.4" stroke-linejoin="round"/><path d="M-54-36H54L58-25H-58Z" fill="#DDB07A" stroke="#6B4520" stroke-width="2.2" stroke-linejoin="round"/><g fill="#8A6237"><ellipse cx="0" cy="-8" rx="5" ry="4"/><circle cx="-6.500" cy="-13" r="2"/><circle cx="-2.300" cy="-15.500" r="2"/><circle cx="2.300" cy="-15.500" r="2"/><circle cx="6.500" cy="-13" r="2"/></g>`;
+/** Yatarken ve sıçrarken gövdesi (başı ayrı katman, momo-cat.tsx yerine taşır). Hepsi momo-nap.tsx'te. */
+const limb = (d) =>
+  `<path d="${d}" ${st(16.4)} fill="none"/><path d="${d}" stroke="${FUR}" stroke-width="11.600" stroke-linecap="round" fill="none"/>`;
+const leap = `${limb("M52-74C66-78 70-90 63-100")}<path d="M65-95L63-100" stroke="${DARK}" stroke-width="11.600" stroke-linecap="round"/>${limb("M44-58L62-40")}${limb("M-8-56L-34-42")}<path d="M-34-84C-14-94 34-90 50-76 62-64 56-48 42-46 20-42-16-44-34-56Z" fill="${FUR}" ${st(2.4)}/><path d="M-30-56C-10-46 16-45 36-47 20-56-10-58-30-60Z" fill="${BELLY}"/><path d="M14-86q4 7 2 14M29-83q4 7 1 14M43-77q3 6-1 12" stroke="${DARK}" stroke-width="4.500" stroke-linecap="round" fill="none"/>${limb("M36-54L50-34")}${limb("M-16-54L-44-48")}`;
+/** Yandan yürüyüş: iki adım resmi sırayla görünür. Bacaklar [omuzdan, yere]; ilk ikisi arkada kalan bacaklar. */
+const walk = ([farFront, farHind, front, hind]) => {
+  const leg = (x, to) => limb(`M${x}-25L${to}-8.500`);
+  return `${limb("M50-46C62-50 68-60 63-72")}<path d="M64.500-67L63-72" stroke="${DARK}" stroke-width="11.600" stroke-linecap="round"/>${leg(-8, farFront)}${leg(34, farHind)}<path d="M-34-56C-14-66 32-64 48-50 60-38 54-20 40-18 18-14-14-16-32-28Z" fill="${FUR}" ${st()}/><path d="M12-59q4 7 2 14M26-57q4 7 1 14M40-51q3 6-1 12" stroke="${DARK}" stroke-width="4.500" stroke-linecap="round" fill="none"/>${leg(-14, front)}${leg(42, hind)}`;
+};
+/** Kutunun içinde kıvrılmış sırtı; önden sarkan patisi ve kuyruğu ayrı. */
+const curl = `<path d="M-36-4C-40-34-20-53 8-53 32-53 43-36 41-4Z" fill="${FUR}" ${st(2.4)}/><path d="M12-52q5 7 3 14M26-47q4 6 1 13M36-38q3 5-1 11" stroke="${DARK}" stroke-width="4.500" stroke-linecap="round" fill="none"/>`;
+const drape = `<path d="M-36-27C-36-33-24-33-24-27V-18C-24-12-36-12-36-18Z" fill="${FUR}" ${st(2.2)}/><path d="M-32-15.500v-3M-28-15.500v-3" ${st(1.6)}/><path d="M22-28C33-29 35-22 34-12" ${st(15)} fill="none"/><path d="M22-28C33-29 35-22 34-12" stroke="${FUR}" stroke-width="10.500" stroke-linecap="round" fill="none"/><path d="M34.300-15L34-12" stroke="${DARK}" stroke-width="10.500" stroke-linecap="round"/>`;
+/** Gece kıvrılıp yattığı hâli. */
+const lying = `<path d="M-44 0C-54-26-30-50 8-52 46-53 66-32 63-12 62-4 58 0 52 0Z" fill="${FUR}" ${st(2.4)}/><path d="M22-50q4 8 2 15M37-46q3 7 0 14M50-37q1 6-3 11" stroke="${DARK}" stroke-width="4.500" stroke-linecap="round" fill="none"/><path d="M30-3C24-22 44-30 55-18" fill="none" ${st(2.2)}/>${[`${LINE} 16.5`, `${FUR} 12`].map((x) => `<path d="M55-9C46-7 24-8 6-8" stroke="${x.split(" ")[0]}" stroke-width="${x.split(" ")[1]}" stroke-linecap="round" fill="none"/>`).join("")}<path d="M14-8H6" stroke="${DARK}" stroke-width="12" stroke-linecap="round"/><path d="M-52-1C-59-1-59-12-50-12H-30V-1Z" fill="${FUR}" ${st(2.2)}/><path d="M-53.500-4.500v-3M-49.500-4v-3" ${st(1.6)}/>`;
+/** Yanına gelen karton kutu: arkası Momo'nun ardında, önü önünde. */
+const boxBack = `<path d="M-46-25L-39-34H39L46-25Z" fill="#8A6237" stroke="#6B4520" stroke-width="2.3" stroke-linejoin="round"/>`;
+const boxFront = `<path d="M-46-25H46L43 0H-43Z" fill="#CB9A60" stroke="#6B4520" stroke-width="2.3" stroke-linejoin="round"/><path d="M-46-25H46L49-16H-49Z" fill="#DDB07A" stroke="#6B4520" stroke-width="2.3" stroke-linejoin="round"/><g fill="#8A6237" transform="translate(0 2.500)"><ellipse cx="0" cy="-7.500" rx="4" ry="3.200"/><circle cx="-5" cy="-11.500" r="1.600"/><circle cx="-1.800" cy="-13.300" r="1.600"/><circle cx="1.800" cy="-13.300" r="1.600"/><circle cx="5" cy="-11.500" r="1.600"/></g>`;
 
 /** Kulaklar ayrı katman: baştan önce çizilir, dipleri yüzün altında kalır, uygulama dibinden oynatır. */
 const ear = (s) =>
@@ -109,6 +123,12 @@ const layers = {
   butterfly,
   ...Object.fromEntries(Object.entries(GEAR).map(([name, svg]) => [`gear-${name}`, onHead(svg)])),
   popcorn,
+  leap,
+  "walk-1": walk([-2, 27, -24, 48]),
+  "walk-2": walk([-20, 42, -9, 34]),
+  curl,
+  drape,
+  lying,
   "box-back": boxBack,
   "box-front": boxFront,
   ...Object.fromEntries(["winter", "spring", "summer", "autumn", "newyear"].map((s) => [`hat-${s}`, onHead(hat(s))])),

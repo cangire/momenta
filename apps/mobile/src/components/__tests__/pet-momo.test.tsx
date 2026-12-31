@@ -147,10 +147,14 @@ it("gece uyur: sevilince uyanıp söylenir, rahat bırakılınca esneyip geri ya
   await render(<PetMomo size={112} season={null} />);
   expect(screen.getByText(t("momo.asleep"))).toBeTruthy();
   expect(screen.getByTestId("momo-sleep", hidden)).toBeTruthy();
+  // Yatarken yatan gövde görünür; uyanınca oturur.
+  const lies = () => screen.queryByTestId("momo-snores", hidden) !== null;
+  expect(lies()).toBe(true);
   // Sevdikçe sevinmez, her seferinde söylenir.
   for (let i = 0; i < 2; i++) {
     await pet();
     expect(screen.getByTestId("momo-cross", hidden)).toBeTruthy();
+    expect(lies()).toBe(false);
     expect(WOKEN.filter((w) => screen.queryByText(t(w.line)))).toHaveLength(1);
   }
   await act(async () => jest.advanceTimersByTime(CALM_MS));
@@ -159,4 +163,5 @@ it("gece uyur: sevilince uyanıp söylenir, rahat bırakılınca esneyip geri ya
   await act(async () => jest.advanceTimersByTime(LENGTH.yawn));
   expect(screen.getByText(t("momo.asleep"))).toBeTruthy();
   expect(screen.getByTestId("momo-sleep", hidden)).toBeTruthy();
+  expect(lies()).toBe(true);
 });
