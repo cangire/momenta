@@ -3,6 +3,7 @@ import { View } from "react-native";
 
 import { colors } from "@/constants/colors";
 import { getLocale, loadLangPref, onLocaleChange, type Lang } from "@/lib/i18n";
+import { logError } from "@/lib/report-error";
 import { supabase } from "@/lib/supabase";
 import { loadTitleMode, onTitleModeChange, type TitleMode } from "@/lib/title-mode";
 
@@ -11,8 +12,9 @@ async function syncProfileLocale(lang: Lang) {
   const { data } = await supabase.auth.getSession();
   const userId = data.session?.user.id;
   if (!userId) return;
-  // Her açılışta çalışır; değişmediyse satıra yazılmaz.
-  await supabase.from("profiles").update({ locale: lang }).eq("id", userId).or(`locale.is.null,locale.neq.${lang}`);
+  // Süzgece `locale` konmaz: sütunu okuma izni yok (kişisel tercih), sunucu isteğin tamamını 403 ile reddeder.
+  const { error } = await supabase.from("profiles").update({ locale: lang }).eq("id", userId);
+  if (error) logError(error, "locale.sync");
 }
 
 /**
