@@ -32,8 +32,8 @@ const DRIFT = 0.42;
 
 /** [an, x, y, kıvrım]: patinin ucu (tuval birimi) ve kolun yayı (derece; artı ucu yukarı kalkar). Eğim ve uzunluk buradan çıkar. */
 type Step = [at: number, x: number, y: number, bend: number];
-/** Otururken bastığı yer: her jest burada başlar ve biter. */
-const DOWN = [-13.5, 0, 0] as const;
+/** Otururken bastığı yer: zeminin biraz önü, ana sayfada çubuğun kenarından üstüne sarkar. Her jest burada başlar ve biter. */
+export const DOWN = [-14.5, 9, 0] as const;
 
 const scratching = (other: boolean): Step[] => [
   [0, ...DOWN],

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react-native";
 import { Animated } from "react-native";
 
-import { ARMS, OTHER_ARM } from "@/components/momo-arm";
+import { ARMS, DOWN, OTHER_ARM } from "@/components/momo-arm";
 import { MomoCat } from "@/components/momo-cat";
 import { TONGUES } from "@/lib/momo-face";
 import { claws, CUSHION, PERCH, PRESSES, pricks } from "@/lib/momo-knead";
@@ -68,4 +68,10 @@ it("temizlenirken önce patisini, sonra göğsünü yalar; arada patisiyle yüz�
   expect(licking(wipes[2], 1)).toBe(true);
   await render(<MomoCat size={84} act={{ gesture: "wash", at: new Animated.Value(0.5) }} />);
   expect(["wash", "tongue"].every((part) => id(`momo-${part}`))).toBe(true);
+});
+
+it("otururken ön patileri zeminin önüne sarkar; her jest aynı yerde başlayıp biter", () => {
+  expect(DOWN[1]).toBeGreaterThan(5);
+  for (const steps of [...Object.values(ARMS), ...Object.values(OTHER_ARM)])
+    for (const [, ...place] of [steps[0], steps[steps.length - 1]]) expect(place).toEqual([...DOWN]);
 });
