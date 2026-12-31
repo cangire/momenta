@@ -2,7 +2,7 @@
 // Akademik veri tabanı (OpenAlex) yerine okunası güncel yazılar; her yazı uygulamada "makale" olarak açılır, "Oku"
 // düğmesi yayının kendi sayfasına götürür. Bağımlılık yok: XML, düzenli ifadelerle okunur.
 
-import { pageCredit } from "./feed-images.ts";
+import { pageCredit, pageImage } from "./feed-images.ts";
 import type { CatalogItem } from "./tmdb.ts";
 
 export interface FeedSource {
@@ -18,6 +18,8 @@ export interface FeedSource {
   images?: boolean;
   /** Görsel yalnızca yazının sayfasındaki nottan hakkı anlaşılırsa gösterilir (feed-images.ts), kaynağıyla. */
   checkImages?: boolean;
+  /** Akışında görsel yok: kapak yazının sayfasından alınır (izni kapağı kapsayan yayın). */
+  coverFromPage?: boolean;
   /** Özetin en fazla uzunluğu (varsayılan 600; izin "kısmen alıntı" ise daha kısa). */
   summaryMax?: number;
   /** Bu kategorideki yazılar alınmaz (ör. başka yayından çeviri: izin o yazıyı kapsamaz). */
@@ -98,6 +100,7 @@ export const FEED_SOURCES: FeedSource[] = [
     url: "https://www.matematiksel.org/feed/",
     topic: "Bilim",
     lang: "tr",
+    coverFromPage: true,
     summaryMax: 300,
   },
   // Yazılı izin (2026-12-29). Akışta kapak yok, yalnızca yazının içindeki görseller var (çoğu yazı çeviri): görselsiz.
@@ -226,6 +229,7 @@ async function urlId(url: string): Promise<string> {
 
 export async function feedToItem(src: FeedSource, f: FeedItem): Promise<CatalogItem> {
   const credit = src.checkImages && f.image ? await pageCredit(f.url, f.image, f.author) : null;
+  const image = f.image ?? (src.coverFromPage ? await pageImage(f.url) : null);
   const hideImage = src.images === false || (src.checkImages && !credit);
   const summary = src.summaryMax && f.summary.length > src.summaryMax
     ? `${f.summary.slice(0, src.summaryMax).trimEnd()}…`
@@ -236,7 +240,7 @@ export async function feedToItem(src: FeedSource, f: FeedItem): Promise<CatalogI
     title: f.title,
     original_title: src.name, // ikinci satırda yayın
     year: f.published ? new Date(f.published).getFullYear() : null,
-    poster_url: hideImage ? null : f.image,
+    poster_url: hideImage ? null : image,
     genres: [src.topicFor ? src.topicFor(f.categories) : src.topic],
     metadata: {
       feed_source: src.id,

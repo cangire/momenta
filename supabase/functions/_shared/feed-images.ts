@@ -40,17 +40,39 @@ export function freeCredit(caption: string, author: string | null, image: string
   return author && by.length === 1 && same(by[0], author) ? author : null;
 }
 
-/** Yazının sayfasından kapağın kaynağı; sayfa açılmazsa null (kapak gösterilmez). */
-export async function pageCredit(url: string, image: string, author: string | null): Promise<string | null> {
+/** Yazının sayfası; açılmazsa null. */
+async function loadPage(url: string): Promise<string | null> {
   try {
     const res = await fetch(url, {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; Momenta/1.0)" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!res.ok) return null;
-    const caption = coverCaption(await res.text(), image);
-    return caption ? freeCredit(caption, author, image) : null;
+    return res.ok ? await res.text() : null;
   } catch {
     return null;
   }
+}
+
+/** Yazının sayfasından kapağın kaynağı; sayfa açılmazsa null (kapak gösterilmez). */
+export async function pageCredit(url: string, image: string, author: string | null): Promise<string | null> {
+  const page = await loadPage(url);
+  const caption = page ? coverCaption(page, image) : null;
+  return caption ? freeCredit(caption, author, image) : null;
+}
+
+const site = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
+/** Sayfanın paylaşım görseli (og:image); yalnızca yayının kendi sitesindeki https görsel. */
+export function shareImage(page: string, url: string): string | null {
+  const meta = page.match(/<meta\b[^>]*>/gi)?.find((m) => /property=["']og:image["']/i.test(m));
+  const image = meta && /content=["']([^"']+)["']/i.exec(meta)?.[1].replace(/&amp;/g, "&");
+  if (!image || !/^https:\/\//.test(image) || !URL.canParse(image)) return null;
+  const host = site(image);
+  return host === site(url) || host.endsWith(`.${site(url)}`) ? image : null;
+}
+
+/** Akışında görsel olmayan yayının kapağı, yazının sayfasından; bulunamazsa null. */
+export async function pageImage(url: string): Promise<string | null> {
+  const page = await loadPage(url);
+  return page ? shareImage(page, url) : null;
 }
