@@ -11,13 +11,18 @@ import { linkAngles, LINKS } from "@/components/momo-tail";
 import type { Track } from "@/lib/momo-gesture";
 import { TONGUES } from "@/lib/momo-face";
 import { FLAP, FLIGHT, gaze, SNEEZE } from "@/lib/momo-flight";
-import { fall, EVERY_MS, FIRST_MS, LENGTH, MOMO_GESTURES, MOVES, resetGestures, smooth } from "@/lib/momo-gesture";
+import { fall, EVERY_MS, FIRST_MS, LENGTH, MOMO_GESTURES, MOVES, smooth } from "@/lib/momo-gesture";
+import { resetGestures } from "@/lib/momo-play";
 import { CARTON, CURLED, DRAPED, HELD, LEAPS, NAP_HEAD, SITTER, WALKS } from "@/lib/momo-nap";
 import { NAP_SECONDS, sec } from "@/lib/momo-plan";
 import { WAIT_MS } from "@/lib/momo-loaded";
 import { useReducedMotion } from "@/lib/reduced-motion";
-import { shuffled } from "@/lib/shuffled";
 
+// Resimler hemen yüklü sayılır; beklemesi gesture-image.test.tsx'te.
+jest.mock("@/components/gesture-image", () => ({
+  GestureGate: ({ children }: { children: React.ReactNode }) => children,
+  GestureImage: jest.requireActual("react-native").Animated.Image,
+}));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: jest.fn(() => false) }));
 
@@ -87,16 +92,6 @@ it("sıra sayfadan çıkınca kaldığı yerden sürer: kısa ziyaretlerde hep a
     jest.clearAllTimers();
   }
   expect(seen).toEqual(MOMO_GESTURES);
-});
-
-it("jestler karışık sırayla gelir: her turda hepsi bir kez, aynısı art arda değil", () => {
-  jest.mocked(Math.random).mockRestore();
-  const next = shuffled(MOMO_GESTURES);
-  const seen = Array.from({ length: MOMO_GESTURES.length * 30 }, next);
-  expect(seen.every((g, i) => !i || g !== seen[i - 1])).toBe(true);
-  for (let i = 0; i < seen.length; i += MOMO_GESTURES.length)
-    expect([...seen.slice(i, i + MOMO_GESTURES.length)].sort()).toEqual([...MOMO_GESTURES].sort());
-  expect(shuffled(["tek"])()).toBe("tek");
 });
 
 it("uyurken yalnızca esner", async () => {

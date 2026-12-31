@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
+import { GestureGate, GestureImage } from "@/components/gesture-image";
 import { MomoArm } from "@/components/momo-arm";
 import { MomoButterfly } from "@/components/momo-butterfly";
 import { CUSHION_IMAGE, MomoCushion } from "@/components/momo-cushion";
 import { MomoEars } from "@/components/momo-ears";
 import { MomoEyes } from "@/components/momo-eyes";
-import { LyingBody, NAP_IMAGES, NapBehind, NapFront, Snores } from "@/components/momo-nap";
+import { BittenFlap, LyingBody, NAP_IMAGES, NapBehind, NapFront, Snores } from "@/components/momo-nap";
 import { MomoNose, MomoSneeze } from "@/components/momo-nose";
 import { MomoPopcorn } from "@/components/momo-popcorn";
 import { ScratchMarks } from "@/components/momo-scratch";
@@ -15,16 +16,8 @@ import { MomoTail } from "@/components/momo-tail";
 import type { CatMood, MomoMood } from "@/lib/momo";
 import { hatFits, type MomoGear } from "@/lib/momo-gear";
 import { ASLEEP, HISS, SQUINT, TONGUES } from "@/lib/momo-face";
-import {
-  LOOP_NATIVE,
-  type MomoGesture,
-  MOVES,
-  SLEEP_GESTURES,
-  smooth,
-  type Track,
-  useMomoGesture,
-  useWave,
-} from "@/lib/momo-gesture";
+import { LOOP_NATIVE, type MomoGesture, MOVES, SLEEP_GESTURES, smooth, type Track, useWave } from "@/lib/momo-gesture";
+import { useMomoGesture } from "@/lib/momo-play";
 import { PERCH } from "@/lib/momo-knead";
 import { LIE_HEAD, LIE_MS, NIGHT_SNORES } from "@/lib/momo-lie";
 import { NAP_HEAD, SITTER } from "@/lib/momo-nap";
@@ -207,177 +200,180 @@ export function MomoCat({
     ],
   };
   return (
-    <Animated.View
-      style={{ width: size, height: size, transformOrigin: GROUND_ORIGIN, transform: [{ scaleY: bounce }] }}
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      testID={`momo-${mood}`}
-    >
-      <View testID="momo-parts" style={[styles.layer, mirror && styles.mirror, { opacity: ready ? 1 : 0 }]}>
-        {gesture === "push" ? <MomoPopcorn at={at} size={size} /> : null}
-        {stands ? <HindLegs at={at} /> : null}
-        <Animated.View
-          style={[
-            styles.layer,
-            gesture && {
-              transformOrigin: GROUND_ORIGIN,
-              transform: [
-                turn(MOVES[gesture].body),
-                { scaleY: plain(smooth(MOVES[gesture].stretch ?? REST)) },
-                { translateY: rise ? plain(rise, size / 146) : 0 },
-              ],
-            },
-          ]}
-        >
-          <Animated.View style={[styles.layer, sitter]}>
-            <MomoTail size={size} mood={mood} still={still} />
-            {curls ? <RaisedLeg at={at} /> : null}
-            {stands ? <UprightBody at={at} /> : null}
-            <Animated.Image
-              source={BODY}
-              fadeDuration={0}
-              onLoad={() => loaded("body")}
-              style={[styles.layer, { opacity: stands ? plain(SEATED) : 1 }]}
-            />
-          </Animated.View>
-          <LyingBody lie={lie} breath={breath} onLoad={() => loaded("lying")} />
-          {boxed ? <NapBehind at={at} size={size} /> : null}
-          {curls ? <Animated.View style={[styles.layer, { opacity: plain(UNDER) }]}>{arms}</Animated.View> : null}
+    <GestureGate value={own.hold}>
+      <Animated.View
+        style={{ width: size, height: size, transformOrigin: GROUND_ORIGIN, transform: [{ scaleY: bounce }] }}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        testID={`momo-${mood}`}
+      >
+        <View testID="momo-parts" style={[styles.layer, mirror && styles.mirror, { opacity: ready ? 1 : 0 }]}>
+          {gesture === "push" ? <MomoPopcorn at={at} size={size} /> : null}
+          {stands ? <HindLegs at={at} /> : null}
           <Animated.View
             style={[
               styles.layer,
-              {
-                transformOrigin: POSE_ORIGIN,
+              gesture && {
+                transformOrigin: GROUND_ORIGIN,
                 transform: [
-                  { translateX: pose(NAP_HEAD.x, LIE_HEAD.x, 0, size / 146) },
-                  { translateY: pose(NAP_HEAD.y, LIE_HEAD.y, 0, size / 146) },
-                  { rotate: poseTilt },
-                  { scale: pose(NAP_HEAD.scale, LIE_HEAD.scale, 1) },
+                  turn(MOVES[gesture].body),
+                  { scaleY: plain(smooth(MOVES[gesture].stretch ?? REST)) },
+                  { translateY: rise ? plain(rise, size / 146) : 0 },
                 ],
               },
             ]}
           >
+            <Animated.View style={[styles.layer, sitter]}>
+              <MomoTail size={size} mood={mood} still={still} />
+              {curls ? <RaisedLeg at={at} /> : null}
+              {stands ? <UprightBody at={at} /> : null}
+              <Animated.Image
+                source={BODY}
+                fadeDuration={0}
+                onLoad={() => loaded("body")}
+                style={[styles.layer, { opacity: stands ? plain(SEATED) : 1 }]}
+              />
+            </Animated.View>
+            <LyingBody lie={lie} breath={breath} onLoad={() => loaded("lying")} />
+            {boxed ? <NapBehind at={at} size={size} /> : null}
+            {curls ? <Animated.View style={[styles.layer, { opacity: plain(UNDER) }]}>{arms}</Animated.View> : null}
             <Animated.View
               style={[
                 styles.layer,
-                gesture && {
-                  transformOrigin: HEAD_ORIGIN,
+                {
+                  transformOrigin: POSE_ORIGIN,
                   transform: [
-                    { translateY: plain(smooth(MOVES[gesture].nod ?? STILL), size / 146) },
-                    turn(MOVES[gesture].head),
+                    { translateX: pose(NAP_HEAD.x, LIE_HEAD.x, 0, size / 146) },
+                    { translateY: pose(NAP_HEAD.y, LIE_HEAD.y, 0, size / 146) },
+                    { rotate: poseTilt },
+                    { scale: pose(NAP_HEAD.scale, LIE_HEAD.scale, 1) },
                   ],
                 },
               ]}
             >
-              <MomoEars mood={mood} still={still} onLoad={loaded} />
-              {/* Yüzün bütün hâlleri hep yüklü: değişince geç yüklenen göz yüzünden yüz bir an boş kalmasın. */}
-              <Image source={HEADS.idle} fadeDuration={0} onLoad={() => loaded("face")} style={styles.layer} />
-              <MomoEyes gesture={gesture} at={at} size={size} onLoad={loaded} />
-              {(["happy", "sleep"] as const).map((face) => (
-                <Image
-                  key={face}
-                  testID={`momo-face-${face}`}
-                  source={HEADS[face]}
-                  fadeDuration={0}
-                  onLoad={() => loaded(face)}
-                  style={[styles.layer, { opacity: mood === face ? 1 : 0 }]}
-                />
-              ))}
-              <Image
-                testID="momo-face-cross"
-                source={CROSS}
-                fadeDuration={0}
-                onLoad={() => loaded("cross")}
-                style={[styles.layer, { opacity: mood === "cross" ? 1 : 0 }]}
-              />
-              {gesture === "hiss" ? (
-                <Animated.Image
-                  testID="momo-hiss"
-                  source={MOUTH}
-                  style={[
-                    styles.layer,
-                    {
-                      opacity: track(HISS.shown, [0, 0, 1, 1, 0, 0]),
-                      transformOrigin: MOUTH_ORIGIN,
-                      transform: [{ scaleX: plain(HISS.wide) }, { scaleY: plain(HISS.tall) }],
-                    },
-                  ]}
-                />
-              ) : null}
-              {/* Göz kırpma en altta: yalarken ya da hapşırırken yüzü örtmez. */}
-              {mood === "idle" ? (
-                <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} />
-              ) : null}
-              {shut ? (
-                <Animated.Image
-                  source={HEADS.sleep}
-                  style={[styles.layer, { opacity: track(shut, [0, 0, 1, 1, 0, 0]) }]}
-                />
-              ) : null}
-              {tongue ? (
-                <>
-                  {/* Dil ağızdan uzar, her yalayışta biraz çekilir. */}
-                  <Animated.Image
-                    testID="momo-tongue"
-                    source={TONGUE}
-                    style={[styles.layer, { transformOrigin: TONGUE_ORIGIN, transform: [{ scaleY: plain(tongue) }] }]}
+              <Animated.View
+                style={[
+                  styles.layer,
+                  gesture && {
+                    transformOrigin: HEAD_ORIGIN,
+                    transform: [
+                      { translateY: plain(smooth(MOVES[gesture].nod ?? STILL), size / 146) },
+                      turn(MOVES[gesture].head),
+                    ],
+                  },
+                ]}
+              >
+                <MomoEars mood={mood} still={still} onLoad={loaded} />
+                {/* Yüzün bütün hâlleri hep yüklü: değişince geç yüklenen göz yüzünden yüz bir an boş kalmasın. */}
+                <Image source={HEADS.idle} fadeDuration={0} onLoad={() => loaded("face")} style={styles.layer} />
+                <MomoEyes gesture={gesture} at={at} size={size} onLoad={loaded} />
+                {(["happy", "sleep"] as const).map((face) => (
+                  <Image
+                    key={face}
+                    testID={`momo-face-${face}`}
+                    source={HEADS[face]}
+                    fadeDuration={0}
+                    onLoad={() => loaded(face)}
+                    style={[styles.layer, { opacity: mood === face ? 1 : 0 }]}
                   />
-                  <Image source={SMILE} style={styles.layer} />
-                </>
-              ) : null}
-              {squint && mood !== "happy" ? (
-                <Animated.View
-                  testID={gesture === "chase" ? "momo-sneeze" : "momo-yawn"}
-                  style={[styles.layer, { opacity: track(squint.shut, [0, 0, 1, 1, 0, 0]) }]}
-                >
-                  <Image source={YAWN} style={styles.layer} />
-                  <Animated.Image
+                ))}
+                <Image
+                  testID="momo-face-cross"
+                  source={CROSS}
+                  fadeDuration={0}
+                  onLoad={() => loaded("cross")}
+                  style={[styles.layer, { opacity: mood === "cross" ? 1 : 0 }]}
+                />
+                {gesture === "hiss" ? (
+                  <GestureImage
+                    testID="momo-hiss"
                     source={MOUTH}
                     style={[
                       styles.layer,
                       {
+                        opacity: track(HISS.shown, [0, 0, 1, 1, 0, 0]),
                         transformOrigin: MOUTH_ORIGIN,
-                        transform: [{ scaleX: plain(squint.wide) }, { scaleY: plain(squint.tall) }],
+                        transform: [{ scaleX: plain(HISS.wide) }, { scaleY: plain(HISS.tall) }],
                       },
                     ]}
                   />
-                </Animated.View>
-              ) : null}
-              <MomoNose gesture={gesture} at={at} size={size} onLoad={loaded} />
-              {hat ? (
-                <View style={styles.layer} testID={`momo-hat-${hat}`}>
-                  <Image source={HATS[hat]} fadeDuration={0} onLoad={() => loaded("hat")} style={styles.layer} />
-                </View>
-              ) : null}
-              {gear ? (
-                <View style={styles.layer} testID={`momo-gear-${gear}`}>
-                  <Image source={GEAR[gear]} fadeDuration={0} onLoad={() => loaded("gear")} style={styles.layer} />
-                </View>
-              ) : null}
+                ) : null}
+                {/* Göz kırpma en altta: yalarken ya da hapşırırken yüzü örtmez. */}
+                {mood === "idle" ? (
+                  <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} />
+                ) : null}
+                {shut ? (
+                  <GestureImage
+                    source={HEADS.sleep}
+                    style={[styles.layer, { opacity: track(shut, [0, 0, 1, 1, 0, 0]) }]}
+                  />
+                ) : null}
+                {tongue ? (
+                  <>
+                    {/* Dil ağızdan uzar, her yalayışta biraz çekilir. */}
+                    <GestureImage
+                      testID="momo-tongue"
+                      source={TONGUE}
+                      style={[styles.layer, { transformOrigin: TONGUE_ORIGIN, transform: [{ scaleY: plain(tongue) }] }]}
+                    />
+                    <GestureImage source={SMILE} style={styles.layer} />
+                  </>
+                ) : null}
+                {squint && mood !== "happy" ? (
+                  <Animated.View
+                    testID={gesture === "chase" ? "momo-sneeze" : "momo-yawn"}
+                    style={[styles.layer, { opacity: track(squint.shut, [0, 0, 1, 1, 0, 0]) }]}
+                  >
+                    <GestureImage source={YAWN} style={styles.layer} />
+                    <GestureImage
+                      source={MOUTH}
+                      style={[
+                        styles.layer,
+                        {
+                          transformOrigin: MOUTH_ORIGIN,
+                          transform: [{ scaleX: plain(squint.wide) }, { scaleY: plain(squint.tall) }],
+                        },
+                      ]}
+                    />
+                  </Animated.View>
+                ) : null}
+                {boxed ? <BittenFlap at={at} /> : null}
+                <MomoNose gesture={gesture} at={at} size={size} onLoad={loaded} />
+                {hat ? (
+                  <View style={styles.layer} testID={`momo-hat-${hat}`}>
+                    <Image source={HATS[hat]} fadeDuration={0} onLoad={() => loaded("hat")} style={styles.layer} />
+                  </View>
+                ) : null}
+                {gear ? (
+                  <View style={styles.layer} testID={`momo-gear-${gear}`}>
+                    <Image source={GEAR[gear]} fadeDuration={0} onLoad={() => loaded("gear")} style={styles.layer} />
+                  </View>
+                ) : null}
+              </Animated.View>
+            </Animated.View>
+            {kneads ? <MomoCushion at={at} size={size} /> : null}
+            <Animated.View style={[styles.layer, sitter]}>
+              {curls ? <Animated.View style={[styles.layer, { opacity: plain(OVER) }]}>{arms}</Animated.View> : arms}
             </Animated.View>
           </Animated.View>
-          {kneads ? <MomoCushion at={at} size={size} /> : null}
-          <Animated.View style={[styles.layer, sitter]}>
-            {curls ? <Animated.View style={[styles.layer, { opacity: plain(OVER) }]}>{arms}</Animated.View> : arms}
-          </Animated.View>
-        </Animated.View>
-        {boxed ? <NapFront at={at} size={size} mirror={mirror} /> : null}
-        {lying && !still && !gesture ? (
-          <Snores at={breath} size={size} mirror={mirror} from={NIGHT_SNORES} x={10} y={-82} />
-        ) : null}
-        {stands ? <ScratchMarks at={at} size={size} /> : null}
-        {gesture === "chase" ? (
-          <>
-            <MomoSneeze at={at} size={size} />
-            <MomoButterfly at={at} size={size} />
-          </>
-        ) : null}
-      </View>
-      {(gestures || act) && ready
-        ? LATER.map((source, i) => <Image key={i} source={source} style={[styles.layer, styles.unseen]} />)
-        : null}
-    </Animated.View>
+          {boxed ? <NapFront at={at} size={size} mirror={mirror} /> : null}
+          {lying && !still && !gesture ? (
+            <Snores at={breath} size={size} mirror={mirror} from={NIGHT_SNORES} x={10} y={-82} />
+          ) : null}
+          {stands ? <ScratchMarks at={at} size={size} /> : null}
+          {gesture === "chase" ? (
+            <>
+              <MomoSneeze at={at} size={size} />
+              <MomoButterfly at={at} size={size} />
+            </>
+          ) : null}
+        </View>
+        {(gestures || act) && ready
+          ? LATER.map((source, i) => <Image key={i} source={source} style={[styles.layer, styles.unseen]} />)
+          : null}
+      </Animated.View>
+    </GestureGate>
   );
 }
 

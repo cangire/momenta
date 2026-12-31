@@ -1,5 +1,6 @@
-import { Animated, Image, type ImageSourcePropType, StyleSheet } from "react-native";
+import { Animated, type ImageSourcePropType, StyleSheet } from "react-native";
 
+import { GestureImage } from "@/components/gesture-image";
 import { smooth } from "@/lib/momo-gesture";
 import { UPRIGHT } from "@/lib/momo-stand";
 import { LEG_UP } from "@/lib/momo-wash";
@@ -17,24 +18,23 @@ const shown = (at: Animated.Value) => ({
 export function HindLegs({ at }: { at: Animated.Value }) {
   return (
     <Animated.View testID="momo-hind" style={[StyleSheet.absoluteFill, shown(at)]}>
-      <Image source={HIND} fadeDuration={0} style={styles.fill} />
+      <GestureImage source={HIND} style={styles.fill} />
     </Animated.View>
   );
 }
 
 /** Ayakta duran gövde: altı yuvarlaktır. */
 export function UprightBody({ at }: { at: Animated.Value }) {
-  return <Animated.Image source={BODY} fadeDuration={0} style={[styles.fill, shown(at)]} />;
+  return <GestureImage source={BODY} style={[styles.fill, shown(at)]} />;
 }
 
 /** Karnını yalarken yana kaldırdığı arka bacak: gövdenin arkasından, kalçadan çıkar. */
 export function RaisedLeg({ at }: { at: Animated.Value }) {
   const [inputRange, outputRange] = smooth(LEG_UP.grown);
   return (
-    <Animated.Image
+    <GestureImage
       testID="momo-leg-up"
       source={LEG}
-      fadeDuration={0}
       style={[
         styles.fill,
         {

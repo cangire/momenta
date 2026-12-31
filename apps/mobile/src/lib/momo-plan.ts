@@ -32,3 +32,10 @@ export const NAP_SNORES = [7.5, 8.8, 10.1].map(sec);
 /** Kutuda uyuduğu ve esnediği aralık (lib/momo-face.ts). */
 export const DOZES = [6.95, 12.35].map(sec);
 export const YAWNS = [12.25, 12.75, 13.2, 13.4].map(sec);
+
+/** Dişlediği kapak: kutu yere değince bırakır, kapak kutunun içine katlanır. */
+export const FLAP: Track = plan([
+  [0, 1],
+  [4.4, 1],
+  [4.52, 0],
+]);

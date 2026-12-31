@@ -1,5 +1,6 @@
-import { Animated, Image, type ImageSourcePropType, StyleSheet } from "react-native";
+import { Animated, type ImageSourcePropType, StyleSheet } from "react-native";
 
+import { GestureImage } from "@/components/gesture-image";
 import { FLAP, FLIGHT } from "@/lib/momo-flight";
 import { smooth, type Track } from "@/lib/momo-gesture";
 
@@ -28,7 +29,7 @@ export function MomoButterfly({ at, size }: { at: Animated.Value; size: number }
           { transform: [{ scaleX: at.interpolate({ inputRange: FLAP[0], outputRange: FLAP[1] }) }] },
         ]}
       >
-        <Image source={BUTTERFLY} style={styles.fill} />
+        <GestureImage source={BUTTERFLY} style={styles.fill} />
       </Animated.View>
     </Animated.View>
   );

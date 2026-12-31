@@ -1,5 +1,6 @@
-import { Animated, Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
+import { Animated, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
+import { GestureImage } from "@/components/gesture-image";
 import type { Track } from "@/lib/momo-gesture";
 import { claws, CUSHION, PERCH, pricks } from "@/lib/momo-knead";
 
@@ -31,7 +32,7 @@ export function MomoCushion({ at, size }: { at: Animated.Value; size: number }) 
         },
       ]}
     >
-      <Image source={CUSHION_IMAGE} fadeDuration={0} style={styles.layer} />
+      <GestureImage source={CUSHION_IMAGE} style={styles.layer} />
       {[false, true].map((other) => (
         <Animated.View key={`${other}`} testID="momo-pricks" style={[styles.layer, { opacity: move(pricks(other)) }]}>
           {[-5, 0, 5].map((dx) => (

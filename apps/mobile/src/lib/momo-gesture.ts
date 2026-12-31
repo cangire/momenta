@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, Platform } from "react-native";
 
-import { useReducedMotion } from "@/lib/reduced-motion";
 import { WASH_MOVES } from "@/lib/momo-wash";
-import { shuffled } from "@/lib/shuffled";
 
 /** Patisini yalar, iki ayağının üstünde ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, ağzında getirdiği kutuda uyur, esneyip gerinir, minderde hamur yoğurur, yüzünü silip temizlenir; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
 export type MomoGesture =
@@ -63,51 +61,6 @@ export const LENGTH: Record<MomoGesture, number> = {
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
 export const EVERY_MS = 25_000;
-
-/** Sıra sayfalar arasında sürer: yoksa kısa ziyaretlerde hep ilk jest görülür. */
-const rounds = new Map<MomoGesture[], () => MomoGesture>();
-export function resetGestures() {
-  rounds.clear();
-}
-function nextGesture(gestures: MomoGesture[]): MomoGesture {
-  if (!rounds.has(gestures)) rounds.set(gestures, shuffled(gestures));
-  return rounds.get(gestures)!();
-}
-
-/** Karışık sırayla ve arada bir oynayan jest; `at` jestin başından sonuna 0 → 1. Liste boşsa ya da hareket azaltıldıysa yok. */
-export function useMomoGesture(gestures?: MomoGesture[]): { gesture: MomoGesture | null; at: Animated.Value } {
-  const still = useReducedMotion();
-  const [gesture, setGesture] = useState<MomoGesture | null>(null);
-  const [at] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    if (still || !gestures?.length) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const play = () => {
-      const next = nextGesture(gestures);
-      at.setValue(0);
-      setGesture(next);
-      Animated.timing(at, {
-        toValue: 1,
-        duration: LENGTH[next],
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }).start(({ finished }) => {
-        if (!finished) return;
-        setGesture(null);
-        timer = setTimeout(play, EVERY_MS);
-      });
-    };
-    timer = setTimeout(play, FIRST_MS);
-    return () => {
-      clearTimeout(timer);
-      at.stopAnimation();
-      setGesture(null);
-    };
-  }, [still, gestures, at]);
-
-  return { gesture, at };
-}
 
 /** Dönen hareketlerde: tarayıcıda yerel sürücü istenirse Animated.loop tek tur oynayıp donuyor. */
 export const LOOP_NATIVE = Platform.OS !== "web";
