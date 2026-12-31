@@ -492,7 +492,7 @@ const account: Shape<typeof tr> = {
     reading: {
       title: "Reading corner",
       step1:
-        "At the bottom of the home screen: recent articles from Evrim Ağacı, Sarkaç, bianet, Quanta, Aeon, Nautilus, The Conversation, Scientific American and Jacobin.",
+        "At the bottom of the home screen: recent articles from Evrim Ağacı, Sarkaç, Matematiksel, sosyalbilimler.org, bianet, Perspektif, Fikir Turu, Daktilo1984, Quanta, Aeon, Nautilus, The Conversation, Scientific American and Jacobin.",
       step2:
         "Filter by topic (Science, Ideas, Society…); when you open an article you'll see a summary and the publication's link under \"Where to read?\".",
       step3: "You can add it to your reading list, rate it and write a review.",
