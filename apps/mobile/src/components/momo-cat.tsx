@@ -5,6 +5,7 @@ import { MomoArm } from "@/components/momo-arm";
 import { MomoButterfly } from "@/components/momo-butterfly";
 import { MomoEars } from "@/components/momo-ears";
 import { MomoEyes } from "@/components/momo-eyes";
+import { MomoNose, MomoSneeze } from "@/components/momo-nose";
 import { MomoPopcorn } from "@/components/momo-popcorn";
 import { ScratchMarks } from "@/components/momo-scratch";
 import { MomoTail } from "@/components/momo-tail";
@@ -16,6 +17,7 @@ import {
   MOVES,
   SLEEP_GESTURES,
   smooth,
+  SNEEZE,
   type Track,
   useMomoGesture,
 } from "@/lib/momo-gesture";
@@ -54,19 +56,35 @@ const LATER: ImageSourcePropType[] = [
   require("@/assets/images/momo/popcorn.png"),
   require("@/assets/images/momo/butterfly.png"),
 ];
-/** Her zaman duran resimler: gövde, iki kulak, üç yüz, göz akı, iki göz bebeği. */
-const PARTS = 9;
+/** Her zaman duran resimler: gövde, iki kulak, üç yüz, göz akı, iki göz bebeği, burun. */
+const PARTS = 10;
 /** Boyun (0,-46). */
 const HEAD_ORIGIN = ["50%", "65.8%", 0];
 /** Esneyen ağzın üst kenarı (0,-62): oradan aşağı açılır. */
 const MOUTH_ORIGIN = ["50%", "54.8%", 0];
+const STILL: Track = [
+  [0, 1],
+  [0, 0],
+];
 const REST: Track = [
   [0, 1],
   [1, 1],
 ];
+/** Sıkılan gözlerin göründüğü anlar ve ağzın açıklığı: esnerken ağır ağır, hapşırırken bir anda. */
 const OPENING = [0, 0.12, 0.36, 0.62, 0.78, 1];
-const MOUTH_X = smooth([OPENING, [0.5, 0.5, 1, 1, 0.5, 0.5]]);
-const MOUTH_Y = smooth([OPENING, [0.1, 0.1, 1, 1, 0.1, 0.1]]);
+const SNEEZING = [0, 0.785, SNEEZE - 0.015, SNEEZE, 0.885, 0.905, 1];
+const SQUINT: Partial<Record<MomoGesture, { shut: number[]; wide: Track; tall: Track }>> = {
+  yawn: {
+    shut: [0, 0.1, 0.118, 0.78, 0.798, 1],
+    wide: smooth([OPENING, [0.5, 0.5, 1, 1, 0.5, 0.5]]),
+    tall: smooth([OPENING, [0.1, 0.1, 1, 1, 0.1, 0.1]]),
+  },
+  chase: {
+    shut: [0, 0.785, 0.793, 0.905, 0.913, 1],
+    wide: smooth([SNEEZING, [0.4, 0.4, 0.55, 0.9, 0.8, 0.4, 0.4]]),
+    tall: smooth([SNEEZING, [0.1, 0.1, 0.35, 0.8, 0.65, 0.1, 0.1]]),
+  },
+};
 /** Dilin kökü (0,-57.5) ve yalarken boyu: patiye değince uzar (momo-arm.tsx, lick), sonunda ağza çekilir. */
 const TONGUE_ORIGIN = ["50%", "57.9%", 0];
 export const TONGUE_OUT = smooth([
@@ -134,6 +152,7 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
   const plain = ([inputRange, value]: Track, unit = 1) =>
     at.interpolate({ inputRange, outputRange: value.map((v) => v * unit) });
   const track = (inputRange: number[], outputRange: number[]) => at.interpolate({ inputRange, outputRange });
+  const squint = gesture ? SQUINT[gesture] : undefined;
   return (
     <Animated.View
       style={{ width: size, height: size, transformOrigin: GROUND_ORIGIN, transform: [{ scaleY: bounce }] }}
@@ -156,7 +175,16 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
           <MomoTail size={size} mood={mood} still={still} />
           <Image source={BODY} fadeDuration={0} onLoad={() => loaded("body")} style={styles.layer} />
           <Animated.View
-            style={[styles.layer, gesture && { transformOrigin: HEAD_ORIGIN, transform: [turn(MOVES[gesture].head)] }]}
+            style={[
+              styles.layer,
+              gesture && {
+                transformOrigin: HEAD_ORIGIN,
+                transform: [
+                  { translateY: plain(smooth(MOVES[gesture].nod ?? STILL), size / 146) },
+                  turn(MOVES[gesture].head),
+                ],
+              },
+            ]}
           >
             <MomoEars mood={mood} still={still} onLoad={loaded} />
             {/* Yüzün bütün hâlleri hep yüklü: değişince geç yüklenen göz yüzünden yüz bir an boş kalmasın. */}
@@ -172,6 +200,10 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
                 style={[styles.layer, { opacity: mood === face ? 1 : 0 }]}
               />
             ))}
+            {/* Göz kırpma en altta: yalarken ya da hapşırırken yüzü örtmez. */}
+            {mood === "idle" ? (
+              <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} />
+            ) : null}
             {gesture === "lick" ? (
               <>
                 {/* Gözler göz kırpar gibi çabucak kapanır; dil ağızdan uzar, her yalayışta biraz çekilir. */}
@@ -187,10 +219,10 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
                 <Image source={SMILE} style={styles.layer} />
               </>
             ) : null}
-            {gesture === "yawn" ? (
+            {squint && mood !== "happy" ? (
               <Animated.View
-                testID="momo-yawn"
-                style={[styles.layer, { opacity: track([0, 0.1, 0.118, 0.78, 0.798, 1], [0, 0, 1, 1, 0, 0]) }]}
+                testID={gesture === "yawn" ? "momo-yawn" : "momo-sneeze"}
+                style={[styles.layer, { opacity: track(squint.shut, [0, 0, 1, 1, 0, 0]) }]}
               >
                 <Image source={YAWN} style={styles.layer} />
                 <Animated.Image
@@ -199,15 +231,13 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
                     styles.layer,
                     {
                       transformOrigin: MOUTH_ORIGIN,
-                      transform: [{ scaleX: plain(MOUTH_X) }, { scaleY: plain(MOUTH_Y) }],
+                      transform: [{ scaleX: plain(squint.wide) }, { scaleY: plain(squint.tall) }],
                     },
                   ]}
                 />
               </Animated.View>
             ) : null}
-            {mood === "idle" && gesture !== "lick" && gesture !== "yawn" ? (
-              <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} />
-            ) : null}
+            <MomoNose gesture={gesture} at={at} size={size} onLoad={loaded} />
             {hat ? (
               <View style={styles.layer} testID={`momo-hat-${hat}`}>
                 <Image source={HATS[hat]} fadeDuration={0} onLoad={() => loaded("hat")} style={styles.layer} />
@@ -226,7 +256,12 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
           <MomoArm gesture={gesture} at={at} size={size} />
         </Animated.View>
         {gesture === "scratch" ? <ScratchMarks at={at} size={size} /> : null}
-        {gesture === "chase" ? <MomoButterfly at={at} size={size} /> : null}
+        {gesture === "chase" ? (
+          <>
+            <MomoSneeze at={at} size={size} />
+            <MomoButterfly at={at} size={size} />
+          </>
+        ) : null}
       </View>
       {gestures && ready
         ? LATER.map((source, i) => <Image key={i} source={source} style={[styles.layer, styles.unseen]} />)

@@ -3,10 +3,10 @@ import { Animated, Easing, Platform } from "react-native";
 
 import { useReducedMotion } from "@/lib/reduced-motion";
 
-/** Patisini yalar, ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, esneyip gerinir; ikinci satır sevilince (lib/momo-pets.ts). */
+/** Patisini yalar, ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, esneyip gerinir; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
 export type MomoGesture =
-  "lick" | "scratch" | "push" | "chase" | "yawn" | "nuzzle" | "cheer" | "purr" | "paw" | "melt" | "itch";
-export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "chase", "scratch", "yawn"];
+  "lick" | "scratch" | "push" | "chase" | "yawn" | "sniff" | "nuzzle" | "cheer" | "purr" | "paw" | "melt" | "itch";
+export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "chase", "sniff", "scratch", "yawn"];
 /** Uyurken yalnızca esner. */
 export const SLEEP_GESTURES: MomoGesture[] = ["yawn"];
 
@@ -14,7 +14,8 @@ export const LENGTH: Record<MomoGesture, number> = {
   lick: 4400,
   scratch: 4400,
   push: 5200,
-  chase: 7600,
+  chase: 9200,
+  sniff: 4600,
   yawn: 3800,
   nuzzle: 1800,
   cheer: 2000,
@@ -98,6 +99,8 @@ interface Moves {
   head: Track;
   /** Beden oturduğu yerden eğilir (derece; eksi patinin yanına). */
   body: Track;
+  /** Başı yukarı (eksi) ya da aşağı kayar (tuval birimi). */
+  nod?: Track;
   /** Gerinince boyu uzar (kat). */
   stretch?: Track;
 }
@@ -152,15 +155,35 @@ export const MOVES: Record<MomoGesture, Moves> = {
       [0, -0.5, -1, -2.2, -1.5, -2.4, -2, -2, 0, 0],
     ],
   },
-  // Kelebeği izler, iki kez uzanıp kaçırır; burnuna konunca kıpırdamadan bakar.
+  // Kelebeği izler, iki kez uzanıp kaçırır; burnuna konunca burnu gıdıklanır, başını geriye atıp hapşırır.
   chase: {
     head: [
-      [0, 0.12, 0.3, 0.36, 0.46, 0.56, 0.62, 0.69, 0.75, 0.88, 0.95, 1],
-      [0, -7, -5, -9, -6, -4, 2, 5, 0, 0, -6, 0],
+      [0, 0.099, 0.248, 0.297, 0.38, 0.463, 0.512, 0.57, 0.619, 0.76, 0.83, 0.85, 0.88, 0.92, 0.97, 1],
+      [0, -7, -5, -9, -6, -4, 2, 5, 0, 2, 7, -4, -2, -7, -6, 0],
     ],
     body: [
-      [0, 0.22, 0.29, 0.35, 0.44, 0.53, 0.59, 0.7, 1],
+      [0, 0.182, 0.24, 0.289, 0.363, 0.438, 0.487, 0.578, 1],
       [0, 0, 1, -2.4, -0.5, 0.5, -2, 0, 0],
+    ],
+    nod: [
+      [0, 0.7, 0.76, 0.8, 0.835, 0.85, 0.88, 0.92, 1],
+      [0, 0, -1, -2, -5, 8, 5, 0, 0],
+    ],
+    stretch: [
+      [0, 0.7, 0.76, 0.8, 0.835, 0.85, 0.88, 0.91, 0.94, 1],
+      [1, 1, 1.02, 1.03, 1.07, 0.88, 0.93, 1.02, 1, 1],
+    ],
+  },
+  // Burnunu bir yana, sonra öbür yana uzatıp havayı koklar.
+  sniff: {
+    head: [
+      [0, 0.12, 0.42, 0.54, 0.84, 1],
+      [0, -10, -10, 9, 9, 0],
+    ],
+    body: FLAT,
+    nod: [
+      [0, 0.12, 0.2, 0.28, 0.36, 0.42, 0.54, 0.62, 0.7, 0.78, 0.84, 1],
+      [0, -3, -5, -3, -5, -3, -1, 1, -1, 1, -1, 0],
     ],
   },
   // Sevilince: gövde hep yerde kalır (altı çizili değil), baş ve boy oynar. Başını avuca iki yana sürter.
@@ -240,16 +263,42 @@ export const MOVES: Record<MomoGesture, Moves> = {
   },
 };
 
-/** Kelebeğin yolu (tuval birimi, scripts/momo-kedi.mjs): iki kez elinden kaçar, burnuna konar, uçup gider. */
-const FLIGHT_AT = [0, 0.1, 0.18, 0.26, 0.33, 0.39, 0.46, 0.54, 0.6, 0.67, 0.75, 0.88, 0.94, 1];
+/** Hapşırdığı an: kelebek o an uçar, zerreler saçılır (momo-nose.tsx). */
+export const SNEEZE = 0.845;
+/** Kelebeğin yolu (tuval birimi, scripts/momo-kedi.mjs): iki kez elinden kaçar, burnuna konar (baş kalkınca onunla kalkar), hapşırınca savrulur. */
+const PERCH = 0.619;
+const FLIGHT_AT = [
+  0,
+  0.083,
+  0.149,
+  0.215,
+  0.273,
+  0.322,
+  0.38,
+  0.446,
+  0.496,
+  0.553,
+  PERCH,
+  0.7,
+  0.76,
+  0.8,
+  0.835,
+  SNEEZE,
+  0.875,
+  0.93,
+  1,
+];
 export const FLIGHT: { x: Track; y: Track } = {
-  x: [FLIGHT_AT, [-98, -64, -76, -64, -64, -88, -72, -70, -34, 14, 0, 0, -48, -98]],
-  y: [FLIGHT_AT, [-128, -104, -82, -74, -66, -98, -94, -70, -132, -112, -65, -65, -104, -136]],
+  x: [FLIGHT_AT, [-98, -64, -76, -64, -64, -88, -72, -70, -34, 14, 0, 0, 0.5, 1.5, 3.5, 2, -34, -66, -98]],
+  y: [
+    FLIGHT_AT,
+    [-128, -104, -82, -74, -66, -98, -94, -70, -132, -112, -71, -71, -73, -75, -81, -76, -112, -118, -140],
+  ],
 };
 /** Kanat çırpma: uçarken hızlı, burnunda dururken ağır. */
 export const FLAP: Track = [[0], [1]];
 for (let at = 0, open = false; at < 1; open = !open) {
-  at = Math.min(1, at + (at > 0.75 && at < 0.87 ? 0.034 : 0.0125));
+  at = Math.min(1, at + (at > PERCH && at < SNEEZE - 0.02 ? 0.028 : 0.0103));
   FLAP[0].push(at);
   FLAP[1].push(open ? 1 : 0.3);
 }

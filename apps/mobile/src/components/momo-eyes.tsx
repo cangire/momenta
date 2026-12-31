@@ -15,6 +15,17 @@ export const LOOKS: Partial<Record<MomoGesture, { x: Track; y: Track }>> = {
     x: [PUSH_AT, [-60, -60, -66, -77, -80, -95, -98, -98, -98]],
     y: [PUSH_AT, [-20, -20, -20, -20, -20, 40, 120, 120, 120]],
   },
+  // Kokunun geldiği yana.
+  sniff: {
+    x: [
+      [0, 0.12, 0.42, 0.54, 0.84, 1],
+      [-110, -110, -110, 110, 110, 110],
+    ],
+    y: [
+      [0, 0.12, 0.42, 0.54, 0.84, 1],
+      [-110, -110, -110, -60, -60, -60],
+    ],
+  },
   scratch: { x: [steps.map((s) => s[0]), steps.map((s) => s[1])], y: [steps.map((s) => s[0]), steps.map((s) => s[2])] },
 };
 /** Göz bebeği resmi sol gözde çizili; sağ göz için 34 birim kayar. */
