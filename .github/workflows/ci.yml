@@ -1,14 +1,20 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [test/tb-release-simulation]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -18,7 +24,24 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       # İstemci (jest-expo) + packages/shared (node --test) birim testleri; ağ ve gizli anahtar gerekmez.
-      - run: pnpm test:client
+      - name: Testbench · değişen davranışlar için test üret
+        env:
+          BASE_SHA: ae39b2fcd10ec6dbfb3ac032b7457450adb254c2
+        run: node .github/testbench/functional.mjs generate
+      - name: Mobil testler
+        id: mobile
+        run: pnpm --filter mobile exec jest --json --outputFile="$RUNNER_TEMP/jest.json"
+      - name: Testbench · üretilen testlerin sonuçlarını doğrula
+        if: always() && steps.mobile.outcome != 'skipped'
+        run: node .github/testbench/functional.mjs verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: testbench-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/testbench.json
+          if-no-files-found: error
+          retention-days: 30
+      - run: pnpm --filter @momenta/shared test
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
