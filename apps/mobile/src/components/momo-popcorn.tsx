@@ -1,5 +1,6 @@
-import { Animated, Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
+import { Animated, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
+import { GestureImage } from "@/components/gesture-image";
 import { fall, smooth, type Track } from "@/lib/momo-gesture";
 
 const BOX: ImageSourcePropType = require("@/assets/images/momo/popcorn.png");
@@ -101,7 +102,7 @@ export function MomoPopcorn({ at, size }: { at: Animated.Value; size: number }) 
           },
         ]}
       >
-        <Image source={BOX} style={styles.fill} />
+        <GestureImage source={BOX} style={styles.fill} />
         {KERNELS.map((k) => (
           <Animated.View
             key={k.slot.join()}

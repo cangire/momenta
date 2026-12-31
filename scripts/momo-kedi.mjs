@@ -72,6 +72,9 @@ const yawn = `<path d="M-11 19C-11 15 11 15 11 19 13 32 8 38 0 38S-13 32-11 19Z"
 /** Yalarken ağızdan uzayan dil; kökü gülüşün altında kalsın diye üstüne ağız çizgisi yeniden konur. */
 const TONGUE = `<path d="M-5 20.500v9a5 5 0 0 0 10 0v-9" fill="#F28B82" ${st(1.8)}/><path d="M0 23v6" ${st(1.2)}/>`;
 const SMILE = `<path d="M0 17v2.500M-8 20q4 5 8 0 4 5 8 0" fill="none" ${st(2)}/>`;
+/** Kutuyu taşırken dişlediği kapak: ağzından kutunun kenarına uzanır; üstüne dudağı ve dişleri gelir (momo-nap.tsx). */
+const FLAP = `<path d="M-26 15.500L10 18.500 13 25 10 33-26 32Z" fill="#B47F45" stroke="#5A3A1A" stroke-width="2.4" stroke-linejoin="round"/><path d="M-24 28.500L9 29.500" stroke="#8F6231" stroke-width="1.800" stroke-linecap="round"/>`;
+const BITE = `<path d="M-6 21.800l1.700 4 2-3.600M6 21.800l-1.700 4-2-3.600" fill="#fff" ${st(1.1)}/><path d="M-10.500 19.500q1.500 1 2.500.5 4 5 8 0 4 5 8 0 1 .5 2.500-.5L9 13H-9Z" fill="${BELLY}"/>${SMILE}`;
 const LAUGH = `<path d="M-9 18q9 5 18 0-1 10-9 10t-9-10Z" fill="#8E2F36" ${st(1.8)}/><path d="M-4 25q4-3 8 0-1 3-4 3t-4-3Z" fill="#F28B82"/>`;
 /** Burun ayrı katman: koklarken ve hapşırırken oynar (momo-nose.tsx). */
 const NOSE_SHAPE = `<path d="M-6.800 11.500C-6.800 8.500-3 8.300 0 8.300S6.800 8.500 6.800 11.500 2.500 17.300 0 17.300-6.800 14.500-6.800 11.500Z" fill="${NOSE}" ${st(1.7)}/><ellipse cx="-2.200" cy="10.700" rx="2.300" ry="1.100" fill="#fff" opacity=".55"/><path d="M-3.600 14l1.200.8M3.600 14l-1.200.8" ${st(1.3)}/>`;
@@ -125,6 +128,8 @@ const layers = {
   "head-happy": head("happy"),
   tongue: onHead(TONGUE),
   smile: onHead(SMILE),
+  flap: onHead(FLAP),
+  bite: onHead(BITE),
   nose: onHead(NOSE_SHAPE),
   cross: onHead(CROSS),
   "head-yawn": head("yawn"),

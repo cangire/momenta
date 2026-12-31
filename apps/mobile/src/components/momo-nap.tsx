@@ -1,10 +1,11 @@
 import { Animated, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
+import { GestureImage } from "@/components/gesture-image";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import type { Track } from "@/lib/momo-gesture";
 import { BOX_AT, CARTON, CURLED, DRAPED, LEAPS, WALKS } from "@/lib/momo-nap";
-import { NAP_SNORES } from "@/lib/momo-plan";
+import { FLAP, NAP_SNORES } from "@/lib/momo-plan";
 
 const BACK: ImageSourcePropType = require("@/assets/images/momo/box-back.png");
 const FRONT: ImageSourcePropType = require("@/assets/images/momo/box-front.png");
@@ -15,13 +16,17 @@ const STEPS: ImageSourcePropType[] = [
 ];
 const CURL: ImageSourcePropType = require("@/assets/images/momo/curl.png");
 const DRAPE: ImageSourcePropType = require("@/assets/images/momo/drape.png");
+const FLAP_IMAGE: ImageSourcePropType = require("@/assets/images/momo/flap.png");
+const BITE: ImageSourcePropType = require("@/assets/images/momo/bite.png");
 const LYING: ImageSourcePropType = require("@/assets/images/momo/lying.png");
 /** Jest başlayınca geç gelmesin diye baştan yüklenenler (momo-cat.tsx). */
-export const NAP_IMAGES = [BACK, FRONT, LEAP, CURL, DRAPE, ...STEPS];
+export const NAP_IMAGES = [BACK, FRONT, LEAP, CURL, DRAPE, FLAP_IMAGE, BITE, ...STEPS];
 
 /** Zemin (0,0), sıçrayan gövdenin ortası (0,-65) ve kenardan sarkanların kıvrıldığı yer (0,-25). */
 const GROUND = ["50%", "97.3%", 0];
 const MIDDLE = ["50%", "52.7%", 0];
+/** Kapağın kutuya katlandığı yer (-16). */
+const HINGE = ["39%", "60%", 0];
 const RIM = ["50%", "80.1%", 0];
 
 interface Props {
@@ -36,10 +41,9 @@ const mover =
 function Carton({ at, size, source, testID }: Props & { source: ImageSourcePropType; testID: string }) {
   const move = mover(at);
   return (
-    <Animated.Image
+    <GestureImage
       testID={testID}
       source={source}
-      fadeDuration={0}
       style={[
         styles.fill,
         {
@@ -59,6 +63,22 @@ function Carton({ at, size, source, testID }: Props & { source: ImageSourcePropT
   );
 }
 
+/** Ağzındaki kapak: başın içinde çizilir, onunla eğilir; dudağı ve dişleri üstünde, kutunun önü öbür ucunu örter. */
+export function BittenFlap({ at }: { at: Animated.Value }) {
+  const move = mover(at);
+  const held = move([FLAP[0], FLAP[1].map((v) => (v > 0 ? 1 : 0))]);
+  return (
+    <>
+      <GestureImage
+        testID="momo-flap"
+        source={FLAP_IMAGE}
+        style={[styles.fill, { opacity: held, transformOrigin: HINGE, transform: [{ scaleX: move(FLAP) }] }]}
+      />
+      <GestureImage source={BITE} style={[styles.fill, { opacity: held }]} />
+    </>
+  );
+}
+
 /** Momo'nun başının arkasında kalanlar: kutunun arkası, yürüyen, sıçrayan ve kutuda kıvrılan gövdesi. */
 export function NapBehind({ at, size }: Props) {
   const move = mover(at);
@@ -68,10 +88,9 @@ export function NapBehind({ at, size }: Props) {
       <Carton at={at} size={size} source={BACK} testID="momo-carton" />
       {WALKS.map(({ x, steps, side }, w) =>
         steps.map((shown, i) => (
-          <Animated.Image
+          <GestureImage
             key={`${w}${i}`}
             source={STEPS[i]}
-            fadeDuration={0}
             style={[
               styles.fill,
               { opacity: move(shown), transform: [{ translateX: move(x, unit) }, { scaleX: side }] },
@@ -80,10 +99,9 @@ export function NapBehind({ at, size }: Props) {
         )),
       )}
       {LEAPS.map(({ x, y, tilt, scale, shown, side }, i) => (
-        <Animated.Image
+        <GestureImage
           key={i}
           source={LEAP}
-          fadeDuration={0}
           style={[
             styles.fill,
             {
@@ -100,9 +118,8 @@ export function NapBehind({ at, size }: Props) {
           ]}
         />
       ))}
-      <Animated.Image
+      <GestureImage
         source={CURL}
-        fadeDuration={0}
         style={[
           styles.fill,
           {
@@ -123,10 +140,9 @@ export function NapFront({ at, size, mirror }: Props & { mirror: boolean }) {
   return (
     <>
       <Carton at={at} size={size} source={FRONT} testID="momo-carton-front" />
-      <Animated.Image
+      <GestureImage
         testID="momo-drape"
         source={DRAPE}
-        fadeDuration={0}
         style={[
           styles.fill,
           {
@@ -164,8 +180,8 @@ export function LyingBody({
       ]}
     >
       <Animated.Image
-        source={LYING}
         fadeDuration={0}
+        source={LYING}
         onLoad={onLoad}
         style={[
           styles.fill,

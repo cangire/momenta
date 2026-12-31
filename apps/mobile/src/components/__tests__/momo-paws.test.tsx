@@ -8,6 +8,8 @@ import { TONGUES } from "@/lib/momo-face";
 import { gaze } from "@/lib/momo-flight";
 import { LENGTH } from "@/lib/momo-gesture";
 import { claws, CUSHION, PERCH, PRESSES, pricks } from "@/lib/momo-knead";
+import { HELD } from "@/lib/momo-nap";
+import { FLAP, sec } from "@/lib/momo-plan";
 import { LEG_UP, UNDER, WASH_MOVES, WASH_TONGUE } from "@/lib/momo-wash";
 import { RISE, SEATED, SWIPES, TALL, UPRIGHT } from "@/lib/momo-stand";
 
@@ -104,4 +106,16 @@ it("tırmalarken gözleri iki patisine de bakar ama sağa sola atlamaz", () => {
   // Yön değiştirirken hızı (birim / saniye): bir uçtan öbürüne en az yarım saniye.
   const speed = at.slice(1).map((t, i) => Math.abs(x[i + 1] - x[i]) / (((t - at[i]) * LENGTH.scratch) / 1000));
   expect(Math.max(...speed)).toBeLessThan(15);
+});
+
+it("kutuyu kapağından dişler: kapak kutu yere değene dek ağzındadır, sonra katlanır", async () => {
+  const set = sec(4.4);
+  expect(FLAP[1][FLAP[0].indexOf(set)]).toBe(1);
+  expect(FLAP[1][FLAP[1].length - 1]).toBe(0);
+  // Kutunun yakın kenarı ağzın hemen yanında: kapak ikisini bağlar, kutu yüzünü örtmez.
+  const edge = HELD + 52;
+  expect(edge).toBeLessThan(-8);
+  expect(edge).toBeGreaterThan(-24);
+  await render(<MomoCat size={84} act={{ gesture: "box", at: new Animated.Value(sec(3)) }} />);
+  expect(id("momo-flap")).toBeTruthy();
 });
