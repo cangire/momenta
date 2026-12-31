@@ -1,0 +1,207 @@
+import { Animated, StyleSheet, View } from "react-native";
+
+import { type MomoGesture, smooth, type Track } from "@/lib/momo-gesture";
+
+/** scripts/momo-kedi.mjs tuvali (146 birim): omuz gövdenin içinde, kol oradan çizgisiz çıkar. */
+const SHOULDER = { x: -23, y: -34 };
+/** Kuyruk gibi (momo-tail.tsx): dört kat büyük çizilip küçültülür, iç içe eklemlerle tek parça kıvrılır. */
+const SCALE = 4;
+const BOX = 80;
+const OUTLINE = 18;
+const FUR = "#F2A33A";
+const LINE = "#4A2A0C";
+/** Omuzdan uca: boy, kalınlık ve kıvrımdan aldığı pay. */
+export const LINKS = [
+  { length: 30, thick: 36, share: 0 },
+  { length: 30, thick: 39, share: 0.1 },
+  { length: 30, thick: 41, share: 0.2 },
+  { length: 30, thick: 42, share: 0.25 },
+  { length: 28, thick: 44, share: 0.25 },
+  { length: 22, thick: 48, share: 0.2 },
+];
+/** Yalnızca ilk beş eklem uzayıp kısalır, pati ezilmez (birim): açıkken boyları ve patinin boyu. */
+const ARM_LENGTH = 37;
+const PAW_LENGTH = 11.5;
+/** Kıvrımın ucun yönüne etkisi: bu payı omuzdan geri alınır, pati hedefinde kalır. */
+const DRIFT = 0.42;
+
+/** [an, x, y, kıvrım]: patinin ucu (tuval birimi) ve kolun yayı (derece; artı ucu yukarı kalkar). Eğim ve uzunluk buradan çıkar. */
+type Step = [at: number, x: number, y: number, bend: number];
+/** Ön ayağın yeri: jest burada başlar ve biter, kol o sırada ayağın üstündedir. */
+const DOWN = [-13.5, 0, 0] as const;
+
+export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
+  // Pati yandan ağza çıkar, dört kez iner kalkar.
+  lick: [
+    [0, ...DOWN],
+    [0.05, ...DOWN],
+    [0.11, -50, -28, 20],
+    [0.18, -2, -53, 85],
+    [0.26, -4, -49, 75],
+    [0.35, -2, -53, 85],
+    [0.44, -4, -49, 75],
+    [0.53, -2, -53, 85],
+    [0.62, -4, -49, 75],
+    [0.71, -2, -53, 85],
+    [0.81, -50, -30, 20],
+    [0.91, ...DOWN],
+    [1, ...DOWN],
+  ],
+  // Oturduğu yeri tırmalar: uzanır, üç kez kendine çeker.
+  scratch: [
+    [0, ...DOWN],
+    [0.06, ...DOWN],
+    [0.16, -48, -18, 25],
+    [0.21, -52, -5, 10],
+    [0.33, -34, -2, -10],
+    [0.4, -48, -14, 30],
+    [0.45, -52, -5, 10],
+    [0.57, -34, -2, -10],
+    [0.64, -48, -14, 30],
+    [0.69, -52, -5, 10],
+    [0.8, -34, -2, -10],
+    [0.92, ...DOWN],
+    [1, ...DOWN],
+  ],
+  // İki yoklama, yavaş itiş, minik dokunuş. Kutuya değdiği anlar momo-popcorn.tsx'teki SLIDE ile aynı.
+  push: [
+    [0, ...DOWN],
+    [0.05, ...DOWN],
+    [0.13, -43, -26, 0],
+    [0.17, -50, -17, 35],
+    [0.21, -53, -17, 45],
+    [0.25, -46, -24, 5],
+    [0.28, -53, -17, 35],
+    [0.32, -56.5, -18, 45],
+    [0.36, -50, -24, 5],
+    [0.4, -56.5, -18, 35],
+    [0.56, -67, -20, 45],
+    [0.595, -61, -26, 0],
+    [0.625, -67, -20, 35],
+    [0.65, -69.5, -20, 55],
+    [0.7, -65, -22, 30],
+    [0.78, -40, -12, 10],
+    [0.85, ...DOWN],
+    [1, ...DOWN],
+  ],
+  // Kelebeğe iki kez uzanır; pati açılır, kapanır, boş kalır.
+  chase: [
+    [0, ...DOWN],
+    [0.18, ...DOWN],
+    [0.27, -50, -40, 70],
+    [0.33, -62, -60, 40],
+    [0.37, -60, -48, -15],
+    [0.44, -46, -34, 10],
+    [0.5, -52, -42, 70],
+    [0.56, -66, -64, 40],
+    [0.6, -64, -48, -15],
+    [0.67, -44, -17, 10],
+    [0.72, ...DOWN],
+    [1, ...DOWN],
+  ],
+};
+
+/** Omuzdaki eğim (derece; artı yukarı), ilk eklemlerin boyu (1: açık) ve kıvrım. */
+export function aim(steps: Step[]): { lift: Track; reach: Track; bend: Track } {
+  const at = steps.map(([t]) => t);
+  const lift = steps.map(
+    ([, x, y, bend]) => (Math.atan2(SHOULDER.y - y, SHOULDER.x - x) * 180) / Math.PI - bend * DRIFT,
+  );
+  const reach = steps.map(([, x, y]) => (Math.hypot(x - SHOULDER.x, y - SHOULDER.y) - PAW_LENGTH) / ARM_LENGTH);
+  return { lift: [at, lift], reach: [at, reach], bend: [at, steps.map((s) => s[3])] };
+}
+
+/** Kolun ayağın yerini aldığı ve geri bıraktığı anlar. */
+export const SHOWN = [0, 0.05, 0.94, 1];
+
+/** Momo'nun uzanan kolu: omuzdan açılır, iş bitince patisini önüne koyar. `at` jestin 0 → 1 ilerleyişi. */
+export function MomoArm({ gesture, at, size }: { gesture: MomoGesture; at: Animated.Value; size: number }) {
+  const steps = ARMS[gesture];
+  if (!steps) return null;
+  const { lift, reach, bend } = aim(steps);
+  const turn = ([inputRange, degrees]: Track) => ({
+    rotate: at.interpolate({ inputRange, outputRange: degrees.map((d) => `${d}deg`) }),
+  });
+  const [inputRange, open] = smooth(reach);
+  const [bendAt, angle] = smooth(bend);
+
+  // Önce bütün dış çizgi, üstüne renk: ek yerleri görünmez.
+  const chain = (i: number, outline: boolean): React.ReactNode => {
+    if (i === LINKS.length) return null;
+    const { length, thick, share } = LINKS[i];
+    const before = i ? LINKS[i - 1].length : 0;
+    const t = thick + (outline ? OUTLINE : 0);
+    return (
+      <Animated.View
+        style={[
+          styles.box,
+          {
+            left: before,
+            transform: [
+              { translateX: at.interpolate({ inputRange, outputRange: open.map((v) => before * (v - 1)) }) },
+              turn([bendAt, angle.map((d) => d * share)]),
+            ],
+          },
+        ]}
+      >
+        <View
+          style={{
+            position: "absolute",
+            left: (BOX - t) / 2,
+            top: (BOX - t) / 2,
+            // Sonraki eklem uzaklaşınca (açıklık 1'i geçince) arada boşluk kalmasın.
+            width: length + t,
+            height: t,
+            borderRadius: t / 2,
+            backgroundColor: outline ? LINE : FUR,
+          }}
+        />
+        {i === LINKS.length - 1 && !outline
+          ? [-8, 8].map((y) => (
+              <View key={y} style={[styles.toe, { left: BOX / 2 + length + 4, top: BOX / 2 + y - 3 }]} />
+            ))
+          : null}
+        {chain(i + 1, outline)}
+      </Animated.View>
+    );
+  };
+  return (
+    <Animated.View
+      testID={`momo-${gesture}`}
+      style={[
+        styles.box,
+        {
+          left: ((SHOULDER.x + 73) / 146) * size - BOX / 2,
+          top: ((SHOULDER.y + 142) / 146) * size - BOX / 2,
+          opacity: at.interpolate({ inputRange: SHOWN, outputRange: [0, 1, 1, 0] }),
+          transform: [
+            { scale: size / (146 * SCALE) },
+            turn(smooth(lift)),
+            // Eklemler sağa doğru dizilir; kol sola uzanır.
+            { rotate: "180deg" },
+          ],
+        },
+      ]}
+    >
+      {chain(0, true)}
+      {/* Omuz: dış çizginin yuvarlak başını örter, kol gövdeye karışır. */}
+      <View style={styles.shoulder} />
+      {chain(0, false)}
+    </Animated.View>
+  );
+}
+
+const ROUND = 58;
+const styles = StyleSheet.create({
+  box: { position: "absolute", top: 0, width: BOX, height: BOX },
+  shoulder: {
+    position: "absolute",
+    left: (BOX - ROUND) / 2,
+    top: (BOX - ROUND) / 2,
+    width: ROUND,
+    height: ROUND,
+    borderRadius: ROUND / 2,
+    backgroundColor: FUR,
+  },
+  toe: { position: "absolute", width: 16, height: 6, borderRadius: 3, backgroundColor: LINE },
+});

@@ -1,9 +1,10 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { Animated, StyleSheet } from "react-native";
 
+import { aim, ARMS, LINKS as ARM_LINKS, SHOWN } from "@/components/momo-arm";
 import { MomoCat } from "@/components/momo-cat";
 import { FLICKS } from "@/components/momo-ears";
-import { MomoPopcorn, fall, KERNELS } from "@/components/momo-popcorn";
+import { fall, KERNELS, MomoPopcorn } from "@/components/momo-popcorn";
 import { linkAngles, LINKS } from "@/components/momo-tail";
 import {
   EVERY_MS,
@@ -114,8 +115,8 @@ it("hareket azaltıldığında ve jest istenmediğinde oynamaz", async () => {
 });
 
 it("hareket çizelgeleri düzgün: anlar 0'dan 1'e artar, her ana bir değer düşer", () => {
-  for (const { paw, head, body } of Object.values(MOVES))
-    for (const [at, value] of [paw, head, body, smooth(paw), smooth(head), smooth(body)]) {
+  for (const { head, body } of Object.values(MOVES))
+    for (const [at, value] of [head, body, smooth(head), smooth(body)]) {
       expect(value).toHaveLength(at.length);
       expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
       expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
@@ -135,7 +136,7 @@ it("yumuşatma ana noktaları korur; düşüş gittikçe hızlanır ve sonunda d
 });
 
 it("mısırlar vuruşta ve düşerken dökülür; sonunda kutu boş kalır", async () => {
-  expect(KERNELS.filter((k) => k.from < 0.6)).toHaveLength(4);
+  expect(KERNELS.filter((k) => k.from < 0.65)).toHaveLength(4);
   // Kalanı iki yana, farklı anlarda dökülür: kutu bir anda değil, giderek boşalır.
   const spilled = KERNELS.filter((k) => k.from >= 0.68);
   expect(new Set(spilled.map((k) => k.from)).size).toBe(8);
@@ -150,7 +151,7 @@ it("mısırlar vuruşta ve düşerken dökülür; sonunda kutu boş kalır", asy
     await view.unmount();
     return count;
   };
-  expect([await inside(0.3), await inside(0.6), await inside(0.74), await inside(0.82)]).toEqual([12, 8, 4, 0]);
+  expect([await inside(0.3), await inside(0.65), await inside(0.74), await inside(0.82)]).toEqual([12, 8, 4, 0]);
 });
 
 it("kuyruk dalgası kesintisiz döner ve uca doğru daha çok kıvrılır", () => {
@@ -175,17 +176,28 @@ it("kulaklar arada bir seğirir: çoğu zaman kıpırtısız, dalga başta ve so
   }
 });
 
-it("jestler dinlenme duruşunda başlar ve biter: pati gövdede, baş ve beden dik", () => {
-  for (const { paw, head, body } of Object.values(MOVES)) {
-    // Pati gövdeye indikten sonra silinir (son %10'da kıpırdamaz).
-    const [at, value] = paw;
-    expect(value[at.length - 2]).toBe(-70);
-    expect(at[at.length - 2]).toBeLessThanOrEqual(0.9);
-    const ends = ([, value]: [number[], number[]]) => [value[0], value[value.length - 1]];
-    expect([ends(paw), ends(head), ends(body)]).toEqual([
-      [-70, -70],
-      [0, 0],
-      [0, 0],
-    ]);
+it("jestler dinlenme duruşunda başlar ve biter: baş ve beden dik", () => {
+  for (const { head, body } of Object.values(MOVES))
+    for (const [, value] of [head, body]) expect([value[0], value[value.length - 1]]).toEqual([0, 0]);
+});
+
+it("uzanan kol ön ayağın yerinde başlar ve biter; boyunu aşmaz, kıvrım eklemlere paylaşılır", () => {
+  for (const steps of Object.values(ARMS)) {
+    const { lift, reach, bend } = aim(steps);
+    for (const [at, value] of [lift, reach, bend]) {
+      expect(value).toHaveLength(at.length);
+      expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
+      expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
+    }
+    const down = steps[0].slice(1);
+    expect(steps[steps.length - 1].slice(1)).toEqual(down);
+    // Kol görünürken ve silinirken pati ayağın yerinde durur.
+    expect([steps[1][0] >= SHOWN[1], steps[1].slice(1)]).toEqual([true, down]);
+    expect([steps[steps.length - 2][0] <= SHOWN[2], steps[steps.length - 2].slice(1)]).toEqual([true, down]);
+    expect(Math.max(...reach[1])).toBeLessThan(1.2);
+    expect(Math.min(...reach[1])).toBeGreaterThan(0.25);
   }
+  expect(aim([[0, -69, -34, 0]]).lift[1][0]).toBeCloseTo(0);
+  expect(ARM_LINKS.reduce((sum, l) => sum + l.share, 0)).toBeCloseTo(1);
+  expect(Math.max(...ARM_LINKS.map((l) => l.share))).toBeLessThan(0.4);
 });

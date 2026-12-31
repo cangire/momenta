@@ -6,19 +6,18 @@ const BOX: ImageSourcePropType = require("@/assets/images/momo/popcorn.png");
 /** Kutunun ortası (scripts/momo-kedi.mjs tuvalinde -60,-12). */
 const ORIGIN = ["8.9%", "89%", 0];
 
-/** Pati değince iki kez azıcık, vurunca kenara kadar kayar; orada sallanır, sonra düşer. Uzaklıklar kedinin boyuna oran. */
-const HIT = 0.5;
+/** İki kez yoklar, sonra yavaşça kenara iter; uçta minik bir dokunuşla devrilir. Uzaklıklar kedinin boyuna oran. */
+const HIT = 0.625;
 const DROP = 0.68;
 const LAND = 0.84;
 const SLIDE = smooth([
-  [0, 0.19, 0.22, 0.3, 0.33, HIT, 0.57, DROP, 0.76, 1],
-  [0, 0, -0.025, -0.025, -0.05, -0.05, -0.2, -0.21, -0.31, -0.34],
+  [0, 0.17, 0.21, 0.28, 0.32, 0.4, 0.56, HIT, 0.65, DROP, 0.76, 1],
+  [0, 0, -0.02, -0.02, -0.045, -0.045, -0.115, -0.115, -0.13, -0.14, -0.24, -0.27],
 ]);
 const TILT = smooth([
-  [0, 0.19, 0.21, 0.24, 0.3, 0.32, 0.35, HIT, 0.55, 0.59, 0.63, DROP, 0.76, LAND, 1],
-  [0, 0, 7, 0, 0, 8, 0, 0, 12, -14, 5, -24, -130, -250, -250],
+  [0, 0.17, 0.19, 0.22, 0.28, 0.3, 0.33, 0.4, 0.48, 0.57, HIT, 0.645, 0.66, DROP, 0.76, LAND, 1],
+  [0, 0, -4, 0, 0, -5, 0, 0, 3, 0, 0, -10, -8, -24, -130, -250, -250],
 ]);
-
 /** Yer çekimi: hız düzenli artar. `up` ilk hız (yukarı), `down` süre sonundaki düşüş. */
 export function fall(from: number, to: number, down: number, up = 0): Track {
   const steps = 10;
@@ -54,7 +53,7 @@ const slot = (x: number, y: number): [number, number] => [(x + 73) / 146, (y + 1
 const pop = (x: number, y: number, dx: number, up: number, r: number): Kernel => ({
   slot: slot(x, y),
   from: HIT,
-  to: 0.72,
+  to: 0.8,
   dx,
   up,
   down: 0.35,
@@ -69,7 +68,7 @@ const spill = (x: number, y: number, from: number, dx: number, up: number, r: nu
   down: 1.25,
   r,
 });
-/** Kutudaki taneler, alttan üste. Üst sıra vuruşta havaya sıçrar, kalanı kutu düşerken dökülür; kutu boş kalır. */
+/** Kutudaki taneler, alttan üste. Üst sıra son dokunuşta sıçrar, kalanı kutu düşerken dökülür; kutu boş kalır. */
 export const KERNELS: Kernel[] = [
   spill(-60, -20.5, 0.79, 0.2, 0.5, 0.03),
   spill(-67, -21, 0.775, -0.1, 0.45, 0.031),
@@ -79,13 +78,13 @@ export const KERNELS: Kernel[] = [
   spill(-65, -25.5, 0.715, -0.08, 0.9, 0.03),
   spill(-55, -25.5, 0.7, 0.16, 0.75, 0.031),
   spill(-60, -25.5, 0.685, -0.13, 0.5, 0.032),
-  pop(-66, -28, -0.2, 1.15, 0.03),
-  pop(-54, -28, 0.07, 0.95, 0.029),
-  pop(-62, -30.5, -0.33, 0.8, 0.032),
-  pop(-57.5, -31, -0.1, 1.4, 0.031),
+  pop(-66, -28, -0.16, 0.6, 0.03),
+  pop(-54, -28, 0.05, 0.5, 0.029),
+  pop(-62, -30.5, -0.24, 0.5, 0.032),
+  pop(-57.5, -31, -0.08, 0.75, 0.031),
 ];
 
-/** Momo'nun ittiği patlamış mısır kutusu; `at` jestin 0 → 1 ilerleyişi. Patinin uzandığı yanda durur. */
+/** Momo'nun ittiği patlamış mısır kutusu; `at` jestin 0 → 1 ilerleyişi. Kolun (momo-arm.tsx) uzandığı yanda durur. */
 export function MomoPopcorn({ at, size }: { at: Animated.Value; size: number }) {
   const px = ([inputRange, y]: Track, start = 0) =>
     at.interpolate({ inputRange, outputRange: y.map((v) => (start + v) * size) });

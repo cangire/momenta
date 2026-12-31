@@ -92,7 +92,8 @@ const styles = StyleSheet.create({
     // Patiler çubuğun üst çizgisine basar.
     marginBottom: -3,
     paddingLeft: 20,
-    paddingRight: 30,
+    // İttiği kutu çubuğun kenarına yetişsin: components/momo-popcorn.tsx, SLIDE.
+    paddingRight: 24,
   },
   bubble: {
     flexShrink: 1,

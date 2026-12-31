@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
+import { ARMS, MomoArm, SHOWN } from "@/components/momo-arm";
 import { MomoButterfly } from "@/components/momo-butterfly";
 import { MomoEars } from "@/components/momo-ears";
 import { MomoPopcorn } from "@/components/momo-popcorn";
@@ -43,10 +44,8 @@ const MOUTH: ImageSourcePropType = require("@/assets/images/momo/yawn.png");
 const BLANK: ImageSourcePropType = require("@/assets/images/momo/head-blank.png");
 const EYES: ImageSourcePropType = require("@/assets/images/momo/eyes.png");
 const LICK: ImageSourcePropType = require("@/assets/images/momo/head-lick.png");
-const PAW: ImageSourcePropType = require("@/assets/images/momo/paw.png");
-const MARKS: ImageSourcePropType = require("@/assets/images/momo/marks.png");
-/** Omuz (-25,-32) ve boyun (0,-46). */
-const PAW_ORIGIN = ["32.9%", "75.3%", 0];
+const FOOT: ImageSourcePropType = require("@/assets/images/momo/foot.png");
+/** Boyun (0,-46). */
 const HEAD_ORIGIN = ["50%", "65.8%", 0];
 /** Esneyen ağzın üst kenarı (0,-62): oradan aşağı açılır. */
 const MOUTH_ORIGIN = ["50%", "54.8%", 0];
@@ -133,12 +132,15 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
         >
           <MomoTail size={size} mood={mood} still={still} />
           <Image source={BODY} style={styles.layer} />
-          {gesture === "scratch" ? (
-            <Animated.Image
-              source={MARKS}
-              style={[styles.layer, { opacity: track([0, 0.26, 0.34, 0.8, 1], [0, 0, 0.8, 0.8, 0]) }]}
-            />
-          ) : null}
+          {/* Kalkan ön ayak: yerini kola bırakır. */}
+          <Animated.Image
+            source={FOOT}
+            style={[
+              styles.layer,
+              !!gesture &&
+                gesture in ARMS && { opacity: at.interpolate({ inputRange: SHOWN, outputRange: [1, 0, 0, 1] }) },
+            ]}
+          />
           <Animated.View
             style={[styles.layer, gesture && { transformOrigin: HEAD_ORIGIN, transform: [turn(MOVES[gesture].head)] }]}
           >
@@ -152,6 +154,7 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
             ) : null}
             {gesture === "yawn" ? (
               <Animated.View
+                testID="momo-yawn"
                 style={[styles.layer, { opacity: track([0, 0.08, 0.16, 0.74, 0.84, 1], [0, 0, 1, 1, 0, 0]) }]}
               >
                 <Image source={YAWN} style={styles.layer} />
@@ -195,20 +198,7 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
               </View>
             ) : null}
           </Animated.View>
-          {gesture ? (
-            <Animated.Image
-              testID={`momo-${gesture}`}
-              source={PAW}
-              style={[
-                styles.layer,
-                {
-                  transformOrigin: PAW_ORIGIN,
-                  opacity: track([0, 0.07, 0.88, 1], [0, 1, 1, 0]),
-                  transform: [turn(MOVES[gesture].paw)],
-                },
-              ]}
-            />
-          ) : null}
+          {gesture ? <MomoArm gesture={gesture} at={at} size={size} /> : null}
         </Animated.View>
         {gesture === "chase" ? <MomoButterfly at={at} size={size} /> : null}
       </View>
