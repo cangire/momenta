@@ -1,7 +1,8 @@
 import { Animated, Image, type ImageSourcePropType, StyleSheet } from "react-native";
 
 import { ARMS } from "@/components/momo-arm";
-import { FLIGHT, gaze, type MomoGesture, type Track } from "@/lib/momo-gesture";
+import { FLIGHT, gaze } from "@/lib/momo-flight";
+import { type MomoGesture, type Track } from "@/lib/momo-gesture";
 
 const WHITES: ImageSourcePropType = require("@/assets/images/momo/eyes.png");
 const PUPIL: ImageSourcePropType = require("@/assets/images/momo/pupil.png");
@@ -24,6 +25,17 @@ export const LOOKS: Partial<Record<MomoGesture, { x: Track; y: Track }>> = {
     y: [
       [0, 0.12, 0.42, 0.54, 0.84, 1],
       [-110, -110, -110, -60, -60, -60],
+    ],
+  },
+  // Gelen kutuya, sonra içine bakar.
+  box: {
+    x: [
+      [0, 0.05, 0.13, 1],
+      [-110, -90, 0, 0],
+    ],
+    y: [
+      [0, 0.05, 0.13, 1],
+      [-20, -20, 0, 0],
     ],
   },
   // Küsünce yüzüne bakmaz.

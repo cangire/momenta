@@ -4,7 +4,7 @@ import { Animated, Easing, Platform } from "react-native";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { shuffled } from "@/lib/shuffled";
 
-/** Patisini yalar, ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, esneyip gerinir; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
+/** Patisini yalar, ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, kutuya girip uyur, esneyip gerinir; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
 export type MomoGesture =
   | "lick"
   | "scratch"
@@ -20,8 +20,9 @@ export type MomoGesture =
   | "itch"
   | "sulk"
   | "swat"
-  | "hiss";
-export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "chase", "sniff", "scratch", "yawn"];
+  | "hiss"
+  | "box";
+export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "chase", "sniff", "scratch", "box", "yawn"];
 /** Uyurken yalnızca esner. */
 export const SLEEP_GESTURES: MomoGesture[] = ["yawn"];
 
@@ -41,6 +42,7 @@ export const LENGTH: Record<MomoGesture, number> = {
   sulk: 2600,
   swat: 2000,
   hiss: 2200,
+  box: 12000,
 };
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
@@ -123,6 +125,8 @@ interface Moves {
   body: Track;
   /** Başı yukarı (eksi) ya da aşağı kayar (tuval birimi). */
   nod?: Track;
+  /** Kutunun içine çöker (tuval birimi): zeminin altında kalanı kırpılır. */
+  sink?: Track;
   /** Gerinince boyu uzar (kat). */
   stretch?: Track;
 }
@@ -268,6 +272,26 @@ export const MOVES: Record<MomoGesture, Moves> = {
       [1, 1.04, 1.01, 1.04, 1.01, 1],
     ],
   },
+  // Gelen kutuya bakar, içine çöküp başını yaslar; soluk alıp vererek uyur, uyanıp kalkar. Kutu: components/momo-box.tsx.
+  box: {
+    head: [
+      [0, 0.05, 0.13, 0.2, 0.32, 0.4, 0.74, 0.8, 0.9, 1],
+      [0, -8, -5, 0, 0, 9, 9, 0, 0, 0],
+    ],
+    body: FLAT,
+    nod: [
+      [0, 0.4, 0.48, 0.56, 0.64, 0.72, 0.8, 1],
+      [0, 1, -1.5, 1, -1.5, 1, 0, 0],
+    ],
+    sink: [
+      [0, 0.17, 0.28, 0.32, 0.8, 0.83, 0.92, 1],
+      [0, 0, 22, 19, 19, 21, 0, 0],
+    ],
+    stretch: [
+      [0, 0.14, 0.17, 0.24, 0.32, 0.83, 0.88, 0.94, 1],
+      [1, 1, 1.05, 1, 1, 1, 1.04, 1, 1],
+    ],
+  },
   // Kızınca: başını öbür yana çevirir, omuz silker gibi çöker.
   sulk: {
     head: [
@@ -328,58 +352,6 @@ export const MOVES: Record<MomoGesture, Moves> = {
     ],
   },
 };
-
-/** Hapşırdığı an: kelebek o an uçar, zerreler saçılır (momo-nose.tsx). */
-export const SNEEZE = 0.845;
-/** Kelebeğin yolu (tuval birimi, scripts/momo-kedi.mjs): iki kez elinden kaçar, burnuna konar (baş kalkınca onunla kalkar), hapşırınca savrulur. */
-const PERCH = 0.619;
-const FLIGHT_AT = [
-  0,
-  0.083,
-  0.149,
-  0.215,
-  0.273,
-  0.322,
-  0.38,
-  0.446,
-  0.496,
-  0.553,
-  PERCH,
-  0.7,
-  0.76,
-  0.8,
-  0.835,
-  SNEEZE,
-  0.875,
-  0.93,
-  1,
-];
-export const FLIGHT: { x: Track; y: Track } = {
-  x: [FLIGHT_AT, [-98, -64, -76, -64, -64, -88, -72, -70, -34, 14, 0, 0, 0.5, 1.5, 3.5, 2, -34, -66, -98]],
-  y: [
-    FLIGHT_AT,
-    [-128, -104, -82, -74, -66, -98, -94, -70, -132, -112, -71, -71, -73, -75, -81, -76, -112, -118, -140],
-  ],
-};
-/** Kanat çırpma: uçarken hızlı, burnunda dururken ağır. */
-export const FLAP: Track = [[0], [1]];
-for (let at = 0, open = false; at < 1; open = !open) {
-  at = Math.min(1, at + (at > PERCH && at < SNEEZE - 0.02 ? 0.028 : 0.0103));
-  FLAP[0].push(at);
-  FLAP[1].push(open ? 1 : 0.3);
-}
-/** Göz (x'i ±17, y'si -77) kendi yerinden yoldaki noktaya bakar; göz bebeği en çok `reach` birim kayar. Burnundakine şaşı bakar. */
-export function gaze(eye: number, path: { x: Track; y: Track }, reach = 2.7): { x: Track; y: Track } {
-  const [at, x] = smooth(path.x);
-  const y = smooth(path.y)[1];
-  const look = at.map((t, i) => {
-    const [dx, dy] = [x[i] - eye, y[i] + 77];
-    // Başta ve sonda düz bakar.
-    const on = (Math.min(1, t / 0.08, (1 - t) / 0.05) * reach) / (Math.hypot(dx, dy) || 1);
-    return [dx * on, dy * on];
-  });
-  return { x: [at, look.map((l) => l[0])], y: [at, look.map((l) => l[1])] };
-}
 
 /** Anlar arasını yumuşatır (hızlanıp yavaşlayarak): düz çizgi hareket robot gibi durur. */
 export function smooth([at, value]: Track, steps = 5): Track {
