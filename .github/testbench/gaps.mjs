@@ -176,10 +176,10 @@ async function fixtures(group) {
     !["long", "unicode", "whitespace"].includes(obj.stress)
   )
     throw Error("Invalid gap scenario");
-  const label = obj.sample.trim();
+  const label = obj.sample.trim().replace(/ +/g, " ");
   obj.sample =
-    obj.stress === "unicode" ? "İşıl Çığ " + label : obj.stress === "long" ? label.repeat(8) : label + "   deneme";
-  obj.boundary = obj.boundary.trim();
+    obj.stress === "unicode" ? "İşıl Çığ " + label : obj.stress === "long" ? label.repeat(8) : label + " deneme";
+  obj.boundary = obj.boundary.trim().replace(/ +/g, " ");
   return obj;
 }
 

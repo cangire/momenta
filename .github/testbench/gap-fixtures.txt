@@ -294,9 +294,13 @@ async function probe(mod,{language,keys,gate,path,kind,symbols,sample,boundary,m
     expect(fn).toHaveBeenCalledWith(true);
   }
   if(mod.Button && mod.TextField){
-    await render(<mod.Button title={sample} loading onPress={fn} testID="submit"/>);
-    await fireEvent.press(rtl.screen.getByTestId("submit"));
+    await render(<mod.Button title={sample} loading onPress={fn}/>);
+    expect(rtl.screen.root.props.accessibilityState).toMatchObject({busy:true,disabled:true});
+    await fireEvent.press(rtl.screen.root);
     expect(fn).not.toHaveBeenCalled();
+    await rtl.screen.rerender(<mod.Button title={sample} onPress={fn}/>);
+    await fireEvent.press(rtl.screen.getByText(sample));
+    expect(fn).toHaveBeenCalledTimes(1);
     await rtl.screen.rerender(<mod.TextField placeholder={sample} onChangeText={fn}/>);
     await fireEvent.changeText(rtl.screen.getByPlaceholderText(sample),boundary);
     expect(fn).toHaveBeenCalledWith(boundary);
