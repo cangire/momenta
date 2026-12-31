@@ -5,6 +5,7 @@ import { aim, ARMS, LINKS as ARM_LINKS } from "@/components/momo-arm";
 import { MomoCat, TONGUE_OUT } from "@/components/momo-cat";
 import { FLICKS } from "@/components/momo-ears";
 import { LOOKS } from "@/components/momo-eyes";
+import { TWITCHES } from "@/components/momo-nose";
 import { fall, KERNELS, MomoPopcorn } from "@/components/momo-popcorn";
 import { linkAngles, LINKS } from "@/components/momo-tail";
 import {
@@ -18,6 +19,7 @@ import {
   MOVES,
   resetGestures,
   smooth,
+  SNEEZE,
 } from "@/lib/momo-gesture";
 import { WAIT_MS } from "@/lib/momo-loaded";
 import { useReducedMotion } from "@/lib/reduced-motion";
@@ -109,8 +111,8 @@ it("kelebek dışarıdan gelip gider, kanadı hep oynar; gözler onu izler ve so
   }
   // Yandayken iki göz de o yana, burnundayken birbirine bakar (şaşı).
   const when = (t: number) => left.x[0].findIndex((at) => at >= t);
-  expect([left.x[1][when(0.3)] < -2, right.x[1][when(0.3)] < -2]).toEqual([true, true]);
-  expect([left.x[1][when(0.8)] > 2, right.x[1][when(0.8)] < -2]).toEqual([true, true]);
+  expect([left.x[1][when(0.25)] < -2, right.x[1][when(0.25)] < -2]).toEqual([true, true]);
+  expect([left.x[1][when(0.7)] > 2, right.x[1][when(0.7)] < -2]).toEqual([true, true]);
 });
 
 it("gözleri hep aynı gözdür: jest olsa da olmasa da göz bebekleri durur, yalnızca bakış değişir", async () => {
@@ -258,6 +260,29 @@ it("kol ve dil belirip silinmez: ön bacaklar hep durur, jestte kalkıp yerine i
   expect([out[0], out[out.length - 1], Math.max(...out)]).toEqual([0, 0, 1]);
 });
 
+it("kelebek burnunu gıdıklar, hapşırınca kaçar; koklarken burnu kıpırdar", async () => {
+  // Konduğu yerde burnu kıpırdar, kelebek ancak hapşırınca kalkar.
+  const [at, y] = FLIGHT.y;
+  const x = FLIGHT.x[1];
+  const perched = at.filter((t, i) => t > 0.6 && Math.abs(x[i]) < 5 && y[i] > -85);
+  expect(perched[perched.length - 1]).toBe(SNEEZE);
+  const [when, up] = TWITCHES.chase!;
+  const moves = when.filter((_, i) => up[i] === 1);
+  expect([Math.min(...moves) > perched[0], Math.max(...moves) < SNEEZE]).toEqual([true, true]);
+  for (const [t, value] of [...Object.values(TWITCHES), MOVES.chase.nod!, MOVES.sniff.nod!]) {
+    expect(value).toHaveLength(t.length);
+    expect(t.every((x, i) => !i || x > t[i - 1])).toBe(true);
+    expect([value[0], value[value.length - 1]]).toEqual([0, 0]);
+  }
+  await render(<MomoCat size={84} gestures={["chase", "sniff"]} />);
+  expect(id("momo-nose")).toBeTruthy();
+  await pass(FIRST_MS);
+  expect([id("momo-sneeze"), id("momo-puffs")].every(Boolean)).toBe(true);
+  await pass(LENGTH.chase + EVERY_MS);
+  expect(id("momo-sniff")).toBeTruthy();
+  expect(id("momo-puffs")).toBeNull();
+});
+
 describe("bütün resimler yüklenmeden görünmez", () => {
   const seen = () => StyleSheet.flatten(id("momo-parts")!.props.style).opacity === 1;
   const pictures = () =>
@@ -269,7 +294,7 @@ describe("bütün resimler yüklenmeden görünmez", () => {
   it("son parça gelince tek seferde belirir, sonradan takılan şapka yeniden gizlemez", async () => {
     await render(<MomoCat size={84} gear="cinema" />);
     const all = pictures();
-    expect(all).toHaveLength(10);
+    expect(all).toHaveLength(11);
     for (const picture of all) {
       expect(seen()).toBe(false);
       await fireEvent(picture, "load");

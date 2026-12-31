@@ -12,7 +12,7 @@ const FUR = "#F2A33A",
   DARK = "#C9741A",
   BELLY = "#FFE9C7",
   EAR = "#F7B9A5",
-  NOSE = "#B4483B",
+  NOSE = "#D9685E",
   LINE = "#4A2A0C",
   EYE = "#2B1A0B";
 const st = (w = 2.4) => `stroke="${LINE}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
@@ -43,13 +43,15 @@ const yawn = `<path d="M-11 19C-11 15 11 15 11 19 13 32 8 38 0 38S-13 32-11 19Z"
 const TONGUE = `<path d="M-5 20.500v9a5 5 0 0 0 10 0v-9" fill="#F28B82" ${st(1.8)}/><path d="M0 23v6" ${st(1.2)}/>`;
 const SMILE = `<path d="M0 17v2.500M-8 20q4 5 8 0 4 5 8 0" fill="none" ${st(2)}/>`;
 const LAUGH = `<path d="M-9 18q9 5 18 0-1 10-9 10t-9-10Z" fill="#8E2F36" ${st(1.8)}/><path d="M-4 25q4-3 8 0-1 3-4 3t-4-3Z" fill="#F28B82"/>`;
+/** Burun ayrı katman: koklarken ve hapşırırken oynar (momo-nose.tsx). */
+const NOSE_SHAPE = `<path d="M-6.800 11.500C-6.800 8.500-3 8.300 0 8.300S6.800 8.500 6.800 11.500 2.500 17.300 0 17.300-6.800 14.500-6.800 11.500Z" fill="${NOSE}" ${st(1.7)}/><ellipse cx="-2.200" cy="10.700" rx="2.300" ry="1.100" fill="#fff" opacity=".55"/><path d="M-3.600 14l1.200.8M3.600 14l-1.200.8" ${st(1.3)}/>`;
 const CHEEKS = `<ellipse cx="-31" cy="14" rx="6" ry="4" fill="#F28B82" opacity=".55"/><ellipse cx="31" cy="14" rx="6" ry="4" fill="#F28B82" opacity=".55"/>`;
 const onHead = (inner) => `<g transform="translate(0 -78)">${inner}</g>`;
 const head = (eyes) =>
   onHead(`<path d="M0-35C27-35 45-19 45 3 45 23 27 34 0 34S-45 23-45 3C-45-19-27-35 0-35Z" fill="${FUR}" ${st()}/>
 <path d="M0-33v11M-10-31l2 9M10-31l-2 9M-43 4l9 1M-41 12l8-1M43 4l-9 1M41 12l-8-1" stroke="${DARK}" stroke-width="4" stroke-linecap="round" fill="none"/>
 <ellipse cx="0" cy="18" rx="17" ry="12" fill="${BELLY}"/>${eyes === "happy" ? CHEEKS : ""}${EYES[eyes]}
-<path d="M-4.5 11h9q-1 5-4.5 6-3.500-1-4.500-6Z" fill="${NOSE}"/>${{ happy: LAUGH, yawn: "" }[eyes] ?? SMILE}
+${{ happy: LAUGH, yawn: "" }[eyes] ?? SMILE}
 <path d="M-27 16l-23-3M-27 21l-21 5M27 16l23-3M27 21l21 5" stroke="${LINE}" stroke-width="1.3" opacity=".6" stroke-linecap="round"/>`);
 
 function hat(t) {
@@ -91,6 +93,7 @@ const layers = {
   "head-happy": head("happy"),
   tongue: onHead(TONGUE),
   smile: onHead(SMILE),
+  nose: onHead(NOSE_SHAPE),
   "head-yawn": head("yawn"),
   "head-blank": head("none"),
   eyes: onHead(whites),
