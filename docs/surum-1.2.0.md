@@ -8,12 +8,13 @@ bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
 - [ ] İşverenin yazılı izni (sürümde abonelik ve tanıtım ödemesi var).
 - [ ] 1.1.0'ın Apple sonucu (ya da geri çekme kararı).
 - [x] Yeni simge: gece mavisi + kehribar (2026-12-26 onaylandı).
-- [ ] Renk anketinin son hali (şimdilik gece B, gündüz F).
+- [x] Renkler: gece mavisi + kehribar, gündüz açık gri + kehribar (2026-12-31 onaylandı; ankette gündüz için limon öndeydi, simge ve geceyle
+  aynı kalsın diye kehribar seçildi).
 - [x] Gizlilik / KVKK: tepkiler "mesajlara ve önerilere" (tr + en, 2026-12-26 onaylandı ve eklendi).
 - [ ] Yayın günü `legal.json` içindeki `updated` tarihini o güne çek, `node scripts/build-legal.mjs`.
 - [ ] Telefonda baştan sona deneme (iPhone + Android).
 - [ ] Sürüm notlarının onayı (`magaza-1.2.0.md`, taslak hazır).
-- [ ] Yeni mağaza ekran görüntüleri.
+- [ ] Yeni mağaza ekran görüntüleri (çekim listesi `magaza-1.2.0.md` 6. bölümde).
 - [ ] Google Play Veri güvenliği formunu doldur (cevaplar `magaza-1.2.0.md` 4. bölümde).
 - [ ] App Store gizlilik etiketinde "Yaklaşık konum"u işaretle.
 - [ ] EAS derleme onayı (iOS + Android; kota düşük).

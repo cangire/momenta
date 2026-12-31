@@ -1,7 +1,7 @@
 import { themeMode } from "@/lib/theme";
 
 /**
- * Gece görünümü ("Salon"): bordo zemin, sıcak turuncu vurgu. Kontrastlar `__tests__/colors.test.ts` ile korunur.
+ * Gece görünümü: gece mavisi zemin, kehribar vurgu. Kontrastlar `__tests__/colors.test.ts` ile korunur.
  * Hep koyu kalan ekranlar (Reels gibi siyah zemin) doğrudan bunu kullanır.
  */
 export const night = {
@@ -37,7 +37,7 @@ export const night = {
 
 export type Palette = typeof night;
 
-/** Gündüz görünümü ("Günlük"): nane zemin, koyu yeşil yazı, kiremit vurgu. Dolgular açık; yazıları yine `text`. */
+/** Gündüz görünümü: açık gri zemin, koyu yazı, kehribar vurgu. Dolgular açık; yazıları yine `text`. */
 export const day: Palette = {
   bg: "#ECEFEA",
   surface: "#DCE1D8",
