@@ -18,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ListCover } from "@/components/list-card";
 import { FallbackCover } from "@/components/fallback-cover";
 import { Pressable } from "@/components/pressable";
+import { SeasonSparks } from "@/components/season-sparks";
 import { SendToChatSheet } from "@/components/send-to-chat-sheet";
 import { sendGroupMessage } from "@/lib/groups";
 import { colors } from "@/constants/colors";
@@ -28,6 +29,7 @@ import { dateLocale, formatNumber, t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { listFinishedIn } from "@/lib/library";
 import { getLikedLists, type LikedList } from "@/lib/lists";
+import { useOwnSeason } from "@/lib/own-season";
 import { logError } from "@/lib/report-error";
 import { sendMessage, startChat } from "@/lib/social";
 import { captureView, snapshotAvailable, type ViewHandle } from "@/lib/snapshot";
@@ -59,6 +61,7 @@ const MAX_WIDTH = 520;
 export default function YearSummaryScreen() {
   const { session } = useAuth();
   const myId = session?.user.id;
+  const season = useOwnSeason();
   const params = useLocalSearchParams<{ year?: string }>();
   const year = Number(params.year) || seasonYear() || new Date().getFullYear();
   const [data, setData] = useState<YearSummary | null | undefined>(undefined);
@@ -177,7 +180,8 @@ export default function YearSummaryScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {/* Paylaşılan kart: yalnızca bu kartın içindekiler görsele girer. Afiş yok: veri kaynaklarının (TMDB, IGDB…)
             görselleri uygulama dışına paylaşılan bir görsele konmaz; favoriler başlık olarak yazılır. */}
-        <View ref={cardRef} collapsable={false} style={styles.card} testID="year-card">
+        <View ref={cardRef} collapsable={false} style={[styles.card, season && styles.cardThemed]} testID="year-card">
+          {season ? <SeasonSparks season={season} tint big /> : null}
           <Text style={styles.cardBrand}>Momenta</Text>
           <Text style={styles.cardYear}>{data.year}</Text>
           <Text style={styles.cardBig}>{t("yearSummary.finished", { count: data.total })}</Text>
@@ -481,6 +485,8 @@ const styles = StyleSheet.create({
     gap: 8,
     overflow: "hidden",
   },
+  /** Destekçi teması: mevsimin rengi kehribarla karışmasın. */
+  cardThemed: { backgroundColor: colors.surface },
   cardBrand: { color: colors.text, fontSize: 16, fontWeight: "800" },
   cardYear: { color: colors.text, fontSize: 64, fontFamily: fonts.display, lineHeight: 70 },
   cardBig: { color: colors.text, fontSize: 22, fontFamily: fonts.display, textAlign: "center" },

@@ -5,6 +5,7 @@ import { BadgeUnlock } from "@/components/badge-unlock";
 import { OfflinePill } from "@/components/offline-pill";
 import { t } from "@/lib/i18n";
 import { initCallKit } from "@/lib/callkit";
+import { loadOwnTheme } from "@/lib/own-season";
 import { listenForNotificationTaps, registerForPush } from "@/lib/push";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -25,8 +26,14 @@ const clearHeader = (title: string) => ({
 const header = (title: string) => ({ ...clearHeader(title), headerStyle: { backgroundColor: colors.bg } });
 
 export default function AppLayout() {
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const userId = session?.user.id;
+  const supporter = !!profile?.is_supporter;
+
+  // Kutlama kutularının destekçi teması; üyelik açılınca ya da bitince yenilenir.
+  useEffect(() => {
+    void loadOwnTheme(userId, supporter);
+  }, [userId, supporter]);
 
   // Giriş yapılmış uygulama açılınca cihazı bildirimler için kaydet ve dokunmaları dinle.
   useEffect(() => {
