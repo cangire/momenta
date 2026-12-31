@@ -130,7 +130,7 @@ Durum: **Uygun, sınırlarla** (son okuma: 2026-12-22). Google Books kaldırıld
   istekte; bulunamayanlar ad + yazarla ikişer ikişer. Kullanıcı başına en çok 1000 kitap. Goodreads / StoryGraph'a
   bağlanılmaz: kullanıcı kendi indirdiği dosyayı seçer; yorumlar okunmaz.
 - **İstekler:** tanıtıcı User-Agent ile (`Momenta/1.0 (site)`, kişisel bilgi yok). Gece işi `book-details` eksik tür /
-  puanı doldurur: gecede en çok 80 eser (eser başına 2 istek), 2'li gruplar ve 700 ms aralıkla; her kitap 60 günde bir.
+  puanı doldurur: gecede en çok 80 eser (eser başına 2 istek), 2'li gruplar ve 1,4 sn aralıkla; her kitap 60 günde bir.
 - **İstek sınırı:** iTunes Search IP başına dakikada ~20 istek; aşınca 403. Aramalar `_shared/itunes-gate.ts`
   üzerinden: önbellekli (müzik 6 saat, diğerleri 24 saat; bir haftada silinir), 403 / 429 gelince 1 dk ara verilir,
   o sırada katalogdaki kayıtlar gösterilir. Şarkı + albüm + sanatçı tek istekte sorulur.
@@ -142,8 +142,7 @@ Durum: **Uygun, sınırlarla** (son okuma: 2026-12-22). Google Books kaldırıld
   genel kurallara yönlendirdiler. Kurallar: yanıtlar önbelleğe alınabilir; yoğun trafikli ticari hizmetin arka ucu
   olarak kullanılamaz; toplu veri için aylık dökümler; User-Agent'ta uygulama adı **ve e-posta** varsa saniyede 3,
   yoksa 1 istek. Kapak kopyası için açık izin sayılmaz: kapaklar kendi adreslerinden yüklenmeye devam eder.
-- **Yapılacak:** User-Agent'ta e-posta yok, `book-details` ise saniyede 3 isteğe yaklaşıyor. İletişim adresi
-  eklenmeli ya da iş yavaşlatılmalı.
+- User-Agent'ta destek adresi var (2026-12-31, `openlibrary.ts`): sınır saniyede 3 istek; `book-details` buna uyar.
 
 ## Kitap yayınevleri (kapak ve tanıtım bilgisi)
 
@@ -303,11 +302,12 @@ görseller ajans / fotoğrafçı telifinde ve lisans dışı. Açık izin yoksa 
 Mevcut kaynaklar:
 
 - **Sarkaç:** içerik CC BY-NC 4.0 (Gayri Ticari), **görseller lisans dışı**. Momenta ticari sayıldığı için 2026-12-15'ten
-  beri **görsel gösterilmez** (`images: false`), özet en fazla 300 karakter (kısa alıntı + kaynak + bağlantı). Özetin de
-  tamamen kalkması için ya da görsel için Sarkaç'tan izin istenebilir.
+  beri özet en fazla 300 karakter (kısa alıntı + kaynak + bağlantı).
   **Yanıt (2026-12-29):** kendi görselleri ve açık kaynak görseller kullanılabilir; stok (Shutterstock) ve özel izinle
-  aldıkları görseller kullanılamaz. Kaynak yazının sayfasında, fotoğrafın altında yazıyor ama akışta yok; ayırt
-  edilemediği için görselsiz devam. Özet ve bağlantıya itiraz gelmedi.
+  aldıkları görseller kullanılamaz. Kaynak akışta yok, yazının sayfasında kapağın altında yazıyor;
+  `_shared/feed-images.ts` bu notu okur. Yalnızca yazarın kendi fotoğrafı ve yapay zekâ / CC0 görseli gösterilir, kaynağı
+  özetin altında yazar. Not yoksa, belirsizse ya da başka bir kaynak anılıyorsa (Wikimedia dahil: lisansı ayrıca
+  belirtilmeli) görselsiz. Özet ve bağlantıya itiraz gelmedi.
 - **Matematiksel** (matematiksel.org), Bilim: **Eklendi** (2026-12-31). Yazılı izin 2026-12-30: başlık, kısa özet ve
   kapak görseli gösterilebilir, yazının tamamı için kendi sitelerine yönlendirilir. Yayına alınınca haber vermemizi
   istediler.
