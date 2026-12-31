@@ -77,8 +77,10 @@ name: Momenta native group journey
       - runFlow:
           when:
             true: ${TABLET == 'true'}
-            notVisible: "Skip for now|Şimdilik geç"
           commands:
+            - tapOn:
+                point: "41%,59%"
+            - waitForAnimationToEnd
             - tapOn:
                 point: "41%,59%"
 - extendedWaitUntil:
@@ -97,6 +99,20 @@ name: Momenta native group journey
       - tapOn: "Continue|Devam"
       - hideKeyboard
 - tapOn: "Skip for now|Şimdilik geç"
+- waitForAnimationToEnd
+# Dismiss the keyboard if it intercepted the footer on iOS.
+- runFlow:
+    when:
+      platform: iOS
+      visible: ".*(Invite your friends|Arkadaşlarını davet et).*"
+    commands:
+      - tapOn: "Search by username|Kullanıcı adıyla ara"
+      - waitForAnimationToEnd
+      - tapOn: "Skip for now|Şimdilik geç"
+- extendedWaitUntil:
+    visible:
+      id: feed-bottom
+    timeout: 30000
 - runFlow:
     when:
       true: ${TABLET == 'true'}

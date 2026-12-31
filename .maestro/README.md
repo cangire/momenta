@@ -1,8 +1,8 @@
 # Momenta mobile
 
-Pushes to `test/mobile-1.2.0` run `mobile.yaml` on an iPhone simulator and an Android emulator. The top-level flow owns the session. Its two subflows expect an authenticated group conversation.
+Pushes to `test/mobile-1.2.0` run `mobile.yaml` across eight phone and tablet profiles. The top-level flow owns the session. Its two subflows expect an authenticated group conversation.
 
-The workflow builds unsigned simulator or debug-key emulator binaries in temporary checkouts with OTA updates disabled. They only use a loopback test API for Supabase requests. Android routes port 54321 with adb reverse. These binaries are for CI only. Do not distribute them or install them on personal devices.
+The workflow builds ad hoc signed simulator or debug-key emulator binaries in temporary checkouts with OTA updates disabled. They only use a loopback test API for Supabase requests. Android routes port 54321 with adb reverse. These binaries are for CI only. Do not distribute them or install them on personal devices.
 
 The fixture checks the login, vote, vote change, withdrawal, message, two reactions and deletion in order. It rejects incomplete runs even when the UI is optimistic. The second member and their vote are synthetic. The separate Supabase job exercises real concurrent requests with four disposable accounts. WebSocket delivery, purchases and physical devices are outside this flow.
 

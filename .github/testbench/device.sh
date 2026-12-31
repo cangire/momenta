@@ -35,6 +35,7 @@ kill -0 "$api"
 capture() {
   kill "$api" 2>/dev/null || true
   if [[ "$RUNNER_OS" = macOS ]]; then
+    maestro hierarchy > evidence/hierarchy.txt 2>/dev/null || true
     mkdir -p evidence/crashes
     find "$HOME/Library/Logs/DiagnosticReports" -name 'Momenta*.ips' -exec cp {} evidence/crashes/ \; || true
     xcrun simctl spawn "$id" log show --last 10m --style compact --predicate 'process == "Momenta" AND (messageType == error OR messageType == fault)' > evidence/errors.log || true
