@@ -111,7 +111,30 @@ if (process.argv[2] === "generate") {
     plan.affectedTests.push({ suite: name.slice(process.cwd().length + 1), related, passed });
     if (passed.length) for (const file of related) covered.add(file);
   }
-  plan.noDirectImport = targets.filter((f) => !covered.has(f));
+  const aiPath = resolve(out, "testbench-ai.json");
+  const ai = existsSync(aiPath) ? JSON.parse(readFileSync(aiPath, "utf8")) : null;
+  if (ai?.coverage && ai.sha === plan.sha) {
+    // Relative and alias imports are resolved before creating the transient suite.
+    const missing = [];
+    const removed = [];
+    for (const t of ai.coverage.targets) {
+      if (!targets.includes(t.file)) continue;
+      if (t.kind === "removed") {
+        removed.push(t.file);
+        continue;
+      }
+      const generated = ai.cases.find((c) => c.level && c.target === t.file);
+      const suite = generated?.suite ?? t.suite;
+      const evidence = files.get(resolve(suite)) ?? [];
+      if (!evidence.some((c) => c.status === "passed" && (!generated || c.title === generated.title)))
+        missing.push(t.file);
+    }
+    plan.removed = removed;
+    plan.noDirectImport = missing;
+    plan.generatedCoverage = ai.cases
+      .filter((c) => c.level)
+      .map(({ level, target, title }) => ({ level, target, title }));
+  } else plan.noDirectImport = targets.filter((f) => !covered.has(f));
   plan.passed = report.numPassedTests;
   plan.failed = report.numFailedTests;
   plan.skipped = report.numPendingTests;

@@ -1,0 +1,328 @@
+jest.mock("expo-notifications",()=>({setNotificationHandler:jest.fn()}),{virtual:true});
+jest.mock("expo-audio",()=>({RecordingPresets:{HIGH_QUALITY:{}},IOSOutputFormat:{LINEARPCM:"lpcm"}}),{virtual:true});
+jest.mock("react-native-reanimated",()=>({default:require("react-native").Animated,__esModule:true}),{virtual:true});
+jest.mock("react-native-worklets",()=>({}),{virtual:true});
+jest.mock("react-native-webview",()=>({WebView:"WebView"}),{virtual:true});
+jest.mock("@livekit/react-native",()=>({}),{virtual:true});
+jest.mock("@/lib/supabase",()=>({supabase:{rpc:jest.fn()}}));
+jest.mock("expo-widgets",()=>({createWidget:(_name,fn)=>fn}),{virtual:true});
+jest.mock("@expo/ui/swift-ui",()=>({HStack:"Row",VStack:"Column",Text:"Text",Spacer:"Spacer"}),{virtual:true});
+jest.mock("@expo/ui/jetpack-compose",()=>({Row:"Row",Column:"Column",Text:"Text",Spacer:"Spacer"}),{virtual:true});
+jest.mock("@expo/ui/swift-ui/modifiers",()=>new Proxy({},{get:()=>()=>null}),{virtual:true});
+jest.mock("@expo/ui/jetpack-compose/modifiers",()=>new Proxy({},{get:()=>()=>null}),{virtual:true});
+jest.mock("react-native-purchases",()=>({}),{virtual:true});
+jest.mock("@expo/vector-icons/Ionicons",()=>"Icon");
+jest.mock("react-native-safe-area-context",()=>({SafeAreaView:require("react-native").View,useSafeAreaInsets:()=>({top:0,bottom:0,left:0,right:0})}));
+const rtl=require("@testing-library/react-native");
+const {render,fireEvent,act,renderHook}=rtl;
+const {Text,Animated}=require("react-native");
+const {t}=require("@/lib/i18n");
+const React=require("react");
+
+function leaves(obj,root="",result={}){
+  for(const [key,value] of Object.entries(obj)){
+    if(value && typeof value==="object" && typeof value.one==="string" && typeof value.other==="string")result[root+"."+key]=value.other;
+    else if(value && typeof value==="object")leaves(value,root+"."+key,result);
+    else result[root+"."+key]=value;
+  }
+  return result;
+}
+function texts(el){
+ if(!el)return [];
+ if(typeof el==="string")return [el];
+ if(Array.isArray(el))return el.flatMap(texts);
+ return texts(el.props?.children);
+}
+jest.mock("@/lib/admin-access",()=>({getAdminAccess:jest.fn(async()=>"none"),onAdminAccessChange:jest.fn(()=>()=>{})}),{virtual:true});
+jest.mock("expo-router",()=>({router:{push:jest.fn(),replace:jest.fn()},useLocalSearchParams:jest.fn(()=>({})),Link:({children})=>children,useFocusEffect:require("react").useEffect}));
+async function probe(mod,{language,keys,gate,path,kind,symbols,sample,boundary,month,other}){
+  await require("@/lib/i18n").setLangPref(language);
+  for(const s of symbols)expect(mod[s]).toBeDefined();
+  if(kind==="screen")expect(mod.default).toBeTruthy();
+  expect(Object.keys(mod).length).toBeGreaterThan(0);
+  const fn=jest.fn();
+  if(path==="@/app/auth-callback"){
+    await render(<mod.default/>);
+    expect(rtl.screen.getByText(t("authCallback.missingLink"))).toBeTruthy();
+    await fireEvent.press(rtl.screen.getByText(t("signIn.backToSignIn")));
+    expect(require("expo-router").router.replace).toHaveBeenCalledWith("/sign-in");
+  }
+  if(mod.NapBehind){
+    const at=new Animated.Value(0);
+    await render(<mod.NapBehind at={at} size={month*15}/>);
+    expect(rtl.screen.getByTestId("momo-carton")).toBeTruthy();
+  }
+  if(mod.PeopleRow){
+    await render(<mod.PeopleRow people={[]}/>);
+    const view=()=>rtl.screen;
+    expect(view().queryByText(sample)).toBeNull();
+    await view().rerender(<mod.PeopleRow people={[{name:sample,id:boundary,role:"actor",photoUrl:null}]}/>);
+    expect(view().getByText(sample)).toBeTruthy();
+  }
+  if(mod.CaptionPanel){
+    const {CAPTION_BGS}=require("@/lib/meme-fx");
+    const style={font:"default",align:"center",bg:CAPTION_BGS[0]};
+    await render(<mod.CaptionPanel klipyPick caption={sample} captionStyle={style} setCaptionStyle={fn} memeFonts={false}/>);
+    const color=CAPTION_BGS[1+(month%(CAPTION_BGS.length-1))];
+    await fireEvent.press(rtl.screen.getByLabelText(color));
+    expect(fn).toHaveBeenCalledWith({...style,bg:color});
+  }
+  if(mod.SwipePager){
+    const height=500+month*30;
+    await render(<mod.SwipePager width={320} height={height} axes="y" onSwipe={fn}/>);
+    const scroller=rtl.screen.root.children[0];
+    for(const y of [height,height*2,0])await fireEvent(scroller,"momentumScrollEnd",{nativeEvent:{contentOffset:{y}}});
+    expect(fn.mock.calls).toEqual([[1],[-1]]);
+  }
+  if(mod.CatchUpButton){
+    await render(<mod.CatchUpButton busy label={sample} onPress={fn}/>);
+    await fireEvent.press(rtl.screen.getByTestId("catch-up"));expect(fn).not.toHaveBeenCalled();
+    await rtl.screen.rerender(<mod.CatchUpButton busy={false} label={sample} onPress={fn}/>);
+    await fireEvent.press(rtl.screen.getByTestId("catch-up"));expect(fn).toHaveBeenCalledTimes(1);
+  }
+  if(mod.UserRow){
+    await render(<mod.UserRow user={{username:sample,displayName:null}} detail={boundary}/>);
+    expect(rtl.screen.getByText(sample)).toBeTruthy();
+    expect(rtl.screen.getByText(boundary)).toBeTruthy();
+  }
+  if(mod.PeopleList){
+    await render(<mod.PeopleList people={[{id:"one",name:sample,role:"actor",knownFor:boundary}]}/>);
+    expect(rtl.screen.getByText(sample)).toBeTruthy();
+    expect(rtl.screen.getByText(boundary)).toBeTruthy();
+  }
+  if(mod.RepeatShape){
+    await render(<mod.RepeatShape badge={{emoji:"🎬",level:month%4,times:month+1}}/>);
+    expect(rtl.screen.getByText("×"+(month+1))).toBeTruthy();
+  }
+  if(mod.FallbackCover){
+    await render(<mod.FallbackCover title={sample} type="book" width={48} height={60}/>);
+    expect(rtl.screen.queryByText(sample)).toBeNull();
+    await rtl.screen.rerender(<mod.FallbackCover title={sample} type="book" width={100} height={130}/>);
+    expect(rtl.screen.getByText(sample)).toBeTruthy();
+  }
+  if(mod.GroupCover){
+    await render(<mod.GroupCover group={{}} width={month*10}/>);
+    expect(rtl.screen.root).toHaveStyle({width:month*10,height:month*10});
+  }
+  if(mod.ChatGifView){
+    await render(<mod.ChatGifView gif={{kind:"sticker",width:100,height:0,url:""}}/>);
+    expect(rtl.screen.root).toHaveStyle({aspectRatio:3});
+    await rtl.screen.rerender(<mod.ChatGifView gif={{kind:"gif",width:1,height:100,url:""}}/>);
+    expect(rtl.screen.root).toHaveStyle({aspectRatio:0.4});
+  }
+  if(mod.SeasonSparks){
+    await render(<mod.SeasonSparks season="winter"/>);
+    expect(rtl.screen.getByTestId("sparks-winter",{includeHiddenElements:true})).toBeTruthy();
+  }
+  if(mod.MomoButterfly||mod.ScratchMarks){
+    const Animation=mod.MomoButterfly||mod.ScratchMarks;
+    const at=new Animated.Value(0);
+    await render(<Animation at={at} size={120+month}/>);
+    await act(()=>at.setValue(month/12));
+    expect(rtl.screen.getByTestId(mod.MomoButterfly?"momo-butterfly":"momo-marks")).toBeTruthy();
+    if(mod.showsPad){expect(mod.showsPad(null)).toBe(false);expect(mod.showsPad("scratch")).toBe(true)}
+  }
+  if(mod.SQUINT){
+    for(const track of Object.values(mod.SQUINT)){
+      for(const [time,value] of [track.wide,track.tall]){
+        expect(time.length).toBe(value.length);
+        expect(time.every((v,i)=>!i||time[i-1]<v)).toBe(true);
+        expect(value.every(Number.isFinite)).toBe(true);
+      }
+    }
+  }
+  if(mod.lockPortrait&&mod.unlockOrientation){
+    await expect(Promise.all([mod.unlockOrientation(),mod.lockPortrait(),mod.unlockOrientation()])).resolves.toHaveLength(3);
+  }
+  if(mod.useUnread){
+    const {result}=await renderHook(()=>mod.useUnread());
+    expect(result.current).toMatchObject({count:0,incoming:[],latestUnread:null});
+  }
+  if(mod.fonts)expect(mod.fonts.display.trim().length).toBeGreaterThan(0);
+  if(mod.LOGO_MARK)expect(mod.LOGO_MARK).toBeTruthy();
+  if(mod.styles){
+    expect(Object.keys(mod.styles).length).toBeGreaterThan(0);
+    for(const value of Object.values(mod.styles)){
+      for(const attr of Object.values(value))if(typeof attr==="number")expect(Number.isFinite(attr)).toBe(true);
+    }
+  }
+  if(gate){
+    await render(<mod.default/>);
+    expect(await rtl.screen.findByText(t("adminMfa.notAdmin"))).toBeTruthy();
+  }
+  for(const key of keys){
+    const text=t(key,{count:month,name:sample,title:boundary});
+    expect(text).not.toBe(key);
+    expect(text.trim().length).toBeGreaterThan(0);
+  }
+  if(mod.useConfirmMenu){
+    const {result}=await renderHook(()=>mod.useConfirmMenu());
+    const run=jest.fn(async()=>{});
+    await act(()=>result.current.open(sample,{label:sample,warning:boundary,confirm:"yes",run}));
+    await act(()=>result.current.menu.props.items[0].onPress());
+    expect(run).not.toHaveBeenCalled();
+    expect(result.current.menu.props.message).toBe(boundary);
+    await act(()=>result.current.menu.props.items[0].onPress());
+    expect(run).toHaveBeenCalledTimes(1);
+  }
+  if(mod.MomoCushion){
+    const at=new Animated.Value(0);
+    await render(<mod.MomoCushion at={at} size={month*12}/>);
+    await act(()=>at.setValue(1));
+    expect(rtl.screen.getByTestId("momo-cushion")).toBeTruthy();
+  }
+  if(mod.TypePicker){
+    await render(<mod.TypePicker types={["book","movie"]} value="book" onChange={fn}/>);
+    const view=()=>rtl.screen;
+    await fireEvent.press(view().getByRole("button"));
+    await fireEvent.press(view().getByText(require("@/lib/labels").mediaTypeLabels().movie));
+    expect(fn).toHaveBeenCalledWith("movie");
+  }
+  if(mod.GroupHeaderTitle){
+    await render(<mod.GroupHeaderTitle group={{id:boundary,name:sample}}/>);
+    expect(rtl.screen.getByLabelText(sample)).toBeTruthy();
+  }
+  if(mod.VOICE_EFFECTS){
+    for(const effect of mod.VOICE_EFFECTS){expect(effect.rate).toBeGreaterThan(0);expect(t(effect.labelKey)).not.toEqual(effect.labelKey)}
+  }
+  if(kind==="locale"&&other){
+    const a=leaves(mod.default),b=leaves(other.default);
+    expect(Object.keys(a).sort()).toEqual(Object.keys(b).sort());
+    for(const [k,str] of Object.entries(a)){
+      expect(typeof str).toBe("string");
+      const placeholders=v=>(v.match(/\{[a-zA-Z_0-9]+\}/g)??[]).sort();
+      expect(placeholders(str)).toEqual(placeholders(b[k]));
+    }
+  }
+  if(kind==="widget"&&path.includes("momenta-widget.")){
+    const strings={empty:"empty",signedOut:"logout",current:"now",upcoming:"next"};
+    const current=Array.from({length:6},(_,i)=>({title:sample+"-"+i,id:String(i),detail:boundary}));
+    for(const widgetFamily of ["systemSmall","systemMedium","systemLarge"]){
+      const show=(signedIn,rows)=>texts(mod.default({current:rows,signedIn,strings,upcoming:[]},{widgetFamily}));
+      expect(show(false,current)).toContain("logout");
+      expect(show(false,current)).not.toContain(current[0].title);
+      expect(show(true,[])).toContain("empty");
+      expect(show(true,current)).toContain(current[0].title);
+      expect(show(true,current)).not.toContain(current[5].title);
+    }
+  }
+  if(mod.trackOf && mod.toItem){
+    for(const [type,k] of [["novel","volumes"],["comic","issues"],["youtube","item_count"],["manga","chapters"]]){
+      const media_items={title:sample,type,[k]:String(month),season_episodes:["2",null,-1]};
+      expect(mod.trackOf(media_items)).toMatchObject({readTotal:month,seasonEpisodes:[2,0,0]});
+      expect(mod.toItem({media_items,status:"in_progress",updated_at:boundary})).toMatchObject({addedAt:boundary,track:{readTotal:month}});
+      expect(mod.toItem({media_items,status:"completed"}).track).toBeNull();
+    }
+  }
+  if(mod.reportMessage){
+    const {supabase}=require("@/lib/supabase");
+    supabase.rpc.mockResolvedValueOnce({data:[sample,sample,boundary]});
+    expect(await mod.getReportedMessageIds()).toEqual(new Set([sample,boundary]));
+    supabase.rpc.mockResolvedValueOnce({error:new Error("offline")});
+    expect((await mod.getReportedMessageIds()).size).toBe(0);
+    for(const group of [true,false]){
+      supabase.rpc.mockResolvedValueOnce({});
+      const reason=sample.repeat(550);
+      await mod.reportMessage(boundary,group,reason);
+      expect(supabase.rpc).toHaveBeenLastCalledWith("report_message",{p_id:boundary,p_group:group,p_reason:reason.slice(0,500)});
+    }
+    expect(mod.isMessagingRestricted({message:"messaging_restricted"})).toBe(true);
+    expect(mod.isMessagingRestricted(null)).toBe(false);
+  }
+  if(mod.useMessageReactions){
+    const {result}=await renderHook(()=>mod.useMessageReactions({ids:[],group:false,nameOf:fn,menu:{}}));
+    expect(result.current.sheet.visible).toBe(false);
+    await act(()=>result.current.pickerFor(sample).onMore());
+    expect(result.current.sheet.visible).toBe(true);
+    await act(()=>result.current.sheet.onClose());
+    expect(result.current.sheet.visible).toBe(false);
+  }
+  if(mod.gearFor){
+    expect(mod.gearFor("movie")).toBe("cinema");
+    expect(mod.gearFor("book")).toBe("reading");
+    expect(mod.hatFits("summer","cinema")).toBe(false);
+    expect(mod.hatFits("winter","headphones")).toBe(false);
+    expect(mod.hatFits("summer",null)).toBe(true);
+  }
+  if(mod.quoteText){
+    expect(mod.quoteText({body:sample})).toBe(sample);
+    for(const flag of ["reported","deleted","hasSpoiler"])expect(mod.quoteText({body:sample,[flag]:true})).not.toContain(sample);
+  }
+  if(mod.DeletedMessage){
+    await render(<mod.DeletedMessage reported />);
+    expect(rtl.screen.getByText(t("chatReport.reported"))).toBeTruthy();
+  }
+  if(mod.EpisodeStepper){
+    const args={place:sample,of:boundary,onBack:fn,onForward:fn,onType:fn,canBack:true,canForward:true};
+    await render(<mod.EpisodeStepper {...args} busy />);
+    for(const b of rtl.screen.getAllByRole("button"))await fireEvent.press(b);
+    expect(fn).not.toHaveBeenCalled();
+    await rtl.screen.rerender(<mod.EpisodeStepper {...args} busy={false}/>);
+    await fireEvent.press(rtl.screen.getByText(sample));
+    expect(fn).toHaveBeenCalledTimes(1);
+  }
+  if(mod.EpisodeShortcuts){
+    await render(<mod.EpisodeShortcuts season={month} onType={fn} onSeasonDone={null} busy={false}/>);
+    await fireEvent.press(rtl.screen.getByRole("button"));
+    expect(fn).toHaveBeenCalledTimes(1);
+  }
+  if(mod.EpisodeJump){
+    await render(<mod.EpisodeJump season={1} episode={1} seasons={[month]} label={sample} submitText={boundary} onClose={jest.fn()} onSubmit={fn}/>);
+    const input=rtl.screen.getByLabelText(sample);
+    await fireEvent.changeText(input,String(month+1));
+    await fireEvent.press(rtl.screen.getByText(boundary));
+    expect(fn).not.toHaveBeenCalled();
+    await fireEvent.changeText(input,String(month));
+    await fireEvent.press(rtl.screen.getByText(boundary));
+    expect(fn).toHaveBeenCalledWith(1,month);
+  }
+  if(mod.SeasonChips){
+    await render(<mod.SeasonChips seasons={[month,month+1]} current={1} finished={false} onSelect={fn}/>);
+    const choices=rtl.screen.getAllByRole("button");
+    await fireEvent.press(choices[0]);expect(fn).not.toHaveBeenCalled();
+    await fireEvent.press(choices[1]);expect(fn).toHaveBeenCalledWith(2);
+  }
+  if(mod.RatingPicker){
+    const value=month%9+1;
+    await render(<mod.RatingPicker value={value} onChange={fn}/>);
+    await fireEvent.press(rtl.screen.getByText(String(value)));expect(fn).toHaveBeenCalledWith(null);
+    await fireEvent.press(rtl.screen.getByText("10"));expect(fn).toHaveBeenLastCalledWith(10);
+  }
+  if(mod.TermsConsent){
+    await render(<mod.TermsConsent accepted={false} onChange={fn}/>);
+    await fireEvent.press(rtl.screen.getByTestId("terms-checkbox"));
+    expect(fn).toHaveBeenCalledWith(true);
+  }
+  if(mod.Button && mod.TextField){
+    await render(<mod.Button title={sample} loading onPress={fn} testID="submit"/>);
+    await fireEvent.press(rtl.screen.getByTestId("submit"));
+    expect(fn).not.toHaveBeenCalled();
+    await rtl.screen.rerender(<mod.TextField placeholder={sample} onChangeText={fn}/>);
+    await fireEvent.changeText(rtl.screen.getByPlaceholderText(sample),boundary);
+    expect(fn).toHaveBeenCalledWith(boundary);
+  }
+  if(mod.ModeTabs){
+    await render(<mod.ModeTabs modes={["image","dub"]} mode="image" pro={false} onSelect={fn}/>);
+    await fireEvent.press(rtl.screen.getByTestId("mode-dub"));
+    expect(fn).toHaveBeenCalledWith("dub");
+  }
+  if(mod.ScrollButton){
+    await render(<mod.ScrollButton to="up" visible={false} label={sample} onPress={fn}/>);
+    expect(rtl.screen.queryByText(sample)).toBeNull();
+    await rtl.screen.rerender(<mod.ScrollButton to="down" visible label={sample} onPress={fn}/>);
+    await fireEvent.press(rtl.screen.getByText(sample));expect(fn).toHaveBeenCalledTimes(1);
+  }
+  if(mod.Tool||mod.Action){
+    const Control=mod.Tool||mod.Action;
+    await render(<Control icon="add" label={sample} onPress={fn}/>);
+    await fireEvent.press(rtl.screen.getByText(sample));expect(fn).toHaveBeenCalledTimes(1);
+  }
+  if(mod.SeasonCard){
+    await render(<mod.SeasonCard season={null}><Text>{sample}</Text></mod.SeasonCard>);
+    expect(rtl.screen.getByText(sample)).toBeTruthy();
+  }
+  if(mod.HindLegs){
+    await render(<mod.HindLegs at={new Animated.Value(0)}/>);
+    expect(rtl.screen.getByTestId("momo-hind")).toBeTruthy();
+  }
+}

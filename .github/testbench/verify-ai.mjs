@@ -15,6 +15,14 @@ try {
   for (const c of ai.cases) {
     if (c.suite) c.status = suites.get(resolve(c.suite))?.find((t) => t.title === c.title)?.status ?? "missing";
   }
+  if (ai.coverage) {
+    const expected = ai.coverage.targets.filter((t) => t.symbols).map((t) => t.file);
+    assert.deepEqual(
+      ai.cases.filter((t) => t.level).map((t) => t.target),
+      expected,
+      "Missing AI gap cases",
+    );
+  }
   if (suite !== "none") {
     const original = suites.get(resolve(suite));
     assert(original?.length, "Missing baseline suite");
@@ -53,6 +61,14 @@ try {
   if (ai.state !== "passed") ai.state = "failed";
   ai.applicationCases = ai.cases.filter((c) => c.suite).length;
   ai.newJestCases = ai.cases.filter((c) => c.title).length;
+  const gaps = ai.cases.filter((c) => c.level);
+  ai.gapSummary = Object.fromEntries(
+    ["behavior", "translation", "widget-jsx", "resource", "module"].map((level) => [
+      level,
+      gaps.filter((c) => c.level === level && c.status === "passed").length,
+    ]),
+  );
+  ai.needsFlow = gaps.filter((c) => c.status !== "passed" || c.level !== "behavior").map((c) => c.target);
   writeFileSync(dest, JSON.stringify(ai, null, 2));
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(
@@ -66,6 +82,17 @@ try {
         ai.applicationCases +
         "\n\nDenetleyici senaryoları · " +
         (ai.cases.length - ai.applicationCases) +
+        "\n\nYeni kontroller · " +
+        ai.gapSummary.behavior +
+        " davranış, " +
+        ai.gapSummary.translation +
+        " çeviri, " +
+        ai.gapSummary["widget-jsx"] +
+        " widget görünümü, " +
+        ai.gapSummary.resource +
+        " kaynak, " +
+        ai.gapSummary.module +
+        " modül yükleme" +
         "\n\nDoğrudan Jest bağlantısı bulunmayan dosya · " +
         ai.noLinkedSuite.length +
         "\n\n" +

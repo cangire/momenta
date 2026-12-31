@@ -1,0 +1,59 @@
+import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+const results=[];
+const save=()=>writeFileSync(resolve(process.env.RUNNER_TEMP,"testbench-browser.json"),
+  JSON.stringify({sha:process.env.GITHUB_SHA,total:jobs.length,results},null,2));
+let env;
+before(async()=>{env=await start()});
+after(async()=>{await env?.stop();save()});
+const sessions=new Map();
+for(const job of jobs){
+  test("Testbench · "+job.key,async()=>{
+    const row={...job,state:"pending"};
+    results.push(row);
+    const key=job.key;
+    const extra={"../auth-callback":"/auth-callback","person/[id]":"/person/00000000-0000-4000-8000-000000000001",reels:"/reels","_layout":"/","../_layout":"/sign-in"};
+    const path=UYE[key]??YONETICI[key]??ZIYARETCI[key]??extra[key];
+    assert.equal(typeof path,"string","Route mapping required: "+key);
+    const role=YONETICI[key]?"mert":ZIYARETCI[key]||key.startsWith("../")?"visitor":"deniz";
+    row.role=role;
+    if(!sessions.has(role)){
+      const v=role==="visitor"?await visitor(env):await signIn(env,role);
+      if(role==="visitor")await open(v.page,"/sign-in");
+      sessions.set(role,v.page.context());
+    }
+    const {page,errors}=await tab(sessions.get(role));
+    try{
+      await page.setViewportSize({width:job.width,height:780});
+      await open(page,path);
+      const body=page.locator("body");
+      const expected=new URL(YONLENEN[key]??path,env.base).pathname;
+      for(const [width,height] of [[job.width,780],[job.tablet,1050],[job.width,780]]){
+        await page.setViewportSize({width,height});
+        await page.waitForFunction(()=>document.body.innerText.trim().length>=10,null,{timeout:10000});
+        assert.equal(new URL(page.url()).pathname,expected);
+        const text=await body.innerText();
+        assert(!/Uncaught Error|Something went wrong|Cannot read properties/.test(text));
+        if(!disarida.has(page))assert(!/yüklenemedi/i.test(text));
+      }
+      row.externalStub=disarida.has(page);
+      const field=page.locator('textarea:visible, input[type="text"]:visible, input[type="search"]:visible').first();
+      if(await field.count()&&await field.isEditable()&&!await field.inputValue()){
+        const max=Number(await field.getAttribute("maxlength")??100);
+        if(max>0){
+          const sample=job.input.slice(0,Math.min(32,max));
+          await field.fill(sample);
+          await page.waitForTimeout(100);
+          const value=await field.inputValue();
+          if(value.trim())row.inputAccepted=true;
+          else row.inputRejected=true;
+          await field.fill("");
+          assert.equal(await field.inputValue(),"");
+        }
+      }
+      assert.deepEqual(errors,[]);
+      row.state="passed";
+    }catch(e){row.state="failed";throw e}
+    finally{save();await page.close()}
+  });
+}

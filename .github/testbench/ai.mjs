@@ -4,6 +4,7 @@ import { diff, area, syntheticPath } from "./targets.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
+import { generate } from "./gaps.mjs";
 const base = process.env.BASE_SHA;
 const { files, linked, excerpts, screens } = diff(base);
 const out = resolve(process.env.RUNNER_TEMP, "testbench-ai.json");
@@ -198,6 +199,21 @@ if (relevant(/^\.github\/testbench\//)) {
     }
   }
 }
-report.noLinkedSuite = files.filter((f) => !linked.some((pair) => pair.file === f));
+const exerciseGenerator = files.some((f) => f.startsWith(".github/testbench/gap"));
+const examples = exerciseGenerator
+  ? [
+      "components/episode-stepper.tsx",
+      "components/season-chips.tsx",
+      "components/form.tsx",
+      "components/terms-consent.tsx",
+      "locales/tr/common.ts",
+    ]
+      .map((f) => "apps/mobile/src/" + f)
+      .filter((f) => !files.includes(f))
+  : [];
+const coverage = await generate([...files, ...examples]);
+report.cases.push(...coverage.tests);
+report.coverage = { examples, targets: coverage.targets, batches: coverage.batches ?? [] };
+report.noLinkedSuite = coverage.targets.filter((t) => t.symbols).map((t) => t.file);
 save();
 console.log("Testbench AI · " + report.cases.length + " cases, " + choices.length + " candidate suites");
