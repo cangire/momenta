@@ -1,6 +1,6 @@
 // Kitaplarda eksik tür ve puan (pg_cron, her gece 08:25 TR): Open Library eser konularından tür, eser puanından puan.
 // Yalnızca eksik alan yazılır. Her kitap 60 günde bir denenir; önce kütüphanelerde olanlar.
-// Open Library tanıtıcı User-Agent ile saniyede birkaç isteğe izin veriyor: 2'li gruplar, aralıklı.
+// Open Library, adını ve e-postasını yazan istemciye saniyede 3 istek tanıyor: 2'li gruplar, aralıklı.
 // Ayrıca baskı dili olmayan eski kayıtlara dil + baskı sayısı yazılır (arama dil filtresi), 40'lık toplu isteklerle.
 // {"step":"apple"} (08:45 TR): Open Library'den tür / kapak gelmeyen kitaplar Apple Books'ta aranır (gecede 15,
 // istekler arası 3 sn; iTunes dakikada ~20 istek istiyor).
@@ -13,7 +13,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 const BATCH = 80;
 const PARALLEL = 2;
-const GAP_MS = 700;
+const GAP_MS = 1400; // grup başına en çok 4 istek: saniyede 3 sınırının altında
 
 Deno.serve(
   withLang(async (req) => {
