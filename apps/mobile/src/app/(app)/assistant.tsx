@@ -17,13 +17,13 @@ import { Pressable } from "@/components/pressable";
 import { aiErrorMessage } from "@/lib/ai-error";
 import { t } from "@/lib/i18n";
 import { AiReportButton } from "@/components/ai-report-button";
-import { DenizCat } from "@/components/deniz-cat";
+import { MomoCat } from "@/components/momo-cat";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
 import { HEADER_SPACE } from "@/constants/layout";
 import { fonts } from "@/constants/fonts";
-import { useDenizHidden } from "@/lib/deniz";
+import { useMomoHidden } from "@/lib/momo";
 import { useOwnSeason } from "@/lib/own-season";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels } from "@/lib/labels";
@@ -49,7 +49,7 @@ const examples = () => [
 
 /** "Bu akşam ne izlesem?" — yapay zekâ asistanı; kütüphanenden ve önerilerinden seçer. */
 export default function AssistantScreen() {
-  const hidden = useDenizHidden();
+  const hidden = useMomoHidden();
   const season = useOwnSeason();
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
@@ -85,11 +85,11 @@ export default function AssistantScreen() {
           {!answer && !loading ? (
             <View style={styles.hero}>
               {hidden === false ? (
-                <DenizCat size={112} season={season} />
+                <MomoCat size={112} season={season} />
               ) : (
                 <Ionicons name="sparkles" size={30} color={colors.accent} />
               )}
-              <Text style={styles.heroTitle}>{t(hidden === false ? "deniz.hello" : "assistant.heroTitle")}</Text>
+              <Text style={styles.heroTitle}>{t(hidden === false ? "momo.hello" : "assistant.heroTitle")}</Text>
               <Text style={styles.heroSub}>{t("assistant.heroSub")}</Text>
               <View style={styles.examples}>
                 {examples().map((e) => (

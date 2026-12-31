@@ -170,9 +170,9 @@ it("satış kapalıyken üyelik ve yalnızca üyelere açık ayar satırı gör�
   mockOpen = true;
 });
 
-it("kedi Deniz ayarlardan kapatılır ve yeniden açılır", async () => {
+it("kedi Momo ayarlardan kapatılır ve yeniden açılır", async () => {
   await render(<SettingsScreen />);
-  await fireEvent.press(await screen.findByText(t("deniz.settingOn")));
-  await fireEvent.press(await screen.findByText(t("deniz.settingOff")));
-  expect(await screen.findByText(t("deniz.settingOn"))).toBeTruthy();
+  await fireEvent.press(await screen.findByText(t("momo.settingOn")));
+  await fireEvent.press(await screen.findByText(t("momo.settingOff")));
+  expect(await screen.findByText(t("momo.settingOn"))).toBeTruthy();
 });

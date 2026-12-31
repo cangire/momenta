@@ -2,7 +2,7 @@ import { Stack } from "expo-router";
 import { useEffect } from "react";
 
 import { BadgeUnlock } from "@/components/badge-unlock";
-import { DenizSays } from "@/components/deniz-says";
+import { MomoSays } from "@/components/momo-says";
 import { OfflinePill } from "@/components/offline-pill";
 import { t } from "@/lib/i18n";
 import { initCallKit } from "@/lib/callkit";
@@ -148,8 +148,8 @@ export default function AppLayout() {
         <Stack.Screen name="recommendation/[id]" options={header(t("appLayout.chat"))} />
       </Stack>
       <OfflinePill />
+      {userId ? <MomoSays /> : null}
       {userId ? <BadgeUnlock key={userId} userId={userId} /> : null}
-      {userId ? <DenizSays /> : null}
       {userId ? <NotSuggestedBar userId={userId} /> : null}
     </UnreadProvider>
   );

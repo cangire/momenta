@@ -42,20 +42,34 @@ test("filmi bitir: kutu çıkar, yenileyince kütüphanede bitmiş durur", async
   const { page, errors } = await signIn(env, "deniz");
   await open(page, `/media/${MEDIA.film}`);
   await page.getByText("İzledim", { exact: true }).first().click();
-  await page.getByTestId("finished-banner").getByTestId("deniz-happy").waitFor();
+  await page.getByTestId("finished-banner").getByTestId("momo-happy").waitFor();
   await page.reload();
   await page.getByTestId("finished-banner").waitFor();
   clean(errors);
 });
 
-test("listeye ekle: Deniz bir söz söyler (yapay zekâ yokken hazır cümle), sonra kaybolur", async () => {
+test("listeye ekle: Momo bir söz söyler (yapay zekâ yokken hazır cümle), sonra kaybolur", async () => {
   const { page, errors } = await signIn(env, "deniz");
   await open(page, `/media/${MEDIA.oyun}`);
   await page.getByText("Oynayacağım", { exact: true }).first().click();
-  const soz = page.getByTestId("deniz-says");
+  const soz = page.getByTestId("momo-says");
   await soz.getByText("“Minik Orman”", { exact: false }).waitFor();
+  // Söz dururken durum düğmeleri basılabilir: üstlerini kapatmaz.
+  await page.getByText("Oynuyorum", { exact: true }).first().click({ trial: true });
   await soz.waitFor({ state: "detached" });
   clean(errors);
+});
+
+test("Momo'nun kuyruğu ilk turdan sonra da oynar", async () => {
+  const { page } = await signIn(env, "deniz");
+  const uc = page.getByTestId("momo-tail").first().locator("div").last();
+  await uc.waitFor({ state: "attached" });
+  // Bir tur 3 saniye: ikinci turda duruş hâlâ değişiyor mu?
+  await page.waitForTimeout(4000);
+  const yer = () => uc.evaluate((e) => JSON.stringify(e.getBoundingClientRect()));
+  const once = await yer();
+  await page.waitForTimeout(400);
+  assert.notEqual(await yer(), once);
 });
 
 test("bölüme yorum yaz: başkası görür", async () => {

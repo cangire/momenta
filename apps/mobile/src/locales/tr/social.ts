@@ -498,9 +498,9 @@ const social = {
     seenAt: "Görüldü · {time}",
     sent: "Gönderildi",
   },
-  deniz: {
-    ask: "Bu akşam ne izlesem? Deniz'e sor…",
-    hello: "Ben Deniz. Ne izlesek, oynasak, okusak?",
+  momo: {
+    ask: "Bu akşam ne izlesem? Momo'ya sor…",
+    hello: "Ben Momo. Bugün ne yapmak istersin?",
     idle1: "Bugün ne izlesek, oynasak, okusak?",
     idle2: "Kucağın boşsa bir film seçeyim mi?",
     idle3: "Ben hazırım, battaniye sende mi?",
@@ -534,7 +534,7 @@ const social = {
         play: "“{title}” bitti! Zaferi mamayla kutlayalım.",
       },
     },
-    setting: "Kedi Deniz",
+    setting: "Kedi Momo",
     settingOn: "Açık: ana sayfada oturur, kütüphanene bakıp arada laf atar",
     settingOff: "Kapalı",
   },

@@ -1,0 +1,123 @@
+import { act, render, screen } from "@testing-library/react-native";
+import { Animated, StyleSheet } from "react-native";
+
+import { MomoCat } from "@/components/momo-cat";
+import { FLICKS } from "@/components/momo-ears";
+import { MomoPopcorn, fall, KERNELS } from "@/components/momo-popcorn";
+import { linkAngles, LINKS } from "@/components/momo-tail";
+import { MOMO_GESTURES, EVERY_MS, FIRST_MS, MOVES, smooth } from "@/lib/momo-gesture";
+import { useReducedMotion } from "@/lib/reduced-motion";
+
+jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: jest.fn(() => false) }));
+
+const id = (testID: string) => screen.queryByTestId(testID, { includeHiddenElements: true });
+const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.mocked(useReducedMotion).mockReturnValue(false);
+  // Zamana bağlı ilerleyen sade bir canlandırma: jest bitince sıradaki beklenir.
+  jest.spyOn(Animated, "timing").mockImplementation((_, config) => {
+    let timer: ReturnType<typeof setTimeout>;
+    return {
+      start: (done?: (result: { finished: boolean }) => void) =>
+        void (timer = setTimeout(() => done?.({ finished: true }), config.duration)),
+      stop: () => clearTimeout(timer),
+      reset: () => {},
+      _isUsingNativeDriver: () => false,
+    } as unknown as Animated.CompositeAnimation;
+  });
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+it("jestler arada bir ve sırayla oynar, aralarında sakin oturur", async () => {
+  await render(<MomoCat size={84} gestures={MOMO_GESTURES} />);
+  expect(id("momo-lick")).toBeNull();
+  await pass(FIRST_MS);
+  expect(id("momo-lick")).toBeTruthy();
+  await pass(3200);
+  expect(id("momo-lick")).toBeNull();
+  await pass(EVERY_MS - 1);
+  expect(id("momo-push")).toBeNull();
+  await pass(1);
+  expect(id("momo-push")).toBeTruthy();
+  expect(id("momo-popcorn")).toBeTruthy();
+});
+
+it("uyurken, hareket azaltıldığında ve jest istenmediğinde oynamaz", async () => {
+  const quiet = async (ui: React.ReactElement) => {
+    const view = await render(ui);
+    await pass(FIRST_MS + 100);
+    expect(id("momo-lick")).toBeNull();
+    await view.unmount();
+  };
+  await quiet(<MomoCat size={84} mood="sleep" gestures={MOMO_GESTURES} />);
+  await quiet(<MomoCat size={84} />);
+  jest.mocked(useReducedMotion).mockReturnValue(true);
+  await quiet(<MomoCat size={84} gestures={MOMO_GESTURES} />);
+});
+
+it("hareket çizelgeleri düzgün: anlar 0'dan 1'e artar, her ana bir değer düşer", () => {
+  for (const { paw, head } of Object.values(MOVES))
+    for (const [at, value] of [paw, head, smooth(paw), smooth(head)]) {
+      expect(value).toHaveLength(at.length);
+      expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
+      expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
+    }
+});
+
+it("yumuşatma ana noktaları korur; düşüş gittikçe hızlanır ve sonunda durur", () => {
+  const [at, value] = smooth([
+    [0, 0.5, 1],
+    [0, 10, 0],
+  ]);
+  expect(value[at.indexOf(0.5)]).toBeCloseTo(10);
+  const [, y] = fall(0.6, 0.8, 2);
+  const steps = y.slice(1, -1).map((v, i) => y[i + 2] - v);
+  expect(steps.slice(0, -1).every((d, i) => !i || d > steps[i - 1])).toBe(true);
+  expect(steps[steps.length - 1]).toBe(0);
+});
+
+it("mısırlar vuruşta ve düşerken dökülür; sonunda kutu boş kalır", async () => {
+  expect(KERNELS.filter((k) => k.from < 0.6)).toHaveLength(4);
+  // Kalanı iki yana, farklı anlarda dökülür: kutu bir anda değil, giderek boşalır.
+  const spilled = KERNELS.filter((k) => k.from >= 0.68);
+  expect(new Set(spilled.map((k) => k.from)).size).toBe(8);
+  expect(new Set(spilled.map((k) => Math.sign(k.dx))).size).toBe(2);
+  expect(KERNELS.every((k) => k.to < 1)).toBe(true);
+
+  const inside = async (at: number) => {
+    const view = await render(<MomoPopcorn at={new Animated.Value(at)} size={84} />);
+    const count = screen
+      .getAllByTestId("momo-popcorn-inside", { includeHiddenElements: true })
+      .filter((k) => StyleSheet.flatten(k.props.style).opacity === 1).length;
+    await view.unmount();
+    return count;
+  };
+  expect([await inside(0.3), await inside(0.6), await inside(0.74), await inside(0.82)]).toEqual([12, 8, 4, 0]);
+});
+
+it("kuyruk dalgası kesintisiz döner ve uca doğru daha çok kıvrılır", () => {
+  const spread = LINKS.map((_, i) => {
+    const angles = linkAngles(i);
+    expect(angles[0]).toBeCloseTo(angles[angles.length - 1]);
+    return Math.max(...angles) - Math.min(...angles);
+  });
+  expect(spread.every((s, i) => !i || s > spread[i - 1])).toBe(true);
+  // Uyurken aynı kıvrımın küçüğü.
+  const calm = linkAngles(LINKS.length - 1, 0.45);
+  expect(Math.max(...calm) - Math.min(...calm)).toBeLessThan(spread[LINKS.length - 1] / 2);
+});
+
+it("kulaklar arada bir seğirir: çoğu zaman kıpırtısız, dalga başta ve sonda durur", () => {
+  for (const [at, angle] of Object.values(FLICKS)) {
+    expect(angle).toHaveLength(at.length);
+    expect([at[0], at[at.length - 1], angle[0], angle[angle.length - 1]]).toEqual([0, 1, 0, 0]);
+    expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
+    const moving = at.reduce((sum, x, i) => (i && (angle[i] || angle[i - 1]) ? sum + x - at[i - 1] : sum), 0);
+    expect(moving).toBeLessThan(0.3);
+  }
+});
