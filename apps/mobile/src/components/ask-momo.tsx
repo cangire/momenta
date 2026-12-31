@@ -7,6 +7,7 @@ import { MomoCat } from "@/components/momo-cat";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { momoState, useMomoHidden, type MomoMood } from "@/lib/momo";
+import { useFinishedGear } from "@/lib/momo-gear";
 import { MOMO_GESTURES } from "@/lib/momo-gesture";
 import { t, type TKey } from "@/lib/i18n";
 import { useOwnSeason } from "@/lib/own-season";
@@ -33,6 +34,7 @@ export function AskMomo() {
     }, []),
   );
 
+  const gear = useFinishedGear(state.mood === "happy");
   const lines = LINES[state.mood];
   const line = t(lines[state.turn % lines.length]);
   return (
@@ -58,6 +60,7 @@ export function AskMomo() {
                     size={CAT}
                     mood={state.mood}
                     season={season}
+                    gear={gear}
                     mirror
                     gestures={focused ? MOMO_GESTURES : undefined}
                   />

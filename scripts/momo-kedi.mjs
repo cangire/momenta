@@ -1,6 +1,6 @@
 // Asistan kedisi Momo'nun görselleri. Çizim burada; değişince: node scripts/momo-kedi.mjs
 // Katmanlar aynı tuvalde üst üste gelir (components/momo-cat.tsx): gövde, kulaklar, baş (açık / kapalı / sevinçli / yalayan), şapka;
-// jestlerde pati, tırmık izi ve mısır kutusu. Kuyruk resim değil: components/momo-tail.tsx.
+// jestlerde pati, tırmık izi, mısır kutusu, esneyen ağız ve kelebek; bitirince gözlük ya da kulaklık. Kuyruk resim değil: components/momo-tail.tsx.
 // Kullanılan tarayıcı: kurulu Chrome ya da E2E_CHROME.
 import { chromium } from "playwright-core";
 
@@ -45,6 +45,12 @@ const EYES = {
   happy: `<path d="M-24 5q8-10 15 0M9 5q8-10 15 0" fill="none" ${st(3.2)}/>`,
 };
 EYES.lick = EYES.closed;
+/** Esnerken gözler sıkılır. */
+EYES.yawn = `<path d="M-25-1q8 9 16 1M9 0q8 8 16-1" fill="none" ${st(3)}/>`;
+/** Bakışı uygulama kaydırır: gözler ayrı katman. */
+EYES.none = "";
+/** Esneyen ağız ayrı katman; uygulama üst kenarından aşağı açar. */
+const yawn = `<path d="M-11 19C-11 15 11 15 11 19 13 32 8 38 0 38S-13 32-11 19Z" fill="#8E2F36" ${st(2)}/><path d="M-7.500 32q7.500-7 15 0-2 5-7.500 5t-7.500-5Z" fill="#F28B82"/><path d="M-8 17.500l1.800 4.500 1.800-5M8 17.500l-1.800 4.500-1.800-5" fill="#fff"/>`;
 const TONGUE = `<path d="M-8 19q8 5 16 0" fill="none" ${st(2)}/><path d="M-5 20.500q5 2 10 0v7a5 5 0 0 1-10 0Z" fill="#F28B82" ${st(1.8)}/><path d="M0 22v6" ${st(1.2)}/>`;
 const SMILE = `<path d="M0 17v2.500M-8 20q4 5 8 0 4 5 8 0" fill="none" ${st(2)}/>`;
 const LAUGH = `<path d="M-9 18q9 5 18 0-1 10-9 10t-9-10Z" fill="#8E2F36" ${st(1.8)}/><path d="M-4 25q4-3 8 0-1 3-4 3t-4-3Z" fill="#F28B82"/>`;
@@ -54,7 +60,7 @@ const head = (eyes) =>
   onHead(`<path d="M0-35C27-35 45-19 45 3 45 23 27 34 0 34S-45 23-45 3C-45-19-27-35 0-35Z" fill="${FUR}" ${st()}/>
 <path d="M0-33v11M-10-31l2 9M10-31l-2 9M-43 4l9 1M-41 12l8-1M43 4l-9 1M41 12l-8-1" stroke="${DARK}" stroke-width="4" stroke-linecap="round" fill="none"/>
 <ellipse cx="0" cy="18" rx="17" ry="12" fill="${BELLY}"/>${eyes === "happy" ? CHEEKS : ""}${EYES[eyes]}
-<path d="M-4.5 11h9q-1 5-4.5 6-3.500-1-4.500-6Z" fill="${NOSE}"/>${eyes === "happy" ? LAUGH : eyes === "lick" ? TONGUE : SMILE}
+<path d="M-4.5 11h9q-1 5-4.5 6-3.500-1-4.500-6Z" fill="${NOSE}"/>${{ happy: LAUGH, lick: TONGUE, yawn: "" }[eyes] ?? SMILE}
 <path d="M-27 16l-23-3M-27 21l-21 5M27 16l23-3M27 21l21 5" stroke="${LINE}" stroke-width="1.3" opacity=".6" stroke-linecap="round"/>`);
 
 function hat(t) {
@@ -79,6 +85,15 @@ function hat(t) {
   return "";
 }
 
+/** İzlediğine göre taktıkları: filmde 3B gözlük, kitapta okuma gözlüğü, müzikte ve oyunda kulaklık. */
+const GEAR = {
+  cinema: `<path d="M-33-6l-11-3M33-6l11-3" ${st(3.4)}/><path d="M-33-11H33Q36-11 35.500-7L33 9Q32.500 12 29 12H9Q6 12 4.500 9L2.500 5Q0 2-2.500 5L-4.500 9Q-6 12-9 12H-29Q-32.500 12-33 9L-35.500-7Q-36-11-33-11Z" fill="#fff" stroke="#8B93A3" stroke-width="2" fill-rule="evenodd"/><path d="M-30-6.500H-5L-8.500 7.500H-28Z" fill="#E5383B"/><path d="M30-6.500H5L8.500 7.500H28Z" fill="#1F9BD7"/><path d="M-27-4l5 0M9-4l5 0" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`,
+  reading: `<path d="M-31-1l-13-4M31-1l13-4" fill="none" ${st(2.6)}/><path d="M-4-1q4-4 8 0" fill="none" ${st(2.8)}/>${[-17, 17].map((x) => `<circle cx="${x}" cy="1" r="13.500" fill="#DDEFFF" fill-opacity=".1" stroke="#7A2E3A" stroke-width="3"/>`).join("")}`,
+  headphones: `<path d="M-45 0C-47-52 47-52 45 0" fill="none" stroke="#2B3550" stroke-width="7" stroke-linecap="round"/><path d="M-41-20C-32-43 32-43 41-20" fill="none" stroke="#7C8BB8" stroke-width="2" stroke-linecap="round"/>${[-1, 1].map((s) => `<rect x="${s * 46 - 8}" y="-13" width="16" height="30" rx="7.500" fill="#5B6CF0" stroke="#2B3550" stroke-width="2.400"/>`).join("")}`,
+};
+/** Kelebek tuvalin tam ortasında: uygulama oradan uçurur, kanatlarını çırpar. */
+const butterfly = `<g transform="translate(0 -69)">${[-1, 1].map((s) => `<path d="M0-1C${s * 3}-12 ${s * 15}-14 ${s * 14}-6 ${s * 13.5}-1 ${s * 6} 1 0 1Z" fill="#8F7BFF" stroke="#4A3BA8" stroke-width="1.600" stroke-linejoin="round"/><path d="M0 1C${s * 5} 0 ${s * 12} 2 ${s * 10} 8 ${s * 7} 12 ${s * 2} 9 0 3Z" fill="#F59AD0" stroke="#4A3BA8" stroke-width="1.600" stroke-linejoin="round"/><circle cx="${s * 9.5}" cy="-7" r="2" fill="#fff" opacity=".85"/><path d="M0-6q${s * 1.5}-5 ${s * 4}-6" fill="none" stroke="${LINE}" stroke-width="1.200" stroke-linecap="round"/>`).join("")}<path d="M0-6V8" stroke="${LINE}" stroke-width="3" stroke-linecap="round"/></g>`;
+
 const layers = {
   body,
   "ear-left": ear(-1),
@@ -87,6 +102,12 @@ const layers = {
   "head-closed": head("closed"),
   "head-happy": head("happy"),
   "head-lick": head("lick"),
+  "head-yawn": head("yawn"),
+  "head-blank": head("none"),
+  eyes: onHead(EYES.open),
+  yawn: onHead(yawn),
+  butterfly,
+  ...Object.fromEntries(Object.entries(GEAR).map(([name, svg]) => [`gear-${name}`, onHead(svg)])),
   paw,
   marks,
   popcorn,

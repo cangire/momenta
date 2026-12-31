@@ -183,6 +183,7 @@ export function LibraryControls({ mediaId, type, sub, airing = false, syncKey = 
           title={t(`libraryControls.done.${finishVerb(type)}`)}
           sub={t("libraryControls.doneSub")}
           pop={justDone === mediaId}
+          type={type}
         />
       ) : null}
       {OWNABLE.includes(type) ? (
