@@ -124,6 +124,7 @@ async function gez({ page, errors }, sayfalar) {
       disarida.delete(t.page);
       await open(t.page, s[1]);
       const yazi = (await t.page.locator("body").innerText()).replace(/\s+/g, " ").trim();
+      console.log("SCREEN",s[0], yazi.slice(0,430), await t.page.locator("input,textarea").evaluateAll(els=>els.map(el=>el.placeholder).join("|")));
       if (yazi.length < 10) t.errors.push("boş ekran");
       if (/yüklenemedi/i.test(yazi) && !disarida.has(t.page))
         t.errors.push(`"yüklenemedi" yazıyor: ${yazi.slice(0, 120)}`);
