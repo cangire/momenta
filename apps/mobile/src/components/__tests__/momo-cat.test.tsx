@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { Animated, StyleSheet } from "react-native";
 
-import { ARMS, HIDDEN } from "@/components/momo-arm";
+import { ARMS, HIDDEN, LINKS as ARM_LINKS, ROOT } from "@/components/momo-arm";
 import { MomoCat } from "@/components/momo-cat";
 import { FLICKS } from "@/components/momo-ears";
 import { fall, KERNELS, MomoPopcorn } from "@/components/momo-popcorn";
@@ -202,7 +202,10 @@ it("uzanan kol gövdenin arkasında başlar ve oraya döner; en uzun hâlinde k�
     }
     const out = reach[1];
     expect([out[0], out[out.length - 1]]).toEqual([0, 0]);
-    // Kolun kökü resimde x=-2'de; gövdenin kenarı (-30) geçilmesin.
-    expect(-2 + HIDDEN - Math.max(...out)).toBeGreaterThan(-28);
+    // Gövdenin kenarı (-34) geçilmesin.
+    expect(ROOT + HIDDEN - Math.max(...out)).toBeGreaterThan(-30);
   }
+  // Kıvrım eklemlere paylaşılır: bilekten kırılmaz, hiçbir eklem tek başına keskin dönmez.
+  expect(ARM_LINKS.reduce((sum, l) => sum + l.share, 0)).toBeCloseTo(1);
+  expect(Math.max(...ARM_LINKS.map((l) => l.share))).toBeLessThan(0.4);
 });

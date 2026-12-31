@@ -1,21 +1,35 @@
-import { Animated, Image, type ImageSourcePropType, StyleSheet } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
 
 import { smooth, type Track } from "@/lib/momo-gesture";
 
-const ARM: ImageSourcePropType = require("@/assets/images/momo/arm.png");
-const HAND: ImageSourcePropType = require("@/assets/images/momo/hand.png");
-/** Omuz (-25,-27) ve bilek (-41,-27); scripts/momo-kedi.mjs. */
-const SHOULDER = ["32.9%", "78.8%", 0];
-const WRIST = ["21.9%", "78.8%", 0];
-/** Kol gizliyken resmi bu kadar içeride (birim). */
+/** Omuz (-25,-27); scripts/momo-kedi.mjs tuvali. */
+const SHOULDER = ["32.9%", "81.5%", 0];
+/** Kolun kökü (gövdenin arkasında) ve kol gizliyken içeride durduğu mesafe (birim). */
+export const ROOT = -4;
 export const HIDDEN = 30;
+/** Kuyruk gibi (momo-tail.tsx): dört kat büyük çizilip küçültülür, iç içe eklemlerle tek parça kıvrılır. */
+const SCALE = 4;
+const BOX = 80;
+const OUTLINE = 18;
+const FUR = "#F2A33A";
+const BELLY = "#FFE9C7";
+const LINE = "#4A2A0C";
+/** Omuzdan uca: boy, kalınlık (ele doğru yavaşça genişler), hafif yay ve kıvrımdan aldığı pay. */
+export const LINKS = [
+  { length: 32, thick: 40, rest: 0, share: 0 },
+  { length: 32, thick: 40, rest: 5, share: 0 },
+  { length: 32, thick: 42, rest: 4, share: 0.12 },
+  { length: 30, thick: 44, rest: -3, share: 0.24 },
+  { length: 36, thick: 47, rest: -5, share: 0.32 },
+  { length: 14, thick: 50, rest: -3, share: 0.32 },
+];
 
 interface Arm {
   /** Ne kadar uzandığı (tuval birimi; 0 gövdenin arkasında gizli). */
   reach: Track;
   /** Omuzdan eğimi (derece; artı yukarı). */
   lift: Track;
-  /** Bilekten kıvrımı (derece; eksi aşağı sarkar). */
+  /** Dirsekten uca yayılan kıvrım (derece; eksi aşağı sarkar). */
   curl: Track;
 }
 
@@ -55,23 +69,71 @@ export const ARMS: Record<"push" | "chase", Arm> = {
 /** Momo'nun uzanan kolu: gövdenin arkasından çıkıp oraya döner. `at` jestin 0 → 1 ilerleyişi. */
 export function MomoArm({ gesture, at, size }: { gesture: keyof typeof ARMS; at: Animated.Value; size: number }) {
   const { reach, lift, curl } = ARMS[gesture];
-  const turn = (moves: Track) => {
-    const [inputRange, degrees] = smooth(moves);
-    return { rotate: at.interpolate({ inputRange, outputRange: degrees.map((d) => `${d}deg`) }) };
-  };
+  const turn = ([inputRange, degrees]: Track) => ({
+    rotate: at.interpolate({ inputRange, outputRange: degrees.map((d) => `${d}deg`) }),
+  });
   const [inputRange, out] = smooth(reach);
   const translateX = at.interpolate({ inputRange, outputRange: out.map((v) => ((HIDDEN - v) / 146) * size) });
+  const [curlAt, bend] = smooth(curl);
+
+  // Önce bütün dış çizgi, üstüne renk: ek yerleri görünmez.
+  const chain = (i: number, outline: boolean): React.ReactNode => {
+    if (i === LINKS.length) return null;
+    const { length, thick, rest, share } = LINKS[i];
+    const t = thick + (outline ? OUTLINE : 0);
+    const paw = i === LINKS.length - 1;
+    return (
+      <Animated.View
+        style={[
+          styles.box,
+          { left: i ? LINKS[i - 1].length : 0, transform: [turn([curlAt, bend.map((d) => rest + d * share)])] },
+        ]}
+      >
+        <View
+          style={{
+            position: "absolute",
+            left: (BOX - t) / 2,
+            top: (BOX - t) / 2,
+            width: length + t,
+            height: t,
+            borderRadius: t / 2,
+            backgroundColor: outline ? LINE : paw ? BELLY : FUR,
+          }}
+        />
+        {paw && !outline
+          ? [-8, 8].map((y) => (
+              <View key={y} style={[styles.toe, { left: BOX / 2 + length + 6, top: BOX / 2 + y - 3 }]} />
+            ))
+          : null}
+        {chain(i + 1, outline)}
+      </Animated.View>
+    );
+  };
   return (
     <Animated.View
       testID={`momo-${gesture}`}
-      style={[styles.fill, { transformOrigin: SHOULDER, transform: [turn(lift), { translateX }] }]}
+      style={[styles.fill, { transformOrigin: SHOULDER, transform: [turn(smooth(lift)), { translateX }] }]}
     >
-      <Image source={ARM} style={styles.fill} />
-      <Animated.Image source={HAND} style={[styles.fill, { transformOrigin: WRIST, transform: [turn(curl)] }]} />
+      <View
+        style={[
+          styles.box,
+          {
+            left: ((ROOT + 73) / 146) * size - BOX / 2,
+            top: ((142 - 27) / 146) * size - BOX / 2,
+            // Eklemler sağa doğru dizilir; kol sola uzanır.
+            transform: [{ scale: size / (146 * SCALE) }, { rotate: "180deg" }],
+          },
+        ]}
+      >
+        {chain(0, true)}
+        {chain(0, false)}
+      </View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" },
+  box: { position: "absolute", top: 0, width: BOX, height: BOX },
+  toe: { position: "absolute", width: 16, height: 6, borderRadius: 3, backgroundColor: LINE },
 });
