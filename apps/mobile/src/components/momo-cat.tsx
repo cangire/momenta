@@ -5,6 +5,7 @@ import { ARMS, MomoArm, SHOWN } from "@/components/momo-arm";
 import { MomoButterfly } from "@/components/momo-butterfly";
 import { MomoEars } from "@/components/momo-ears";
 import { MomoPopcorn } from "@/components/momo-popcorn";
+import { ScratchMarks } from "@/components/momo-scratch";
 import { MomoTail } from "@/components/momo-tail";
 import type { MomoMood } from "@/lib/momo";
 import { hatFits, type MomoGear } from "@/lib/momo-gear";
@@ -73,15 +74,29 @@ interface Props {
   mirror?: boolean;
   /** Arada bir oynayacağı jestler; verilmezse yalnızca kuyruk ve göz. Uyurken yalnızca esner. */
   gestures?: MomoGesture[];
+  /** Dışarıdan oynatılan jest (sevilince pati uzatma). */
+  act?: { gesture: MomoGesture; at: Animated.Value };
+  /** Sevinince yerinde zıplar; hareketini saran bileşen veriyorsa kapatılır. */
+  hops?: boolean;
 }
 
 /**
  * Momo: hepsi aynı tuvaldeki katmanlar. Kuyruk kıvrılır, kulaklar seğirir, gözler kırpılır, sevinince zıplar, arada bir jest yapar. "Hareketi Azalt" açıksa
  * durur. Süs sayılır, ekran okuyucu atlar; adı ve işi üstünde durduğu düğmede yazar.
  */
-export function MomoCat({ size, mood = "idle", season = null, gear = null, mirror = false, gestures }: Props) {
+export function MomoCat({
+  size,
+  mood = "idle",
+  season = null,
+  gear = null,
+  mirror = false,
+  gestures,
+  act,
+  hops = true,
+}: Props) {
   const still = useReducedMotion();
-  const { gesture, at } = useMomoGesture(gestures && mood === "sleep" ? SLEEP_GESTURES : gestures);
+  const own = useMomoGesture(gestures && mood === "sleep" ? SLEEP_GESTURES : gestures);
+  const { gesture, at } = act ?? own;
   const [blink] = useState(() => new Animated.Value(0));
   const [hop] = useState(() => new Animated.Value(0));
 
@@ -96,14 +111,14 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
           Animated.sequence([Animated.delay(3600), to(blink, 1, 70), Animated.delay(60), to(blink, 0, 70)]),
         ),
       );
-    if (mood === "happy")
+    if (mood === "happy" && hops)
       runs.push(Animated.loop(Animated.sequence([to(hop, 1, 170), to(hop, 0, 170)]), { iterations: 3 }));
     runs.forEach((r) => r.start());
     return () => {
       runs.forEach((r) => r.stop());
       [blink, hop].forEach((v) => v.setValue(0));
     };
-  }, [still, mood, blink, hop]);
+  }, [still, mood, hops, blink, hop]);
 
   const translateY = hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.09] });
   const turn = (moves: Track) => {
@@ -212,6 +227,7 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
           </Animated.View>
           {gesture ? <MomoArm gesture={gesture} at={at} size={size} /> : null}
         </Animated.View>
+        {gesture === "scratch" ? <ScratchMarks at={at} size={size} /> : null}
         {gesture === "chase" ? <MomoButterfly at={at} size={size} /> : null}
       </View>
     </Animated.View>

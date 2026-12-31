@@ -507,6 +507,7 @@ const social = {
     pet3: "Kulağımın arkasını da unutma.",
     pet4: "Mırr mırr… Film sonraya kalsın.",
     pet5: "Patimi de sevebilirsin, izin verdim.",
+    pet6: "Yaşasın, sevilme saati!",
     idle1: "Bugün ne izlesek, oynasak, okusak?",
     idle2: "Kucağın boşsa bir film seçeyim mi?",
     idle3: "Ben hazırım, battaniye sende mi?",

@@ -61,6 +61,18 @@ it("jestler arada bir ve sırayla oynar, aralarında sakin oturur", async () => 
   expect(id("momo-popcorn")).toBeTruthy();
 });
 
+it("mısır kutusu her turda gelir", async () => {
+  await render(<MomoCat size={84} gestures={MOMO_GESTURES} />);
+  await pass(FIRST_MS);
+  for (let i = 0; i < MOMO_GESTURES.length * 2; i++) {
+    const g = MOMO_GESTURES[i % MOMO_GESTURES.length];
+    expect(id(`momo-${g}`)).toBeTruthy();
+    expect(!!id("momo-popcorn")).toBe(g === "push");
+    await pass(LENGTH[g]);
+    await pass(EVERY_MS);
+  }
+});
+
 it("sıra sayfadan çıkınca kaldığı yerden sürer: kısa ziyaretlerde hep aynı jest görülmez", async () => {
   const seen: string[] = [];
   for (const g of MOMO_GESTURES) {
@@ -68,6 +80,8 @@ it("sıra sayfadan çıkınca kaldığı yerden sürer: kısa ziyaretlerde hep a
     await pass(FIRST_MS);
     if (id(`momo-${g}`)) seen.push(g);
     if (g === "chase") expect(id("momo-butterfly")).toBeTruthy();
+    // Ekranı tırmalar: patisinin içi ve izler görünür.
+    if (g === "scratch") expect([id("momo-pad"), id("momo-marks")].every(Boolean)).toBe(true);
     await view.unmount();
   }
   expect(seen).toEqual(MOMO_GESTURES);

@@ -1,5 +1,6 @@
 import { Animated, StyleSheet, View } from "react-native";
 
+import { PAD_BOX, PawPad, SWIPES } from "@/components/momo-scratch";
 import { type MomoGesture, smooth, type Track } from "@/lib/momo-gesture";
 
 /** scripts/momo-kedi.mjs tuvali (146 birim): omuz gövdenin içinde, kol oradan çizgisiz çıkar. */
@@ -47,19 +48,27 @@ export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
     [0.91, ...DOWN],
     [1, ...DOWN],
   ],
-  // Oturduğu yeri tırmalar: uzanır, üç kez kendine çeker.
+  // Patisini ekrana kaldırır, üç kez aşağı çeker. Çekiş anları ve izler: momo-scratch.tsx.
   scratch: [
     [0, ...DOWN],
-    [0.06, ...DOWN],
-    [0.16, -48, -18, 25],
-    [0.21, -52, -5, 10],
-    [0.33, -34, -2, -10],
-    [0.4, -48, -14, 30],
-    [0.45, -52, -5, 10],
-    [0.57, -34, -2, -10],
-    [0.64, -48, -14, 30],
-    [0.69, -52, -5, 10],
-    [0.8, -34, -2, -10],
+    [0.05, ...DOWN],
+    [0.12, -48, -40, 35],
+    ...SWIPES.flatMap(({ from, to, x, top, bottom }): Step[] => [
+      [from, x, top, 25],
+      [to, x + 2, bottom, -10],
+    ]),
+    [0.9, ...DOWN],
+    [1, ...DOWN],
+  ],
+  // Patisini uzatır, sevilirken usulca oynatır.
+  paw: [
+    [0, ...DOWN],
+    [0.05, ...DOWN],
+    [0.22, -50, -56, 40],
+    [0.36, -48, -51, 30],
+    [0.5, -50, -56, 40],
+    [0.64, -48, -51, 30],
+    [0.76, -50, -55, 40],
     [0.92, ...DOWN],
     [1, ...DOWN],
   ],
@@ -161,6 +170,11 @@ export function MomoArm({ gesture, at, size }: { gesture: MomoGesture; at: Anima
               <View key={y} style={[styles.toe, { left: BOX / 2 + length + 4, top: BOX / 2 + y - 3 }]} />
             ))
           : null}
+        {i === LINKS.length - 1 && (gesture === "scratch" || gesture === "paw") ? (
+          <View style={[styles.pad, { left: BOX / 2 + length - PAD_BOX / 2 }]}>
+            <PawPad gesture={gesture} at={at} outline={outline} />
+          </View>
+        ) : null}
         {chain(i + 1, outline)}
       </Animated.View>
     );
@@ -203,5 +217,6 @@ const styles = StyleSheet.create({
     borderRadius: ROUND / 2,
     backgroundColor: FUR,
   },
+  pad: { position: "absolute", top: (BOX - PAD_BOX) / 2, width: PAD_BOX, height: PAD_BOX },
   toe: { position: "absolute", width: 16, height: 6, borderRadius: 3, backgroundColor: LINE },
 });

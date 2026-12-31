@@ -3,13 +3,20 @@ import { Animated, Easing, Platform } from "react-native";
 
 import { useReducedMotion } from "@/lib/reduced-motion";
 
-/** Patisini yalar, oturduğu yeri tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, esneyip gerinir. */
-export type MomoGesture = "lick" | "scratch" | "push" | "chase" | "yawn";
+/** Patisini yalar, ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, esneyip gerinir; `paw` sevilince (lib/momo-pets.ts) pati uzatır. */
+export type MomoGesture = "lick" | "scratch" | "push" | "chase" | "yawn" | "paw";
 export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "chase", "scratch", "yawn"];
 /** Uyurken yalnızca esner. */
 export const SLEEP_GESTURES: MomoGesture[] = ["yawn"];
 
-export const LENGTH: Record<MomoGesture, number> = { lick: 4400, scratch: 3400, push: 5200, chase: 7600, yawn: 3800 };
+export const LENGTH: Record<MomoGesture, number> = {
+  lick: 4400,
+  scratch: 4400,
+  push: 5200,
+  chase: 7600,
+  yawn: 3800,
+  paw: 2600,
+};
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
 export const EVERY_MS = 25_000;
@@ -98,15 +105,30 @@ export const MOVES: Record<MomoGesture, Moves> = {
       [0, 0],
     ],
   },
-  // Uzandığı yere bakar.
+  // Ekrana bakar; her çekişte ağırlığını patisine verir.
   scratch: {
     head: [
-      [0, 0.18, 0.33, 0.45, 0.57, 0.69, 0.8, 0.92, 1],
-      [0, -9, -6, -9, -6, -9, -6, 0, 0],
+      [0, 0.18, 0.3, 0.41, 0.52, 0.63, 0.74, 0.9, 1],
+      [0, 4, -3, 4, -3, 4, -3, 0, 0],
     ],
     body: [
-      [0, 0.18, 0.33, 0.45, 0.57, 0.69, 0.8, 0.92, 1],
-      [0, -2, 0, -2, 0, -2, 0, 0, 0],
+      [0, 0.18, 0.3, 0.41, 0.52, 0.63, 0.74, 0.9, 1],
+      [0, 0.5, -1.5, 0.5, -1.5, 0.5, -1.5, 0, 0],
+    ],
+    stretch: [
+      [0, 0.18, 0.3, 0.41, 0.52, 0.63, 0.74, 0.9, 1],
+      [1, 1.05, 0.98, 1.05, 0.98, 1.05, 0.98, 1, 1],
+    ],
+  },
+  // Patisini uzatırken başını yana eğer.
+  paw: {
+    head: [
+      [0, 0.2, 0.8, 1],
+      [0, 8, 8, 0],
+    ],
+    body: [
+      [0, 1],
+      [0, 0],
     ],
   },
   // Kutuyu usulca iterken ona doğru eğilir, düşerken arkasından bakar. Kutu: components/momo-popcorn.tsx.
