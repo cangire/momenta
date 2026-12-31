@@ -6,10 +6,12 @@ import { MomoCat, TONGUE_OUT } from "@/components/momo-cat";
 import { FLICKS } from "@/components/momo-ears";
 import { LOOKS } from "@/components/momo-eyes";
 import { TWITCHES } from "@/components/momo-nose";
-import { fall, KERNELS, MomoPopcorn } from "@/components/momo-popcorn";
+import { KERNELS, MomoPopcorn } from "@/components/momo-popcorn";
 import { linkAngles, LINKS } from "@/components/momo-tail";
+import type { Track } from "@/lib/momo-gesture";
 import { FLAP, FLIGHT, gaze, SNEEZE } from "@/lib/momo-flight";
-import { EVERY_MS, FIRST_MS, LENGTH, MOMO_GESTURES, MOVES, resetGestures, smooth } from "@/lib/momo-gesture";
+import { fall, EVERY_MS, FIRST_MS, LENGTH, MOMO_GESTURES, MOVES, resetGestures, smooth } from "@/lib/momo-gesture";
+import { CARTON, CURLED, DRAPED, LEAPS, NAP_HEAD, SITTER, WALKS } from "@/lib/momo-nap";
 import { WAIT_MS } from "@/lib/momo-loaded";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { shuffled } from "@/lib/shuffled";
@@ -287,19 +289,68 @@ it("kelebek burnunu gıdıklar, hapşırınca kaçar; koklarken burnu kıpırdar
   expect(id("momo-puffs")).toBeNull();
 });
 
-it("kutuya çöküp uyur, sonunda kalkar; gövdesi yalnızca kutudayken kırpılır", async () => {
-  const { sink } = MOVES.box;
-  expect([sink![1][0], sink![1][sink![1].length - 1]]).toEqual([0, 0]);
-  expect(Math.max(...sink![1])).toBeGreaterThan(15);
+it("kutu yanına gelir: içine atlayıp uyur, esneyip silkelenir, dışarı atlar ve kutuyu çubuktan düşürür", async () => {
+  const tracks = [
+    ...Object.values(NAP_HEAD),
+    ...Object.values(SITTER),
+    ...Object.values(CURLED),
+    ...Object.values(CARTON),
+  ];
+  for (const [at, value] of [
+    ...tracks,
+    DRAPED,
+    ...LEAPS.flatMap((l) => [l.x, l.y, l.tilt, l.shown]),
+    ...WALKS.flatMap((w) => [w.x, ...w.steps]),
+  ]) {
+    expect(value).toHaveLength(at.length);
+    expect(at[0]).toBe(0);
+    expect(at[at.length - 1]).toBeCloseTo(1);
+    expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
+  }
+  // Başı yerinde başlar ve biter.
+  const ends = ([, v]: Track) => [v[0], v[v.length - 1]];
+  expect([ends(NAP_HEAD.x), ends(NAP_HEAD.y), ends(NAP_HEAD.tilt), ends(NAP_HEAD.scale)]).toEqual([
+    [0, 0],
+    [0, 0],
+    [0, 0],
+    [1, 1],
+  ]);
+  // Her an tek gövde görünür: oturan, yürüyen, sıçrayan ya da kıvrılan (geçiş anında en çok ikisi).
+  const shown = ([at, v]: Track, t: number) => {
+    const i = Math.max(
+      1,
+      at.findIndex((x) => x >= t),
+    );
+    return v[i - 1] + ((v[i] - v[i - 1]) * (t - at[i - 1])) / (at[i] - at[i - 1]);
+  };
+  const bodies = [SITTER.shown, CURLED.shown, ...LEAPS.map((l) => l.shown), ...WALKS.flatMap((w) => w.steps)];
+  const counts = Array.from({ length: 2000 }, (_, i) => bodies.filter((b) => shown(b, (i + 0.5) / 2000) > 0.99).length);
+  expect(Math.max(...counts)).toBeLessThanOrEqual(2);
+  expect(Math.min(...counts)).toBe(1);
+  expect(counts.filter((c) => c !== 1).length).toBeLessThan(80);
+  // Kutu ancak Momo dışarıda oturunca, patisi değdikten sonra düşer; düşmeden silinmez.
+  const drop = CARTON.y[0][CARTON.y[1].findIndex((y) => y > 0) - 1];
+  expect(drop).toBeGreaterThan(WALKS[1].steps[1][0][WALKS[1].steps[1][0].length - 2]);
+  const reach = ARMS.box!.reduce((far, step) => (step[1] < far[1] ? step : far));
+  expect(Math.abs(reach[0] - drop)).toBeLessThan(0.02);
+  expect(shown(CARTON.y, CARTON.shown[0][1])).toBeGreaterThan(146);
+
   await render(<MomoCat size={84} gestures={["box", "lick"]} />);
-  const clipped = () => StyleSheet.flatten(id("momo-clip")!.props.style).overflow === "hidden";
-  expect(clipped()).toBe(false);
   await pass(FIRST_MS);
-  expect([id("momo-box"), id("momo-box-front"), id("momo-snores")].every(Boolean)).toBe(true);
-  expect(clipped()).toBe(true);
+  expect(
+    ["momo-box", "momo-carton", "momo-carton-front", "momo-drape", "momo-snores", "momo-yawn"].every((x) => id(x)),
+  ).toBe(true);
   await pass(LENGTH.box);
-  expect(id("momo-box")).toBeNull();
-  expect(clipped()).toBe(false);
+  expect(id("momo-carton")).toBeNull();
+});
+
+it("gece kıvrılıp yatar: z'ler yalnızca o zaman; sevilince gözünü kapatması yatırmaz", async () => {
+  await render(<MomoCat size={84} mood="sleep" />);
+  expect(id("momo-snores")).toBeTruthy();
+  await screen.rerender(<MomoCat size={84} mood="sleep" lying={false} />);
+  expect(id("momo-snores")).toBeNull();
+  await screen.rerender(<MomoCat size={84} />);
+  expect(id("momo-snores")).toBeNull();
 });
 
 describe("bütün resimler yüklenmeden görünmez", () => {
@@ -313,7 +364,7 @@ describe("bütün resimler yüklenmeden görünmez", () => {
   it("son parça gelince tek seferde belirir, sonradan takılan şapka yeniden gizlemez", async () => {
     await render(<MomoCat size={84} gear="cinema" />);
     const all = pictures();
-    expect(all).toHaveLength(12);
+    expect(all).toHaveLength(13);
     for (const picture of all) {
       expect(seen()).toBe(false);
       await fireEvent(picture, "load");

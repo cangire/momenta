@@ -8,6 +8,7 @@ const WHITES: ImageSourcePropType = require("@/assets/images/momo/eyes.png");
 const PUPIL: ImageSourcePropType = require("@/assets/images/momo/pupil.png");
 
 const steps = ARMS.scratch ?? [];
+const NAP_AT = [0, 0.024, 0.027, 0.085, 0.102, 0.254, 0.255, 0.735, 0.78, 0.9, 0.92, 0.96, 1];
 const PUSH_AT = [0, 0.1, 0.4, 0.56, 0.68, 0.76, 0.84, 0.9, 1];
 /** Jestte baktığı yer (tuval birimi, scripts/momo-kedi.mjs): kelebek, düşen kutu (momo-popcorn.tsx) ya da kendi patisi. */
 export const LOOKS: Partial<Record<MomoGesture, { x: Track; y: Track }>> = {
@@ -27,16 +28,10 @@ export const LOOKS: Partial<Record<MomoGesture, { x: Track; y: Track }>> = {
       [-110, -110, -110, -60, -60, -60],
     ],
   },
-  // Gelen kutuya, sonra içine bakar.
+  // Yanına gelen kutuya bakar, sonunda düşüşünü izler. Zamanlar: lib/momo-nap.ts.
   box: {
-    x: [
-      [0, 0.05, 0.13, 1],
-      [-110, -90, 0, 0],
-    ],
-    y: [
-      [0, 0.05, 0.13, 1],
-      [-20, -20, 0, 0],
-    ],
+    x: [NAP_AT, [-110, -110, 110, 110, -110, -110, 0, 0, -95, -95, -110, -115, -115]],
+    y: [NAP_AT, [-30, -30, -40, -40, -40, -40, -77, -77, -20, -20, -10, 120, 120]],
   },
   // Küsünce yüzüne bakmaz.
   sulk: {

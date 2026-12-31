@@ -1,6 +1,6 @@
 import { Animated, Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
-import { smooth, type Track } from "@/lib/momo-gesture";
+import { fall, smooth, type Track } from "@/lib/momo-gesture";
 
 const BOX: ImageSourcePropType = require("@/assets/images/momo/popcorn.png");
 /** Kutunun ortası (scripts/momo-kedi.mjs tuvalinde -60,-12). */
@@ -18,16 +18,6 @@ const TILT = smooth([
   [0, 0.17, 0.19, 0.22, 0.28, 0.3, 0.33, 0.4, 0.48, 0.57, HIT, 0.645, 0.66, DROP, 0.76, LAND, 1],
   [0, 0, -4, 0, 0, -5, 0, 0, 3, 0, 0, -10, -8, -24, -130, -250, -250],
 ]);
-/** Yer çekimi: hız düzenli artar. `up` ilk hız (yukarı), `down` süre sonundaki düşüş. */
-export function fall(from: number, to: number, down: number, up = 0): Track {
-  const steps = 10;
-  const at = Array.from({ length: steps + 1 }, (_, i) => from + ((to - from) * i) / steps);
-  const y = at.map((_, i) => (down + up) * (i / steps) ** 2 - up * (i / steps));
-  return [
-    [0, ...at, 1],
-    [0, ...y, y[steps]],
-  ];
-}
 const FALL = fall(DROP, LAND, 1.5);
 const valueAt = ([at, value]: Track, t: number) => {
   const i = Math.max(

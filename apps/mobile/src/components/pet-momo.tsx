@@ -71,6 +71,7 @@ export function PetMomo({ size, season }: { size: number; season: Season | null 
           size={size}
           mood={pet?.mood ?? (asleep ? "sleep" : "idle")}
           season={season}
+          lying={asleep && (!pet || pet === BACK_TO_BED)}
           act={pet && !still ? { gesture: pet.gesture, at: love } : undefined}
         />
         {pet && !still

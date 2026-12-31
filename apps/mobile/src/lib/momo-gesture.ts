@@ -4,7 +4,7 @@ import { Animated, Easing, Platform } from "react-native";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { shuffled } from "@/lib/shuffled";
 
-/** Patisini yalar, ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, kutuya girip uyur, esneyip gerinir; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
+/** Patisini yalar, ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, yanına gelen kutuya atlayıp uyur, esneyip gerinir; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
 export type MomoGesture =
   | "lick"
   | "scratch"
@@ -42,7 +42,7 @@ export const LENGTH: Record<MomoGesture, number> = {
   sulk: 2600,
   swat: 2000,
   hiss: 2200,
-  box: 12000,
+  box: 16500,
 };
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
@@ -125,8 +125,6 @@ interface Moves {
   body: Track;
   /** Başı yukarı (eksi) ya da aşağı kayar (tuval birimi). */
   nod?: Track;
-  /** Kutunun içine çöker (tuval birimi): zeminin altında kalanı kırpılır. */
-  sink?: Track;
   /** Gerinince boyu uzar (kat). */
   stretch?: Track;
 }
@@ -272,26 +270,8 @@ export const MOVES: Record<MomoGesture, Moves> = {
       [1, 1.04, 1.01, 1.04, 1.01, 1],
     ],
   },
-  // Gelen kutuya bakar, içine çöküp başını yaslar; soluk alıp vererek uyur, uyanıp kalkar. Kutu: components/momo-box.tsx.
-  box: {
-    head: [
-      [0, 0.05, 0.13, 0.2, 0.32, 0.4, 0.74, 0.8, 0.9, 1],
-      [0, -8, -5, 0, 0, 9, 9, 0, 0, 0],
-    ],
-    body: FLAT,
-    nod: [
-      [0, 0.4, 0.48, 0.56, 0.64, 0.72, 0.8, 1],
-      [0, 1, -1.5, 1, -1.5, 1, 0, 0],
-    ],
-    sink: [
-      [0, 0.17, 0.28, 0.32, 0.8, 0.83, 0.92, 1],
-      [0, 0, 22, 19, 19, 21, 0, 0],
-    ],
-    stretch: [
-      [0, 0.14, 0.17, 0.24, 0.32, 0.83, 0.88, 0.94, 1],
-      [1, 1, 1.05, 1, 1, 1, 1.04, 1, 1],
-    ],
-  },
+  // Yanına gelen kutuya atlar, yan yatıp uyur; uyanınca gerinip silkelenir, dışarı atlar, kutuyu itip çubuktan düşürür. Yolu ve duruşları: lib/momo-nap.ts.
+  box: { head: FLAT, body: FLAT },
   // Kızınca: başını öbür yana çevirir, omuz silker gibi çöker.
   sulk: {
     head: [
@@ -363,4 +343,15 @@ export function smooth([at, value]: Track, steps = 5): Track {
       out[1].push(value[i - 1] + (value[i] - value[i - 1]) * ease);
     }
   return out;
+}
+
+/** Yer çekimi: hız düzenli artar. `up` ilk hız (yukarı), `down` süre sonundaki düşüş. */
+export function fall(from: number, to: number, down: number, up = 0): Track {
+  const steps = 10;
+  const at = Array.from({ length: steps + 1 }, (_, i) => from + ((to - from) * i) / steps);
+  const y = at.map((_, i) => (down + up) * (i / steps) ** 2 - up * (i / steps));
+  return [
+    [0, ...at, 1],
+    [0, ...y, y[steps]],
+  ];
 }

@@ -117,6 +117,17 @@ export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
     [0.85, ...DOWN],
     [1, ...DOWN],
   ],
+  // Kenarda sallanan kutuya dokunup düşürür: lib/momo-nap.ts, TAP.
+  box: [
+    [0, ...DOWN],
+    [0.862, ...DOWN],
+    [0.88, -45, -30, 0],
+    [0.9, -56, -18, 45],
+    [0.915, -64, -20, 50],
+    [0.94, -46, -18, 10],
+    [0.955, ...DOWN],
+    [1, ...DOWN],
+  ],
   // Kelebeğe iki kez uzanır; pati açılır, kapanır, boş kalır.
   chase: [
     [0, ...DOWN],
