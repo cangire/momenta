@@ -17,7 +17,7 @@ test("route generated paths and reject partial prefixes", () => {
 test("missing and failed assertions must block a green baseline", () => {
   const dir = mkdtempSync(join(tmpdir(), "tb-verify-"));
   try {
-    for (const status of ["missing", "failed", "passed"]) {
+    for (const status of ["missing", "pending", "failed", "passed", "omitted"]) {
       const suite = "sample.test.ts";
       const file = join(dir, "testbench-ai.json");
       writeFileSync(
@@ -25,7 +25,13 @@ test("missing and failed assertions must block a green baseline", () => {
         JSON.stringify({
           state: "generated",
           sha: "abc",
-          cases: [{ suite, title: "ai" }],
+          cases: [{ suite, title: "ai", level: "behavior", target: "sample.ts" }],
+          coverage: {
+            targets: [
+              { file: "sample.ts", symbols: ["sample"] },
+              ...(status === "omitted" ? [{ file: "lost.ts", symbols: [] }] : []),
+            ],
+          },
           scenario: { suite: "none" },
           noLinkedSuite: [],
         }),
@@ -37,7 +43,8 @@ test("missing and failed assertions must block a green baseline", () => {
           testResults: [
             {
               name: join(process.cwd(), suite),
-              assertionResults: status === "missing" ? [] : [{ title: "ai", status }],
+              assertionResults:
+                status === "missing" ? [] : [{ title: "ai", status: status === "omitted" ? "passed" : status }],
             },
           ],
         }),
@@ -51,4 +58,16 @@ test("missing and failed assertions must block a green baseline", () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("resolve relative imports, preserve deleted targets, distinguish mocks", async () => {
+  const { scan } = await import("./gaps.mjs");
+  const fixture = scan([
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/lib/removed-coverage-example.ts",
+    "apps/mobile/src/components/episode-stepper.tsx",
+  ]);
+  assert.equal(fixture[0].kind, "linked");
+  assert.equal(fixture[1].kind, "removed");
+  assert.ok(fixture[2].symbols?.includes("EpisodeStepper") || fixture[2].kind === "linked");
 });
