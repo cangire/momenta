@@ -31,23 +31,15 @@ const ear = (s) =>
   onHead(`<path d="M${s * 38}-12C${s * 42}-32 ${s * 41}-46 ${s * 37}-50 ${s * 28}-49 ${s * 16}-40 ${s * 10}-32L${s * 20}-4Z" fill="${FUR}" ${st()}/>
 <path d="M${s * 33}-24C${s * 35}-35 ${s * 35}-40 ${s * 33}-42 ${s * 27}-40 ${s * 21}-35 ${s * 18}-31Z" fill="${EAR}"/>`);
 const EYES = {
-  open: [-17, 17]
-    .map(
-      (x) =>
-        `<ellipse cx="${x}" cy="1" rx="6.6" ry="8" fill="${EYE}"/><circle cx="${x + 2.3}" cy="-2.6" r="2.5" fill="#fff"/>`,
-    )
-    .join(""),
   closed: `<path d="M-23 3q7 6 14 0M9 3q7 6 14 0" fill="none" ${st(3)}/>`,
   happy: `<path d="M-24 5q8-10 15 0M9 5q8-10 15 0" fill="none" ${st(3.2)}/>`,
 };
 EYES.lick = EYES.closed;
 /** Esnerken gözler sıkılır. */
 EYES.yawn = `<path d="M-25-1q8 9 16 1M9 0q8 8 16-1" fill="none" ${st(3)}/>`;
-/** Kelebeğe bakarken gözler açılır; göz bebeği (sol gözde çizili) ayrı katman, uygulama her gözde ayrı kaydırır. */
-const wide = [-17, 17]
-  .map((x) => `<ellipse cx="${x}" cy="1" rx="9.500" ry="10.500" fill="#FFFDF7" ${st(2.2)}/>`)
-  .join("");
-const pupil = `<ellipse cx="-17" cy="1" rx="5.200" ry="6.400" fill="${EYE}"/><circle cx="-15.200" cy="-1.800" r="2" fill="#fff"/>`;
+/** Açık gözler başın üstünde ayrı: göz akı ve göz bebeği. Göz bebeği (sol gözde çizili) uygulamada her gözde ayrı kayar (momo-eyes.tsx). */
+const whites = [-17, 17].map((x) => `<ellipse cx="${x}" cy="1" rx="9" ry="10" fill="#FFFDF7" ${st(2.2)}/>`).join("");
+const pupil = `<ellipse cx="-17" cy="1" rx="6" ry="7.300" fill="${EYE}"/><circle cx="-15" cy="-2" r="2.300" fill="#fff"/>`;
 EYES.none = "";
 /** Esneyen ağız ayrı katman; uygulama üst kenarından aşağı açar. */
 const yawn = `<path d="M-11 19C-11 15 11 15 11 19 13 32 8 38 0 38S-13 32-11 19Z" fill="#8E2F36" ${st(2)}/><path d="M-7.500 32q7.500-7 15 0-2 5-7.500 5t-7.500-5Z" fill="#F28B82"/><path d="M-8 17.500l1.800 4.500 1.800-5M8 17.500l-1.800 4.500-1.800-5" fill="#fff"/>`;
@@ -77,7 +69,7 @@ function hat(t) {
     );
   }
   if (t === "summer")
-    return `<g transform="translate(0 1)"><rect x="-30" y="-9" width="26" height="19" rx="8" fill="#16202E"/><rect x="4" y="-9" width="26" height="19" rx="8" fill="#16202E"/><path d="M-5-3h10M-30-3l-9-3M30-3l9-3" stroke="#16202E" stroke-width="3.4" stroke-linecap="round"/><path d="M-24-4l7 0M10-4l7 0" stroke="#7FD0F2" stroke-width="3" stroke-linecap="round"/></g>`;
+    return `<g transform="translate(0 1)"><rect x="-31" y="-12" width="28" height="24" rx="10" fill="#16202E"/><rect x="3" y="-12" width="28" height="24" rx="10" fill="#16202E"/><path d="M-5-3h10M-30-3l-9-3M30-3l9-3" stroke="#16202E" stroke-width="3.4" stroke-linecap="round"/><path d="M-24-4l7 0M10-4l7 0" stroke="#7FD0F2" stroke-width="3" stroke-linecap="round"/></g>`;
   if (t === "autumn")
     return `<g transform="translate(2 -34) rotate(-12)"><path d="M0 8C-20 2-18-16 0-24 18-16 20 2 0 8Z" fill="#E2662A" stroke="#8C3510" stroke-width="2.2"/><path d="M0 12V-16M0-2l-8-7M0-2l8-7" stroke="#8C3510" stroke-width="2" fill="none" stroke-linecap="round"/></g>`;
   if (t === "newyear")
@@ -99,13 +91,12 @@ const layers = {
   foot,
   "ear-left": ear(-1),
   "ear-right": ear(1),
-  "head-open": head("open"),
   "head-closed": head("closed"),
   "head-happy": head("happy"),
   "head-lick": head("lick"),
   "head-yawn": head("yawn"),
   "head-blank": head("none"),
-  "eyes-wide": onHead(wide),
+  eyes: onHead(whites),
   pupil: onHead(pupil),
   yawn: onHead(yawn),
   butterfly,

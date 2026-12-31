@@ -4,13 +4,13 @@ import { Animated, Easing, Image, type ImageSourcePropType, StyleSheet, View } f
 import { ARMS, MomoArm, SHOWN } from "@/components/momo-arm";
 import { MomoButterfly } from "@/components/momo-butterfly";
 import { MomoEars } from "@/components/momo-ears";
+import { MomoEyes } from "@/components/momo-eyes";
 import { MomoPopcorn } from "@/components/momo-popcorn";
 import { ScratchMarks } from "@/components/momo-scratch";
 import { MomoTail } from "@/components/momo-tail";
 import type { MomoMood } from "@/lib/momo";
 import { hatFits, type MomoGear } from "@/lib/momo-gear";
 import {
-  gaze,
   LOOP_NATIVE,
   type MomoGesture,
   MOVES,
@@ -24,7 +24,7 @@ import type { Season } from "@/lib/supporter-theme";
 
 const BODY: ImageSourcePropType = require("@/assets/images/momo/body.png");
 const HEADS: Record<MomoMood, ImageSourcePropType> = {
-  idle: require("@/assets/images/momo/head-open.png"),
+  idle: require("@/assets/images/momo/head-blank.png"),
   happy: require("@/assets/images/momo/head-happy.png"),
   sleep: require("@/assets/images/momo/head-closed.png"),
 };
@@ -42,17 +42,12 @@ const GEAR: Record<MomoGear, ImageSourcePropType> = {
 };
 const YAWN: ImageSourcePropType = require("@/assets/images/momo/head-yawn.png");
 const MOUTH: ImageSourcePropType = require("@/assets/images/momo/yawn.png");
-const BLANK: ImageSourcePropType = require("@/assets/images/momo/head-blank.png");
-const WIDE: ImageSourcePropType = require("@/assets/images/momo/eyes-wide.png");
-const PUPIL: ImageSourcePropType = require("@/assets/images/momo/pupil.png");
 const LICK: ImageSourcePropType = require("@/assets/images/momo/head-lick.png");
 const FOOT: ImageSourcePropType = require("@/assets/images/momo/foot.png");
 /** Boyun (0,-46). */
 const HEAD_ORIGIN = ["50%", "65.8%", 0];
 /** Esneyen ağzın üst kenarı (0,-62): oradan aşağı açılır. */
 const MOUTH_ORIGIN = ["50%", "54.8%", 0];
-/** Göz bebeği resmi sol gözde çizili; sağ göz için 34 birim kayar. */
-const GAZES = [-17, 17].map((eye) => ({ ...gaze(eye), shift: eye + 17 }));
 const REST: Track = [
   [0, 1],
   [1, 1],
@@ -163,6 +158,7 @@ export function MomoCat({
           >
             <MomoEars mood={mood} still={still} />
             <Image source={HEADS[mood]} style={styles.layer} />
+            {mood === "idle" ? <MomoEyes gesture={gesture} at={at} size={size} /> : null}
             {gesture === "lick" ? (
               <Animated.Image
                 source={LICK}
@@ -185,30 +181,6 @@ export function MomoCat({
                     },
                   ]}
                 />
-              </Animated.View>
-            ) : null}
-            {gesture === "chase" && mood === "idle" ? (
-              <Animated.View
-                style={[styles.layer, { opacity: track([0, 0.03, 0.07, 0.94, 0.98, 1], [0, 0, 1, 1, 0, 0]) }]}
-              >
-                <Image source={BLANK} style={styles.layer} />
-                <Image source={WIDE} style={styles.layer} />
-                {GAZES.map(({ x, y, shift }) => (
-                  <Animated.Image
-                    key={shift}
-                    testID="momo-pupil"
-                    source={PUPIL}
-                    style={[
-                      styles.layer,
-                      {
-                        transform: [
-                          { translateX: plain([x[0], x[1].map((v) => v + shift)], size / 146) },
-                          { translateY: plain(y, size / 146) },
-                        ],
-                      },
-                    ]}
-                  />
-                ))}
               </Animated.View>
             ) : null}
             {mood === "idle" && gesture !== "lick" && gesture !== "yawn" ? (

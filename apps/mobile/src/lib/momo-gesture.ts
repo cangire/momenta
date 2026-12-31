@@ -183,13 +183,13 @@ for (let at = 0, open = false; at < 1; open = !open) {
   FLAP[0].push(at);
   FLAP[1].push(open ? 1 : 0.3);
 }
-/** Göz (x'i ±17, y'si -77) kendi yerinden kelebeğe bakar; göz bebeği en çok `reach` birim kayar. Burnundakine şaşı bakar. */
-export function gaze(eye: number, reach = 3.6): { x: Track; y: Track } {
-  const [at, x] = smooth(FLIGHT.x);
-  const y = smooth(FLIGHT.y)[1];
+/** Göz (x'i ±17, y'si -77) kendi yerinden yoldaki noktaya bakar; göz bebeği en çok `reach` birim kayar. Burnundakine şaşı bakar. */
+export function gaze(eye: number, path: { x: Track; y: Track }, reach = 2.7): { x: Track; y: Track } {
+  const [at, x] = smooth(path.x);
+  const y = smooth(path.y)[1];
   const look = at.map((t, i) => {
     const [dx, dy] = [x[i] - eye, y[i] + 77];
-    // Baştan ve sonda düz bakışa döner.
+    // Başta ve sonda düz bakar.
     const on = (Math.min(1, t / 0.08, (1 - t) / 0.05) * reach) / (Math.hypot(dx, dy) || 1);
     return [dx * on, dy * on];
   });
