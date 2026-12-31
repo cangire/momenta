@@ -4,7 +4,8 @@ import { KneadClaws } from "@/components/momo-cushion";
 import { PAD_BOX, PawPad, showsPad } from "@/components/momo-scratch";
 import { type MomoGesture, smooth, type Track } from "@/lib/momo-gesture";
 import { PRESSES } from "@/lib/momo-knead";
-import { sec, TAP } from "@/lib/momo-nap";
+import { TAP } from "@/lib/momo-nap";
+import { sec } from "@/lib/momo-plan";
 import { SWIPES } from "@/lib/momo-stand";
 
 /** scripts/momo-kedi.mjs tuvali (146 birim): omuz gövdenin içinde, kol oradan çizgisiz çıkar. */
@@ -149,21 +150,21 @@ export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
   // Yaladığı patisiyle üç kez kulağından yanağına siler.
   wash: [
     [0, ...DOWN],
-    [0.04, ...DOWN],
-    [0.09, -50, -28, 20],
-    [0.14, -2, -53, 85],
-    [0.18, -4, -49, 75],
-    [0.22, -2, -53, 85],
-    [0.26, -4, -49, 75],
-    [0.3, -2, -53, 85],
-    [0.35, -35, -80, 40],
-    [0.4, -18, -62, 70],
-    [0.45, -35, -80, 40],
-    [0.5, -18, -62, 70],
-    [0.55, -35, -80, 40],
-    [0.6, -18, -62, 70],
-    [0.66, -50, -30, 20],
-    [0.72, ...DOWN],
+    [0.0336, ...DOWN],
+    [0.0756, -50, -28, 20],
+    [0.1176, -2, -53, 85],
+    [0.1512, -4, -49, 75],
+    [0.1848, -2, -53, 85],
+    [0.2184, -4, -49, 75],
+    [0.252, -2, -53, 85],
+    [0.294, -35, -80, 40],
+    [0.336, -18, -62, 70],
+    [0.378, -35, -80, 40],
+    [0.42, -18, -62, 70],
+    [0.462, -35, -80, 40],
+    [0.504, -18, -62, 70],
+    [0.5544, -50, -30, 20],
+    [0.6048, ...DOWN],
     [1, ...DOWN],
   ],
   // Kelebeğe iki kez uzanır; pati açılır, kapanır, boş kalır.

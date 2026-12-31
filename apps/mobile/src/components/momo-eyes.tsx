@@ -28,6 +28,17 @@ export const LOOKS: Partial<Record<MomoGesture, { x: Track; y: Track }>> = {
   },
   // Gittiği yana, sonunda düşen kutuya.
   box: NAP_LOOK,
+  // Tırmalarken gözleri bir patisinden öbürüne ağır ağır kayar; her çekişi kovalamaz.
+  scratch: {
+    x: [
+      [0, 0.28, 0.45, 0.58, 0.75, 1],
+      [-80, -80, 80, 80, -80, -80],
+    ],
+    y: [
+      [0, 0.28, 0.45, 0.58, 0.75, 1],
+      [-35, -35, -35, -35, -35, -35],
+    ],
+  },
   // Küsünce yüzüne bakmaz.
   sulk: {
     x: [

@@ -35,6 +35,8 @@ const hind = [-1, 1]
       `<path d="M${s * 16}-36V-9" ${st(21)} fill="none"/><path d="M${s * 8}0C${s * 4}-11 ${s * 28}-12 ${s * 29}-4 ${s * 29} 0 ${s * 27} 0 ${s * 25} 0Z" fill="${FUR}" ${st()}/><path d="M${s * 16}-36V-8" stroke="${FUR}" stroke-width="16.200" stroke-linecap="round" fill="none"/><path d="M${s * 16}-1.500v-3.500M${s * 21.5}-1.500v-3.500" ${st(1.6)}/>`,
   )
   .join("");
+/** Karnını yalarken havaya kaldırdığı arka bacak: kalçadan (-20,-9) yana uzanır, tabanı bize bakar (momo-stand.tsx). */
+const legUp = `<path d="M-18-11C-34-9-45-20-52-38" ${st(21)} fill="none"/><path d="M-18-11C-34-9-45-20-52-38" stroke="${FUR}" stroke-width="16.200" stroke-linecap="round" fill="none"/><g transform="translate(-53.500 -42) rotate(-20)"><ellipse rx="10.500" ry="11.500" fill="${FUR}" ${st()}/><ellipse cy="3" rx="4.600" ry="3.900" fill="${EAR}"/><circle cx="-5" cy="-3" r="2" fill="${EAR}"/><circle cy="-5.500" r="2.100" fill="${EAR}"/><circle cx="5" cy="-3" r="2" fill="${EAR}"/></g>`;
 /** Üstünde hamur yoğurduğu minder (momo-cushion.tsx). */
 const cushion = `<path d="M-40-26C-20-31 20-31 40-26 48-24 45-19 43-13 45-6 48-1 40 0 20 3-20 3-40 0-48-1-45-6-43-13-45-19-48-24-40-26Z" fill="#8F7BFF" stroke="#4A3BA8" stroke-width="2.400" stroke-linejoin="round"/><path d="M-36-21C-18-25 18-25 36-21" fill="none" stroke="#B9ACFF" stroke-width="3" stroke-linecap="round"/><path d="M-30-3C-14-1 14-1 30-3" fill="none" stroke="#6F5BE0" stroke-width="2.600" stroke-linecap="round"/><circle cx="-42" cy="-24" r="3" fill="#FFD34D" stroke="#4A3BA8" stroke-width="1.600"/><circle cx="42" cy="-24" r="3" fill="#FFD34D" stroke="#4A3BA8" stroke-width="1.600"/>`;
 /** Yandan yürüyüş: iki adım resmi sırayla görünür. Bacaklar [omuzdan, yere]; ilk ikisi arkada kalan bacaklar. */
@@ -135,6 +137,7 @@ const layers = {
   popcorn,
   upright,
   hind,
+  "leg-up": legUp,
   cushion,
   leap,
   "walk-1": walk([-2, 27, -24, 48]),

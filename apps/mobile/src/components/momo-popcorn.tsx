@@ -6,13 +6,13 @@ const BOX: ImageSourcePropType = require("@/assets/images/momo/popcorn.png");
 /** Kutunun ortası (scripts/momo-kedi.mjs tuvalinde -60,-12). */
 const ORIGIN = ["8.9%", "89%", 0];
 
-/** İki kez yoklar, sonra yavaşça kenara iter; uçta minik bir dokunuşla devrilir. Uzaklıklar kedinin boyuna oran. */
+/** İki kez yoklar, sonra yavaşça kenara iter; son dokunuşta kayıp uçta devrilir. Uzaklıklar kedinin boyuna oran. */
 const HIT = 0.625;
 const DROP = 0.68;
 const LAND = 0.84;
-const SLIDE = smooth([
+export const SLIDE = smooth([
   [0, 0.17, 0.21, 0.28, 0.32, 0.4, 0.56, HIT, 0.65, DROP, 0.76, 1],
-  [0, 0, -0.02, -0.02, -0.045, -0.045, -0.115, -0.115, -0.13, -0.14, -0.24, -0.27],
+  [0, 0, -0.02, -0.02, -0.045, -0.045, -0.115, -0.115, -0.26, -0.37, -0.48, -0.51],
 ]);
 const TILT = smooth([
   [0, 0.17, 0.19, 0.22, 0.28, 0.3, 0.33, 0.4, 0.48, 0.57, HIT, 0.645, 0.66, DROP, 0.76, LAND, 1],

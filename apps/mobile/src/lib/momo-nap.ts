@@ -1,23 +1,21 @@
-import { fall, smooth, type Track } from "@/lib/momo-gesture";
+import { fall, type Track } from "@/lib/momo-gesture";
+import { bob, EDGE, NAP_SECONDS, plan, sec, STEP, valueAt } from "@/lib/momo-plan";
 
 /**
- * Kutu jestinin çizelgesi. Momo ekranın dışına yürür, kutuyu ağzında getirip bırakır, içine girip uyur; uyanınca
+ * Kutu jestinin çizelgesi. Momo kenara yürür, ağzını ekranın dışına uzatıp kutuyu alır,
+ * geri geri yürüyüp bırakır, oturur, içine girip uyur; uyanınca
  * içinden çıkıp kutuyu iterek yerine döner ve düşürür. Baş hep aynı baştır, yalnızca yeri değişir; gövde duruşa göre
  * değişir. Gelen gövde tam görünmeden giden silinmez: arada saydam kare kalmaz.
  */
-export const NAP_SECONDS = 20.5;
-/** Saniyeyi jestin 0 → 1 ilerleyişine çevirir. */
-export const sec = (t: number) => t / NAP_SECONDS;
-/** Saniye ile yazılmış yumuşak çizelge. */
-const plan = (points: [second: number, value: number][]): Track =>
-  smooth([points.map(([t]) => sec(t)), points.map(([, v]) => v)]);
-
-/** Yürüyüşler: dışarı, ağzında kutuyla geri, kutuyu iterek yerine. */
+/** Kenara yürür, kutuyu ağzıyla alır, geri geri getirir, bırakıp biraz daha çekilir ve oturur. */
 const LEAVE = 0.45;
-const RETURN = 2.4;
-const ARRIVE = 4.5;
-const LEAP_IN = 5.25;
-const IN = 6.05;
+const EDGE_AT = 1.75;
+const RETURN = 2.35;
+const ARRIVE = 4.15;
+const LET_GO = 4.55;
+const SAT = 4.95;
+const LEAP_IN = 5.85;
+const IN = 6.65;
 const LEAP_OUT = 14.6;
 const OUT = 15.4;
 const PUSH = 16;
@@ -26,55 +24,64 @@ const HOME = 17.3;
 export const TAP = 18.21;
 const DROP = 18.46;
 const GONE = 19.28;
+/** Kutu düşünce geri geri yerine döner. */
+const AWAY = 19.7;
+const BACK = 20.4;
 
-/** Yerler (tuval birimi): ekranın dışı, kutuyu bıraktığı yer, kutu, atlayınca indiği yer, çubuğun kenarı. */
-const AWAY = -215;
-export const BOX_AT = -10;
-/** Kutunun kenarını ağzında tutar: başından bu kadar öndedir. */
-const HELD = 46;
-const PLACE = BOX_AT - HELD;
-const LANDED = 64;
-const BRINK = -82;
+/** Yerler (tuval birimi): kenarda (yalnızca yüzü dışarıda), kutu, kutunun yanı, çubuğun kenarı, itince durduğu yer. */
+const REACH = -163;
+export const BOX_AT = -45;
+/** Kutunun kenarını ağzında tutar: kutunun ortası başından bu kadar öndedir. */
+export const HELD = -48;
+const LANDED = 29;
+const BRINK = -117;
+const SPOT = -35;
 
-const STEP = 0.14;
-/** Yürürken baş alçalır, her adımda biraz oynar. */
-const bob = (from: number, to: number): [number, number][] => {
-  const count = Math.round((to - from) / STEP);
-  return Array.from({ length: count + 1 }, (_, i) => [from + ((to - from) * i) / count, i % 2 ? 20.5 : 18]);
-};
-const breathing: [number, number][] = [6.6, 7.7, 8.8, 9.9, 11, 12.2].map((t, i) => [t, i % 2 ? 24 : 26]);
+const breathing: [number, number][] = [7.2, 8.2, 9.2, 10.2, 11.2, 12.2].map((t, i) => [t, i % 2 ? 24 : 26]);
 
 /** Başın yeri (oturduğu yere göre, tuval birimi), eğimi (derece) ve boyu. */
 export const NAP_HEAD: { x: Track; y: Track; tilt: Track; scale: Track } = {
   x: plan([
     [0, 0],
     [LEAVE, 0],
-    [RETURN, AWAY],
-    [ARRIVE, PLACE],
-    [LEAP_IN, PLACE],
-    [5.85, BOX_AT + 38],
-    [IN, BOX_AT + 38],
-    [6.6, BOX_AT - 8],
+    [EDGE_AT, REACH],
+    [RETURN, REACH],
+    [ARRIVE, BOX_AT - HELD],
+    [LET_GO, BOX_AT - HELD],
+    [SAT, LANDED],
+    [LEAP_IN, LANDED],
+    [6.45, BOX_AT - 40],
+    [IN, BOX_AT - 40],
+    [7.2, BOX_AT - 8],
     [12.2, BOX_AT - 8],
     [12.7, BOX_AT],
     [14.2, BOX_AT],
     [LEAP_OUT, BOX_AT + 16],
     [OUT, LANDED],
     [PUSH, LANDED],
-    [HOME, 0],
+    [HOME, SPOT],
+    [AWAY, SPOT],
+    [BACK, 0],
     [NAP_SECONDS, 0],
   ]),
   y: plan([
     [0, 0],
     [0.2, 0],
-    ...bob(LEAVE, ARRIVE),
-    // Kutuyu yere bırakır, çömelip atlar.
-    [4.85, 29],
-    [5.05, 20],
-    [LEAP_IN, 26],
-    [5.55, -22],
-    [5.85, 4],
-    [IN, 32],
+    ...bob(LEAVE, EDGE_AT),
+    // Eğilip kutuyu kapar.
+    [2, 33],
+    [2.2, 19],
+    ...bob(RETURN, ARRIVE),
+    // Yere bırakır, iki adım çekilip oturur; sonra çömelip atlar.
+    [4.4, 30],
+    [LET_GO, 19],
+    ...bob(LET_GO + 0.07, SAT - 0.03),
+    [SAT + 0.18, 0],
+    [5.6, 0],
+    [LEAP_IN, 15],
+    [6.15, -22],
+    [6.4, -4],
+    [IN, 20],
     ...breathing,
     // Gerinir, silkelenir, kutunun içinde doğrulup dışarı atlar.
     [12.7, 2],
@@ -90,20 +97,28 @@ export const NAP_HEAD: { x: Track; y: Track; tilt: Track; scale: Track } = {
     [PUSH - 0.05, 4],
     ...bob(PUSH + 0.05, HOME - 0.05),
     [HOME + 0.15, 0],
+    [AWAY - 0.2, 0],
+    ...bob(AWAY, BACK - 0.05),
+    [BACK + 0.15, 0],
     [NAP_SECONDS, 0],
   ]),
   tilt: plan([
     [0, 0],
     [0.2, 0],
     [LEAVE, -4],
-    [RETURN - 0.1, -4],
-    [RETURN, 5],
-    [ARRIVE, 5],
-    [4.85, 9],
-    [LEAP_IN, -5],
-    [5.55, -4],
-    [IN, 10],
-    [6.6, -21],
+    [EDGE_AT, -4],
+    [2, -11],
+    [RETURN, -5],
+    [ARRIVE, -5],
+    [4.4, -10],
+    [LET_GO, -4],
+    [SAT, -3],
+    [SAT + 0.25, -8],
+    [5.6, -8],
+    [LEAP_IN, 5],
+    [6.15, 4],
+    [IN, -10],
+    [7.2, -21],
     [12.2, -21],
     [12.7, 5],
     [13.2, 5],
@@ -123,13 +138,15 @@ export const NAP_HEAD: { x: Track; y: Track; tilt: Track; scale: Track } = {
     [TAP, -5],
     [18.7, -11],
     [19.4, -11],
-    [20, 0],
+    [AWAY, -4],
+    [BACK, -4],
+    [BACK + 0.2, 0],
     [NAP_SECONDS, 0],
   ]),
   scale: plan([
     [0, 1],
-    [5.55, 1],
-    [6.6, 0.9],
+    [6.15, 1],
+    [7.2, 0.9],
     [12.2, 0.9],
     [12.8, 0.95],
     [14.2, 0.95],
@@ -138,63 +155,69 @@ export const NAP_HEAD: { x: Track; y: Track; tilt: Track; scale: Track } = {
   ]),
 };
 
-const EDGE = 0.001;
 /** Oturan gövde: yürürken, sıçrarken ve kutudayken görünmez, öncesinde ve sonrasında ezilip doğrulur. */
 export const SITTER: { x: Track; tall: Track; shown: Track } = {
   x: plan([
     [0, 0],
     [LEAVE, 0],
-    [8, LANDED],
+    [4, LANDED],
     [PUSH, LANDED],
-    [HOME, 0],
+    [HOME, SPOT],
+    [AWAY, SPOT],
+    [BACK, 0],
     [NAP_SECONDS, 0],
   ]),
   tall: plan([
     [0, 1],
     [0.2, 1],
     [LEAVE, 0.74],
+    [SAT, 0.76],
+    [SAT + 0.18, 1],
+    [5.6, 1],
+    [LEAP_IN, 0.74],
     [OUT, 0.8],
     [15.6, 0.76],
     [15.8, 1],
     [PUSH, 0.8],
     [HOME, 0.8],
     [HOME + 0.15, 1],
+    [AWAY - 0.2, 1],
+    [AWAY, 0.8],
+    [BACK, 0.8],
+    [BACK + 0.15, 1],
     [NAP_SECONDS, 1],
   ]),
   shown: [
     [
       0,
       ...[
-        [LEAVE, OUT],
+        [LEAVE, SAT],
+        [LEAP_IN, OUT],
         [PUSH, HOME],
+        [AWAY, BACK],
       ].flatMap(([from, to]) => [sec(from), sec(from) + EDGE, sec(to) - EDGE, sec(to)]),
       1,
     ],
-    [1, 1, 0, 0, 1, 1, 0, 0, 1, 1],
+    [1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1],
   ],
 };
 
-/** Çizelgenin bir andaki değeri. */
-const valueAt = ([at, value]: Track, t: number) => {
-  const i = Math.max(
-    1,
-    at.findIndex((x) => x >= t - 1e-9),
-  );
-  return value[i - 1] + ((value[i] - value[i - 1]) * (t - at[i - 1])) / (at[i] - at[i - 1]);
-};
 /** Boynun sıçrama resmindeki yeri, resmin döndüğü noktaya göre; o nokta ile başın ortası arası. */
 const NECK = { x: -28, y: -19 };
 const HEAD_ABOVE = 13;
 /** Sıçrayan gövde hep başın ardındadır: eğim ne olursa olsun boyun başın altında kalır. `side` -1 sola bakar. */
-const flight = (from: number, to: number, side: 1 | -1, tilts: [number, number][]) => {
+const flight = (from: number, to: number, side: 1 | -1, tilts: [number, number][], fit: [number, number][] = []) => {
   const tilt = plan([[0, tilts[0][1]], ...tilts, [NAP_SECONDS, tilts[tilts.length - 1][1]]]);
+  // Kutuya sığsın diye küçülür (boynundan).
+  const scale = plan([[0, 1], ...fit, [NAP_SECONDS, fit.length ? fit[fit.length - 1][1] : 1]]);
   const count = 16;
   const at = Array.from({ length: count + 1 }, (_, i) => sec(from + ((to - from) * i) / count));
   const neck = at.map((t) => {
     const a = (valueAt(tilt, t) * Math.PI) / 180;
     const nx = NECK.x * Math.cos(a) - NECK.y * Math.sin(a);
     const ny = NECK.x * Math.sin(a) + NECK.y * Math.cos(a);
-    return [valueAt(NAP_HEAD.x, t) - side * nx, valueAt(NAP_HEAD.y, t) - HEAD_ABOVE - ny];
+    const k = valueAt(scale, t);
+    return [valueAt(NAP_HEAD.x, t) - side * nx * k, valueAt(NAP_HEAD.y, t) - HEAD_ABOVE - ny * k];
   });
   const hold = (axis: 0 | 1): Track => [
     [0, ...at, 1],
@@ -204,20 +227,31 @@ const flight = (from: number, to: number, side: 1 | -1, tilts: [number, number][
     x: hold(0),
     y: hold(1),
     tilt,
+    scale,
     shown: [
-      [0, sec(from) - EDGE, sec(from), sec(to), sec(to) + EDGE, 1],
+      [0, sec(from) - EDGE, sec(from), sec(to), sec(to) + (fit.length ? 0.006 : EDGE), 1],
       [0, 0, 1, 1, 0, 0],
     ] as Track,
     side,
   };
 };
 export const LEAPS = [
-  flight(LEAP_IN, IN, -1, [
-    [LEAP_IN, 12],
-    [5.55, 2],
-    [5.85, -14],
-    [IN, 0],
-  ]),
+  // Kutunun dibine inince kuyruğu bir anda değil, yumuşakça kaybolur.
+  flight(
+    LEAP_IN,
+    IN,
+    1,
+    [
+      [LEAP_IN, 12],
+      [6.15, 2],
+      [6.4, -8],
+      [IN, 14],
+    ],
+    [
+      [6.2, 1],
+      [IN, 0.74],
+    ],
+  ),
   // Kutunun içinden: önce dik, arka ayakları dipte; kenarı aşınca yataylaşır.
   flight(LEAP_OUT, OUT, -1, [
     [LEAP_OUT, 50],
@@ -256,14 +290,20 @@ const stroll = (from: number, to: number, side: 1 | -1, stop = to) => {
     side,
   };
 };
-export const WALKS = [stroll(LEAVE, RETURN, 1), stroll(RETURN, LEAP_IN, -1, ARRIVE), stroll(PUSH, HOME, 1)];
+export const WALKS = [
+  stroll(LEAVE, RETURN, 1, EDGE_AT),
+  stroll(RETURN, LET_GO, 1, ARRIVE),
+  stroll(LET_GO, SAT, 1),
+  stroll(PUSH, HOME, 1),
+  stroll(AWAY, BACK, 1),
+];
 
 /** Kutuda kıvrılan sırtı: soluk alır, uyanınca yükselip alçalır, atlamadan önce doğrulur. */
 export const CURLED: { tall: Track; shown: Track } = {
   tall: plan([
     [0, 0.95],
     [IN, 0.95],
-    [6.3, 1.02],
+    [6.9, 1.02],
     ...breathing.map(([t], i): [number, number] => [t, i % 2 ? 1.16 : 1.1]),
     [12.9, 1.3],
     [13.6, 1.15],
@@ -279,8 +319,8 @@ export const CURLED: { tall: Track; shown: Track } = {
 /** Kenardan sarkan pati ve kuyruk: yerleşince çıkar, sıçramadan önce çekilir. */
 export const DRAPED: Track = plan([
   [0, 0],
-  [6.3, 0],
-  [6.8, 1],
+  [6.95, 0],
+  [7.45, 1],
   [14, 1],
   [14.35, 0],
   [NAP_SECONDS, 0],
@@ -289,8 +329,8 @@ export const DRAPED: Track = plan([
 const carried = plan([
   [0, -10],
   [RETURN, -10],
-  ...bob(RETURN + 0.1, ARRIVE).map(([t, y]): [number, number] => [t, y - 29]),
-  [4.85, 0],
+  ...bob(RETURN + 0.01, ARRIVE).map(([t, y]): [number, number] => [t, y - 29]),
+  [4.4, 0],
 ]);
 const falling = fall(sec(DROP), sec(GONE), 215);
 /**
@@ -299,8 +339,8 @@ const falling = fall(sec(DROP), sec(GONE), 215);
  */
 export const CARTON: { x: Track; y: Track; tilt: Track; tall: Track; shown: Track } = {
   x: plan([
-    [0, AWAY + HELD],
-    [RETURN, AWAY + HELD],
+    [0, REACH + HELD],
+    [RETURN, REACH + HELD],
     [ARRIVE, BOX_AT],
     [PUSH, BOX_AT],
     [HOME, BRINK + 2],
@@ -315,9 +355,9 @@ export const CARTON: { x: Track; y: Track; tilt: Track; tall: Track; shown: Trac
     [...carried[1], ...falling[1].slice(1)],
   ],
   tilt: plan([
-    [0, 5],
-    [ARRIVE, 5],
-    [4.85, 0],
+    [0, -5],
+    [ARRIVE, -5],
+    [4.4, 0],
     [HOME, 0],
     [HOME + 0.18, -7],
     [HOME + 0.38, 2],
@@ -330,26 +370,24 @@ export const CARTON: { x: Track; y: Track; tilt: Track; tall: Track; shown: Trac
   tall: plan([
     [0, 1],
     [IN - 0.1, 1],
-    [6.2, 0.95],
-    [6.5, 1],
+    [6.8, 0.95],
+    [7.1, 1],
     [14.3, 1],
     [LEAP_OUT, 0.97],
     [14.9, 1],
     [NAP_SECONDS, 1],
   ]),
   shown: [
-    [0, sec(RETURN) - EDGE, sec(RETURN), sec(GONE) - 0.004, sec(GONE), 1],
+    [0, sec(1), sec(1) + EDGE, sec(GONE) - 0.004, sec(GONE), 1],
     [0, 0, 1, 1, 0, 0],
   ],
 };
-/** Yüzü (lib/momo-face.ts, momo-eyes.tsx): uyuduğu ve esnediği aralık, gözlerinin gittiği yer. */
-export const DOZES = [6.35, 12.35].map(sec);
-export const YAWNS = [12.25, 12.75, 13.2, 13.4].map(sec);
+/** Gözlerinin gittiği yer (momo-eyes.tsx). */
 export const NAP_LOOK: { x: Track; y: Track } = (() => {
   const points: [second: number, x: number, y: number][] = [
     [0, -110, -40],
-    [2.3, -110, -40],
-    [RETURN, 110, -50],
+    [6.95, -110, -40],
+    [8, 110, -50],
     [15.3, 110, -50],
     [15.9, -95, -20],
     [TAP, -95, -20],
@@ -360,10 +398,3 @@ export const NAP_LOOK: { x: Track; y: Track } = (() => {
   const at = points.map(([t]) => sec(t));
   return { x: [at, points.map((p) => p[1])], y: [at, points.map((p) => p[2])] };
 })();
-/** Uykudaki z'lerin çıktığı anlar: kutuda ve gece (orada dalga boyunca döner). */
-export const NAP_SNORES = [6.9, 8.4, 9.9].map(sec);
-export const NIGHT_SNORES = [0.05, 0.38, 0.7];
-
-/** Gece kıvrılıp yatarken başın gideceği yer. */
-export const LIE_HEAD = { x: -20, y: 47, tilt: -16, scale: 0.82 };
-export const LIE_MS = 650;

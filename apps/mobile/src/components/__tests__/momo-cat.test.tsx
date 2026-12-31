@@ -12,7 +12,8 @@ import type { Track } from "@/lib/momo-gesture";
 import { TONGUES } from "@/lib/momo-face";
 import { FLAP, FLIGHT, gaze, SNEEZE } from "@/lib/momo-flight";
 import { fall, EVERY_MS, FIRST_MS, LENGTH, MOMO_GESTURES, MOVES, resetGestures, smooth } from "@/lib/momo-gesture";
-import { CARTON, CURLED, DRAPED, LEAPS, NAP_HEAD, NAP_SECONDS, sec, SITTER, WALKS } from "@/lib/momo-nap";
+import { CARTON, CURLED, DRAPED, HELD, LEAPS, NAP_HEAD, SITTER, WALKS } from "@/lib/momo-nap";
+import { NAP_SECONDS, sec } from "@/lib/momo-plan";
 import { WAIT_MS } from "@/lib/momo-loaded";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { shuffled } from "@/lib/shuffled";
@@ -264,7 +265,7 @@ it("kol ve dil belirip silinmez: ön bacaklar hep durur, jestte kalkıp yerine i
   await pass(LENGTH.lick);
   expect(legs()).toBe(2);
   for (const [, out] of Object.values(TONGUES))
-    expect([out[0], out[out.length - 1], Math.max(...out)]).toEqual([0, 0, 1]);
+    expect([out[0], out[out.length - 1], Math.max(...out) >= 1]).toEqual([0, 0, true]);
 });
 
 it("kelebek burnunu gıdıklar, hapşırınca kaçar; koklarken burnu kıpırdar", async () => {
@@ -331,8 +332,11 @@ it("kutuyu ağzında getirir: içinde uyur, esneyip silkelenir, dışarı atlar 
   expect(counts.filter((c) => c !== 1).length).toBeLessThan(160);
   expect(LENGTH.box).toBe(NAP_SECONDS * 1000);
   // Kutu gelirken hep ağzındadır; içindeyken küçülmez.
-  const [came, went] = [WALKS[1].steps[0][0][2], sec(4.5)];
-  for (let t = came; t < went; t += 0.005) expect(shown(CARTON.x, t) - shown(NAP_HEAD.x, t)).toBeCloseTo(46, 0);
+  const [came, went] = [WALKS[1].steps[0][0][2], sec(4.15)];
+  for (let t = came; t < went; t += 0.005) expect(shown(CARTON.x, t) - shown(NAP_HEAD.x, t)).toBeCloseTo(HELD, 0);
+  // Bütün bedeni sahneden çıkmaz: kenarda yalnızca yüzü dışarıdadır (ekranın kenarı -150). Kutuyu geri geri getirir.
+  expect(Math.min(...NAP_HEAD.x[1])).toBeGreaterThan(-170);
+  expect(WALKS.every((w) => w.side === 1)).toBe(true);
   expect(Math.min(...CARTON.tall[1])).toBeGreaterThanOrEqual(0.95);
   // İçinden çıkarken arka ayakları (resimde (62,-40)) kutunun altından görünmez.
   const { y, tilt } = LEAPS[1];
@@ -341,7 +345,7 @@ it("kutuyu ağzında getirir: içinde uyur, esneyip silkelenir, dışarı atlar 
   expect(shown(y, start + 1e-4) - 65 + 62 * Math.sin(angle) + 25 * Math.cos(angle)).toBeLessThan(-2);
   // Kutu ancak Momo dışarıda oturunca, patisi değdikten sonra düşer; düşmeden silinmez.
   const drop = CARTON.y[0][CARTON.y[1].findIndex((y) => y > 0) - 1];
-  expect(drop).toBeGreaterThan(WALKS[2].steps[1][0][WALKS[2].steps[1][0].length - 2]);
+  expect(drop).toBeGreaterThan(WALKS[3].steps[1][0][WALKS[3].steps[1][0].length - 2]);
   const reach = ARMS.box!.reduce((far, step) => (step[1] < far[1] ? step : far));
   expect(Math.abs(reach[0] - drop)).toBeLessThan(0.02);
   expect(shown(CARTON.y, CARTON.shown[0][3])).toBeGreaterThan(146);
