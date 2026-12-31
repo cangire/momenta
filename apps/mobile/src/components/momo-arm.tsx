@@ -1,5 +1,6 @@
 import { Animated, StyleSheet, View } from "react-native";
 
+import { KneadClaws } from "@/components/momo-cushion";
 import { PAD_BOX, PawPad, showsPad } from "@/components/momo-scratch";
 import { type MomoGesture, smooth, type Track } from "@/lib/momo-gesture";
 import { PRESSES } from "@/lib/momo-knead";
@@ -225,6 +226,9 @@ export function MomoArm({ gesture, at, size, other = false }: Props) {
           },
         ]}
       >
+        {i === LINKS.length - 1 && outline && acts && gesture === "knead" ? (
+          <KneadClaws at={at} other={other} left={BOX / 2 + length} top={BOX / 2} />
+        ) : null}
         <View
           style={{
             position: "absolute",
