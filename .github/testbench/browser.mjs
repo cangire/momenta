@@ -7,7 +7,12 @@ const ai = JSON.parse(readFileSync(resolve(tmp, "testbench-ai.json"), "utf8"));
 const screens = ai.cases.filter((c) => c.level && c.kind === "screen");
 const report = resolve(tmp, "testbench-browser.json");
 if (!screens.length || !existsSync("e2e/sayfalar.test.mjs")) {
-  writeFileSync(report, JSON.stringify({ state: "not_applicable", pending: screens.map((s) => s.target) }));
+  const state = screens.length ? "missing_route_map" : "not_applicable";
+  writeFileSync(report, JSON.stringify({ state, pending: screens.map((s) => s.target) }));
+  if (screens.length) {
+    console.log("::warning::Tarayıcı testleri için sayfa haritası yok. Bekleyen ekran sayısı " + screens.length);
+    appendFileSync(process.env.GITHUB_OUTPUT, "pending=true\n");
+  }
 } else {
   const routes = readFileSync("e2e/sayfalar.test.mjs", "utf8").split("let env;")[0];
   assert(routes.includes("const UYE") && routes.includes("const YONETICI") && routes.includes("const ZIYARETCI"));

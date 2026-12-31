@@ -201,7 +201,7 @@ export async function generate(files, model = fixtures) {
       t.gate ||
       path === "@/app/auth-callback" ||
       t.symbols.some((x) =>
-        /^(CatchUpButton|UserRow|PeopleList|RepeatShape|FallbackCover|GroupCover|ChatGifView|SeasonSparks|MomoButterfly|ScratchMarks|SQUINT|lockPortrait|useUnread|NapBehind|PeopleRow|CaptionPanel|SwipePager|useConfirmMenu|MomoCushion|TypePicker|GroupHeaderTitle|trackOf|reportMessage|useMessageReactions|gearFor|quoteText|DeletedMessage|EpisodeStepper|EpisodeShortcuts|EpisodeJump|SeasonChips|RatingPicker|TermsConsent|ModeTabs|ScrollButton|Tool|Action|SeasonCard|HindLegs)$/.test(
+        /^(CatchUpButton|UserRow|PeopleList|RepeatShape|FallbackCover|GroupCover|ChatGifView|SeasonSparks|MomoButterfly|ScratchMarks|SQUINT|lockPortrait|useUnread|NapBehind|PeopleRow|CaptionPanel|SwipePager|useConfirmMenu|MomoCushion|TypePicker|GroupHeaderTitle|trackOf|reportMessage|useMessageReactions|gearFor|quoteText|DeletedMessage|EpisodeStepper|EpisodeShortcuts|EpisodeJump|SeasonChips|RatingPicker|TermsConsent|ModeTabs|ScrollButton|Tool|Action|SeasonCard|HindLegs|FriendPicker|ActionMenu|ConversationRow|DateField|SupporterBadge|ListCard)$/.test(
           x,
         ),
       ) ||

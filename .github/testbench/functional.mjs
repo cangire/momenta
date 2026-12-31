@@ -146,6 +146,7 @@ if (process.argv[2] === "generate") {
       " · Doğrudan test bağlantısı bulunamayan mobil kaynaklar · " +
       plan.noDirectImport.length,
   );
+  if (ai?.coverage && ai.sha === plan.sha) assert.deepEqual(plan.noDirectImport, [], "Missing executed mobile checks");
   assert(report.success && plan.passed > 0, "Jest failed or produced no passing tests");
   assert(
     plan.generated.every((c) => c.status === "passed"),
