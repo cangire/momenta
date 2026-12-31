@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
 import type { DenizMood } from "@/lib/deniz";
+import { MOVES, useDenizGesture, type DenizGesture } from "@/lib/deniz-gesture";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import type { Season } from "@/lib/supporter-theme";
 
@@ -19,22 +20,34 @@ const HATS: Record<Season, ImageSourcePropType> = {
   autumn: require("@/assets/images/deniz/hat-autumn.png"),
   newyear: require("@/assets/images/deniz/hat-newyear.png"),
 };
+const LICK: ImageSourcePropType = require("@/assets/images/deniz/head-lick.png");
+const PAW: ImageSourcePropType = require("@/assets/images/deniz/paw.png");
+const MARKS: ImageSourcePropType = require("@/assets/images/deniz/marks.png");
+const POPCORN: ImageSourcePropType = require("@/assets/images/deniz/popcorn.png");
 /** Kuyruğun gövdeye bağlandığı yer (scripts/deniz-kedi.mjs tuvalinde 30,-17). */
 const TAIL_ORIGIN = ["70.5%", "85.6%", 0];
+/** Omuz (-25,-32) ve boyun (0,-46). */
+const PAW_ORIGIN = ["32.9%", "75.3%", 0];
+const HEAD_ORIGIN = ["50%", "65.8%", 0];
+/** İtilen kutu kendi ortasından (-60,-12) döner. */
+const POPCORN_ORIGIN = ["8.9%", "89%", 0];
 
 interface Props {
   size: number;
   mood?: DenizMood;
   /** Destekçinin teması: bere, çiçek, gözlük, yaprak ya da yılbaşı şapkası. */
   season?: Season | null;
+  /** Arada bir oynayacağı jestler; verilmezse yalnızca kuyruk ve göz. Uyurken oynamaz. */
+  gestures?: DenizGesture[];
 }
 
 /**
- * Deniz: hepsi aynı tuvaldeki katmanlar. Kuyruk sallanır, gözler kırpılır, sevinince zıplar. "Hareketi Azalt" açıksa
+ * Deniz: hepsi aynı tuvaldeki katmanlar. Kuyruk sallanır, gözler kırpılır, sevinince zıplar, arada bir jest yapar. "Hareketi Azalt" açıksa
  * durur. Süs sayılır, ekran okuyucu atlar; adı ve işi üstünde durduğu düğmede yazar.
  */
-export function DenizCat({ size, mood = "idle", season = null }: Props) {
+export function DenizCat({ size, mood = "idle", season = null, gestures }: Props) {
   const still = useReducedMotion();
+  const { gesture, at } = useDenizGesture(mood === "sleep" ? undefined : gestures);
   const [wag] = useState(() => new Animated.Value(0));
   const [blink] = useState(() => new Animated.Value(0));
   const [hop] = useState(() => new Animated.Value(0));
@@ -62,6 +75,10 @@ export function DenizCat({ size, mood = "idle", season = null }: Props) {
 
   const rotate = wag.interpolate({ inputRange: [0, 1], outputRange: ["-5deg", "9deg"] });
   const translateY = hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.09] });
+  const turn = ([inputRange, degrees]: [number[], number[]]) => ({
+    rotate: at.interpolate({ inputRange, outputRange: degrees.map((d) => `${d}deg`) }),
+  });
+  const track = (inputRange: number[], outputRange: number[]) => at.interpolate({ inputRange, outputRange });
   return (
     <Animated.View
       style={{ width: size, height: size, transform: [{ translateY }] }}
@@ -72,12 +89,61 @@ export function DenizCat({ size, mood = "idle", season = null }: Props) {
     >
       <Animated.Image source={TAIL} style={[styles.layer, { transformOrigin: TAIL_ORIGIN, transform: [{ rotate }] }]} />
       <Image source={BODY} style={styles.layer} />
-      <Image source={HEADS[mood]} style={styles.layer} />
-      {mood === "idle" ? <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} /> : null}
-      {season ? (
-        <View style={styles.layer} testID={`deniz-hat-${season}`}>
-          <Image source={HATS[season]} style={styles.layer} />
-        </View>
+      {gesture === "push" ? (
+        <Animated.Image
+          testID="deniz-popcorn"
+          source={POPCORN}
+          style={[
+            styles.layer,
+            {
+              transformOrigin: POPCORN_ORIGIN,
+              opacity: track([0, 0.06, 0.86, 1], [0, 1, 1, 0]),
+              transform: [
+                { translateX: track([0, 0.52, 0.66, 1], [0, 0, -size * 0.12, -size * 0.24]) },
+                {
+                  translateY: track(
+                    [0, 0.64, 0.72, 0.8, 0.88, 1],
+                    [0, 0, 0.05, 0.22, 0.48, 0.8].map((y) => y * size),
+                  ),
+                },
+                { rotate: at.interpolate({ inputRange: [0, 0.6, 1], outputRange: ["0deg", "0deg", "-200deg"] }) },
+              ],
+            },
+          ]}
+        />
+      ) : null}
+      {gesture === "scratch" ? (
+        <Animated.Image
+          source={MARKS}
+          style={[styles.layer, { opacity: track([0, 0.26, 0.34, 0.8, 1], [0, 0, 0.8, 0.8, 0]) }]}
+        />
+      ) : null}
+      <Animated.View
+        style={[styles.layer, gesture && { transformOrigin: HEAD_ORIGIN, transform: [turn(MOVES[gesture].head)] }]}
+      >
+        <Image source={gesture === "lick" ? LICK : HEADS[mood]} style={styles.layer} />
+        {mood === "idle" && gesture !== "lick" ? (
+          <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} />
+        ) : null}
+        {season ? (
+          <View style={styles.layer} testID={`deniz-hat-${season}`}>
+            <Image source={HATS[season]} style={styles.layer} />
+          </View>
+        ) : null}
+      </Animated.View>
+      {gesture ? (
+        <Animated.Image
+          testID={`deniz-${gesture}`}
+          source={PAW}
+          style={[
+            styles.layer,
+            {
+              transformOrigin: PAW_ORIGIN,
+              opacity: track([0, 0.05, 0.95, 1], [0, 1, 1, 0]),
+              transform: [turn(MOVES[gesture].paw)],
+            },
+          ]}
+        />
       ) : null}
     </Animated.View>
   );
