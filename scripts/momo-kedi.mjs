@@ -1,6 +1,6 @@
 // Asistan kedisi Momo'nun görselleri. Çizim burada; değişince: node scripts/momo-kedi.mjs
-// Katmanlar aynı tuvalde üst üste gelir (components/momo-cat.tsx): gövde, kulaklar, baş (açık / kapalı / sevinçli / yalayan), şapka;
-// jestlerde mısır kutusu, esneyen ağız ve kelebek; bitirince gözlük ya da kulaklık. Kuyruk ve uzanan kol resim değil: components/momo-tail.tsx, momo-arm.tsx.
+// Katmanlar aynı tuvalde üst üste gelir (components/momo-cat.tsx): gövde, kulaklar, baş (açık / kapalı / sevinçli), şapka;
+// jestlerde mısır kutusu, esneyen ağız, dil ve kelebek; bitirince gözlük ya da kulaklık. Kuyruk ve ön bacaklar resim değil: components/momo-tail.tsx, momo-arm.tsx.
 // Kullanılan tarayıcı: kurulu Chrome ya da E2E_CHROME.
 import { chromium } from "playwright-core";
 
@@ -18,10 +18,7 @@ const FUR = "#F2A33A",
 const st = (w = 2.4) => `stroke="${LINE}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 
 const body = `<path d="M-32 0C-40-30-26-66 0-66S40-30 32 0Z" fill="${FUR}" ${st()}/><path d="M-15 0C-20-24-12-46 0-46S20-24 15 0Z" fill="${BELLY}"/>
-<path d="M-36-22l10 1M-37-13l10 0M36-22l-10 1M37-13l-10 0" stroke="${DARK}" stroke-width="4" stroke-linecap="round"/>
-<path d="M4 0c0-12 20-12 18 0Z" fill="${FUR}" ${st()}/><path d="M10-4v3.500M15.500-4v3.500" fill="none" ${st(1.5)}/>`;
-/** Kalkan ön ayak ayrı katman: jestte yerini uzanan kola (momo-arm.tsx) bırakır, kedi üç bacaklı görünmez. */
-const foot = `<path d="M-22 0c-2-12 18-12 18 0Z" fill="${FUR}" ${st()}/><path d="M-15.500-4v3.500M-10-4v3.500" fill="none" ${st(1.5)}/>`;
+<path d="M-36-22l10 1M-37-13l10 0M36-22l-10 1M37-13l-10 0" stroke="${DARK}" stroke-width="4" stroke-linecap="round"/>`;
 
 /** Boş kutu: içindeki taneleri uygulama çizer (momo-popcorn.tsx), döküldükçe eksilsinler. */
 const popcorn = `<path d="M-70-20h20l-3 20h-14Z" fill="#fff" stroke="#8E1B22" stroke-width="2" stroke-linejoin="round"/><path d="M-66.500-19h4l.8 18h-3Z M-57.500-19h4l-1.800 18h-3Z" fill="#D93A3F"/><ellipse cx="-60" cy="-20" rx="10" ry="3.200" fill="#5A1519" stroke="#8E1B22" stroke-width="2"/>`;
@@ -34,7 +31,6 @@ const EYES = {
   closed: `<path d="M-23 3q7 6 14 0M9 3q7 6 14 0" fill="none" ${st(3)}/>`,
   happy: `<path d="M-24 5q8-10 15 0M9 5q8-10 15 0" fill="none" ${st(3.2)}/>`,
 };
-EYES.lick = EYES.closed;
 /** Esnerken gözler sıkılır. */
 EYES.yawn = `<path d="M-25-1q8 9 16 1M9 0q8 8 16-1" fill="none" ${st(3)}/>`;
 /** Açık gözler başın üstünde ayrı: göz akı ve göz bebeği. Göz bebeği (sol gözde çizili) uygulamada her gözde ayrı kayar (momo-eyes.tsx). */
@@ -43,7 +39,8 @@ const pupil = `<ellipse cx="-17" cy="1" rx="6" ry="7.300" fill="${EYE}"/><circle
 EYES.none = "";
 /** Esneyen ağız ayrı katman; uygulama üst kenarından aşağı açar. */
 const yawn = `<path d="M-11 19C-11 15 11 15 11 19 13 32 8 38 0 38S-13 32-11 19Z" fill="#8E2F36" ${st(2)}/><path d="M-7.500 32q7.500-7 15 0-2 5-7.500 5t-7.500-5Z" fill="#F28B82"/><path d="M-8 17.500l1.800 4.500 1.800-5M8 17.500l-1.800 4.500-1.800-5" fill="#fff"/>`;
-const TONGUE = `<path d="M-8 19q8 5 16 0" fill="none" ${st(2)}/><path d="M-5 20.500q5 2 10 0v7a5 5 0 0 1-10 0Z" fill="#F28B82" ${st(1.8)}/><path d="M0 22v6" ${st(1.2)}/>`;
+/** Yalarken ağızdan uzayan dil; kökü gülüşün altında kalsın diye üstüne ağız çizgisi yeniden konur. */
+const TONGUE = `<path d="M-5 20.500v9a5 5 0 0 0 10 0v-9" fill="#F28B82" ${st(1.8)}/><path d="M0 23v6" ${st(1.2)}/>`;
 const SMILE = `<path d="M0 17v2.500M-8 20q4 5 8 0 4 5 8 0" fill="none" ${st(2)}/>`;
 const LAUGH = `<path d="M-9 18q9 5 18 0-1 10-9 10t-9-10Z" fill="#8E2F36" ${st(1.8)}/><path d="M-4 25q4-3 8 0-1 3-4 3t-4-3Z" fill="#F28B82"/>`;
 const CHEEKS = `<ellipse cx="-31" cy="14" rx="6" ry="4" fill="#F28B82" opacity=".55"/><ellipse cx="31" cy="14" rx="6" ry="4" fill="#F28B82" opacity=".55"/>`;
@@ -52,7 +49,7 @@ const head = (eyes) =>
   onHead(`<path d="M0-35C27-35 45-19 45 3 45 23 27 34 0 34S-45 23-45 3C-45-19-27-35 0-35Z" fill="${FUR}" ${st()}/>
 <path d="M0-33v11M-10-31l2 9M10-31l-2 9M-43 4l9 1M-41 12l8-1M43 4l-9 1M41 12l-8-1" stroke="${DARK}" stroke-width="4" stroke-linecap="round" fill="none"/>
 <ellipse cx="0" cy="18" rx="17" ry="12" fill="${BELLY}"/>${eyes === "happy" ? CHEEKS : ""}${EYES[eyes]}
-<path d="M-4.5 11h9q-1 5-4.5 6-3.500-1-4.500-6Z" fill="${NOSE}"/>${{ happy: LAUGH, lick: TONGUE, yawn: "" }[eyes] ?? SMILE}
+<path d="M-4.5 11h9q-1 5-4.5 6-3.500-1-4.500-6Z" fill="${NOSE}"/>${{ happy: LAUGH, yawn: "" }[eyes] ?? SMILE}
 <path d="M-27 16l-23-3M-27 21l-21 5M27 16l23-3M27 21l21 5" stroke="${LINE}" stroke-width="1.3" opacity=".6" stroke-linecap="round"/>`);
 
 function hat(t) {
@@ -88,12 +85,12 @@ const butterfly = `<g transform="translate(0 -69)">${[-1, 1].map((s) => `<path d
 
 const layers = {
   body,
-  foot,
   "ear-left": ear(-1),
   "ear-right": ear(1),
   "head-closed": head("closed"),
   "head-happy": head("happy"),
-  "head-lick": head("lick"),
+  tongue: onHead(TONGUE),
+  smile: onHead(SMILE),
   "head-yawn": head("yawn"),
   "head-blank": head("none"),
   eyes: onHead(whites),

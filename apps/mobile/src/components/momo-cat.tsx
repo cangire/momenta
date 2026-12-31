@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
-import { ARMS, MomoArm, SHOWN } from "@/components/momo-arm";
+import { MomoArm } from "@/components/momo-arm";
 import { MomoButterfly } from "@/components/momo-butterfly";
 import { MomoEars } from "@/components/momo-ears";
 import { MomoEyes } from "@/components/momo-eyes";
@@ -42,8 +42,8 @@ const GEAR: Record<MomoGear, ImageSourcePropType> = {
 };
 const YAWN: ImageSourcePropType = require("@/assets/images/momo/head-yawn.png");
 const MOUTH: ImageSourcePropType = require("@/assets/images/momo/yawn.png");
-const LICK: ImageSourcePropType = require("@/assets/images/momo/head-lick.png");
-const FOOT: ImageSourcePropType = require("@/assets/images/momo/foot.png");
+const TONGUE: ImageSourcePropType = require("@/assets/images/momo/tongue.png");
+const SMILE: ImageSourcePropType = require("@/assets/images/momo/smile.png");
 /** Boyun (0,-46). */
 const HEAD_ORIGIN = ["50%", "65.8%", 0];
 /** Esneyen ağzın üst kenarı (0,-62): oradan aşağı açılır. */
@@ -55,6 +55,12 @@ const REST: Track = [
 const OPENING = [0, 0.12, 0.36, 0.62, 0.78, 1];
 const MOUTH_X = smooth([OPENING, [0.5, 0.5, 1, 1, 0.5, 0.5]]);
 const MOUTH_Y = smooth([OPENING, [0.1, 0.1, 1, 1, 0.1, 0.1]]);
+/** Dilin kökü (0,-57.5) ve yalarken boyu: patiye değince uzar (momo-arm.tsx, lick), sonunda ağza çekilir. */
+const TONGUE_ORIGIN = ["50%", "57.9%", 0];
+export const TONGUE_OUT = smooth([
+  [0, 0.12, 0.18, 0.26, 0.35, 0.44, 0.53, 0.62, 0.71, 0.79, 1],
+  [0, 0, 1, 0.55, 1, 0.55, 1, 0.55, 1, 0, 0],
+]);
 /** Oturduğu yer (0,0): beden buradan eğilir. */
 const GROUND_ORIGIN = ["50%", "97.3%", 0];
 
@@ -144,15 +150,10 @@ export function MomoCat({
         >
           <MomoTail size={size} mood={mood} still={still} />
           <Image source={BODY} style={styles.layer} />
-          {/* Kalkan ön ayak: yerini kola bırakır. */}
-          <Animated.Image
-            source={FOOT}
-            style={[
-              styles.layer,
-              !!gesture &&
-                gesture in ARMS && { opacity: at.interpolate({ inputRange: SHOWN, outputRange: [1, 0, 0, 1] }) },
-            ]}
-          />
+          {/* Öbür ön bacak: aynı bacağın aynası, hep yerde. */}
+          <View style={[styles.layer, styles.mirror]}>
+            <MomoArm gesture={null} at={at} size={size} />
+          </View>
           <Animated.View
             style={[styles.layer, gesture && { transformOrigin: HEAD_ORIGIN, transform: [turn(MOVES[gesture].head)] }]}
           >
@@ -160,15 +161,24 @@ export function MomoCat({
             <Image source={HEADS[mood]} style={styles.layer} />
             {mood === "idle" ? <MomoEyes gesture={gesture} at={at} size={size} /> : null}
             {gesture === "lick" ? (
-              <Animated.Image
-                source={LICK}
-                style={[styles.layer, { opacity: track([0, 0.09, 0.14, 0.76, 0.84, 1], [0, 0, 1, 1, 0, 0]) }]}
-              />
+              <>
+                {/* Gözler göz kırpar gibi çabucak kapanır; dil ağızdan uzar, her yalayışta biraz çekilir. */}
+                <Animated.Image
+                  source={HEADS.sleep}
+                  style={[styles.layer, { opacity: track([0, 0.09, 0.106, 0.82, 0.836, 1], [0, 0, 1, 1, 0, 0]) }]}
+                />
+                <Animated.Image
+                  testID="momo-tongue"
+                  source={TONGUE}
+                  style={[styles.layer, { transformOrigin: TONGUE_ORIGIN, transform: [{ scaleY: plain(TONGUE_OUT) }] }]}
+                />
+                <Image source={SMILE} style={styles.layer} />
+              </>
             ) : null}
             {gesture === "yawn" ? (
               <Animated.View
                 testID="momo-yawn"
-                style={[styles.layer, { opacity: track([0, 0.08, 0.16, 0.74, 0.84, 1], [0, 0, 1, 1, 0, 0]) }]}
+                style={[styles.layer, { opacity: track([0, 0.1, 0.118, 0.78, 0.798, 1], [0, 0, 1, 1, 0, 0]) }]}
               >
                 <Image source={YAWN} style={styles.layer} />
                 <Animated.Image
@@ -197,7 +207,7 @@ export function MomoCat({
               </View>
             ) : null}
           </Animated.View>
-          {gesture ? <MomoArm gesture={gesture} at={at} size={size} /> : null}
+          <MomoArm gesture={gesture} at={at} size={size} />
         </Animated.View>
         {gesture === "scratch" ? <ScratchMarks at={at} size={size} /> : null}
         {gesture === "chase" ? <MomoButterfly at={at} size={size} /> : null}
