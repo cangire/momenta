@@ -5,7 +5,9 @@ import { setMomoHidden } from "@/lib/momo";
 import { emitFinished } from "@/lib/finished-event";
 import { t } from "@/lib/i18n";
 import { emitMomoMoment } from "@/lib/momo-moment";
-import { setOwnTheme } from "@/lib/own-season";
+import { loadOwnTheme, setOwnTheme, THEME_WAIT_MS } from "@/lib/own-season";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getThemeChoice, type ThemeChoice } from "@/lib/supporter-theme";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
 let mockFocus: (() => void) | null = null;
@@ -22,6 +24,11 @@ jest.mock("@/lib/supabase", () => ({
   },
 }));
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
+
+jest.mock("@/lib/supporter-theme", () => ({
+  ...jest.requireActual("@/lib/supporter-theme"),
+  getThemeChoice: jest.fn(async () => null),
+}));
 
 const hidden = { includeHiddenElements: true };
 
@@ -40,6 +47,50 @@ it("kedi ve sözü görünür; destekçi değilse şapkasızdır, destekçide te
   expect(screen.queryByTestId(/momo-hat/, hidden)).toBeNull();
   await act(async () => setOwnTheme("u", "winter"));
   expect(screen.getByTestId("momo-hat-winter", hidden)).toBeTruthy();
+});
+
+describe("destekçinin şapkası sonradan belirmez", () => {
+  const cat = () => screen.queryByTestId("momo-idle", hidden);
+  const hat = (s: string) => screen.queryByTestId(`momo-hat-${s}`, hidden);
+  /** Sunucunun cevabı elle verilir. */
+  const slowServer = () => {
+    let answer: (choice: ThemeChoice) => void = () => {};
+    jest.mocked(getThemeChoice).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    return (choice: ThemeChoice) => act(async () => answer(choice));
+  };
+
+  it("ilk açılışta tema gelene kadar bekler, sonra şapkasıyla belirir", async () => {
+    await AsyncStorage.removeItem("momenta.ownTheme");
+    const answer = slowServer();
+    await render(<AskMomo />);
+    await act(async () => void loadOwnTheme("u", true));
+    expect(cat()).toBeNull();
+    await answer("winter");
+    expect([cat(), hat("winter")].every(Boolean)).toBe(true);
+  });
+
+  it("sonraki açılışlarda cihazdaki tercihle hemen belirir, sunucudaki değiştiyse ona geçer", async () => {
+    setOwnTheme("u", "winter");
+    setOwnTheme(null, null);
+    const answer = slowServer();
+    await render(<AskMomo />);
+    await act(async () => void loadOwnTheme("u", true));
+    expect(hat("winter")).toBeTruthy();
+    await answer("autumn");
+    expect(hat("autumn")).toBeTruthy();
+  });
+
+  it("cihazdaki tercih başka hesabınsa kullanılmaz; cevap gelmezse Momo şapkasız da olsa belirir", async () => {
+    setOwnTheme("baska", "winter");
+    setOwnTheme(null, null);
+    slowServer();
+    await render(<AskMomo />);
+    await act(async () => void loadOwnTheme("u", true));
+    expect(cat()).toBeNull();
+    await act(async () => jest.advanceTimersByTime(THEME_WAIT_MS));
+    expect(cat()).toBeTruthy();
+    expect(screen.queryByTestId(/momo-hat/, hidden)).toBeNull();
+  });
 });
 
 it("bir şey bitirip ana sayfaya dönünce sevinir", async () => {

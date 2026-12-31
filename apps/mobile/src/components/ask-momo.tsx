@@ -10,7 +10,7 @@ import { momoState, useMomoHidden, type MomoMood } from "@/lib/momo";
 import { useFinishedGear } from "@/lib/momo-gear";
 import { MOMO_GESTURES } from "@/lib/momo-gesture";
 import { t, type TKey } from "@/lib/i18n";
-import { useOwnSeason } from "@/lib/own-season";
+import { useOwnSeason, useOwnSeasonWaiting } from "@/lib/own-season";
 
 const LINES: Record<MomoMood, TKey[]> = {
   idle: ["momo.idle1", "momo.idle2", "momo.idle3", "momo.idle4"],
@@ -23,6 +23,7 @@ const CAT = 84;
 export function AskMomo() {
   const hidden = useMomoHidden();
   const season = useOwnSeason();
+  const waiting = useOwnSeasonWaiting();
   const [state, setState] = useState(() => momoState());
   const [focused, setFocused] = useState(false);
   // Sayfaya her dönüşte: az önce bir şey bitirildiyse sevinir, gece olduysa uyur.
@@ -46,10 +47,10 @@ export function AskMomo() {
           accessibilityRole="button"
           accessibilityLabel={hidden ? t("home.ask") : `${line} ${t("momo.ask")}`}
         >
-          {/* Tercih okunana kadar yeri boş durur: sayfa sonradan kaymasın. */}
+          {/* Tercih ve destekçi teması okunana kadar yeri boş durur: sayfa sonradan kaymasın. */}
           {hidden ? null : (
             <View style={styles.perch}>
-              {hidden === null ? null : (
+              {hidden === null || waiting ? null : (
                 <>
                   <View style={styles.bubble}>
                     <Text style={styles.line} numberOfLines={2}>
