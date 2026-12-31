@@ -115,9 +115,13 @@ export async function tab(context) {
   return { page, errors };
 }
 
-/** Sayfayı açar; istekler durulana kadar bekler. */
+/** Sayfayı açar; yazı görünene ve istekler durulana kadar bekler. Boş kalan sayfada hata vermez, çağıran bakar. */
 export async function open(page, path) {
   await page.goto(path);
+  // Yavaş makinede uygulama çizilmeden de ağ durulur: yalnızca ağı beklemek dolu sayfayı boş gösterir.
+  await page
+    .waitForFunction(() => document.body.innerText.trim().length >= 10, null, { timeout: 15_000 })
+    .catch(() => {});
   await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
 }
 
