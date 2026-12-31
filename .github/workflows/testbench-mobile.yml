@@ -28,7 +28,17 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm --filter mobile exec jest --ci --maxWorkers=3 --preset=jest-expo/${{ matrix.platform }}
+      - run: pnpm --filter mobile exec jest --ci --maxWorkers=3 --testTimeout=20000 --preset=jest-expo/${{ matrix.platform }} --json --outputFile="$RUNNER_TEMP/raw-tests.json"
+      - name: Record individual test outcomes
+        if: always()
+        run: python3 .github/testbench/report.py jest-${{ matrix.platform }} "$RUNNER_TEMP/raw-tests.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cases-jest-${{ matrix.platform }}
+          path: cases.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Check platform bundle
         run: pnpm --filter mobile exec expo export --platform ${{ matrix.platform }} --output-dir "$RUNNER_TEMP/bundle"
         env:
@@ -60,7 +70,17 @@ jobs:
           sed -i "s/\"project_id\": \"momenta\"/\"project_id\": \"$project\"/" supabase/config.jsonc
           trap 'supabase stop --no-backup >/dev/null 2>&1 || true' EXIT
           supabase start --exclude realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/stack.log" 2>&1
-          python3 "$GITHUB_WORKSPACE/.github/testbench/multiuser.py"
+          python3 "$GITHUB_WORKSPACE/.github/testbench/multiuser.py" "$RUNNER_TEMP/raw-tests.json"
+      - name: Record individual test outcomes
+        if: always()
+        run: python3 .github/testbench/report.py multiuser "$RUNNER_TEMP/raw-tests.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cases-multiuser
+          path: cases.json
+          if-no-files-found: error
+          retention-days: 30
 
   build_android:
     name: Build / android
@@ -177,7 +197,7 @@ jobs:
         with:
           name: maestro-${{ matrix.device }}
           path: evidence/
-          retention-days: 5
+          retention-days: 30
 
   native_ios:
     needs: build_ios

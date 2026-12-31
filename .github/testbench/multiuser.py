@@ -661,6 +661,8 @@ def suite(db):
 
 if __name__ == "__main__":
     rows = suite(Local(Path.cwd(), "supabase"))
+    if len(sys.argv) == 2:
+        Path(sys.argv[1]).write_text(json.dumps(rows))
     for passed, title in rows:
         print("PASS" if passed else "FAIL", title)
     if len(rows) != CASE_COUNT or not all(ok for ok, _ in rows):

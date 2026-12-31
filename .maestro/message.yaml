@@ -32,8 +32,8 @@ appId: app.momenta.mobile
 - assertNotVisible: ".*👍 1.*"
 - waitForAnimationToEnd
 - longPressOn: "HelloDeniz"
-- tapOn: "Delete message|Mesajı sil"
-- tapOn: "Yes, delete|Evet, sil"
+- tapOn: ".*(Delete message|Mesajı sil)$"
+- tapOn: ".*(Yes, delete|Evet, sil)$"
 - assertVisible: "This message was deleted|Bu mesaj silindi"
 - assertNotVisible: "HelloDeniz"
 - assertNotVisible: ".*🔥 1.*"
