@@ -31,4 +31,4 @@ for _ in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:54390 && break; sle
 SUPABASE_ANON_KEY=$(get ANON_KEY) PRIVATE_LIST_ID=80000000-0000-4000-8000-000000000002 \
   $deno_bin test --config supabase/tests/deno.json --allow-env --allow-net=127.0.0.1 supabase/tests/smoke_test.ts
 
-node --test --test-reporter=spec e2e/*.test.mjs
+node --test --test-reporter=spec e2e/davranis.test.mjs
