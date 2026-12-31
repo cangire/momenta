@@ -14,7 +14,9 @@ bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
 - [ ] Yayın günü `legal.json` içindeki `updated` tarihini o güne çek, `node scripts/build-legal.mjs`.
 - [ ] Telefonda baştan sona deneme (iPhone + Android).
 - [ ] Sürüm notlarının onayı (`magaza-1.2.0.md`, taslak hazır).
-- [ ] Yeni mağaza ekran görüntüleri (çekim listesi `magaza-1.2.0.md` 6. bölümde).
+- [x] Yeni mağaza ekran görüntüleri, Türkçe ve İngilizce (2026-12-31 çekildi; sahibinin Mac'inde
+  `store-assets/1.2.0/` ve içindeki `en/`, depoya girmez).
+- [ ] Yüklemeden önce takvim görselini (5) iki dilde yenile: "Aralık 2026" yazıyor.
 - [ ] Google Play Veri güvenliği formunu doldur (cevaplar `magaza-1.2.0.md` 4. bölümde).
 - [ ] App Store gizlilik etiketinde "Yaklaşık konum"u işaretle.
 - [ ] EAS derleme onayı (iOS + Android; kota düşük).
@@ -30,7 +32,8 @@ bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
    music-match person reels search steam-link-start steam-sync suggestions upcoming video-match xbox-sync.
    Sonra oturumsuz istek 401 / 403 dönmeli.
 4. Eski sürüm (1.1.0) yeni veritabanıyla denenir: giriş, akış, yorum, sohbet, hesap sıfırlama.
-5. EAS derlemeleri, TestFlight ve Play kapalı test, sonra mağaza incelemesi.
+5. EAS derlemeleri, TestFlight ve Play kapalı test, sonra mağaza incelemesi. Mağaza görselleri 1.2.0 ile birlikte
+   yüklenir, daha önce değil (2026-12-31 kararı): 1.1.0'da yeni tasarım yok.
 6. Web, `share-worker` ve `legal-site`; Supabase panelindeki e-posta şablonları (`supabase/templates`).
 7. Gerçek bir kapatılmış hesapla giriş ve engelli e-postayla kayıt denemesi (test hesabı).
 
