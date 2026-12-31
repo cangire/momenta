@@ -3,6 +3,7 @@
 // düğmesi yayının kendi sayfasına götürür. Bağımlılık yok: XML, düzenli ifadelerle okunur.
 
 import { pageCredit, pageImage } from "./feed-images.ts";
+import { mixCorner } from "./feed-mix.ts";
 import type { CatalogItem } from "./tmdb.ts";
 
 export interface FeedSource {
@@ -50,7 +51,7 @@ export const FEED_SOURCES: FeedSource[] = [
     id: "sarkac",
     name: "Sarkaç",
     url: "https://sarkac.org/feed/",
-    topic: "Bilim ve Kültür",
+    topic: "Bilim",
     lang: "tr",
     checkImages: true,
     summaryMax: 300,
@@ -290,6 +291,7 @@ export function mergeLanes<T>(lanes: { lang: "tr" | "en"; items: T[] }[], firstL
  * Makale köşesi: her kaynaktan son yazılar (en yeniler; yayın başına Türkçede en fazla `perTurkish`, diğerlerinde
  * `perSource`). Türkçe kullanıcıya önce Türkçe
  * yayınlar, sonra İngilizceler; yayınlar sırayla. Görseli olan yazılar öne.
+ * Her konunun ilk yazılarında en az 3 yayın olsun diye konular yayınlara dağıtılır (feed-mix.ts).
  */
 export async function feedCorner(perSource = 3, onlyLang?: "tr" | "en", perTurkish = 5): Promise<CatalogItem[]> {
   // İngilizce kullanıcıya yalnızca İngilizce yayınlar (Türkçe kullanıcıya ikisi karışık).
@@ -307,5 +309,6 @@ export async function feedCorner(perSource = 3, onlyLang?: "tr" | "en", perTurki
       .slice(0, sources[i].lang === "tr" ? perTurkish : perSource);
     lanes.push({ lang: sources[i].lang, items: await Promise.all(picked.map((f) => feedToItem(sources[i], f))) });
   }
-  return mergeLanes(lanes, onlyLang ? undefined : "tr");
+  const firstLang = onlyLang ? undefined : "tr";
+  return mixCorner(mergeLanes(lanes, firstLang), firstLang);
 }

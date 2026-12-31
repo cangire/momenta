@@ -160,3 +160,19 @@ Deno.test("feedCorner: seyrek yayımlayanın eski ve tarihsiz yazıları alınma
     stub.restore();
   }
 });
+
+Deno.test("feedCorner: her konunun ilk 5 yazısında en az 3 yayın var", async () => {
+  const rss = (p: string) =>
+    `<rss>${Array.from({ length: 8 }, (_, i) => `<item><title>Yazı ${i}</title><link>https://x.test/${p}${i}</link><pubDate>${new Date().toUTCString()}</pubDate></item>`).join("")}</rss>`;
+  const stub = stubFetch((url) => new Response(rss(url.host)));
+  try {
+    const items = await feedCorner();
+    for (const topic of new Set(items.map((i) => i.genres![0]))) {
+      const shown = items.filter((i) => i.genres![0] === topic).slice(0, 5);
+      assertEquals(new Set(shown.map((i) => i.metadata.feed_source)).size >= 3, true, topic);
+    }
+    assertEquals(new Set(items.map((i) => i.genres![0])), new Set(["Bilim", "Fikir"]));
+  } finally {
+    stub.restore();
+  }
+});
