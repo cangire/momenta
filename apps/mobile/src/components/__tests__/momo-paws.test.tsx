@@ -8,7 +8,7 @@ import { TONGUES } from "@/lib/momo-face";
 import { gaze } from "@/lib/momo-flight";
 import { LENGTH } from "@/lib/momo-gesture";
 import { claws, CUSHION, PERCH, PRESSES, pricks } from "@/lib/momo-knead";
-import { LEG_UP, WASH_MOVES, WASH_TONGUE } from "@/lib/momo-wash";
+import { LEG_UP, UNDER, WASH_MOVES, WASH_TONGUE } from "@/lib/momo-wash";
 import { RISE, SEATED, SWIPES, TALL, UPRIGHT } from "@/lib/momo-stand";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -17,7 +17,9 @@ jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: () => true }));
 const id = (testID: string) => screen.queryByTestId(testID, { includeHiddenElements: true });
 
 it("tırmalarken önce doğrulur, patiler sırayla çeker, izler silinmeden oturmaz", () => {
-  expect(SWIPES.map((w) => w.other)).toEqual([false, true, false, true, false, true]);
+  expect(SWIPES.map((w) => w.other)).toEqual([false, true, false, true, false, true, false, true]);
+  // Kapıyı açtırmak ister gibi: iki pati önünde yan yanadır.
+  expect(SWIPES.every((w) => Math.abs(w.x) <= 32)).toBe(true);
   expect(SWIPES.every((w, i) => !i || w.from >= SWIPES[i - 1].to)).toBe(true);
   const tall = RISE[0].filter((_, i) => RISE[1][i] <= -TALL + 1e-6);
   expect(tall[0]).toBeLessThan(SWIPES[0].from);
@@ -75,8 +77,19 @@ it("temizlenirken önce patisini, sonra bacağını kaldırıp karnını yalar; 
     expect(value).toHaveLength(when.length);
     expect(when.every((t, i) => !i || t > when[i - 1])).toBe(true);
   }
+  // Karnına eğilirken bacakları başının arkasındadır; yer değiştirince baş diktir, patisi yerdedir.
+  const [behind, front] = [UNDER[0][2], UNDER[0][3]];
+  const tilted = WASH_MOVES.head[0].filter((_, i) => WASH_MOVES.head[1][i] > 0);
+  expect(behind).toBeLessThan(tilted[0]);
+  expect(front).toBeGreaterThan(tilted[tilted.length - 1]);
+  for (const steps of [ARMS.wash!, OTHER_ARM.wash!])
+    expect(steps.find((step) => step[0] === UNDER[0][1])!.slice(1)).toEqual([...DOWN]);
   await render(<MomoCat size={84} act={{ gesture: "wash", at: new Animated.Value(0.5) }} />);
-  expect(["wash", "tongue", "leg-up"].every((part) => id(`momo-${part}`))).toBe(true);
+  expect(
+    ["wash", "tongue", "leg-up"].every(
+      (part) => screen.queryAllByTestId(`momo-${part}`, { includeHiddenElements: true }).length,
+    ),
+  ).toBe(true);
 });
 
 it("otururken ön patileri zeminin önüne sarkar; her jest aynı yerde başlayıp biter", () => {

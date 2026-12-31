@@ -1,19 +1,20 @@
 import { smooth, type Track } from "@/lib/momo-gesture";
 
 /**
- * Tırmalama jestinin çizelgesi (0 → 1): Momo arka ayaklarının üstünde doğrulur, iki patisiyle sırayla ekranı tırmalar,
+ * Tırmalama jestinin çizelgesi (0 → 1): Momo arka ayaklarının üstünde doğrulur, iki patisiyle önünde
+ * yan yana, kapıyı açtırmak ister gibi sırayla tırmalar,
  * yeniden oturur. Ölçüler tuval birimi (scripts/momo-kedi.mjs); x ve y patinin kendi yanında, aynası öbür patide.
  */
-export const SWIPES = Array.from({ length: 6 }, (_, i) => {
-  const from = 0.21 + i * 0.095;
+export const SWIPES = Array.from({ length: 8 }, (_, i) => {
+  const from = 0.2 + i * 0.073;
   const lap = Math.floor(i / 2) % 2;
   return {
     other: i % 2 === 1,
     from,
-    to: from + 0.06,
-    x: lap ? -50 : -57,
-    top: lap ? -71 : -74,
-    bottom: lap ? -33 : -36,
+    to: from + 0.055,
+    x: lap ? -26 : -30,
+    top: lap ? -60 : -63,
+    bottom: lap ? -16 : -18,
   };
 });
 /** Doğrulunca gövdenin yerden yüksekliği. */

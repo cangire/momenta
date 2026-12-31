@@ -7,6 +7,7 @@ import { PRESSES } from "@/lib/momo-knead";
 import { TAP } from "@/lib/momo-nap";
 import { sec } from "@/lib/momo-plan";
 import { SWIPES } from "@/lib/momo-stand";
+import { UNDER } from "@/lib/momo-wash";
 
 /** scripts/momo-kedi.mjs tuvali (146 birim): omuz gövdenin içinde, kol oradan çizgisiz çıkar. */
 const SHOULDER = { x: -23, y: -34 };
@@ -36,15 +37,26 @@ type Step = [at: number, x: number, y: number, bend: number];
 /** Otururken bastığı yer: zeminin biraz önü, ana sayfada çubuğun kenarından üstüne sarkar. Her jest burada başlar ve biter. */
 export const DOWN = [-14.5, 9, 0] as const;
 
+/** Karnına eğilirken patileri biraz açılıp yere dayanır. */
+const BRACED: Step[] = [
+  [0.63, -21, 8, 0],
+  [0.94, -21, 8, 0],
+  [0.985, ...DOWN],
+  [1, ...DOWN],
+];
+
 const scratching = (other: boolean): Step[] => [
   [0, ...DOWN],
   [0.07, ...DOWN],
-  [0.16, -50, -62, 30],
+  [0.11, -46, -30, 20],
+  [0.17, -30, -58, 20],
   ...SWIPES.filter((w) => w.other === other).flatMap(({ from, to, x, top, bottom }): Step[] => [
-    [from, x, top, 25],
-    [to, x + 2, bottom, -10],
+    [from, x, top, 15],
+    // Kolu kısalarak iner: pati yana açılmadan çeker.
+    [from + (to - from) * 0.45, -36, -51, 5],
+    [to, -38, bottom, 0],
   ]),
-  [0.8, -44, -34, 10],
+  [0.83, -37, -16, 5],
   [0.9, ...DOWN],
   [1, ...DOWN],
 ];
@@ -163,9 +175,9 @@ export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
     [0.42, -18, -62, 70],
     [0.462, -35, -80, 40],
     [0.504, -18, -62, 70],
-    [0.5544, -50, -30, 20],
-    [0.6048, ...DOWN],
-    [1, ...DOWN],
+    [0.54, -50, -30, 20],
+    [UNDER[0][1], ...DOWN],
+    ...BRACED,
   ],
   // Kelebeğe iki kez uzanır; pati açılır, kapanır, boş kalır.
   chase: [
@@ -189,6 +201,7 @@ export const OTHER_ARM: Partial<Record<MomoGesture, Step[]>> = {
   cheer: ARMS.cheer,
   scratch: scratching(true),
   knead: kneading(true),
+  wash: [[0, ...DOWN], [UNDER[0][1], ...DOWN], ...BRACED],
 };
 
 const REST: Step[] = [
