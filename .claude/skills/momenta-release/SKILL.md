@@ -48,6 +48,11 @@ Bu söz yalnızca o PR için merge + deploy + OTA onayıdır; başka PR'ları ka
    geçtiğini doğrula (`grep -ac supabase.co`; 0 ise yayını hemen düzelt). Çıktıda iki "Runtime version" görünür;
    her biri o platformun son derlemesinin fingerprint'iyle aynı olmalı. Biri uyuşmuyorsa o platformu
    `--platform ios|android` ile ayrı yayınla.
+   **Hemen ardından, `dist` silinmeden kod haritalarını Sentry'ye yükle** (apps/mobile içinden; web derlemesi `dist`'i
+   siler): `SENTRY_ORG=momenta-ll SENTRY_PROJECT=momenta-mobile SENTRY_URL=https://de.sentry.io/ npx sentry-expo-upload-sourcemaps dist`
+   (`SENTRY_AUTH_TOKEN` ister; anahtarda yayın yazma yetkisi olmalı). Yüklenmezse yayın çalışır ama güncelleme alan
+   telefonların hataları Sentry'de **ilgisiz dosya ve satırla** görünür: 2026-12-31'e kadar OTA haritaları hiç
+   yüklenmemişti, yalnızca mağaza derlemelerininki vardı.
 7. Web kontrolü: önizleme sunucusunda ilgili sayfa açılıyor mu (200 / ekran görüntüsü).
 8. **Web sitesi yayını** — uygulama kodu değişen her yayında (web, uygulamanın tam sürümüdür). Site
    **mymomenta.app**'te, Cloudflare Worker `momenta-web` (web-host/wrangler.toml) üzerinden sunulur; yayın
@@ -100,6 +105,8 @@ export EXPO_TOKEN=proxy-injected CLOUDFLARE_API_TOKEN=proxy-injected \
   3. Birinci adımdaki sorguyla sürümün kaydedildiğini, ayrıca değişen tablo ya da fonksiyonun oluştuğunu doğrula.
 - **Function (4):** Docker olmadığı için `--use-api` ekle: `npx -y supabase@latest functions deploy <ad> --use-api --yes`
   (iç işlerde yine `--no-verify-jwt`).
+- **Kod haritaları (6):** aynı komut, başına `SENTRY_AUTH_TOKEN=proxy-injected`. 403 dönerse kayıtlı Sentry anahtarı
+  yalnızca okuyabiliyordur; kullanıcıdan yayın yazma yetkili (`project:releases`) anahtar istenir.
 - **Web yayını (8):** komut aynı. `Cannot use the access token from location` (9109) hatası, Cloudflare anahtarındaki
   IP kısıtlamasıdır; kullanıcı kısıtlamayı Cloudflare'den kaldırır.
 - **Sentry (9):** `sentry` CLI yok; aynı sorgu API ile (anahtar okuma için; hatayı kapatma bilgisayardan):

@@ -14,7 +14,7 @@ jest.mock("@/lib/sentry", () => ({
   sentryEnabled: false,
   initSentry: jest.fn(),
   setSentryUser: jest.fn(),
-  Sentry: { captureException: jest.fn(), captureMessage: jest.fn() },
+  Sentry: { captureException: jest.fn(), captureMessage: jest.fn(), captureEvent: jest.fn() },
 }));
 
 // Cihaz dili ortama göre değişir (CI'da İngilizce); metin beklentileri Türkçe yazıldı.
