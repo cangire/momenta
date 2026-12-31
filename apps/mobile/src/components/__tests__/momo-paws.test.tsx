@@ -3,7 +3,8 @@ import { Animated } from "react-native";
 
 import { ARMS, OTHER_ARM } from "@/components/momo-arm";
 import { MomoCat } from "@/components/momo-cat";
-import { CUSHION, PERCH, PRESSES } from "@/lib/momo-knead";
+import { TONGUES } from "@/lib/momo-face";
+import { claws, CUSHION, PERCH, PRESSES, pricks } from "@/lib/momo-knead";
 import { RISE, SEATED, SWIPES, TALL, UPRIGHT } from "@/lib/momo-stand";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -26,7 +27,11 @@ it("tırmalarken önce doğrulur, patiler sırayla çeker, izler silinmeden otur
 });
 
 it("minderde patilerini sırayla basar: minder altında kabarır, sönünce yere iner", async () => {
-  for (const [at, value] of [PERCH, ...Object.values(CUSHION)]) {
+  for (const [at, value] of [
+    PERCH,
+    ...Object.values(CUSHION),
+    ...[false, true].flatMap((o) => [claws(o), pricks(o)]),
+  ]) {
     expect(value).toHaveLength(at.length);
     expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
     expect(at[at.length - 1]).toBeCloseTo(1);
@@ -40,8 +45,27 @@ it("minderde patilerini sırayla basar: minder altında kabarır, sönünce yere
     const [down, up] = other ? [OTHER_ARM.knead, ARMS.knead] : [ARMS.knead, OTHER_ARM.knead];
     expect(y(down, at) - y(up, at)).toBeGreaterThan(10);
   }
+  // Tırnaklar yalnızca basan patide çıkar.
+  const out = (other: boolean, t: number) => claws(other)[1][claws(other)[0].indexOf(t)];
+  for (const { at, other } of PRESSES) {
+    expect(out(other, at)).toBe(1);
+    expect(claws(!other)[0]).not.toContain(at);
+  }
   await render(<MomoCat size={84} act={{ gesture: "knead", at: new Animated.Value(0.5) }} />);
   expect(["cushion", "knead", "knead-other"].every((part) => id(`momo-${part}`))).toBe(true);
+  expect(screen.getAllByTestId("momo-claws", { includeHiddenElements: true })).toHaveLength(2);
   await screen.rerender(<MomoCat size={84} />);
   expect(id("momo-cushion")).toBeNull();
+});
+
+it("temizlenirken önce patisini, sonra göğsünü yalar; arada patisiyle yüzünü siler", async () => {
+  const [at, out] = TONGUES.wash!;
+  const licking = (from: number, to: number) => at.some((t, i) => t > from && t < to && out[i] === 1);
+  const wipes = ARMS.wash!.filter((step) => step[2] === -80).map((step) => step[0]);
+  expect(wipes).toHaveLength(3);
+  expect(licking(0, wipes[0])).toBe(true);
+  expect(licking(wipes[0], wipes[2])).toBe(false);
+  expect(licking(wipes[2], 1)).toBe(true);
+  await render(<MomoCat size={84} act={{ gesture: "wash", at: new Animated.Value(0.5) }} />);
+  expect(["wash", "tongue"].every((part) => id(`momo-${part}`))).toBe(true);
 });
