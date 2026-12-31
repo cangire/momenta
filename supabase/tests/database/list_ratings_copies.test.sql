@@ -24,7 +24,7 @@ select lives_ok($$select copy_list('80000000-0000-0000-0000-0000000ca001')$$, 'k
 select is((select row(l.title, l.is_public, i.note)::text from lists l join list_items i on i.list_id = l.id
   where l.copied_from = '80000000-0000-0000-0000-0000000ca001'), '(Yaz,f,)', 'kopya gizli ve notsuz');
 select is((select row(my_rating, rating_count)::text from list_extras('80000000-0000-0000-0000-0000000ca001')), '(9,0)', 'az puanda ortalama yok');
-select is((select string_agg(title, ',') from my_liked_lists(extract(year from now() at time zone 'utc')::int)), 'Yaz', 'yılın listesi');
+select is((select string_agg(title, ',') from my_liked_lists(extract(year from now() at time zone 'Europe/Istanbul')::int)), 'Yaz', 'yılın listesi');
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000ca00a');
 select is((select count(*)::int from list_ratings), 0, 'liste sahibi kimin puan verdiğini görmez');
