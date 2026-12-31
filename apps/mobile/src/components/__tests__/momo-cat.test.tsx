@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Animated, StyleSheet } from "react-native";
 
 import { aim, ARMS, LINKS as ARM_LINKS } from "@/components/momo-arm";
@@ -19,6 +19,7 @@ import {
   resetGestures,
   smooth,
 } from "@/lib/momo-gesture";
+import { WAIT_MS } from "@/lib/momo-loaded";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -255,4 +256,34 @@ it("kol ve dil belirip silinmez: ön bacaklar hep durur, jestte kalkıp yerine i
   expect(legs()).toBe(2);
   const [, out] = TONGUE_OUT;
   expect([out[0], out[out.length - 1], Math.max(...out)]).toEqual([0, 0, 1]);
+});
+
+describe("bütün resimler yüklenmeden görünmez", () => {
+  const seen = () => StyleSheet.flatten(id("momo-parts")!.props.style).opacity === 1;
+  const pictures = () =>
+    screen.container.queryAll((n) => typeof n.props.onLoad === "function", {
+      includeSelf: false,
+      deepest: true,
+    } as never);
+
+  it("son parça gelince tek seferde belirir, sonradan takılan şapka yeniden gizlemez", async () => {
+    await render(<MomoCat size={84} gear="cinema" />);
+    const all = pictures();
+    expect(all).toHaveLength(10);
+    for (const picture of all) {
+      expect(seen()).toBe(false);
+      await fireEvent(picture, "load");
+    }
+    expect(seen()).toBe(true);
+    await screen.rerender(<MomoCat size={84} gear="cinema" season="winter" />);
+    expect(seen()).toBe(true);
+  });
+
+  it("bir resim gelmezse sonsuza dek gizli kalmaz", async () => {
+    await render(<MomoCat size={84} />);
+    await pass(WAIT_MS - 1);
+    expect(seen()).toBe(false);
+    await pass(1);
+    expect(seen()).toBe(true);
+  });
 });

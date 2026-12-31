@@ -19,6 +19,7 @@ import {
   type Track,
   useMomoGesture,
 } from "@/lib/momo-gesture";
+import { useAllLoaded } from "@/lib/momo-loaded";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import type { Season } from "@/lib/supporter-theme";
 
@@ -44,6 +45,17 @@ const YAWN: ImageSourcePropType = require("@/assets/images/momo/head-yawn.png");
 const MOUTH: ImageSourcePropType = require("@/assets/images/momo/yawn.png");
 const TONGUE: ImageSourcePropType = require("@/assets/images/momo/tongue.png");
 const SMILE: ImageSourcePropType = require("@/assets/images/momo/smile.png");
+/** Jestlerde beliren resimler: baştan yüklenir ki jest başlayınca geç gelmesin. */
+const LATER: ImageSourcePropType[] = [
+  TONGUE,
+  SMILE,
+  YAWN,
+  MOUTH,
+  require("@/assets/images/momo/popcorn.png"),
+  require("@/assets/images/momo/butterfly.png"),
+];
+/** Her zaman duran resimler: gövde, iki kulak, üç yüz, göz akı, iki göz bebeği. */
+const PARTS = 9;
 /** Boyun (0,-46). */
 const HEAD_ORIGIN = ["50%", "65.8%", 0];
 /** Esneyen ağzın üst kenarı (0,-62): oradan aşağı açılır. */
@@ -88,6 +100,8 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
   const own = useMomoGesture(gestures && mood === "sleep" ? SLEEP_GESTURES : gestures);
   const { gesture, at } = act ?? own;
   const acting = !!act;
+  const hat = season && hatFits(season, gear) ? season : null;
+  const { ready, loaded } = useAllLoaded(PARTS + (hat ? 1 : 0) + (gear ? 1 : 0));
   const [blink] = useState(() => new Animated.Value(0));
   const [hop] = useState(() => new Animated.Value(0));
 
@@ -128,7 +142,7 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
       importantForAccessibility="no-hide-descendants"
       testID={`momo-${mood}`}
     >
-      <View style={[styles.layer, mirror && styles.mirror]}>
+      <View testID="momo-parts" style={[styles.layer, mirror && styles.mirror, { opacity: ready ? 1 : 0 }]}>
         {gesture === "push" ? <MomoPopcorn at={at} size={size} /> : null}
         <Animated.View
           style={[
@@ -140,19 +154,21 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
           ]}
         >
           <MomoTail size={size} mood={mood} still={still} />
-          <Image source={BODY} style={styles.layer} />
+          <Image source={BODY} fadeDuration={0} onLoad={() => loaded("body")} style={styles.layer} />
           <Animated.View
             style={[styles.layer, gesture && { transformOrigin: HEAD_ORIGIN, transform: [turn(MOVES[gesture].head)] }]}
           >
-            <MomoEars mood={mood} still={still} />
+            <MomoEars mood={mood} still={still} onLoad={loaded} />
             {/* Yüzün bütün hâlleri hep yüklü: değişince geç yüklenen göz yüzünden yüz bir an boş kalmasın. */}
-            <Image source={HEADS.idle} style={styles.layer} />
-            <MomoEyes gesture={gesture} at={at} size={size} />
+            <Image source={HEADS.idle} fadeDuration={0} onLoad={() => loaded("face")} style={styles.layer} />
+            <MomoEyes gesture={gesture} at={at} size={size} onLoad={loaded} />
             {(["happy", "sleep"] as const).map((face) => (
               <Image
                 key={face}
                 testID={`momo-face-${face}`}
                 source={HEADS[face]}
+                fadeDuration={0}
+                onLoad={() => loaded(face)}
                 style={[styles.layer, { opacity: mood === face ? 1 : 0 }]}
               />
             ))}
@@ -192,14 +208,14 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
             {mood === "idle" && gesture !== "lick" && gesture !== "yawn" ? (
               <Animated.Image source={HEADS.sleep} style={[styles.layer, { opacity: blink }]} />
             ) : null}
-            {season && hatFits(season, gear) ? (
-              <View style={styles.layer} testID={`momo-hat-${season}`}>
-                <Image source={HATS[season]} style={styles.layer} />
+            {hat ? (
+              <View style={styles.layer} testID={`momo-hat-${hat}`}>
+                <Image source={HATS[hat]} fadeDuration={0} onLoad={() => loaded("hat")} style={styles.layer} />
               </View>
             ) : null}
             {gear ? (
               <View style={styles.layer} testID={`momo-gear-${gear}`}>
-                <Image source={GEAR[gear]} style={styles.layer} />
+                <Image source={GEAR[gear]} fadeDuration={0} onLoad={() => loaded("gear")} style={styles.layer} />
               </View>
             ) : null}
           </Animated.View>
@@ -212,11 +228,15 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
         {gesture === "scratch" ? <ScratchMarks at={at} size={size} /> : null}
         {gesture === "chase" ? <MomoButterfly at={at} size={size} /> : null}
       </View>
+      {gestures && ready
+        ? LATER.map((source, i) => <Image key={i} source={source} style={[styles.layer, styles.unseen]} />)
+        : null}
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   layer: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" },
+  unseen: { opacity: 0 },
   mirror: { transform: [{ scaleX: -1 }] },
 });

@@ -22,7 +22,7 @@ export const FLICKS: Record<"left" | "right", Track> = {
 const ROUND: Record<MomoMood, number> = { idle: 8000, happy: 4500, sleep: 14000 };
 
 /** Momo'nun kulakları: yüzün arkasında durur, arada bir seğirir. */
-export function MomoEars({ mood, still }: { mood: MomoMood; still: boolean }) {
+export function MomoEars({ mood, still, onLoad }: { mood: MomoMood; still: boolean; onLoad: (part: string) => void }) {
   const wave = useWave(ROUND[mood], still);
   return (["left", "right"] as const).map((side) => {
     const { source, origin, out } = EARS[side];
@@ -32,6 +32,8 @@ export function MomoEars({ mood, still }: { mood: MomoMood; still: boolean }) {
       <Animated.Image
         key={side}
         source={source}
+        fadeDuration={0}
+        onLoad={() => onLoad(`ear-${side}`)}
         style={[styles.ear, { transformOrigin: origin, transform: [{ rotate }] }]}
       />
     );
