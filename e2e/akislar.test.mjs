@@ -72,6 +72,18 @@ test("Momo'nun kuyruğu ilk turdan sonra da oynar", async () => {
   assert.notEqual(await yer(), once);
 });
 
+test("asistanda Momo sevilir: tepki verir, sayfa zıplamaz, sonra karşılamaya döner", async () => {
+  const { page, errors } = await signIn(env, "deniz");
+  await open(page, "/assistant");
+  const alt = page.getByText("Ne istediğini anlat", { exact: false });
+  const once = (await alt.boundingBox()).y;
+  await page.getByLabel("Momo'yu sev").click();
+  await page.getByText("Mırrr…").waitFor();
+  assert.equal((await alt.boundingBox()).y, once);
+  await page.getByText("Mırrr…").waitFor({ state: "detached" });
+  clean(errors);
+});
+
 test("bölüme yorum yaz: başkası görür", async () => {
   const path = `/episode?media=${MEDIA.dizi}&season=1&episode=1`;
   const deniz = await signIn(env, "deniz");

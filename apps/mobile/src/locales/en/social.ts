@@ -504,6 +504,12 @@ const social: Shape<typeof tr> = {
   momo: {
     ask: "What should I watch tonight? Ask Momo…",
     hello: "I'm Momo. What would you like to do today?",
+    pet: "Pet Momo",
+    pet1: "Purrr…",
+    pet2: "Right there! A little more.",
+    pet3: "Don't forget behind my ears.",
+    pet4: "Purr purr… The movie can wait.",
+    pet5: "You may pet my paw too. Permission granted.",
     idle1: "What shall we watch, play or read today?",
     idle2: "If your lap is free, shall I pick a movie?",
     idle3: "I'm ready. Have you got the blanket?",

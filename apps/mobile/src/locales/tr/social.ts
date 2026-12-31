@@ -501,6 +501,12 @@ const social = {
   momo: {
     ask: "Bu akşam ne izlesem? Momo'ya sor…",
     hello: "Ben Momo. Bugün ne yapmak istersin?",
+    pet: "Momo'yu sev",
+    pet1: "Mırrr…",
+    pet2: "Tam orası! Biraz daha.",
+    pet3: "Kulağımın arkasını da unutma.",
+    pet4: "Mırr mırr… Film sonraya kalsın.",
+    pet5: "Patimi de sevebilirsin, izin verdim.",
     idle1: "Bugün ne izlesek, oynasak, okusak?",
     idle2: "Kucağın boşsa bir film seçeyim mi?",
     idle3: "Ben hazırım, battaniye sende mi?",
