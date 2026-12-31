@@ -294,9 +294,13 @@ async function probe(mod,{language,keys,gate,path,kind,symbols,sample,boundary,m
     expect(fn).toHaveBeenCalledWith(true);
   }
   if(mod.Button && mod.TextField){
-    await render(<mod.Button title={sample} loading onPress={fn} testID="submit"/>);
-    await fireEvent.press(rtl.screen.getByTestId("submit"));
+    await render(<mod.Button title={sample} loading onPress={fn}/>);
+    expect(rtl.screen.root.props.accessibilityState).toMatchObject({busy:true,disabled:true});
+    await fireEvent.press(rtl.screen.root);
     expect(fn).not.toHaveBeenCalled();
+    await rtl.screen.rerender(<mod.Button title={sample} onPress={fn}/>);
+    await fireEvent.press(rtl.screen.getByText(sample));
+    expect(fn).toHaveBeenCalledTimes(1);
     await rtl.screen.rerender(<mod.TextField placeholder={sample} onChangeText={fn}/>);
     await fireEvent.changeText(rtl.screen.getByPlaceholderText(sample),boundary);
     expect(fn).toHaveBeenCalledWith(boundary);
@@ -324,5 +328,51 @@ async function probe(mod,{language,keys,gate,path,kind,symbols,sample,boundary,m
   if(mod.HindLegs){
     await render(<mod.HindLegs at={new Animated.Value(0)}/>);
     expect(rtl.screen.getByTestId("momo-hind")).toBeTruthy();
+  }
+  if(mod.FriendPicker){
+    const friends=[{id:"a",username:sample},{id:"b",username:boundary}];
+    await render(<mod.FriendPicker friends={friends} picked={new Set()} disabledIds={new Set(["b"])} onToggle={fn}/>);
+    await fireEvent.press(rtl.screen.getByText(boundary));
+    expect(fn).not.toHaveBeenCalled();
+    await fireEvent.press(rtl.screen.getByText(sample));
+    expect(fn.mock.calls).toEqual([["a"]]);
+  }
+  if(mod.ActionMenu){
+    const close=jest.fn();
+    await render(<mod.ActionMenu title={sample} items={[{label:boundary,icon:"add",onPress:fn}]} onClose={close}/>);
+    await fireEvent.press(rtl.screen.getByText(t("common.cancel")));
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(fn).not.toHaveBeenCalled();
+    await fireEvent.press(rtl.screen.getByText(boundary));
+    expect(close).toHaveBeenCalledTimes(2);
+    expect(fn).toHaveBeenCalledTimes(1);
+  }
+  if(mod.ConversationRow){
+    const row=(deleted)=> <mod.ConversationRow onLongPress={fn} conversation={{other:{username:sample},at:new Date().toISOString(),unread:month,threads:[{id:"1",lastMessage:{body:boundary,deleted}}]}}/>;
+    await render(row(false));
+    await fireEvent(rtl.screen.getByText(boundary),"longPress");
+    expect(fn).toHaveBeenCalledTimes(1);
+    await rtl.screen.rerender(row(true));
+    expect(rtl.screen.queryByText(boundary)).toBeNull();
+    expect(rtl.screen.getByText(t("chatDelete.deleted"))).toBeTruthy();
+  }
+  if(mod.DateField){
+    await render(<mod.DateField value={"2024-"+String(month).padStart(2,"0")+"-01"} onChange={fn}/>);
+    await fireEvent.press(rtl.screen.getByLabelText(t("dateField.clear")));
+    expect(fn).toHaveBeenCalledWith("");
+  }
+  if(mod.SupporterBadge){
+    await render(<mod.SupporterBadge/>);
+    expect(rtl.screen.getByLabelText(t("membership.supporter"))).toBeTruthy();
+    await rtl.screen.rerender(<mod.SupporterBadge emoji="💗"/>);
+    expect(rtl.screen.getByText("💗")).toBeTruthy();
+  }
+  if(mod.ListCard){
+    const list={id:"a",covers:[],title:sample,owner:{username:boundary},isPublic:true,itemCount:month,likeCount:0};
+    const owner=new RegExp("^"+boundary+" · ");
+    await render(<mod.ListCard list={list}/>);
+    expect(rtl.screen.queryByText(owner)).toBeNull();
+    await rtl.screen.rerender(<mod.ListCard list={list} showOwner/>);
+    expect(rtl.screen.getByText(owner)).toBeTruthy();
   }
 }

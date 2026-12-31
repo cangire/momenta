@@ -74,7 +74,7 @@ jobs:
           supabase start -x studio,postgres-meta,logflare,vector,imgproxy,edge-runtime,mailpit,supavisor,realtime
           bash e2e/testbench-run.sh
       - uses: actions/upload-artifact@v4
-        if: always() && steps.screens.outputs.browser == 'true'
+        if: always() && (steps.screens.outputs.browser == 'true' || steps.screens.outputs.pending == 'true')
         with:
           name: testbench-browser-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/testbench-browser.json
