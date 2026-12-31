@@ -500,7 +500,7 @@ const social = {
   },
   momo: {
     ask: "Bu akşam ne izlesem? Momo'ya sor…",
-    hello: "Ben Momo. Ne yapmak istersin?",
+    hello: "Ben Momo. Bugün ne yapmak istersin?",
     idle1: "Bugün ne izlesek, oynasak, okusak?",
     idle2: "Kucağın boşsa bir film seçeyim mi?",
     idle3: "Ben hazırım, battaniye sende mi?",
