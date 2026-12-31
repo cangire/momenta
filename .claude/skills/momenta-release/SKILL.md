@@ -77,8 +77,9 @@ export EXPO_TOKEN=proxy-injected CLOUDFLARE_API_TOKEN=proxy-injected \
   Taslak PR önce `gh api -X POST repos/cangire/momenta/pulls/<n>/ccr/ready_for_review` ile hazır yapılır.
 - **Migration (3):** `db push` ve `migration list` **çalışmaz** (Postgres'e doğrudan bağlantı kapalı). `db query`
   Supabase API'sinden geçtiği için çalışır. Supabase'in migration API'si de kullanılmaz: sürüm numarasını kendisi verir,
-  dosya adıyla uyuşmaz. **Bu yol yazıldığında henüz denenmemişti**; ilk kullanım küçük bir migration'la ve kullanıcıya
-  söylenerek yapılır, büyük sürüm (1.2.0) bilgisayardan `db push` ile gönderilir.
+  dosya adıyla uyuşmaz. 2026-12-31'de canlıda geri alınan (`rollback`) bir yazmayla denendi. Büyük sürüm (1.2.0) bilgisayardan
+  `db push` ile gönderilir; migration'larının bir kısmı canlıdaki son sürümden eski tarihli olduğu için
+  `--include-all` gerekir (önce `--dry-run` ile listeye bak).
   1. Bekleyenleri bul: `npx -y supabase@latest db query --remote --read-only "select version from supabase_migrations.schema_migrations order by version desc limit 20"`
      çıktısını `supabase/migrations/` ile karşılaştır.
   2. Her dosyayı **sırayla ve tek tek** gönder; migration ile geçmiş kaydı aynı işlemde yazılır, hata olursa ikisi de
