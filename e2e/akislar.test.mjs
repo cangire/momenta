@@ -77,6 +77,8 @@ test("Momo'nun kuyruğu ilk turdan sonra da oynar", async () => {
 
 test("asistanda Momo sevilir: tepki verir, sayfa zıplamaz, sonra karşılamaya döner", async () => {
   const { page, errors } = await signIn(env, "deniz");
+  // Gece uyur ve sevilince kızar: sonuç testin çalıştığı saate bağlı olmasın.
+  await page.addInitScript(() => (Date.prototype.getHours = () => 12));
   await open(page, "/assistant");
   const alt = page.getByText("Ne istediğini anlat", { exact: false });
   const once = (await alt.boundingBox()).y;

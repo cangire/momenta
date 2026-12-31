@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { PetMomo } from "@/components/pet-momo";
 import { t } from "@/lib/i18n";
 import { LENGTH, MOVES } from "@/lib/momo-gesture";
-import { CALM_MS, CROSS, nextPet, PATIENCE, PETS, resetPets } from "@/lib/momo-pets";
+import { BACK_TO_BED, CALM_MS, CROSS, nextPet, PATIENCE, PETS, resetPets, WOKEN } from "@/lib/momo-pets";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
 jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: jest.fn(() => false) }));
@@ -17,7 +17,7 @@ beforeEach(() => {
   // Karıştırma listeyi olduğu gibi bırakır, sabrı en uzun olur.
   jest.spyOn(Math, "random").mockReturnValue(0.999);
   resetPets();
-  jest.useFakeTimers();
+  jest.useFakeTimers({ now: new Date(2027, 0, 5, 14) });
   jest.mocked(useReducedMotion).mockReturnValue(false);
 });
 afterEach(() => {
@@ -140,4 +140,23 @@ it("ne zaman bıkacağı her seferinde değişir ama hep aralığın içindedir"
   expect(Math.min(...counts)).toBeGreaterThanOrEqual(PATIENCE.least);
   expect(Math.max(...counts)).toBeLessThanOrEqual(PATIENCE.most);
   expect(new Set(counts).size).toBeGreaterThan(1);
+});
+
+it("gece uyur: sevilince uyanıp söylenir, rahat bırakılınca esneyip geri yatar", async () => {
+  jest.setSystemTime(new Date(2027, 0, 5, 2));
+  await render(<PetMomo size={112} season={null} />);
+  expect(screen.getByText(t("momo.asleep"))).toBeTruthy();
+  expect(screen.getByTestId("momo-sleep", hidden)).toBeTruthy();
+  // Sevdikçe sevinmez, her seferinde söylenir.
+  for (let i = 0; i < 2; i++) {
+    await pet();
+    expect(screen.getByTestId("momo-cross", hidden)).toBeTruthy();
+    expect(WOKEN.filter((w) => screen.queryByText(t(w.line)))).toHaveLength(1);
+  }
+  await act(async () => jest.advanceTimersByTime(CALM_MS));
+  expect(screen.getByText(t(BACK_TO_BED.line))).toBeTruthy();
+  expect(screen.getByTestId("momo-yawn", hidden)).toBeTruthy();
+  await act(async () => jest.advanceTimersByTime(LENGTH.yawn));
+  expect(screen.getByText(t("momo.asleep"))).toBeTruthy();
+  expect(screen.getByTestId("momo-sleep", hidden)).toBeTruthy();
 });

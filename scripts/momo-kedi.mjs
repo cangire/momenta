@@ -23,6 +23,10 @@ const body = `<path d="M-32 0C-40-30-26-66 0-66S40-30 32 0Z" fill="${FUR}" ${st(
 /** Boş kutu: içindeki taneleri uygulama çizer (momo-popcorn.tsx), döküldükçe eksilsinler. */
 const popcorn = `<path d="M-70-20h20l-3 20h-14Z" fill="#fff" stroke="#8E1B22" stroke-width="2" stroke-linejoin="round"/><path d="M-66.500-19h4l.8 18h-3Z M-57.500-19h4l-1.800 18h-3Z" fill="#D93A3F"/><ellipse cx="-60" cy="-20" rx="10" ry="3.200" fill="#5A1519" stroke="#8E1B22" stroke-width="2"/>`;
 
+/** İçine girip uyuduğu karton kutu (momo-box.tsx): arkası Momo'nun ardında, önü önünde durur; ağzı y=-36. */
+const boxBack = `<path d="M-54-36L-67-47-61-53-47-45ZM54-36L67-47 61-53 47-45Z" fill="#DDB07A" stroke="#6B4520" stroke-width="2.2" stroke-linejoin="round"/><path d="M-54-36L-47-45H47L54-36Z" fill="#8A6237" stroke="#6B4520" stroke-width="2.2" stroke-linejoin="round"/>`;
+const boxFront = `<path d="M-54-36H54L51 0H-51Z" fill="#CB9A60" stroke="#6B4520" stroke-width="2.4" stroke-linejoin="round"/><path d="M-54-36H54L58-25H-58Z" fill="#DDB07A" stroke="#6B4520" stroke-width="2.2" stroke-linejoin="round"/><g fill="#8A6237"><ellipse cx="0" cy="-8" rx="5" ry="4"/><circle cx="-6.500" cy="-13" r="2"/><circle cx="-2.300" cy="-15.500" r="2"/><circle cx="2.300" cy="-15.500" r="2"/><circle cx="6.500" cy="-13" r="2"/></g>`;
+
 /** Kulaklar ayrı katman: baştan önce çizilir, dipleri yüzün altında kalır, uygulama dibinden oynatır. */
 const ear = (s) =>
   onHead(`<path d="M${s * 38}-12C${s * 42}-32 ${s * 41}-46 ${s * 37}-50 ${s * 28}-49 ${s * 16}-40 ${s * 10}-32L${s * 20}-4Z" fill="${FUR}" ${st()}/>
@@ -105,6 +109,8 @@ const layers = {
   butterfly,
   ...Object.fromEntries(Object.entries(GEAR).map(([name, svg]) => [`gear-${name}`, onHead(svg)])),
   popcorn,
+  "box-back": boxBack,
+  "box-front": boxFront,
   ...Object.fromEntries(["winter", "spring", "summer", "autumn", "newyear"].map((s) => [`hat-${s}`, onHead(hat(s))])),
 };
 const browser = await chromium.launch(

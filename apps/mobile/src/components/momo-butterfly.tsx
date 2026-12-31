@@ -1,6 +1,7 @@
 import { Animated, Image, type ImageSourcePropType, StyleSheet } from "react-native";
 
-import { FLAP, FLIGHT, smooth, type Track } from "@/lib/momo-gesture";
+import { FLAP, FLIGHT } from "@/lib/momo-flight";
+import { smooth, type Track } from "@/lib/momo-gesture";
 
 const BUTTERFLY: ImageSourcePropType = require("@/assets/images/momo/butterfly.png");
 const X = smooth(FLIGHT.x);

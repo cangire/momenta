@@ -1,6 +1,7 @@
 import { Animated, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
-import { type MomoGesture, smooth, SNEEZE, type Track } from "@/lib/momo-gesture";
+import { SNEEZE } from "@/lib/momo-flight";
+import { type MomoGesture, smooth, type Track } from "@/lib/momo-gesture";
 
 const NOSE: ImageSourcePropType = require("@/assets/images/momo/nose.png");
 /** Burnun ortası: scripts/momo-kedi.mjs tuvalinde (0,-65). */

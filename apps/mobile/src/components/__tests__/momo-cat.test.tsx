@@ -8,19 +8,8 @@ import { LOOKS } from "@/components/momo-eyes";
 import { TWITCHES } from "@/components/momo-nose";
 import { fall, KERNELS, MomoPopcorn } from "@/components/momo-popcorn";
 import { linkAngles, LINKS } from "@/components/momo-tail";
-import {
-  EVERY_MS,
-  FIRST_MS,
-  FLAP,
-  FLIGHT,
-  gaze,
-  LENGTH,
-  MOMO_GESTURES,
-  MOVES,
-  resetGestures,
-  smooth,
-  SNEEZE,
-} from "@/lib/momo-gesture";
+import { FLAP, FLIGHT, gaze, SNEEZE } from "@/lib/momo-flight";
+import { EVERY_MS, FIRST_MS, LENGTH, MOMO_GESTURES, MOVES, resetGestures, smooth } from "@/lib/momo-gesture";
 import { WAIT_MS } from "@/lib/momo-loaded";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { shuffled } from "@/lib/shuffled";
@@ -90,6 +79,8 @@ it("sıra sayfadan çıkınca kaldığı yerden sürer: kısa ziyaretlerde hep a
     // Ekranı tırmalar: patisinin içi ve izler görünür.
     if (g === "scratch") expect([id("momo-pad"), id("momo-marks")].every(Boolean)).toBe(true);
     await view.unmount();
+    // Taklit canlandırma durdurulamaz: kapanan ekranın sayacı sıradakini tüketmesin.
+    jest.clearAllTimers();
   }
   expect(seen).toEqual(MOMO_GESTURES);
 });
@@ -294,6 +285,21 @@ it("kelebek burnunu gıdıklar, hapşırınca kaçar; koklarken burnu kıpırdar
   await pass(LENGTH.chase + EVERY_MS);
   expect(id("momo-sniff")).toBeTruthy();
   expect(id("momo-puffs")).toBeNull();
+});
+
+it("kutuya çöküp uyur, sonunda kalkar; gövdesi yalnızca kutudayken kırpılır", async () => {
+  const { sink } = MOVES.box;
+  expect([sink![1][0], sink![1][sink![1].length - 1]]).toEqual([0, 0]);
+  expect(Math.max(...sink![1])).toBeGreaterThan(15);
+  await render(<MomoCat size={84} gestures={["box", "lick"]} />);
+  const clipped = () => StyleSheet.flatten(id("momo-clip")!.props.style).overflow === "hidden";
+  expect(clipped()).toBe(false);
+  await pass(FIRST_MS);
+  expect([id("momo-box"), id("momo-box-front"), id("momo-snores")].every(Boolean)).toBe(true);
+  expect(clipped()).toBe(true);
+  await pass(LENGTH.box);
+  expect(id("momo-box")).toBeNull();
+  expect(clipped()).toBe(false);
 });
 
 describe("bütün resimler yüklenmeden görünmez", () => {

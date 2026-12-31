@@ -8,7 +8,7 @@ export interface Pet {
   gesture: MomoGesture;
   line: TKey;
   mood: CatMood;
-  icon: "heart" | "musical-notes" | "sparkles" | "cloud" | "flash";
+  icon: "heart" | "musical-notes" | "sparkles" | "cloud" | "flash" | "moon";
 }
 
 /** Her sözün hareketi kendine uyar. */
@@ -27,6 +27,15 @@ export const CROSS: Pet[] = [
   { gesture: "swat", line: "momo.cross2", mood: "cross", icon: "flash" },
   { gesture: "hiss", line: "momo.cross3", mood: "cross", icon: "flash" },
 ];
+/** Gece uykusundan uyandırılınca. */
+export const WOKEN: Pet[] = [
+  { gesture: "sulk", line: "momo.woken1", mood: "cross", icon: "cloud" },
+  { gesture: "hiss", line: "momo.woken2", mood: "cross", icon: "flash" },
+  { gesture: "swat", line: "momo.woken3", mood: "cross", icon: "flash" },
+];
+/** Rahat bırakılınca esneyip geri yatar. */
+export const BACK_TO_BED: Pet = { gesture: "yawn", line: "momo.toBed", mood: "sleep", icon: "moon" };
+export const wake = shuffled(WOKEN);
 /** Bu kadar rahat bırakılınca siniri geçer, sayaç sıfırlanır. */
 export const CALM_MS = 6000;
 /** Art arda kaç kez sevilince bıkacağı: her seferinde bu aralıktan. */
