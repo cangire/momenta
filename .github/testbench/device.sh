@@ -6,6 +6,7 @@ if [[ "$RUNNER_OS" = macOS ]]; then
   cat evidence/device.json
   xcrun simctl boot "$id"
   xcrun simctl bootstatus "$id" -b
+  xcrun simctl spawn "$id" defaults write com.apple.keyboard.ContinuousPath DidShowContinuousPathIntroduction -bool true
   tar -xzf "$RUNNER_TEMP/native/app.tgz" -C "$RUNNER_TEMP"
   plutil -extract UIDeviceFamily json -o evidence/device-family.json "$RUNNER_TEMP/Momenta.app/Info.plist"
   python3 -c 'import json; assert sorted(json.load(open("evidence/device-family.json"))) == [1, 2], "Expected universal iPhone and iPad app"'

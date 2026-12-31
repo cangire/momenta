@@ -69,18 +69,33 @@ name: Momenta native group journey
     when:
       platform: iOS
     commands:
-      - extendedWaitUntil:
-          visible: "Skip for now|Şimdilik geç|Not Now|Şimdi Değil"
-          timeout: 30000
       - waitForAnimationToEnd
       - tapOn:
           text: "Not Now|Şimdi Değil"
           optional: true
+      # On A16 the system sheet can hide both accessibility trees.
+      - runFlow:
+          when:
+            true: ${TABLET == 'true'}
+            notVisible: "Skip for now|Şimdilik geç"
+          commands:
+            - tapOn:
+                point: "41%,59%"
 - extendedWaitUntil:
     visible: "Skip for now|Şimdilik geç"
     timeout: 25000
 - tapOn: "Skip for now|Şimdilik geç"
-- assertVisible: ".*(Invite your friends|Arkadaşlarını davet et).*"
+- extendedWaitUntil:
+    visible: ".*(Invite your friends|Arkadaşlarını davet et).*"
+    timeout: 30000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      platform: iOS
+      visible: ".*(Speed up your typing|sliding your finger).*"
+    commands:
+      - tapOn: "Continue|Devam"
+      - hideKeyboard
 - tapOn: "Skip for now|Şimdilik geç"
 - runFlow:
     when:
