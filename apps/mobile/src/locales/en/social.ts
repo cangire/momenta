@@ -510,6 +510,7 @@ const social: Shape<typeof tr> = {
     pet3: "Don't forget behind my ears.",
     pet4: "Purr purr… The movie can wait.",
     pet5: "You may pet my paw too. Permission granted.",
+    pet6: "Yay, cuddle time!",
     idle1: "What shall we watch, play or read today?",
     idle2: "If your lap is free, shall I pick a movie?",
     idle3: "I'm ready. Have you got the blanket?",
