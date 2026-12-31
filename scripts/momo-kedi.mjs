@@ -26,6 +26,13 @@ const paw = `<path d="M-25-41.500C-32-42.500-40-42-47-41.500A9.500 9.500 0 0 0-4
 <path d="M-46.500-41.600C-41-37-41-27-46.500-22.500A9.500 9.500 0 0 1-46.500-41.600Z" fill="${BELLY}"/>
 <path d="M-31-42.500C-36-42.400-42-42-47-41.500A9.500 9.500 0 0 0-47-22.500C-43-22.200-39-22-35-22" fill="none" ${st()}/>
 <path d="M-56-35l4.500.8M-56-29.200l4.500-.6" fill="none" ${st(1.7)}/>`;
+/** Uzanan ince kol: gövdenin arkasından çıkar, kökü gövdenin altında kalır. El ayrı katman: bilekten (-41,-27) kıvrılır. */
+const arm = `<path d="M-2-33.500C-16-34-30-33.500-41-33.500A6.500 6.500 0 0 0-41-20.500C-30-20.500-16-20-2-20.500Z" fill="${FUR}"/>
+<path d="M-2-33.500C-16-34-30-33.500-41-33.500M-2-20.500C-16-20-30-20.500-41-20.500" fill="none" ${st()}/>`;
+const hand = `<path d="M-41-33.500C-44-33.500-46-34.300-48.500-34.300A7.300 7.300 0 0 0-48.500-19.700C-46-19.700-44-20.500-41-20.500A6.500 6.500 0 0 0-41-33.500Z" fill="${FUR}"/>
+<path d="M-48-34.300C-44.500-31-44.500-23-48-19.700A7.300 7.300 0 0 1-48-34.300Z" fill="${BELLY}"/>
+<path d="M-41-33.500C-44-33.500-46-34.300-48.500-34.300A7.300 7.300 0 0 0-48.500-19.700C-46-19.700-44-20.500-41-20.500" fill="none" ${st()}/>
+<path d="M-55.500-29l3.800.6M-55.500-25l3.800-.5" fill="none" ${st(1.5)}/>`;
 const marks = `<path d="M-64-52q-6 16-1 32M-55-54q-6 17-1 35M-46-52q-6 16-1 32" fill="none" stroke="${DARK}" stroke-width="3" stroke-linecap="round"/>`;
 /** Boş kutu: içindeki taneleri uygulama çizer (momo-popcorn.tsx), döküldükçe eksilsinler. */
 const popcorn = `<path d="M-70-20h20l-3 20h-14Z" fill="#fff" stroke="#8E1B22" stroke-width="2" stroke-linejoin="round"/><path d="M-66.500-19h4l.8 18h-3Z M-57.500-19h4l-1.800 18h-3Z" fill="#D93A3F"/><ellipse cx="-60" cy="-20" rx="10" ry="3.200" fill="#5A1519" stroke="#8E1B22" stroke-width="2"/>`;
@@ -109,6 +116,8 @@ const layers = {
   butterfly,
   ...Object.fromEntries(Object.entries(GEAR).map(([name, svg]) => [`gear-${name}`, onHead(svg)])),
   paw,
+  arm,
+  hand,
   marks,
   popcorn,
   ...Object.fromEntries(["winter", "spring", "summer", "autumn", "newyear"].map((s) => [`hat-${s}`, onHead(hat(s))])),

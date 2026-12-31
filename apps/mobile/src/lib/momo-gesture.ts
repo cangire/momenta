@@ -9,7 +9,7 @@ export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "chase", "scratch",
 /** Uyurken yalnızca esner. */
 export const SLEEP_GESTURES: MomoGesture[] = ["yawn"];
 
-export const LENGTH: Record<MomoGesture, number> = { lick: 4400, scratch: 2500, push: 4200, chase: 7600, yawn: 3800 };
+export const LENGTH: Record<MomoGesture, number> = { lick: 4400, scratch: 2500, push: 5200, chase: 7600, yawn: 3800 };
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
 export const EVERY_MS = 25_000;
@@ -77,8 +77,8 @@ export function useWave(duration: number, still: boolean): Animated.Value {
 
 export type Track = [at: number[], value: number[]];
 interface Moves {
-  /** Pati omuzdan döner (derece; 0 yana uzanmış, -70 gövdenin üstünde dinlenir). */
-  paw: Track;
+  /** Pati omuzdan döner (derece; 0 yana uzanmış, -70 gövdenin üstünde dinlenir). Kutuya ve kelebeğe ayrı bir kol uzanır: components/momo-arm.tsx. */
+  paw?: Track;
   /** Baş boyundan eğilir (derece). */
   head: Track;
   /** Beden oturduğu yerden eğilir (derece; eksi patinin yanına). */
@@ -118,27 +118,19 @@ export const MOVES: Record<MomoGesture, Moves> = {
       [0, -2, -2, 0],
     ],
   },
-  // Kutuya doğru eğilir, iki kez yoklar, gerilip vurur; kutu kenarda sallanıp düşerken arkasından bakar.
+  // Kutuyu usulca iterken ona doğru eğilir, düşerken arkasından bakar. Kutu: components/momo-popcorn.tsx.
   push: {
-    paw: [
-      [0, 0.1, 0.17, 0.21, 0.27, 0.32, 0.38, 0.48, 0.52, 0.58, 0.68, 0.88, 1],
-      [-70, -10, 2, -31, 0, -33, 2, 24, -38, -40, -30, -70, -70],
-    ],
     head: [
-      [0, 0.1, 0.32, 0.46, 0.53, 0.68, 0.76, 0.86, 0.94, 1],
-      [0, -5, -5, 4, -7, -6, -11, -11, 0, 0],
+      [0, 0.1, 0.36, 0.42, 0.56, 0.6, 0.64, 0.7, 0.78, 0.86, 0.95, 1],
+      [0, -5, -5, -3, -8, -5, -8, -8, -12, -12, 0, 0],
     ],
     body: [
-      [0, 0.1, 0.21, 0.27, 0.32, 0.38, 0.47, 0.525, 0.62, 0.76, 0.86, 0.96, 1],
-      [0, -1, -2.5, -1, -2.5, -1, 3, -7, -4, -6, -6, 0, 0],
+      [0, 0.12, 0.42, 0.56, 0.6, 0.64, 0.76, 0.86, 0.96, 1],
+      [0, -1, -2, -5, -3.5, -5.5, -5, -5, 0, 0],
     ],
   },
   // Kelebeği izler, iki kez uzanıp kaçırır; burnuna konunca kıpırdamadan bakar.
   chase: {
-    paw: [
-      [0, 0.2, 0.28, 0.34, 0.4, 0.48, 0.55, 0.61, 0.72, 0.9, 1],
-      [-70, -70, 48, -12, 10, 20, 70, 8, -70, -70, -70],
-    ],
     head: [
       [0, 0.12, 0.3, 0.36, 0.46, 0.56, 0.62, 0.69, 0.75, 0.88, 0.95, 1],
       [0, -7, -5, -9, -6, -4, 2, 5, 0, 0, -6, 0],
@@ -172,8 +164,8 @@ export const MOVES: Record<MomoGesture, Moves> = {
 /** Kelebeğin yolu (tuval birimi, scripts/momo-kedi.mjs): iki kez elinden kaçar, burnuna konar, uçup gider. */
 const FLIGHT_AT = [0, 0.1, 0.18, 0.26, 0.33, 0.39, 0.46, 0.54, 0.6, 0.67, 0.75, 0.88, 0.94, 1];
 export const FLIGHT: { x: Track; y: Track } = {
-  x: [FLIGHT_AT, [-98, -64, -72, -58, -62, -84, -58, -50, -30, 14, 0, 0, -48, -98]],
-  y: [FLIGHT_AT, [-128, -104, -78, -72, -64, -96, -106, -92, -134, -112, -65, -65, -104, -136]],
+  x: [FLIGHT_AT, [-98, -64, -76, -64, -64, -88, -72, -70, -34, 14, 0, 0, -48, -98]],
+  y: [FLIGHT_AT, [-128, -104, -82, -74, -66, -98, -94, -70, -132, -112, -65, -65, -104, -136]],
 };
 /** Kanat çırpma: uçarken hızlı, burnunda dururken ağır. */
 export const FLAP: Track = [[0], [1]];

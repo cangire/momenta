@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, Image, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
+import { MomoArm } from "@/components/momo-arm";
 import { MomoButterfly } from "@/components/momo-butterfly";
 import { MomoEars } from "@/components/momo-ears";
 import { MomoPopcorn } from "@/components/momo-popcorn";
@@ -104,6 +105,7 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
     };
   }, [still, mood, blink, hop]);
 
+  const paw = gesture && MOVES[gesture].paw;
   const translateY = hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.09] });
   const turn = (moves: Track) => {
     const [inputRange, degrees] = smooth(moves);
@@ -122,6 +124,7 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
     >
       <View style={[styles.layer, mirror && styles.mirror]}>
         {gesture === "push" ? <MomoPopcorn at={at} size={size} /> : null}
+        {gesture === "push" || gesture === "chase" ? <MomoArm gesture={gesture} at={at} size={size} /> : null}
         <Animated.View
           style={[
             styles.layer,
@@ -195,7 +198,7 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
               </View>
             ) : null}
           </Animated.View>
-          {gesture ? (
+          {gesture && paw ? (
             <Animated.Image
               testID={`momo-${gesture}`}
               source={PAW}
@@ -204,7 +207,7 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
                 {
                   transformOrigin: PAW_ORIGIN,
                   opacity: track([0, 0.07, 0.88, 1], [0, 1, 1, 0]),
-                  transform: [turn(MOVES[gesture].paw)],
+                  transform: [turn(paw)],
                 },
               ]}
             />

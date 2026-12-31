@@ -1,9 +1,10 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { Animated, StyleSheet } from "react-native";
 
+import { ARMS, HIDDEN } from "@/components/momo-arm";
 import { MomoCat } from "@/components/momo-cat";
 import { FLICKS } from "@/components/momo-ears";
-import { MomoPopcorn, fall, KERNELS } from "@/components/momo-popcorn";
+import { fall, KERNELS, MomoPopcorn } from "@/components/momo-popcorn";
 import { linkAngles, LINKS } from "@/components/momo-tail";
 import {
   EVERY_MS,
@@ -115,7 +116,7 @@ it("hareket azaltıldığında ve jest istenmediğinde oynamaz", async () => {
 
 it("hareket çizelgeleri düzgün: anlar 0'dan 1'e artar, her ana bir değer düşer", () => {
   for (const { paw, head, body } of Object.values(MOVES))
-    for (const [at, value] of [paw, head, body, smooth(paw), smooth(head), smooth(body)]) {
+    for (const [at, value] of [...(paw ? [paw, smooth(paw)] : []), head, body, smooth(head), smooth(body)]) {
       expect(value).toHaveLength(at.length);
       expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
       expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
@@ -135,7 +136,7 @@ it("yumuşatma ana noktaları korur; düşüş gittikçe hızlanır ve sonunda d
 });
 
 it("mısırlar vuruşta ve düşerken dökülür; sonunda kutu boş kalır", async () => {
-  expect(KERNELS.filter((k) => k.from < 0.6)).toHaveLength(4);
+  expect(KERNELS.filter((k) => k.from < 0.65)).toHaveLength(4);
   // Kalanı iki yana, farklı anlarda dökülür: kutu bir anda değil, giderek boşalır.
   const spilled = KERNELS.filter((k) => k.from >= 0.68);
   expect(new Set(spilled.map((k) => k.from)).size).toBe(8);
@@ -150,7 +151,7 @@ it("mısırlar vuruşta ve düşerken dökülür; sonunda kutu boş kalır", asy
     await view.unmount();
     return count;
   };
-  expect([await inside(0.3), await inside(0.6), await inside(0.74), await inside(0.82)]).toEqual([12, 8, 4, 0]);
+  expect([await inside(0.3), await inside(0.65), await inside(0.74), await inside(0.82)]).toEqual([12, 8, 4, 0]);
 });
 
 it("kuyruk dalgası kesintisiz döner ve uca doğru daha çok kıvrılır", () => {
@@ -178,14 +179,30 @@ it("kulaklar arada bir seğirir: çoğu zaman kıpırtısız, dalga başta ve so
 it("jestler dinlenme duruşunda başlar ve biter: pati gövdede, baş ve beden dik", () => {
   for (const { paw, head, body } of Object.values(MOVES)) {
     // Pati gövdeye indikten sonra silinir (son %10'da kıpırdamaz).
-    const [at, value] = paw;
-    expect(value[at.length - 2]).toBe(-70);
-    expect(at[at.length - 2]).toBeLessThanOrEqual(0.9);
+    if (paw) {
+      const [at, value] = paw;
+      expect(value[at.length - 2]).toBe(-70);
+      expect(at[at.length - 2]).toBeLessThanOrEqual(0.9);
+      expect([value[0], value[at.length - 1]]).toEqual([-70, -70]);
+    }
     const ends = ([, value]: [number[], number[]]) => [value[0], value[value.length - 1]];
-    expect([ends(paw), ends(head), ends(body)]).toEqual([
-      [-70, -70],
+    expect([ends(head), ends(body)]).toEqual([
       [0, 0],
       [0, 0],
     ]);
+  }
+});
+
+it("uzanan kol gövdenin arkasında başlar ve oraya döner; en uzun hâlinde kökü yine gövdede kalır", () => {
+  for (const { reach, lift, curl } of Object.values(ARMS)) {
+    for (const [at, value] of [reach, lift, curl]) {
+      expect(value).toHaveLength(at.length);
+      expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
+      expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
+    }
+    const out = reach[1];
+    expect([out[0], out[out.length - 1]]).toEqual([0, 0]);
+    // Kolun kökü resimde x=-2'de; gövdenin kenarı (-30) geçilmesin.
+    expect(-2 + HIDDEN - Math.max(...out)).toBeGreaterThan(-28);
   }
 });
