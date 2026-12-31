@@ -44,10 +44,8 @@ const MOUTH: ImageSourcePropType = require("@/assets/images/momo/yawn.png");
 const BLANK: ImageSourcePropType = require("@/assets/images/momo/head-blank.png");
 const EYES: ImageSourcePropType = require("@/assets/images/momo/eyes.png");
 const LICK: ImageSourcePropType = require("@/assets/images/momo/head-lick.png");
-const PAW: ImageSourcePropType = require("@/assets/images/momo/paw.png");
 const MARKS: ImageSourcePropType = require("@/assets/images/momo/marks.png");
-/** Omuz (-25,-32) ve boyun (0,-46). */
-const PAW_ORIGIN = ["32.9%", "75.3%", 0];
+/** Boyun (0,-46). */
 const HEAD_ORIGIN = ["50%", "65.8%", 0];
 /** Esneyen ağzın üst kenarı (0,-62): oradan aşağı açılır. */
 const MOUTH_ORIGIN = ["50%", "54.8%", 0];
@@ -105,7 +103,6 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
     };
   }, [still, mood, blink, hop]);
 
-  const paw = gesture && MOVES[gesture].paw;
   const translateY = hop.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.09] });
   const turn = (moves: Track) => {
     const [inputRange, degrees] = smooth(moves);
@@ -124,7 +121,6 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
     >
       <View style={[styles.layer, mirror && styles.mirror]}>
         {gesture === "push" ? <MomoPopcorn at={at} size={size} /> : null}
-        {gesture === "push" || gesture === "chase" ? <MomoArm gesture={gesture} at={at} size={size} /> : null}
         <Animated.View
           style={[
             styles.layer,
@@ -198,20 +194,7 @@ export function MomoCat({ size, mood = "idle", season = null, gear = null, mirro
               </View>
             ) : null}
           </Animated.View>
-          {gesture && paw ? (
-            <Animated.Image
-              testID={`momo-${gesture}`}
-              source={PAW}
-              style={[
-                styles.layer,
-                {
-                  transformOrigin: PAW_ORIGIN,
-                  opacity: track([0, 0.07, 0.88, 1], [0, 1, 1, 0]),
-                  transform: [turn(paw)],
-                },
-              ]}
-            />
-          ) : null}
+          {gesture ? <MomoArm gesture={gesture} at={at} size={size} /> : null}
         </Animated.View>
         {gesture === "chase" ? <MomoButterfly at={at} size={size} /> : null}
       </View>

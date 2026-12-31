@@ -77,8 +77,6 @@ export function useWave(duration: number, still: boolean): Animated.Value {
 
 export type Track = [at: number[], value: number[]];
 interface Moves {
-  /** Pati omuzdan döner (derece; 0 yana uzanmış, -70 gövdenin üstünde dinlenir). Kutuya ve kelebeğe ayrı bir kol uzanır: components/momo-arm.tsx. */
-  paw?: Track;
   /** Baş boyundan eğilir (derece). */
   head: Track;
   /** Beden oturduğu yerden eğilir (derece; eksi patinin yanına). */
@@ -87,13 +85,10 @@ interface Moves {
   stretch?: Track;
 }
 
+/** Başın ve bedenin hareketi; kol: components/momo-arm.tsx. */
 export const MOVES: Record<MomoGesture, Moves> = {
   // Pati ağza çıkar, baş dört kez iner kalkar.
   lick: {
-    paw: [
-      [0, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.74, 0.9, 1],
-      [-70, 126, 116, 126, 116, 126, 116, 126, -70, -70],
-    ],
     head: [
       [0, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.74, 0.9, 1],
       [0, -5, 3, -5, 3, -5, 3, -5, 0, 0],
@@ -105,10 +100,6 @@ export const MOVES: Record<MomoGesture, Moves> = {
   },
   // Üç hızlı çekiş.
   scratch: {
-    paw: [
-      [0, 0.18, 0.3, 0.41, 0.52, 0.63, 0.74, 0.9, 1],
-      [-70, 32, -34, 32, -34, 32, -34, -70, -70],
-    ],
     head: [
       [0, 0.2, 0.82, 1],
       [0, -5, -5, 0],
@@ -142,10 +133,6 @@ export const MOVES: Record<MomoGesture, Moves> = {
   },
   // Başını geriye atıp ağzını açar, boyu uzar, patisini yana gerer.
   yawn: {
-    paw: [
-      [0, 0.12, 0.34, 0.44, 0.52, 0.6, 0.84, 0.9, 1],
-      [-70, -70, 22, 28, 24, 28, -70, -70, -70],
-    ],
     head: [
       [0, 0.12, 0.38, 0.62, 0.82, 1],
       [0, -2, 9, 9, 0, 0],
