@@ -1,7 +1,7 @@
 import { imageFailed, imageHost, imageLoaded, imageLoadStarted, resetImagePerf } from "@/lib/image-perf";
 
 const mockCapture = jest.fn();
-jest.mock("@/lib/sentry", () => ({ Sentry: { captureMessage: (...a: unknown[]) => mockCapture(...a) } }));
+jest.mock("@/lib/sentry", () => ({ Sentry: { captureEvent: (...a: unknown[]) => mockCapture(...a) } }));
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const TMDB = "https://image.tmdb.org/t/p/w342/a.jpg";
@@ -20,8 +20,10 @@ it("10 saniyeden geç gelen görseli sunucusuyla yazar", async () => {
   imageLoadStarted(TMDB, 0);
   imageLoaded(TMDB, "none", 12_500);
   await flush();
-  expect(mockCapture).toHaveBeenCalledWith("Görsel yavaş yüklendi: image.tmdb.org", {
+  expect(mockCapture).toHaveBeenCalledWith({
+    message: "Görsel yavaş yüklendi: image.tmdb.org",
     level: "warning",
+    fingerprint: ["image", "slow", "image.tmdb.org"],
     tags: { where: "image.slow", image_host: "image.tmdb.org" },
     extra: { ms: 12_500, seconds: 13 },
   });
@@ -48,7 +50,10 @@ it("aynı sunucu için oturumda bir kez yazar", async () => {
 it("yüklenemeyen görseli ayrıca yazar, toplam kayıt sınırlı", async () => {
   imageFailed("https://static.bianet.org/x.jpg");
   await flush();
-  expect(mockCapture.mock.calls[0][0]).toBe("Görsel yüklenemedi: static.bianet.org");
+  expect(mockCapture.mock.calls[0][0]).toMatchObject({
+    message: "Görsel yüklenemedi: static.bianet.org",
+    fingerprint: ["image", "failed", "static.bianet.org"],
+  });
   for (let i = 0; i < 10; i++) imageFailed(`https://h${i}.example/x.jpg`);
   await flush();
   expect(mockCapture).toHaveBeenCalledTimes(6);
