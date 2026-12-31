@@ -10,7 +10,7 @@ import { LyingBody, NAP_IMAGES, NapBehind, NapFront, Snores } from "@/components
 import { MomoNose, MomoSneeze } from "@/components/momo-nose";
 import { MomoPopcorn } from "@/components/momo-popcorn";
 import { ScratchMarks } from "@/components/momo-scratch";
-import { HindLegs, STAND_IMAGES, UprightBody } from "@/components/momo-stand";
+import { HindLegs, RaisedLeg, STAND_IMAGES, UprightBody } from "@/components/momo-stand";
 import { MomoTail } from "@/components/momo-tail";
 import type { CatMood, MomoMood } from "@/lib/momo";
 import { hatFits, type MomoGear } from "@/lib/momo-gear";
@@ -26,7 +26,8 @@ import {
   useWave,
 } from "@/lib/momo-gesture";
 import { PERCH } from "@/lib/momo-knead";
-import { LIE_HEAD, LIE_MS, NAP_HEAD, NIGHT_SNORES, SITTER } from "@/lib/momo-nap";
+import { LIE_HEAD, LIE_MS, NIGHT_SNORES } from "@/lib/momo-lie";
+import { NAP_HEAD, SITTER } from "@/lib/momo-nap";
 import { useAllLoaded } from "@/lib/momo-loaded";
 import { RISE, SEATED } from "@/lib/momo-stand";
 import { useReducedMotion } from "@/lib/reduced-motion";
@@ -220,6 +221,7 @@ export function MomoCat({
         >
           <Animated.View style={[styles.layer, sitter]}>
             <MomoTail size={size} mood={mood} still={still} />
+            {gesture === "wash" ? <RaisedLeg at={at} /> : null}
             {stands ? <UprightBody at={at} /> : null}
             <Animated.Image
               source={BODY}

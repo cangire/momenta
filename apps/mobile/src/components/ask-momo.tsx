@@ -19,7 +19,7 @@ const LINES: Record<MomoMood, TKey[]> = {
 };
 const CAT = 84;
 /** Momo kutudan bu yana atlar, oradan kutuyu iter (lib/momo-nap.ts): kuyruğu sözün üstüne binmesin. */
-const ROOM = 52;
+const ROOM = 32;
 
 /** Ana sayfadaki Asistan girişi: çubuğun üstünde Momo ve sözü. Kedi kapatıldıysa yalnızca alt başlık ve çubuk. */
 export function AskMomo() {
@@ -95,8 +95,8 @@ const styles = StyleSheet.create({
     // Patiler çubuğun üst çizgisine basar.
     marginBottom: -3,
     paddingLeft: 20,
-    // İttiği kutu çubuğun kenarına yetişsin: components/momo-popcorn.tsx, SLIDE.
-    paddingRight: 24,
+    // İttiği kutular çubuğun kenarında devrilir; bu değişirse onlar da: momo-popcorn.tsx SLIDE, lib/momo-nap.ts yerleri.
+    paddingRight: 44,
   },
   bubble: {
     flexShrink: 1,

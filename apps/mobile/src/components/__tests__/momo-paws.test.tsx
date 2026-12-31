@@ -1,10 +1,14 @@
 import { render, screen } from "@testing-library/react-native";
 import { Animated } from "react-native";
 
-import { ARMS, OTHER_ARM } from "@/components/momo-arm";
+import { ARMS, DOWN, OTHER_ARM } from "@/components/momo-arm";
 import { MomoCat } from "@/components/momo-cat";
+import { LOOKS } from "@/components/momo-eyes";
 import { TONGUES } from "@/lib/momo-face";
+import { gaze } from "@/lib/momo-flight";
+import { LENGTH } from "@/lib/momo-gesture";
 import { claws, CUSHION, PERCH, PRESSES, pricks } from "@/lib/momo-knead";
+import { LEG_UP, WASH_MOVES, WASH_TONGUE } from "@/lib/momo-wash";
 import { RISE, SEATED, SWIPES, TALL, UPRIGHT } from "@/lib/momo-stand";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -58,14 +62,33 @@ it("minderde patilerini sırayla basar: minder altında kabarır, sönünce yere
   expect(id("momo-cushion")).toBeNull();
 });
 
-it("temizlenirken önce patisini, sonra göğsünü yalar; arada patisiyle yüzünü siler", async () => {
+it("temizlenirken önce patisini, sonra bacağını kaldırıp karnını yalar; arada patisiyle yüzünü siler", async () => {
   const [at, out] = TONGUES.wash!;
-  const licking = (from: number, to: number) => at.some((t, i) => t > from && t < to && out[i] === 1);
+  const licking = (from: number, to: number) => at.some((t, i) => t > from && t < to && out[i] >= 1);
   const wipes = ARMS.wash!.filter((step) => step[2] === -80).map((step) => step[0]);
   expect(wipes).toHaveLength(3);
   expect(licking(0, wipes[0])).toBe(true);
   expect(licking(wipes[0], wipes[2])).toBe(false);
-  expect(licking(wipes[2], 1)).toBe(true);
+  expect(licking(wipes[2], LEG_UP.shown[0][2])).toBe(false);
+  expect(licking(LEG_UP.shown[0][2], LEG_UP.shown[0][3])).toBe(true);
+  for (const [when, value] of [LEG_UP.grown, LEG_UP.shown, WASH_TONGUE, WASH_MOVES.head, WASH_MOVES.nod]) {
+    expect(value).toHaveLength(when.length);
+    expect(when.every((t, i) => !i || t > when[i - 1])).toBe(true);
+  }
   await render(<MomoCat size={84} act={{ gesture: "wash", at: new Animated.Value(0.5) }} />);
-  expect(["wash", "tongue"].every((part) => id(`momo-${part}`))).toBe(true);
+  expect(["wash", "tongue", "leg-up"].every((part) => id(`momo-${part}`))).toBe(true);
+});
+
+it("otururken ön patileri zeminin önüne sarkar; her jest aynı yerde başlayıp biter", () => {
+  expect(DOWN[1]).toBeGreaterThan(5);
+  for (const steps of [...Object.values(ARMS), ...Object.values(OTHER_ARM)])
+    for (const [, ...place] of [steps[0], steps[steps.length - 1]]) expect(place).toEqual([...DOWN]);
+});
+
+it("tırmalarken gözleri iki patisine de bakar ama sağa sola atlamaz", () => {
+  const [at, x] = gaze(-17, LOOKS.scratch!).x;
+  expect([Math.min(...x) < -2, Math.max(...x) > 2]).toEqual([true, true]);
+  // Yön değiştirirken hızı (birim / saniye): bir uçtan öbürüne en az yarım saniye.
+  const speed = at.slice(1).map((t, i) => Math.abs(x[i + 1] - x[i]) / (((t - at[i]) * LENGTH.scratch) / 1000));
+  expect(Math.max(...speed)).toBeLessThan(15);
 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Platform } from "react-native";
 
 import { useReducedMotion } from "@/lib/reduced-motion";
+import { WASH_MOVES } from "@/lib/momo-wash";
 import { shuffled } from "@/lib/shuffled";
 
 /** Patisini yalar, iki ayağının üstünde ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, ağzında getirdiği kutuda uyur, esneyip gerinir, minderde hamur yoğurur, yüzünü silip temizlenir; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
@@ -42,7 +43,7 @@ export const LENGTH: Record<MomoGesture, number> = {
   lick: 4400,
   scratch: 5400,
   knead: 8000,
-  wash: 8400,
+  wash: 10000,
   push: 5200,
   chase: 9200,
   sniff: 4600,
@@ -57,7 +58,7 @@ export const LENGTH: Record<MomoGesture, number> = {
   swat: 2000,
   hiss: 2200,
   // lib/momo-nap.ts, NAP_SECONDS.
-  box: 20500,
+  box: 21000,
 };
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
@@ -172,18 +173,8 @@ export const MOVES: Record<MomoGesture, Moves> = {
       [1, 0.93, 1.04, 1, 1, 0.94, 1.01, 1],
     ],
   },
-  // Patisini yalar, onunla yüzünü siler, sonra başını eğip göğsünü yalar. Kol: momo-arm.tsx.
-  wash: {
-    head: [
-      [0, 0.06, 0.14, 0.18, 0.22, 0.26, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.68, 0.77, 0.83, 0.89, 0.96, 1],
-      [0, -2, -5, 0, -5, 0, -5, -14, -7, -14, -7, -14, -7, 0, 6, -5, 6, 0, 0],
-    ],
-    body: FLAT,
-    nod: [
-      [0, 0.1, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.68, 0.74, 0.77, 0.8, 0.83, 0.86, 0.89, 0.95, 1],
-      [0, 0, 0, 9, 4, 9, 4, 9, 4, 0, 13, 17, 11, 17, 11, 17, 0, 0],
-    ],
-  },
+  // Patisini yalar, onunla yüzünü siler; sonra arka bacağını kaldırıp başını yandan karnına eğer. lib/momo-wash.ts.
+  wash: WASH_MOVES,
   // Gözlerini yumar, patileri basarken başı usulca sallanır. Anları: lib/momo-knead.ts.
   knead: {
     head: [

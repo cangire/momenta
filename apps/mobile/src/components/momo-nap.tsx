@@ -3,7 +3,8 @@ import { Animated, type ImageSourcePropType, StyleSheet, View } from "react-nati
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import type { Track } from "@/lib/momo-gesture";
-import { BOX_AT, CARTON, CURLED, DRAPED, LEAPS, NAP_SNORES, WALKS } from "@/lib/momo-nap";
+import { BOX_AT, CARTON, CURLED, DRAPED, LEAPS, WALKS } from "@/lib/momo-nap";
+import { NAP_SNORES } from "@/lib/momo-plan";
 
 const BACK: ImageSourcePropType = require("@/assets/images/momo/box-back.png");
 const FRONT: ImageSourcePropType = require("@/assets/images/momo/box-front.png");
@@ -78,7 +79,7 @@ export function NapBehind({ at, size }: Props) {
           />
         )),
       )}
-      {LEAPS.map(({ x, y, tilt, shown, side }, i) => (
+      {LEAPS.map(({ x, y, tilt, scale, shown, side }, i) => (
         <Animated.Image
           key={i}
           source={LEAP}
@@ -91,6 +92,7 @@ export function NapBehind({ at, size }: Props) {
               transform: [
                 { translateX: move(x, unit) },
                 { translateY: move(y, unit) },
+                { scale: move(scale) },
                 { scaleX: side },
                 { rotate: at.interpolate({ inputRange: tilt[0], outputRange: tilt[1].map((d) => `${d}deg`) }) },
               ],

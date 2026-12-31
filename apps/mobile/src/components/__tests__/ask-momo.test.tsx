@@ -6,7 +6,8 @@ import { setMomoHidden } from "@/lib/momo";
 import { emitFinished } from "@/lib/finished-event";
 import { t } from "@/lib/i18n";
 import { emitMomoMoment } from "@/lib/momo-moment";
-import { WALKS } from "@/lib/momo-nap";
+import { SLIDE } from "@/components/momo-popcorn";
+import { CARTON, WALKS } from "@/lib/momo-nap";
 import { loadOwnTheme, setOwnTheme, THEME_WAIT_MS } from "@/lib/own-season";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getThemeChoice, type ThemeChoice } from "@/lib/supporter-theme";
@@ -123,6 +124,18 @@ it("kutu jestinde Momo sözün üstüne binmez: balonla arasında yanaşacağı 
   await render(<AskMomo />);
   const row = StyleSheet.flatten(screen.getByTestId("momo-line").parent!.props.style);
   // Yürüyen gövdenin (scripts/momo-kedi.mjs, walk) kuyruğu ortasından 70 birim geride; tuvalin yarısı 73.
-  const { x } = WALKS[2];
-  expect(((Math.max(...x[1]) + 70 - 73) * 84) / 146).toBeLessThan(row.gap);
+  const far = WALKS.flatMap((w) => w.x[1]);
+  expect(((Math.max(...far) + 70 - 73) * 84) / 146).toBeLessThan(row.gap);
+});
+
+it("ittiği iki kutu da çubuğun tam kenarında devrilir", async () => {
+  await render(<AskMomo />);
+  const row = StyleSheet.flatten(screen.getByTestId("momo-line").parent!.props.style);
+  // Çubuğun kenarı (ekrandan 20 içeride), Momo'nun ortasına göre tuval birimi.
+  const edge = -((row.paddingRight + 42 - 20) * 146) / 84;
+  const brink = CARTON.x[1][CARTON.x[1].length - 1] + 28;
+  expect(Math.abs(brink - edge)).toBeLessThan(6);
+  // Mısır kutusu -60'ta durur, devrilirken ortası kenarı geçer.
+  const at = SLIDE[0].findIndex((t) => t >= 0.68);
+  expect(Math.abs(-60 + SLIDE[1][at] * 146 - edge)).toBeLessThan(8);
 });
