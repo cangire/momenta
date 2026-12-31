@@ -453,7 +453,7 @@ async function byGenre(db: SupabaseClient, picks: GenrePick[], owned: Set<string
 // liste yalnızca dizi / anime / oyundan oluşunca uygulama sadece bunlar içinmiş gibi görünüyordu.
 const DISCOVER: { type: string; shelf: string; reason: string; reasonEn: string }[] = [
   { type: "book", shelf: "books", reason: "Keşfet · popüler kitaplar", reasonEn: "Discover · popular books" },
-  { type: "article", shelf: "articles_v9", reason: "Keşfet · okunası yazılar", reasonEn: "Discover · articles worth reading" },
+  { type: "article", shelf: "articles_v10", reason: "Keşfet · okunası yazılar", reasonEn: "Discover · articles worth reading" },
   { type: "music", shelf: "music_am_v2", reason: "Keşfet · bu hafta dinlenenler", reasonEn: "Discover · most listened to this week" },
   { type: "podcast", shelf: "podcasts", reason: "Keşfet · popüler podcastler", reasonEn: "Discover · popular podcasts" },
   { type: "game", shelf: "games", reason: "Keşfet · yeni oyunlar", reasonEn: "Discover · new games" },
