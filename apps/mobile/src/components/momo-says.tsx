@@ -7,6 +7,7 @@ import { MomoCat } from "@/components/momo-cat";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { setMomoTalking, useMomoHidden } from "@/lib/momo";
+import { gearFor } from "@/lib/momo-gear";
 import { onMomoMoment } from "@/lib/momo-moment";
 import { momoSays, takeTurn, type MomoSaying } from "@/lib/momo-says";
 import { useOwnSeason } from "@/lib/own-season";
@@ -74,7 +75,12 @@ export function MomoSays() {
       testID="momo-says"
     >
       <Pressable onPress={() => setSaying(null)} accessibilityRole="button" style={styles.card}>
-        <MomoCat size={54} mood={saying.happy ? "happy" : "idle"} season={season} />
+        <MomoCat
+          size={54}
+          mood={saying.happy ? "happy" : "idle"}
+          season={season}
+          gear={saying.happy && saying.type ? gearFor(saying.type) : null}
+        />
         <Text style={styles.text}>{saying.text}</Text>
         {saying.ai ? <AiReportButton feature="momo" output={saying.text} compact /> : null}
       </Pressable>

@@ -4,7 +4,9 @@ import { AskMomo } from "@/components/ask-momo";
 import { setMomoHidden } from "@/lib/momo";
 import { emitFinished } from "@/lib/finished-event";
 import { t } from "@/lib/i18n";
+import { emitMomoMoment } from "@/lib/momo-moment";
 import { setOwnTheme } from "@/lib/own-season";
+import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
 let mockFocus: (() => void) | null = null;
 jest.mock("expo-router", () => ({
@@ -13,12 +15,18 @@ jest.mock("expo-router", () => ({
     mockFocus = cb;
   },
 }));
-jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+const mockDb = createSupabaseMock();
+jest.mock("@/lib/supabase", () => ({
+  get supabase() {
+    return mockDb.supabase;
+  },
+}));
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 
 const hidden = { includeHiddenElements: true };
 
 beforeEach(async () => {
+  mockDb.reset();
   jest.useFakeTimers({ now: new Date(2027, 0, 5, 15, 0) });
   setOwnTheme(null, null);
   await setMomoHidden(false);
@@ -39,6 +47,15 @@ it("bir şey bitirip ana sayfaya dönünce sevinir", async () => {
   emitFinished();
   await act(async () => mockFocus?.());
   expect(screen.getByTestId("momo-happy", hidden)).toBeTruthy();
+});
+
+it("bitirdiğin şeye göre takar: müzikte kulaklık", async () => {
+  mockDb.respond("from:media_items", { data: { type: "music" } });
+  await render(<AskMomo />);
+  emitFinished();
+  emitMomoMoment({ mediaId: "m1", kind: "completed" });
+  await act(async () => mockFocus?.());
+  expect(await screen.findByTestId("momo-gear-headphones", hidden)).toBeTruthy();
 });
 
 it("kapatılınca kedi gider, Asistan çubuğu kalır", async () => {

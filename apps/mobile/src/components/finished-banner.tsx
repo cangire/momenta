@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import type { MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 
@@ -7,6 +8,7 @@ import { SeasonSparks } from "@/components/season-sparks";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { useMomoHidden, useMomoTalking } from "@/lib/momo";
+import { gearFor } from "@/lib/momo-gear";
 import { useOwnSeason } from "@/lib/own-season";
 import { SEASONS, type Season } from "@/lib/supporter-theme";
 
@@ -19,12 +21,15 @@ export function FinishedBanner({
   sub,
   pop = false,
   season: preview,
+  type,
 }: {
   title: string;
   sub?: string | null;
   pop?: boolean;
   /** Tema seçerken örnek göstermek için; verilmezse kullanıcının kendi teması. */
   season?: Season | null;
+  /** Bitirilenin türü: Momo ona göre gözlük ya da kulaklık takar. */
+  type?: MediaType;
 }) {
   const own = useOwnSeason();
   const talking = useMomoTalking();
@@ -51,7 +56,7 @@ export function FinishedBanner({
       </View>
       {cat ? (
         <View style={styles.cat}>
-          <MomoCat size={62} mood="happy" season={season} />
+          <MomoCat size={62} mood="happy" season={season} gear={type ? gearFor(type) : null} />
         </View>
       ) : null}
     </Animated.View>

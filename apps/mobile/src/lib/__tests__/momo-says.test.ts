@@ -33,13 +33,13 @@ it("günde en çok 5 söz, aralarında en az 10 dakika; ertesi gün yeniden baş
 it("yapay zekânın cümlesi varsa o söylenir", async () => {
   mockInvoke.mockResolvedValue({ data: { line: "Battaniye hazır." }, error: null });
   mockDb.respond("from:media_items", { data: { title: "Gece Vapuru", type: "movie" } });
-  expect(await momoSays(moment("planned"), 1)).toEqual({ text: "Battaniye hazır.", ai: true });
+  expect(await momoSays(moment("planned"), 1)).toEqual({ text: "Battaniye hazır.", ai: true, type: "movie" });
   expect(mockInvoke).toHaveBeenCalledWith("momo", { body: { mediaId: "m1", kind: "planned", episode: undefined } });
 });
 
 it("yapay zekâ cevap vermezse, hata verirse ya da gecikirse hazır cümle söylenir", async () => {
   const media = () => mockDb.respond("from:media_items", { data: { title: "Tuzlu Rüzgâr", type: "tv" } });
-  const ready = { text: t("momo.says.episode2", { title: "Tuzlu Rüzgâr", n: 3 }), ai: false };
+  const ready = { text: t("momo.says.episode2", { title: "Tuzlu Rüzgâr", n: 3 }), ai: false, type: "tv" };
   media();
   mockInvoke.mockResolvedValueOnce({ data: { line: null }, error: null });
   expect(await momoSays(moment("progress", 3), 1)).toEqual(ready);

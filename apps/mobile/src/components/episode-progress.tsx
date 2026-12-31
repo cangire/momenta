@@ -287,6 +287,7 @@ export function EpisodeProgress({
           title={t("episodeProgress.seasonFinished", { n: current.season - 1 })}
           sub={t("episodeProgress.upNext", { at: placeText(current.season, 1) })}
           pop={!!before}
+          type={type}
         />
       ) : null}
       {showFinished ? (
@@ -295,7 +296,7 @@ export function EpisodeProgress({
           sub={read ? null : (upcoming ?? t("episodeProgress.finished"))}
         />
       ) : caughtUp && !allAired ? (
-        <FinishedBanner title={t("episodeProgress.caughtUp")} sub={upcoming} pop={!!before} />
+        <FinishedBanner title={t("episodeProgress.caughtUp")} sub={upcoming} pop={!!before} type={type} />
       ) : caughtUp ? (
         // Son bölüm yayınlanmadan önce işaretlenmiş, dizi artık bitti.
         <Pressable onPress={() => save(current.season, current.episode)} disabled={saving} style={styles.next}>

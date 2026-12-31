@@ -42,6 +42,8 @@ export interface MomoSaying {
   text: string;
   /** Yapay zekânın yazdığı: yanında bildirme düğmesi çıkar. */
   ai: boolean;
+  /** İçeriğin türü; okunamadıysa yok. */
+  type?: MediaType;
 }
 
 async function askAi(m: MomoMoment): Promise<string | null> {
@@ -60,8 +62,12 @@ export async function momoSays(m: MomoMoment, turn: number): Promise<MomoSaying 
     askAi(m),
     supabase.from("media_items").select("title:title_l, type").eq("id", m.mediaId).maybeSingle(),
   ]);
-  if (line) return { text: line, ai: true };
   const media = data as unknown as { title: string; type: MediaType } | null;
+  if (line) return { text: line, ai: true, type: media?.type };
   if (!media) return null;
-  return { text: t(momentLine(m, media.type, turn), { title: media.title, n: m.episode ?? 0 }), ai: false };
+  return {
+    text: t(momentLine(m, media.type, turn), { title: media.title, n: m.episode ?? 0 }),
+    ai: false,
+    type: media.type,
+  };
 }

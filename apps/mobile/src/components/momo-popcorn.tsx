@@ -85,7 +85,7 @@ export const KERNELS: Kernel[] = [
   pop(-57.5, -31, -0.1, 1.4, 0.031),
 ];
 
-/** Momo'nun ittiği patlamış mısır kutusu; `at` jestin 0 → 1 ilerleyişi. Kedinin sağında, aynalı durur. */
+/** Momo'nun ittiği patlamış mısır kutusu; `at` jestin 0 → 1 ilerleyişi. Patinin uzandığı yanda durur. */
 export function MomoPopcorn({ at, size }: { at: Animated.Value; size: number }) {
   const px = ([inputRange, y]: Track, start = 0) =>
     at.interpolate({ inputRange, outputRange: y.map((v) => (start + v) * size) });
@@ -97,7 +97,7 @@ export function MomoPopcorn({ at, size }: { at: Animated.Value; size: number }) 
     borderRadius: size * r,
   });
   return (
-    <View style={[styles.fill, styles.mirror]} testID="momo-popcorn">
+    <View style={styles.fill} testID="momo-popcorn">
       <Animated.View
         style={[
           styles.fill,
@@ -160,7 +160,6 @@ export function MomoPopcorn({ at, size }: { at: Animated.Value; size: number }) 
 
 const styles = StyleSheet.create({
   fill: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" },
-  mirror: { transform: [{ scaleX: -1 }] },
   kernel: {
     position: "absolute",
     backgroundColor: "#FFF1C2",

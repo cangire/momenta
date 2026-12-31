@@ -58,8 +58,9 @@ it("Momo yalnızca az önce bitirilince sevinir; kapatıldıysa hiç görünmez"
   await setMomoHidden(false);
   await render(<FinishedBanner title="İzledin" />);
   expect(cat()).toBeNull();
-  await screen.rerender(<FinishedBanner title="İzledin" pop />);
+  await screen.rerender(<FinishedBanner title="İzledin" pop type="book" />);
   expect(cat()).toBeTruthy();
+  expect(screen.getByTestId("momo-gear-reading", { includeHiddenElements: true })).toBeTruthy();
   await act(async () => setMomoHidden(true));
   expect(cat()).toBeNull();
 });

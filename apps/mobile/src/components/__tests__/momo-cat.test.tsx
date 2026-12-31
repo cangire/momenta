@@ -5,15 +5,28 @@ import { MomoCat } from "@/components/momo-cat";
 import { FLICKS } from "@/components/momo-ears";
 import { MomoPopcorn, fall, KERNELS } from "@/components/momo-popcorn";
 import { linkAngles, LINKS } from "@/components/momo-tail";
-import { MOMO_GESTURES, EVERY_MS, FIRST_MS, MOVES, smooth } from "@/lib/momo-gesture";
+import {
+  EVERY_MS,
+  FIRST_MS,
+  FLAP,
+  FLIGHT,
+  gaze,
+  LENGTH,
+  MOMO_GESTURES,
+  MOVES,
+  resetGestures,
+  smooth,
+} from "@/lib/momo-gesture";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: jest.fn(() => false) }));
 
 const id = (testID: string) => screen.queryByTestId(testID, { includeHiddenElements: true });
 const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
 beforeEach(() => {
+  resetGestures();
   jest.useFakeTimers();
   jest.mocked(useReducedMotion).mockReturnValue(false);
   // Zamana bağlı ilerleyen sade bir canlandırma: jest bitince sıradaki beklenir.
@@ -38,7 +51,7 @@ it("jestler arada bir ve sırayla oynar, aralarında sakin oturur", async () => 
   expect(id("momo-lick")).toBeNull();
   await pass(FIRST_MS);
   expect(id("momo-lick")).toBeTruthy();
-  await pass(3200);
+  await pass(LENGTH.lick);
   expect(id("momo-lick")).toBeNull();
   await pass(EVERY_MS - 1);
   expect(id("momo-push")).toBeNull();
@@ -47,22 +60,62 @@ it("jestler arada bir ve sırayla oynar, aralarında sakin oturur", async () => 
   expect(id("momo-popcorn")).toBeTruthy();
 });
 
-it("uyurken, hareket azaltıldığında ve jest istenmediğinde oynamaz", async () => {
+it("sıra sayfadan çıkınca kaldığı yerden sürer: kısa ziyaretlerde hep aynı jest görülmez", async () => {
+  const seen: string[] = [];
+  for (const g of MOMO_GESTURES) {
+    const view = await render(<MomoCat size={84} gestures={MOMO_GESTURES} />);
+    await pass(FIRST_MS);
+    if (id(`momo-${g}`)) seen.push(g);
+    if (g === "chase") expect(id("momo-butterfly")).toBeTruthy();
+    await view.unmount();
+  }
+  expect(seen).toEqual(MOMO_GESTURES);
+});
+
+it("uyurken yalnızca esner", async () => {
+  await render(<MomoCat size={84} mood="sleep" gestures={MOMO_GESTURES} />);
+  await pass(FIRST_MS);
+  expect(id("momo-yawn")).toBeTruthy();
+});
+
+it("kelebek dışarıdan gelip gider, kanadı hep oynar; gözler onu izler ve sonunda düz bakar", () => {
+  for (const [at, value] of [FLIGHT.x, FLIGHT.y, FLAP, gaze().x, gaze().y]) {
+    expect(value).toHaveLength(at.length);
+    expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
+    expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
+  }
+  const { x, y } = gaze(3);
+  expect(x[1].every((dx, i) => Math.hypot(dx, y[1][i]) <= 3.001)).toBe(true);
+  expect(Math.hypot(x[1][x[1].length - 1], y[1][y[1].length - 1])).toBeCloseTo(0);
+  // Burnuna konunca aşağı, burnuna bakar.
+  const landed = x[0].findIndex((t) => t >= 0.8);
+  expect(y[1][landed]).toBeGreaterThan(2);
+});
+
+it("takılan gözlük şapkayla durur, kulaklık şapkanın yerine geçer; yaz gözlüğü ikinci gözlükle çakışmaz", async () => {
+  await render(<MomoCat size={84} season="winter" gear="cinema" />);
+  expect([id("momo-gear-cinema"), id("momo-hat-winter")].every(Boolean)).toBe(true);
+  await screen.rerender(<MomoCat size={84} season="winter" gear="headphones" />);
+  expect(id("momo-hat-winter")).toBeNull();
+  await screen.rerender(<MomoCat size={84} season="summer" gear="reading" />);
+  expect(id("momo-hat-summer")).toBeNull();
+});
+
+it("hareket azaltıldığında ve jest istenmediğinde oynamaz", async () => {
   const quiet = async (ui: React.ReactElement) => {
     const view = await render(ui);
     await pass(FIRST_MS + 100);
     expect(id("momo-lick")).toBeNull();
     await view.unmount();
   };
-  await quiet(<MomoCat size={84} mood="sleep" gestures={MOMO_GESTURES} />);
   await quiet(<MomoCat size={84} />);
   jest.mocked(useReducedMotion).mockReturnValue(true);
   await quiet(<MomoCat size={84} gestures={MOMO_GESTURES} />);
 });
 
 it("hareket çizelgeleri düzgün: anlar 0'dan 1'e artar, her ana bir değer düşer", () => {
-  for (const { paw, head } of Object.values(MOVES))
-    for (const [at, value] of [paw, head, smooth(paw), smooth(head)]) {
+  for (const { paw, head, body } of Object.values(MOVES))
+    for (const [at, value] of [paw, head, body, smooth(paw), smooth(head), smooth(body)]) {
       expect(value).toHaveLength(at.length);
       expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
       expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
@@ -119,5 +172,20 @@ it("kulaklar arada bir seğirir: çoğu zaman kıpırtısız, dalga başta ve so
     expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
     const moving = at.reduce((sum, x, i) => (i && (angle[i] || angle[i - 1]) ? sum + x - at[i - 1] : sum), 0);
     expect(moving).toBeLessThan(0.3);
+  }
+});
+
+it("jestler dinlenme duruşunda başlar ve biter: pati gövdede, baş ve beden dik", () => {
+  for (const { paw, head, body } of Object.values(MOVES)) {
+    // Pati gövdeye indikten sonra silinir (son %10'da kıpırdamaz).
+    const [at, value] = paw;
+    expect(value[at.length - 2]).toBe(-70);
+    expect(at[at.length - 2]).toBeLessThanOrEqual(0.9);
+    const ends = ([, value]: [number[], number[]]) => [value[0], value[value.length - 1]];
+    expect([ends(paw), ends(head), ends(body)]).toEqual([
+      [-70, -70],
+      [0, 0],
+      [0, 0],
+    ]);
   }
 });
