@@ -34,6 +34,7 @@ export function diff(base) {
     if (tests.includes(file)) suites.push(file);
     for (const suite of suites) linked.push({ file, suite });
   }
+  linked.sort((a, b) => Number(a.file === a.suite) - Number(b.file === b.suite));
   // Supply a bounded excerpt of the actual diff. Never include environment files or arbitrary build output.
   const samples = [...new Set([...linked.map((x) => x.file), ...files])]
     .filter((f) => /\.(?:[cm]?[tj]sx?|sql|ya?ml|md|swift|kt|css)$/.test(f) && !/secret|token|credential|\.env/i.test(f))
@@ -49,7 +50,21 @@ export function diff(base) {
         .slice(0, 410),
     ];
   });
-  return { files, linked, excerpts };
+  // Rank existing user flows by changed feature names when no direct import is available.
+  const terms = new Set(
+    files
+      .join("/")
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((t) => t.length >= 4),
+  );
+  const rank = (f) =>
+    basename(f)
+      .split(".")[0]
+      .split("-")
+      .filter((t) => terms.has(t)).length;
+  const screens = tests.filter((f) => f.includes("/__tests__/screens/")).sort((a, b) => rank(b) - rank(a));
+  return { files, linked, excerpts, screens };
 }
 
 export function syntheticPath(group, seed) {

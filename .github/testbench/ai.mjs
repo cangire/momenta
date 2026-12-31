@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 const base = process.env.BASE_SHA;
-const { files, linked, excerpts } = diff(base);
+const { files, linked, excerpts, screens } = diff(base);
 const out = resolve(process.env.RUNNER_TEMP, "testbench-ai.json");
 const report = {
   base,
@@ -19,16 +19,18 @@ const report = {
 const save = () => writeFileSync(out, JSON.stringify(report, null, 2));
 save();
 
-const choices = [...new Set(linked.map((x) => x.suite))].slice(0, 16);
+const direct = [...new Set(linked.map((x) => x.suite))];
+const choices = (direct.length ? direct : screens).slice(0, 16);
+report.selection = direct.length ? "direct" : "exploratory";
 const zones = ["Europe/Istanbul", "Asia/Tokyo", "America/New_York", "Pacific/Auckland", "America/Los_Angeles"];
 const schema = {
   type: "object",
   properties: {
-    risk: { type: "string" },
+    risk: { type: "string", minLength: 3, maxLength: 110 },
     suite: { type: "string", enum: choices.length ? choices : ["none"] },
     timezone: { type: "string", enum: zones },
-    sample: { type: "string" },
-    boundary: { type: "string" },
+    sample: { type: "string", pattern: "^[a-zA-Z0-9][a-zA-Z0-9 ._-]{2,23}$" },
+    boundary: { type: "string", pattern: "^[0-9][a-zA-Z0-9 ._-]{2,23}$" },
     year: { type: "integer", minimum: 1900, maximum: 2099 },
     month: { type: "integer", minimum: 1, maximum: 12 },
   },
@@ -45,7 +47,7 @@ const request = {
     {
       role: "user",
       content:
-        "Study this patch. Describe one concrete regression risk in 12 words. Select the most relevant available suite and a timezone that stresses it. Invent a realistic short input related to the change (sample) and a different unusual edge input (boundary), both non-empty strings under 32 characters. Pick a challenging calendar year and 1-based month. Use only synthetic data. Available suites and excerpts: " +
+        "Study this patch. Describe one concrete regression risk in 12 words. Select the most relevant available suite and a timezone that stresses it. Invent a realistic short input for a movie or person name (sample) and a different unusual edge input starting with a digit (boundary), both non-empty strings under 32 characters. Pick a challenging calendar year and 1-based month. Use only synthetic data. Available suites and excerpts: " +
         JSON.stringify({ choices, excerpts }),
     },
   ],
@@ -76,6 +78,7 @@ for (const k of ["risk", "sample", "boundary"])
 report.scenario = scenario;
 report.state = "generated";
 const inputs = [...new Set([scenario.sample, scenario.boundary].map((v) => v.trim().slice(0, 48)))];
+if (inputs.length === 1) inputs.push("0-" + inputs[0]);
 const relevant = (pattern) => files.some((f) => pattern.test(f));
 const literal = JSON.stringify;
 function add(suite, target, kind, data, body) {
@@ -89,7 +92,10 @@ function add(suite, target, kind, data, body) {
   appendFileSync(suite, "\nit(" + literal(title) + ", async () => {\n" + body + "\n});\n");
   report.cases.push({ id, title, suite, target, kind, data, status: "pending" });
 }
-if (relevant(/\/(search|search-filters|search-completions|search-suggestions|content-types)(\.test)?\.tsx?$/)) {
+if (
+  scenario.suite.endsWith("/screens/search.test.tsx") ||
+  relevant(/\/(search|search-filters|search-completions|search-suggestions|content-types)(\.test)?\.tsx?$/)
+) {
   const suite = "apps/mobile/src/__tests__/screens/search.test.tsx";
   for (const input of inputs) {
     const query = input.replace(/\s+/g, " ").slice(0, 30);
@@ -178,7 +184,7 @@ for (const { file, suite } of linked) {
 }
 if (relevant(/^\.github\/testbench\//)) {
   for (const input of inputs) {
-    const groups = [...new Set(files.map(area))];
+    const groups = ["automation"];
     for (const group of groups) {
       const file = syntheticPath(group, input.replace(/[\/\\\x00]/g, "_"));
       assert.equal(area(file), group);

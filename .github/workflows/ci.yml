@@ -28,7 +28,9 @@ jobs:
         timeout-minutes: 12
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: bash .github/testbench/model.sh
+        run: |
+          node --test .github/testbench/targets.test.mjs
+          bash .github/testbench/model.sh
       - name: Testbench · değişen davranışlar için test üret
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
