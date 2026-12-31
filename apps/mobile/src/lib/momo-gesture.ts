@@ -3,8 +3,9 @@ import { Animated, Easing, Platform } from "react-native";
 
 import { useReducedMotion } from "@/lib/reduced-motion";
 
-/** Patisini yalar, ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, esneyip gerinir; `paw` sevilince (lib/momo-pets.ts) pati uzatır. */
-export type MomoGesture = "lick" | "scratch" | "push" | "chase" | "yawn" | "paw";
+/** Patisini yalar, ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, esneyip gerinir; ikinci satır sevilince (lib/momo-pets.ts). */
+export type MomoGesture =
+  "lick" | "scratch" | "push" | "chase" | "yawn" | "nuzzle" | "cheer" | "purr" | "paw" | "melt" | "itch";
 export const MOMO_GESTURES: MomoGesture[] = ["lick", "push", "chase", "scratch", "yawn"];
 /** Uyurken yalnızca esner. */
 export const SLEEP_GESTURES: MomoGesture[] = ["yawn"];
@@ -15,7 +16,12 @@ export const LENGTH: Record<MomoGesture, number> = {
   push: 5200,
   chase: 7600,
   yawn: 3800,
+  nuzzle: 1800,
+  cheer: 2000,
+  purr: 2700,
   paw: 2600,
+  melt: 2500,
+  itch: 2000,
 };
 /** İlk jest sayfa açıldıktan bu kadar sonra, sonrakiler bu arayla: arada bir, dikkat dağıtmadan. */
 export const FIRST_MS = 5000;
@@ -83,6 +89,18 @@ export function useWave(duration: number, still: boolean): Animated.Value {
 }
 
 export type Track = [at: number[], value: number[]];
+const FLAT: Track = [
+  [0, 1],
+  [0, 0],
+];
+/** `from` ile `to` arasında `middle` çevresinde hızlı titreme; başta ve sonda düz. */
+const shiver = (from: number, to: number, times: number, middle: number, by: number): Track => {
+  const at = Array.from({ length: times }, (_, i) => from + ((to - from) * i) / (times - 1));
+  return [
+    [0, ...at, 1],
+    [0, ...at.map((_, i) => middle + (i % 2 ? by : -by)), 0],
+  ];
+};
 interface Moves {
   /** Baş boyundan eğilir (derece). */
   head: Track;
@@ -153,6 +171,56 @@ export const MOVES: Record<MomoGesture, Moves> = {
       [0, 0, 1, -2.4, -0.5, 0.5, -2, 0, 0],
     ],
   },
+  // Sevilince: gövde hep yerde kalır (altı çizili değil), baş ve boy oynar. Başını avuca iki yana sürter.
+  nuzzle: {
+    head: [
+      [0, 0.18, 0.4, 0.62, 0.8, 1],
+      [0, -14, 13, -12, 8, 0],
+    ],
+    body: FLAT,
+    stretch: [
+      [0, 0.12, 0.3, 0.5, 0.7, 1],
+      [1, 0.93, 1.03, 0.97, 1.02, 1],
+    ],
+  },
+  // Doğrulup iki patisini havaya kaldırır (momo-arm.tsx).
+  cheer: {
+    head: [
+      [0, 0.2, 0.36, 0.52, 0.68, 0.88, 1],
+      [0, -5, 5, -5, 5, 0, 0],
+    ],
+    body: FLAT,
+    stretch: [
+      [0, 0.1, 0.24, 0.36, 0.48, 0.6, 0.72, 0.9, 1],
+      [1, 0.92, 1.08, 1.02, 1.08, 1.02, 1.08, 0.98, 1],
+    ],
+  },
+  // Derin derin soluklanır.
+  purr: {
+    head: [
+      [0, 0.25, 0.5, 0.75, 1],
+      [0, 4, -2, 4, 0],
+    ],
+    body: FLAT,
+    stretch: [
+      [0, 0.2, 0.4, 0.6, 0.8, 1],
+      [1, 1.05, 0.98, 1.05, 0.98, 1],
+    ],
+  },
+  // Başını sevilen yana bırakır, orada kalır.
+  melt: {
+    head: [
+      [0, 0.24, 0.42, 0.58, 0.76, 1],
+      [0, 17, 14, 18, 16, 0],
+    ],
+    body: FLAT,
+    stretch: [
+      [0, 0.24, 0.76, 1],
+      [1, 0.94, 0.94, 1],
+    ],
+  },
+  // Kulağı kaşınıyormuş gibi başını uzatıp hızlı hızlı titretir.
+  itch: { head: shiver(0.2, 0.78, 13, -13, 2.5), body: FLAT },
   // Başını geriye atıp ağzını açar, boyu uzar.
   yawn: {
     head: [
