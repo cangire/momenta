@@ -251,11 +251,11 @@ Sıra mağaza vaadini izler: önce grup, sonra kütüphane. Üst yazı görselin
 | 3 | Dizi sayfası, bölüm ilerlemesi | Gündüz | Nerede kaldığını unutma | Never lose your place |
 | 4 | Bölüm yorumları, ileriki bölüm kapalı | Gece | Bölüm bölüm konuş, spoiler yeme | Talk episodes, skip the spoilers |
 | 5 | Takvim / bugün gelenler | Gündüz | Bugün ne çıktı, tek bakışta | See what's out today |
-| 6 | Profil, rozetler | Gece | Bitirdikçe rozet aç | Finish things, unlock badges |
+| 6 | Rozetler | Gece | Bitirdikçe rozet aç | Finish things, unlock badges |
 
 **Boyutlar**
 
-- iPhone 6,9": 1320×2868 (iPhone 17 Pro Max simülatörü; iPhone 17 bu boyu vermez).
+- iPhone 6,9": 1320×2868 (iPhone 18 Pro Max simülatörü).
 - iPad 13": 2064×2752. Uygulama iPad'i desteklediği için gerekir.
 - Google Play telefon: 1080×1920. iPhone görüntüsü Play'in en çok 2:1 oranını aşar, ayrıca hazırlanır.
 - Google Play öne çıkan görsel: 1024×500.
