@@ -1,0 +1,63 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+import type { DenizMoment } from "@/lib/deniz-moment";
+import { DAILY, denizSays, GAP_MS, momentLine, takeTurn, WAIT_MS } from "@/lib/deniz-says";
+import { t } from "@/lib/i18n";
+import { createSupabaseMock } from "@/test-utils/supabase-mock";
+
+const mockDb = createSupabaseMock();
+const mockInvoke = jest.fn();
+jest.mock("@/lib/supabase", () => ({
+  get supabase() {
+    return { ...mockDb.supabase, functions: { invoke: mockInvoke } };
+  },
+}));
+
+const moment = (kind: DenizMoment["kind"], episode?: number): DenizMoment => ({ mediaId: "m1", kind, episode });
+
+beforeEach(async () => {
+  mockDb.reset();
+  mockInvoke.mockReset();
+  await AsyncStorage.clear();
+});
+
+it("günde en çok 5 söz, aralarında en az 10 dakika; ertesi gün yeniden başlar", async () => {
+  const start = new Date(2027, 0, 5, 10, 0).getTime();
+  const turns: (number | null)[] = [];
+  for (let i = 0; i < DAILY + 2; i++) turns.push(await takeTurn(new Date(start + i * GAP_MS)));
+  expect(turns).toEqual([1, 2, 3, 4, 5, null, null]);
+  expect(await takeTurn(new Date(2027, 0, 6, 9, 0))).toBe(1);
+  expect(await takeTurn(new Date(2027, 0, 6, 9, 5))).toBeNull();
+});
+
+it("yapay zekânın cümlesi varsa o söylenir", async () => {
+  mockInvoke.mockResolvedValue({ data: { line: "Battaniye hazır." }, error: null });
+  mockDb.respond("from:media_items", { data: { title: "Gece Vapuru", type: "movie" } });
+  expect(await denizSays(moment("planned"), 1)).toEqual({ text: "Battaniye hazır.", ai: true });
+  expect(mockInvoke).toHaveBeenCalledWith("deniz", { body: { mediaId: "m1", kind: "planned", episode: undefined } });
+});
+
+it("yapay zekâ cevap vermezse, hata verirse ya da gecikirse hazır cümle söylenir", async () => {
+  const media = () => mockDb.respond("from:media_items", { data: { title: "Tuzlu Rüzgâr", type: "tv" } });
+  const ready = { text: t("deniz.says.episode2", { title: "Tuzlu Rüzgâr", n: 3 }), ai: false };
+  media();
+  mockInvoke.mockResolvedValueOnce({ data: { line: null }, error: null });
+  expect(await denizSays(moment("progress", 3), 1)).toEqual(ready);
+  media();
+  mockInvoke.mockRejectedValueOnce(new Error("ağ"));
+  expect(await denizSays(moment("progress", 3), 1)).toEqual(ready);
+  media();
+  jest.useFakeTimers();
+  mockInvoke.mockReturnValueOnce(new Promise(() => {}));
+  const late = denizSays(moment("progress", 3), 1);
+  await jest.advanceTimersByTimeAsync(WAIT_MS);
+  expect(await late).toEqual(ready);
+  jest.useRealTimers();
+});
+
+it("hazır cümle türe uyar; bölüm numarası yalnızca dizi ve animede", () => {
+  expect(momentLine(moment("progress", 3), "tv", 2)).toBe("deniz.says.episode1");
+  expect(momentLine(moment("progress", 3), "novel", 2)).toBe("deniz.says.going.read");
+  expect(momentLine(moment("in_progress"), "game", 1)).toBe("deniz.says.started.play");
+  expect(momentLine(moment("completed", 8), "music", 1)).toBe("deniz.says.finished.listen");
+});

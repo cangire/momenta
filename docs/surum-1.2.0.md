@@ -11,6 +11,9 @@ bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
 - [x] Renkler: gece mavisi + kehribar, gündüz açık gri + kehribar (2026-12-31 onaylandı; ankette gündüz için limon öndeydi, simge ve geceyle
   aynı kalsın diye kehribar seçildi).
 - [x] Gizlilik / KVKK: tepkiler "mesajlara ve önerilere" (tr + en, 2026-12-26 onaylandı ve eklendi).
+- [ ] Gizlilik metni: Anthropic satırına kedi Deniz'in cümleleri (tr + en, eklendi; onay bekliyor).
+- [ ] Mağaza görselleri: ana sayfa ve asistan artık kedi Deniz'i gösteriyor; bu ekranlar yeniden çekilir (tr + en).
+- [ ] Kedi Deniz'in yapay zekâ cümleleri gerçek anahtarla denenir (ton, spoiler, Türkçe); beğenilmezse hazır cümleler yeter.
 - [ ] Yayın günü `legal.json` içindeki `updated` tarihini o güne çek, `node scripts/build-legal.mjs`.
 - [ ] Telefonda baştan sona deneme (iPhone + Android).
 - [ ] Sürüm notlarının onayı (`magaza-1.2.0.md`, taslak hazır).
@@ -24,11 +27,11 @@ bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
 ## Yayın sırası
 
 1. PR'ı birleştir. İçindeki PR'lar kendiliğinden "merged" olur.
-2. Veritabanı: `db push --remote --dry-run --include-all`, 17 migration görünmeli, sonra `--yes`. (Tarihleri yayındaki
+2. Veritabanı: `db push --remote --dry-run --include-all`, 18 migration görünmeli, sonra `--yes`. (Tarihleri yayındaki
    son migration'lardan eski, `--include-all` bu yüzden.) Hemen ardından 3. adım.
 3. Edge function'lar. `--no-verify-jwt` ile: availability-watch book-details media-detail media-en-fill moderate-report
    person-releases podcast-years release-calendar steam-callback steam-reviews storage-cleanup username-login
-   youtube-refresh. Bayraksız: assistant community creator-ai delete-account discover export-data home media-images
+   youtube-refresh. Bayraksız: assistant community creator-ai delete-account deniz discover export-data home media-images
    music-match person reels search steam-link-start steam-sync suggestions upcoming video-match xbox-sync.
    Sonra oturumsuz istek 401 / 403 dönmeli.
 4. Eski sürüm (1.1.0) yeni veritabanıyla denenir: giriş, akış, yorum, sohbet, hesap sıfırlama.

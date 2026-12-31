@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { useEffect } from "react";
 
 import { BadgeUnlock } from "@/components/badge-unlock";
+import { DenizSays } from "@/components/deniz-says";
 import { OfflinePill } from "@/components/offline-pill";
 import { t } from "@/lib/i18n";
 import { initCallKit } from "@/lib/callkit";
@@ -148,6 +149,7 @@ export default function AppLayout() {
       </Stack>
       <OfflinePill />
       {userId ? <BadgeUnlock key={userId} userId={userId} /> : null}
+      {userId ? <DenizSays /> : null}
       {userId ? <NotSuggestedBar userId={userId} /> : null}
     </UnreadProvider>
   );

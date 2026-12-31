@@ -1,5 +1,6 @@
 import type { LibraryEntry, LibraryItem, LibraryStatus } from "@momenta/shared";
 
+import { emitDenizMoment } from "@/lib/deniz-moment";
 import { emitFinished } from "@/lib/finished-event";
 import { refreshCalendarFor } from "@/lib/calendar";
 import { LIBRARY_SELECT, type LibraryRow, toItem, TRACK_SELECT, trackOf } from "@/lib/library-rows";
@@ -58,6 +59,8 @@ export async function saveLibraryEntry(
     ownedPlatform?: string | null;
     watchProvider?: string | null;
   },
+  /** Durum aynı kaldı (puan, sahiplik…): kedi bir şey söylemez. */
+  { quiet = false }: { quiet?: boolean } = {},
 ): Promise<void> {
   const finish = entry.status === "completed" ? await finishProgress(userId, mediaId) : null;
   const { error } = await supabase.from("user_library").upsert({
@@ -76,6 +79,7 @@ export async function saveLibraryEntry(
   });
   if (error) throw error;
   if (entry.status === "completed") emitFinished();
+  if (!quiet && entry.status !== "dropped") emitDenizMoment({ mediaId, kind: entry.status });
   // Takvim tarihleri hemen hesaplansın (arka planda; hata olursa gece işi zaten tarar).
   if (entry.status !== "dropped") refreshCalendarFor([mediaId]).catch(() => {});
 }
@@ -129,6 +133,7 @@ export async function saveProgress(
     });
     if (error) throw error;
     if (status === "completed") emitFinished();
+    emitDenizMoment({ mediaId, kind: status === "completed" ? status : "progress", episode: progress.episode });
     return;
   }
   const { error } = await supabase
@@ -142,6 +147,7 @@ export async function saveProgress(
     .eq("media_id", mediaId);
   if (error) throw error;
   if (status === "completed") emitFinished();
+  emitDenizMoment({ mediaId, kind: status === "completed" ? status : "progress", episode: progress.episode });
 }
 
 export async function removeLibraryEntry(userId: string, mediaId: string): Promise<void> {

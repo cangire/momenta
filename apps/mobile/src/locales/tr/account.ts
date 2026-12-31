@@ -520,10 +520,10 @@ const account = {
     },
     assistant: {
       title: "Asistan: “Bu akşam ne izlesem?”",
-      step1: "Ana sayfadaki “Asistana sor” çubuğuna dokun, ne istediğini yaz: süre, ruh hali, kiminle, platform…",
+      step1: "Ana sayfadaki kedi Deniz'e ya da altındaki çubuğa dokun, ne istediğini yaz: süre, ruh hali, kiminle, platform…",
       step2:
         "Asistan izleyeceğim listenden ve sana özel önerilerden 3-5 seçenek, gerekçesi ve Türkiye'de izlenebildiği platformlarla birlikte verir.",
-      step3: "Kütüphanen ve puanların arttıkça seçimler sana daha uygun olur. Günde 20 soru hakkın var.",
+      step3: "Kütüphanen ve puanların arttıkça seçimler sana daha uygun olur. Günde 20 soru hakkın var. Kediyi istemezsen Ayarlar → Kedi Deniz'den kapatabilirsin.",
       go: "Asistanı aç",
     },
     recommend: {
@@ -800,7 +800,7 @@ const account = {
     sample: "Bitirince çıkan kutun",
     sampleSub: "Seçtiğin temaya göre değişir",
     settingsHint: "Mevsime göre renk ve emoji",
-    lead: "Profilini açan herkes bu temayı görür. Yıl özeti kartını, bitirince ve rozet açınca çıkan kutularını da süsler. Otomatik, mevsim değiştikçe kendiliğinden değişir; yılbaşında ayrı bir teması var.",
+    lead: "Profilini açan herkes bu temayı görür. Yıl özeti kartını, bitirince ve rozet açınca çıkan kutularını da süsler, kedi Deniz de temana göre giyinir. Otomatik, mevsim değiştikçe kendiliğinden değişir; yılbaşında ayrı bir teması var.",
     auto: "Otomatik (şu anki mevsim)",
     winter: "Kış",
     spring: "İlkbahar",

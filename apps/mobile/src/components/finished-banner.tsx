@@ -2,15 +2,17 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 
+import { DenizCat } from "@/components/deniz-cat";
 import { SeasonSparks } from "@/components/season-sparks";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
+import { useDenizHidden, useDenizTalking } from "@/lib/deniz";
 import { useOwnSeason } from "@/lib/own-season";
 import { SEASONS, type Season } from "@/lib/supporter-theme";
 
 /**
  * "Bitirdin / Okudun / Dinledin" hâli: belirgin yeşil kutu; destekçide seçtiği mevsimin renginde ve emojileriyle.
- * `pop`: az önce işaretlendi, küçük bir sıçramayla gelir.
+ * `pop`: az önce işaretlendi, küçük bir sıçramayla gelir ve kedi Deniz kutunun ucunda sevinir (kapatılmadıysa).
  */
 export function FinishedBanner({
   title,
@@ -25,6 +27,8 @@ export function FinishedBanner({
   season?: Season | null;
 }) {
   const own = useOwnSeason();
+  const talking = useDenizTalking();
+  const cat = useDenizHidden() === false && !talking && (pop || preview !== undefined);
   const season = preview === undefined ? own : preview;
   const [scale] = useState(() => new Animated.Value(pop ? 0.85 : 1));
   useEffect(() => {
@@ -45,6 +49,11 @@ export function FinishedBanner({
         <Text style={[styles.title, season && styles.titleThemed]}>{title}</Text>
         {sub ? <Text style={styles.sub}>{sub}</Text> : null}
       </View>
+      {cat ? (
+        <View style={styles.cat}>
+          <DenizCat size={62} mood="happy" season={season} />
+        </View>
+      ) : null}
     </Animated.View>
   );
 }
@@ -62,6 +71,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     overflow: "hidden",
   },
+  // Kutuyu büyütmesin: patileri alt kenara basar.
+  cat: { marginVertical: -12, alignSelf: "flex-end" },
   texts: { flex: 1, gap: 2 },
   title: { color: colors.ok, fontSize: 18, fontFamily: fonts.display },
   // Renkli zeminde yeşil yazı okunmuyor; onay işareti yeşil kalır.
