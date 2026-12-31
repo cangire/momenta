@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { StyleSheet, Switch, Text, View } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 import { showError } from "@/lib/report-error";
 import { supabase } from "@/lib/supabase";
@@ -153,12 +154,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   pauseBox: { padding: 12, borderRadius: 14, backgroundColor: colors.surface },
   pauseRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  title: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   sub: { color: colors.text, fontSize: 14, fontWeight: "700", marginTop: 4 },
   note: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
   tiles: { flexDirection: "row", gap: 10 },
   tile: { flex: 1, padding: 12, borderRadius: 14, backgroundColor: colors.surface, gap: 4 },
-  tileValue: { color: colors.text, fontSize: 20, fontWeight: "800" },
+  tileValue: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
   tileLabel: { color: colors.textMuted, fontSize: 12 },
   line: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
   fn: { flex: 1, color: colors.text, fontSize: 13, fontWeight: "600" },

@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, ScrollView, Text, View } from "react-native";
 
 import { Button } from "@/components/form";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { CROPS, FILTERS, FRAMES, type FilterKey } from "@/lib/editor-presets";
 import { t } from "@/lib/i18n";
@@ -35,7 +36,7 @@ export function AdvancedPanel({
       {!blank ? (
         <>
           <Text style={styles.rowTitle}>{t("editor.filter")}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
+          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
             {FILTERS.map((f) => (
               <Pressable key={f.key} onPress={() => setFilter(f.key)} style={styles.chip}>
                 <Text style={[styles.chipText, filter === f.key && { color: colors.accent }]}>

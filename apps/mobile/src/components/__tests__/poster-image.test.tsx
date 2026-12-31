@@ -63,3 +63,21 @@ it("Steam yatay görseli de yüklenemezse bildirir ve başlıklı kapağa geçer
   expect(mockFailed).toHaveBeenCalledWith(STEAM_HEADER);
   expect(await screen.findByText("Silinmiş Oyun")).toBeTruthy();
 });
+
+const OL = "https://covers.openlibrary.org/b/id/12243358-L.jpg";
+
+it("yavaş gelen kitap kapağı beklenirken kitabın adı görünür, kapak gelince kalkar", async () => {
+  await render(<PosterImage source={OL} title="Suç ve Ceza" type="book" />);
+  expect(screen.getByText("Suç ve Ceza")).toBeTruthy();
+  await act(async () => last().onLoad({ cacheType: "none" }));
+  expect(screen.queryByText("Suç ve Ceza")).toBeNull();
+  expect(mockLoaded).toHaveBeenCalledWith(OL, "none");
+});
+
+it("kitap kapağı hiç gelmezse adı kalır; başka kaynaklarda beklerken ad yazılmaz", async () => {
+  const view = await render(<PosterImage source={OL} title="Suç ve Ceza" type="book" />);
+  await act(async () => last().onError({ error: "x" }));
+  expect(screen.getByText("Suç ve Ceza")).toBeTruthy();
+  await view.rerender(<PosterImage source={URL} title="Gibi" type="tv" />);
+  expect(screen.queryByText("Gibi")).toBeNull();
+});

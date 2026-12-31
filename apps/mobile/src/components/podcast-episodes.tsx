@@ -2,9 +2,11 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MediaDetail } from "@momenta/shared";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { formatDate, t } from "@/lib/i18n";
 
 type Episode = NonNullable<MediaDetail["podcastEpisodes"]>[number];
@@ -147,7 +149,7 @@ export function PodcastEpisodes({ detail }: { detail: MediaDetail }) {
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: { color: colors.text, fontSize: 19, fontWeight: "800", paddingHorizontal: 20, marginTop: 28 },
+  sectionTitle: { color: colors.text, fontSize: 19, fontFamily: fonts.display, paddingHorizontal: 20, marginTop: 28 },
   count: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   list: { marginTop: 8, paddingHorizontal: 20 },
   item: { paddingVertical: 12, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },

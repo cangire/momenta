@@ -3,8 +3,10 @@
 
 import { parseEpisodeTarget } from "../_shared/episode-target.ts";
 import { adminClient, cors, getUserId, json, pokeSendPush, rateLimited } from "../_shared/http.ts";
+import { parseAttachment } from "../_shared/comment-attachment.ts";
 import { creationLinkError } from "../_shared/creation-link.ts";
 import { moderate } from "../_shared/moderation.ts";
+import { parsePoll } from "../_shared/poll-input.ts";
 import { withLang, L, localesOf, pick } from "../_shared/i18n.ts";
 
 const KINDS = ["article", "book", "film", "series", "animation", "game", "music"];
@@ -396,6 +398,32 @@ Deno.serve(
       return json({ id: data.id });
     }
 
+    // Anket: soru ve 2-6 içerik; sohbete (groupId / recommendationId) ya da akışa gönderi olarak.
+    if (input.action === "poll") {
+      const poll = parsePoll(input);
+      if ("error" in poll) return json({ error: poll.error }, 400);
+      const limited = await rateLimited(db, userId, "poll", 20, 86400);
+      if (limited) return limited;
+      const verdict = await moderate(`ANKET SORUSU: ${poll.question}`);
+      if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
+      const { data, error } = await db.rpc("create_poll", {
+        p_user: userId,
+        p_body: poll.question,
+        p_media: poll.mediaIds,
+        p_hours: poll.hours,
+        p_group: poll.groupId,
+        p_followers_only: poll.followersOnly,
+        p_recommendation: poll.recommendationId,
+      });
+      if (error) {
+        if (error.message === "poll_group")
+          return json({ error: L("Bu sohbete erişimin yok.", "You don't have access to this chat.") }, 403);
+        console.error(error);
+        return json({ error: L("Anket açılamadı.", "Couldn't start the poll.") }, 500);
+      }
+      return json(data);
+    }
+
     if (input.action === "comment") {
       const limited = await rateLimited(db, userId, "comment", 30, 600);
       if (limited) return limited;
@@ -404,7 +432,10 @@ Deno.serve(
       const body = str(input.body, 2000);
       if (!["creation", "meme", "library", "post", "episode"].includes(targetType) || !UUID_RE.test(targetId))
         return json({ error: L("Geçersiz hedef", "Invalid target") }, 400);
-      if (!body) return json({ error: L("Bir şey yaz.", "Write something.") }, 400);
+      const attach = parseAttachment(input);
+      if (!attach) return json({ error: L("Bu GIF kullanılamaz.", "This GIF can't be used.") }, 400);
+      if (!body && !attach.gif && !attach.memeId)
+        return json({ error: L("Bir şey yaz.", "Write something.") }, 400);
       // Cevap: aynı gönderideki bir ana yoruma (cevaba cevap yok).
       const parentId = input.parentId ? String(input.parentId) : null;
       if (parentId) {
@@ -494,8 +525,11 @@ Deno.serve(
         }
       }
 
-      const verdict = await moderate(body);
-      if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
+      // GIF'ler KLIPY'nin süzgecinden, anlıklar paylaşılırken denetimden geçti; burada yalnızca yazı denetlenir.
+      if (body) {
+        const verdict = await moderate(body);
+        if (!verdict.allowed) return json({ error: verdict.reason, moderated: true }, 422);
+      }
 
       if (episode) {
         const { error: tErr } = await db
@@ -510,12 +544,17 @@ Deno.serve(
           target_id: targetId,
           user_id: userId,
           body,
-          is_critique: !parentId && (targetType === "creation" || targetType === "meme") && input.isCritique === true,
+          is_critique:
+            !!body && !parentId && (targetType === "creation" || targetType === "meme") && input.isCritique === true,
           parent_id: parentId,
+          gif: attach.gif,
+          meme_id: attach.memeId,
         })
         .select("id, created_at")
         .single();
       if (error) {
+        if (error.message === "Bu paylaşım kullanılamaz")
+          return json({ error: L("Bu paylaşım artık kullanılamıyor.", "This post is no longer available.") }, 400);
         console.error(error);
         return json({ error: L("Gönderilemedi.", "Couldn't send.") }, 500);
       }

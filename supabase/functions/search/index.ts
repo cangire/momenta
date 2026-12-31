@@ -30,9 +30,12 @@ import {
 import { withLang, L, displayTitles } from "../_shared/i18n.ts";
 import { fillMomentaRatings, momentaRatings } from "../_shared/momenta-rating.ts";
 import { steamPositiveOf } from "../_shared/steam.ts";
+import { animeKind, matchesTypes, parseSearchTypes, tmdbKind, wantsAny } from "../_shared/search-types.ts";
 
 /** Diğer kaynaklar bittikten sonra Open Library için ek bekleme süresi. */
 const BOOK_GRACE_MS = 700;
+/** Türe göre aramada beklenen kaynak az olduğu için kitaba daha uzun süre tanınır. */
+const BOOK_GRACE_TYPED_MS = 2500;
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
@@ -156,8 +159,12 @@ Deno.serve(withLang(async (req) => {
   let debug = false;
   // YouTube'un tam araması pahalı (günlük kotanın %1'i): yalnızca kullanıcı "YouTube'da ara" deyince.
   let youtube = false;
+  // Verilirse yalnızca bu türlerin kaynakları aranır, kişi araması yapılmaz (ör. anket seçenekleri).
+  let types: Set<string> | null = null;
   try {
-    ({ query = "", debug = false, youtube = false } = await req.json());
+    const body = await req.json();
+    ({ query = "", debug = false, youtube = false } = body);
+    types = parseSearchTypes(body.types);
   } catch {
     return json({ error: L("Geçersiz istek", "Invalid request") }, 400);
   }
@@ -174,17 +181,18 @@ Deno.serve(withLang(async (req) => {
     // iTunes'tan alınamayan türler: katalogdaki kayıtlarla doldurulur.
     const missing: string[] = [];
     // İki harflik aramada yan türler gürültü; iTunes isteği harcanmaz (müzikte kalır: "U2").
-    const sideTypes = query.length >= 3;
-    const booksPromise = searchOpenLibrary(query).catch((e) => {
+    const sideTypes = types !== null || query.length >= 3;
+    const wants = (...of: string[]) => wantsAny(types, ...of);
+    const booksPromise = !wants("book") ? Promise.resolve([]) : searchOpenLibrary(query).catch((e) => {
       console.warn("Open Library araması başarısız:", e);
       return null;
     });
-    const authorsPromise = searchOpenLibraryAuthors(query).catch(() => []);
+    const authorsPromise = types ? Promise.resolve([]) : searchOpenLibraryAuthors(query).catch(() => []);
 
     // Yardımcı kaynaklardan biri düşerse (ör. AniList hız limiti) arama diğerleriyle devam eder.
     const [
-      tmdb,
-      anilist,
+      tmdbAll,
+      anilistAll,
       games,
       tmdbPeople,
       studios,
@@ -198,51 +206,51 @@ Deno.serve(withLang(async (req) => {
       comics,
       youtubeItems,
     ] = await Promise.all([
-        searchTmdb(query),
-        searchAnilistAll(query).catch((e) => {
+        wants("movie", "tv", "anime") ? searchTmdb(query, tmdbKind(types)) : [],
+        !wants("anime", "manga", "novel") ? { anime: [], reads: [] } : searchAnilistAll(query).catch((e) => {
           console.warn("AniList araması başarısız:", e);
           return { anime: [] as AnilistSearchItem[], reads: [] as AnilistSearchItem[] };
         }),
-        searchIgdb(query).catch((e) => {
+        !wants("game") ? [] : searchIgdb(query).catch((e) => {
           console.warn("IGDB araması başarısız:", e);
           return [] as IgdbSearchItem[];
         }),
-        searchTmdbPeople(query).catch(() => [] as PersonResult[]),
-        searchIgdbCompanies(query).catch(() => [] as StudioResult[]),
-        searchOpenAlex(query).catch((e) => {
+        types ? [] : searchTmdbPeople(query).catch(() => [] as PersonResult[]),
+        types ? [] : searchIgdbCompanies(query).catch(() => [] as StudioResult[]),
+        !wants("article") ? [] : searchOpenAlex(query).catch((e) => {
           console.warn("OpenAlex araması başarısız:", e);
           failed.push(`openalex: ${String(e).slice(0, 160)}`);
           return [] as ArticleSearchItem[];
         }),
-        searchOpenAlexAuthors(query).catch(() => [] as ScholarResult[]),
-        searchMusic(limitDb, query).catch((e) => {
+        types ? [] : searchOpenAlexAuthors(query).catch(() => [] as ScholarResult[]),
+        !wants("music") ? [] : searchMusic(limitDb, query).catch((e) => {
           console.warn("Apple Music araması başarısız:", e);
           missing.push("music");
           failed.push(`applemusic: ${String(e).slice(0, 160)}`);
           return [] as MusicSearchItem[];
         }),
-        searchArtists(limitDb, query).catch(() => [] as ArtistResult[]),
-        !sideTypes ? [] : searchPodcasts(limitDb, query).catch((e) => {
+        types ? [] : searchArtists(limitDb, query).catch(() => [] as ArtistResult[]),
+        !(sideTypes && wants("podcast")) ? [] : searchPodcasts(limitDb, query).catch((e) => {
           console.warn("iTunes podcast araması başarısız:", e);
           missing.push("podcast");
           failed.push(`itunes: ${String(e).slice(0, 160)}`);
           return [] as PodcastSearchItem[];
         }),
-        searchTmdbCompanies(query).catch(() => [] as CompanyResult[]),
-        !sideTypes ? [] : searchAudiobooks(limitDb, query).catch((e) => {
+        types ? [] : searchTmdbCompanies(query).catch(() => [] as CompanyResult[]),
+        !(sideTypes && wants("audiobook")) ? [] : searchAudiobooks(limitDb, query).catch((e) => {
           console.warn("Sesli kitap araması başarısız:", e);
           missing.push("audiobook");
           failed.push(`audiobook: ${String(e).slice(0, 160)}`);
           return [] as PodcastSearchItem[];
         }),
-        !sideTypes ? [] : searchComics(limitDb, query).catch((e) => {
+        !(sideTypes && wants("comic")) ? [] : searchComics(limitDb, query).catch((e) => {
           console.warn("Çizgi roman araması başarısız:", e);
           missing.push("comic");
           failed.push(`comics: ${String(e).slice(0, 160)}`);
           return [] as ComicSearchItem[];
         }),
         // YouTube: her aramada @kullanıcıadı (1 birim) + katalogdaki kanal / seriler; tam arama yalnızca istenince.
-        Promise.all([
+        !wants("youtube") ? [] : Promise.all([
           youtubeHandleLookup(query).catch(() => [] as YoutubeSearchItem[]),
           youtube ? searchYoutube(limitDb, query) : Promise.resolve([] as YoutubeSearchItem[]),
           searchCachedYoutube(limitDb, query),
@@ -256,8 +264,17 @@ Deno.serve(withLang(async (req) => {
         }),
       ]);
 
+    // TMDB ve AniList birden çok türü birlikte döner: istenmeyenler kataloğa da yazılmasın.
+    const tmdb = types ? tmdbAll.filter((x) => matchesTypes(types!, x.item)) : tmdbAll;
+    const anilist = types
+      ? {
+          anime: anilistAll.anime.filter((x) => types!.has(x.item.type)),
+          reads: anilistAll.reads.filter((x) => types!.has(x.item.type)),
+        }
+      : anilistAll;
+
     const LATE = Symbol("late");
-    const grace = () => new Promise<typeof LATE>((r) => setTimeout(() => r(LATE), BOOK_GRACE_MS));
+    const grace = () => new Promise<typeof LATE>((r) => setTimeout(() => r(LATE), types ? BOOK_GRACE_TYPED_MS : BOOK_GRACE_MS));
     const [books, authors] = await Promise.all([
       Promise.race([booksPromise, grace()]),
       Promise.race([authorsPromise, grace()]),
@@ -483,6 +500,8 @@ Deno.serve(withLang(async (req) => {
         // Makalede atıf sayısı (OpenAlex; RSS makalelerinde yok).
         ...(item.type === "article" ? { citations: (item.metadata.citations as number | undefined) ?? null } : {}),
         ...(item.type === "game" ? { steamPositive: steamPositiveOf(item.metadata) } : {}),
+        // Film / dizi arayan da görsün diye (uygulamadaki tür süzgeci).
+        ...(animeKind(item) ? { animeKind: animeKind(item) } : {}),
         // YouTube: kanal mı seri mi (kartta alt etiket, kütüphanede durum adları).
         ...(item.type === "youtube" ? { ytKind: item.metadata.yt_kind ?? null } : {}),
         // Manhwa / manhua / one-shot alt etiketi (kartlarda ve arama alt filtresinde).

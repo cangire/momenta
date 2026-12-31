@@ -5,6 +5,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { authErrorTr, isLeakedPassword } from "@/lib/auth-errors";
 import { t } from "@/lib/i18n";
 import { signOutOtherDevices } from "@/lib/sessions";
 import { supabase } from "@/lib/supabase";
@@ -44,7 +46,9 @@ export default function NewPasswordScreen() {
     if (!e) await signOutOtherDevices().catch(() => {});
     setSaving(false);
     if (e) {
-      setError(/different from the old/i.test(e.message) ? t("newPassword.sameAsOld") : t("newPassword.saveFailed"));
+      if (isLeakedPassword(e)) setError(authErrorTr(e));
+      else
+        setError(/different from the old/i.test(e.message) ? t("newPassword.sameAsOld") : t("newPassword.saveFailed"));
       return;
     }
     Alert.alert(t("newPassword.doneTitle"), t("newPassword.doneBody"));
@@ -90,8 +94,8 @@ export default function NewPasswordScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  form: { padding: 24, paddingTop: 110, gap: 12 },
+  form: { padding: 24, paddingTop: HEADER_SPACE + 10, gap: 12 },
   rules: { gap: 2, paddingHorizontal: 4 },
   rule: { color: colors.textMuted, fontSize: 12 },
-  ruleOk: { color: "#22C55E" },
+  ruleOk: { color: colors.ok },
 });

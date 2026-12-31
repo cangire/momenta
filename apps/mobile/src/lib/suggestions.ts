@@ -14,7 +14,7 @@ export async function getSuggestions(refresh = false): Promise<Suggestion[]> {
   const { data, error } = await supabase.functions.invoke<{ results: Suggestion[] }>("suggestions", {
     body: { refresh },
   });
-  if (error || !data) {
+  if (error || !Array.isArray(data?.results)) {
     const body = await (error as { context?: Response } | null)?.context?.json?.().catch(() => null);
     if (body?.error === AI_PAUSED) throw new AiPausedError();
     throw new Error(t("suggestionsLib.loadFailed"));

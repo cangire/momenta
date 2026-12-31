@@ -2,12 +2,15 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/form";
 import { KIND_ICON } from "@/components/community-tile";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import { AiReportButton } from "@/components/ai-report-button";
 import { creatorInsights, getCreatorStats, type CreationStats, type InsightsResult } from "@/lib/creator";
 import { formatDate, formatNumber, t, type TKey } from "@/lib/i18n";
@@ -220,15 +223,15 @@ const styles = StyleSheet.create({
   aiBody: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   aiError: { color: colors.textMuted, fontSize: 13 },
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 12 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 12 },
   spinner: { marginTop: 140 },
   empty: { color: colors.textMuted, textAlign: "center", marginTop: 140 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   stat: { width: "31%", flexGrow: 1, padding: 12, borderRadius: 12, backgroundColor: colors.surface, gap: 2 },
-  statValue: { color: colors.text, fontSize: 20, fontWeight: "800", marginTop: 4 },
+  statValue: { color: colors.text, fontSize: 20, fontFamily: fonts.display, marginTop: 4 },
   statLabel: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
   note: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
-  section: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 10 },
+  section: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 10 },
   emptyBox: { gap: 12, padding: 16, borderRadius: 12, backgroundColor: colors.surface },
   emptyText: { color: colors.textSoft, fontSize: 14 },
   cardWrap: { width: "100%" },

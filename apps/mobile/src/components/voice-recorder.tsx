@@ -9,8 +9,9 @@ import {
   type AudioPlayer,
 } from "expo-audio";
 import { useEffect, useState } from "react";
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { safePause } from "@/lib/audio-safe";
 import { t, type TKey } from "@/lib/i18n";
@@ -205,9 +206,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.surface,
   },
-  recording: { backgroundColor: "#7f1d1d" },
+  recording: { backgroundColor: colors.dangerFill },
   recDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#ef4444" },
-  stopSquare: { width: 12, height: 12, borderRadius: 2, backgroundColor: "#fff" },
+  stopSquare: { width: 12, height: 12, borderRadius: 2, backgroundColor: colors.text },
   recText: { color: colors.text, fontSize: 14, fontWeight: "700" },
   take: { gap: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },

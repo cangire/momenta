@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from "r
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { getMyPrivateProfile } from "@/lib/social";
@@ -18,6 +19,7 @@ type GroupKey =
   | "creation"
   | "release"
   | "video"
+  | "concert"
   | "price"
   | "list"
   | "suggestion"
@@ -62,6 +64,7 @@ const GROUPS: { key: GroupKey; icon: keyof typeof Ionicons.glyphMap; kinds: stri
   },
   // Takip edilen YouTube kanallarının yeni videoları (çıkışlardan ayrı kapatılabilir).
   { key: "video", icon: "logo-youtube", kinds: ["video"] },
+  { key: "concert", icon: "ticket-outline", kinds: ["concert"] },
   {
     key: "price",
     icon: "pricetag-outline",
@@ -132,7 +135,7 @@ export default function NotificationSettingsScreen() {
                     <Text style={styles.label}>{t(`notificationSettings.groups.${g.key}.label`)}</Text>
                     <Text style={styles.hint}>{t(`notificationSettings.groups.${g.key}.hint`)}</Text>
                   </View>
-                  <Switch value={on} onValueChange={(v) => toggle(g.kinds, v)} trackColor={{ true: colors.accent }} />
+                  <Switch value={on} onValueChange={(v) => toggle(g.kinds, v)} trackColor={{ true: colors.accent, false: colors.border }} />
                 </View>
               );
             })}
@@ -146,7 +149,7 @@ export default function NotificationSettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 14 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 14 },
   lead: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   error: { color: colors.danger, fontSize: 13 },
   spinner: { marginTop: 30 },

@@ -3,10 +3,13 @@ import { Image } from "expo-image";
 import * as Linking from "expo-linking";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { LOGO_MARK } from "@/constants/logo";
+import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 import { rememberInviter } from "@/lib/invite";
 import { APP_STORE_URL, inAppPath, type ShareKind } from "@/lib/share";
@@ -73,7 +76,7 @@ export default function SharePage() {
       <Stack.Screen options={{ headerShown: false, title: data ? titleOf(data) : "Momenta" }} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.brand}>
-          <Image source={require("@/assets/images/logo-mark.png")} style={styles.logo} contentFit="contain" />
+          <Image source={LOGO_MARK} style={styles.logo} contentFit="contain" />
           <Text style={styles.brandName}>Momenta</Text>
         </View>
 
@@ -85,7 +88,7 @@ export default function SharePage() {
         <View style={styles.actions}>
           {deepLink ? (
             <Pressable style={[styles.button, styles.primary]} onPress={() => Linking.openURL(deepLink)}>
-              <Ionicons name="open-outline" size={18} color="#fff" />
+              <Ionicons name="open-outline" size={18} color={colors.text} />
               <Text style={styles.buttonText}>{t("share.openInApp")}</Text>
             </Pressable>
           ) : null}
@@ -193,10 +196,10 @@ const styles = StyleSheet.create({
   content: { padding: 24, gap: 20, maxWidth: 560, width: "100%", alignSelf: "center" },
   brand: { flexDirection: "row", alignItems: "center", gap: 8 },
   logo: { width: 36, height: 36 },
-  brandName: { color: colors.text, fontSize: 20, fontWeight: "800" },
+  brandName: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
   card: { gap: 8, padding: 16, borderRadius: 16, backgroundColor: colors.surface },
   avatar: { width: 72, height: 72, borderRadius: 36 },
-  title: { color: colors.text, fontSize: 22, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 22, fontFamily: fonts.display },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   meta: { color: colors.textSoft, fontSize: 13 },
   body: { color: colors.textSoft, fontSize: 15, lineHeight: 22 },
@@ -215,6 +218,6 @@ const styles = StyleSheet.create({
   },
   primary: { backgroundColor: colors.accentFill },
   secondary: { backgroundColor: colors.surface },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  buttonText: { color: colors.text, fontSize: 16, fontWeight: "800" },
   tagline: { color: colors.textMuted, fontSize: 13, textAlign: "center", marginTop: 6 },
 });

@@ -1,18 +1,37 @@
 import type { ChatGif, MediaType, MemeImage, UserSummary } from "@momenta/shared";
 
+import type { ChatPostRef } from "@/lib/chat-posts";
+import { getReportedMessageIds } from "@/lib/message-reports";
+import type { PostType } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
+
+export type GroupRole = "owner" | "admin" | "member";
+
+/** Bu roldeki kişi, o roldekini (gruptan ayrıldıysa rolü yok) çıkarabilir ve mesajını silebilir mi. Sunucu da denetler. */
+export const canModerate = (mine: GroupRole | undefined, target: GroupRole | undefined) =>
+  mine === "owner" || (mine === "admin" && (target ?? "member") === "member");
 
 export interface GroupSummary {
   id: string;
   name: string;
-  role: "owner" | "member";
+  role: GroupRole;
   media: { id: string; type: MediaType; title: string; posterUrl: string | null } | null;
   list: { id: string; title: string } | null;
   memberCount: number;
   memberAvatars: (string | null)[];
-  lastMessage: { body: string; at: string; sender: string; spoiler: boolean } | null;
+  lastMessage: {
+    body: string;
+    at: string;
+    sender: string;
+    spoiler: boolean;
+    deleted?: boolean;
+    reported?: boolean;
+  } | null;
   unread: number;
   updatedAt: string;
+  /** Yöneticinin koyduğu fotoğraf (özel depodaki yolu; lib/group-photo) ya da seçtiği eser kapağı. */
+  photo?: { path: string; mine: boolean } | null;
+  cover?: { type: MediaType; title: string; posterUrl: string | null } | null;
 }
 
 export interface GroupMessage {
@@ -26,16 +45,46 @@ export interface GroupMessage {
   gif?: ChatGif | null;
   /** Paylaşılan içerik (Reels'ten "bunu izleyelim mi?"). */
   media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null } | null;
+  /** Akıştan gönderilen paylaşımın bağı; içeriği kart açılırken bakanın yetkisiyle okunur (lib/chat-posts). */
+  post?: ChatPostRef | null;
+  /** Yanıtladığı mesaj. */
+  replyTo?: string | null;
+  /** Grup yöneticisi sildi (`deleted` ile birlikte). */
+  removedByAdmin?: boolean;
+  /** Gönderen sildi: içerik yok, yerinde "silindi" yazar. */
+  deleted?: boolean;
+  /** Sen şikâyet ettin: içeriği sana gösterilmez. */
+  reported?: boolean;
 }
 
+/** Silinen mesajın ekranda kalan hali: içerik yok, yalnızca iz. */
+export const asDeletedGroupMessage = (m: GroupMessage, removedByAdmin = false): GroupMessage => ({
+  ...m,
+  body: "",
+  hasSpoiler: false,
+  meme: null,
+  gif: null,
+  media: null,
+  post: null,
+  deleted: true,
+  removedByAdmin,
+});
+
+/** Şikâyet ettiğin mesaj: içeriği yalnızca sana görünmez. */
+export const asReportedGroupMessage = (m: GroupMessage): GroupMessage => ({
+  ...asDeletedGroupMessage(m),
+  deleted: false,
+  reported: true,
+});
+
 export interface GroupMember extends UserSummary {
-  role: "owner" | "member";
+  role: GroupRole;
 }
 
 interface GroupRow {
   id: string;
   name: string;
-  role: "owner" | "member";
+  role: GroupRole;
   media_id: string | null;
   media_type: MediaType | null;
   media_title: string | null;
@@ -48,8 +97,15 @@ interface GroupRow {
   last_message_at: string | null;
   last_sender: string | null;
   last_spoiler: boolean | null;
+  last_deleted?: boolean;
+  last_reported?: boolean;
   unread: number;
   updated_at: string;
+  photo_path?: string | null;
+  photo_mine?: boolean;
+  cover_type?: MediaType | null;
+  cover_title?: string | null;
+  cover_poster?: string | null;
 }
 
 export async function getMyGroups(): Promise<GroupSummary[]> {
@@ -66,11 +122,21 @@ export async function getMyGroups(): Promise<GroupSummary[]> {
     list: r.list_id ? { id: r.list_id, title: r.list_title ?? "" } : null,
     memberCount: r.member_count,
     memberAvatars: r.member_avatars ?? [],
-    lastMessage: r.last_message
-      ? { body: r.last_message, at: r.last_message_at!, sender: r.last_sender ?? "", spoiler: !!r.last_spoiler }
+    // Yazısız mesajda (GIF, içerik, paylaşım) gövde boş: yine de son mesaj sayılır.
+    lastMessage: r.last_message_at
+      ? {
+          body: r.last_message ?? "",
+          at: r.last_message_at,
+          sender: r.last_sender ?? "",
+          spoiler: !!r.last_spoiler,
+          deleted: !!r.last_deleted,
+          reported: !!r.last_reported,
+        }
       : null,
     unread: Number(r.unread),
     updatedAt: r.updated_at,
+    photo: r.photo_path ? { path: r.photo_path, mine: !!r.photo_mine } : null,
+    cover: r.cover_type ? { type: r.cover_type, title: r.cover_title ?? "", posterUrl: r.cover_poster ?? null } : null,
   }));
 }
 
@@ -117,6 +183,24 @@ export async function removeMember(groupId: string, userId: string) {
   if (error) throw error;
 }
 
+/** Yönetici yap ya da yöneticiliğini al (yalnızca kurucu). */
+export async function setGroupAdmin(groupId: string, userId: string, admin: boolean) {
+  const { error } = await supabase.rpc("set_group_admin", { p_group: groupId, p_user: userId, p_admin: admin });
+  if (error) throw error;
+}
+
+/** Başkasının mesajını herkesten sil (kurucu, yönetici). */
+export async function removeGroupMessage(id: string) {
+  const { error } = await supabase.rpc("remove_group_message", { p_id: id });
+  if (error) throw error;
+}
+
+/** Grubu ve bütün mesajlarını herkesten sil (yalnızca kurucu). */
+export async function disbandGroup(groupId: string) {
+  const { error } = await supabase.rpc("disband_group", { p_group: groupId });
+  if (error) throw error;
+}
+
 export async function renameGroup(groupId: string, name: string) {
   const { error } = await supabase
     .from("chat_groups")
@@ -134,6 +218,11 @@ const toMessage = (m: {
   meme?: MemeImage | null;
   gif?: ChatGif | null;
   media?: GroupMessage["media"];
+  post_type?: PostType | "poll" | null;
+  post_id?: string | null;
+  deleted_at?: string | null;
+  reply_to?: string | null;
+  removed_by_admin?: boolean;
 }): GroupMessage => ({
   id: m.id,
   senderId: m.sender_id,
@@ -143,22 +232,56 @@ const toMessage = (m: {
   meme: m.meme ?? null,
   gif: m.gif ?? null,
   media: m.media ?? null,
+  post: m.post_type && m.post_id ? { type: m.post_type, id: m.post_id } : null,
+  deleted: !!m.deleted_at,
+  replyTo: m.reply_to ?? null,
+  removedByAdmin: !!m.removed_by_admin,
 });
 
-// `gif` sütunu sunucuda henüz yoksa onsuz sorgula (yalnızca yedek; migration güncellemeden önce yayınlanır).
+// Sunucuda henüz olmayan sütunsuz sorgula (yalnızca yedek; migration güncellemeden önce yayınlanır).
 let hasGifColumn = true;
-const groupColumns = () => `id, sender_id, body, has_spoiler, created_at, meme, media${hasGifColumn ? ", gif" : ""}`;
+let hasPostColumns = true;
+let hasDeletedColumn = true;
+let hasReplyColumn = true;
+let hasRemovedColumn = true;
+const groupColumns = () =>
+  `id, sender_id, body, has_spoiler, created_at, meme, media${hasGifColumn ? ", gif" : ""}${hasPostColumns ? ", post_type, post_id" : ""}${hasDeletedColumn ? ", deleted_at" : ""}${hasReplyColumn ? ", reply_to" : ""}${hasRemovedColumn ? ", removed_by_admin" : ""}`;
+
+/** Hata eksik bir sütundansa onu sorgudan çıkarır; yeniden denemeye değerse true. */
+function dropMissingColumn(message: string): boolean {
+  if (hasPostColumns && /post_(type|id)/.test(message)) {
+    hasPostColumns = false;
+    return true;
+  }
+  if (hasDeletedColumn && /deleted_at/.test(message)) {
+    hasDeletedColumn = false;
+    return true;
+  }
+  if (hasRemovedColumn && /removed_by_admin/.test(message)) {
+    hasRemovedColumn = false;
+    return true;
+  }
+  if (hasReplyColumn && /reply_to/.test(message)) {
+    hasReplyColumn = false;
+    return true;
+  }
+  if (hasGifColumn && /gif/.test(message)) {
+    hasGifColumn = false;
+    return true;
+  }
+  return false;
+}
 
 export async function getGroupMessages(groupId: string): Promise<GroupMessage[]> {
-  const first = await groupMessagesQuery(groupId);
-  if (first.error && hasGifColumn && /gif/.test(first.error.message)) {
-    hasGifColumn = false;
-    const retry = await groupMessagesQuery(groupId);
-    if (retry.error) throw retry.error;
-    return ((retry.data ?? []) as unknown as Parameters<typeof toMessage>[0][]).reverse().map(toMessage);
-  }
-  if (first.error) throw first.error;
-  return ((first.data ?? []) as unknown as Parameters<typeof toMessage>[0][]).reverse().map(toMessage);
+  const reportedIds = getReportedMessageIds();
+  let res = await groupMessagesQuery(groupId);
+  while (res.error && dropMissingColumn(res.error.message)) res = await groupMessagesQuery(groupId);
+  if (res.error) throw res.error;
+  const reported = await reportedIds;
+  return ((res.data ?? []) as unknown as Parameters<typeof toMessage>[0][])
+    .reverse()
+    .map(toMessage)
+    .map((m) => (reported.has(m.id) && !m.deleted ? asReportedGroupMessage(m) : m));
 }
 
 function groupMessagesQuery(groupId: string) {
@@ -177,6 +300,7 @@ export async function sendGroupMessage(
   memeId?: string,
   mediaId?: string,
   gif?: ChatGif,
+  replyTo?: string,
 ): Promise<GroupMessage> {
   const { data, error } = await supabase
     .from("chat_group_messages")
@@ -187,6 +311,7 @@ export async function sendGroupMessage(
       meme_id: memeId ?? null,
       media_id: mediaId ?? null,
       ...(gif ? { gif } : {}),
+      ...(replyTo && hasReplyColumn ? { reply_to: replyTo } : {}),
     })
     .select(groupColumns())
     .single();
@@ -214,13 +339,23 @@ export async function getGroupSeen(groupId: string): Promise<Map<string, string>
   return new Map(((data ?? []) as { user_id: string; last_read_at: string }[]).map((r) => [r.user_id, r.last_read_at]));
 }
 
-export function subscribeGroup(groupId: string, onMessage: (m: GroupMessage) => void): () => void {
+/** Grubu canlı dinle; `onUpdate`: mesaj değişti (gönderen sildi). */
+export function subscribeGroup(
+  groupId: string,
+  onMessage: (m: GroupMessage) => void,
+  onUpdate: (m: GroupMessage) => void,
+): () => void {
   const channel = supabase
     .channel(`group:${groupId}`)
     .on(
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "chat_group_messages", filter: `group_id=eq.${groupId}` },
       (payload) => onMessage(toMessage(payload.new as Parameters<typeof toMessage>[0])),
+    )
+    .on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "chat_group_messages", filter: `group_id=eq.${groupId}` },
+      (payload) => onUpdate(toMessage(payload.new as Parameters<typeof toMessage>[0])),
     )
     .subscribe();
   return () => {

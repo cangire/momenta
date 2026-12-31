@@ -1,0 +1,71 @@
+import { render, screen } from "@testing-library/react-native";
+import { Animated } from "react-native";
+
+import { ARMS, OTHER_ARM } from "@/components/momo-arm";
+import { MomoCat } from "@/components/momo-cat";
+import { TONGUES } from "@/lib/momo-face";
+import { claws, CUSHION, PERCH, PRESSES, pricks } from "@/lib/momo-knead";
+import { RISE, SEATED, SWIPES, TALL, UPRIGHT } from "@/lib/momo-stand";
+
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: () => true }));
+
+const id = (testID: string) => screen.queryByTestId(testID, { includeHiddenElements: true });
+
+it("tırmalarken önce doğrulur, patiler sırayla çeker, izler silinmeden oturmaz", () => {
+  expect(SWIPES.map((w) => w.other)).toEqual([false, true, false, true, false, true]);
+  expect(SWIPES.every((w, i) => !i || w.from >= SWIPES[i - 1].to)).toBe(true);
+  const tall = RISE[0].filter((_, i) => RISE[1][i] <= -TALL + 1e-6);
+  expect(tall[0]).toBeLessThan(SWIPES[0].from);
+  expect(tall[tall.length - 1]).toBeGreaterThan(SWIPES[SWIPES.length - 1].to);
+  expect(RISE[1][RISE[1].length - 1]).toBe(0);
+  // Gövde hiçbir an boş kalmaz: biri silinmeden öbürü tam görünür.
+  expect(UPRIGHT[0][2]).toBeLessThanOrEqual(SEATED[0][1]);
+  expect(SEATED[0][4]).toBeLessThanOrEqual(UPRIGHT[0][3]);
+  for (const steps of [ARMS.scratch!, OTHER_ARM.scratch!])
+    expect(steps.every((step, i) => !i || step[0] > steps[i - 1][0])).toBe(true);
+});
+
+it("minderde patilerini sırayla basar: minder altında kabarır, sönünce yere iner", async () => {
+  for (const [at, value] of [
+    PERCH,
+    ...Object.values(CUSHION),
+    ...[false, true].flatMap((o) => [claws(o), pricks(o)]),
+  ]) {
+    expect(value).toHaveLength(at.length);
+    expect(at.every((x, i) => !i || x > at[i - 1])).toBe(true);
+    expect(at[at.length - 1]).toBeCloseTo(1);
+  }
+  // Minder görünmezken yerde oturur.
+  const gone = CUSHION.shown[0][4];
+  PERCH[0].forEach((t, i) => (t <= 0.04 || t >= gone + 1e-6) && expect(PERCH[1][i]).toBeCloseTo(0));
+  // Biri basarken öbürü kalkık.
+  const y = (steps: typeof ARMS.knead, t: number) => steps!.find((step) => step[0] === t)![2];
+  for (const { at, other } of PRESSES) {
+    const [down, up] = other ? [OTHER_ARM.knead, ARMS.knead] : [ARMS.knead, OTHER_ARM.knead];
+    expect(y(down, at) - y(up, at)).toBeGreaterThan(10);
+  }
+  // Tırnaklar yalnızca basan patide çıkar.
+  const out = (other: boolean, t: number) => claws(other)[1][claws(other)[0].indexOf(t)];
+  for (const { at, other } of PRESSES) {
+    expect(out(other, at)).toBe(1);
+    expect(claws(!other)[0]).not.toContain(at);
+  }
+  await render(<MomoCat size={84} act={{ gesture: "knead", at: new Animated.Value(0.5) }} />);
+  expect(["cushion", "knead", "knead-other"].every((part) => id(`momo-${part}`))).toBe(true);
+  expect(screen.getAllByTestId("momo-claws", { includeHiddenElements: true })).toHaveLength(2);
+  await screen.rerender(<MomoCat size={84} />);
+  expect(id("momo-cushion")).toBeNull();
+});
+
+it("temizlenirken önce patisini, sonra göğsünü yalar; arada patisiyle yüzünü siler", async () => {
+  const [at, out] = TONGUES.wash!;
+  const licking = (from: number, to: number) => at.some((t, i) => t > from && t < to && out[i] === 1);
+  const wipes = ARMS.wash!.filter((step) => step[2] === -80).map((step) => step[0]);
+  expect(wipes).toHaveLength(3);
+  expect(licking(0, wipes[0])).toBe(true);
+  expect(licking(wipes[0], wipes[2])).toBe(false);
+  expect(licking(wipes[2], 1)).toBe(true);
+  await render(<MomoCat size={84} act={{ gesture: "wash", at: new Animated.Value(0.5) }} />);
+  expect(["wash", "tongue"].every((part) => id(`momo-${part}`))).toBe(true);
+});

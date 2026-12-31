@@ -12,10 +12,12 @@ import {
 import { Image } from "expo-image";
 import type { Participant } from "livekit-client";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { dateLocale, t } from "@/lib/i18n";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 
 /** Sesli oda: katılımcılar (konuşan vurgulu), sessize al, hoparlör, ayrıl. Yalnızca ses. */
 export default function VoiceRoomView({ url, token, onLeave }: { url: string; token: string; onLeave: () => void }) {
@@ -120,7 +122,7 @@ function Person({ participant }: { participant: Participant }) {
         )}
         {!participant.isMicrophoneEnabled ? (
           <View style={styles.mutedBadge}>
-            <Ionicons name="mic-off" size={12} color="#fff" />
+            <Ionicons name="mic-off" size={12} color={colors.text} />
           </View>
         ) : null}
       </View>
@@ -150,7 +152,7 @@ function Control({
         <Ionicons
           name={icon}
           size={26}
-          color="#fff"
+          color={off ? colors.bg : colors.text}
           style={danger ? { transform: [{ rotate: "135deg" }] } : undefined}
         />
       </View>
@@ -164,10 +166,10 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 22, padding: 24 },
   person: { width: 96, alignItems: "center", gap: 8 },
   avatarRing: { padding: 4, borderRadius: 52, borderWidth: 3, borderColor: "transparent" },
-  speaking: { borderColor: "#4ade80" },
+  speaking: { borderColor: colors.ok },
   avatar: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.surface },
   initials: { alignItems: "center", justifyContent: "center" },
-  initialsText: { color: colors.text, fontSize: 28, fontWeight: "800" },
+  initialsText: { color: colors.text, fontSize: 28, fontFamily: fonts.display },
   mutedBadge: {
     position: "absolute",
     right: 4,
@@ -177,7 +179,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerFill,
   },
   name: { color: colors.text, fontSize: 13, fontWeight: "700", textAlign: "center" },
   controls: { flexDirection: "row", justifyContent: "space-evenly", paddingVertical: 24 },
@@ -190,7 +192,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
-  controlOff: { backgroundColor: "#7f1d1d" },
-  controlDanger: { backgroundColor: colors.danger },
+  controlOff: { backgroundColor: colors.text },
+  controlDanger: { backgroundColor: colors.dangerFill },
   controlText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },
 });

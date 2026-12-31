@@ -1,16 +1,21 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MediaType, SearchResult } from "@momenta/shared";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
+import { PickButton, PickRow, usePick } from "@/components/pick-mode";
 import { TypePicker } from "@/components/type-picker";
 import { MediaRow } from "@/components/media-row";
 import type { YearRange } from "@/components/search-filters";
+import { ScrollButton } from "@/components/scroll-button";
+import { useScrollTop } from "@/lib/use-scroll-top";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { useHiddenTypes, visibleTypes } from "@/lib/content-types";
 import {
   discoverCountries,
@@ -45,8 +50,10 @@ type Key = string;
  * oyun IGDB'den; diğer türler daha önce kataloğa girmiş içeriklerden.
  */
 export default function DiscoverScreen() {
+  const { list: scroll, toTop, far } = useScrollTop();
   const media = useMediaMenu(undefined, { suggested: true });
   const unwanted = useNotSuggested();
+  const pick = usePick();
   const hidden = useHiddenTypes();
   const types = visibleTypes(hidden).filter((x) => !SKIP.has(x));
   const [type, setType] = useState<MediaType>(types.includes("movie") ? "movie" : types[0]);
@@ -361,6 +368,7 @@ export default function DiscoverScreen() {
           </Pressable>
         ) : null}
       </View>
+      {!pick.picked && current && current.results.length > 1 ? <PickButton onPress={() => pick.start()} /> : null}
       {loadingFirst ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {current?.error ? <Text style={styles.message}>{t("discover.failed")}</Text> : null}
       {current && !current.error && current.results.length === 0 ? (
@@ -373,20 +381,31 @@ export default function DiscoverScreen() {
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       <FlatList
         {...listPerfClip}
+        {...scroll}
         data={(current?.results ?? []).filter((r) => !unwanted.has(r.id))}
         keyExtractor={(item, i) => `${item.id}-${i}`}
         ListHeaderComponent={header}
-        renderItem={({ item }) => (
-          <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
-            <Pressable
-              style={({ pressed }) => pressed && { opacity: 0.6 }}
-              onLongPress={() => media.open({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind })}
-              delayLongPress={350}
-            >
+        renderItem={({ item }) =>
+          pick.picked ? (
+            <PickRow on={pick.picked.has(item.id)} onPress={() => pick.toggle(item)}>
               <MediaRow item={item} />
-            </Pressable>
-          </Link>
-        )}
+            </PickRow>
+          ) : (
+            <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
+              <Pressable
+                style={({ pressed }) => pressed && { opacity: 0.6 }}
+                onLongPress={() =>
+                  media.open({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind }, [
+                    { label: t("search.pick.select"), icon: "checkbox-outline", onPress: () => pick.start(item) },
+                  ])
+                }
+                delayLongPress={350}
+              >
+                <MediaRow item={item} />
+              </Pressable>
+            </Link>
+          )
+        }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListFooterComponent={
           current?.hasMore ? (
@@ -401,7 +420,9 @@ export default function DiscoverScreen() {
         }
         contentContainerStyle={styles.list}
       />
+      {pick.bar}
       {media.menu}
+      <ScrollButton to="up" visible={far && !pick.picked} onPress={() => toTop()} />
     </SafeAreaView>
   );
 }
@@ -416,7 +437,7 @@ function Chip({ label, on, onPress, small }: { label: string; on: boolean; onPre
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { paddingHorizontal: 20, paddingTop: 100, paddingBottom: 40 },
+  list: { paddingHorizontal: 20, paddingTop: HEADER_SPACE, paddingBottom: 40 },
   filters: { gap: 10, marginBottom: 12 },
   reels: {
     flexDirection: "row",

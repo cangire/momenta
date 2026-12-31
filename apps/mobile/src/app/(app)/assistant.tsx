@@ -5,8 +5,6 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,12 +13,18 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { aiErrorMessage } from "@/lib/ai-error";
 import { t } from "@/lib/i18n";
 import { AiReportButton } from "@/components/ai-report-button";
+import { PetMomo } from "@/components/pet-momo";
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
+import { useMomoHidden } from "@/lib/momo";
+import { useOwnSeason } from "@/lib/own-season";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels } from "@/lib/labels";
 
@@ -45,6 +49,8 @@ const examples = () => [
 
 /** "Bu akşam ne izlesem?" — yapay zekâ asistanı; kütüphanenden ve önerilerinden seçer. */
 export default function AssistantScreen() {
+  const hidden = useMomoHidden();
+  const season = useOwnSeason();
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [answer, setAnswer] = useState<{ q: string; intro: string; picks: Pick[] } | null>(null);
@@ -74,13 +80,18 @@ export default function AssistantScreen() {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior="padding"
-        keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {!answer && !loading ? (
             <View style={styles.hero}>
-              <Ionicons name="sparkles" size={30} color={colors.accent} />
-              <Text style={styles.heroTitle}>{t("assistant.heroTitle")}</Text>
+              {hidden === false ? (
+                <PetMomo size={112} season={season} />
+              ) : (
+                <>
+                  <Ionicons name="sparkles" size={30} color={colors.accent} />
+                  <Text style={styles.heroTitle}>{t("assistant.heroTitle")}</Text>
+                </>
+              )}
               <Text style={styles.heroSub}>{t("assistant.heroSub")}</Text>
               <View style={styles.examples}>
                 {examples().map((e) => (
@@ -184,9 +195,9 @@ export default function AssistantScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1, gap: 3 },
-  content: { padding: 20, paddingTop: 100, gap: 14, paddingBottom: 30 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 14, paddingBottom: 30 },
   hero: { alignItems: "center", gap: 10, marginTop: 10 },
-  heroTitle: { color: colors.text, fontSize: 22, fontWeight: "900", textAlign: "center" },
+  heroTitle: { color: colors.text, fontSize: 22, fontFamily: fonts.display, textAlign: "center" },
   heroSub: { color: colors.textMuted, fontSize: 14, lineHeight: 20, textAlign: "center" },
   examples: { gap: 8, alignSelf: "stretch", marginTop: 8 },
   example: { backgroundColor: colors.surface, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11 },

@@ -1,13 +1,26 @@
 // Gece temizliği (pg_cron, 03:30): hiçbir kayıtta kullanılmayan yüklemeleri (silinen meme / eser / liste kapağı /
-// reklam görseli) depodan siler. Hangi dosyaların sahipsiz olduğuna veritabanı karar verir (orphan_storage_objects).
+// reklam görseli) depodan siler. Önce yöneticinin kapattığı ve 30 günlük itiraz süresi dolan hesapları siler. Hangi dosyaların sahipsiz olduğuna veritabanı karar verir (orphan_storage_objects).
 
 import { adminClient, internalOnly, json } from "../_shared/http.ts";
+import { deleteUserCompletely } from "../_shared/delete-user.ts";
 import { withLang, L } from "../_shared/i18n.ts";
 
 Deno.serve(withLang(async (req) => {
   const db = adminClient();
   const denied = await internalOnly(req, db);
   if (denied) return denied;
+
+  const { data: expired, error: expErr } = await db.rpc("expired_closures");
+  if (expErr) console.error("Kapalı hesaplar alınamadı:", expErr);
+  let closed = 0;
+  for (const id of (expired as string[] | null) ?? []) {
+    try {
+      await deleteUserCompletely(db, id);
+      closed++;
+    } catch (e) {
+      console.error("Kapalı hesap silinemedi:", e);
+    }
+  }
 
   const { data, error } = await db.rpc("orphan_storage_objects", { p_limit: 1000 });
   if (error) {
@@ -28,6 +41,6 @@ Deno.serve(withLang(async (req) => {
       else removed += chunk.length;
     }
   }
-  console.log(`storage-cleanup: ${removed} dosya silindi`, failed);
-  return json({ removed, failed });
+  console.log(`storage-cleanup: ${removed} dosya, ${closed} kapalı hesap silindi`, failed);
+  return json({ removed, failed, closed });
 }));

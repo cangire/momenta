@@ -1,11 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { formatDate, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
@@ -21,9 +23,9 @@ interface Action {
   can_appeal: boolean;
 }
 
-const TYPES = ["meme", "creation", "review", "reply", "comment"] as const;
+const TYPES = ["meme", "creation", "review", "reply", "comment", "post", "poll"] as const;
 const ACTIONS = ["removed", "unlinked", "spoiler"] as const;
-const STATUS_COLOR = { pending: colors.accent, accepted: "#22C55E", rejected: colors.danger };
+const STATUS_COLOR = { pending: colors.accent, accepted: colors.ok, rejected: colors.danger };
 
 const typeLabel = (type: string) => {
   const k = TYPES.find((x) => x === type);
@@ -67,7 +69,11 @@ export default function AppealsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <Text style={styles.lead}>{t("appeals.lead")}</Text>
         {items === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />
@@ -141,7 +147,7 @@ export default function AppealsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 12 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 12 },
   lead: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   spinner: { marginTop: 30 },
   empty: { alignItems: "center", gap: 8, marginTop: 30 },

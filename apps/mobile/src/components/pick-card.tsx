@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { t } from "@/lib/i18n";
 import { FallbackCover } from "@/components/fallback-cover";
 import { PosterImage } from "@/components/poster-image";

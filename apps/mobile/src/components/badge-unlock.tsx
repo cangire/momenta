@@ -1,25 +1,33 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BadgeShape } from "@/components/badge-shape";
+import { Pressable } from "@/components/pressable";
 import { RepeatShape } from "@/components/repeat-badge";
+import { SeasonSparks } from "@/components/season-sparks";
 import { colors } from "@/constants/colors";
 import { badgeName, badgeNeed } from "@/lib/badge-text";
 import { badgesOf, getFinishesByYear, takeNewBadges, thisYear, type Badge } from "@/lib/badges";
 import { onFinished } from "@/lib/finished-event";
 import { success } from "@/lib/haptics";
+import { useOwnSeason } from "@/lib/own-season";
 import { getRepeats, repeatBadges, type RepeatBadge } from "@/lib/repeat-badges";
 import { t } from "@/lib/i18n";
 import { logError } from "@/lib/report-error";
+import { SEASONS } from "@/lib/supporter-theme";
 
 const SHOW_MS = 6000;
 
-/** Uygulama içi rozet kutlaması: bir şey bitirip yeni emoji açılınca üstte kısa bir kart. Bildirim gönderilmez. */
+/**
+ * Uygulama içi rozet kutlaması: bir şey bitirip yeni emoji açılınca üstte kısa bir kart. Bildirim gönderilmez.
+ * Destekçide seçtiği mevsimin rengi ve emojileri de görünür.
+ */
 export function BadgeUnlock({ userId }: { userId: string }) {
   const [fresh, setFresh] = useState<(Badge | RepeatBadge)[]>([]);
   const insets = useSafeAreaInsets();
+  const season = useOwnSeason();
 
   useEffect(() => {
     let cancelled = false;
@@ -66,9 +74,10 @@ export function BadgeUnlock({ userId }: { userId: string }) {
         }}
         accessibilityRole="button"
         accessibilityLiveRegion="polite"
-        style={styles.card}
+        style={[styles.card, season && { borderColor: SEASONS[season].line }]}
         testID="badge-unlock"
       >
+        {season ? <SeasonSparks season={season} pop tint /> : null}
         {fresh.length > 1 ? (
           <Text style={styles.emoji}>
             {fresh
@@ -115,6 +124,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.accent,
     backgroundColor: colors.surface,
+    overflow: "hidden",
   },
   flex: { flex: 1, gap: 2 },
   emoji: { fontSize: 34 },

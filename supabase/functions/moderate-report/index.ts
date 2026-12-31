@@ -3,7 +3,7 @@
 //   kopyası moderation_log'a yazılır, aynı hedefin açık şikâyetleri kapanır.
 // - Spoiler şikâyeti ve gerçekten spoiler: içerik silinmez, spoiler olarak işaretlenir.
 // - Uygun ya da emin değilse: şikâyet yönetici kuyruğunda yapay zekânın notuyla bekler.
-// - Kullanıcı şikâyetlerinde otomatik işlem yok; yalnızca değerlendirme notu (karar yöneticinin).
+// - Kullanıcı ve mesaj şikâyetlerinde otomatik işlem yok; yalnızca değerlendirme notu (karar yöneticinin).
 
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
@@ -40,6 +40,7 @@ const TABLE: Record<string, string> = {
   meme: "memes",
   creation: "creations",
   post: "posts",
+  poll: "polls",
 };
 /** Spoiler olarak işaretlenebilen tablolar. */
 const SPOILER_OK = new Set(["review", "reply", "meme", "creation", "post"]);
@@ -81,7 +82,7 @@ Deno.serve(withLang(async (req) => {
     }
     const [{ data: rv }, { data: cm }, { data: mm }] = await Promise.all([
       db.from("reviews").select("body").eq("user_id", report.target_id).order("created_at", { ascending: false }).limit(8),
-      db.from("comments").select("body").eq("user_id", report.target_id).order("created_at", { ascending: false }).limit(8),
+      db.from("comments").select("body").eq("user_id", report.target_id).neq("body", "").order("created_at", { ascending: false }).limit(8),
       db.from("memes").select("top_text, bottom_text").eq("user_id", report.target_id).order("created_at", { ascending: false }).limit(5),
     ]);
     content.push({
@@ -92,6 +93,37 @@ Deno.serve(withLang(async (req) => {
         `MEME YAZILARI:\n${(mm ?? []).map((m) => `- ${[m.top_text, m.bottom_text].filter(Boolean).join(" / ")}`).join("\n") || "-"}`,
     });
     if (p.avatar_url) content.push({ type: "image", source: { type: "url", url: p.avatar_url } });
+  } else if (t === "group_photo") {
+    const { data: m } = await db.from("reported_messages").select("snapshot").eq("report_id", reportId).maybeSingle();
+    // Dosya herkese açık değil: yalnızca bu inceleme için kısa süreli bağlantı.
+    const path = m?.snapshot?.photo_path;
+    const { data: signed } = path ? await db.storage.from("group-photos").createSignedUrl(path, 600) : { data: null };
+    if (!signed?.signedUrl) {
+      await setReport({ ai_status: "ok", ai_reason: "Fotoğraf artık yok (değiştirilmiş ya da kaldırılmış)." });
+      return json({ ok: true });
+    }
+    content.push({ type: "text", text: `İÇERİK TÜRÜ: grup fotoğrafı\nGRUP ADI: ${m!.snapshot.group ?? "-"}` });
+    content.push({ type: "image", source: { type: "url", url: signed.signedUrl } });
+  } else if (t === "message" || t === "group_message") {
+    // Yalnızca şikâyet edilen mesajın kopyası; sohbetin geri kalanı okunmaz.
+    const { data: m } = await db.from("reported_messages").select("snapshot").eq("report_id", reportId).maybeSingle();
+    if (!m) {
+      await setReport({ ai_status: "error", ai_reason: "Mesajın kopyası yok." });
+      return json({ ok: true });
+    }
+    const s = m.snapshot;
+    content.push({
+      type: "text",
+      text:
+        `İÇERİK TÜRÜ: ${t === "message" ? "özel mesaj" : "grup mesajı"}\nMETİN: ${s.body || "-"}` +
+        (s.poll ? `\nANKET: ${s.poll}` : "") +
+        (s.media?.title ? `\nEKLİ ESER: ${s.media.title}` : "") +
+        (s.gif ? `\nEKLİ KLIPY GIF'İ: ${s.gif.slug || "-"}` : "") +
+        (s.meme ? `\nEKLİ MEME YAZISI: ${[s.meme.topText, s.meme.bottomText].filter(Boolean).join(" / ") || "(yazısız)"}` : ""),
+    });
+    const img = s.meme?.imageUrl;
+    if (typeof img === "string" && /^https:\/\//.test(img) && !/^https:\/\/static\d*\.klipy\.com\//.test(img))
+      content.push({ type: "image", source: { type: "url", url: img } });
   } else {
     const table = TABLE[t];
     if (!table) return json({ ok: true, skipped: "tür" });
@@ -108,6 +140,16 @@ Deno.serve(withLang(async (req) => {
           ? `BAŞLIK: ${data.title}\nAÇIKLAMA: ${data.description}\n${data.body ? `METİN: ${String(data.body).slice(0, 4000)}` : ""}`
           : `METİN: ${data.body}`;
     content.push({ type: "text", text: `İÇERİK TÜRÜ: ${t}\n${text}` });
+    // Yoruma eklenen GIF / anlık. KLIPY görseli sunucudan indirilmez (şartlar); yalnızca adı yazılır.
+    if (t === "comment" && data.gif) content.push({ type: "text", text: `EKLİ KLIPY GIF'İ: ${data.gif.slug || "-"}` });
+    if (t === "comment" && data.meme_id) {
+      const { data: m } = await db.from("memes").select("image_url, top_text, bottom_text").eq("id", data.meme_id).maybeSingle();
+      if (m) {
+        content.push({ type: "text", text: `EKLİ MEME YAZISI: ${[m.top_text, m.bottom_text].filter(Boolean).join(" / ") || "(yazısız)"}` });
+        if (/^https:\/\//.test(m.image_url) && !/^https:\/\/static\d*\.klipy\.com\//.test(m.image_url))
+          content.push({ type: "image", source: { type: "url", url: m.image_url } });
+      }
+    }
     const img = t === "meme" ? data.image_url : t === "creation" ? data.cover_url : null;
     if (typeof img === "string" && img.startsWith("https://")) content.push({ type: "image", source: { type: "url", url: img } });
   }

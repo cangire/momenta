@@ -104,6 +104,8 @@ export interface SearchResult {
   authors?: string[];
   /** Manga / novel alt etiketi: Manhwa (Kore), Manhua (Çin / Tayvan), One-shot, Light novel. */
   readFormat?: ReadFormat | null;
+  /** Animenin biçimi: anime filmi film arayana, anime dizisi dizi arayana da gösterilir. */
+  animeKind?: "movie" | "tv";
   /** YouTube: kanal mı seri (oynatma listesi) mi. */
   ytKind?: YoutubeKind | null;
 }
@@ -557,6 +559,8 @@ export interface ListSummary {
 
 export interface ListEntry {
   media: SearchResult;
+  /** Müzikte: şarkı mı albüm mü. */
+  musicKind?: "track" | "album";
   position: number;
   note: string | null;
 }
@@ -579,19 +583,25 @@ export interface RecommendationThread {
   /** Gelen öneri ilk kez açıldı mı (gönderilende anlamsız). */
   recReadAt: string | null;
   other: UserSummary;
-  /** Önerilen içerik; liste önerisinde null (o zaman `list` dolu). */
+  /** Önerilen içerik; liste önerisinde null (o zaman `list` dolu). İkisi de null: önerisiz düz sohbet. */
   media: { id: string; type: MediaType; title: string; posterUrl: string | null; year: number | null } | null;
   list: { id: string; title: string; count: number; covers: string[] } | null;
-  lastMessage: { body: string; at: string; fromMe: boolean } | null;
+  lastMessage: { body: string; at: string; fromMe: boolean; deleted?: boolean; reported?: boolean } | null;
   unread: number;
+  /** Bu kişiyle sohbeti sildiğin an: o zamana kadarki öneri ve mesajlar sana görünmez. */
+  clearedAt?: string | null;
 }
 
-/** Öneri başlığı / posteri (içerik ya da liste). */
+/** Öneri başlığı / posteri (içerik ya da liste); düz sohbette boş. */
 export const threadTitle = (t: RecommendationThread) => t.media?.title ?? t.list?.title ?? "";
 export const threadPoster = (t: RecommendationThread) => t.media?.posterUrl ?? t.list?.covers[0] ?? null;
 
 export interface ChatMessage {
   id: string;
+  /** Mesajın altına yazıldığı öneri. */
+  recommendationId: string;
+  /** Mesaj bir anketse kimliği; metni sorudur, kart kendisi gösterir. */
+  pollId?: string | null;
   senderId: string;
   body: string;
   createdAt: string;
@@ -602,6 +612,16 @@ export interface ChatMessage {
   meme: MemeImage | null;
   /** KLIPY GIF'i ya da çıkartması (Klipy adresinden gösterilir). */
   gif?: ChatGif | null;
+  /** Akıştan gönderilen paylaşımın bağı; kart bakanın yetkisiyle açılır. */
+  post?: { type: "library" | "review" | "meme" | "creation" | "list" | "post"; id: string } | null;
+  /** Yanıtladığı mesaj (aynı önerinin altında). */
+  replyTo?: string | null;
+  /** Öneri kartındaki "Yanıtla" ile yazıldı. */
+  repliesRec?: boolean;
+  /** Gönderen sildi: içerik yok, yerinde "silindi" yazar. */
+  deleted?: boolean;
+  /** Sen şikâyet ettin: içeriği sana gösterilmez. */
+  reported?: boolean;
 }
 
 export interface ChatGif {
@@ -709,6 +729,11 @@ export interface CommunityComment {
   parentId?: string | null;
   likeCount?: number;
   likedByMe?: boolean;
+  /** KLIPY GIF'i ya da çıkartması. */
+  gif?: ChatGif | null;
+  /** Eklenen anlık / kesit; `memeGone`: silindi ya da sana kapalı. */
+  meme?: (MemeImage & { hasSpoiler: boolean }) | null;
+  memeGone?: boolean;
 }
 
 /** Eser türüne göre zorunlu bağlantı (boş ve sahte paylaşımlar dolmasın): döner hata metni ya da null. */

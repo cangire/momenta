@@ -4,14 +4,18 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useLeaveGuard } from "@/components/leave-guard";
+import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { CreationExtrasEditor, EMPTY_EXTRAS, type ExtrasDraft } from "@/components/creation-extras-editor";
+import { HowToLink } from "@/components/how-to-link";
 import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import {
   getCreation,
   getCreationExtras,
@@ -60,6 +64,9 @@ export default function CreationNewScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [extras, setExtras] = useState<ExtrasDraft>(EMPTY_EXTRAS);
+  /** Açılıştaki hali: değişiklik var mı diye bakılır. */
+  const [savedFields, setSavedFields] = useState(() => JSON.stringify([null, "", "", "", "", "", false]));
+  const [savedExtras, setSavedExtras] = useState(() => JSON.stringify(EMPTY_EXTRAS));
   const [ai, setAi] = useState<PolishResult | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
 
@@ -69,12 +76,14 @@ export default function CreationNewScreen() {
     getCreationExtras(editId)
       .then((x) => {
         if (cancelled) return;
-        setExtras({
+        const loaded: ExtrasDraft = {
           gallery: x.gallery.map((remote) => ({ remote })),
           videoUrl: x.videoUrl ?? "",
           credits: x.credits,
           links: x.links.map((l) => l.url),
-        });
+        };
+        setExtras(loaded);
+        setSavedExtras(JSON.stringify(loaded));
       })
       .catch((e) => logError(e, "creation-new.load"));
     getCreation(editId)
@@ -88,12 +97,28 @@ export default function CreationNewScreen() {
         setRelease(c.releaseDate ?? "");
         setSpoiler(c.hasSpoiler);
         setExistingCover(c.coverUrl);
+        setSavedFields(
+          JSON.stringify([
+            c.kind,
+            c.title,
+            c.description,
+            c.body ?? "",
+            c.linkUrl ?? "",
+            c.releaseDate ?? "",
+            c.hasSpoiler,
+          ]),
+        );
       })
       .finally(() => !cancelled && setLoadingEdit(false));
     return () => {
       cancelled = true;
     };
   }, [editId]);
+
+  const fields = JSON.stringify([editId ? kind : null, title, description, body, link, release, spoiler]);
+  const { guard, leave } = useLeaveGuard(
+    !loadingEdit && (fields !== savedFields || !!cover || JSON.stringify(extras) !== savedExtras),
+  );
 
   async function pickCover() {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -165,7 +190,7 @@ export default function CreationNewScreen() {
           releaseDate,
           ...more,
         });
-        router.back();
+        leave(() => router.back());
         return;
       }
       const id = await publishCreation({
@@ -179,7 +204,7 @@ export default function CreationNewScreen() {
         releaseDate,
         ...more,
       });
-      router.replace({ pathname: "/creation/[id]", params: { id } });
+      leave(() => router.replace({ pathname: "/creation/[id]", params: { id } }));
     } catch (e) {
       const msg = e instanceof Error ? e.message : t("creationNew.publishFailed");
       setSaving(false);
@@ -197,8 +222,16 @@ export default function CreationNewScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
       {editId ? <Stack.Screen options={{ headerTitle: t("creationNew.editTitle") }} /> : null}
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.label}>{t("creationNew.kind")}</Text>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+      >
+        <View style={styles.top}>
+          <Text style={[styles.label, styles.first]}>{t("creationNew.kind")}</Text>
+          <HowToLink topic="community" />
+        </View>
         <View style={styles.kinds}>
           {KINDS.map((k) => (
             <Pressable key={k} onPress={() => setKind(k)} style={[styles.kind, kind === k && styles.kindOn]}>
@@ -331,6 +364,7 @@ export default function CreationNewScreen() {
           loading={saving || loadingEdit}
         />
       </View>
+      {guard}
     </SafeAreaView>
   );
 }
@@ -359,7 +393,9 @@ const styles = StyleSheet.create({
   aiUseText: { color: colors.accent, fontSize: 12, fontWeight: "800" },
   aiClose: { color: colors.textMuted, fontSize: 12, textAlign: "right" },
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 30, gap: 8 },
+  first: { marginTop: 0 },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 30, gap: 8 },
   label: { color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 10 },
   kinds: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   kind: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 7 },

@@ -1,12 +1,15 @@
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { updateProfile, uploadAvatar } from "@/lib/profile";
 import { useAuth } from "@/providers/auth-provider";
 import { t } from "@/lib/i18n";
@@ -19,6 +22,10 @@ export default function ProfileEditScreen() {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const { guard, leave } = useLeaveGuard(
+    !!profile && (displayName !== (profile.display_name ?? "") || avatarUrl !== profile.avatar_url),
+  );
 
   async function pickAvatar() {
     if (!userId) return;
@@ -49,7 +56,7 @@ export default function ProfileEditScreen() {
     try {
       await updateProfile(userId, { display_name: displayName.trim() || null, avatar_url: avatarUrl });
       await refreshProfile();
-      router.back();
+      leave(() => router.back());
     } catch {
       setError(t("profileEdit.saveFailed"));
       setSaving(false);
@@ -65,7 +72,7 @@ export default function ProfileEditScreen() {
           <PersonAvatar name={displayName || profile.username} photoUrl={avatarUrl} size={110} />
           {uploading ? (
             <View style={styles.overlay}>
-              <ActivityIndicator color={colors.text} />
+              <ActivityIndicator color={colors.onImage} />
             </View>
           ) : null}
         </Pressable>
@@ -93,12 +100,13 @@ export default function ProfileEditScreen() {
       <View style={styles.actions}>
         <Button title={t("common.save")} onPress={save} loading={saving} />
       </View>
+      {guard}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg, padding: 20, paddingTop: 110 },
+  container: { flex: 1, backgroundColor: colors.bg, padding: 20, paddingTop: HEADER_SPACE + 10 },
   avatarBlock: { alignItems: "center", gap: 10, marginBottom: 24 },
   overlay: {
     position: "absolute",

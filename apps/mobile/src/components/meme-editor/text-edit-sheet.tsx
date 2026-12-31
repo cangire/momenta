@@ -1,6 +1,8 @@
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput } from "react-native";
 
-import { colors } from "@/constants/colors";
+// Zemin hep siyah: gündüz görünümünde de gece renkleri.
+import { Pressable } from "@/components/pressable";
+import { night as colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 
 /**

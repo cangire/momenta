@@ -97,6 +97,19 @@ keşfet, Yakında). Aylık gelir 150 $ altındayken ücretsiz; "rakip servis" ma
 Durum: **Uygun**. Müzik (PR #159) ve çizgi roman arama / kapak (PR #156) buradan. Apple'ın marka / bağlantı kuralları
 geçerli; önizlemeler Apple'ın verdiği adresten oynatılır, kopyalanmaz.
 
+## Spotify ve YouTube Music'e liste aktarma
+
+Durum: **Hesap bağlama yok** (son okuma: 2026-12-25). Çalma listesi "Sanatçı - Şarkı" satırları olarak paylaşılır;
+hiçbir hesaba bağlanılmaz, dışarıya istek atılmaz. Tek tek açma, iki uygulamanın aramasına giden düz bağlantıdır
+(logo kullanılmaz; Apple kapak ve önizlemesiyle yan yana konmaz).
+
+- **Spotify Web API:** geliştirme kipinde uygulama başına en çok 5 kullanıcı; genişletilmiş erişim şirket başvurusu ve
+  inceleme istiyor.
+- **YouTube Data API:** listeye şarkı eklemek 50 birim, günlük varsayılan kota 10.000: bütün kullanıcılar için günde
+  ~200 şarkı.
+- **TuneMyMusic / Soundiiz:** metinden liste kuruyorlar ama uygulamadan bağlantı verilmez: TuneMyMusic şartlarında
+  üçüncü taraf site geliştirmede kullanılamayacağı yazıyor, uygulamadan bağlantı için izin belirtilmemiş.
+
 ## GCD (Grand Comics Database)
 
 Durum: **Uygun** (künye verisi). Kapak taramaları lisanslı değil, gösterilmez. Hesapla istek sınırı 4000/gün
@@ -104,7 +117,14 @@ Durum: **Uygun** (künye verisi). Kapak taramaları lisanslı değil, gösterilm
 
 ## Open Library (kitaplar)
 
-Durum: **Uygun**. Google Books kaldırıldı.
+Durum: **Uygun, sınırlarla** (son okuma: 2026-12-22). Google Books kaldırıldı.
+
+- **Kapaklar kendi adreslerinden gösterilir:** Covers API sayfası, herkese açık sayfalarda `src` adresinin
+  `covers.openlibrary.org` olmasını istiyor; toplu indirme ve tarama yasak. İzin alınmadan kapaklar kendi
+  adresimizden / önbelleğimizden sunulmaz (cihazdaki önbellek kalır). Kapaklar archive.org'dan geldiği için bazen
+  20-45 sn sürüyor (2026-12-22 ölçümü): `PosterImage` kapak gelene kadar kitabın adını gösterir.
+- **Ticari kullanım:** API sayfası (14.12.2026) "yüksek trafikli ticari hizmetlerin arka ucu" olmamasını istiyor ve
+  uygulamayı kaydettirmeyi öneriyor. Şu anki trafik düşük; büyümeden önce openlibrary@archive.org'a yazılmalı.
 
 - **Kitap aktarma** (Goodreads / StoryGraph dosyası, `video-match`): 25 kitap için ISBN'ler tek istekte, eserler tek
   istekte; bulunamayanlar ad + yazarla ikişer ikişer. Kullanıcı başına en çok 1000 kitap. Goodreads / StoryGraph'a
@@ -234,6 +254,9 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
   - Önerilen, ekli: gönderilen GIF / çıkartmanın (sohbet ve akıştaki Klipy memeleri) sol alt köşesinde yarı saydam
     beyaz "KLIPY" filigranı (`KlipyWatermark`). Görsele basılmaz, üstünde durur.
   - Logolar Klipy'nin resmî marka dosyalarından: `apps/mobile/assets/klipy/`.
+- **Yorumlarda (2026-12-23):** belgelerde GIF'in nerede gösterileceğine dair sınır yok; yorumlarda sohbetteki gibi
+  değiştirilmeden, KLIPY adresinden ve filigranla gösterilir. Mesaja tepki olarak çıkartma da (2026-12-26) aynı kurala
+  uyar: balonun altında küçük boyda, GIF'in üstüne binmeden. Şikâyet incelemesi KLIPY görselini sunucudan indirmez.
 - **İçerik filtresi:** `content_filter=high`. Uygunsuz içerik support@klipy.com'a ya da Report API ile bildirilir.
 - **customer_id:** kullanıcı başına sabit, kişisel veri içermeyen kod (`klipyCustomerId`: hesap kimliğinin özeti).
 - **Paylaşım bildirimi:** GIF paylaşılınca `POST /gifs/share/{slug}` (`klipyShared`), aramadan geldiyse `q` ile.
@@ -243,6 +266,21 @@ Kod: `apps/mobile/src/lib/klipy.ts`, `src/components/klipy-grid.tsx`, `src/compo
   Production erişimi istenmeli (sınırsız).
 - **Ticari kullanım:** uygulama içi entegrasyon için ayrıca kısıt görülmedi (genel ToS'taki "kişisel / ticari olmayan"
   maddesi klipy.com sitesini kullananlar için). Açık soru olursa developers@klipy.com.
+
+## ML Kit (Android'de arka plan silme)
+
+Durum: **Uygun**; Android sürümü mağazaya gitmeden Play Veri güvenliği formu güncellenmeli. Kaynaklar (2026-12-24'te okundu):
+[Subject segmentation](https://developers.google.com/ml-kit/vision/subject-segmentation/android),
+[Data disclosure](https://developers.google.com/ml-kit/android-data-disclosure),
+[Terms](https://developers.google.com/ml-kit/terms) (atıf yaptığı genel Google API şartları ayrıca okunmadı).
+Kod: `apps/mobile/modules/momenta-cutout`, `src/lib/cutout.ts`. iPhone'da ML Kit yok: Apple Vision, veri gitmez.
+
+- **Fotoğraf ve sonuç Google'a gitmez;** işlem telefonda yapılır. Model Google Play Hizmetleri'yle iner.
+- **Teknik ölçümler gider:** cihaz ve uygulama bilgisi, kurulum kimliği, performans, görsel boyutu, hata kodları. Şartlar
+  kullanıcıyı bilgilendirme sorumluluğunu bize veriyor. Gizlilik politikası ve KVKK metnine eklendi
+  (2026-12-24). Yapılacak: Google Play Veri güvenliği formunda cihaz kimlikleri + tanılama (aktarımda şifreli, üçüncü tarafa verilmez).
+- **Beta:** Google geriye uyumluluk ve kesintisizlik sözü vermiyor; bozulursa düğme "kesilemedi" der, editör çalışır.
+- Kesilen çıkartmalar yalnızca telefonda, hesaba ayrı klasörde durur (en fazla 30); hesap silinince silinir.
 
 ## OpenAlex (akademik makaleler)
 

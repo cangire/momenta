@@ -1,11 +1,13 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { BadgeShape } from "@/components/badge-shape";
+import { BadgeShape, SUPPORTER_EMOJI } from "@/components/badge-shape";
+import { Pressable } from "@/components/pressable";
 import { RepeatBadges } from "@/components/repeat-badge";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { badgeName, badgeNeed } from "@/lib/badge-text";
 import { BADGE_GROUPS, badgesOf, badgeYears, getFinishesByYear, thisYear, type YearFinish } from "@/lib/badges";
 import { getRepeats, repeatBadges, type Repeat } from "@/lib/repeat-badges";
@@ -14,7 +16,7 @@ import { useAuth } from "@/providers/auth-provider";
 
 /** Bütün rozetler: açılmayanlar "?" görünür, altında ne gerektiği yazar. Gelecek yılınkiler sır. */
 export default function BadgesScreen() {
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const userId = session?.user.id;
   const [finishes, setFinishes] = useState<YearFinish[] | null>(null);
   const [repeats, setRepeats] = useState<Repeat[]>([]);
@@ -61,6 +63,17 @@ export default function BadgesScreen() {
             ))}
           </View>
         ) : null}
+        {profile?.is_supporter && year === years[0] ? (
+          <View style={styles.group}>
+            <Text style={styles.groupTitle}>{t("membership.supporter")}</Text>
+            <View style={styles.row}>
+              <View style={styles.badge} accessible accessibilityLabel={t("membership.supporter")}>
+                <BadgeShape badge={{ year, emoji: SUPPORTER_EMOJI, earned: true }} />
+                <Text style={styles.name}>{t("badges.thanks")}</Text>
+              </View>
+            </View>
+          </View>
+        ) : null}
         {BADGE_GROUPS.map((g) => (
           <View key={g.key} style={styles.group}>
             <Text style={styles.groupTitle}>{t(`badges.groups.${g.key}`)}</Text>
@@ -97,7 +110,7 @@ export default function BadgesScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 48, gap: 24 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 48, gap: 24 },
   lead: { color: colors.textMuted, fontSize: 14 },
   years: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   year: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 7 },

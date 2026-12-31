@@ -1,11 +1,13 @@
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FallbackCover } from "@/components/fallback-cover";
 import { PosterImage } from "@/components/poster-image";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { listPerfClip } from "@/lib/list-perf";
@@ -103,7 +105,7 @@ export default function NotSuggestedScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   loading: { marginTop: 140 },
-  list: { paddingHorizontal: 16, paddingTop: 100, paddingBottom: 32 },
+  list: { paddingHorizontal: 16, paddingTop: HEADER_SPACE, paddingBottom: 32 },
   hint: { color: colors.textMuted, fontSize: 13, lineHeight: 18, marginVertical: 12 },
   empty: { color: colors.textMuted, textAlign: "center", marginTop: 32 },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },

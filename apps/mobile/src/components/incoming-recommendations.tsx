@@ -1,14 +1,17 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { threadPoster, threadTitle, type RecommendationThread } from "@momenta/shared";
 import { Link } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { PersonAvatar } from "@/components/people-row";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
-import { unreadOf, useUnread } from "@/providers/unread-provider";
+import { fonts } from "@/constants/fonts";
+import { isPlainChat, unreadOf } from "@/lib/conversations";
+import { useUnread } from "@/providers/unread-provider";
 
 /** Raftaki en fazla içerik; hepsi "Tümü" ile öneri kutusunda. */
 const MAX = 10;
@@ -93,7 +96,7 @@ function Card({ g }: { g: Group }) {
 export function IncomingRecommendations() {
   const { incoming } = useUnread();
   // Yalnızca okunmamışlar: okunanlar zaten Öneriler kutusunda; ana sayfada boşa yer kaplamasın.
-  const groups = groupByMedia(incoming.filter((t) => unreadOf(t) > 0));
+  const groups = groupByMedia(incoming.filter((t) => unreadOf(t) > 0 && !isPlainChat(t)));
   if (groups.length === 0) return null;
   const unreadCount = groups.filter((g) => g.unread).length;
 
@@ -116,7 +119,12 @@ export function IncomingRecommendations() {
           </Pressable>
         </Link>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView
+        horizontal
+        scrollsToTop={false}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+      >
         {groups.slice(0, MAX).map((g) => (
           <Card key={g.key} g={g} />
         ))}
@@ -128,9 +136,9 @@ export function IncomingRecommendations() {
 const styles = StyleSheet.create({
   shelf: { marginTop: 26 },
   header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, marginBottom: 10 },
-  heading: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  heading: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
   flex: { flex: 1 },
-  badge: { backgroundColor: colors.danger, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  badge: { backgroundColor: colors.dangerFill, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
   all: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   row: { paddingHorizontal: 20, gap: 12 },

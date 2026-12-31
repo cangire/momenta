@@ -2,9 +2,10 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { TextField } from "@/components/form";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { linkLabel, type CreationCredit } from "@/lib/community";
 import { t } from "@/lib/i18n";
@@ -72,7 +73,7 @@ export function CreationExtrasEditor({
       <Text style={styles.label}>
         {t("creationExtrasEditor.images", { count: value.gallery.length, max: MAX_GALLERY })}
       </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
         {value.gallery.map((g, i) => (
           <View key={"remote" in g ? g.remote : g.uri}>
             <Image source={"remote" in g ? g.remote : g.uri} style={styles.shot} contentFit="cover" />

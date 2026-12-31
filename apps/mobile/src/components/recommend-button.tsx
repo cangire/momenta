@@ -1,15 +1,17 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import type { UserSummary } from "@momenta/shared";
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { existingRecommendations, listMutuals, sendRecommendations, type RecTarget } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -200,7 +202,7 @@ const styles = StyleSheet.create({
   triggerText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHeader: { flexDirection: "row", alignItems: "center", gap: 12, padding: 20 },
-  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
+  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontFamily: fonts.display },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: "center", padding: 24 },
   list: { flex: 1, paddingHorizontal: 20 },
@@ -218,7 +220,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     padding: 12,
   },
-  done: { color: "#34D399", fontSize: 14, fontWeight: "700" },
+  done: { color: colors.ok, fontSize: 14, fontWeight: "700" },
   already: { color: colors.textMuted, fontSize: 13, fontStyle: "italic" },
   goChat: {
     flexDirection: "row",

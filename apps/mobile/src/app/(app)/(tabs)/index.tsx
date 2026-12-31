@@ -3,22 +3,15 @@ import { isSquareCover, type SearchResult } from "@momenta/shared";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Link, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { useMediaMenu, type MediaMenuTarget } from "@/components/media-menu";
 import { PosterImage } from "@/components/poster-image";
+import { AskMomo } from "@/components/ask-momo";
 import { DealsShelf } from "@/components/deals-shelf";
 import { ContinueShelf } from "@/components/continue-shelf";
 import { seasonYear } from "@/lib/year-summary";
@@ -26,7 +19,9 @@ import { FeedbackPromptCard } from "@/components/feedback-prompt-card";
 import { IncomingRecommendations } from "@/components/incoming-recommendations";
 import { FallbackCover } from "@/components/fallback-cover";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { unreadNotificationCount } from "@/lib/notifications";
+import { useTabRepress } from "@/lib/use-scroll-top";
 import { rememberGroupInvite, takePendingGroupInvite } from "@/lib/group-invite";
 import { useHiddenTypes } from "@/lib/content-types";
 import { useNotSuggested } from "@/lib/not-suggested";
@@ -111,11 +106,12 @@ export default function HomeScreen() {
     };
   }, [apply]);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
-  }
+  }, [load]);
+  const { list: scroll } = useTabRepress(refresh);
 
   // Kapatılan türler (Ayarlar → İlgilendiğim türler) raflarda görünmez; boş kalan raf da kalkar.
   const hidden = useHiddenTypes();
@@ -134,6 +130,7 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
+        {...scroll}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
@@ -157,15 +154,7 @@ export default function HomeScreen() {
             </Pressable>
           </Link>
         </View>
-        <Text style={styles.subtitle}>{t("home.subtitle")}</Text>
-        <Link href="/assistant" asChild>
-          <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
-            <View style={styles.askBar}>
-              <Ionicons name="sparkles" size={18} color={colors.accent} />
-              <Text style={styles.askText}>{t("home.ask")}</Text>
-            </View>
-          </Pressable>
-        </Link>
+        <AskMomo />
         {/* En sık yapılan iş: devam edilenlerde bölüm işaretlemek (kütüphaneye gitmeden). */}
         {userId ? <ContinueShelf userId={userId} /> : null}
         {libraryCount !== null && libraryCount < 5 ? (
@@ -270,6 +259,7 @@ function PosterShelf({ shelf, onHold }: { shelf: Shelf; onHold: (target: MediaMe
       <Text style={styles.shelfTitle}>{shelf.title}</Text>
       <FlatList
         horizontal
+        scrollsToTop={false}
         data={shelf.items}
         keyExtractor={(i) => i.id}
         showsHorizontalScrollIndicator={false}
@@ -335,12 +325,7 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
         <Text style={styles.shelfTitle}>{shelf.title}</Text>
       </View>
       <Text style={styles.cornerNote}>{t("home.articlesNote")}</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.subjectScroll}
-        contentContainerStyle={styles.subjects}
-      >
+      <View style={styles.subjects}>
         {subjects.map((s) => (
           <Pressable
             key={s}
@@ -350,7 +335,7 @@ function ArticleCorner({ shelf }: { shelf: Shelf }) {
             <Text style={[styles.subjectText, s === active && styles.subjectTextOn]}>{genreLabel(s)}</Text>
           </Pressable>
         ))}
-      </ScrollView>
+      </View>
       {items.map((a) => (
         <Link key={a.id} href={{ pathname: "/media/[id]", params: { id: a.id } }} asChild>
           <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
@@ -417,22 +402,7 @@ const styles = StyleSheet.create({
   upcomingSub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   container: { flex: 1, backgroundColor: colors.bg },
   content: { paddingVertical: 16, paddingBottom: 40 },
-  askBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginHorizontal: 20,
-    marginTop: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    // Tek vurgu ana sayfadaki duruma özel kartta (yıl özeti / zevk); çubuk sakin kalır, simgesi mor.
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  askText: { color: colors.textSoft, fontSize: 15, fontWeight: "600" },
-  // Yıl özeti kartı: zevk kartından ayrılsın diye koyu mor.
+  // Yıl özeti kartı: zevk kartından ayrılsın diye sakin zemin.
   yearCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -441,7 +411,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     padding: 14,
     borderRadius: 14,
-    backgroundColor: "#5B21B6",
+    backgroundColor: colors.surface,
   },
   tasteCard: {
     flexDirection: "row",
@@ -454,7 +424,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentFill,
   },
   tasteTitle: { color: colors.text, fontSize: 16, fontWeight: "800" },
-  tasteSub: { color: "rgba(255,255,255,0.85)", fontSize: 12, marginTop: 2 },
+  tasteSub: { color: colors.text, fontSize: 12, marginTop: 2 },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -467,7 +437,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: -2,
     right: -4,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerFill,
     borderRadius: 9,
     minWidth: 18,
     height: 18,
@@ -479,13 +449,7 @@ const styles = StyleSheet.create({
   greeting: {
     color: colors.text,
     fontSize: 28,
-    fontWeight: "800",
-    paddingHorizontal: 20,
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: 15,
-    marginTop: 4,
+    fontFamily: fonts.display,
     paddingHorizontal: 20,
   },
   spinner: { marginTop: 40 },
@@ -500,7 +464,7 @@ const styles = StyleSheet.create({
   shelfTitle: {
     color: colors.text,
     fontSize: 19,
-    fontWeight: "800",
+    fontFamily: fonts.display,
     paddingHorizontal: 20,
     marginBottom: 10,
   },
@@ -548,8 +512,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     gap: 4,
   },
-  subjectScroll: { flexGrow: 0, flexShrink: 0, marginBottom: 10 },
-  subjects: { gap: 8, paddingHorizontal: 20 },
+  subjects: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20, marginBottom: 10 },
   subjectChip: {
     borderRadius: 999,
     borderWidth: 1,

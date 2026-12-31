@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
@@ -70,7 +71,11 @@ function AdminAppealsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <ErrorText>{error}</ErrorText>
         {items === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />
@@ -127,7 +132,7 @@ export default withAdminGate(AdminAppealsScreen);
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 12 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 12 },
   spinner: { marginTop: 30 },
   empty: { color: colors.textMuted, textAlign: "center", marginTop: 30 },
   card: { gap: 8, padding: 14, borderRadius: 14, backgroundColor: colors.surface },

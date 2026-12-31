@@ -1,14 +1,21 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { CommunityComment } from "@momenta/shared";
+import type { ChatGif, CommunityComment } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { LoadError } from "@/components/load-error";
+import { ChatGifView } from "@/components/chat-gif";
+import { MemePicker, type PickedMeme } from "@/components/meme-picker";
+import { MemeView } from "@/components/meme-view";
+import { Pressable } from "@/components/pressable";
+import { ReactionButton } from "@/components/reaction-button";
 import { showError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import {
   deleteComment,
   getComments,
@@ -19,12 +26,16 @@ import {
 } from "@/lib/community";
 import { canCommentOn } from "@/lib/social";
 import { tap } from "@/lib/haptics";
+import { klipyCustomerId, klipyShared } from "@/lib/klipy";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
+
+type Attachment = { gif: ChatGif; q: string } | { meme: PickedMeme };
 
 /**
  * Yorumlar ve eleştiriler: "Eleştiri / öneri" işaretli olanlar üreticinin işini geliştirmesi için ayrı vurgulanır
  * ve süzülebilir. Gönderilen metin önce dil denetiminden geçer; uygunsuzsa gerekçesi gösterilir.
+ * Yoruma tek bir GIF / çıkartma ya da anlık eklenebilir; o zaman yazı isteğe bağlıdır.
  */
 export function CommunityComments({
   targetType,
@@ -48,6 +59,8 @@ export function CommunityComments({
   const [onlyCritique, setOnlyCritique] = useState(false);
   const [body, setBody] = useState("");
   const [critique, setCritique] = useState(false);
+  const [attached, setAttached] = useState<Attachment | null>(null);
+  const [picking, setPicking] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
@@ -69,29 +82,45 @@ export function CommunityComments({
   }, [myId, ownerId]);
   const closed = !!canComment && canComment.owner === ownerId && !canComment.ok;
 
+  const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
+    setFailed(false);
     getComments(targetType, targetId)
       .then(setComments)
-      .catch(() => setComments([]));
+      .catch(() => setFailed(true));
   }, [targetType, targetId]);
 
   useEffect(() => {
     let cancelled = false;
     getComments(targetType, targetId)
       .then((c) => !cancelled && setComments(c))
-      .catch(() => !cancelled && setComments([]));
+      .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
   }, [targetType, targetId]);
 
   async function send() {
-    if (!body.trim()) return;
+    if (!canSend) return;
+    const gif = attached && "gif" in attached ? attached : null;
+    const meme = attached && "meme" in attached ? attached.meme : null;
     setSending(true);
     setError(null);
     try {
-      await postComment(targetType, targetId, body, critique && !replyTo, replyTo?.id ?? null, episode);
+      await postComment(
+        targetType,
+        targetId,
+        body,
+        critique && !replyTo && !!body.trim(),
+        replyTo?.id ?? null,
+        gif ? { gif: gif.gif } : meme ? { memeId: meme.id } : null,
+        ...(episode ? ([episode] as const) : []),
+      );
+      if (gif && myId) {
+        klipyShared(gif.gif.kind === "sticker" ? "stickers" : "gifs", gif.gif.slug, klipyCustomerId(myId), gif.q);
+      }
       setBody("");
+      setAttached(null);
       setCritique(false);
       setReplyTo(null);
       load();
@@ -149,6 +178,7 @@ export function CommunityComments({
   const critiques = tops.filter((c) => c.isCritique).length;
   const shown = tops.filter((c) => !onlyCritique || c.isCritique);
   const isOwner = !!myId && myId === ownerId;
+  const canSend = !!body.trim() || !!attached;
 
   function row(c: CommunityComment, isReply: boolean) {
     const name = c.user.displayName ?? c.user.username;
@@ -181,17 +211,32 @@ export function CommunityComments({
               </Text>
             </Pressable>
           ) : (
-            <Text style={styles.body}>{c.body}</Text>
+            <>
+              {c.body ? <Text style={styles.body}>{c.body}</Text> : null}
+              {c.gif ? <ChatGifView gif={c.gif} /> : null}
+              {c.meme ? (
+                <View style={styles.meme}>
+                  <MemeView meme={c.meme} spoiler={c.meme.hasSpoiler && c.user.id !== myId} radius={10} />
+                </View>
+              ) : null}
+              {c.memeGone ? <Text style={styles.gone}>{t("communityComments.memeGone")}</Text> : null}
+            </>
           )}
           <View style={styles.rowActions}>
-            <Pressable onPress={() => like(c)} hitSlop={8} style={styles.rowAction} accessibilityRole="button">
-              <Ionicons
-                name={c.likedByMe ? "heart" : "heart-outline"}
-                size={14}
-                color={c.likedByMe ? colors.danger : colors.textMuted}
-              />
+            <ReactionButton
+              effect="like"
+              active={!!c.likedByMe}
+              icon={c.likedByMe ? "heart" : "heart-outline"}
+              size={14}
+              color={c.likedByMe ? colors.danger : colors.textMuted}
+              onPress={() => like(c)}
+              hitSlop={8}
+              style={styles.rowAction}
+              accessibilityLabel={t("common.a11y.like")}
+              accessibilityValue={{ text: String(c.likeCount ?? 0) }}
+            >
               {c.likeCount ? <Text style={styles.rowActionText}>{c.likeCount}</Text> : null}
-            </Pressable>
+            </ReactionButton>
             <Pressable onPress={() => reply(c)} hitSlop={8} accessibilityRole="button">
               <Text style={styles.rowActionText}>{t("communityComments.reply")}</Text>
             </Pressable>
@@ -244,7 +289,8 @@ export function CommunityComments({
         </Text>
       ) : null}
 
-      {comments === null ? <ActivityIndicator color={colors.accent} /> : null}
+      {comments === null && failed ? <LoadError onRetry={load} /> : null}
+      {comments === null && !failed ? <ActivityIndicator color={colors.accent} /> : null}
       {comments !== null && shown.length === 0 ? (
         <Text style={styles.empty}>
           {targetType === "episode"
@@ -290,16 +336,43 @@ export function CommunityComments({
           multiline
           maxLength={2000}
         />
+        {attached ? (
+          <View style={styles.attached}>
+            {"gif" in attached ? (
+              <ChatGifView gif={attached.gif} />
+            ) : (
+              <View style={styles.meme}>
+                <MemeView meme={attached.meme} radius={10} voice="badge" />
+              </View>
+            )}
+            <Pressable
+              onPress={() => setAttached(null)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t("communityComments.removeAttachment")}
+            >
+              <Ionicons name="close-circle" size={24} color={colors.textMuted} />
+            </Pressable>
+          </View>
+        ) : null}
         <View style={styles.composerRow}>
+          <Pressable
+            onPress={() => setPicking(true)}
+            style={styles.gifBtn}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("communityComments.addGif")}
+          >
+            <Text style={styles.gifText}>GIF</Text>
+          </Pressable>
           {!isOwner && critiqueOn && !replyTo ? (
             <Pressable onPress={() => setCritique((v) => !v)} style={[styles.toggle, critique && styles.toggleOn]}>
               <Ionicons name="construct-outline" size={14} color={colors.text} />
               <Text style={styles.toggleText}>{t("communityComments.critiqueToggle")}</Text>
             </Pressable>
-          ) : (
-            <View />
-          )}
-          <Pressable onPress={send} disabled={sending || !body.trim()} style={styles.send}>
+          ) : null}
+          <View style={styles.spacer} />
+          <Pressable onPress={send} disabled={sending || !canSend} style={styles.send}>
             {sending ? (
               <ActivityIndicator color={colors.text} size="small" />
             ) : (
@@ -309,6 +382,13 @@ export function CommunityComments({
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </View>
+      <MemePicker
+        visible={picking}
+        onClose={() => setPicking(false)}
+        title={t("communityComments.addGif")}
+        onPick={(_, meme) => setAttached({ meme })}
+        onPickGif={(gif, q) => setAttached({ gif, q })}
+      />
       <ReportSheet
         visible={reporting !== null}
         onClose={() => setReporting(null)}
@@ -325,7 +405,7 @@ const styles = StyleSheet.create({
   closedNote: { color: colors.textMuted, fontSize: 13, fontStyle: "italic" },
   hidden: { display: "none" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  title: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
   count: { color: colors.textMuted, fontSize: 16, fontWeight: "600" },
   hint: { color: colors.textMuted, fontSize: 12, marginTop: -6 },
   filter: {
@@ -362,8 +442,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 10,
-    borderLeftWidth: 3,
-    borderLeftColor: "#FBBF24",
+    borderWidth: 1,
+    borderColor: colors.star,
   },
   flex: { flex: 1, gap: 3 },
   meta: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
@@ -393,7 +473,21 @@ const styles = StyleSheet.create({
     minHeight: 70,
     textAlignVertical: "top",
   },
-  composerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  composerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  spacer: { flex: 1 },
+  attached: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  meme: { width: 220 },
+  gone: { color: colors.textMuted, fontSize: 13, fontStyle: "italic" },
+  gifBtn: {
+    height: 32,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: colors.textMuted,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  gifText: { color: colors.textMuted, fontSize: 12, fontWeight: "900" },
   toggle: {
     flexDirection: "row",
     alignItems: "center",
@@ -404,7 +498,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  toggleOn: { backgroundColor: "#B45309", borderColor: "#B45309" },
+  toggleOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   toggleText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   send: { backgroundColor: colors.accentFill, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 8 },
   sendText: { color: colors.text, fontSize: 14, fontWeight: "800" },

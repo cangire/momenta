@@ -1,11 +1,13 @@
 import { MEDIA_TYPES } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { logError, showError } from "@/lib/report-error";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import {
   backupSize,
   pickBackup,
@@ -180,6 +182,7 @@ export default function OnboardingScreen() {
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         <Text style={styles.title}>{t("onboarding.title")}</Text>
         <Text style={styles.subtitle}>{t("onboarding.subtitle")}</Text>
@@ -289,10 +292,10 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   chipTextOn: { color: colors.text },
-  title: { color: colors.text, fontSize: 28, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 28, fontFamily: fonts.display },
   subtitle: { color: colors.textMuted, fontSize: 16, marginTop: 8 },
   form: { gap: 12, marginTop: 32 },
   hint: { color: colors.danger, fontSize: 13, marginTop: -6, marginLeft: 4 },
-  hintOk: { color: "#22C55E" },
+  hintOk: { color: colors.ok },
   backupNote: { color: colors.textSoft, fontSize: 13, marginLeft: 4 },
 });

@@ -3,10 +3,11 @@ import { type LibraryItem, isSquareCover } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { PosterImage } from "@/components/poster-image";
 import { FallbackCover } from "@/components/fallback-cover";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { libraryStatusLabel, mediaTypeLabels, shortProvider } from "@/lib/labels";
 import { t } from "@/lib/i18n";
@@ -250,7 +251,7 @@ const styles = StyleSheet.create({
   firstBtn: {
     height: 22,
     borderRadius: 6,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     justifyContent: "center",
     paddingHorizontal: 3,
   },
@@ -285,7 +286,7 @@ const styles = StyleSheet.create({
   timeBadge: { right: 5, bottom: 5 },
   sourceBadge: { right: 5, top: 5, paddingHorizontal: 4, paddingVertical: 3 },
   watchBadge: { right: 5, top: 5, maxWidth: "80%" },
-  badgeText: { color: colors.text, fontSize: 11, fontWeight: "800" },
+  badgeText: { color: colors.onImage, fontSize: 11, fontWeight: "800" },
   title: { color: colors.text, fontSize: 13, fontWeight: "700", marginTop: 6, lineHeight: 17 },
   // Yalnızca bölüm düğmeli kartta iki satır yüksekliği: tek satırlık başlıkta (ör. "Gibi") − / + düğmeleri yanındaki
   // kartlardakiyle aynı hizada kalsın. Tür etiketi gibi bilgiler başlığın hemen altında durur (boşluk bırakılmaz).

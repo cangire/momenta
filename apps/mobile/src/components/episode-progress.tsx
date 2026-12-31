@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { hasReadProgress, type LibraryStatus, type MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { CatchUpButton } from "@/components/catch-up-button";
 import { EpisodeJump } from "@/components/episode-jump";
@@ -9,6 +9,7 @@ import { EpisodeShortcuts } from "@/components/episode-shortcuts";
 import { EpisodeStepper } from "@/components/episode-stepper";
 import { EpisodeTalkLink } from "@/components/episode-talk-link";
 import { FinishedBanner } from "@/components/finished-banner";
+import { Pressable } from "@/components/pressable";
 import { RewatchMenu } from "@/components/rewatch-menu";
 import { SeasonChips } from "@/components/season-chips";
 import { logError } from "@/lib/report-error";
@@ -286,6 +287,7 @@ export function EpisodeProgress({
           title={t("episodeProgress.seasonFinished", { n: current.season - 1 })}
           sub={t("episodeProgress.upNext", { at: placeText(current.season, 1) })}
           pop={!!before}
+          type={type}
         />
       ) : null}
       {showFinished ? (
@@ -294,7 +296,7 @@ export function EpisodeProgress({
           sub={read ? null : (upcoming ?? t("episodeProgress.finished"))}
         />
       ) : caughtUp && !allAired ? (
-        <FinishedBanner title={t("episodeProgress.caughtUp")} sub={upcoming} pop={!!before} />
+        <FinishedBanner title={t("episodeProgress.caughtUp")} sub={upcoming} pop={!!before} type={type} />
       ) : caughtUp ? (
         // Son bölüm yayınlanmadan önce işaretlenmiş, dizi artık bitti.
         <Pressable onPress={() => save(current.season, current.episode)} disabled={saving} style={styles.next}>
@@ -388,7 +390,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 11,
   },
-  percentDone: { color: "#34D399" },
+  percentDone: { color: colors.ok },
   nextOff: { opacity: 0.4 },
   nextText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   paused: { color: colors.textMuted, fontSize: 12, lineHeight: 17, textAlign: "center" },

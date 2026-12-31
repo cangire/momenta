@@ -1,11 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ErrorText } from "@/components/form";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { tap } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { logError } from "@/lib/report-error";
@@ -158,7 +160,7 @@ export default function PrivacySettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, paddingTop: 110, gap: 12 },
+  content: { padding: 16, paddingTop: HEADER_SPACE + 10, gap: 12 },
   section: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
   card: {
     backgroundColor: colors.surface,

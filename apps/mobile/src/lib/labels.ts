@@ -42,6 +42,12 @@ export const libraryStatusLabel = (type: MediaType, status: LibraryStatus, sub?:
     ? youtubeChannelStatusLabel(status, getLocale())
     : sharedLibraryStatusLabel(type, status, getLocale());
 
+/** Bir grup içerik için "sonra" durumunun adı: hepsinde aynıysa o ("İzleyeceğim"), karışıksa ortak ad ("Sonra"). */
+export function plannedLabel(types: MediaType[]): string {
+  const labels = new Set(types.map((type) => libraryStatusLabel(type, "planned")));
+  return labels.size === 1 ? [...labels][0] : t("search.pick.planned");
+}
+
 export const creationLinkError = (kind: string, url: string) => sharedCreationLinkError(kind, url, getLocale());
 
 /** Platform adının kısa hâli (kart rozeti, çipler): "Amazon Prime Video" → "Prime Video", "Disney Plus" → "Disney+". */

@@ -1,15 +1,20 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import { MEDIA_TYPES, type LibraryStatus, type MediaType, type SearchResult } from "@momenta/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { SuggestionsList } from "@/components/suggestions-list";
+import { FilterChoice } from "@/components/filter-choice";
+import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import { saveLibraryEntries } from "@/lib/library";
 import { supabase } from "@/lib/supabase";
 import { useDebounced } from "@/lib/use-debounced";
@@ -172,24 +177,16 @@ export default function BulkAddScreen() {
           clearButtonMode="while-editing"
         />
         {searching && types.length > 1 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.chipScroll}
-            contentContainerStyle={styles.chips}
-          >
-            {(["all", ...types] as Filter[]).map((f) => (
-              <Pressable
-                key={f}
-                onPress={() => setFilter(f)}
-                style={[styles.chip, activeFilter === f && styles.optionOn]}
-              >
-                <Text style={[styles.chipText, activeFilter === f && styles.optionTextOn]}>
-                  {f === "all" ? t("bulkAdd.all") : mediaTypeLabels()[f]}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+          <FilterChoice<Filter>
+            title={t("filterChoice.type")}
+            value={activeFilter}
+            onChange={setFilter}
+            options={(["all", ...types] as Filter[]).map((f) => ({
+              key: f,
+              label: f === "all" ? t("bulkAdd.all") : mediaTypeLabels()[f],
+              icon: f === "all" ? "apps-outline" : TYPE_ICONS[f],
+            }))}
+          />
         ) : null}
         {!searching ? (
           <Text style={styles.hint}>{selected.size === 0 ? t("bulkAdd.hintEmpty") : t("bulkAdd.hintSelected")}</Text>
@@ -247,13 +244,9 @@ export default function BulkAddScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
-  top: { paddingHorizontal: 20, paddingTop: 100, gap: 10 },
+  top: { paddingHorizontal: 20, paddingTop: HEADER_SPACE, gap: 10 },
   hint: { color: colors.textMuted, fontSize: 13 },
   spinner: { marginTop: 20 },
-  chipScroll: { flexGrow: 0, flexShrink: 0 },
-  chips: { gap: 8 },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
-  chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   list: { paddingHorizontal: 20, paddingBottom: 100 },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   separator: { height: 1, backgroundColor: colors.border },
@@ -276,8 +269,8 @@ const styles = StyleSheet.create({
   barText: { color: colors.text, fontSize: 15, fontWeight: "700" },
   barButton: { backgroundColor: colors.accentFill, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 },
   barButtonText: { color: colors.text, fontSize: 15, fontWeight: "800" },
-  applyContent: { padding: 20, paddingTop: 100, gap: 10 },
-  heading: { color: colors.text, fontSize: 24, fontWeight: "800", marginBottom: 6 },
+  applyContent: { padding: 20, paddingTop: HEADER_SPACE, gap: 10 },
+  heading: { color: colors.text, fontSize: 24, fontFamily: fonts.display, marginBottom: 6 },
   label: { color: colors.textMuted, fontSize: 13, fontWeight: "700", marginTop: 10 },
   options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   option: {
@@ -290,7 +283,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   optionOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
-  ownedOn: { backgroundColor: "#065F46", borderColor: "#10B981" },
+  ownedOn: { backgroundColor: colors.okFill, borderColor: colors.okFill },
   optionText: { color: colors.textSoft, fontSize: 14, fontWeight: "700" },
   optionTextOn: { color: colors.text },
   platforms: { marginTop: 4 },

@@ -32,6 +32,13 @@ function steamHeader(url: string): string | null {
 }
 
 /**
+ * Open Library kapakları archive.org'dan geliyor ve zaman zaman 20-45 saniye sürüyor. Şartları kapağın kendi
+ * adreslerinden gösterilmesini istiyor (docs/third-party-terms.md), bu yüzden kendi önbelleğimizden sunulmaz:
+ * kapak gelene kadar altında tür simgesi ve başlık görünür.
+ */
+const SLOW_HOST = /^https:\/\/covers\.openlibrary\.org\//;
+
+/**
  * Poster: görsel yüklenemezse siyah kutu kalmasın. Steam'de dikey kapak yoksa yatay başlık görseli ortalanır; o da
  * yoksa tür simgesi ve başlıkla sade bir kapak çizilir. `Image` ile aynı biçimde kullanılır.
  */
@@ -43,23 +50,37 @@ export function PosterImage({
   ...rest
 }: Omit<ImageProps, "source"> & { source: string; title?: string; type?: MediaType }) {
   const [failed, setFailed] = useState<{ src: string; step: number } | null>(null);
+  const [loaded, setLoaded] = useState<string | null>(null);
   const step = failed?.src === source ? failed.step : 0;
   const header = steamHeader(source);
 
+  const named = (
+    <>
+      <Ionicons name={(type && ICONS[type]) || "image-outline"} size={22} color={colors.textMuted} />
+      {title ? (
+        <Text style={styles.title} numberOfLines={3}>
+          {title}
+        </Text>
+      ) : null}
+    </>
+  );
+
   if (step === 0) {
-    return (
+    const slow = SLOW_HOST.test(source);
+    const image = (
       <Image
         recyclingKey={source}
         cachePolicy="memory-disk"
         {...rest}
         source={source}
-        style={style}
+        style={slow ? StyleSheet.absoluteFill : style}
         onLoadStart={() => {
           imageLoadStarted(source);
           rest.onLoadStart?.();
         }}
         onLoad={(e) => {
           imageLoaded(source, e.cacheType);
+          if (slow) setLoaded(source);
           rest.onLoad?.(e);
         }}
         onError={(e) => {
@@ -70,6 +91,13 @@ export function PosterImage({
           rest.onError?.(e);
         }}
       />
+    );
+    if (!slow) return image;
+    return (
+      <View style={[style as object, styles.box, styles.center]}>
+        {loaded === source ? null : named}
+        {image}
+      </View>
     );
   }
   if (step === 1 && header) {
@@ -90,16 +118,7 @@ export function PosterImage({
       </View>
     );
   }
-  return (
-    <View style={[style as object, styles.box, styles.center]}>
-      <Ionicons name={(type && ICONS[type]) || "image-outline"} size={22} color="rgba(255,255,255,0.85)" />
-      {title ? (
-        <Text style={styles.title} numberOfLines={3}>
-          {title}
-        </Text>
-      ) : null}
-    </View>
-  );
+  return <View style={[style as object, styles.box, styles.center]}>{named}</View>;
 }
 
 const styles = StyleSheet.create({

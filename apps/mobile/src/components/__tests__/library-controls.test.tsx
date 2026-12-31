@@ -6,6 +6,8 @@ import { libraryStatusLabel, ownedPlatformLabels } from "@/lib/labels";
 import { getAiring, getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
+jest.mock("@/components/date-field", () => ({ DateField: () => null }));
+
 const mockDb = createSupabaseMock();
 jest.mock("@/lib/supabase", () => ({
   get supabase() {
@@ -102,6 +104,7 @@ it("puan verilince mevcut durum korunur (sıradaysa önce duruma geçilir)", asy
       "me",
       "m1",
       expect.objectContaining({ status: "in_progress", rating: 8 }),
+      { quiet: true },
     ),
   );
 });
@@ -140,7 +143,10 @@ it("oyunu aldım: listede yoksa sıraya sahip olarak eklenir; platform seçilir"
   );
   await press(ownedPlatformLabels().steam);
   await waitFor(() =>
-    expect(saveLibraryEntry).toHaveBeenLastCalledWith("me", "m1", expect.objectContaining({ ownedPlatform: "steam" })),
+    // Durum değişmedi: kedi söz söylemesin.
+    expect(saveLibraryEntry).toHaveBeenLastCalledWith("me", "m1", expect.objectContaining({ ownedPlatform: "steam" }), {
+      quiet: true,
+    }),
   );
 });
 
@@ -165,10 +171,13 @@ describe("Nerede izliyorsun?", () => {
       "me",
       "m1",
       expect.objectContaining({ watchProvider: "Netflix" }),
+      { quiet: true },
     );
     expect(screen.getByText(t("libraryControls.watchingOn", { provider: "Netflix" }))).toBeTruthy();
     await press("Netflix");
-    expect(saveLibraryEntry).toHaveBeenLastCalledWith("me", "m1", expect.objectContaining({ watchProvider: null }));
+    expect(saveLibraryEntry).toHaveBeenLastCalledWith("me", "m1", expect.objectContaining({ watchProvider: null }), {
+      quiet: true,
+    });
   });
 
   it("içeriğin platformu bilinmiyorsa yaygın platformlar (Exxen, Gain…)", async () => {

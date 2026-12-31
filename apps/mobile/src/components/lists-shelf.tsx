@@ -2,10 +2,12 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ListSummary } from "@momenta/shared";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ListCard } from "@/components/list-card";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { getUserLists } from "@/lib/lists";
 import { t } from "@/lib/i18n";
 
@@ -35,16 +37,31 @@ export function ListsShelf({ userId, own, title }: { userId: string; own?: boole
       <Text style={styles.title}>
         {title} {items.length ? <Text style={styles.count}>{items.length}</Text> : null}
       </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView
+        horizontal
+        scrollsToTop={false}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+      >
         {own ? (
-          <Link href="/list-edit" asChild>
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
-              <View style={styles.newCard}>
-                <Ionicons name="add" size={32} color={colors.accent} />
-                <Text style={styles.newText}>{t("listsShelf.newList")}</Text>
-              </View>
-            </Pressable>
-          </Link>
+          <>
+            <Link href="/list-edit" asChild>
+              <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                <View style={styles.newCard}>
+                  <Ionicons name="add" size={32} color={colors.accent} />
+                  <Text style={styles.newText}>{t("listsShelf.newList")}</Text>
+                </View>
+              </Pressable>
+            </Link>
+            <Link href={{ pathname: "/list-edit", params: { music: "1" } }} asChild>
+              <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                <View style={styles.newCard}>
+                  <Ionicons name="musical-notes" size={32} color={colors.accent} />
+                  <Text style={styles.newText}>{t("listsShelf.newPlaylist")}</Text>
+                </View>
+              </Pressable>
+            </Link>
+          </>
         ) : null}
         {items.map((l) => (
           <ListCard key={l.id} list={l} width={CARD} />
@@ -57,7 +74,7 @@ export function ListsShelf({ userId, own, title }: { userId: string; own?: boole
 
 const styles = StyleSheet.create({
   block: { marginTop: 26 },
-  title: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 10 },
+  title: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginBottom: 10 },
   count: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   row: { gap: 12 },
   newCard: {

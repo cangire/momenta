@@ -1,6 +1,7 @@
 import { StyleSheet } from "react-native";
 
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 
 export const styles = StyleSheet.create({
   seen: {
@@ -13,6 +14,7 @@ export const styles = StyleSheet.create({
   headerIcons: { flexDirection: "row", alignItems: "center", gap: 18 },
   container: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
+  conversation: { flex: 1, alignSelf: "center", width: "100%", maxWidth: 820 },
   center: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -20,7 +22,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
   },
-  list: { padding: 16, paddingTop: 100, gap: 4 },
+  list: { padding: 16, paddingTop: HEADER_SPACE, gap: 4 },
   header: { gap: 12, marginBottom: 12 },
   topic: {
     flexDirection: "row",
@@ -85,7 +87,7 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerFill,
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
@@ -102,10 +104,11 @@ export const styles = StyleSheet.create({
   },
   headerActionText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   leaveText: { color: colors.danger },
-  leaveConfirm: { backgroundColor: colors.danger },
+  leaveConfirm: { backgroundColor: colors.dangerFill },
   spoilerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   bubbleTime: {
-    color: "rgba(255,255,255,0.55)",
+    color: colors.text,
+    opacity: 0.7,
     fontSize: 12,
     marginTop: 3,
     textAlign: "right",
@@ -121,12 +124,13 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 2,
   },
+  pollBtn: { width: 32, height: 38, alignItems: "center", justifyContent: "center" },
   gifText: { color: colors.textMuted, fontSize: 12, fontWeight: "900" },
   mediaCard: {
     flexDirection: "row",
     gap: 10,
     width: 220,
-    backgroundColor: "rgba(0,0,0,0.25)",
+    backgroundColor: colors.shade,
     borderRadius: 10,
     padding: 8,
     marginBottom: 6,
@@ -134,8 +138,18 @@ export const styles = StyleSheet.create({
   mediaPoster: { width: 48, height: 72, borderRadius: 6 },
   mediaCardText: { flex: 1, justifyContent: "center", gap: 3 },
   mediaCardTitle: { color: colors.text, fontSize: 14, fontWeight: "800" },
-  mediaCardMeta: { color: "rgba(255,255,255,0.7)", fontSize: 12 },
+  mediaCardMeta: { color: colors.textSoft, fontSize: 12 },
+  postCard: { width: 230, gap: 8, backgroundColor: colors.shade, borderRadius: 10, padding: 10, marginBottom: 4 },
+  postLink: { gap: 8 },
+  postCardNote: { flexDirection: "row", alignItems: "center", minHeight: 44 },
+  postNoteText: { flex: 1, color: colors.textSoft, fontSize: 13, lineHeight: 18 },
+  postUser: { flexDirection: "row", alignItems: "center", gap: 6 },
+  postUserName: { flex: 1, color: colors.text, fontSize: 13, fontWeight: "800" },
+  postMedia: { flexDirection: "row", gap: 10 },
+  postPoster: { width: 40, height: 60, borderRadius: 6 },
+  postBody: { color: colors.text, fontSize: 14, lineHeight: 19 },
   memeBubble: { width: 220, marginBottom: 4 },
+  replying: { paddingHorizontal: 12, paddingTop: 8 },
   composer: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -152,7 +166,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
-  spoilerOn: { backgroundColor: colors.danger },
+  spoilerOn: { backgroundColor: colors.dangerFill },
   input: {
     flex: 1,
     backgroundColor: colors.surface,

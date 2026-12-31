@@ -1,12 +1,14 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CommunityComments } from "@/components/community-comments";
 import { PosterImage } from "@/components/poster-image";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import {
   getEpisodePage,
   getEpisodeTalks,
@@ -173,7 +175,7 @@ function NavButton({
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg, padding: 24 },
-  content: { padding: 16, paddingTop: 100, paddingBottom: 40, gap: 18 },
+  content: { padding: 16, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 18 },
   flex: { flex: 1, gap: 4 },
   muted: { color: colors.textMuted, fontSize: 13 },
   media: { flexDirection: "row", gap: 14, alignItems: "center" },

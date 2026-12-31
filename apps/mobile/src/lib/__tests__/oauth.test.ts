@@ -146,6 +146,11 @@ describe("signInWithProvider", () => {
       url: "momenta://auth-callback#error=access_denied",
     });
     expect(await signInWithProvider("apple")).toBe("error");
+    (WebBrowser.openAuthSessionAsync as jest.Mock).mockResolvedValueOnce({
+      type: "success",
+      url: "momenta://auth-callback?error=access_denied&error_description=User+is+banned",
+    });
+    expect(await signInWithProvider("apple")).toBe("closed");
   });
 
   it("web'de sayfayı sağlayıcıya yönlendirir (tarayıcı penceresi açmaz)", async () => {

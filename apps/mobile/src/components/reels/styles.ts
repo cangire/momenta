@@ -1,6 +1,7 @@
 import { StyleSheet } from "react-native";
 
-import { colors } from "@/constants/colors";
+// Zemin hep siyah: gündüz görünümünde de gece renkleri.
+import { night as colors } from "@/constants/colors";
 
 export const styles = StyleSheet.create({
   gutter: { position: "absolute", alignItems: "center", justifyContent: "center" },
@@ -54,7 +55,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 5,
     alignSelf: "flex-start",
-    backgroundColor: "rgba(124,58,237,0.85)",
+    backgroundColor: colors.accentFill,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,

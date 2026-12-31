@@ -166,5 +166,13 @@ it("satış kapalıyken üyelik ve yalnızca üyelere açık ayar satırı gör�
   await waitFor(() => expect(screen.getByText(t("settings.signOut"))).toBeTruthy());
   expect(screen.queryByText(t("settings.membership"))).toBeNull();
   expect(screen.queryByText(t("settings.hideTitleMemes"))).toBeNull();
+  expect(screen.queryByText(t("supporterTheme.title"))).toBeNull();
   mockOpen = true;
+});
+
+it("kedi Momo ayarlardan kapatılır ve yeniden açılır", async () => {
+  await render(<SettingsScreen />);
+  await fireEvent.press(await screen.findByText(t("momo.settingOn")));
+  await fireEvent.press(await screen.findByText(t("momo.settingOff")));
+  expect(await screen.findByText(t("momo.settingOn"))).toBeTruthy();
 });

@@ -3,6 +3,9 @@ import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { colors } from "@/constants/colors";
 import { FIRST_BADGE_YEAR, shapeOf, type Badge, type BadgeShapeName } from "@/lib/badges";
 
+/** Destekçi rozeti; bitirilenlerden bağımsız, yılın çerçevesinde durur. */
+export const SUPPORTER_EMOJI = "💛";
+
 /** Yılın çerçeve rengi. Tasarım 5, renk 6 yılda bir döndüğü için aynı görünüş 30 yıl tekrarlanmaz. */
 const RINGS = ["#8B5CF6", "#F5B941", "#2DD4BF", "#FB7185", "#A3E635", "#60A5FA"] as const;
 export const ringOf = (year: number): string => RINGS[Math.max(0, year - FIRST_BADGE_YEAR) % RINGS.length];

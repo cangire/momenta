@@ -1,22 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerf } from "@/lib/list-perf";
 import { type MediaType } from "@momenta/shared";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, FlatList, Modal, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { showError } from "@/lib/report-error";
@@ -24,6 +14,8 @@ import { DateField } from "@/components/date-field";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import {
   adminStartPromoFree,
   deleteAd,
@@ -318,7 +310,11 @@ function AdminAdsScreen() {
                 <Ionicons name="close" size={26} color={colors.text} />
               </Pressable>
             </View>
-            <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+            <ScrollView
+              contentContainerStyle={styles.form}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
               <Text style={styles.label}>{t("adminAds.advertiser")}</Text>
               <TextField
                 value={draft.advertiser}
@@ -413,7 +409,7 @@ export default withAdminGate(AdminAdsScreen);
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 12 },
+  list: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 12 },
   headerBlock: { gap: 12, marginBottom: 6 },
   lead: { color: colors.textSoft, fontSize: 13, lineHeight: 19 },
   spinner: { marginTop: 30 },
@@ -426,12 +422,12 @@ const styles = StyleSheet.create({
   meta: { color: colors.textMuted, fontSize: 12 },
   actions: { flexDirection: "row", gap: 8 },
   action: { backgroundColor: colors.bg, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
-  danger: { backgroundColor: colors.danger },
+  danger: { backgroundColor: colors.dangerFill },
   approve: { backgroundColor: colors.accentFill },
   status: { color: colors.accent, fontWeight: "800" },
   actionText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   formHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
-  formTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  formTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   form: { padding: 16, paddingTop: 0, gap: 8, paddingBottom: 40 },
   label: { color: colors.text, fontSize: 14, fontWeight: "800", marginTop: 6 },
   imageBox: {

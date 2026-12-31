@@ -8,20 +8,14 @@ import {
 } from "expo-audio";
 import { Image } from "expo-image";
 import { useRef, useState } from "react";
-import {
-  Alert,
-  Linking,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Alert, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import type { VoiceTake } from "@/components/voice-recorder";
 import { VOICE_EFFECTS } from "@/components/voice-recorder";
 import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { trailerLangLabel } from "@/lib/trailer-lang";
 import { t, type TKey } from "@/lib/i18n";
 import type { MemeVideoChoice } from "@/lib/memes";
@@ -221,6 +215,7 @@ export function DubEditor({
     <View style={styles.box}>
       <ScrollView
         horizontal
+        scrollsToTop={false}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.videos}
       >
@@ -469,7 +464,7 @@ const styles = StyleSheet.create({
   now: {
     color: colors.text,
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: fonts.display,
     fontVariant: ["tabular-nums"],
   },
   small: {
@@ -507,7 +502,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.accentFill,
   },
-  stop: { backgroundColor: "#7f1d1d" },
+  stop: { backgroundColor: colors.dangerFill },
   secondary: {
     flexDirection: "row",
     alignItems: "center",
@@ -530,7 +525,7 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 2,
-    backgroundColor: "#fff",
+    backgroundColor: colors.text,
   },
   row: { flexDirection: "row", alignItems: "center" },
   flex: { flex: 1 },

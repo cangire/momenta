@@ -1,8 +1,9 @@
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
-import { BadgeShape } from "@/components/badge-shape";
+import { BadgeShape, SUPPORTER_EMOJI } from "@/components/badge-shape";
+import { Pressable } from "@/components/pressable";
 import { RepeatBadges } from "@/components/repeat-badge";
 import { colors } from "@/constants/colors";
 import { badgeName, badgeNeed } from "@/lib/badge-text";
@@ -14,7 +15,16 @@ import { t } from "@/lib/i18n";
  * Profildeki rozetler: bu yıl her konunun en yükseği. Yılbaşında liste boş kalmasın diye bu yıl henüz rozet yoksa
  * son rozetli yıl gösterilir. Altında en çok tekrarladıkları (en çok 4). Başkasının profilinde hiç rozet yoksa bölüm görünmez.
  */
-export function BadgesSection({ userId, own = false }: { userId: string; own?: boolean }) {
+export function BadgesSection({
+  userId,
+  own = false,
+  supporter = false,
+}: {
+  userId: string;
+  own?: boolean;
+  /** Destekçiye ayrı rozet (💛). */
+  supporter?: boolean;
+}) {
   const [state, setState] = useState<{ userId: string; finishes: YearFinish[] | null; repeats: Repeat[] } | null>(null);
   useFocusEffect(
     useCallback(() => {
@@ -33,7 +43,7 @@ export function BadgesSection({ userId, own = false }: { userId: string; own?: b
   const shown = years.map((year) => ({ year, top: topBadges(badgesOf(finishes, year)) }));
   const { year, top } = shown.find((x) => x.top.length > 0) ?? shown[0];
   const again = repeatBadges(state?.repeats ?? []).slice(0, 4);
-  if (top.length === 0 && again.length === 0 && !own) return null;
+  if (top.length === 0 && again.length === 0 && !own && !supporter) return null;
   return (
     <View style={styles.box} testID="badges-section">
       <View style={styles.head}>
@@ -48,8 +58,16 @@ export function BadgesSection({ userId, own = false }: { userId: string; own?: b
           </Link>
         ) : null}
       </View>
-      {top.length === 0 && again.length === 0 ? <Text style={styles.empty}>{t("badges.empty")}</Text> : null}
+      {top.length === 0 && again.length === 0 && !supporter ? (
+        <Text style={styles.empty}>{t("badges.empty")}</Text>
+      ) : null}
       <View style={styles.row}>
+        {supporter ? (
+          <View style={styles.badge} accessible accessibilityLabel={t("membership.supporter")}>
+            <BadgeShape badge={{ year, emoji: SUPPORTER_EMOJI, earned: true }} size={56} />
+            <Text style={styles.name}>{t("membership.supporter")}</Text>
+          </View>
+        ) : null}
         {top.map((b) => (
           <View key={b.id} style={styles.badge} accessible accessibilityLabel={`${badgeName(b)}, ${badgeNeed(b)}`}>
             <BadgeShape badge={b} size={56} />

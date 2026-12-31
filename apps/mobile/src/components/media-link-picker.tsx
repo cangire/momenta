@@ -1,12 +1,14 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
-import { type SearchResult } from "@momenta/shared";
+import { type MediaType, type SearchResult } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels } from "@/lib/labels";
 import { t } from "@/lib/i18n";
@@ -87,31 +89,51 @@ export function MediaSearchSheet({
   onPick,
   picked,
   title = t("mediaLink.link"),
+  types,
+  toggle,
 }: {
   onClose: () => void;
   onPick: (m: SearchResult) => void;
   picked?: Set<string>;
   title?: string;
+  /** Verilirse yalnızca bu türler aranır (daha az kaynak, daha hızlı). */
+  types?: MediaType[];
+  /** Arama kutusunun altında aç / kapat seçeneği (ör. yalnızca müzik). */
+  toggle?: { label: string; value: boolean; onChange: (v: boolean) => void };
 }) {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<{ q: string; items: SearchResult[] } | null>(null);
   const q = query.trim();
   const items = result?.q === q ? result.items : null;
 
+  const typeKey = types?.join(",") ?? "";
+
   useEffect(() => {
     if (q.length < 2) return;
     let cancelled = false;
+    const only = typeKey ? typeKey.split(",") : null;
     const timer = setTimeout(() => {
       supabase.functions
-        .invoke<{ results: SearchResult[] }>("search", { body: { query: q } })
-        .then(({ data }) => !cancelled && setResult({ q, items: data?.results ?? [] }))
+        .invoke<{ results: SearchResult[] }>("search", {
+          body: only ? { query: q, types: only } : { query: q },
+        })
+        .then(
+          ({ data }) =>
+            !cancelled &&
+            setResult({
+              q,
+              items: (data?.results ?? []).filter(
+                (r) => !only || only.includes(r.type) || (!!r.animeKind && only.includes(r.animeKind)),
+              ),
+            }),
+        )
         .catch(() => !cancelled && setResult({ q, items: [] }));
     }, 350);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [q]);
+  }, [q, typeKey]);
 
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -128,24 +150,41 @@ export function MediaSearchSheet({
         </View>
         <TextInput
           style={styles.input}
-          placeholder={t("mediaLink.searchPlaceholder")}
+          placeholder={types ? types.map((x) => mediaTypeLabels()[x]).join(", ") : t("mediaLink.searchPlaceholder")}
           placeholderTextColor={colors.textMuted}
           value={query}
           onChangeText={setQuery}
           autoFocus
           returnKeyType="search"
         />
+        {toggle ? (
+          <Pressable
+            onPress={() => toggle.onChange(!toggle.value)}
+            style={styles.toggle}
+            hitSlop={6}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: toggle.value }}
+          >
+            <Ionicons
+              name={toggle.value ? "checkbox" : "square-outline"}
+              size={20}
+              color={toggle.value ? colors.accent : colors.textMuted}
+            />
+            <Text style={styles.toggleText}>{toggle.label}</Text>
+          </Pressable>
+        ) : null}
         <FlatList
           {...listPerfClip}
           data={items ?? []}
           keyExtractor={(m) => m.id}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           contentContainerStyle={styles.list}
           ListEmptyComponent={
             q.length >= 2 && items === null ? (
               <ActivityIndicator color={colors.accent} style={styles.spinner} />
             ) : q.length >= 2 ? (
-              <Text style={styles.empty}>{t("mediaLink.noResults")}</Text>
+              <Text style={styles.empty}>{types ? t("mediaLink.noResultsInTypes") : t("mediaLink.noResults")}</Text>
             ) : undefined
           }
           renderItem={({ item }) => (
@@ -166,7 +205,8 @@ export function MediaSearchSheet({
                   {item.title}
                 </Text>
                 <Text style={styles.hint}>
-                  {mediaTypeLabels()[item.type]}
+                  {/* Müzikte originalTitle sanatçının adı: aynı adlı şarkılar ancak böyle ayırt edilir. */}
+                  {item.type === "music" && item.originalTitle ? item.originalTitle : mediaTypeLabels()[item.type]}
                   {item.year ? ` · ${item.year}` : ""}
                 </Text>
               </View>
@@ -213,7 +253,7 @@ const styles = StyleSheet.create({
   done: { color: colors.accent, fontSize: 16, fontWeight: "800" },
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
-  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  sheetTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   input: {
     marginHorizontal: 16,
     color: colors.text,
@@ -222,6 +262,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.surface,
   },
+  toggle: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 16, marginTop: 10 },
+  toggleText: { color: colors.textSoft, fontSize: 14, fontWeight: "600" },
   list: { padding: 16, gap: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   spinner: { marginTop: 30 },
