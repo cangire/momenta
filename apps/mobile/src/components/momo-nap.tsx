@@ -1,11 +1,12 @@
 import { Animated, type ImageSourcePropType, StyleSheet, View } from "react-native";
 
 import { GestureImage } from "@/components/gesture-image";
+import { MomoBite } from "@/components/momo-side";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import type { Track } from "@/lib/momo-gesture";
-import { BOX_AT, CARTON, CURLED, DRAPED, LEAPS, NAP_HEAD, WALKS } from "@/lib/momo-nap";
-import { BITES, NAP_SNORES } from "@/lib/momo-plan";
+import { BOX_AT, CARTON, CURLED, DRAPED, LEAPS, WALKS } from "@/lib/momo-nap";
+import { NAP_SNORES } from "@/lib/momo-plan";
 
 const BACK: ImageSourcePropType = require("@/assets/images/momo/box-back.png");
 const FRONT: ImageSourcePropType = require("@/assets/images/momo/box-front.png");
@@ -16,16 +17,13 @@ const STEPS: ImageSourcePropType[] = [
 ];
 const CURL: ImageSourcePropType = require("@/assets/images/momo/curl.png");
 const DRAPE: ImageSourcePropType = require("@/assets/images/momo/drape.png");
-const BITE: ImageSourcePropType = require("@/assets/images/momo/bite.png");
 const LYING: ImageSourcePropType = require("@/assets/images/momo/lying.png");
 /** Jest başlayınca geç gelmesin diye baştan yüklenenler (momo-cat.tsx). */
-export const NAP_IMAGES = [BACK, FRONT, LEAP, CURL, DRAPE, BITE, ...STEPS];
+export const NAP_IMAGES = [BACK, FRONT, LEAP, CURL, DRAPE, ...STEPS];
 
 /** Zemin (0,0), sıçrayan gövdenin ortası (0,-65) ve kenardan sarkanların kıvrıldığı yer (0,-25). */
 const GROUND = ["50%", "97.3%", 0];
 const MIDDLE = ["50%", "52.7%", 0];
-/** Başın ortası (0,-78). */
-const HEAD = ["50%", "43.8%", 0];
 const RIM = ["50%", "80.1%", 0];
 
 interface Props {
@@ -123,28 +121,7 @@ export function NapFront({ at, size, mirror }: Props & { mirror: boolean }) {
   return (
     <>
       <Carton at={at} size={size} source={FRONT} testID="momo-carton-front" />
-      {/* Dişlerken dudağı kutunun kenarının önündedir; başıyla birlikte gider (momo-cat.tsx, pose). */}
-      <GestureImage
-        testID="momo-bite"
-        source={BITE}
-        style={[
-          styles.fill,
-          {
-            opacity: move(BITES),
-            transformOrigin: HEAD,
-            transform: [
-              { translateX: move(NAP_HEAD.x, unit) },
-              { translateY: move(NAP_HEAD.y, unit) },
-              {
-                rotate: at.interpolate({
-                  inputRange: NAP_HEAD.tilt[0],
-                  outputRange: NAP_HEAD.tilt[1].map((d) => `${d}deg`),
-                }),
-              },
-            ],
-          },
-        ]}
-      />
+      <MomoBite at={at} size={size} />
       <GestureImage
         testID="momo-drape"
         source={DRAPE}

@@ -9,7 +9,8 @@ import { gaze } from "@/lib/momo-flight";
 import { LENGTH } from "@/lib/momo-gesture";
 import { claws, CUSHION, PERCH, PRESSES, pricks } from "@/lib/momo-knead";
 import { HELD, NAP_HEAD } from "@/lib/momo-nap";
-import { BITES, sec } from "@/lib/momo-plan";
+import { BITES, sec, valueAt } from "@/lib/momo-plan";
+import { FRONT, SIDE, STROLLS } from "@/lib/momo-side";
 import { LEG_UP, UNDER, WASH_MOVES, WASH_TONGUE } from "@/lib/momo-wash";
 import { RISE, SEATED, SWIPES, TALL, UPRIGHT } from "@/lib/momo-stand";
 
@@ -116,9 +117,31 @@ it("kutunun kendi kenarını dişler: giderken ağzı boştur, kutu yere değinc
   expect(from).toBeGreaterThan(outside[0]);
   expect(from).toBeLessThan(outside[outside.length - 1]);
   expect(at[shown.lastIndexOf(1)]).toBeCloseTo(sec(4.46));
-  // Kutunun yakın kenarı ağzın içinde: ortasını geçer, yanağı aşmaz.
-  expect(HELD + 52).toBeGreaterThan(-2);
-  expect(HELD + 52).toBeLessThan(9);
+  // Kutunun yakın kenarı yandan görünen ağzın içinde: burnunun ucu ile yanağı arasında.
+  expect(HELD + 52).toBeGreaterThan(-44);
+  expect(HELD + 52).toBeLessThan(-26);
   await render(<MomoCat size={84} act={{ gesture: "box", at: new Animated.Value(sec(3)) }} />);
   expect(id("momo-bite")).toBeTruthy();
+});
+
+it("yürürken başı yandan, otururken önden görünür; iki baş arasında boş kare kalmaz", async () => {
+  const steps = [...new Set([...SIDE.shown[0], ...FRONT.shown[0]])].sort((a, b) => a - b);
+  for (const t of steps) expect(Math.max(valueAt(SIDE.shown, t), valueAt(FRONT.shown, t))).toBeCloseTo(1);
+  for (const [from, to] of STROLLS) {
+    expect(valueAt(SIDE.shown, sec((from + to) / 2))).toBe(1);
+    expect(valueAt(FRONT.shown, sec((from + to) / 2))).toBe(0);
+  }
+  // Kutuyu ağzında tuttuğu her an yandandır; uykuda ve otururken önden.
+  for (const t of BITES[0].filter((_, i) => BITES[1][i])) expect(valueAt(SIDE.shown, t)).toBe(1);
+  for (const t of [0, 5.3, 9, 13.5, 15.9, 18, 20.9]) expect(valueAt(FRONT.shown, sec(t))).toBe(1);
+
+  const act = { gesture: "box" as const, at: new Animated.Value(sec(3)) };
+  const pictures = () =>
+    screen.getByTestId("momo-side", { includeHiddenElements: true }).queryAll((n) => n.type === "Image").length;
+  await render(<MomoCat size={84} act={act} />);
+  expect(pictures()).toBe(1);
+  await screen.rerender(<MomoCat size={84} act={act} season="winter" />);
+  expect(pictures()).toBe(2);
+  await screen.rerender(<MomoCat size={84} act={act} gear="headphones" />);
+  expect(pictures()).toBe(2);
 });

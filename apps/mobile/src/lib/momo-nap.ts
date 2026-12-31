@@ -8,31 +8,31 @@ import { bob, EDGE, NAP_SECONDS, plan, sec, STEP, valueAt } from "@/lib/momo-pla
  * değişir. Gelen gövde tam görünmeden giden silinmez: arada saydam kare kalmaz.
  */
 /** Kenara yürür, kutuyu ağzıyla alır, geri geri getirir, bırakıp biraz daha çekilir ve oturur. */
-const LEAVE = 0.45;
+export const LEAVE = 0.45;
 const EDGE_AT = 1.75;
 const RETURN = 2.35;
 const ARRIVE = 4.15;
 const LET_GO = 4.55;
-const SAT = 4.95;
+export const SAT = 4.95;
 const LEAP_IN = 5.85;
 const IN = 6.65;
 const LEAP_OUT = 14.6;
 const OUT = 15.4;
-const PUSH = 16;
-const HOME = 17.3;
+export const PUSH = 16;
+export const HOME = 17.3;
 /** Patisiyle dokunduğu ve kutunun düştüğü an. */
 export const TAP = 18.21;
 const DROP = 18.46;
 const GONE = 19.28;
 /** Kutu düşünce geri geri yerine döner. */
-const AWAY = 19.7;
-const BACK = 20.4;
+export const AWAY = 19.7;
+export const BACK = 20.4;
 
 /** Yerler (tuval birimi): kenarda (yalnızca yüzü dışarıda), kutu, kutunun yanı, çubuğun kenarı, itince durduğu yer. */
 const REACH = -163;
 export const BOX_AT = -53;
-/** Kutunun kendi kenarını dişler; kenar ağzının hizasındadır, gözleri açık kalır: kutunun ortası başından bu kadar öndedir. */
-export const HELD = -49;
+/** Kutunun kendi kenarını dişler; kenar, yandan görünen ağzının içindedir: kutunun ortası başından bu kadar öndedir. */
+export const HELD = -83;
 const LANDED = 29;
 const BRINK = -117;
 const SPOT = -35;
@@ -73,7 +73,7 @@ export const NAP_HEAD: { x: Track; y: Track; tilt: Track; scale: Track } = {
     [2.2, 19],
     ...bob(RETURN, ARRIVE),
     // Yere bırakır, iki adım çekilip oturur; sonra çömelip atlar.
-    [4.4, 30],
+    [4.4, 24],
     [LET_GO, 19],
     ...bob(LET_GO + 0.07, SAT - 0.03),
     [SAT + 0.18, 0],

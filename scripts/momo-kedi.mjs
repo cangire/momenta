@@ -72,8 +72,6 @@ const yawn = `<path d="M-11 19C-11 15 11 15 11 19 13 32 8 38 0 38S-13 32-11 19Z"
 /** Yalarken ağızdan uzayan dil; kökü gülüşün altında kalsın diye üstüne ağız çizgisi yeniden konur. */
 const TONGUE = `<path d="M-5 20.500v9a5 5 0 0 0 10 0v-9" fill="#F28B82" ${st(1.8)}/><path d="M0 23v6" ${st(1.2)}/>`;
 const SMILE = `<path d="M0 17v2.500M-8 20q4 5 8 0 4 5 8 0" fill="none" ${st(2)}/>`;
-/** Kutunun kenarını dişlerken onun önüne gelen dudağı ve dişleri (momo-nap.tsx). */
-const BITE = `<path d="M-8 20.800l1.600 4.600 2.200-3.400M-1.800 21.500l1.400 4.200 2-3.800" fill="#fff" ${st(1.1)}/><path d="M-10.500 19.500q1.500 1 2.500.5 4 5 8 0 4 5 8 0 1 .5 2.500-.5L7 17.300 2 18H-2L-7 17.300Z" fill="${BELLY}"/>${SMILE}`;
 const LAUGH = `<path d="M-9 18q9 5 18 0-1 10-9 10t-9-10Z" fill="#8E2F36" ${st(1.8)}/><path d="M-4 25q4-3 8 0-1 3-4 3t-4-3Z" fill="#F28B82"/>`;
 /** Burun ayrı katman: koklarken ve hapşırırken oynar (momo-nose.tsx). */
 const NOSE_SHAPE = `<path d="M-6.800 11.500C-6.800 8.500-3 8.300 0 8.300S6.800 8.500 6.800 11.500 2.500 17.300 0 17.300-6.800 14.500-6.800 11.500Z" fill="${NOSE}" ${st(1.7)}/><ellipse cx="-2.200" cy="10.700" rx="2.300" ry="1.100" fill="#fff" opacity=".55"/><path d="M-3.600 14l1.200.8M3.600 14l-1.200.8" ${st(1.3)}/>`;
@@ -123,6 +121,25 @@ const GEAR = {
 /** Kelebek tuvalin tam ortasında: uygulama oradan uçurur, kanatlarını çırpar. */
 const butterfly = `<g transform="translate(0 -69)">${[-1, 1].map((s) => `<path d="M0-1C${s * 3}-12 ${s * 15}-14 ${s * 14}-6 ${s * 13.5}-1 ${s * 6} 1 0 1Z" fill="#8F7BFF" stroke="#4A3BA8" stroke-width="1.600" stroke-linejoin="round"/><path d="M0 1C${s * 5} 0 ${s * 12} 2 ${s * 10} 8 ${s * 7} 12 ${s * 2} 9 0 3Z" fill="#F59AD0" stroke="#4A3BA8" stroke-width="1.600" stroke-linejoin="round"/><circle cx="${s * 9.5}" cy="-7" r="2" fill="#fff" opacity=".85"/><path d="M0-6q${s * 1.5}-5 ${s * 4}-6" fill="none" stroke="${LINE}" stroke-width="1.200" stroke-linecap="round"/>`).join("")}<path d="M0-6V8" stroke="${LINE}" stroke-width="3" stroke-linecap="round"/></g>`;
 
+/** Yandan baş (momo-side.tsx): yürürken ve kutu taşırken. Burnu gittiği yana (tuvalde sola) uzanır, tek gözü görünür. */
+const sideNose = `<path d="M-47.5 12.5C-50 9.5 -48.5 5.5 -44.5 5 -40.5 4.8 -39 6.5 -40 9 -41 11.5 -44 14 -47.5 12.5Z" fill="${NOSE}" ${st(1.7)}/><ellipse cx="-44.8" cy="7.300" rx="1.900" ry="1" fill="#fff" opacity=".55"/>`;
+const side = `<path d="M-24 -20C-30 -34 -31 -45 -28 -50 -20 -50 -8 -42 -2 -32Z" fill="${FUR}" ${st()}/><path d="M-20 -29C-24 -36 -25 -41 -24 -44 -19 -43 -12 -37 -8 -32Z" fill="${EAR}"/>
+<path d="M4 -35C30 -35 46 -18 46 3 46 23 28 34 4 34 -12 34 -24 33 -33 29.5 -41.5 31 -45 27.5 -44.8 21.5 -46.5 20 -47.2 16 -46.8 12.5 -46.5 7 -44 4.5 -41 3.5 -41 -19 -22 -35 4 -35Z" fill="${FUR}" ${st()}/>
+<path d="M-41 4.7C-44 5.5 -46.1 8.5 -46.1 13 -46 17 -45.5 19.5 -44.1 21 -44.2 27 -41 29.5 -33 28.2 -24 26.5 -20.5 20.5 -23 14 -26 7.5 -33 4 -41 4.7Z" fill="${BELLY}"/>
+<path d="M-45 17.5C-43.5 21.5 -39 22 -33 18" fill="none" ${st(2)}/>${sideNose}
+<path d="M-14 -32l1 9M-2 -34.5v11M10 -34.5l-1 10M45 4l-9 1M43.5 12l-8 -1" stroke="${DARK}" stroke-width="4" stroke-linecap="round" fill="none"/>
+<ellipse cx="-23" cy="-2" rx="8" ry="10" fill="#FFFDF7" ${st(2.2)}/><ellipse cx="-25" cy="-1.500" rx="5" ry="7.300" fill="${EYE}"/><circle cx="-24" cy="-4.500" r="2.200" fill="#fff"/>
+<path d="M-27 15l22 -4M-27 20l21 4" stroke="${LINE}" stroke-width="1.3" opacity=".6" stroke-linecap="round"/>
+<path d="M6 -22C7 -40 13 -51 19 -54 27 -49 33 -36 33 -19" fill="${FUR}" ${st()}/><path d="M12 -28C13 -38 16 -44 19.5 -46.5 24 -43 27.5 -36 28 -27Z" fill="${EAR}"/>`;
+/** Kutunun kenarını dişlerken onun önüne gelen üst çenesi. */
+const sideBite = `<path d="M-43.8 18l1.7 6 2.8 -5.5M-39 19l1.5 5 2.5 -5.5" fill="#fff" ${st(1.2)}/><path d="M-40 4.7C-44 5.5 -46.5 9 -46.4 14 -46.2 18 -44 20 -41.5 20.3 -36 20.5 -31 19 -28 15L-29 8Z" fill="${BELLY}"/><path d="M-41 3.7C-44 4.5 -47 8 -46.8 14 -46.5 19 -43.5 21 -41 21 -36 21 -31 19.5 -28.5 16" fill="none" ${st(2)}/>${sideNose}`;
+/** Gözlük ve kulaklığın yandan hâli; şapkalar iki yönde de aynı. */
+const SIDE_GEAR = {
+  summer: `<path d="M-14-4L24-8" stroke="#16202E" stroke-width="3.4" stroke-linecap="round"/><rect x="-36" y="-12" width="24" height="23" rx="9" fill="#16202E"/><path d="M-30-5l6 0" stroke="#7FD0F2" stroke-width="3" stroke-linecap="round"/>`,
+  cinema: `<path d="M-14-6L24-9" ${st(3.4)}/><path d="M-37-11H-12L-14 12H-33Z" fill="#fff" stroke="#8B93A3" stroke-width="2" stroke-linejoin="round"/><path d="M-33-7H-16L-17.500 8H-30.500Z" fill="#E5383B"/>`,
+  reading: `<path d="M-11-2L24-7" fill="none" ${st(2.6)}/><ellipse cx="-24" cy="-1" rx="12" ry="13.500" fill="#DDEFFF" fill-opacity=".1" stroke="#7A2E3A" stroke-width="3"/>`,
+  headphones: `<path d="M20 0C20-18 14-32 4-38" fill="none" stroke="#2B3550" stroke-width="7" stroke-linecap="round"/><ellipse cx="20" cy="3" rx="11" ry="15" fill="#5B6CF0" stroke="#2B3550" stroke-width="2.400"/>`,
+};
 const layers = {
   body,
   "ear-left": ear(-1),
@@ -133,7 +150,9 @@ const layers = {
   "head-happy": head("happy"),
   tongue: onHead(TONGUE),
   smile: onHead(SMILE),
-  bite: onHead(BITE),
+  side: onHead(side),
+  "side-bite": onHead(sideBite),
+  ...Object.fromEntries(Object.entries(SIDE_GEAR).map(([name, svg]) => [`side-${name}`, onHead(svg)])),
   nose: onHead(NOSE_SHAPE),
   cross: onHead(CROSS),
   "head-yawn": head("yawn"),

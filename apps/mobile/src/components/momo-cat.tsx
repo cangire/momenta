@@ -11,6 +11,7 @@ import { LyingBody, NAP_IMAGES, NapBehind, NapFront, Snores } from "@/components
 import { MomoNose, MomoSneeze } from "@/components/momo-nose";
 import { MomoPopcorn } from "@/components/momo-popcorn";
 import { ScratchMarks } from "@/components/momo-scratch";
+import { MomoSide, SIDE_IMAGES } from "@/components/momo-side";
 import { HindLegs, RaisedLeg, STAND_IMAGES, UprightBody } from "@/components/momo-stand";
 import { MomoTail } from "@/components/momo-tail";
 import { MomoWhiskers } from "@/components/momo-whiskers";
@@ -23,6 +24,7 @@ import { PERCH } from "@/lib/momo-knead";
 import { LIE_HEAD, LIE_MS, NIGHT_SNORES } from "@/lib/momo-lie";
 import { NAP_HEAD, SITTER } from "@/lib/momo-nap";
 import { useAllLoaded } from "@/lib/momo-loaded";
+import { FRONT } from "@/lib/momo-side";
 import { RISE, SEATED } from "@/lib/momo-stand";
 import { OVER, UNDER } from "@/lib/momo-wash";
 import { useReducedMotion } from "@/lib/reduced-motion";
@@ -61,6 +63,7 @@ const LATER: ImageSourcePropType[] = [
   require("@/assets/images/momo/popcorn.png"),
   require("@/assets/images/momo/butterfly.png"),
   ...NAP_IMAGES,
+  ...SIDE_IMAGES,
   ...STAND_IMAGES,
   CUSHION_IMAGE,
 ];
@@ -261,8 +264,10 @@ export function MomoCat({
                     transform: [
                       { translateY: plain(smooth(MOVES[gesture].nod ?? STILL), size / 146) },
                       turn(MOVES[gesture].head),
+                      { scaleX: boxed ? plain(FRONT.wide) : 1 },
                     ],
                   },
+                  boxed && { opacity: plain(FRONT.shown) },
                 ]}
               >
                 <MomoEars mood={mood} still={still} onLoad={loaded} />
@@ -352,6 +357,7 @@ export function MomoCat({
                   </View>
                 ) : null}
               </Animated.View>
+              {boxed ? <MomoSide at={at} hat={hat} gear={gear} hatImage={hat && HATS[hat]} /> : null}
             </Animated.View>
             {kneads ? <MomoCushion at={at} size={size} /> : null}
             <Animated.View style={[styles.layer, sitter]}>
