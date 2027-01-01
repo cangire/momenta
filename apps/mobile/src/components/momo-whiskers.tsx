@@ -22,8 +22,8 @@ const LINE = "#4A2A0C";
 /** Koyu zeminde de görünsün diye çizginin çevresi açık renktir. */
 const HALO = "#C99A62";
 /** Uca doğru incelir. */
-const THICK = [7, 6.4, 5.4, 4.4];
-const EDGE = 2.6;
+const THICK = [4.8, 4.2, 3.4, 2.6];
+const EDGE = 1.6;
 
 type Turn = { rotate: Animated.AnimatedInterpolation<string> };
 type Turns = (w: number, link: number) => Turn[];
