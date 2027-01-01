@@ -33,9 +33,8 @@ export const NAP_SNORES = [7.5, 8.8, 10.1].map(sec);
 export const DOZES = [6.95, 12.35].map(sec);
 export const YAWNS = [12.25, 12.75, 13.2, 13.4].map(sec);
 
-/** Dişlediği kapak: kutu yere değince bırakır, kapak kutunun içine katlanır. */
-export const FLAP: Track = plan([
-  [0, 1],
-  [4.4, 1],
-  [4.52, 0],
-]);
+/** Kutunun kenarını dişlediği süre: ekranın dışında tutar, yere değince bırakır. */
+export const BITES: Track = [
+  [0, sec(2), sec(2) + EDGE, sec(4.46), sec(4.46) + EDGE, 1],
+  [0, 0, 1, 1, 0, 0],
+];

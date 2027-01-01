@@ -7,12 +7,14 @@ import { MomoButterfly } from "@/components/momo-butterfly";
 import { CUSHION_IMAGE, MomoCushion } from "@/components/momo-cushion";
 import { MomoEars } from "@/components/momo-ears";
 import { MomoEyes } from "@/components/momo-eyes";
-import { BittenFlap, LyingBody, NAP_IMAGES, NapBehind, NapFront, Snores } from "@/components/momo-nap";
+import { LyingBody, NAP_IMAGES, NapBehind, NapFront, Snores } from "@/components/momo-nap";
 import { MomoNose, MomoSneeze } from "@/components/momo-nose";
 import { MomoPopcorn } from "@/components/momo-popcorn";
 import { ScratchMarks } from "@/components/momo-scratch";
+import { MomoSide, SIDE_IMAGES } from "@/components/momo-side";
 import { HindLegs, RaisedLeg, STAND_IMAGES, UprightBody } from "@/components/momo-stand";
 import { MomoTail } from "@/components/momo-tail";
+import { MomoWhiskers } from "@/components/momo-whiskers";
 import type { CatMood, MomoMood } from "@/lib/momo";
 import { hatFits, type MomoGear } from "@/lib/momo-gear";
 import { ASLEEP, HISS, SQUINT, TONGUES } from "@/lib/momo-face";
@@ -22,6 +24,7 @@ import { PERCH } from "@/lib/momo-knead";
 import { LIE_HEAD, LIE_MS, NIGHT_SNORES } from "@/lib/momo-lie";
 import { NAP_HEAD, SITTER } from "@/lib/momo-nap";
 import { useAllLoaded } from "@/lib/momo-loaded";
+import { FRONT } from "@/lib/momo-side";
 import { RISE, SEATED } from "@/lib/momo-stand";
 import { OVER, UNDER } from "@/lib/momo-wash";
 import { useReducedMotion } from "@/lib/reduced-motion";
@@ -60,11 +63,12 @@ const LATER: ImageSourcePropType[] = [
   require("@/assets/images/momo/popcorn.png"),
   require("@/assets/images/momo/butterfly.png"),
   ...NAP_IMAGES,
+  ...SIDE_IMAGES,
   ...STAND_IMAGES,
   CUSHION_IMAGE,
 ];
-/** Her zaman duran resimler: oturan ve yatan gövde, iki kulak, dört yüz, göz akı, iki göz bebeği, burun. */
-const PARTS = 12;
+/** Her zaman duran resimler: oturan ve yatan gövde, iki kulak, dört yüz, göz akı, iki göz bebeği, burun, iki bıyık. */
+const PARTS = 14;
 /** Başın ortası (0,-78): yatarken ve sıçrarken baş buradan taşınır. */
 const POSE_ORIGIN = ["50%", "43.8%", 0];
 /** Boyun (0,-46). */
@@ -262,6 +266,7 @@ export function MomoCat({
                       turn(MOVES[gesture].head),
                     ],
                   },
+                  boxed && { opacity: plain(FRONT) },
                 ]}
               >
                 <MomoEars mood={mood} still={still} onLoad={loaded} />
@@ -338,7 +343,7 @@ export function MomoCat({
                     />
                   </Animated.View>
                 ) : null}
-                {boxed ? <BittenFlap at={at} /> : null}
+                <MomoWhiskers mood={mood} gesture={gesture} at={at} still={still} onLoad={loaded} />
                 <MomoNose gesture={gesture} at={at} size={size} onLoad={loaded} />
                 {hat ? (
                   <View style={styles.layer} testID={`momo-hat-${hat}`}>
@@ -351,6 +356,16 @@ export function MomoCat({
                   </View>
                 ) : null}
               </Animated.View>
+              {boxed ? (
+                <MomoSide
+                  at={at}
+                  size={size}
+                  hat={hat}
+                  gear={gear}
+                  hatImage={hat && HATS[hat]}
+                  gearImage={gear && GEAR[gear]}
+                />
+              ) : null}
             </Animated.View>
             {kneads ? <MomoCushion at={at} size={size} /> : null}
             <Animated.View style={[styles.layer, sitter]}>

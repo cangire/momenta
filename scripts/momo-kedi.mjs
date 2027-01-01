@@ -64,7 +64,7 @@ const EYES = {
 /** Esnerken gözler sıkılır. */
 EYES.yawn = `<path d="M-25-1q8 9 16 1M9 0q8 8 16-1" fill="none" ${st(3)}/>`;
 /** Açık gözler başın üstünde ayrı: göz akı ve göz bebeği. Göz bebeği (sol gözde çizili) uygulamada her gözde ayrı kayar (momo-eyes.tsx). */
-const whites = [-17, 17].map((x) => `<ellipse cx="${x}" cy="1" rx="9" ry="10" fill="#FFFDF7" ${st(2.2)}/>`).join("");
+const whites = (x) => `<ellipse cx="${x}" cy="1" rx="9" ry="10" fill="#FFFDF7" ${st(2.2)}/>`;
 const pupil = `<ellipse cx="-17" cy="1" rx="6" ry="7.300" fill="${EYE}"/><circle cx="-15" cy="-2" r="2.300" fill="#fff"/>`;
 EYES.none = "";
 /** Esneyen ağız ayrı katman; uygulama üst kenarından aşağı açar. */
@@ -72,9 +72,6 @@ const yawn = `<path d="M-11 19C-11 15 11 15 11 19 13 32 8 38 0 38S-13 32-11 19Z"
 /** Yalarken ağızdan uzayan dil; kökü gülüşün altında kalsın diye üstüne ağız çizgisi yeniden konur. */
 const TONGUE = `<path d="M-5 20.500v9a5 5 0 0 0 10 0v-9" fill="#F28B82" ${st(1.8)}/><path d="M0 23v6" ${st(1.2)}/>`;
 const SMILE = `<path d="M0 17v2.500M-8 20q4 5 8 0 4 5 8 0" fill="none" ${st(2)}/>`;
-/** Kutuyu taşırken dişlediği kapak: ağzından kutunun kenarına uzanır; üstüne dudağı ve dişleri gelir (momo-nap.tsx). */
-const FLAP = `<path d="M-26 15.500L10 18.500 13 25 10 33-26 32Z" fill="#B47F45" stroke="#5A3A1A" stroke-width="2.4" stroke-linejoin="round"/><path d="M-24 28.500L9 29.500" stroke="#8F6231" stroke-width="1.800" stroke-linecap="round"/>`;
-const BITE = `<path d="M-6 21.800l1.700 4 2-3.600M6 21.800l-1.700 4-2-3.600" fill="#fff" ${st(1.1)}/><path d="M-10.500 19.500q1.500 1 2.500.5 4 5 8 0 4 5 8 0 1 .5 2.500-.5L9 13H-9Z" fill="${BELLY}"/>${SMILE}`;
 const LAUGH = `<path d="M-9 18q9 5 18 0-1 10-9 10t-9-10Z" fill="#8E2F36" ${st(1.8)}/><path d="M-4 25q4-3 8 0-1 3-4 3t-4-3Z" fill="#F28B82"/>`;
 /** Burun ayrı katman: koklarken ve hapşırırken oynar (momo-nose.tsx). */
 const NOSE_SHAPE = `<path d="M-6.800 11.500C-6.800 8.500-3 8.300 0 8.300S6.800 8.500 6.800 11.500 2.500 17.300 0 17.300-6.800 14.500-6.800 11.500Z" fill="${NOSE}" ${st(1.7)}/><ellipse cx="-2.200" cy="10.700" rx="2.300" ry="1.100" fill="#fff" opacity=".55"/><path d="M-3.600 14l1.200.8M3.600 14l-1.200.8" ${st(1.3)}/>`;
@@ -82,12 +79,19 @@ const NOSE_SHAPE = `<path d="M-6.800 11.500C-6.800 8.500-3 8.300 0 8.300S6.800 8
 const CROSS = `${[-1, 1].map((s) => `<path d="M${s * 28.5}-7L${s * 28}-13H${s * 6}L${s * 5.5}-.5Z" fill="${FUR}"/><path d="M${s * 28}-7.500L${s * 6}-.5" ${st(3.2)}/>`).join("")}<ellipse cx="0" cy="21.500" rx="12" ry="6.500" fill="${BELLY}"/><path d="M0 17v2.500M-8 24q3-4.500 8-4.500T8 24" fill="none" ${st(2)}/>`;
 const CHEEKS = `<ellipse cx="-31" cy="14" rx="6" ry="4" fill="#F28B82" opacity=".55"/><ellipse cx="31" cy="14" rx="6" ry="4" fill="#F28B82" opacity=".55"/>`;
 const onHead = (inner) => `<g transform="translate(0 -78)">${inner}</g>`;
+const SKULL = `<path d="M0-35C27-35 45-19 45 3 45 23 27 34 0 34S-45 23-45 3C-45-19-27-35 0-35Z" fill="${FUR}" ${st()}/>`;
+const marks = (d) => `<path d="${d}" stroke="${DARK}" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+const BROW_MARKS = marks("M0-33v11M-10-31l2 9M10-31l-2 9");
+const CHEEK_MARKS = marks("M-43 4l9 1M-41 12l8-1M43 4l-9 1M41 12l-8-1");
 const head = (eyes) =>
-  onHead(`<path d="M0-35C27-35 45-19 45 3 45 23 27 34 0 34S-45 23-45 3C-45-19-27-35 0-35Z" fill="${FUR}" ${st()}/>
-<path d="M0-33v11M-10-31l2 9M10-31l-2 9M-43 4l9 1M-41 12l8-1M43 4l-9 1M41 12l-8-1" stroke="${DARK}" stroke-width="4" stroke-linecap="round" fill="none"/>
+  onHead(`${SKULL}${BROW_MARKS}${CHEEK_MARKS}
 <ellipse cx="0" cy="18" rx="17" ry="12" fill="${BELLY}"/>${eyes === "happy" ? CHEEKS : ""}${EYES[eyes]}
-${{ happy: LAUGH, yawn: "" }[eyes] ?? SMILE}
-<path d="M-27 16l-23-3M-27 21l-21 5M27 16l23-3M27 21l21 5" stroke="${LINE}" stroke-width="1.3" opacity=".6" stroke-linecap="round"/>`);
+${{ happy: LAUGH, yawn: "" }[eyes] ?? SMILE}`);
+/** Bıyıklar ayrı katman: uygulama yanaktaki dibinden (±27,18.5) oynatır (momo-whiskers.tsx). */
+const whiskers = (s) =>
+  onHead(
+    `<path d="M${s * 27} 16l${s * 23}-3M${s * 27} 21l${s * 21} 5" stroke="${LINE}" stroke-width="1.3" opacity=".6" stroke-linecap="round"/>`,
+  );
 
 function hat(t) {
   if (t === "winter")
@@ -120,21 +124,31 @@ const GEAR = {
 /** Kelebek tuvalin tam ortasında: uygulama oradan uçurur, kanatlarını çırpar. */
 const butterfly = `<g transform="translate(0 -69)">${[-1, 1].map((s) => `<path d="M0-1C${s * 3}-12 ${s * 15}-14 ${s * 14}-6 ${s * 13.5}-1 ${s * 6} 1 0 1Z" fill="#8F7BFF" stroke="#4A3BA8" stroke-width="1.600" stroke-linejoin="round"/><path d="M0 1C${s * 5} 0 ${s * 12} 2 ${s * 10} 8 ${s * 7} 12 ${s * 2} 9 0 3Z" fill="#F59AD0" stroke="#4A3BA8" stroke-width="1.600" stroke-linejoin="round"/><circle cx="${s * 9.5}" cy="-7" r="2" fill="#fff" opacity=".85"/><path d="M0-6q${s * 1.5}-5 ${s * 4}-6" fill="none" stroke="${LINE}" stroke-width="1.200" stroke-linecap="round"/>`).join("")}<path d="M0-6V8" stroke="${LINE}" stroke-width="3" stroke-linecap="round"/></g>`;
 
+/** Yürürken yüzü gittiği yana döner (momo-side.tsx): aynı başın parçaları ayrı ayrı kayar, dönmeden önce önden yüzle üst üste gelir. */
+const MUZZLE = `<ellipse cx="0" cy="18" rx="17" ry="12" `;
+/** Kutunun kenarını dişlerken onun önüne gelen üst dudağı ve dişleri. */
+const TURN_BITE = `<path d="M-7 20.500l1.500 4.800 2.300-3.600M1.500 21.500l1.500 4 2-3.800" fill="#fff" ${st(1.1)}/><path d="M-17 18C-17 11 -9 6 0 6S17 11 17 18L8 20q-4 5-8 0-4 5-8 0Z" fill="${BELLY}"/><path d="M-5 6.300C-12 7.500-17 12-17 18Q-13 21-8 20" fill="none" ${st(2)}/>${SMILE}`;
 const layers = {
   body,
   "ear-left": ear(-1),
   "ear-right": ear(1),
+  "whiskers-left": whiskers(-1),
+  "whiskers-right": whiskers(1),
   "head-closed": head("closed"),
   "head-happy": head("happy"),
   tongue: onHead(TONGUE),
   smile: onHead(SMILE),
-  flap: onHead(FLAP),
-  bite: onHead(BITE),
+  "turn-rim": onHead(`${MUZZLE}fill="${BELLY}" ${st()}/>`),
+  "turn-skull": onHead(SKULL + CHEEK_MARKS),
+  "turn-marks": onHead(BROW_MARKS),
+  "turn-muzzle": onHead(`${MUZZLE}fill="${BELLY}"/>${SMILE}`),
+  "turn-bite": onHead(TURN_BITE),
+  "turn-eye": onHead(whites(-17)),
   nose: onHead(NOSE_SHAPE),
   cross: onHead(CROSS),
   "head-yawn": head("yawn"),
   "head-blank": head("none"),
-  eyes: onHead(whites),
+  eyes: onHead(whites(-17) + whites(17)),
   pupil: onHead(pupil),
   yawn: onHead(yawn),
   butterfly,

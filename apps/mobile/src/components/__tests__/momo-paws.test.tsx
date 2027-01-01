@@ -8,8 +8,9 @@ import { TONGUES } from "@/lib/momo-face";
 import { gaze } from "@/lib/momo-flight";
 import { LENGTH } from "@/lib/momo-gesture";
 import { claws, CUSHION, PERCH, PRESSES, pricks } from "@/lib/momo-knead";
-import { HELD } from "@/lib/momo-nap";
-import { FLAP, sec } from "@/lib/momo-plan";
+import { HELD, NAP_HEAD } from "@/lib/momo-nap";
+import { BITES, sec, valueAt } from "@/lib/momo-plan";
+import { FRONT, SHIFT, SIDE, STROLLS, TURN } from "@/lib/momo-side";
 import { LEG_UP, UNDER, WASH_MOVES, WASH_TONGUE } from "@/lib/momo-wash";
 import { RISE, SEATED, SWIPES, TALL, UPRIGHT } from "@/lib/momo-stand";
 
@@ -108,14 +109,50 @@ it("tırmalarken gözleri iki patisine de bakar ama sağa sola atlamaz", () => {
   expect(Math.max(...speed)).toBeLessThan(15);
 });
 
-it("kutuyu kapağından dişler: kapak kutu yere değene dek ağzındadır, sonra katlanır", async () => {
-  const set = sec(4.4);
-  expect(FLAP[1][FLAP[0].indexOf(set)]).toBe(1);
-  expect(FLAP[1][FLAP[1].length - 1]).toBe(0);
-  // Kutunun yakın kenarı ağzın hemen yanında: kapak ikisini bağlar, kutu yüzünü örtmez.
-  const edge = HELD + 52;
-  expect(edge).toBeLessThan(-8);
-  expect(edge).toBeGreaterThan(-24);
+it("kutunun kendi kenarını dişler: giderken ağzı boştur, kutu yere değince bırakır", async () => {
+  const [at, shown] = BITES;
+  const from = at[shown.indexOf(1)];
+  // Kutuyu ekranın dışındayken kapar; ekranda görünürken ağzında bir şeyle gitmez.
+  const outside = NAP_HEAD.x[0].filter((_, i) => NAP_HEAD.x[1][i] <= -160);
+  expect(from).toBeGreaterThan(outside[0]);
+  expect(from).toBeLessThan(outside[outside.length - 1]);
+  expect(at[shown.lastIndexOf(1)]).toBeCloseTo(sec(4.46));
+  // Kutunun yakın kenarı yandan görünen ağzın içinde: burnunun ucu ile yanağı arasında.
+  expect(HELD + 52).toBeGreaterThan(-44);
+  expect(HELD + 52).toBeLessThan(-26);
   await render(<MomoCat size={84} act={{ gesture: "box", at: new Animated.Value(sec(3)) }} />);
-  expect(id("momo-flap")).toBeTruthy();
+  expect(id("momo-bite")).toBeTruthy();
+});
+
+it("yürürken yüzü gittiği yana döner: iki baş üst üsteyken değişir, otururken karşıya bakar", async () => {
+  const steps = [...new Set([...SIDE[0], ...FRONT[0]])].sort((a, b) => a - b);
+  for (const t of steps) {
+    expect(Math.max(valueAt(SIDE, t), valueAt(FRONT, t))).toBeCloseTo(1);
+    // Değiştiği an dönüş yok denecek kadar azdır (yarım pikselden az): yüz atlamaz.
+    if (t > 0) expect(valueAt(TURN, t)).toBeLessThan(0.02);
+  }
+  expect(TURN[0].every((t, i) => !i || t > TURN[0][i - 1])).toBe(true);
+  expect(Math.max(...TURN[1])).toBe(1);
+  for (const [from, to] of STROLLS) expect(valueAt(TURN, sec((from + to) / 2))).toBe(1);
+  // Kutuyu ağzında tuttuğu her an ona dönüktür; uykuda ve otururken karşıya bakar.
+  for (const t of BITES[0].filter((_, i) => BITES[1][i])) expect(valueAt(TURN, t)).toBe(1);
+  for (const t of [0, 5.3, 9, 13.5, 15.6, 18, 20.9]) expect(valueAt(FRONT, sec(t))).toBe(1);
+  // Dönerken öne çıkan daha çok kayar.
+  expect(SHIFT.nose.x).toBeLessThan(SHIFT.muzzle.x);
+  expect(SHIFT.muzzle.x).toBeLessThan(SHIFT.nearEye.x);
+
+  const act = { gesture: "box" as const, at: new Animated.Value(sec(3)) };
+  const pictures = () =>
+    screen.getByTestId("momo-side", { includeHiddenElements: true }).queryAll((n) => n.type === "Image").length;
+  await render(<MomoCat size={84} act={act} />);
+  const bare = pictures();
+  for (const worn of [
+    { season: "winter" },
+    { season: "summer" },
+    { gear: "headphones" },
+    { gear: "reading" },
+  ] as const) {
+    await screen.rerender(<MomoCat size={84} act={act} {...worn} />);
+    expect(pictures()).toBe(bare + 1);
+  }
 });
