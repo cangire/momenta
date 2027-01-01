@@ -16,7 +16,7 @@ import { flushEvents, screenEventName, trackDailyOpen, trackEvent } from "@/lib/
 import { t } from "@/lib/i18n";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { useWideWeb, WIDE_MAX_WIDTH } from "@/lib/wide-web";
-import { firstRouteTarget, keepsFirstLink, signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
+import { firstRouteTarget, guestLinkPath, keepsFirstLink, needsGuestSignIn, signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
 import { LocaleProvider } from "@/providers/locale-provider";
 import { useShakeToFeedback } from "@/lib/shake";
 import { useWidgetSync } from "@/lib/widget-sync";
@@ -105,10 +105,22 @@ function RootNavigator() {
       router.replace(target as never);
     };
     Linking.getInitialURL().then((url) => {
-      const path = url ? Linking.parse(url).path : null;
+      const path = url ? (guestLinkPath(url) ?? Linking.parse(url).path) : null;
       if (!keepsFirstLink(signedOut, path)) go();
     }, go);
   }, [loading, signedOut, hasProfileNow, needsAgeNow, segments, router]);
+
+  // Uygulama açıkken gelen bağlantı ilk açılış efektinden geçmez. Korumalı ekran
+  // kaldırılınca yönlendiricinin ilk herkese açık belgeye düşmesini engelle.
+  useEffect(() => {
+    if (!signedOut || Platform.OS === "web") return;
+    const subscription = Linking.addEventListener("url", ({ url }) => {
+      if (!needsGuestSignIn(url)) return;
+      signInPending.current = true;
+      router.replace("/sign-in");
+    });
+    return () => subscription.remove();
+  }, [router, signedOut]);
 
   // Çıkış yapınca (ya da hesap eklerken) da aynı sorun: korumalı ekranlar kapanınca erişilebilir ilk ekrana (KVKK
   // metni) düşülüyordu. Oturum kapandığı anda giriş ekranına gönder.
