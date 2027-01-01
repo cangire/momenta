@@ -264,10 +264,9 @@ export function MomoCat({
                     transform: [
                       { translateY: plain(smooth(MOVES[gesture].nod ?? STILL), size / 146) },
                       turn(MOVES[gesture].head),
-                      { scaleX: boxed ? plain(FRONT.wide) : 1 },
                     ],
                   },
-                  boxed && { opacity: plain(FRONT.shown) },
+                  boxed && { opacity: plain(FRONT) },
                 ]}
               >
                 <MomoEars mood={mood} still={still} onLoad={loaded} />
@@ -357,7 +356,16 @@ export function MomoCat({
                   </View>
                 ) : null}
               </Animated.View>
-              {boxed ? <MomoSide at={at} hat={hat} gear={gear} hatImage={hat && HATS[hat]} /> : null}
+              {boxed ? (
+                <MomoSide
+                  at={at}
+                  size={size}
+                  hat={hat}
+                  gear={gear}
+                  hatImage={hat && HATS[hat]}
+                  gearImage={gear && GEAR[gear]}
+                />
+              ) : null}
             </Animated.View>
             {kneads ? <MomoCushion at={at} size={size} /> : null}
             <Animated.View style={[styles.layer, sitter]}>

@@ -14,7 +14,7 @@ const RETURN = 2.35;
 const ARRIVE = 4.15;
 const LET_GO = 4.55;
 export const SAT = 4.95;
-const LEAP_IN = 5.85;
+export const LEAP_IN = 5.85;
 const IN = 6.65;
 const LEAP_OUT = 14.6;
 const OUT = 15.4;
@@ -31,7 +31,7 @@ export const BACK = 20.4;
 /** Yerler (tuval birimi): kenarda (yalnızca yüzü dışarıda), kutu, kutunun yanı, çubuğun kenarı, itince durduğu yer. */
 const REACH = -163;
 export const BOX_AT = -53;
-/** Kutunun kendi kenarını dişler; kenar, yandan görünen ağzının içindedir: kutunun ortası başından bu kadar öndedir. */
+/** Kutunun kendi kenarını dişler; kenar, yana dönük ağzının içindedir: kutunun ortası başından bu kadar öndedir. */
 export const HELD = -83;
 const LANDED = 29;
 const BRINK = -117;
