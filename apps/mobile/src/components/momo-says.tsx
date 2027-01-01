@@ -10,13 +10,14 @@ import { setMomoTalking, useMomoHidden } from "@/lib/momo";
 import { gearFor } from "@/lib/momo-gear";
 import { onMomoMoment } from "@/lib/momo-moment";
 import { momoSays, takeTurn, type MomoSaying } from "@/lib/momo-says";
+import { momoTopic, rememberSaid } from "@/lib/momo-topic";
 import { useOwnSeason } from "@/lib/own-season";
 import { logError } from "@/lib/report-error";
 
 const SHOW_MS = 6000;
 
 /**
- * Kütüphanede bir şey eklenince, ilerletilince ya da bitirilince Momo ara sıra içerikle ilgili tek cümle söyler; yazı
+ * Kütüphanede bir şey eklenince, başlanınca, sezonu ya da kendisi bitince Momo içerikle ilgili tek cümle söyler; yazı
  * kendiliğinden kaybolur, dokununca hemen kapanır. Üstte, başlık çubuğunun altında durur: bölüm ilerletme düğmeleri açıkta kalır. Günde en çok 5; kedi kapalıysa hiç. Bildirim değildir.
  */
 export function MomoSays() {
@@ -34,9 +35,12 @@ export function MomoSays() {
     const stop = onMomoMoment((m) => {
       queue = queue
         .then(async () => {
-          const turn = await takeTurn();
-          const next = turn === null ? null : await momoSays(m, turn);
-          if (next && !cancelled) setSaying({ ...next, happy: m.kind === "completed" });
+          const topic = await momoTopic(m);
+          const turn = topic ? await takeTurn() : null;
+          const next = topic && turn !== null ? await momoSays(topic, turn) : null;
+          if (!next || cancelled) return;
+          setSaying({ ...next, happy: m.kind === "completed" });
+          await rememberSaid(topic!, next.text);
         })
         .catch((e) => logError(e, "momo.says"));
     });

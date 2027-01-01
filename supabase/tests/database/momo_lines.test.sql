@@ -1,7 +1,7 @@
 -- Momo'nun saklanan cümleleri (20270101120000_momo_lines): yalnızca sunucu erişir, bildirilen cümle silinir.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(6);
+select plan(8);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000b1e02', 'momo-a@test.local');
 insert into profiles (id, username) values ('00000000-0000-0000-0000-0000000b1e02', 'momo_a')
@@ -10,6 +10,17 @@ insert into media_items (id, type, title) values ('00000000-0000-0000-0000-00000
 insert into momo_lines (media_id, lang, kind, line) values
   ('00000000-0000-0000-0000-0000000b1e03', 'tr', 'completed', 'Vazo kendi kendine düştü.'),
   ('00000000-0000-0000-0000-0000000b1e03', 'tr', 'completed', 'Kutu benim, tartışmam.');
+
+select lives_ok(
+  $$insert into momo_lines (media_id, lang, kind, season, line) values
+    ('00000000-0000-0000-0000-0000000b1e03', 'tr', 'progress', 1, 'Minder aynı.'),
+    ('00000000-0000-0000-0000-0000000b1e03', 'tr', 'progress', 2, 'Minder aynı.')$$,
+  'cümle sezona göre ayrı saklanır');
+select throws_ok(
+  $$insert into momo_lines (media_id, lang, kind, season, line) values
+    ('00000000-0000-0000-0000-0000000b1e03', 'tr', 'progress', 2, 'Minder aynı.')$$,
+  '23505', null, 'aynı sezonda aynı cümle iki kez saklanmaz');
+delete from momo_lines where kind = 'progress';
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000b1e02","role":"authenticated"}', true);

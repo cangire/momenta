@@ -118,7 +118,7 @@ export async function saveProgress(
 ): Promise<void> {
   const { data: existing } = await supabase
     .from("user_library")
-    .select("status")
+    .select("status, progress_season, progress_episode")
     .eq("user_id", userId)
     .eq("media_id", mediaId)
     .maybeSingle();
@@ -133,7 +133,7 @@ export async function saveProgress(
     });
     if (error) throw error;
     if (status === "completed") emitFinished();
-    emitMomoMoment({ mediaId, kind: status === "completed" ? status : "progress", episode: progress.episode });
+    emitMomoMoment({ mediaId, kind: status === "completed" ? status : "in_progress", ...progress });
     return;
   }
   const { error } = await supabase
@@ -147,7 +147,11 @@ export async function saveProgress(
     .eq("media_id", mediaId);
   if (error) throw error;
   if (status === "completed") emitFinished();
-  emitMomoMoment({ mediaId, kind: status === "completed" ? status : "progress", episode: progress.episode });
+  const from = { season: existing.progress_season ?? 1, episode: existing.progress_episode ?? 0 };
+  const changed = status && status !== existing.status && status !== "dropped" ? status : null;
+  // Geri alınan bölümde kedi susar.
+  if (status === "completed" || !isBefore(progress, from))
+    emitMomoMoment({ mediaId, kind: status === "completed" ? status : (changed ?? "progress"), ...progress, from });
 }
 
 export async function removeLibraryEntry(userId: string, mediaId: string): Promise<void> {

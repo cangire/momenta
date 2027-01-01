@@ -147,7 +147,7 @@ Postgres, Auth, Storage, Realtime ve Edge Functions kullanılır. Yalnızca uzak
 - **Sosyal ve yaratıcı:** `community` (gönderi ve yorum yazma, dil denetimi, yorum izni), `voice` (LiveKit anahtarı,
   VoIP push).
 - **Yapay zekâ:** `assistant`, `suggestions`, `meme-ai`, `creator-ai` (Haiku); `feedback-triage` (Opus); moderasyon
-  `moderate-meme` ve `moderate-report` (Haiku); `spoiler-check`; `momo` (kedinin içerikle ilgili sözü, günde 5, Sonnet;
+  `moderate-meme` ve `moderate-report` (Haiku); `spoiler-check`; `momo` (kedinin ekleme, başlama, sezon sonu ve bitirmedeki sözü, günde 5, Sonnet;
   yazılan cümle `momo_lines`ta saklanır, aynı esere aynı şeyi yapanlara ondan gösterilir; çok bilinen eserlerinki hazır: `_shared/momo-seed.json`).
 - **Hesap:** `username-login`, `delete-account`, `export-data` (KVKK / GDPR veri indirme), `revenuecat-webhook`.
 - **Gece işleri (pg_cron):**

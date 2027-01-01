@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import type { MomoMoment } from "@/lib/momo-moment";
+import type { MomoTopic } from "@/lib/momo-topic";
 import { DAILY, momoSays, GAP_MS, momentLine, takeTurn, WAIT_MS } from "@/lib/momo-says";
 import { t } from "@/lib/i18n";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
@@ -13,7 +13,14 @@ jest.mock("@/lib/supabase", () => ({
   },
 }));
 
-const moment = (kind: MomoMoment["kind"], episode?: number): MomoMoment => ({ mediaId: "m1", kind, episode });
+const moment = (kind: MomoTopic["kind"], episode?: number, finale?: number): MomoTopic => ({
+  mediaId: "m1",
+  kind,
+  episode,
+  finale,
+  topic: kind,
+  said: ["Eski."],
+});
 
 beforeEach(async () => {
   mockDb.reset();
@@ -34,7 +41,9 @@ it("yapay zekânın cümlesi varsa o söylenir", async () => {
   mockInvoke.mockResolvedValue({ data: { line: "Battaniye hazır." }, error: null });
   mockDb.respond("from:media_items", { data: { title: "Gece Vapuru", type: "movie" } });
   expect(await momoSays(moment("planned"), 1)).toEqual({ text: "Battaniye hazır.", ai: true, type: "movie" });
-  expect(mockInvoke).toHaveBeenCalledWith("momo", { body: { mediaId: "m1", kind: "planned", episode: undefined } });
+  expect(mockInvoke).toHaveBeenCalledWith("momo", {
+    body: { mediaId: "m1", kind: "planned", season: undefined, said: ["Eski."] },
+  });
 });
 
 it("yapay zekâ cevap vermezse, hata verirse ya da gecikirse hazır cümle söylenir", async () => {
@@ -57,6 +66,7 @@ it("yapay zekâ cevap vermezse, hata verirse ya da gecikirse hazır cümle söyl
 
 it("hazır cümle türe uyar; bölüm numarası yalnızca dizi ve animede", () => {
   expect(momentLine(moment("progress", 3), "tv", 2)).toBe("momo.says.episode1");
+  expect(momentLine(moment("progress", 10, 2), "tv", 1)).toBe("momo.says.season2");
   expect(momentLine(moment("progress", 3), "novel", 2)).toBe("momo.says.going.read");
   expect(momentLine(moment("in_progress"), "game", 1)).toBe("momo.says.started.play");
   expect(momentLine(moment("completed", 8), "music", 1)).toBe("momo.says.finished.listen");

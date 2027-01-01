@@ -1,3 +1,4 @@
+import { type MomoMoment, onMomoMoment } from "@/lib/momo-moment";
 import type { LibraryItem } from "@momenta/shared";
 
 import { refreshCalendarFor } from "@/lib/calendar";
@@ -125,6 +126,23 @@ describe("saveLibraryEntry", () => {
 });
 
 describe("saveProgress", () => {
+  it("Momo'ya önceki yeri de bildirir; yeni kayıt başlama sayılır, geri alınan bölümde susar", async () => {
+    const seen: MomoMoment[] = [];
+    const stop = onMomoMoment((m) => seen.push(m));
+    await saveProgress("u1", "m1", { season: 1, episode: 3 });
+    for (const episode of [4, 2]) {
+      mockDb.respond("from:user_library", {
+        data: { status: "in_progress", progress_season: 1, progress_episode: 3 },
+      });
+      await saveProgress("u1", "m1", { season: 1, episode });
+    }
+    stop();
+    expect(seen).toEqual([
+      { mediaId: "m1", kind: "in_progress", season: 1, episode: 3 },
+      { mediaId: "m1", kind: "progress", season: 1, episode: 4, from: { season: 1, episode: 3 } },
+    ]);
+  });
+
   it("kayıt yoksa izliyorum olarak oluşturur", async () => {
     await saveProgress("u1", "m1", { season: 1, episode: 3 });
     expect(mockDb.call("from:user_library", 1).first("insert")).toMatchObject({

@@ -537,6 +537,8 @@ const social: Shape<typeof tr> = {
         listen: "Play “{title}”, my ears are up.",
         play: "“{title}” has begun. I won't bite the controller, promise.",
       },
+      season1: "“{title}” season {n} is done! Time for a short nap.",
+      season2: "“{title}”: that's season {n}. I clapped my paws.",
       episode1: "“{title}”: episode {n} done. One more?",
       episode2: "“{title}” is going well, that's episode {n} seen.",
       going: {

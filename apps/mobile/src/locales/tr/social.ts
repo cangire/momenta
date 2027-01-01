@@ -534,6 +534,8 @@ const social = {
         listen: "“{title}” çalsın, kulaklarımı diktim.",
         play: "“{title}” başladı. Kolu ısırmayacağım, söz.",
       },
+      season1: "“{title}” {n}. sezon bitti! Bir şekerleme molası verelim.",
+      season2: "“{title}”: {n}. sezon tamam. Patilerimi çırptım.",
       episode1: "“{title}”: {n}. bölüm tamam. Bir tane daha mı?",
       episode2: "“{title}” iyi gidiyor, {n}. bölümü de gördük.",
       going: {
