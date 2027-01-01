@@ -1,0 +1,39 @@
+appId: app.momenta.mobile
+---
+- tapOn:
+    id: group-input
+- inputText: HelloDeniz
+- tapOn:
+    id: group-send
+- runFlow:
+    when:
+      true: ${USE_BACK == 'true'}
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      true: ${USE_BACK == 'false'}
+    commands:
+      - tapOn: "HelloDeniz"
+- assertVisible: "HelloDeniz"
+- waitForAnimationToEnd
+- longPressOn: "HelloDeniz"
+- runFlow:
+    when:
+      notVisible: "React with 👍|👍 tepkisi ver"
+    commands:
+      - longPressOn: "HelloDeniz"
+- tapOn: "React with 👍|👍 tepkisi ver"
+- assertVisible: "(Reactions|Tepkiler): 👍 1"
+- waitForAnimationToEnd
+- longPressOn: "HelloDeniz"
+- tapOn: "React with 🔥|🔥 tepkisi ver"
+- assertVisible: "(Reactions|Tepkiler): 🔥 1"
+- assertNotVisible: ".*👍 1.*"
+- waitForAnimationToEnd
+- longPressOn: "HelloDeniz"
+- tapOn: ".*(Delete message|Mesajı sil)$"
+- tapOn: ".*(Yes, delete|Evet, sil)$"
+- assertVisible: "This message was deleted|Bu mesaj silindi"
+- assertNotVisible: "HelloDeniz"
+- assertNotVisible: ".*🔥 1.*"

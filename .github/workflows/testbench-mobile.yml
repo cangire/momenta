@@ -1,0 +1,62 @@
+name: Testbench Mobile
+on:
+  push:
+    branches: [test/mobile-1.2.0-flows]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testbench-universal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_android:
+    name: Build / android
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      BUILD_PLATFORM: android
+    steps: &build_steps
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache/restore@v4
+        id: binary
+        with:
+          path: ${{ runner.temp }}/native
+          key: maestro-v1-${{ env.BUILD_PLATFORM }}-${{ hashFiles('apps/mobile/**', 'packages/**', 'pnpm*', 'package.json', '.github/testbench/build.sh', '.github/testbench/app.config.js') }}
+      - uses: pnpm/action-setup@v4
+        if: steps.binary.outputs.cache-hit != 'true'
+      - uses: actions/setup-node@v4
+        if: steps.binary.outputs.cache-hit != 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Build simulator app
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+          EXPO_NO_TELEMETRY: "1"
+          SENTRY_DISABLE_AUTO_UPLOAD: "true"
+        if: steps.binary.outputs.cache-hit != 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          bash .github/testbench/build.sh ${{ env.BUILD_PLATFORM }}
+      - uses: actions/cache/save@v4
+        if: steps.binary.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/native
+          key: ${{ steps.binary.outputs.cache-primary-key }}
+
+  build_ios:
+    name: Build / ios
+    runs-on: macos-26
+    timeout-minutes: 55
+    env:
+      BUILD_PLATFORM: ios
+    steps: *build_steps
+
