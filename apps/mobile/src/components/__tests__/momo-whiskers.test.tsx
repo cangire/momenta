@@ -2,44 +2,81 @@ import { render, screen } from "@testing-library/react-native";
 import { Animated } from "react-native";
 
 import { MomoCat } from "@/components/momo-cat";
-import { ACTS, DREAM, WHISKS } from "@/components/momo-whiskers";
-import { SQUINT } from "@/lib/momo-face";
-import { SNEEZE } from "@/lib/momo-flight";
+import { FLAT, LENGTH, type MomoGesture, type Track } from "@/lib/momo-gesture";
+import { actBend, idleBend, trotBend } from "@/lib/momo-whiskers";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: () => true }));
 
-it("bıyık hareketleri baştan sona sıralı ilerler, düz başlar ve düz biter", () => {
-  for (const [at, degrees] of [...Object.values(WHISKS), DREAM, ...Object.values(ACTS)]) {
+const MOODS = ["idle", "happy", "sleep", "cross"] as const;
+const GESTURES = Object.keys(LENGTH) as MomoGesture[];
+const SIDES = ["left", "right"] as const;
+const each = [0, 1, 2].flatMap((w) => [0, 1, 2, 3].map((link) => [w, link] as const));
+/** Bıyığın ucunun, eklemler toplanınca `t` anındaki açısı. */
+const tip = (bend: (link: number) => Track, t: number) =>
+  [0, 1, 2, 3].reduce((sum, link) => {
+    const [at, value] = bend(link);
+    const i = Math.max(
+      1,
+      at.findIndex((a) => a >= t),
+    );
+    return sum + value[i - 1] + ((value[i] - value[i - 1]) * (t - at[i - 1])) / (at[i] - at[i - 1]);
+  }, 0);
+const times = Array.from({ length: 900 }, (_, i) => (i + 0.5) / 900);
+const top = (bend: (link: number) => Track) => Math.max(...times.map((t) => tip(bend, t)));
+
+it("bütün hareketler sıralı ilerler ve başa sarınca sıçramaz", () => {
+  const tracks = each.flatMap(([w, link]) => [
+    trotBend(w, link),
+    ...SIDES.flatMap((side) => [
+      ...MOODS.map((mood) => idleBend(mood, side, w, link)),
+      ...GESTURES.map((gesture) => actBend(gesture, side, w, link)),
+    ]),
+  ]);
+  for (const [at, degrees] of tracks) {
     expect(degrees).toHaveLength(at.length);
     expect([at[0], at[at.length - 1]]).toEqual([0, 1]);
     expect(at.every((t, i) => !i || t > at[i - 1])).toBe(true);
-    expect(degrees[0]).toBeCloseTo(0);
-    expect(degrees[degrees.length - 1]).toBeCloseTo(0);
-    expect(Math.max(...degrees.map(Math.abs))).toBeLessThanOrEqual(26);
+    expect(degrees.every(Number.isFinite)).toBe(true);
+    expect(Math.abs(degrees[0] - degrees[degrees.length - 1])).toBeLessThan(1.5);
   }
 });
 
-it("kendi kendine az kıpırdar: turun çoğunda durur, uykuda tek ve küçük seğirir", () => {
-  const moving = ([at, degrees]: (typeof WHISKS)["left"]) =>
-    at.reduce((sum, t, i) => (i && (degrees[i] || degrees[i - 1]) ? sum + t - at[i - 1] : sum), 0);
-  for (const side of [WHISKS.left, WHISKS.right]) expect(moving(side)).toBeLessThan(0.15);
-  expect(moving(DREAM)).toBeLessThan(0.05);
+it("aynı yandaki bıyıklar topluca değil, ayrı anlarda ve ayrı açılarla oynar", () => {
+  for (const side of SIDES) {
+    const path = [0, 1, 2].map((w) => times.map((t) => tip((link) => idleBend("idle", side, w, link), t)));
+    for (const [a, b] of [
+      [0, 1],
+      [1, 2],
+      [0, 2],
+    ])
+      expect(Math.max(...times.map((_, i) => Math.abs(path[a][i] - path[b][i])))).toBeGreaterThan(8);
+  }
 });
 
-it("seğirmesi küçük kedide de seçilir, uykudaki daha azdır", () => {
-  for (const [, degrees] of [WHISKS.left, WHISKS.right, ACTS.sniff!])
-    expect(Math.max(...degrees)).toBeGreaterThanOrEqual(14);
-  expect(Math.max(...DREAM[1])).toBeLessThan(10);
+it("ucu dibinden geç gelir: kalkarken bıyık kıvrılır", () => {
+  const [at, root] = actBend("sniff", "right", 0, 0);
+  const first = at[root.findIndex((d) => d > 5)];
+  // Dibi kalkarken uç eklemi geride, aşağı kıvrık.
+  expect(tip((link) => (link === 1 ? actBend("sniff", "right", 0, 1) : FLAT), first)).toBeLessThan(-2);
 });
 
-it("en çok hapşırırken savrulur, esnerken ağız açıkken gerilir", () => {
-  const [at, degrees] = ACTS.chase!;
-  expect(Math.abs(at[degrees.indexOf(Math.max(...degrees))] - SNEEZE)).toBeLessThan(0.02);
-  const [when, wide] = ACTS.yawn!;
-  const top = when[wide.indexOf(Math.max(...wide))];
-  expect(top).toBeGreaterThan(SQUINT.yawn!.shut[2]);
-  expect(top).toBeLessThan(SQUINT.yawn!.shut[3]);
+it("seğirmesi küçük kedide seçilir, uykuda azdır; hiçbir hareket taşkın değildir", () => {
+  for (const side of SIDES) {
+    expect(top((link) => idleBend("idle", side, 0, link))).toBeGreaterThan(14);
+    expect(top((link) => idleBend("sleep", side, 0, link))).toBeLessThan(14);
+    for (const gesture of GESTURES) expect(top((link) => actBend(gesture, side, 0, link))).toBeLessThan(45);
+  }
+});
+
+it("kutuda uyanıp esnerken açılır, silkelenirken titrer", () => {
+  const act = (second: number) => tip((link) => actBend("box", "right", 0, link), second / 21);
+  const range = (from: number, to: number) => {
+    const all = Array.from({ length: 60 }, (_, i) => act(from + ((to - from) * i) / 60));
+    return Math.max(...all) - Math.min(...all);
+  };
+  expect(range(13.3, 14.2)).toBeGreaterThan(15);
+  expect(range(9, 10.4)).toBeLessThan(4);
 });
 
 it("bıyıklar her yüzde ve her jestte bir çifttir", async () => {

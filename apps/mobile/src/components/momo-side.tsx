@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Animated, type ImageSourcePropType, StyleSheet } from "react-native";
 
 import { GestureImage } from "@/components/gesture-image";
+import { TrotWhiskers } from "@/components/momo-whiskers";
 import { gaze } from "@/lib/momo-flight";
 import type { MomoGear } from "@/lib/momo-gear";
 import type { Track } from "@/lib/momo-gesture";
@@ -21,10 +22,6 @@ const NOSE: ImageSourcePropType = require("@/assets/images/momo/nose.png");
 const EARS: [ImageSourcePropType, ImageSourcePropType] = [
   require("@/assets/images/momo/ear-left.png"),
   require("@/assets/images/momo/ear-right.png"),
-];
-const WHISKERS: [ImageSourcePropType, ImageSourcePropType] = [
-  require("@/assets/images/momo/whiskers-left.png"),
-  require("@/assets/images/momo/whiskers-right.png"),
 ];
 /** Jest başlayınca geç gelmesin diye baştan yüklenenler (momo-cat.tsx). */
 export const SIDE_IMAGES = [RIM, SKULL, MARKS, MUZZLE, EYE, BITE];
@@ -109,10 +106,10 @@ export function MomoSide({ at, size, hat, gear, hatImage, gearImage }: Props) {
       </Part>
       {/* Bıyıklar ağzının yanından çıkar, onunla birlikte kayar. */}
       <Part {...part} to={SHIFT.farWhisker} twin={SHIFT.nearWhisker} middle={-13}>
-        {picture(WHISKERS[0])}
+        <TrotWhiskers side="left" size={size} />
       </Part>
       <Part {...part} to={SHIFT.nearWhisker} twin={SHIFT.farWhisker} middle={13}>
-        {picture(WHISKERS[1])}
+        <TrotWhiskers side="right" size={size} />
       </Part>
       {/* Göz resmi sol gözün yerindedir; öbürü 34 birim kayar (momo-eyes.tsx). */}
       {([-17, 17] as const).map((eye) => {

@@ -77,8 +77,8 @@ const LATER: ImageSourcePropType[] = [
   ...STAND_IMAGES,
   CUSHION_IMAGE,
 ];
-/** Her zaman duran resimler: oturan ve yatan gövde, iki kulak, dört yüz, göz akı, iki göz bebeği, burun, iki bıyık. */
-const PARTS = 14;
+/** Her zaman duran resimler: oturan ve yatan gövde, iki kulak, dört yüz, göz akı, iki göz bebeği, burun. */
+const PARTS = 12;
 /** Başın ortası (0,-78): yatarken ve sıçrarken baş buradan taşınır. */
 const POSE_ORIGIN = ["50%", "43.8%", 0];
 /** Boyun (0,-46). */
@@ -344,7 +344,7 @@ export function MomoCat({
                     />
                   </Animated.View>
                 ) : null}
-                <MomoWhiskers mood={mood} gesture={gesture} at={at} still={still} onLoad={loaded} />
+                <MomoWhiskers mood={mood} gesture={gesture} at={at} size={size} still={still} />
                 <MomoNose gesture={gesture} at={at} size={size} onLoad={loaded} />
                 {hat ? (
                   <View style={styles.layer} testID={`momo-hat-${hat}`}>

@@ -87,14 +87,6 @@ const head = (eyes) =>
   onHead(`${SKULL}${BROW_MARKS}${CHEEK_MARKS}
 <ellipse cx="0" cy="18" rx="17" ry="12" fill="${BELLY}"/>${eyes === "happy" ? CHEEKS : ""}${EYES[eyes]}
 ${{ happy: LAUGH, yawn: "" }[eyes] ?? SMILE}`);
-/** Bıyıklar ayrı katman: ağzının iki yanındaki açık renkli yerden (±13,18) çıkar, uygulama oradan oynatır (momo-whiskers.tsx). Altındaki açık çizgi uçları koyu zeminde de gösterir. */
-const whiskers = (s) => {
-  const d = `M${s * 12} 15Q${s * 31} 10 ${s * 51} 8.500M${s * 13} 18.500Q${s * 33} 17.500 ${s * 53} 19.500M${s * 12} 22Q${s * 31} 25 ${s * 49} 31`;
-  return onHead(
-    `<path d="${d}" stroke="${BELLY}" stroke-width="2.800" opacity=".55" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${LINE}" stroke-width="1.400" opacity=".9" stroke-linecap="round" fill="none"/>`,
-  );
-};
-
 function hat(t) {
   if (t === "winter")
     return `<path d="M-31-22C-30-54 30-54 31-22Z" fill="#4C8FD6" stroke="#28578A" stroke-width="2.2"/><path d="M-15-43v20M0-46v22M15-43v20" stroke="#3576BB" stroke-width="2.4"/><rect x="-35" y="-29" width="70" height="12" rx="6" fill="#EAF3FC" stroke="#28578A" stroke-width="2.2"/><circle cx="0" cy="-49" r="8" fill="#EAF3FC" stroke="#28578A" stroke-width="2.2"/>`;
@@ -134,8 +126,6 @@ const layers = {
   body,
   "ear-left": ear(-1),
   "ear-right": ear(1),
-  "whiskers-left": whiskers(-1),
-  "whiskers-right": whiskers(1),
   "head-closed": head("closed"),
   "head-happy": head("happy"),
   tongue: onHead(TONGUE),
