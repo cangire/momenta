@@ -1,31 +1,36 @@
 import { useEffect, useState } from "react";
-import { Animated, StyleSheet, Text } from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AiReportButton } from "@/components/ai-report-button";
 import { MomoCat } from "@/components/momo-cat";
 import { Pressable } from "@/components/pressable";
-import { colors } from "@/constants/colors";
+import { colors, night } from "@/constants/colors";
 import { setMomoTalking, useMomoHidden, useMomoQuiet } from "@/lib/momo";
 import { gearFor } from "@/lib/momo-gear";
 import { onMomoMoment } from "@/lib/momo-moment";
 import { momoSays, takeTurn, type MomoSaying } from "@/lib/momo-says";
 import { momoTopic, rememberSaid } from "@/lib/momo-topic";
 import { useOwnSeason } from "@/lib/own-season";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { logError } from "@/lib/report-error";
 
 const SHOW_MS = 6000;
+const CAT = 80;
 
 /**
  * Kütüphanede bir şeye başlanınca, sezonu ya da kendisi bitince Momo içerikle ilgili tek cümle söyler; yazı
- * kendiliğinden kaybolur, dokununca hemen kapanır. Üstte, başlık çubuğunun altında durur: bölüm ilerletme düğmeleri açıkta kalır. Günde en çok 5; kedi ya da yorumları kapalıysa hiç (sunucuya da gidilmez). Bildirim değildir.
+ * kendiliğinden kaybolur, dokununca hemen kapanır. Altta, menünün üstünde ve sayfadaki kutulardan belirgin durur
+ * (üstte gözden kaçıyordu). Günde en çok 5; kedi ya da yorumları kapalıysa hiç (sunucuya da gidilmez). Bildirim
+ * değildir.
  */
 export function MomoSays() {
   const hidden = useMomoHidden();
   const quiet = useMomoQuiet();
   const season = useOwnSeason();
-  const { top } = useSafeAreaInsets();
+  const { bottom } = useSafeAreaInsets();
   const [saying, setSaying] = useState<(MomoSaying & { happy: boolean }) | null>(null);
+  const still = useReducedMotion();
   const [fade] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -74,18 +79,28 @@ export function MomoSays() {
   if (!saying) return null;
   return (
     <Animated.View
-      style={[styles.wrap, { top: top + 52, opacity: fade }]}
+      style={[
+        styles.wrap,
+        {
+          bottom: bottom + 64,
+          opacity: fade,
+          // Aşağıdan yükselir; hareket azaltıldıysa yalnızca belirir.
+          transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [still ? 0 : 40, 0] }) }],
+        },
+      ]}
       pointerEvents="box-none"
       accessibilityLiveRegion="polite"
       testID="momo-says"
     >
       <Pressable onPress={() => setSaying(null)} accessibilityRole="button" style={styles.card}>
-        <MomoCat
-          size={54}
-          mood={saying.happy ? "happy" : "idle"}
-          season={season}
-          gear={saying.happy && saying.type ? gearFor(saying.type) : null}
-        />
+        <View style={styles.cat}>
+          <MomoCat
+            size={CAT}
+            mood={saying.happy ? "happy" : "idle"}
+            season={season}
+            gear={saying.happy && saying.type ? gearFor(saying.type) : null}
+          />
+        </View>
         <Text style={styles.text}>{saying.text}</Text>
         {saying.ai ? <AiReportButton feature="momo" output={saying.text} compact /> : null}
       </Pressable>
@@ -101,13 +116,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingLeft: 10,
+    paddingLeft: 12,
     paddingRight: 14,
-    paddingVertical: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: night.accent,
+    backgroundColor: colors.raised,
+    shadowColor: "#000",
+    shadowOpacity: 0.28,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 10,
   },
-  text: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 19 },
+  /** Kulakları kutunun üstünden taşar; uzun cümlede de dibe oturur. */
+  cat: { alignSelf: "flex-end", marginTop: -18 },
+  text: { flex: 1, color: colors.text, fontSize: 16, lineHeight: 21, fontWeight: "600" },
 });

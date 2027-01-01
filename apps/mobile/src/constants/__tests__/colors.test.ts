@@ -18,6 +18,8 @@ const PAIRS: [keyof Palette, keyof Palette][] = [
     [fg, "bg"] as [keyof Palette, keyof Palette],
     [fg, "surface"] as [keyof Palette, keyof Palette],
   ]),
+  ["text", "raised"],
+  ["textMuted", "raised"],
   ["bg", "accent"],
   ["bg", "text"],
   ["text", "accentFill"],

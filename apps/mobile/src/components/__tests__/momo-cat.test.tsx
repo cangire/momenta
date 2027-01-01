@@ -25,6 +25,9 @@ jest.mock("@/components/gesture-image", () => ({
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/reduced-motion", () => ({ useReducedMotion: jest.fn(() => false) }));
 
+// Bütün jestleri baştan sona oynatan testler uzun: makine yoğunken 5 saniyeyi aşabiliyor.
+jest.setTimeout(20_000);
+
 const id = (testID: string) => screen.queryAllByTestId(testID, { includeHiddenElements: true })[0] ?? null;
 const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
