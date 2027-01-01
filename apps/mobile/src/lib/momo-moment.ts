@@ -8,6 +8,8 @@ export interface MomoMoment {
   season?: number;
   /** İlerlemeden önceki yer. */
   from?: { season: number; episode: number };
+  /** Bitmiş esere yeniden başlandı ya da yeniden bitirildi: önceki turda konuşulanlar sayılmaz. */
+  again?: boolean;
 }
 
 const momentListeners = new Set<(m: MomoMoment) => void>();

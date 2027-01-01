@@ -1,6 +1,7 @@
 import type { MediaType } from "@momenta/shared";
 
 import { emitFinished } from "@/lib/finished-event";
+import { emitMomoMoment } from "@/lib/momo-moment";
 import { supabase } from "@/lib/supabase";
 
 /** Bitirme günü ("2024-05-31") ve önceki bitirişler (eskiden yeniye); bilinmeyen tarih null. */
@@ -36,6 +37,7 @@ export async function finishAgain(mediaId: string): Promise<void> {
   const { error } = await supabase.rpc("finish_again", { p_media: mediaId });
   if (error) throw error;
   emitFinished();
+  emitMomoMoment({ mediaId, kind: "completed", again: true });
 }
 
 /** Bitirilmiş diziyi yeniden izlemeye başla: ilk bitirme tarihi geçmişe geçer, durum "izliyorum" olur. */
@@ -46,6 +48,7 @@ export async function startAgain(mediaId: string, at: { season: number; episode:
     p_episode: at.episode,
   });
   if (error) throw error;
+  emitMomoMoment({ mediaId, kind: "in_progress", ...at, again: true });
 }
 
 /** Yanlış dokunuş: eski bitirme tarihi ve yeri geri gelir. */

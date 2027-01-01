@@ -69,6 +69,17 @@ it("tekrar izlemede yeniden konuşur ve önceden söylediklerini bilir", async (
   expect(await momoTopic(start)).toBeNull();
 });
 
+it("yeniden başlama ve yeniden bitirme, önceki tur bu cihazda bilinmese de konuşulur", async () => {
+  const start = { mediaId: "m1", kind: "in_progress" } as const;
+  await talk(start, "İlk.");
+  expect(await momoTopic(start)).toBeNull();
+  expect(await momoTopic({ ...start, again: true })).toMatchObject({ topic: "in_progress", said: ["İlk."] });
+  const end = { mediaId: "m1", kind: "completed" } as const;
+  await talk(end, "Son.");
+  expect(await momoTopic(end)).toBeNull();
+  expect(await momoTopic({ ...end, again: true })).toMatchObject({ topic: "completed", said: ["İlk.", "Son."] });
+});
+
 it("konuşma hakkı yokken susulan konu sonra konuşulabilir", async () => {
   const start = { mediaId: "m1", kind: "in_progress" } as const;
   expect(await momoTopic(start)).not.toBeNull();
