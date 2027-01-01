@@ -3,6 +3,7 @@ name: Momenta native group journey
 ---
 - launchApp:
     clearState: true
+    clearKeychain: true
     permissions:
       all: deny
 - runFlow:

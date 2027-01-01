@@ -10,6 +10,78 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  mobile:
+    name: Jest / ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, android]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter mobile exec jest --ci --maxWorkers=3 --testTimeout=20000 --preset=jest-expo/${{ matrix.platform }} --json --outputFile="$RUNNER_TEMP/raw-tests.json"
+      - name: Record individual test outcomes
+        if: always()
+        run: python3 .github/testbench/report.py jest-${{ matrix.platform }} "$RUNNER_TEMP/raw-tests.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cases-jest-${{ matrix.platform }}
+          path: cases.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Check platform bundle
+        run: pnpm --filter mobile exec expo export --platform ${{ matrix.platform }} --output-dir "$RUNNER_TEMP/bundle"
+        env:
+          EXPO_NO_TELEMETRY: "1"
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+
+  concurrent:
+    name: Supabase / multiuser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s .github/testbench
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - name: Run with ephemeral accounts on runner only
+        env:
+          DOCKER_HOST: unix:///var/run/docker.sock
+        run: |
+          set -euo pipefail
+          project="tbdb$(openssl rand -hex 6)"
+          mkdir "$RUNNER_TEMP/$project"
+          cp -R supabase "$RUNNER_TEMP/$project/"
+          cd "$RUNNER_TEMP/$project"
+          sed -i "s/\"project_id\": \"momenta\"/\"project_id\": \"$project\"/" supabase/config.jsonc
+          trap 'supabase stop --no-backup >/dev/null 2>&1 || true' EXIT
+          supabase start --exclude realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/stack.log" 2>&1
+          python3 "$GITHUB_WORKSPACE/.github/testbench/multiuser.py" "$RUNNER_TEMP/raw-tests.json"
+      - name: Record individual test outcomes
+        if: always()
+        run: python3 .github/testbench/report.py multiuser "$RUNNER_TEMP/raw-tests.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cases-multiuser
+          path: cases.json
+          if-no-files-found: error
+          retention-days: 30
+
   build_android:
     name: Build / android
     runs-on: ubuntu-latest
@@ -60,3 +132,85 @@ jobs:
       BUILD_PLATFORM: ios
     steps: *build_steps
 
+  native_android:
+    needs: build_android
+    name: Maestro / ${{ matrix.device }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: android, device: android, runner: ubuntu-latest, api: 35, profile: pixel_6 }
+          - { platform: android, device: android-29, runner: ubuntu-latest, api: 29, profile: Nexus 5 }
+          - { platform: android, device: android-24, runner: ubuntu-latest, api: 24, profile: pixel }
+          - { platform: android, device: tablet-small, runner: ubuntu-latest, api: 29, profile: "Nexus 7 2013" }
+          - { platform: android, device: tablet-large, runner: ubuntu-latest, api: 35, profile: pixel_tablet }
+    runs-on: ${{ matrix.runner }}
+    env: &device_env
+      DEVICE_PROFILE: ${{ matrix.device }}
+      EXPECTED_API: ${{ matrix.api }}
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "420000"
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+    steps: &device_steps
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Select Xcode for iOS 18 and 26
+        if: matrix.device == 'ios-se'
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+      - uses: actions/cache/restore@v4
+        with:
+          fail-on-cache-miss: true
+          path: ${{ runner.temp }}/native
+          key: maestro-v1-${{ matrix.platform }}-${{ hashFiles('apps/mobile/**', 'packages/**', 'pnpm*', 'package.json', '.github/testbench/build.sh', '.github/testbench/app.config.js') }}
+      - name: Install Maestro
+        run: |
+          curl -fsSL --retry 3 https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip -o maestro.zip
+          echo '8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip' | shasum -a 256 -c -
+          unzip -q maestro.zip -d "$RUNNER_TEMP"
+          chmod +x "$RUNNER_TEMP/maestro/bin/maestro"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: iPhone Simulator
+        if: matrix.platform == 'ios' && matrix.device != 'ipad'
+        run: bash .github/testbench/device.sh
+      - name: iPad Simulator
+        if: matrix.device == 'ipad'
+        run: bash .github/testbench/device.sh
+      - name: Enable KVM
+        if: matrix.platform == 'android'
+        run: sudo chown "$(id -un)" /dev/kvm
+      - name: Android Emulator
+        if: matrix.platform == 'android'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: 2048M
+          script: bash .github/testbench/device.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-${{ matrix.device }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+
+  native_ios:
+    needs: build_ios
+    name: Maestro / ${{ matrix.device }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: ios, device: ios, runner: macos-26 }
+          - { platform: ios, device: ios-se, runner: macos-15 }
+          - { platform: ios, device: ipad, runner: macos-26 }
+    runs-on: ${{ matrix.runner }}
+    env: *device_env
+    steps: *device_steps

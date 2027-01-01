@@ -54,5 +54,18 @@ use_back=false
 if [[ "$RUNNER_OS" != macOS && "$DEVICE_PROFILE" != android-24 ]]; then
   use_back=true
 fi
-maestro test -e USE_BACK="$use_back" -e TABLET="$tablet" --format junit --output evidence/results.xml --debug-output evidence .maestro/mobile.yaml
-curl -fsS http://127.0.0.1:54321/verified | tee evidence/confirmed.json
+python3 .github/testbench/journeys.py
+maestro check-syntax evidence/flows/*/*.yaml evidence/flows/login.yaml .maestro/*.yaml
+failed=0
+run_suite() {
+  local name="$1" src="$2"
+  mkdir -p "evidence/$name"
+  maestro test -e USE_BACK="$use_back" -e TABLET="$tablet" --format junit --output "evidence/$name.xml" --debug-output "evidence/$name" "$src" || failed=1
+}
+run_suite guest evidence/flows/guest
+run_suite results .maestro/mobile.yaml
+run_suite member evidence/flows/member
+curl -fsS http://127.0.0.1:54321/events | tee evidence/events.json
+curl -fsS http://127.0.0.1:54321/verified | tee evidence/confirmed.json || failed=1
+python3 .github/testbench/verify_journeys.py
+exit "$failed"
