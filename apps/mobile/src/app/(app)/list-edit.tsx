@@ -205,7 +205,7 @@ export default function ListEditScreen() {
             <Text style={styles.switchTitle}>{t("listEdit.public")}</Text>
             <Text style={styles.hint}>{isPublic ? t("listEdit.publicOn") : t("listEdit.publicOff")}</Text>
           </View>
-          <Switch value={isPublic} onValueChange={setIsPublic} trackColor={{ true: colors.accent }} />
+          <Switch testID="list-public" value={isPublic} onValueChange={setIsPublic} trackColor={{ true: colors.accent }} />
         </View>
         <ErrorText>{error}</ErrorText>
         <Button title={id ? t("common.save") : t("listEdit.create")} onPress={save} loading={saving} />
