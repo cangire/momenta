@@ -3,6 +3,7 @@ import { Animated, Image, type ImageSourcePropType, StyleSheet } from "react-nat
 import { FLIGHT, gaze } from "@/lib/momo-flight";
 import { FLAT, type MomoGesture, type Track } from "@/lib/momo-gesture";
 import { NAP_LOOK } from "@/lib/momo-nap";
+import { YARN_LOOK } from "@/lib/momo-yarn";
 
 const WHITES: ImageSourcePropType = require("@/assets/images/momo/eyes.png");
 const PUPIL: ImageSourcePropType = require("@/assets/images/momo/pupil.png");
@@ -28,6 +29,7 @@ export const LOOKS: Partial<Record<MomoGesture, { x: Track; y: Track }>> = {
   },
   // Gittiği yana, sonunda düşen kutuya.
   box: NAP_LOOK,
+  yarn: YARN_LOOK,
   // Tırmalarken gözleri bir patisinden öbürüne ağır ağır kayar; her çekişi kovalamaz.
   scratch: {
     x: [

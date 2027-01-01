@@ -8,6 +8,7 @@ import { TAP } from "@/lib/momo-nap";
 import { sec } from "@/lib/momo-plan";
 import { SWIPES } from "@/lib/momo-stand";
 import { UNDER } from "@/lib/momo-wash";
+import { at as yarn, GRAB, HELD, POKE, SLIP } from "@/lib/momo-yarn";
 
 /** scripts/momo-kedi.mjs tuvali (146 birim): omuz gövdenin içinde, kol oradan çizgisiz çıkar. */
 const SHOULDER = { x: -23, y: -34 };
@@ -68,6 +69,13 @@ const kneading = (other: boolean): Step[] => [
   ...PRESSES.map((p): Step => (p.other === other ? [p.at, -17, 3, 0] : [p.at, -27, -13, 25])),
   [0.86, ...DOWN],
   [1, ...DOWN],
+];
+
+/** Yumağı kucağında çevirirken patileri sırayla kalkıp iner. */
+const cradling = (other: boolean): Step[] => [
+  [yarn(HELD), -13, -12, 20],
+  ...[5.55, 5.75, 5.95, 6.15].map((t, i): Step => [yarn(t), -12, (i % 2 === 1) === other ? -13 : -6, 20]),
+  [yarn(SLIP), -9, -10, 20],
 ];
 
 export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
@@ -159,6 +167,25 @@ export const ARMS: Partial<Record<MomoGesture, Step[]>> = {
     [sec(TAP + 0.95), ...DOWN],
     [1, ...DOWN],
   ],
+  // Yumağı dürter, öbür yanından kavrayıp kucağına çeker, kaçınca arkasından uzanır: lib/momo-yarn.ts.
+  yarn: [
+    [0, ...DOWN],
+    [yarn(2.45), ...DOWN],
+    [yarn(2.66), -48, -40, 25],
+    [yarn(POKE), -47, -19, 25],
+    [yarn(2.98), -57, -15, 30],
+    [yarn(3.25), -44, -20, 5],
+    [yarn(3.5), ...DOWN],
+    [yarn(4.6), ...DOWN],
+    [yarn(4.76), -52, -44, 35],
+    [yarn(GRAB), -69, -20, 30],
+    [yarn((GRAB + HELD) / 2), -43, -18, 25],
+    ...cradling(false),
+    [yarn(6.45), -48, -36, 20],
+    [yarn(6.7), -56, -28, 0],
+    [yarn(7.1), ...DOWN],
+    [1, ...DOWN],
+  ],
   // Yaladığı patisiyle üç kez kulağından yanağına siler.
   wash: [
     [0, ...DOWN],
@@ -202,6 +229,15 @@ export const OTHER_ARM: Partial<Record<MomoGesture, Step[]>> = {
   scratch: scratching(true),
   knead: kneading(true),
   wash: [[0, ...DOWN], [UNDER[0][1], ...DOWN], ...BRACED],
+  yarn: [
+    [0, ...DOWN],
+    [yarn(4.95), ...DOWN],
+    [yarn(5.15), -40, -14, 20],
+    ...cradling(true),
+    [yarn(6.5), -18, -4, 5],
+    [yarn(6.8), ...DOWN],
+    [1, ...DOWN],
+  ],
 };
 
 const REST: Step[] = [

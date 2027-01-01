@@ -39,6 +39,9 @@ const hind = [-1, 1]
 const legUp = `<path d="M-18-11C-34-9-45-20-52-38" ${st(21)} fill="none"/><path d="M-18-11C-34-9-45-20-52-38" stroke="${FUR}" stroke-width="16.200" stroke-linecap="round" fill="none"/><g transform="translate(-53.500 -42) rotate(-20)"><ellipse rx="10.500" ry="11.500" fill="${FUR}" ${st()}/><ellipse cy="3" rx="4.600" ry="3.900" fill="${EAR}"/><circle cx="-5" cy="-3" r="2" fill="${EAR}"/><circle cy="-5.500" r="2.100" fill="${EAR}"/><circle cx="5" cy="-3" r="2" fill="${EAR}"/></g>`;
 /** Üstünde hamur yoğurduğu minder (momo-cushion.tsx). */
 const cushion = `<path d="M-40-26C-20-31 20-31 40-26 48-24 45-19 43-13 45-6 48-1 40 0 20 3-20 3-40 0-48-1-45-6-43-13-45-19-48-24-40-26Z" fill="#8F7BFF" stroke="#4A3BA8" stroke-width="2.400" stroke-linejoin="round"/><path d="M-36-21C-18-25 18-25 36-21" fill="none" stroke="#B9ACFF" stroke-width="3" stroke-linecap="round"/><path d="M-30-3C-14-1 14-1 30-3" fill="none" stroke="#6F5BE0" stroke-width="2.600" stroke-linecap="round"/><circle cx="-42" cy="-24" r="3" fill="#FFD34D" stroke="#4A3BA8" stroke-width="1.600"/><circle cx="42" cy="-24" r="3" fill="#FFD34D" stroke="#4A3BA8" stroke-width="1.600"/>`;
+/** Oynadığı yumak ve ipi (momo-toys.tsx): uygulama yumağı yuvarlar, ipin geçtiği kadarını gösterir. */
+const yarn = `<circle cx="0" cy="-13" r="12" fill="#8F7BFF" stroke="#4A3BA8" stroke-width="2.200"/><g fill="none" stroke-linecap="round"><path d="M-9-19C-3-23 5-21 9-17M-11-14C-4-19 5-17 10.500-11.500M-10-8.500C-5-13 2-12 6-5" stroke="#B9ACFF" stroke-width="2"/><path d="M1-24C-4-19-5-9-1-2M6-22.500C1-16 1-9 5-3.500" stroke="#5F4BCB" stroke-width="1.800"/></g>`;
+const thread = `<path d="M-50-.800q5-3.400 10 0t10 0 10 0 10 0 10 0 10 0 10 0 10 0 10 0 10 0" fill="none" stroke="#8F7BFF" stroke-width="1.900" stroke-linecap="round"/>`;
 /** Yandan yürüyüş: iki adım resmi sırayla görünür. Bacaklar [omuzdan, yere]; ilk ikisi arkada kalan bacaklar. */
 const walk = ([farFront, farHind, front, hind]) => {
   const leg = (x, to) => limb(`M${x}-25L${to}-8.500`);
@@ -150,6 +153,8 @@ const layers = {
   hind,
   "leg-up": legUp,
   cushion,
+  yarn,
+  "yarn-thread": thread,
   leap,
   "walk-1": walk([-2, 27, -24, 48]),
   "walk-2": walk([-20, 42, -9, 34]),
