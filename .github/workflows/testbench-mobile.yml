@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: testbench-universal-${{ github.ref }}
+  group: testbench-links-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

@@ -464,7 +464,9 @@ class Handler(BaseHTTPRequestHandler):
             )
             code = 200
         except FixtureResponse as exc:
-            result, code = {"message": str(exc), "error": str(exc)}, exc.status
+            result, code = {"message": str(exc)}, exc.status
+            if path == "/functions/v1/community":
+                result["error"] = str(exc)
         except (ValueError, KeyError, TypeError) as exc:
             self.server.story.failed = True
             result, code = {"message": str(exc)}, 400

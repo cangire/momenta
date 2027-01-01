@@ -18,8 +18,8 @@ def commands(steps):
     for step in steps:
         if isinstance(step, dict):
             yield step
-        elif step == "stopApp":
-            yield "stopApp"
+        elif step in ("stopApp", "waitForAnimationToEnd"):
+            yield step
         elif step == "enter":
             yield {"pressKey": "Enter"}
         elif step == "hide":
@@ -71,7 +71,19 @@ def case(route, *steps, path=None, name=None, kind=None, guest=False):
         if guest
         else ["@" + link]
     )
-    if route == "search":
+    if route == "search" or key in {
+        "feedback-draft",
+        "settings",
+        "taste",
+        "invite-valid",
+        "invite-limit",
+        "content-types",
+        "content-toggle",
+        "notifications-retry",
+        "privacy-retry",
+        "list-visibility",
+        "assistant",
+    }:
         init.insert(0, "stopApp")
     cases[key] = dict(
         route=route,
@@ -86,7 +98,7 @@ case(
     "choose:Forgot password",
     "tap:Send code",
     ".*Enter your account.s email address.*",
-    "tap:Back to sign in",
+    "choose:Back to sign in",
     "#auth-submit",
     guest=True,
     name="recovery",
@@ -211,6 +223,7 @@ case(
     "assistant",
     "choose:.*I have 2 hours.*",
     "scroll:.*assistant can.t answer.*",
+    "stopApp",
     "@assistant",
     "choose:.*I have 2 hours.*",
     "Library picks",
@@ -244,7 +257,9 @@ case(
     "find-friends",
     "tap:.*Find your friends.*",
     "=unknown",
+    "hide",
     ".*No one found.*",
+    "tap:unknown",
     {"eraseText": 7},
     "=deniz",
     "#find-friends-results",
@@ -281,6 +296,7 @@ case(
     "video-import",
     "tap:IMDb",
     "scroll:.*My IMDb ratings.*",
+    {"scrollUntilVisible": {"direction": "UP", "element": {"text": "Letterboxd"}}},
     "tap:Letterboxd",
     "scroll:.*Letterboxd data page.*",
     "absent:.*My IMDb ratings.*",
@@ -326,6 +342,8 @@ case(
     "=Compass",
     "enter",
     "tap:Filter",
+    "Genre",
+    "waitForAnimationToEnd",
     "tap:Drama",
     ".*Show 4 results.*",
     "choose:2020 and later",
@@ -335,6 +353,8 @@ case(
     ".*North.*",
     "absent:.*East.*",
     "tap:Filter .*3",
+    "Genre",
+    "waitForAnimationToEnd",
     "tap:Comedy",
     "tap:Show 2 results",
     ".*East.*",
@@ -368,7 +388,7 @@ case(
     ".*2 selected.*",
     "tap:Continue .*",
     ".*For 2 items.*",
-    "choose:.*Later .*",
+    "choose:Want to watch",
     "choose:Add 2 items",
     ".*save, try again.*",
     ".*For 2 items.*",
@@ -382,7 +402,7 @@ case(
     "enter",
     "choose:Save password",
     ".*Enter the full code.*",
-    "tap:Back to sign in",
+    "choose:Back to sign in",
     "#auth-submit",
     guest=True,
     name="reset-code",
@@ -480,7 +500,7 @@ for kind, expected in [
         name="shared-" + kind,
     )
 case("library", "choose:.*Bulk add.*", ".*Search for what.*", name="library-add")
-case("profile-edit", "choose:Save", ".*save, try again.*", name="edit-offline")
+case("profile-edit", "choose:Save", ".*save, please try again.*", name="edit-offline")
 case(
     "feedback",
     "tap:Bug",
@@ -530,6 +550,8 @@ case(
     "=Compass",
     "enter",
     "tap:Filter",
+    "Genre",
+    "waitForAnimationToEnd",
     "tap:Drama",
     "choose:2010s",
     "choose:8[+] .*",
@@ -537,6 +559,8 @@ case(
     ".*South.*",
     "absent:.*North.*",
     "tap:Filter .*3",
+    "Genre",
+    "waitForAnimationToEnd",
     "tap:Clear",
     "tap:Show 5 results",
     ".*North.*",
@@ -548,6 +572,8 @@ case(
     "=Compass",
     "enter",
     "tap:Filter",
+    "Genre",
+    "waitForAnimationToEnd",
     "tap:Comedy",
     "choose:2010s",
     "tap:Show 0 results",
@@ -591,9 +617,21 @@ for link in ["library", "profile", "settings", "group/" + uid, "media/" + missin
         kind="access",
     )
 
+    case(
+        "sign-in",
+        "stopApp",
+        "@" + link,
+        "#auth-email",
+        "#auth-password",
+        "absent:#feed-bottom",
+        name="cold-link-" + link.split("/")[0],
+        guest=True,
+        kind="access",
+    )
+
 
 def switch(label):
-    return {"tapOn": {"rightOf": {"text": label}, "enabled": True, "index": 0}}
+    return {"tapOn": {"rightOf": {"text": label}, "enabled": True}}
 
 
 case(
@@ -616,9 +654,7 @@ case(
     switch("Private account"),
     name="privacy-retry",
 )
-case(
-    "content-types", "Movies", switch("Movies"), switch("Movies"), name="content-toggle"
-)
+case("content-types", "Movie", switch("Movie"), switch("Movie"), name="content-toggle")
 case(
     "taste",
     "tap:.*Search for a favorite.*",
