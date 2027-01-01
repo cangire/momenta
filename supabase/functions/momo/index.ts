@@ -11,7 +11,7 @@ import { cleanMomoLine, MOMO_SYSTEM, momoPrompt, parseMomoAsk } from "../_shared
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { L, lang, shownTitle, withLang } from "../_shared/i18n.ts";
 
-const MODEL = "claude-haiku-5-5";
+const MODEL = "claude-sonnet-5-5";
 const DAILY = 5;
 const Line = z.object({ line: z.string() });
 
@@ -36,8 +36,8 @@ Deno.serve(
       const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY"), timeout: 5000, maxRetries: 0 });
       const res = await client.messages.parse({
         model: MODEL,
-        max_tokens: 400,
-        system: lang() === "en" ? `${MOMO_SYSTEM}\n\nWrite the line in natural English.` : MOMO_SYSTEM,
+        max_tokens: 1000,
+        system: MOMO_SYSTEM[lang()],
         messages: [
           { role: "user", content: momoPrompt(ask, { ...media, title: shownTitle(media.title, media.metadata) }) },
         ],

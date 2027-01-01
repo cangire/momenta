@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1";
-import { cleanMomoLine, momoPrompt, MAX_LINE, parseMomoAsk } from "./momo-line.ts";
+import { cleanMomoLine, MAX_LINE, MOMO_SYSTEM, momoPrompt, parseMomoAsk } from "./momo-line.ts";
 
 const id = "10000000-0000-4000-8000-000000000001";
 
@@ -33,4 +33,15 @@ Deno.test("cümle: tırnak soyulur; boş, uzun, çok satırlı ve bağlantılı 
   assertEquals(cleanMomoLine(' "Battaniye hazır." '), "Battaniye hazır.");
   for (const bad of [null, undefined, " ", "a".repeat(MAX_LINE + 1), "bir\niki", "bak https://x.y", "@biri gel"])
     assertEquals(cleanMomoLine(bad), null);
+});
+
+Deno.test("yönerge: iki dilde de kelime sınırı, sürpriz ve acı konu kuralı var; örnekler sınıra uyar", () => {
+  assert(MOMO_SYSTEM.tr.includes("EN FAZLA 10 KELİME") && MOMO_SYSTEM.tr.includes("SPOILER YASAK"));
+  assert(MOMO_SYSTEM.en.includes("Always write in English") && MOMO_SYSTEM.en.includes("NO SPOILERS"));
+  for (const system of Object.values(MOMO_SYSTEM)) {
+    assert(system.includes(`${MAX_LINE} `));
+    const samples = system.split("\n").flatMap((row) => row.split(" → ").slice(1));
+    assertEquals(samples.length, 6);
+    for (const sample of samples) assertEquals(cleanMomoLine(sample), sample);
+  }
 });
