@@ -18,7 +18,17 @@ import { MomoWhiskers } from "@/components/momo-whiskers";
 import type { CatMood, MomoMood } from "@/lib/momo";
 import { hatFits, type MomoGear } from "@/lib/momo-gear";
 import { ASLEEP, HISS, SQUINT, TONGUES } from "@/lib/momo-face";
-import { LOOP_NATIVE, type MomoGesture, MOVES, SLEEP_GESTURES, smooth, type Track, useWave } from "@/lib/momo-gesture";
+import {
+  FLAT,
+  FULL,
+  LOOP_NATIVE,
+  type MomoGesture,
+  MOVES,
+  SLEEP_GESTURES,
+  smooth,
+  type Track,
+  useWave,
+} from "@/lib/momo-gesture";
 import { useMomoGesture } from "@/lib/momo-play";
 import { PERCH } from "@/lib/momo-knead";
 import { LIE_HEAD, LIE_MS, NIGHT_SNORES } from "@/lib/momo-lie";
@@ -75,16 +85,7 @@ const POSE_ORIGIN = ["50%", "43.8%", 0];
 const HEAD_ORIGIN = ["50%", "65.8%", 0];
 /** Esneyen ağzın üst kenarı (0,-62): oradan aşağı açılır. */
 const MOUTH_ORIGIN = ["50%", "54.8%", 0];
-const STILL: Track = [
-  [0, 1],
-  [0, 0],
-];
-const REST: Track = [
-  [0, 1],
-  [1, 1],
-];
-/** Dilin kökü (0,-57.5). */
-const TONGUE_ORIGIN = ["50%", "57.9%", 0];
+const TONGUE_ORIGIN = ["50%", "57.9%", 0]; // Dilin kökü (0,-57.5).
 /** Oturduğu yer (0,0): beden buradan eğilir. */
 const GROUND_ORIGIN = ["50%", "97.3%", 0];
 
@@ -105,10 +106,7 @@ interface Props {
   lying?: boolean;
 }
 
-/**
- * Momo: hepsi aynı tuvaldeki katmanlar. Kuyruk kıvrılır, kulaklar seğirir, gözler kırpılır, sevinince yaylanır, arada bir jest yapar. "Hareketi Azalt" açıksa
- * durur. Süs sayılır, ekran okuyucu atlar; adı ve işi üstünde durduğu düğmede yazar.
- */
+/** Momo: hepsi aynı tuvaldeki katmanlar. "Hareketi Azalt" açıksa durur. Süs sayılır, ekran okuyucu atlar; adı ve işi üstünde durduğu düğmede yazar. */
 export function MomoCat({
   size,
   mood = "idle",
@@ -121,13 +119,15 @@ export function MomoCat({
 }: Props) {
   const still = useReducedMotion();
   const own = useMomoGesture(gestures && mood === "sleep" ? SLEEP_GESTURES : gestures);
-  const { gesture, at } = act ?? own;
+  const { gesture, at: playing } = act ?? own;
   const acting = !!act;
   const hat = season && hatFits(season, gear) ? season : null;
   const { ready, loaded } = useAllLoaded(PARTS + (hat ? 1 : 0) + (gear ? 1 : 0));
   const [blink] = useState(() => new Animated.Value(0));
   const [hop] = useState(() => new Animated.Value(0));
   const [lie] = useState(() => new Animated.Value(lying ? 1 : 0));
+  // Parçalar jest yokken de canlı bir değere bağlıdır: sabit değere geçerse iPhone yarıda kesilen jestin son karesinde bırakıyor.
+  const at = gesture ? playing : lie;
   const breath = useWave(5200, still || !lying);
 
   useEffect(() => {
@@ -170,6 +170,7 @@ export function MomoCat({
   const track = (inputRange: number[], outputRange: number[]) => at.interpolate({ inputRange, outputRange });
   const shut = gesture ? ASLEEP[gesture] : undefined;
   const tongue = gesture ? TONGUES[gesture] : undefined;
+  const moves = gesture ? MOVES[gesture] : undefined;
   const boxed = gesture === "box";
   const stands = gesture === "scratch";
   const kneads = gesture === "knead";
@@ -218,12 +219,12 @@ export function MomoCat({
           <Animated.View
             style={[
               styles.layer,
-              gesture && {
+              {
                 transformOrigin: GROUND_ORIGIN,
                 transform: [
-                  turn(MOVES[gesture].body),
-                  { scaleY: plain(smooth(MOVES[gesture].stretch ?? REST)) },
-                  { translateY: rise ? plain(rise, size / 146) : 0 },
+                  turn(moves?.body ?? FLAT),
+                  { scaleY: plain(smooth(moves?.stretch ?? FULL)) },
+                  { translateY: plain(rise ?? FLAT, size / 146) },
                 ],
               },
             ]}
@@ -236,7 +237,7 @@ export function MomoCat({
                 source={BODY}
                 fadeDuration={0}
                 onLoad={() => loaded("body")}
-                style={[styles.layer, { opacity: stands ? plain(SEATED) : 1 }]}
+                style={[styles.layer, { opacity: plain(stands ? SEATED : FULL) }]}
               />
             </Animated.View>
             <LyingBody lie={lie} breath={breath} onLoad={() => loaded("lying")} />
@@ -259,14 +260,14 @@ export function MomoCat({
               <Animated.View
                 style={[
                   styles.layer,
-                  gesture && {
+                  {
+                    opacity: plain(boxed ? FRONT : FULL),
                     transformOrigin: HEAD_ORIGIN,
                     transform: [
-                      { translateY: plain(smooth(MOVES[gesture].nod ?? STILL), size / 146) },
-                      turn(MOVES[gesture].head),
+                      { translateY: plain(smooth(moves?.nod ?? FLAT), size / 146) },
+                      turn(moves?.head ?? FLAT),
                     ],
                   },
-                  boxed && { opacity: plain(FRONT) },
                 ]}
               >
                 <MomoEars mood={mood} still={still} onLoad={loaded} />

@@ -1,7 +1,7 @@
 import { Animated, Image, type ImageSourcePropType, StyleSheet } from "react-native";
 
 import { FLIGHT, gaze } from "@/lib/momo-flight";
-import { type MomoGesture, type Track } from "@/lib/momo-gesture";
+import { FLAT, type MomoGesture, type Track } from "@/lib/momo-gesture";
 import { NAP_LOOK } from "@/lib/momo-nap";
 
 const WHITES: ImageSourcePropType = require("@/assets/images/momo/eyes.png");
@@ -82,9 +82,7 @@ export function MomoEyes({ gesture, at, size, onLoad }: Props) {
             style={[
               styles.layer,
               {
-                transform: look
-                  ? [{ translateX: move(look.x, shift) }, { translateY: move(look.y) }]
-                  : [{ translateX: (shift * size) / 146 }, { translateY: 0 }],
+                transform: [{ translateX: move(look?.x ?? FLAT, shift) }, { translateY: move(look?.y ?? FLAT) }],
               },
             ]}
           />

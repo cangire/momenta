@@ -104,14 +104,15 @@ export function MomoSide({ at, size, hat, gear, hatImage, gearImage }: Props) {
         {picture(MARKS)}
       </Part>
       {gear === "headphones" && gearImage ? picture(gearImage) : null}
-      <Part {...part} to={SHIFT.farWhisker} twin={SHIFT.nearWhisker} middle={-27}>
-        {picture(WHISKERS[0])}
-      </Part>
-      <Part {...part} to={SHIFT.nearWhisker} twin={SHIFT.farWhisker} middle={27}>
-        {picture(WHISKERS[1])}
-      </Part>
       <Part {...part} to={SHIFT.muzzle}>
         {picture(MUZZLE)}
+      </Part>
+      {/* Bıyıklar ağzının yanından çıkar, onunla birlikte kayar. */}
+      <Part {...part} to={SHIFT.farWhisker} twin={SHIFT.nearWhisker} middle={-13}>
+        {picture(WHISKERS[0])}
+      </Part>
+      <Part {...part} to={SHIFT.nearWhisker} twin={SHIFT.farWhisker} middle={13}>
+        {picture(WHISKERS[1])}
       </Part>
       {/* Göz resmi sol gözün yerindedir; öbürü 34 birim kayar (momo-eyes.tsx). */}
       {([-17, 17] as const).map((eye) => {

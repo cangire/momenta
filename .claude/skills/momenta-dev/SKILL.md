@@ -150,6 +150,17 @@ U=$(curl -s -H "expo-platform: ios" -H "accept: application/json" http://localho
 - Detay sayfasındaki bir pencereyi başka yerden de açmak gerekirse düğmeden ayır, denetimli bileşen yap
   (ör. `AddToListButton` → `ListPickerSheet`).
 
+## Çözülmüş hatalar (belirti → sebep → çözüm)
+
+Bir hata zor bulunduysa buraya ekle; yeni bir hatada önce belirtiyi burada ara.
+
+- **iPhone'da canlandırılan parça (ör. Momo'nun gövdesi) kayboluyor, web'de sorun yok.** Sebep: `useNativeDriver`'lı
+  canlandırma yarıda kesilip stil sabit değere geçince iPhone son kareyi (ör. `opacity: 0`) bırakıyor. Çözüm: parça
+  hareketsizken de bir `Animated.Value`'ya bağlı kalsın (`momo-cat.tsx`, `at`; düz çizelgeler `FLAT` ve `FULL`).
+  Yakalama: simülatörde jesti rastgele anda kesip video al, kareleri tara; web ve jest bunu göstermez.
+- **`e2e/calistir.sh … | tail` bitmiyor.** Sebep: testler biter ama arkadaki `deno` sunucusu kapanmayıp çıktıyı açık
+  tutar. Çözüm: çıktıyı dosyaya yaz, dosyayı oku; kalan `deno` sürecini kapat.
+
 ## Tarayıcıda doğrulama
 
 - Önizleme: `.claude/launch.json` → `mobile-web` (port 8081). Mobil boyut: `resize_window` preset `mobile`, bitince `desktop`.

@@ -83,9 +83,14 @@ export function useWave(duration: number, still: boolean): Animated.Value {
 }
 
 export type Track = [at: number[], value: number[]];
-const FLAT: Track = [
+/** Hareketsiz çizelgeler: duruşta 0 ve duruşta 1. */
+export const FLAT: Track = [
   [0, 1],
   [0, 0],
+];
+export const FULL: Track = [
+  [0, 1],
+  [1, 1],
 ];
 interface Moves {
   /** Baş boyundan eğilir (derece). */

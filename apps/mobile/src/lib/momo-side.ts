@@ -64,8 +64,8 @@ export const SHIFT = {
   brow: { x: -14, wide: 1 },
   farEar: { x: 3, wide: 0.9 },
   nearEar: { x: -3, wide: 1 },
-  farWhisker: { x: -15, wide: 0.7 },
-  nearWhisker: { x: -25, wide: 1 },
+  farWhisker: { x: -33, wide: 0.55 },
+  nearWhisker: { x: -33, wide: 0.95 },
   glasses: { x: -18, wide: 0.86 },
   hat: { x: -4, wide: 1 },
 };
