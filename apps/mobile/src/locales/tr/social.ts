@@ -526,8 +526,6 @@ const social = {
     sleep1: "Zzz… Bir bölüm daha mı?",
     sleep2: "Gözlerim kapanıyor… ama sorarsan uyanırım.",
     says: {
-      planned1: "“{title}” listede. Patimle işaretledim.",
-      planned2: "“{title}” mi? Güzel seçim, merakla bekliyorum.",
       started: {
         watch: "“{title}” başlıyor! Battaniyeyi ben ısıttım.",
         read: "“{title}” açıldı. Sayfaları sen çevir, benim patim büyük.",

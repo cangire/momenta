@@ -17,7 +17,7 @@ import { logError } from "@/lib/report-error";
 const SHOW_MS = 6000;
 
 /**
- * Kütüphanede bir şey eklenince, başlanınca, sezonu ya da kendisi bitince Momo içerikle ilgili tek cümle söyler; yazı
+ * Kütüphanede bir şeye başlanınca, sezonu ya da kendisi bitince Momo içerikle ilgili tek cümle söyler; yazı
  * kendiliğinden kaybolur, dokununca hemen kapanır. Üstte, başlık çubuğunun altında durur: bölüm ilerletme düğmeleri açıkta kalır. Günde en çok 5; kedi kapalıysa hiç. Bildirim değildir.
  */
 export function MomoSays() {

@@ -1,9 +1,9 @@
 import type { LibraryStatus } from "@momenta/shared";
 
-/** Kütüphanede az önce olan şey: eklendi, başlandı, ilerletildi ya da bitirildi. */
+/** Kütüphanede az önce olan şey: başlandı, ilerletildi ya da bitirildi. Listeye eklemede Momo susar. */
 export interface MomoMoment {
   mediaId: string;
-  kind: Exclude<LibraryStatus, "dropped"> | "progress";
+  kind: Exclude<LibraryStatus, "planned" | "dropped"> | "progress";
   episode?: number;
   season?: number;
   /** İlerlemeden önceki yer. */

@@ -51,14 +51,17 @@ test("filmi bitir: kutu çıkar, yenileyince kütüphanede bitmiş durur", async
   clean(errors);
 });
 
-test("listeye ekle: Momo bir söz söyler (yapay zekâ yokken hazır cümle), sonra kaybolur", async () => {
+test("listeye eklerken Momo susar; başlayınca söz söyler (yapay zekâ yokken hazır cümle), sonra kaybolur", async () => {
   const { page, errors } = await signIn(env, "deniz");
   await open(page, `/media/${MEDIA.oyun}`);
-  await page.getByText("Oynayacağım", { exact: true }).first().click();
   const soz = page.getByTestId("momo-says");
+  await page.getByText("Oynayacağım", { exact: true }).first().click();
+  await page.waitForTimeout(5000);
+  assert.equal(await soz.count(), 0);
+  await page.getByText("Oynuyorum", { exact: true }).first().click();
   await soz.getByText("“Minik Orman”", { exact: false }).waitFor();
   // Söz dururken durum düğmeleri basılabilir: üstlerini kapatmaz.
-  await page.getByText("Oynuyorum", { exact: true }).first().click({ trial: true });
+  await page.getByText("Oynayacağım", { exact: true }).first().click({ trial: true });
   await soz.waitFor({ state: "detached" });
   clean(errors);
 });

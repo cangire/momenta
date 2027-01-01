@@ -79,7 +79,8 @@ export async function saveLibraryEntry(
   });
   if (error) throw error;
   if (entry.status === "completed") emitFinished();
-  if (!quiet && entry.status !== "dropped") emitMomoMoment({ mediaId, kind: entry.status });
+  if (!quiet && entry.status !== "planned" && entry.status !== "dropped")
+    emitMomoMoment({ mediaId, kind: entry.status });
   // Takvim tarihleri hemen hesaplansın (arka planda; hata olursa gece işi zaten tarar).
   if (entry.status !== "dropped") refreshCalendarFor([mediaId]).catch(() => {});
 }
@@ -148,7 +149,7 @@ export async function saveProgress(
   if (error) throw error;
   if (status === "completed") emitFinished();
   const from = { season: existing.progress_season ?? 1, episode: existing.progress_episode ?? 0 };
-  const changed = status && status !== existing.status && status !== "dropped" ? status : null;
+  const changed = status && status !== existing.status && status === "in_progress" ? status : null;
   // Geri alınan bölümde kedi susar.
   if (status === "completed" || !isBefore(progress, from))
     emitMomoMoment({ mediaId, kind: status === "completed" ? status : (changed ?? "progress"), ...progress, from });
