@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { MomoSays } from "@/components/momo-says";
-import { setMomoHidden } from "@/lib/momo";
+import { setMomoHidden, setMomoQuiet } from "@/lib/momo";
 import { emitMomoMoment } from "@/lib/momo-moment";
 import { momoSays, takeTurn } from "@/lib/momo-says";
 import { momoTopic, rememberSaid } from "@/lib/momo-topic";
@@ -73,4 +73,16 @@ it("hak dolduysa ya da kedi kapalıysa söz yok", async () => {
   await act(async () => setMomoHidden(true));
   await moment();
   expect(takeTurn).not.toHaveBeenCalled();
+});
+
+it("yorumlar kapalıysa söz yok ve sunucuya gidilmez; yeniden açılınca konuşur", async () => {
+  await setMomoQuiet(true);
+  await render(<MomoSays />);
+  await moment();
+  expect(says()).toBeNull();
+  expect(takeTurn).not.toHaveBeenCalled();
+  expect(momoSays).not.toHaveBeenCalled();
+  await act(async () => setMomoQuiet(false));
+  await moment();
+  expect(says()).toBeTruthy();
 });

@@ -1,6 +1,6 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 
+import { deviceFlag } from "@/lib/device-flag";
 import { onFinished } from "@/lib/finished-event";
 
 /**
@@ -14,7 +14,6 @@ export type CatMood = MomoMood | "cross";
 /** Bir şey bitirince bu kadar süre sevinçli kalır. */
 const HAPPY_MS = 2 * 60 * 60_000;
 const SLEEP_UNTIL = 6;
-const KEY = "momenta.momoHidden";
 
 let finishedAt: number | null = null;
 /** Kaçıncı bitirme: sevinç cümlesi her seferinde değişsin. */
@@ -36,48 +35,29 @@ export function momoState(now = new Date()): MomoState {
   return { mood: now.getHours() < SLEEP_UNTIL ? "sleep" : "idle", turn: now.getDate() };
 }
 
-let hidden: boolean | null = null;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
+const hiddenFlag = deviceFlag("momenta.momoHidden");
+/** Kullanıcı kediyi kapattı mı; tercih okunana kadar null. */
+export const useMomoHidden = hiddenFlag.use;
+export const setMomoHidden = hiddenFlag.set;
 
+const quietFlag = deviceFlag("momenta.momoQuiet");
+/** Momo dursun ama içerikler hakkında konuşmasın; tercih okunana kadar null. */
+export const useMomoQuiet = quietFlag.use;
+export const setMomoQuiet = quietFlag.set;
+
+let talking = false;
+const listeners = new Set<() => void>();
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  if (hidden === null) {
-    AsyncStorage.getItem(KEY)
-      .catch(() => null)
-      .then((v) => {
-        // Okuma sürerken Ayarlar'dan seçildiyse o geçerli.
-        if (hidden !== null) return;
-        hidden = v === "1";
-        emit();
-      });
-  }
   return () => {
     listeners.delete(listener);
   };
 }
-
-/** Kullanıcı kediyi kapattı mı; tercih okunana kadar null (açılışta bir görünüp kaybolmasın). */
-export function useMomoHidden(): boolean | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => hidden,
-    () => null,
-  );
-}
-
-export async function setMomoHidden(value: boolean) {
-  hidden = value;
-  emit();
-  await AsyncStorage.setItem(KEY, value ? "1" : "0").catch(() => {});
-}
-
-let talking = false;
 /** Momo altta konuşurken "bitirdin" kutusundaki yerinden iner: ekranda tek kedi olsun. */
 export function setMomoTalking(value: boolean) {
   if (value === talking) return;
   talking = value;
-  emit();
+  listeners.forEach((l) => l());
 }
 
 export function useMomoTalking(): boolean {

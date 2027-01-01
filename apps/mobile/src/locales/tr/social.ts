@@ -550,8 +550,11 @@ const social = {
       },
     },
     setting: "Kedi Momo",
-    settingOn: "Açık: ana sayfada oturur, kütüphanene bakıp arada laf atar",
+    settingOn: "Açık: ana sayfada oturur, sevilmeyi bekler",
     settingOff: "Kapalı",
+    quiet: "Momo'nun yorumları",
+    quietOn: "Açık: bir şeye başlayınca ya da bitirince laf atar",
+    quietOff: "Kapalı: Momo durur ama içerikler hakkında konuşmaz",
   },
   assistant: {
     example1: "Bu akşam 2 saatim var, kafa dağıtacak bir film",

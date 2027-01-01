@@ -553,8 +553,11 @@ const social: Shape<typeof tr> = {
       },
     },
     setting: "Momo the cat",
-    settingOn: "On: sits on the home screen, comments on your library now and then",
+    settingOn: "On: sits on the home screen, waiting to be petted",
     settingOff: "Off",
+    quiet: "Momo's comments",
+    quietOn: "On: has something to say when you start or finish a title",
+    quietOff: "Off: Momo stays but doesn't comment on titles",
   },
   assistant: {
     example1: "I have 2 hours tonight, a movie to unwind with",

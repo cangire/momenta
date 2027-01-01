@@ -6,7 +6,7 @@ import { AiReportButton } from "@/components/ai-report-button";
 import { MomoCat } from "@/components/momo-cat";
 import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
-import { setMomoTalking, useMomoHidden } from "@/lib/momo";
+import { setMomoTalking, useMomoHidden, useMomoQuiet } from "@/lib/momo";
 import { gearFor } from "@/lib/momo-gear";
 import { onMomoMoment } from "@/lib/momo-moment";
 import { momoSays, takeTurn, type MomoSaying } from "@/lib/momo-says";
@@ -18,17 +18,18 @@ const SHOW_MS = 6000;
 
 /**
  * Kütüphanede bir şeye başlanınca, sezonu ya da kendisi bitince Momo içerikle ilgili tek cümle söyler; yazı
- * kendiliğinden kaybolur, dokununca hemen kapanır. Üstte, başlık çubuğunun altında durur: bölüm ilerletme düğmeleri açıkta kalır. Günde en çok 5; kedi kapalıysa hiç. Bildirim değildir.
+ * kendiliğinden kaybolur, dokununca hemen kapanır. Üstte, başlık çubuğunun altında durur: bölüm ilerletme düğmeleri açıkta kalır. Günde en çok 5; kedi ya da yorumları kapalıysa hiç (sunucuya da gidilmez). Bildirim değildir.
  */
 export function MomoSays() {
   const hidden = useMomoHidden();
+  const quiet = useMomoQuiet();
   const season = useOwnSeason();
   const { top } = useSafeAreaInsets();
   const [saying, setSaying] = useState<(MomoSaying & { happy: boolean }) | null>(null);
   const [fade] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
-    if (hidden !== false) return;
+    if (hidden !== false || quiet !== false) return;
     let cancelled = false;
     // Hakkı okuyup yazan adımlar üst üste binmesin (art arda iki kayıt tek söz).
     let queue = Promise.resolve();
@@ -49,7 +50,7 @@ export function MomoSays() {
       stop();
       setSaying(null);
     };
-  }, [hidden]);
+  }, [hidden, quiet]);
 
   useEffect(() => {
     setMomoTalking(!!saying);
