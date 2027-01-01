@@ -1,0 +1,73 @@
+# Web sitesini (mymomenta.app) elle yayınlar: GitHub → Actions → "Web sitesini yayınla" → Run workflow.
+# Yalnızca main'den ve yalnızca elle çalışır; birleştirmek siteyi kendiliğinden yayınlamaz.
+#
+# Bir kez eklenmesi gerekenler (Settings → Secrets and variables → Actions):
+#   Secrets   → CLOUDFLARE_API_TOKEN   ("Edit Cloudflare Workers" şablonu, IP kısıtlaması olmadan)
+#   Variables → EXPO_PUBLIC_KLIPY_KEY  (site kodunda zaten herkese açık; eas.json'da olmadığı için burada)
+# Diğer ayarlar eas.json'daki production değerlerinden gelir.
+name: Web sitesini yayınla
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Siteyi derle
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_KLIPY_KEY: ${{ vars.EXPO_PUBLIC_KLIPY_KEY }}
+        run: |
+          eval "$(node -p 'Object.entries(require("./eas.json").build.production.env).map(([k, v]) => `export ${k}=${JSON.stringify(v)}`).join("\n")')"
+          npx expo export -p web
+
+      # Ayarı eksik bir site yayına çıkmasın ("Supabase ayarlanmamış" ekranı, çalışmayan giriş ya da GIF arama).
+      - name: Ayarlar sitede mi
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_KLIPY_KEY: ${{ vars.EXPO_PUBLIC_KLIPY_KEY }}
+        run: |
+          for name in EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY EXPO_PUBLIC_TURNSTILE_SITE_KEY EXPO_PUBLIC_SENTRY_DSN EXPO_PUBLIC_KLIPY_KEY; do
+            value="$(node -p 'process.env[process.argv[1]] || require("./eas.json").build.production.env[process.argv[1]] || ""' "$name")"
+            if [ -z "$value" ] || ! grep -rqF -- "$value" dist/_expo/static/js/web; then
+              echo "::error::$name sitede yok, yayın durduruldu."
+              exit 1
+            fi
+          done
+
+      - name: Yayınla
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npx -y wrangler@4.177.0 deploy --config web-host/wrangler.toml
+
+      - name: Canlı site yeni sürümü gösteriyor mu
+        run: |
+          grep -oE '/_expo/static/js/web/[^"]+\.js' apps/mobile/dist/index.html | sort > yeni.txt
+          test -s yeni.txt
+          for i in 1 2 3 4 5 6; do
+            curl -fsS "https://mymomenta.app/?v=$GITHUB_RUN_ID-$i" | grep -oE '/_expo/static/js/web/[^"]+\.js' | sort > canli.txt || true
+            if cmp -s yeni.txt canli.txt; then echo "Site güncel."; exit 0; fi
+            sleep 10
+          done
+          echo "::error::Yayın tamamlandı ama site hâlâ eski sürümü gösteriyor."
+          exit 1

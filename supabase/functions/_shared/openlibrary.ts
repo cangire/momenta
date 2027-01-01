@@ -9,9 +9,9 @@ const BASE = "https://openlibrary.org";
 const COVERS = "https://covers.openlibrary.org/b/id";
 // Open Library bazen yavaş: aramayı bekletmemek için kısa zaman aşımı.
 const TIMEOUT_MS = 10000; // arka planda tamamlanabilir; arama yanıtı bunu beklemez
-// Uygulamayı tanıtan User-Agent (Open Library bunu rica ediyor); kişisel bilgi içermez.
-// Open Library, uygulama adı ve sitesiyle kendini tanıtan istemcilere daha yüksek hız sınırı tanıyor.
-const HEADERS = { "User-Agent": "Momenta/1.0 (https://cangires-team-momenta.expo.app)" };
+// Uygulamayı tanıtan User-Agent: ad ve destek adresi olunca sınır saniyede 3 istek, yoksa 1 (Open Library API kuralları).
+// Kişisel bilgi içermez.
+const HEADERS = { "User-Agent": "Momenta/1.0 (https://mymomenta.app; destek@mymomenta.app)" };
 
 interface OlDoc {
   key: string; // "/works/OL123W"

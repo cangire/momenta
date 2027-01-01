@@ -22,6 +22,7 @@ import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
 import { usePaymentsOpen } from "@/lib/payments";
 import { logError, showError } from "@/lib/report-error";
 import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
+import { setMomoHidden, useMomoHidden } from "@/lib/momo";
 import { getHideTitleMemes, setHideTitleMemes } from "@/lib/title-memes-pref";
 import { getAdminAccess } from "@/lib/admin-access";
 import { supabase } from "@/lib/supabase";
@@ -66,6 +67,7 @@ export default function SettingsScreen() {
   const { session, profile, signOut } = useAuth();
   const userId = session?.user.id;
   const [switching, setSwitching] = useState(false);
+  const momoHidden = useMomoHidden();
   const [deleting, setDeleting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -366,6 +368,12 @@ export default function SettingsScreen() {
           label: t("settings.titleMode"),
           hint: t(TITLE_MODE_TEXT[getTitleMode()].label),
           onPress: () => setPickingTitles(true),
+        },
+        {
+          icon: "paw-outline",
+          label: t("momo.setting"),
+          hint: t(momoHidden ? "momo.settingOff" : "momo.settingOn"),
+          onPress: () => void setMomoHidden(!momoHidden),
         },
       ],
     },

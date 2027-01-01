@@ -139,7 +139,7 @@ export function ReviewsSection({ mediaId, type, syncKey = 0, onChange, title }: 
             if (rating !== (entry?.rating ?? null)) {
               // Yorum yazıp puan veren içeriği bitirmiş sayılır; devam ediyorsa durumu korunur.
               const status = entry && entry.status !== "planned" ? entry.status : "completed";
-              await saveLibraryEntry(userId, mediaId, { status, rating });
+              await saveLibraryEntry(userId, mediaId, { status, rating }, { quiet: true });
               onChange?.();
             }
             setEditing(false);

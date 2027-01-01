@@ -8,7 +8,13 @@
     "lint": "pnpm -r --if-present lint",
     "test": "pnpm test:client && pnpm test:server",
     "test:client": "pnpm --filter mobile exec jest && pnpm --filter @momenta/shared test",
-    "test:server": "npx -y deno@2 test --config supabase/tests/deno.json --allow-env --allow-net --allow-read=supabase/functions,share-worker,poll-worker,web-host supabase/functions/_shared/ supabase/tests/ share-worker/src/ poll-worker/src/ web-host/src/"
+    "test:server": "npx -y deno@2 test --config supabase/tests/deno.json --allow-env --allow-net --allow-read=supabase/functions,share-worker,poll-worker,web-host supabase/functions/_shared/ supabase/tests/ share-worker/src/ poll-worker/src/ web-host/src/",
+    "e2e": "e2e/calistir.sh"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "playwright-core": "1.63.0"
+  }
 }

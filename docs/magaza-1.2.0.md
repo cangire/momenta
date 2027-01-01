@@ -240,6 +240,32 @@ RevenueCat, IP adresinden ülke çıkarabiliyor; Google bunu yaklaşık konum sa
 ve bölüm yorumu zaten bildirilen "Kullanıcı içeriği" altında. **İşaretlenecek:** "Yaklaşık konum"
 (hesaba bağlı, izleme yok, uygulama işlevi).
 
+## 6. Ekran görüntüleri: çekim listesi (taslak)
+
+Sıra mağaza vaadini izler: önce grup, sonra kütüphane. Üst yazı görselin üstüne biner, en çok iki satır.
+
+| # | Ekran | Görünüm | Türkçe üst yazı | English |
+|---|---|---|---|---|
+| 1 | Grup sohbeti, açık anket | Gece | Bu akşam ne izlesek? Birlikte seçin. | What to watch tonight? Decide together. |
+| 2 | Kütüphane, karışık türler | Gece | İzlediğin, okuduğun, oynadığın tek yerde | Everything you watch, read and play |
+| 3 | Dizi sayfası, bölüm ilerlemesi | Gündüz | Nerede kaldığını unutma | Never lose your place |
+| 4 | Bölüm yorumları, ileriki bölüm kapalı | Gece | Bölüm bölüm konuş, spoiler yeme | Talk episodes, skip the spoilers |
+| 5 | Takvim / bugün gelenler | Gündüz | Bugün ne çıktı, tek bakışta | See what's out today |
+| 6 | Rozetler | Gece | Bitirdikçe rozet aç | Finish things, unlock badges |
+
+**Boyutlar**
+
+- iPhone 6,9": 1320×2868 (iPhone 18 Pro Max simülatörü).
+- iPad 13": 2064×2752. Uygulama iPad'i desteklediği için gerekir.
+- Google Play telefon: 1080×1920. iPhone görüntüsü Play'in en çok 2:1 oranını aşar, ayrıca hazırlanır.
+- Google Play öne çıkan görsel: 1024×500.
+
+**Çekim kuralları**
+
+- Örnek hesap ve uydurma kişilerle çekilir; gerçek kullanıcı adı, fotoğrafı ya da mesajı görünmez.
+- Film afişi ve kitap kapağı üçüncü kişilerin eseridir. Telifi dolmuş eserler ya da kapaksız kartlar seçilir.
+- Üyelik ve fiyat görünmez. Durum çubuğu: 9:41, dolu pil.
+
 ## Kaynaklar
 
 2026-12-26'da okundu:

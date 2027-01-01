@@ -46,10 +46,10 @@ const SHELVES: ShelfDef[] = [
   { key: "music_am_v2", title: "", source: "applemusic", load: () => topChart(region()).then((r) => r.items), variant: "region" },
   { key: "podcasts", title: "", source: "itunes", load: () => topPodcasts(region()), variant: "region" },
   { key: "books", title: "Gündemdeki kitaplar", source: "openlibrary", load: openLibraryTrending },
-  // Anahtar değişince eski önbellek kullanılmaz. v9: Fikir Turu, Daktilo1984. v8: Sarkaç görselsiz. v7: Perspektif (Türkçe Fikir / Siyaset). v6: Türkçe kullanıcıya önce Türkçe yayınlar. v4: akademik veri tabanı yerine seçilmiş bilim / fikir / sol
+  // Anahtar değişince eski önbellek kullanılmaz. v10: her konuda en az 3 yayın. v9: Fikir Turu, Daktilo1984. v8: Sarkaç görselsiz. v7: Perspektif (Türkçe Fikir / Siyaset). v6: Türkçe kullanıcıya önce Türkçe yayınlar. v4: akademik veri tabanı yerine seçilmiş bilim / fikir / sol
   // yayınların güncel yazıları (RSS): Evrim Ağacı, Sarkaç, bianet, Quanta, Aeon, Nautilus, The Conversation…
   {
-    key: "articles_v9",
+    key: "articles_v10",
     title: "Okuma köşesi",
     source: "feeds",
     // İngilizce kullanıcıya yalnızca İngilizce yayınlar.
@@ -75,7 +75,7 @@ const SHELF_TITLES_EN: Record<string, string> = {
   novels: "Trending light novels",
   games: "New game releases",
   books: "Trending books",
-  articles_v9: "Reading corner",
+  articles_v10: "Reading corner",
 };
 
 type Shelf = { key: string; title: string; items: unknown[] };

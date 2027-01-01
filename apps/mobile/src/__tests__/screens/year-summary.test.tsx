@@ -5,6 +5,7 @@ import YearSummaryScreen from "@/app/(app)/year-summary";
 import { getMyGroups, sendGroupMessage, type GroupSummary } from "@/lib/groups";
 import { listMutuals, sendMessage, startChat } from "@/lib/social";
 import { t } from "@/lib/i18n";
+import { setOwnTheme } from "@/lib/own-season";
 import { listFinishedIn } from "@/lib/library";
 import { getLikedLists } from "@/lib/lists";
 import { getYearSummary, type YearSummary } from "@/lib/year-summary";
@@ -20,6 +21,7 @@ jest.mock("expo-router", () => ({
     },
   },
 }));
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 const mockAuth = { session: { user: { id: "me" } } };
 jest.mock("@/providers/auth-provider", () => ({ useAuth: () => mockAuth }));
 jest.mock("@/lib/social", () => ({
@@ -199,4 +201,18 @@ it("yılın beğenilen listeleri puanı ya da beğenisiyle görünür", async ()
   expect(getLikedLists).toHaveBeenCalledWith(2026);
   expect(screen.getByText(`${t("list.itemCount", { count: 12 })} · ★ 9`)).toBeTruthy();
   expect(screen.getByText(`${t("list.itemCount", { count: 5 })} · ♥ ${t("list.liked")}`)).toBeTruthy();
+});
+
+it("destekçinin yıl kartı seçtiği mevsimle süslenir, temasızda sade kalır", async () => {
+  jest.mocked(getYearSummary).mockResolvedValue(sample);
+  setOwnTheme("me", "summer");
+  const themed = await render(<YearSummaryScreen />);
+  await screen.findByTestId("year-card");
+  expect(screen.getByTestId("sparks-summer", { includeHiddenElements: true })).toBeTruthy();
+  await themed.unmount();
+  setOwnTheme("me", "off");
+  await render(<YearSummaryScreen />);
+  await screen.findByTestId("year-card");
+  expect(screen.queryByTestId(/sparks/, { includeHiddenElements: true })).toBeNull();
+  setOwnTheme(null, null);
 });

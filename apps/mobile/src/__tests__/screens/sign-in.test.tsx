@@ -1,9 +1,12 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
+import { Alert } from "react-native";
 
 import SignInScreen from "@/app/sign-in";
 import { t } from "@/lib/i18n";
 
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 const mockAuth = {
   signInWithPassword: jest.fn(),
   signUp: jest.fn(),
@@ -207,6 +210,42 @@ describe("şifremi unuttum", () => {
     await press(t("signIn.savePassword"));
     await show(t("signIn.codeInvalid"));
     expect(mockAuth.updateUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("sızdırılmış şifre", () => {
+  const leaked = {
+    message: "Password is known to be weak and easy to guess, please choose a different one.",
+    reasons: ["pwned"],
+  };
+
+  it("kayıtta nedeni söylenir", async () => {
+    await render(<SignInScreen />);
+    await press(t("signIn.noAccount"));
+    mockAuth.signUp.mockResolvedValue({ data: {}, error: leaked });
+    await type(t("signIn.email"), "can@ornek.com");
+    await type(t("signIn.password"), "yeni-sifre-9");
+    await press(t("signIn.signUp"));
+    await show(t("authErrors.passwordLeaked"));
+  });
+
+  it("sıfırlamada oturum açıldığı için uyarı kutusu çıkar ve yeni şifre ekranına götürür", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    await render(<SignInScreen />);
+    await press(t("signIn.forgotPassword"));
+    await type(t("signIn.email"), "can@ornek.com");
+    await press(t("signIn.sendCode"));
+    await show(t("signIn.resetSent"));
+    mockAuth.updateUser.mockResolvedValue({ data: {}, error: leaked });
+    await type(t("signIn.code"), "12345678");
+    await type(t("signIn.newPassword"), "yeni-sifre-9");
+    await press(t("signIn.savePassword"));
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    const [title, body, buttons] = alert.mock.calls[0];
+    expect([title, body]).toEqual([t("authErrors.passwordNotChanged"), t("authErrors.passwordLeaked")]);
+    buttons?.[1].onPress?.();
+    expect(router.push).toHaveBeenCalledWith("/new-password");
+    alert.mockRestore();
   });
 });
 

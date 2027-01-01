@@ -234,7 +234,10 @@ const account: Shape<typeof tr> = {
     invalidCredentials: "Incorrect email or password.",
     emailNotConfirmed: "You haven't confirmed your email address yet. Check your inbox.",
     alreadyRegistered: "An account with this email already exists.",
-    passwordShort: "Password must be at least 6 characters.",
+    passwordShort: "Password must be at least 8 characters.",
+    passwordLeaked: "This password appears in known data leaks. Choose a different one to protect your account.",
+    passwordNotChanged: "Your password wasn't changed",
+    chooseAnother: "Choose another password",
     invalidEmail: "Enter a valid email address.",
     rateLimit: "Too many attempts, please try again in a bit.",
     network: "Connection error. Check your internet.",
@@ -522,10 +525,10 @@ const account: Shape<typeof tr> = {
     assistant: {
       title: 'Assistant: "What should I watch tonight?"',
       step1:
-        'Tap the "Ask the assistant" bar on the home screen and write what you want: length, mood, who with, platform…',
+        'Tap Momo the cat on the home screen, or the bar below, and write what you want: length, mood, who with, platform…',
       step2:
         "The assistant gives you 3-5 options from your want-to-watch list and your personal recommendations, with reasons and the platforms where they're available in Turkey.",
-      step3: "The more you add to your library and rate, the better the picks get. You have 20 questions a day.",
+      step3: "The more you add to your library and rate, the better the picks get. You have 20 questions a day. If you'd rather not have the cat, turn it off in Settings → Momo the cat.",
       go: "Open the assistant",
     },
     recommend: {
@@ -798,9 +801,11 @@ const account: Shape<typeof tr> = {
       "For complaints and requests: {contact}. As a consumer you keep your right to apply to consumer arbitration committees or consumer courts.",
   },
   supporterTheme: {
-    title: "Profile theme",
+    title: "Supporter theme",
+    sample: "The box you get when you finish",
+    sampleSub: "Changes with your theme",
     settingsHint: "Seasonal color and emoji",
-    lead: "Everyone who opens your profile sees this theme. Automatic changes with the seasons and has a special look for New Year.",
+    lead: "Everyone who opens your profile sees this theme. It also dresses up your year in review card and the boxes you get when you finish something or unlock a badge, and Momo the cat dresses to match. Automatic changes with the seasons and has a special look for New Year.",
     auto: "Automatic (current season)",
     winter: "Winter",
     spring: "Spring",
@@ -822,7 +827,7 @@ const account: Shape<typeof tr> = {
     supporterPerk1: "No ads (sponsored cards) in the feed",
     supporterPerk2: "Supporter badge on your profile",
     supporterPerk3: "Helps keep Momenta free",
-    supporterPerk5: "A profile theme and emoji that change with the seasons",
+    supporterPerk5: "A theme that changes with the seasons, on your profile and celebration boxes",
     supporterPerk4: "Optionally hide moments and clips on title pages",
     thanks: "Thank you!",
     thanksBody: "Your membership will be active in a few seconds.",

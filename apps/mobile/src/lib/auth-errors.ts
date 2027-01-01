@@ -1,7 +1,16 @@
-/** Supabase Auth hata mesajlarını Türkçeye çevirir. */
 import { t } from "@/lib/i18n";
-export function authErrorTr(message: string): string {
+
+type AuthErrorLike = { message: string; reasons?: string[] };
+
+/** Sunucu, bilinen veri sızıntılarında geçen şifreyi kabul etmedi (Supabase: leaked password protection). */
+export const isLeakedPassword = (e: AuthErrorLike) =>
+  !!e.reasons?.includes("pwned") || /known to be weak/i.test(e.message);
+
+/** Supabase Auth hata mesajlarını Türkçeye çevirir. */
+export function authErrorTr(error: string | AuthErrorLike): string {
+  const message = typeof error === "string" ? error : error.message;
   const m = message.toLowerCase();
+  if (isLeakedPassword(typeof error === "string" ? { message } : error)) return t("authErrors.passwordLeaked");
   if (m.includes("invalid login credentials")) return t("authErrors.invalidCredentials");
   if (m.includes("email not confirmed")) return t("authErrors.emailNotConfirmed");
   if (m.includes("user already registered")) return t("authErrors.alreadyRegistered");

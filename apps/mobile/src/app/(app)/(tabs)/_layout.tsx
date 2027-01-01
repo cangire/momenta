@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
@@ -10,6 +11,7 @@ export default function AppLayout() {
   const { count } = useUnread();
   // Bilgisayarda ve geniş tablet pencerelerinde sekmeler solda menü olarak, simgenin yanında adıyla.
   const wide = useSideTabs();
+  const { top } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -19,7 +21,13 @@ export default function AppLayout() {
         // Sol menüde etkin sekmenin zemini (varsayılan mavi zeminde vurgu rengi okunmuyor).
         tabBarActiveBackgroundColor: wide ? colors.surface : undefined,
         tabBarStyle: wide
-          ? { backgroundColor: colors.bg, borderRightColor: colors.border, width: SIDEBAR_WIDTH, paddingTop: 16 }
+          ? {
+              backgroundColor: colors.bg,
+              borderRightColor: colors.border,
+              width: SIDEBAR_WIDTH,
+              // Tablette ilk sekme saatin altında kalmasın.
+              paddingTop: top + 16,
+            }
           : { backgroundColor: colors.bg, borderTopColor: colors.border },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,

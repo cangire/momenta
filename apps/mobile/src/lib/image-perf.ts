@@ -22,8 +22,12 @@ function report(kind: "slow" | "failed", url: string, ms?: number) {
   const key = `${kind}:${host}`;
   if (reported.has(key) || reported.size >= MAX_REPORTS) return;
   reported.add(key);
-  Sentry.captureMessage(kind === "slow" ? `Görsel yavaş yüklendi: ${host}` : `Görsel yüklenemedi: ${host}`, {
+  // captureMessage değil captureEvent: ilki uyarıya kod satırı ekliyor, Sentry de başlığı ve gruplamayı ilgisiz bir
+  // satırdan yapıyordu (MOMENTA-MOBILE-3X, 3Y). Parmak izi her sunucunun uyarısını ayrı başlıkta toplar.
+  Sentry.captureEvent({
+    message: kind === "slow" ? `Görsel yavaş yüklendi: ${host}` : `Görsel yüklenemedi: ${host}`,
     level: "warning",
+    fingerprint: ["image", kind, host],
     tags: { where: `image.${kind}`, image_host: host },
     extra: ms === undefined ? undefined : { ms, seconds: Math.round(ms / 1000) },
   });

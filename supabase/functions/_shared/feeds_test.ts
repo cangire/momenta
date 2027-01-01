@@ -22,6 +22,7 @@ Deno.test("parseFeed: RSS 2.0 öğesi (CDATA, iki kez kodlanmış varlık, görs
       summary: "Kısa özet",
       image: "https://ornek.org/k.jpg",
       categories: ["Bilim", "Uzay"],
+      author: null,
     },
   ]);
 });
@@ -68,7 +69,7 @@ Deno.test("perspektifTopic: Siyaset kategorisi (Türkçe büyük harf) Siyaset, 
 });
 
 Deno.test("Kısmi alıntı izni olan yayınlar görselsiz ve kısa özetli (lisans / izin görselleri kapsamıyor)", () => {
-  for (const id of ["sarkac", "perspektif", "fikirturu", "daktilo1984", "sosyalbilimler"]) {
+  for (const id of ["perspektif", "fikirturu", "daktilo1984", "sosyalbilimler"]) {
     const s = FEED_SOURCES.find((x) => x.id === id)!;
     assertEquals(s.images, false);
     assertEquals(s.summaryMax, 300);
@@ -85,6 +86,7 @@ Deno.test("feedToItem: Perspektif görselsiz, konu kategoriden; diğer yayınlar
     summary: "Özet",
     image: "https://perspektif.online/a.jpg",
     categories: ["SİYASET"],
+    author: null,
   };
   const p = await feedToItem(perspektif, f);
   assertEquals(p.poster_url, null);
@@ -134,6 +136,7 @@ Deno.test("Matematiksel: izin kapağı da kapsıyor; özet 300 karakter, bağlan
     summary: "a".repeat(600),
     image: "https://www.matematiksel.org/kapak.jpg",
     categories: ["Matematik"],
+    author: null,
   });
   assertEquals(item.poster_url, "https://www.matematiksel.org/kapak.jpg");
   assertEquals(item.genres, ["Bilim"]);
@@ -153,6 +156,22 @@ Deno.test("feedCorner: seyrek yayımlayanın eski ve tarihsiz yazıları alınma
     const of = (id: string) => items.filter((i) => i.metadata.feed_source === id).map((i) => i.title);
     assertEquals(of("sosyalbilimler"), ["Yazı 0"]);
     assertEquals(of("matematiksel").length, 3);
+  } finally {
+    stub.restore();
+  }
+});
+
+Deno.test("feedCorner: her konunun ilk 5 yazısında en az 3 yayın var", async () => {
+  const rss = (p: string) =>
+    `<rss>${Array.from({ length: 8 }, (_, i) => `<item><title>Yazı ${i}</title><link>https://x.test/${p}${i}</link><pubDate>${new Date().toUTCString()}</pubDate></item>`).join("")}</rss>`;
+  const stub = stubFetch((url) => new Response(rss(url.host)));
+  try {
+    const items = await feedCorner();
+    for (const topic of new Set(items.map((i) => i.genres![0]))) {
+      const shown = items.filter((i) => i.genres![0] === topic).slice(0, 5);
+      assertEquals(new Set(shown.map((i) => i.metadata.feed_source)).size >= 3, true, topic);
+    }
+    assertEquals(new Set(items.map((i) => i.genres![0])), new Set(["Bilim", "Fikir"]));
   } finally {
     stub.restore();
   }

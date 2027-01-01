@@ -13,7 +13,8 @@ Deno.test("buildEvent: kişisel veri taşımaz, hata bilgisi doğru", () => {
   assertEquals(ev.tags.status, "500");
   assertEquals(ev.event_id.length, 32);
   const s = JSON.stringify(ev);
-  assert(!s.includes("user"), "kullanıcı alanı olmamalı");
+  // Alan adına bakılır: hata yolundaki klasör adı ("/home/user/…") kişisel veri değildir.
+  assert(!/"user[^"]*":/i.test(s), "kullanıcı alanı olmamalı");
   assert(!("request" in ev), "istek ayrıntısı olmamalı");
 });
 
