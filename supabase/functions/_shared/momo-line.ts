@@ -37,7 +37,7 @@ export const KEEP = 3;
 /** Kişi saklananların hepsini duyduysa (tekrar izleme) bu sayıya kadar yenisi yazdırılır. */
 export const KEEP_MAX = 8;
 
-/** Aynı kişi aynı eserde başlarken, ilk iki sezon finalinde ve bitirirken başka cümleye denk gelsin. */
+/** Aynı kişi aynı eserde başlarken, sezon finallerinde ve bitirirken başka cümleye denk gelsin. */
 const slot = (kind: MomoKind, season: number) =>
   kind === "in_progress" ? 0 : kind === "completed" ? 3 : Math.max(season, 1);
 
