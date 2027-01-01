@@ -24,7 +24,9 @@ let mockOpen = true;
 jest.mock("@/lib/payments", () => ({ usePaymentsOpen: () => mockOpen }));
 jest.mock("@/lib/supabase", () => ({
   supabase: {
-    rpc: jest.fn((fn: string) => Promise.resolve({ data: fn === "admin_access" ? (mockAdmin ? "ok" : "none") : null, error: null })),
+    rpc: jest.fn((fn: string) =>
+      Promise.resolve({ data: fn === "admin_access" ? (mockAdmin ? "ok" : "none") : null, error: null }),
+    ),
   },
 }));
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn(), showError: jest.fn() }));
@@ -168,6 +170,18 @@ it("satış kapalıyken üyelik ve yalnızca üyelere açık ayar satırı gör�
   expect(screen.queryByText(t("settings.hideTitleMemes"))).toBeNull();
   expect(screen.queryByText(t("supporterTheme.title"))).toBeNull();
   mockOpen = true;
+});
+
+it("Momo'nun yorumları ayrı kapatılır; kedi kapalıyken bu seçenek görünmez", async () => {
+  await render(<SettingsScreen />);
+  await fireEvent.press(await screen.findByText(t("momo.quietOn")));
+  expect(await screen.findByText(t("momo.quietOff"))).toBeTruthy();
+  expect(screen.getByText(t("momo.settingOn"))).toBeTruthy();
+  await fireEvent.press(screen.getByText(t("momo.quietOff")));
+  await fireEvent.press(screen.getByText(t("momo.settingOn")));
+  expect(screen.queryByText(t("momo.quiet"))).toBeNull();
+  await fireEvent.press(screen.getByText(t("momo.settingOff")));
+  expect(await screen.findByText(t("momo.quietOn"))).toBeTruthy();
 });
 
 it("kedi Momo ayarlardan kapatılır ve yeniden açılır", async () => {

@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
-import { momoState, setMomoHidden, useMomoHidden } from "@/lib/momo";
+import { momoState, setMomoHidden, setMomoQuiet, useMomoHidden, useMomoQuiet } from "@/lib/momo";
 import { emitFinished } from "@/lib/finished-event";
 
 const at = (hour: number) => new Date(2027, 0, 5, hour, 30);
@@ -30,4 +30,13 @@ it("tercih okunana kadar bilinmiyor; kapatınca her yerde kapanır ve cihazda ka
   expect(await AsyncStorage.getItem("momenta.momoHidden")).toBe("1");
   await act(async () => setMomoHidden(false));
   expect(result.current).toBe(false);
+});
+
+it("yorumları kapatmak kediyi kapatmaz; varsayılan açık, seçim cihazda kalır", async () => {
+  const { result } = await renderHook(() => ({ quiet: useMomoQuiet(), hidden: useMomoHidden() }));
+  await waitFor(() => expect(result.current).toEqual({ quiet: false, hidden: false }));
+  await act(async () => setMomoQuiet(true));
+  expect(result.current).toEqual({ quiet: true, hidden: false });
+  expect(await AsyncStorage.getItem("momenta.momoQuiet")).toBe("1");
+  await act(async () => setMomoQuiet(false));
 });

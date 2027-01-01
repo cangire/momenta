@@ -22,7 +22,7 @@ import { deleteAccount, ReauthRequiredError } from "@/lib/profile";
 import { usePaymentsOpen } from "@/lib/payments";
 import { logError, showError } from "@/lib/report-error";
 import { getHideReadReceipts, setHideReadReceipts } from "@/lib/social";
-import { setMomoHidden, useMomoHidden } from "@/lib/momo";
+import { setMomoHidden, setMomoQuiet, useMomoHidden, useMomoQuiet } from "@/lib/momo";
 import { getHideTitleMemes, setHideTitleMemes } from "@/lib/title-memes-pref";
 import { getAdminAccess } from "@/lib/admin-access";
 import { supabase } from "@/lib/supabase";
@@ -68,6 +68,7 @@ export default function SettingsScreen() {
   const userId = session?.user.id;
   const [switching, setSwitching] = useState(false);
   const momoHidden = useMomoHidden();
+  const momoQuiet = useMomoQuiet();
   const [deleting, setDeleting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -375,6 +376,17 @@ export default function SettingsScreen() {
           hint: t(momoHidden ? "momo.settingOff" : "momo.settingOn"),
           onPress: () => void setMomoHidden(!momoHidden),
         },
+        // Kedi kapalıyken zaten konuşmaz.
+        ...(momoHidden
+          ? []
+          : [
+              {
+                icon: "chatbox-outline" as const,
+                label: t("momo.quiet"),
+                hint: t(momoQuiet ? "momo.quietOff" : "momo.quietOn"),
+                onPress: () => void setMomoQuiet(!momoQuiet),
+              },
+            ]),
       ],
     },
     {
