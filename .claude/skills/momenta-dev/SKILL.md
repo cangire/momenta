@@ -158,6 +158,10 @@ Bir hata zor bulunduysa buraya ekle; yeni bir hatada önce belirtiyi burada ara.
   canlandırma yarıda kesilip stil sabit değere geçince iPhone son kareyi (ör. `opacity: 0`) bırakıyor. Çözüm: parça
   hareketsizken de bir `Animated.Value`'ya bağlı kalsın (`momo-cat.tsx`, `at`; düz çizelgeler `FLAT` ve `FULL`).
   Yakalama: simülatörde jesti rastgele anda kesip video al, kareleri tara; web ve jest bunu göstermez.
+- **Jestin ortasında gövde yok, sonra geri geliyor (tırmalama).** Sebep: o jestin kendi gövde resmi var
+  (`upright.png`); resim gecikince ya da hata verince jest yine de başlıyordu. Çözüm: `GestureImage`'lerin hepsi
+  gelmeden jest başlamaz, hata verirse atlanır (`lib/momo-play.ts`). Yakalama: Metro'da
+  `config.server.enhanceMiddleware` ile o resmin isteğini geciktir.
 - **`e2e/calistir.sh … | tail` bitmiyor.** Sebep: testler biter ama arkadaki `deno` sunucusu kapanmayıp çıktıyı açık
   tutar. Çözüm: çıktıyı dosyaya yaz, dosyayı oku; kalan `deno` sürecini kapat.
 
