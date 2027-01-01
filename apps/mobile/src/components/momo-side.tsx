@@ -7,7 +7,7 @@ import type { MomoGear } from "@/lib/momo-gear";
 import type { Track } from "@/lib/momo-gesture";
 import { NAP_HEAD, NAP_LOOK } from "@/lib/momo-nap";
 import { BITES } from "@/lib/momo-plan";
-import { SHIFT, SIDE, TURN } from "@/lib/momo-side";
+import { SHIFT, shiftAt, SIDE, TURN } from "@/lib/momo-side";
 import type { Season } from "@/lib/supporter-theme";
 
 const RIM: ImageSourcePropType = require("@/assets/images/momo/turn-rim.png");
@@ -36,6 +36,8 @@ interface PartProps {
   size: number;
   /** Dönünce gittiği yer. */
   to: { x: number; wide: number };
+  /** Yüzün karşı yanındaki eşi: öbür yana dönerken onun yerine geçer. */
+  twin?: { x: number; wide: number };
   /** Çizildiği yerin ortası: oradan daralır. */
   middle?: number;
   /** Çizildiği yerden önden durduğu yere. */
@@ -43,7 +45,7 @@ interface PartProps {
   children: ReactNode;
 }
 /** Yüzün bir parçası: baş döndükçe gittiği yana kayar. */
-function Part({ at, size, to, middle = 0, from = 0, children }: PartProps) {
+function Part({ at, size, to, twin, middle = 0, from = 0, children }: PartProps) {
   const [inputRange, turn] = TURN;
   return (
     <Animated.View
@@ -55,10 +57,10 @@ function Part({ at, size, to, middle = 0, from = 0, children }: PartProps) {
             {
               translateX: at.interpolate({
                 inputRange,
-                outputRange: turn.map((v) => ((from + to.x * v) * size) / 146),
+                outputRange: turn.map((v) => ((from + shiftAt(v, to, twin).x) * size) / 146),
               }),
             },
-            { scaleX: at.interpolate({ inputRange, outputRange: turn.map((v) => 1 + (to.wide - 1) * v) }) },
+            { scaleX: at.interpolate({ inputRange, outputRange: turn.map((v) => shiftAt(v, to, twin).wide) }) },
           ],
         },
       ]}
@@ -87,10 +89,10 @@ export function MomoSide({ at, size, hat, gear, hatImage, gearImage }: Props) {
       testID="momo-side"
       style={[styles.fill, { opacity: at.interpolate({ inputRange: SIDE[0], outputRange: SIDE[1] }) }]}
     >
-      <Part {...part} to={SHIFT.farEar} middle={-27}>
+      <Part {...part} to={SHIFT.farEar} twin={SHIFT.nearEar} middle={-27}>
         {picture(EARS[0])}
       </Part>
-      <Part {...part} to={SHIFT.nearEar}>
+      <Part {...part} to={SHIFT.nearEar} twin={SHIFT.farEar} middle={27}>
         {picture(EARS[1])}
       </Part>
       {/* Ağzının çevresi başın ardındadır: dönünce yalnızca yandan taşan kısmı görünür. */}
@@ -102,10 +104,10 @@ export function MomoSide({ at, size, hat, gear, hatImage, gearImage }: Props) {
         {picture(MARKS)}
       </Part>
       {gear === "headphones" && gearImage ? picture(gearImage) : null}
-      <Part {...part} to={SHIFT.farWhisker} middle={-27}>
+      <Part {...part} to={SHIFT.farWhisker} twin={SHIFT.nearWhisker} middle={-27}>
         {picture(WHISKERS[0])}
       </Part>
-      <Part {...part} to={SHIFT.nearWhisker}>
+      <Part {...part} to={SHIFT.nearWhisker} twin={SHIFT.farWhisker} middle={27}>
         {picture(WHISKERS[1])}
       </Part>
       <Part {...part} to={SHIFT.muzzle}>
@@ -117,7 +119,14 @@ export function MomoSide({ at, size, hat, gear, hatImage, gearImage }: Props) {
         const move = ([inputRange, value]: Track) =>
           at.interpolate({ inputRange, outputRange: value.map((v) => (v * size) / 146) });
         return (
-          <Part key={eye} {...part} to={eye < 0 ? SHIFT.farEye : SHIFT.nearEye} middle={-17} from={eye + 17}>
+          <Part
+            key={eye}
+            {...part}
+            to={eye < 0 ? SHIFT.farEye : SHIFT.nearEye}
+            twin={eye < 0 ? SHIFT.nearEye : SHIFT.farEye}
+            middle={-17}
+            from={eye + 17}
+          >
             {picture(EYE)}
             <GestureImage
               source={PUPIL}
