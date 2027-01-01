@@ -1,7 +1,7 @@
 // Asistan kedisi Momo: kütüphanede bir şey eklenince / ilerletilince / bitirilince içerikle ilgili tek cümle (Claude).
 // Günde en çok 5; hak dolduysa, yapay zekâ durdurulduysa ya da cümle uygun değilse line null döner ve uygulama hazır
 // cümlesini gösterir. Yazılan cümle eser + işlem + dil için saklanır (momo_lines); yeterince birikince yeni cümle
-// yazdırılmaz, saklananlardan biri döner. Kullanıcıya ait bir şey saklanmaz (yalnızca maliyet kaydı).
+// yazdırılmaz, saklananlardan biri döner. Çok bilinen eserlerin cümleleri hazır gelir (momo-seed). Kullanıcıya ait bir şey saklanmaz (yalnızca maliyet kaydı).
 
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
@@ -9,6 +9,7 @@ import { z } from "npm:zod";
 import { aiAllowed } from "../_shared/ai-gate.ts";
 import { logAi } from "../_shared/ai-log.ts";
 import { cleanMomoLine, KEEP, MOMO_SYSTEM, momoPrompt, parseMomoAsk, pickLine } from "../_shared/momo-line.ts";
+import { seedLines } from "../_shared/momo-seed.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { L, lang, shownTitle, withLang } from "../_shared/i18n.ts";
 
@@ -28,17 +29,34 @@ Deno.serve(
 
     const { data: media } = await db
       .from("media_items")
-      .select("title, type, genres, metadata")
+      .select("title, original_title, type, genres, metadata")
       .eq("id", ask.mediaId)
       .maybeSingle();
     if (!media || !(await aiAllowed(db))) return json({ line: null });
     if (await rateLimited(db, userId, "momo", DAILY, 86_400)) return json({ line: null });
 
     const key = { media_id: ask.mediaId, lang: lang(), kind: ask.kind };
-    const { data: rows } = await db.from("momo_lines").select("line").match(key).order("created_at").limit(20);
+    const { data: rows } = await db
+      .from("momo_lines")
+      .select("line")
+      .match(key)
+      .order("created_at")
+      .order("id")
+      .limit(20);
     const saved = (rows ?? []).map((r) => r.line as string);
-    const stored = pickLine(saved, userId, ask.episode);
-    if (saved.length >= KEEP[ask.kind]) return json({ line: stored });
+    const seed = seedLines(media, lang());
+    // Hazır cümleler tabloya aynı anda girer: sıra listedeki sıra olmazsa art arda aynı cümle çıkabilir.
+    if (seed) saved.sort((a, b) => seed.indexOf(a) - seed.indexOf(b));
+    const stored = pickLine(saved, userId, ask);
+    if (seed && !saved.length) {
+      const fresh = seed.map((line) => ({ ...key, line }));
+      const { error } = await db
+        .from("momo_lines")
+        .upsert(fresh, { onConflict: "media_id,lang,kind,line", ignoreDuplicates: true });
+      if (error) console.error("Hazır cümleler saklanamadı:", error.message);
+      return json({ line: pickLine(seed, userId, ask) });
+    }
+    if (saved.length >= (seed?.length ?? KEEP[ask.kind])) return json({ line: stored });
 
     try {
       const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY"), timeout: 5000, maxRetries: 0 });
