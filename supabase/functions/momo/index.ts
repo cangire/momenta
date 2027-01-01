@@ -1,13 +1,14 @@
 // Asistan kedisi Momo: kütüphanede bir şey eklenince / ilerletilince / bitirilince içerikle ilgili tek cümle (Claude).
 // Günde en çok 5; hak dolduysa, yapay zekâ durdurulduysa ya da cümle uygun değilse line null döner ve uygulama hazır
-// cümlesini gösterir. Hiçbir şey saklanmaz (yalnızca maliyet kaydı).
+// cümlesini gösterir. Yazılan cümle eser + işlem + dil için saklanır (momo_lines); yeterince birikince yeni cümle
+// yazdırılmaz, saklananlardan biri döner. Kullanıcıya ait bir şey saklanmaz (yalnızca maliyet kaydı).
 
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { aiAllowed } from "../_shared/ai-gate.ts";
 import { logAi } from "../_shared/ai-log.ts";
-import { cleanMomoLine, MOMO_SYSTEM, momoPrompt, parseMomoAsk } from "../_shared/momo-line.ts";
+import { cleanMomoLine, KEEP, MOMO_SYSTEM, momoPrompt, parseMomoAsk, pickLine } from "../_shared/momo-line.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { L, lang, shownTitle, withLang } from "../_shared/i18n.ts";
 
@@ -33,6 +34,12 @@ Deno.serve(
     if (!media || !(await aiAllowed(db))) return json({ line: null });
     if (await rateLimited(db, userId, "momo", DAILY, 86_400)) return json({ line: null });
 
+    const key = { media_id: ask.mediaId, lang: lang(), kind: ask.kind };
+    const { data: rows } = await db.from("momo_lines").select("line").match(key).order("created_at").limit(20);
+    const saved = (rows ?? []).map((r) => r.line as string);
+    const stored = pickLine(saved, userId, ask.episode);
+    if (saved.length >= KEEP[ask.kind]) return json({ line: stored });
+
     try {
       const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY"), timeout: 5000, maxRetries: 0 });
       const res = await client.messages.parse({
@@ -40,15 +47,22 @@ Deno.serve(
         max_tokens: 1000,
         system: MOMO_SYSTEM[lang()],
         messages: [
-          { role: "user", content: momoPrompt(ask, { ...media, title: shownTitle(media.title, media.metadata) }) },
+          {
+            role: "user",
+            content: momoPrompt(ask, { ...media, title: shownTitle(media.title, media.metadata) }, saved),
+          },
         ],
         output_config: { effort: "low", format: zodOutputFormat(Line) },
       });
       await logAi("momo", MODEL, res.usage, userId);
-      return json({ line: res.stop_reason === "refusal" ? null : cleanMomoLine(res.parsed_output?.line) });
+      const line = res.stop_reason === "refusal" ? null : cleanMomoLine(res.parsed_output?.line);
+      if (!line) return json({ line: stored });
+      const { error } = await db.from("momo_lines").insert({ ...key, line });
+      if (error && error.code !== "23505") console.error("Momo cümlesi saklanamadı:", error.message);
+      return json({ line });
     } catch (e) {
       console.error("Momo:", e);
-      return json({ line: null });
+      return json({ line: stored });
     }
   }),
 );
