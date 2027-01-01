@@ -39,6 +39,7 @@ Deno.test("yönerge: iki dilde de kelime sınırı, sürpriz ve acı konu kural�
   assert(MOMO_SYSTEM.tr.includes("EN FAZLA 10 KELİME") && MOMO_SYSTEM.tr.includes("SPOILER YASAK"));
   assert(MOMO_SYSTEM.en.includes("Always write in English") && MOMO_SYSTEM.en.includes("NO SPOILERS"));
   for (const system of Object.values(MOMO_SYSTEM)) {
+    assert(system.includes('"painful"'));
     assert(system.includes(`${MAX_LINE} `));
     const samples = system.split("\n").flatMap((row) => row.split(" → ").slice(1));
     assertEquals(samples.length, 6);

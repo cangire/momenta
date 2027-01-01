@@ -13,7 +13,8 @@ import { L, lang, shownTitle, withLang } from "../_shared/i18n.ts";
 
 const MODEL = "claude-sonnet-5-5";
 const DAILY = 5;
-const Line = z.object({ line: z.string() });
+// painful önce gelir: model şakadan önce konunun acı olup olmadığına karar verir.
+const Line = z.object({ painful: z.boolean(), line: z.string() });
 
 Deno.serve(
   withLang(async (req) => {
