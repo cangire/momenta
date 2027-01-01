@@ -28,13 +28,20 @@ export const MAX_LINE = 110;
 export const KEEP: Record<MomoKind, number> = { planned: 3, in_progress: 3, progress: 6, completed: 3 };
 
 /**
- * Saklanan cümlelerden hangisi: kişiye göre başka yerden başlar, her bölümde (bölüm yoksa her gün) sıradakine geçer.
+ * Saklanan cümlelerden hangisi: kişiye göre başka yerden başlar, her bölümde (bölüm yoksa her gün) ve her işlemde
+ * (ekleme, başlama, bitirme) sıradakine geçer.
  * Böylece art arda aynı cümle çıkmaz ve kime ne gösterildiğini tutmak gerekmez.
  */
-export function pickLine(lines: string[], userId: string, episode: number | null, now = Date.now()): string | null {
+export function pickLine(
+  lines: string[],
+  userId: string,
+  ask: Pick<MomoAsk, "kind" | "episode">,
+  now = Date.now(),
+): string | null {
   if (!lines.length) return null;
   const start = [...userId].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 0);
-  return lines[(start + (episode ?? Math.floor(now / 86_400_000))) % lines.length];
+  const step = (ask.episode ?? Math.floor(now / 86_400_000)) + KINDS.indexOf(ask.kind);
+  return lines[(start + step) % lines.length];
 }
 
 /**

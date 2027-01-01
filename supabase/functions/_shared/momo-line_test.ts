@@ -44,10 +44,14 @@ Deno.test("cümle: tırnak soyulur; boş, uzun, çok satırlı ve bağlantılı 
 Deno.test("saklanan cümle: art arda bölümde ve ertesi gün aynısı gelmez, hepsi sırayla çıkar", () => {
   const lines = ["a", "b", "c"];
   const day = 86_400_000;
-  assertEquals(pickLine([], id, 1), null);
-  assertEquals(new Set([4, 5, 6].map((e) => pickLine(lines, id, e))).size, 3);
-  assertEquals(new Set([0, 1, 2].map((d) => pickLine(lines, id, null, d * day))).size, 3);
-  assertEquals(pickLine(lines, id, 4), pickLine(lines, id, 4));
+  assertEquals(pickLine([], id, { kind: "progress", episode: 1 }), null);
+  assertEquals(new Set([4, 5, 6].map((e) => pickLine(lines, id, { kind: "progress", episode: e }))).size, 3);
+  const done = { kind: "completed", episode: null } as const;
+  assertEquals(new Set([0, 1, 2].map((d) => pickLine(lines, id, done, d * day))).size, 3);
+  const sameDay = (["planned", "in_progress", "completed"] as const).map((kind) =>
+    pickLine([...lines, "d"], id, { kind, episode: null }, day),
+  );
+  assertEquals(new Set(sameDay).size, 3);
 });
 
 Deno.test("yönerge: iki dilde de kelime sınırı, sürpriz ve acı konu kuralı var; örnekler sınıra uyar", () => {
