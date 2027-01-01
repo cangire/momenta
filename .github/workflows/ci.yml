@@ -11,6 +11,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      # Aşağıdaki tarayıcı kontrolleri Supabase'i başlatır; portları başka bağlantıya verilmesin. İlk adım olmalı:
+      # ayırma, önceki adımların (checkout, kurulumlar) çoktan aldığı portu geri almaz.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329,54390
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -70,7 +73,6 @@ jobs:
         env:
           DENO_BIN: deno
         run: |
-          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329,54390
           supabase start -x studio,postgres-meta,logflare,vector,imgproxy,edge-runtime,mailpit,supavisor,realtime
           bash e2e/testbench-run.sh
       - uses: actions/upload-artifact@v4
