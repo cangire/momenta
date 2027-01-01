@@ -42,22 +42,20 @@ it("sıradan bölümde susar; sezon finalinde ve çok uzun eserde 250 bölümde 
   expect(milestone(go(1, 260, { season: 1, episode: 100 }), "book", null)).toBeNull();
 });
 
-it("aynı esere her gün girilse de ekleme, başlama ve her final bir kez konuşulur", async () => {
+it("aynı esere her gün girilse de başlama ve her final bir kez konuşulur", async () => {
   const media = { data: { type: "tv", season_episodes: [2, 2] } };
   mockDb.respond("from:media_items", media, media, media);
   const said = [];
   for (const m of [
-    { mediaId: "m1", kind: "planned" } as const,
-    { mediaId: "m1", kind: "planned" } as const,
     { mediaId: "m1", kind: "in_progress" } as const,
     go(1, 1),
     go(1, 2),
     go(1, 2),
     { mediaId: "m1", kind: "in_progress" } as const,
-    { mediaId: "m2", kind: "planned" } as const,
+    { mediaId: "m2", kind: "in_progress" } as const,
   ])
     said.push(await talk(m));
-  expect(said).toEqual(["planned", null, "in_progress", null, "s1", null, null, "planned"]);
+  expect(said).toEqual(["in_progress", null, "s1", null, null, "in_progress"]);
 });
 
 it("tekrar izlemede yeniden konuşur ve önceden söylediklerini bilir", async () => {
@@ -72,12 +70,12 @@ it("tekrar izlemede yeniden konuşur ve önceden söylediklerini bilir", async (
 });
 
 it("konuşma hakkı yokken susulan konu sonra konuşulabilir", async () => {
-  const plan = { mediaId: "m1", kind: "planned" } as const;
-  expect(await momoTopic(plan)).not.toBeNull();
-  expect(await talk(plan)).toBe("planned");
+  const start = { mediaId: "m1", kind: "in_progress" } as const;
+  expect(await momoTopic(start)).not.toBeNull();
+  expect(await talk(start)).toBe("in_progress");
 });
 
 it("bozuk kayıt sıfırdan başlar", async () => {
   await AsyncStorage.setItem("momenta.momoWorks", "{bozuk");
-  expect(await talk({ mediaId: "m1", kind: "planned" })).toBe("planned");
+  expect(await talk({ mediaId: "m1", kind: "in_progress" })).toBe("in_progress");
 });

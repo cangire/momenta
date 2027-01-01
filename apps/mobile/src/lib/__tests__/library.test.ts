@@ -126,6 +126,15 @@ describe("saveLibraryEntry", () => {
 });
 
 describe("saveProgress", () => {
+  it("listeye eklemede Momo susar, başlayınca ve bitirince konuşur", async () => {
+    const kinds: string[] = [];
+    const stop = onMomoMoment((m) => kinds.push(m.kind));
+    for (const status of ["planned", "in_progress", "dropped", "completed"] as const)
+      await saveLibraryEntry("u1", "m1", { status, rating: null });
+    stop();
+    expect(kinds).toEqual(["in_progress", "completed"]);
+  });
+
   it("Momo'ya önceki yeri de bildirir; yeni kayıt başlama sayılır, geri alınan bölümde susar", async () => {
     const seen: MomoMoment[] = [];
     const stop = onMomoMoment((m) => seen.push(m));

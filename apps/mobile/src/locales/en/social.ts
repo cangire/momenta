@@ -529,8 +529,6 @@ const social: Shape<typeof tr> = {
     sleep1: "Zzz… One more episode?",
     sleep2: "My eyes are closing… but ask and I'll wake up.",
     says: {
-      planned1: "“{title}” is on the list. Marked with my paw.",
-      planned2: "“{title}”? Good pick, I can't wait.",
       started: {
         watch: "“{title}” is starting! I warmed up the blanket.",
         read: "“{title}” is open. You turn the pages, my paws are too big.",

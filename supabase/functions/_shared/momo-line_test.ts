@@ -21,7 +21,13 @@ Deno.test("istek: tanınmayan durum ve kimlik reddedilir; sezon yalnızca ilerle
   for (const season of ["x", -1, 201, 1.5])
     assertEquals(parseMomoAsk({ mediaId: id, kind: "progress", season })?.season, 0);
   assertEquals(parseMomoAsk({ mediaId: id, kind: "completed", season: 3 })?.season, 0);
-  for (const bad of [null, {}, { mediaId: id, kind: "dropped" }, { mediaId: "1", kind: "planned" }])
+  for (const bad of [
+    null,
+    {},
+    { mediaId: id, kind: "dropped" },
+    { mediaId: id, kind: "planned" },
+    { mediaId: "1", kind: "completed" },
+  ])
     assertEquals(parseMomoAsk(bad), null);
 });
 
@@ -41,19 +47,20 @@ Deno.test("cümle: tırnak soyulur; boş, uzun, çok satırlı ve bağlantılı 
     assertEquals(cleanMomoLine(bad), null);
 });
 
-Deno.test("saklanan cümle: her işlemde başkası gelir; duyulan atlanır, hepsi duyulduysa en eskisi gelir", () => {
-  const lines = ["a", "b", "c", "d"];
-  const pick = (kind: MomoKind, said: string[] = []) => pickLine(lines, id, { kind, said });
-  assertEquals(
-    new Set((["planned", "in_progress", "progress", "completed"] as const).map((k) => pick(k).line)).size,
-    4,
-  );
-  const first = pick("planned").line!;
-  assertNotEquals(pick("planned", [first]).line, first);
-  assertEquals(pick("planned", [first]).fresh, true);
-  assertEquals(pick("planned", ["c", "a", "d", "b"]), { line: "c", fresh: false });
-  assertEquals(pickLine([], id, { kind: "planned", said: [] }), { line: null, fresh: false });
-});
+Deno.test(
+  "saklanan cümle: başlama, iki sezon sonu ve bitirmede başkası gelir; duyulan atlanır, hepsi duyulduysa en eskisi gelir",
+  () => {
+    const lines = ["a", "b", "c", "d"];
+    const pick = (kind: MomoKind, said: string[] = [], season = 0) => pickLine(lines, id, { kind, season, said });
+    const whole = [pick("in_progress"), pick("progress", [], 1), pick("progress", [], 2), pick("completed")];
+    assertEquals(new Set(whole.map((p) => p.line)).size, 4);
+    const first = pick("in_progress").line!;
+    assertNotEquals(pick("in_progress", [first]).line, first);
+    assertEquals(pick("in_progress", [first]).fresh, true);
+    assertEquals(pick("in_progress", ["c", "a", "d", "b"]), { line: "c", fresh: false });
+    assertEquals(pickLine([], id, { kind: "completed", season: 0, said: [] }), { line: null, fresh: false });
+  },
+);
 
 Deno.test("yönerge: iki dilde de kelime sınırı, sürpriz ve acı konu kuralı var; örnekler sınıra uyar", () => {
   assert(MOMO_SYSTEM.tr.includes("EN FAZLA 10 KELİME") && MOMO_SYSTEM.tr.includes("SPOILER YASAK"));

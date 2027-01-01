@@ -1,4 +1,4 @@
-// Asistan kedisi Momo: kütüphanede bir şey eklenince / başlanınca / sezonu ya da kendisi bitince içerikle ilgili tek cümle (Claude).
+// Asistan kedisi Momo: kütüphanede bir şeye başlanınca / sezonu ya da kendisi bitince içerikle ilgili tek cümle (Claude).
 // Günde en çok 5; hak dolduysa, yapay zekâ durdurulduysa ya da cümle uygun değilse line null döner ve uygulama hazır
 // cümlesini gösterir. Yazılan cümle eser + işlem + sezon + dil için saklanır (momo_lines); yeterince birikince yeni cümle
 // yazdırılmaz, saklananlardan biri döner. Çok bilinen eserlerin cümleleri hazır gelir (momo-seed). Kullanıcıya ait bir şey saklanmaz (yalnızca maliyet kaydı).
@@ -54,8 +54,8 @@ Deno.serve(
     const all = rows ?? [];
     let saved = all.filter((r) => r.kind === key.kind && r.season === key.season).map((r) => r.line as string);
     const seed = seedLines(media, lang());
-    // Hazır cümleler ikinci sezondan sonrasına girmez: her finalin tepkisi ayrı olsun.
-    const ready = seed && key.season < 2 ? seed : null;
+    // Hazır cümleler ikinci sezondan sonrasına girmez (eser başına 3-4 tane): her finalin tepkisi ayrı olsun.
+    const ready = seed && key.season < 3 ? seed : null;
     if (ready && !saved.length) {
       const { error } = await db.from("momo_lines").upsert(
         ready.map((line) => ({ ...key, line })),
@@ -64,7 +64,7 @@ Deno.serve(
       if (error) console.error("Hazır cümleler saklanamadı:", error.message);
       saved = [...ready];
     }
-    // Hazır cümleler tabloya aynı anda girer: listedeki sıra korunmazsa ekleme ile başlama aynı cümleye denk gelebilir.
+    // Hazır cümleler tabloya aynı anda girer: listedeki sıra korunmazsa başlama ile sezon sonu aynı cümleye denk gelebilir.
     if (ready) saved.sort((a, b) => ready.indexOf(a) - ready.indexOf(b));
     const { line: stored, fresh } = pickLine(saved, userId, ask);
     if (fresh ? saved.length >= (ready?.length ?? KEEP) : saved.length >= KEEP_MAX) return json({ line: stored });

@@ -10,7 +10,7 @@ const KEY = "momenta.momoWorks";
 const MAX_WORKS = 200;
 const MAX_SAID = 6;
 
-/** Eser başına bu turda konuşulanlar ("planned", "s2", "n500"…) ve söylenen son cümleler. Yalnızca bu cihazda. */
+/** Eser başına bu turda konuşulanlar ("in_progress", "s2", "n500"…) ve söylenen son cümleler. Yalnızca bu cihazda. */
 type Work = { topics: string[]; said: string[] };
 
 /** Konuşmaya değer an: hangi konu, sezon finaliyse hangi sezon ve bu eserde daha önce söylenenler. */
@@ -56,8 +56,8 @@ export function milestone(
 }
 
 /**
- * Momo bu anda konuşsun mu? Ekleme, başlama, bitirme ve her durak eser başına bir kez; bitmiş eser yeniden eklenir ya
- * da başlanırsa (tekrar izleme) baştan konuşabilir.
+ * Momo bu anda konuşsun mu? Başlama, bitirme ve her durak eser başına bir kez; bitmiş esere yeniden
+ * başlanırsa (tekrar izleme) baştan konuşabilir.
  */
 export async function momoTopic(m: MomoMoment): Promise<MomoTopic | null> {
   let found: { topic: string; finale?: number } | null = { topic: m.kind };
@@ -74,7 +74,7 @@ export async function momoTopic(m: MomoMoment): Promise<MomoTopic | null> {
   if (!found) return null;
   const works = await readWorks();
   const work = works.get(m.mediaId) ?? { topics: [], said: [] };
-  const again = (m.kind === "planned" || m.kind === "in_progress") && work.topics.includes("completed");
+  const again = m.kind === "in_progress" && work.topics.includes("completed");
   if (again) work.topics = [];
   if (work.topics.includes(found.topic)) return null;
   // Bittiği, o an konuşulmasa da yazılır: tekrar izleme buradan anlaşılır.

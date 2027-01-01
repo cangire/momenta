@@ -40,9 +40,9 @@ it("günde en çok 5 söz, aralarında en az 10 dakika; ertesi gün yeniden baş
 it("yapay zekânın cümlesi varsa o söylenir", async () => {
   mockInvoke.mockResolvedValue({ data: { line: "Battaniye hazır." }, error: null });
   mockDb.respond("from:media_items", { data: { title: "Gece Vapuru", type: "movie" } });
-  expect(await momoSays(moment("planned"), 1)).toEqual({ text: "Battaniye hazır.", ai: true, type: "movie" });
+  expect(await momoSays(moment("in_progress"), 1)).toEqual({ text: "Battaniye hazır.", ai: true, type: "movie" });
   expect(mockInvoke).toHaveBeenCalledWith("momo", {
-    body: { mediaId: "m1", kind: "planned", season: undefined, said: ["Eski."] },
+    body: { mediaId: "m1", kind: "in_progress", season: undefined, said: ["Eski."] },
   });
 });
 

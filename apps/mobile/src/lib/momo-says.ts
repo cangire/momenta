@@ -30,7 +30,6 @@ export async function takeTurn(now = new Date()): Promise<number | null> {
 /** İçeriğin adıyla kurulan hazır cümle. Konudan söz etmez: spoiler olmaz, yapay zekâ gerekmez. */
 export function momentLine(m: Pick<MomoTopic, "kind" | "episode" | "finale">, type: MediaType, turn: number): TKey {
   const verb = finishVerb(type);
-  if (m.kind === "planned") return turn % 2 ? "momo.says.planned2" : "momo.says.planned1";
   if (m.kind === "in_progress") return `momo.says.started.${verb}`;
   if (m.kind === "completed") return `momo.says.finished.${verb}`;
   if (m.finale) return turn % 2 ? "momo.says.season2" : "momo.says.season1";
