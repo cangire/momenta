@@ -11,7 +11,7 @@ bordo simgeleri yerine yeni paletle üretilenler var. #364 (ISBNdb) parkta.
 - [x] Renkler: gece mavisi + kehribar, gündüz açık gri + kehribar (2026-12-31 onaylandı; ankette gündüz için limon öndeydi, simge ve geceyle
   aynı kalsın diye kehribar seçildi).
 - [x] Gizlilik / KVKK: tepkiler "mesajlara ve önerilere" (tr + en, 2026-12-26 onaylandı ve eklendi).
-- [ ] Gizlilik metni: Anthropic satırına kedi Momo'nun cümleleri (tr + en, eklendi; onay bekliyor).
+- [x] Gizlilik metni: Anthropic satırına kedi Momo'nun cümleleri (tr + en, 2027-01-01 onaylandı).
 - [ ] Mağaza görselleri: ana sayfa ve asistan artık kedi Momo'yu gösteriyor; bu ekranlar yeniden çekilir (tr + en).
 - [ ] Kedi Momo'nun yapay zekâ cümleleri gerçek anahtarla denenir (ton, spoiler, Türkçe); beğenilmezse hazır cümleler yeter.
 - [ ] Yayın günü `legal.json` içindeki `updated` tarihini o güne çek, `node scripts/build-legal.mjs`.
