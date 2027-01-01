@@ -15,7 +15,6 @@ import { fall, EVERY_MS, FIRST_MS, LENGTH, MOMO_GESTURES, MOVES, smooth } from "
 import { resetGestures } from "@/lib/momo-play";
 import { CARTON, CURLED, DRAPED, HELD, LEAPS, NAP_HEAD, SITTER, WALKS } from "@/lib/momo-nap";
 import { NAP_SECONDS, sec } from "@/lib/momo-plan";
-import { WAIT_MS } from "@/lib/momo-loaded";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
 // Resimler hemen yüklü sayılır; beklemesi gesture-image.test.tsx'te.
@@ -374,7 +373,7 @@ describe("bütün resimler yüklenmeden görünmez", () => {
   it("son parça gelince tek seferde belirir, sonradan takılan şapka yeniden gizlemez", async () => {
     await render(<MomoCat size={84} gear="cinema" />);
     const all = pictures();
-    expect(all).toHaveLength(15);
+    expect(all).toHaveLength(13);
     for (const picture of all) {
       expect(seen()).toBe(false);
       await fireEvent(picture, "load");
@@ -384,11 +383,13 @@ describe("bütün resimler yüklenmeden görünmez", () => {
     expect(seen()).toBe(true);
   });
 
-  it("bir resim gelmezse sonsuza dek gizli kalmaz", async () => {
+  it("bir resim ne kadar gecikirse geciksin eksik görünmez, gelince belirir", async () => {
     await render(<MomoCat size={84} />);
-    await pass(WAIT_MS - 1);
+    const [last, ...rest] = pictures();
+    for (const picture of rest) await fireEvent(picture, "load");
+    await pass(60_000);
     expect(seen()).toBe(false);
-    await pass(1);
+    await fireEvent(last, "load");
     expect(seen()).toBe(true);
   });
 });
