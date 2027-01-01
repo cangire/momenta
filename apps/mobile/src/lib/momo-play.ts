@@ -5,6 +5,13 @@ import { EVERY_MS, FIRST_MS, LENGTH, type MomoGesture } from "@/lib/momo-gesture
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { shuffled } from "@/lib/shuffled";
 
+/** Jestin resimleri: kaçı bekleniyor, hepsi gelince ne olur, biri hata verirse ne olur. */
+interface Gate {
+  waiting: number;
+  begin: (() => void) | null;
+  skip: (() => void) | null;
+}
+
 /** Sıra sayfalar arasında sürer: yoksa kısa ziyaretlerde hep ilk jest görülür. */
 const rounds = new Map<MomoGesture[], () => MomoGesture>();
 export function resetGestures() {
@@ -15,24 +22,23 @@ function nextGesture(gestures: MomoGesture[]): MomoGesture {
   return rounds.get(gestures)!();
 }
 
-/** Bir resim hiç gelmezse jest en çok bu kadar bekler. */
-export const LOAD_MS = 1500;
-
 /**
  * Karışık sırayla ve arada bir oynayan jest; `at` jestin başından sonuna 0 → 1. Liste boşsa ya da hareket azaltıldıysa yok.
- * Jest, onunla beliren resimler (components/gesture-image.tsx) `hold` ile bildirip yüklenene kadar başında bekler.
+ * Jest, onunla beliren resimler (components/gesture-image.tsx) `hold` ile bildirip yüklenene kadar başında bekler;
+ * eksikle başlamaz, yoksa gövdesi boş kalır. Resim hata verirse o jest atlanır. Momo bu sırada oturur.
  */
 export function useMomoGesture(gestures?: MomoGesture[]) {
   const still = useReducedMotion();
   const [gesture, setGesture] = useState<MomoGesture | null>(null);
   const [at] = useState(() => new Animated.Value(0));
-  const gate = useRef<{ waiting: number; begin: (() => void) | null }>({ waiting: 0, begin: null });
+  const gate = useRef<Gate>({ waiting: 0, begin: null, skip: null });
   const hold = useCallback(() => {
     let held = true;
     gate.current.waiting++;
-    return () => {
+    return (failed = false) => {
       if (!held) return;
       held = false;
+      if (failed) gate.current.skip?.();
       if (!--gate.current.waiting) gate.current.begin?.();
     };
   }, []);
@@ -44,9 +50,13 @@ export function useMomoGesture(gestures?: MomoGesture[]) {
     const play = () => {
       const next = nextGesture(gestures);
       at.setValue(0);
+      current.skip = () => {
+        current.begin = current.skip = null;
+        setGesture(null);
+        timer = setTimeout(play, EVERY_MS);
+      };
       current.begin = () => {
-        clearTimeout(timer);
-        current.begin = null;
+        current.begin = current.skip = null;
         Animated.timing(at, {
           toValue: 1,
           duration: LENGTH[next],
@@ -58,13 +68,12 @@ export function useMomoGesture(gestures?: MomoGesture[]) {
           timer = setTimeout(play, EVERY_MS);
         });
       };
-      timer = setTimeout(() => current.begin?.(), LOAD_MS);
       setGesture(next);
     };
     timer = setTimeout(play, FIRST_MS);
     return () => {
       clearTimeout(timer);
-      current.begin = null;
+      current.begin = current.skip = null;
       at.stopAnimation();
       setGesture(null);
     };
