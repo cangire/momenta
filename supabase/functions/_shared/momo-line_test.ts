@@ -1,37 +1,37 @@
-import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1";
-import { cleanMomoLine, MAX_LINE, MOMO_SYSTEM, momoPrompt, parseMomoAsk, pickLine } from "./momo-line.ts";
+import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
+import {
+  cleanMomoLine,
+  MAX_LINE,
+  MOMO_SYSTEM,
+  type MomoKind,
+  momoPrompt,
+  parseMomoAsk,
+  pickLine,
+} from "./momo-line.ts";
 
 const id = "10000000-0000-4000-8000-000000000001";
 
-Deno.test("istek: tanınmayan durum ve kimlik reddedilir, bölüm yalnızca artı tam sayı", () => {
-  assertEquals(parseMomoAsk({ mediaId: id, kind: "progress", episode: 3 }), {
+Deno.test("istek: tanınmayan durum ve kimlik reddedilir; sezon yalnızca ilerlemede", () => {
+  assertEquals(parseMomoAsk({ mediaId: id, kind: "progress", season: 3, said: ["Bir.", 5] }), {
     mediaId: id,
     kind: "progress",
-    episode: 3,
+    season: 3,
+    said: ["Bir."],
   });
-  assertEquals(parseMomoAsk({ mediaId: id, kind: "planned", episode: "x" })?.episode, null);
-  assertEquals(parseMomoAsk({ mediaId: id, kind: "progress", episode: -1 })?.episode, null);
+  for (const season of ["x", -1, 201, 1.5])
+    assertEquals(parseMomoAsk({ mediaId: id, kind: "progress", season })?.season, 0);
+  assertEquals(parseMomoAsk({ mediaId: id, kind: "completed", season: 3 })?.season, 0);
   for (const bad of [null, {}, { mediaId: id, kind: "dropped" }, { mediaId: "1", kind: "planned" }])
     assertEquals(parseMomoAsk(bad), null);
 });
 
-Deno.test("modele yalnızca eser ve ne yapıldığı gider, bölüm gitmez; ad tek satıra iner", () => {
-  const p = momoPrompt(
-    { mediaId: id, kind: "progress", episode: 3 },
-    { title: "Tuzlu\nRüzgâr", type: "tv", genres: ["Dram"] },
-  );
-  assertEquals(p, "ESER ADI: Tuzlu Rüzgâr\nTÜR: tv\nTARZ: Dram\nKULLANICI: ilerletti");
-  assertFalse(p.includes(id));
+Deno.test("modele yalnızca eser, sezon ve ne yapıldığı gider; ad tek satıra iner", () => {
+  const p = momoPrompt({ kind: "progress", season: 2 }, { title: "Tuzlu\nRüzgâr", type: "tv", genres: ["Dram"] });
+  assertEquals(p, "ESER ADI: Tuzlu Rüzgâr\nTÜR: tv\nTARZ: Dram\nKULLANICI: 2. sezonu bitirdi");
   assert(
-    momoPrompt({ mediaId: id, kind: "completed", episode: 8 }, { title: "A", type: "tv" }).endsWith(
-      "KULLANICI: bitirdi",
+    momoPrompt({ kind: "completed", season: 0 }, { title: "A", type: "tv" }, ["Bir.", "İki."]).endsWith(
+      "KULLANICI: bitirdi\nYAZILMIŞ CÜMLELER:\n- Bir.\n- İki.",
     ),
-  );
-  assert(
-    momoPrompt({ mediaId: id, kind: "completed", episode: null }, { title: "A", type: "tv" }, [
-      "Bir.",
-      "İki.",
-    ]).endsWith("KULLANICI: bitirdi\nYAZILMIŞ CÜMLELER:\n- Bir.\n- İki."),
   );
 });
 
@@ -41,17 +41,18 @@ Deno.test("cümle: tırnak soyulur; boş, uzun, çok satırlı ve bağlantılı 
     assertEquals(cleanMomoLine(bad), null);
 });
 
-Deno.test("saklanan cümle: art arda bölümde ve ertesi gün aynısı gelmez, hepsi sırayla çıkar", () => {
-  const lines = ["a", "b", "c"];
-  const day = 86_400_000;
-  assertEquals(pickLine([], id, { kind: "progress", episode: 1 }), null);
-  assertEquals(new Set([4, 5, 6].map((e) => pickLine(lines, id, { kind: "progress", episode: e }))).size, 3);
-  const done = { kind: "completed", episode: null } as const;
-  assertEquals(new Set([0, 1, 2].map((d) => pickLine(lines, id, done, d * day))).size, 3);
-  const sameDay = (["planned", "in_progress", "completed"] as const).map((kind) =>
-    pickLine([...lines, "d"], id, { kind, episode: null }, day),
+Deno.test("saklanan cümle: her işlemde başkası gelir; duyulan atlanır, hepsi duyulduysa en eskisi gelir", () => {
+  const lines = ["a", "b", "c", "d"];
+  const pick = (kind: MomoKind, said: string[] = []) => pickLine(lines, id, { kind, said });
+  assertEquals(
+    new Set((["planned", "in_progress", "progress", "completed"] as const).map((k) => pick(k).line)).size,
+    4,
   );
-  assertEquals(new Set(sameDay).size, 3);
+  const first = pick("planned").line!;
+  assertNotEquals(pick("planned", [first]).line, first);
+  assertEquals(pick("planned", [first]).fresh, true);
+  assertEquals(pick("planned", ["c", "a", "d", "b"]), { line: "c", fresh: false });
+  assertEquals(pickLine([], id, { kind: "planned", said: [] }), { line: null, fresh: false });
 });
 
 Deno.test("yönerge: iki dilde de kelime sınırı, sürpriz ve acı konu kuralı var; örnekler sınıra uyar", () => {

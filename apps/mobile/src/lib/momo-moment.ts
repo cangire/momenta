@@ -5,6 +5,9 @@ export interface MomoMoment {
   mediaId: string;
   kind: Exclude<LibraryStatus, "dropped"> | "progress";
   episode?: number;
+  season?: number;
+  /** İlerlemeden önceki yer. */
+  from?: { season: number; episode: number };
 }
 
 const momentListeners = new Set<(m: MomoMoment) => void>();

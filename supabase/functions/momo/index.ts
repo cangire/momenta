@@ -1,6 +1,6 @@
-// Asistan kedisi Momo: kütüphanede bir şey eklenince / ilerletilince / bitirilince içerikle ilgili tek cümle (Claude).
+// Asistan kedisi Momo: kütüphanede bir şey eklenince / başlanınca / sezonu ya da kendisi bitince içerikle ilgili tek cümle (Claude).
 // Günde en çok 5; hak dolduysa, yapay zekâ durdurulduysa ya da cümle uygun değilse line null döner ve uygulama hazır
-// cümlesini gösterir. Yazılan cümle eser + işlem + dil için saklanır (momo_lines); yeterince birikince yeni cümle
+// cümlesini gösterir. Yazılan cümle eser + işlem + sezon + dil için saklanır (momo_lines); yeterince birikince yeni cümle
 // yazdırılmaz, saklananlardan biri döner. Çok bilinen eserlerin cümleleri hazır gelir (momo-seed). Kullanıcıya ait bir şey saklanmaz (yalnızca maliyet kaydı).
 
 import Anthropic from "npm:@anthropic-ai/sdk";
@@ -8,7 +8,15 @@ import { zodOutputFormat } from "npm:@anthropic-ai/sdk/helpers/zod";
 import { z } from "npm:zod";
 import { aiAllowed } from "../_shared/ai-gate.ts";
 import { logAi } from "../_shared/ai-log.ts";
-import { cleanMomoLine, KEEP, MOMO_SYSTEM, momoPrompt, parseMomoAsk, pickLine } from "../_shared/momo-line.ts";
+import {
+  cleanMomoLine,
+  KEEP,
+  KEEP_MAX,
+  MOMO_SYSTEM,
+  momoPrompt,
+  parseMomoAsk,
+  pickLine,
+} from "../_shared/momo-line.ts";
 import { seedLines } from "../_shared/momo-seed.ts";
 import { adminClient, cors, getUserId, json, rateLimited } from "../_shared/http.ts";
 import { L, lang, shownTitle, withLang } from "../_shared/i18n.ts";
@@ -35,28 +43,32 @@ Deno.serve(
     if (!media || !(await aiAllowed(db))) return json({ line: null });
     if (await rateLimited(db, userId, "momo", DAILY, 86_400)) return json({ line: null });
 
-    const key = { media_id: ask.mediaId, lang: lang(), kind: ask.kind };
+    const key = { media_id: ask.mediaId, lang: lang(), kind: ask.kind, season: ask.season };
     const { data: rows } = await db
       .from("momo_lines")
-      .select("line")
-      .match(key)
+      .select("line, kind, season")
+      .match({ media_id: key.media_id, lang: key.lang })
       .order("created_at")
       .order("id")
-      .limit(20);
-    const saved = (rows ?? []).map((r) => r.line as string);
+      .limit(300);
+    const all = rows ?? [];
+    let saved = all.filter((r) => r.kind === key.kind && r.season === key.season).map((r) => r.line as string);
     const seed = seedLines(media, lang());
-    // Hazır cümleler tabloya aynı anda girer: sıra listedeki sıra olmazsa art arda aynı cümle çıkabilir.
-    if (seed) saved.sort((a, b) => seed.indexOf(a) - seed.indexOf(b));
-    const stored = pickLine(saved, userId, ask);
-    if (seed && !saved.length) {
-      const fresh = seed.map((line) => ({ ...key, line }));
-      const { error } = await db
-        .from("momo_lines")
-        .upsert(fresh, { onConflict: "media_id,lang,kind,line", ignoreDuplicates: true });
+    // Hazır cümleler ikinci sezondan sonrasına girmez: her finalin tepkisi ayrı olsun.
+    const ready = seed && key.season < 2 ? seed : null;
+    if (ready && !saved.length) {
+      const { error } = await db.from("momo_lines").upsert(
+        ready.map((line) => ({ ...key, line })),
+        { onConflict: "media_id,lang,kind,season,line", ignoreDuplicates: true },
+      );
       if (error) console.error("Hazır cümleler saklanamadı:", error.message);
-      return json({ line: pickLine(seed, userId, ask) });
+      saved = [...ready];
     }
-    if (saved.length >= (seed?.length ?? KEEP[ask.kind])) return json({ line: stored });
+    // Hazır cümleler tabloya aynı anda girer: listedeki sıra korunmazsa ekleme ile başlama aynı cümleye denk gelebilir.
+    if (ready) saved.sort((a, b) => ready.indexOf(a) - ready.indexOf(b));
+    const { line: stored, fresh } = pickLine(saved, userId, ask);
+    if (fresh ? saved.length >= (ready?.length ?? KEEP) : saved.length >= KEEP_MAX) return json({ line: stored });
+    const written = [...new Set([...(seed ?? []), ...all.map((r) => r.line as string)])].slice(-15);
 
     try {
       const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY"), timeout: 5000, maxRetries: 0 });
@@ -67,7 +79,7 @@ Deno.serve(
         messages: [
           {
             role: "user",
-            content: momoPrompt(ask, { ...media, title: shownTitle(media.title, media.metadata) }, saved),
+            content: momoPrompt(ask, { ...media, title: shownTitle(media.title, media.metadata) }, written),
           },
         ],
         output_config: { effort: "low", format: zodOutputFormat(Line) },
