@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Platform } from "react-native";
 
 import { WASH_MOVES } from "@/lib/momo-wash";
+import { YARN_MOVES } from "@/lib/momo-yarn";
 
-/** Patisini yalar, iki ayağının üstünde ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, ağzında getirdiği kutuda uyur, esneyip gerinir, minderde hamur yoğurur, yüzünü silip temizlenir; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
+/** Patisini yalar, iki ayağının üstünde ekranı tırmalar, mısır kutusunu itip çubuğun kenarından düşürür, kelebek kovalar, havayı koklar, ağzında getirdiği kutuda uyur, esneyip gerinir, minderde hamur yoğurur, yüzünü silip temizlenir, yumakla oynar; `nuzzle` ve sonrası sevilince (lib/momo-pets.ts). */
 export type MomoGesture =
   | "lick"
   | "scratch"
   | "knead"
   | "wash"
+  | "yarn"
   | "push"
   | "chase"
   | "yawn"
@@ -33,6 +35,7 @@ export const MOMO_GESTURES: MomoGesture[] = [
   "yawn",
   "knead",
   "wash",
+  "yarn",
 ];
 /** Uyurken yalnızca esner. */
 export const SLEEP_GESTURES: MomoGesture[] = ["yawn"];
@@ -42,6 +45,8 @@ export const LENGTH: Record<MomoGesture, number> = {
   scratch: 5400,
   knead: 8000,
   wash: 10000,
+  // lib/momo-yarn.ts, YARN_SECONDS.
+  yarn: 8000,
   push: 5200,
   chase: 9200,
   sniff: 4600,
@@ -133,6 +138,8 @@ export const MOVES: Record<MomoGesture, Moves> = {
   },
   // Patisini yalar, onunla yüzünü siler; sonra arka bacağını kaldırıp başını yandan karnına eğer. lib/momo-wash.ts.
   wash: WASH_MOVES,
+  // Yumağı dürter, yakalayıp kucağında çevirir, elinden kaçırır. lib/momo-yarn.ts.
+  yarn: YARN_MOVES,
   // Gözlerini yumar, patileri basarken başı usulca sallanır. Anları: lib/momo-knead.ts.
   knead: {
     head: [
