@@ -2,6 +2,7 @@ import { SNEEZE } from "@/lib/momo-flight";
 import { type MomoGesture, smooth, type Track } from "@/lib/momo-gesture";
 import { DOZES, YAWNS } from "@/lib/momo-plan";
 import { WASH_TONGUE } from "@/lib/momo-wash";
+import { YARN_SHUT } from "@/lib/momo-yarn";
 
 /** Sıkılan gözlerin göründüğü anlar ve ağzın açıklığı: esnerken ağır ağır, hapşırırken bir anda. */
 const OPENING = [0, 0.12, 0.36, 0.62, 0.78, 1];
@@ -30,6 +31,7 @@ export const ASLEEP: Partial<Record<MomoGesture, number[]>> = {
   knead: [0, 0.17, 0.18, 0.84, 0.85, 1],
   lick: [0, 0.09, 0.106, 0.82, 0.836, 1],
   box: [0, DOZES[0], DOZES[0] + 0.004, DOZES[1], DOZES[1] + 0.004, 1],
+  yarn: YARN_SHUT,
   wash: [0, 0.067, 0.076, 0.96, 0.968, 1],
 };
 /** Tıslarken ağzın açıldığı an ve büyüklüğü. */

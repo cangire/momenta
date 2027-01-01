@@ -3,6 +3,7 @@ import { SQUINT } from "@/lib/momo-face";
 import { SNEEZE } from "@/lib/momo-flight";
 import { NAP_HEAD } from "@/lib/momo-nap";
 import { plan } from "@/lib/momo-plan";
+import { YARN_WHISKERS } from "@/lib/momo-yarn";
 import { FLAT, LENGTH, type MomoGesture, MOVES, smooth, type Track } from "@/lib/momo-gesture";
 
 export type WhiskerSide = "left" | "right";
@@ -152,6 +153,7 @@ export const ACTS: Partial<Record<MomoGesture, Track>> = {
     3,
   ),
   yawn: stretched(SQUINT.yawn!.tall),
+  yarn: YARN_WHISKERS,
   box: both(stretched(SQUINT.box!.tall), WAKE),
 };
 /** Başı dönünce bıyıklar bu kadar geriden gelir (ms, eklem başına). */

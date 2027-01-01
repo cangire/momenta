@@ -4,7 +4,6 @@ import { Animated, Easing, Image, type ImageSourcePropType, StyleSheet, View } f
 import { GestureGate, GestureImage } from "@/components/gesture-image";
 import { MomoArm } from "@/components/momo-arm";
 import { MomoButterfly } from "@/components/momo-butterfly";
-import { CUSHION_IMAGE, MomoCushion } from "@/components/momo-cushion";
 import { MomoEars } from "@/components/momo-ears";
 import { MomoEyes } from "@/components/momo-eyes";
 import { LyingBody, NAP_IMAGES, NapBehind, NapFront, Snores } from "@/components/momo-nap";
@@ -14,6 +13,7 @@ import { ScratchMarks } from "@/components/momo-scratch";
 import { MomoSide, SIDE_IMAGES } from "@/components/momo-side";
 import { HindLegs, RaisedLeg, STAND_IMAGES, UprightBody } from "@/components/momo-stand";
 import { MomoTail } from "@/components/momo-tail";
+import { MomoToy, TOY_IMAGES } from "@/components/momo-toys";
 import { MomoWhiskers } from "@/components/momo-whiskers";
 import type { CatMood, MomoMood } from "@/lib/momo";
 import { hatFits, type MomoGear } from "@/lib/momo-gear";
@@ -75,7 +75,7 @@ const LATER: ImageSourcePropType[] = [
   ...NAP_IMAGES,
   ...SIDE_IMAGES,
   ...STAND_IMAGES,
-  CUSHION_IMAGE,
+  ...TOY_IMAGES,
 ];
 /** Her zaman duran resimler: oturan ve yatan gövde, iki kulak, dört yüz, göz akı, iki göz bebeği, burun. */
 const PARTS = 12;
@@ -368,7 +368,7 @@ export function MomoCat({
                 />
               ) : null}
             </Animated.View>
-            {kneads ? <MomoCushion at={at} size={size} /> : null}
+            <MomoToy gesture={gesture} at={at} size={size} />
             <Animated.View style={[styles.layer, sitter]}>
               {curls ? <Animated.View style={[styles.layer, { opacity: plain(OVER) }]}>{arms}</Animated.View> : arms}
             </Animated.View>

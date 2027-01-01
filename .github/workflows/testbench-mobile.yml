@@ -1,7 +1,7 @@
 name: Testbench Mobile
 on:
   push:
-    branches: [test/mobile-1.2.0]
+    branches: [test/mobile-1.2.0-501]
   workflow_dispatch:
 permissions:
   contents: read
@@ -149,7 +149,7 @@ jobs:
     env: &device_env
       DEVICE_PROFILE: ${{ matrix.device }}
       EXPECTED_API: ${{ matrix.api }}
-      MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "420000"
       MAESTRO_CLI_NO_ANALYTICS: "1"
     steps: &device_steps
       - uses: actions/checkout@v4
