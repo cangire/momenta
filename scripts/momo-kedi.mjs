@@ -87,11 +87,13 @@ const head = (eyes) =>
   onHead(`${SKULL}${BROW_MARKS}${CHEEK_MARKS}
 <ellipse cx="0" cy="18" rx="17" ry="12" fill="${BELLY}"/>${eyes === "happy" ? CHEEKS : ""}${EYES[eyes]}
 ${{ happy: LAUGH, yawn: "" }[eyes] ?? SMILE}`);
-/** Bıyıklar ayrı katman: uygulama yanaktaki dibinden (±27,18.5) oynatır (momo-whiskers.tsx). */
-const whiskers = (s) =>
-  onHead(
-    `<path d="M${s * 27} 16l${s * 23}-3M${s * 27} 21l${s * 21} 5" stroke="${LINE}" stroke-width="1.3" opacity=".6" stroke-linecap="round"/>`,
+/** Bıyıklar ayrı katman: ağzının iki yanındaki açık renkli yerden (±13,18) çıkar, uygulama oradan oynatır (momo-whiskers.tsx). Altındaki açık çizgi uçları koyu zeminde de gösterir. */
+const whiskers = (s) => {
+  const d = `M${s * 12} 15Q${s * 31} 10 ${s * 51} 8.500M${s * 13} 18.500Q${s * 33} 17.500 ${s * 53} 19.500M${s * 12} 22Q${s * 31} 25 ${s * 49} 31`;
+  return onHead(
+    `<path d="${d}" stroke="${BELLY}" stroke-width="2.800" opacity=".55" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${LINE}" stroke-width="1.400" opacity=".9" stroke-linecap="round" fill="none"/>`,
   );
+};
 
 function hat(t) {
   if (t === "winter")

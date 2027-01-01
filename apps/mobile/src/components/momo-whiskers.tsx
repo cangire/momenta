@@ -7,42 +7,42 @@ import { SQUINT } from "@/lib/momo-face";
 import { SNEEZE } from "@/lib/momo-flight";
 import { LOOP_NATIVE, type MomoGesture, smooth, type Track, useWave } from "@/lib/momo-gesture";
 
-/** Bıyıkların yanaktaki dibi: scripts/momo-kedi.mjs tuvalinde (±27,-59.5). `up`: ucu yukarı kaldıran dönüş yönü. */
+/** Bıyıkların ağzının yanındaki dibi: scripts/momo-kedi.mjs tuvalinde (±13,-60). `up`: ucu yukarı kaldıran dönüş yönü. */
 const SIDES: Record<"left" | "right", { source: ImageSourcePropType; origin: (string | number)[]; up: 1 | -1 }> = {
-  left: { source: require("@/assets/images/momo/whiskers-left.png"), origin: ["31.5%", "56.5%", 0], up: 1 },
-  right: { source: require("@/assets/images/momo/whiskers-right.png"), origin: ["68.5%", "56.5%", 0], up: -1 },
+  left: { source: require("@/assets/images/momo/whiskers-left.png"), origin: ["41.1%", "56.2%", 0], up: 1 },
+  right: { source: require("@/assets/images/momo/whiskers-right.png"), origin: ["58.9%", "56.2%", 0], up: -1 },
 };
 /** Kendi kendine seğirme (yukarı doğru derece): ikisi birden çift, sonra sağ, sonra sol tek. Arası kıpırtısız. */
 export const WHISKS: Record<"left" | "right", Track> = {
   left: [
     [0, 0.12, 0.135, 0.15, 0.165, 0.185, 0.78, 0.795, 0.815, 1],
-    [0, 0, 9, 1, 7, 0, 0, 8, 0, 0],
+    [0, 0, 15, 2, 12, 0, 0, 14, 0, 0],
   ],
   right: [
     [0, 0.12, 0.135, 0.15, 0.165, 0.185, 0.45, 0.465, 0.485, 1],
-    [0, 0, 9, 1, 7, 0, 0, 8, 0, 0],
+    [0, 0, 15, 2, 12, 0, 0, 14, 0, 0],
   ],
 };
 /** Uykuda bir turda tek ve küçük seğirme. */
 export const DREAM: Track = [
   [0, 0.5, 0.512, 0.53, 1],
-  [0, 0, 5, 0, 0],
+  [0, 0, 7, 0, 0],
 ];
 const ROUND: Record<CatMood, number> = { idle: 9000, happy: 5000, sleep: 14000, cross: 9000 };
 /** Kızınca uçları bu kadar aşağı, geriye yatar. */
-const PINNED = -17;
+const PINNED = -20;
 
 const lifted = ([at, value]: Track, degrees: number): Track => [at, value.map((v) => v * degrees)];
 /** Ağız açıldıkça yanlara gerilir: kapalı ağzın boyu 0.1. */
-const stretched = ([at, tall]: Track): Track => [at, tall.map((v) => ((v - 0.1) / 0.9) * 15)];
+const stretched = ([at, tall]: Track): Track => [at, tall.map((v) => ((v - 0.1) / 0.9) * 19)];
 const [TICKLE, UP] = smooth(TWITCHES.chase!, 3);
 const calm = TICKLE.filter((t) => t < SNEEZE - 0.012);
 /** Jestte oynadığı an: koklarken burnuyla titrer, hapşırınca savrulur, esnerken açılır. */
 export const ACTS: Partial<Record<MomoGesture, Track>> = {
-  sniff: lifted(smooth(TWITCHES.sniff!, 3), 13),
+  sniff: lifted(smooth(TWITCHES.sniff!, 3), 18),
   chase: [
     [...calm, SNEEZE - 0.006, SNEEZE + 0.005, SNEEZE + 0.02, SNEEZE + 0.035, SNEEZE + 0.06, 1],
-    [...calm.map((_, i) => UP[i] * 11), -6, 20, -5, 7, 0, 0],
+    [...calm.map((_, i) => UP[i] * 16), -8, 26, -7, 10, 0, 0],
   ],
   yawn: stretched(SQUINT.yawn!.tall),
   box: stretched(SQUINT.box!.tall),
