@@ -7,6 +7,8 @@ import { themeMode } from "@/lib/theme";
 export const night = {
   bg: "#0A1422",
   surface: "#15263C",
+  /** Sayfanın üstünde kısa süre duran kutu: `surface` kutuların arasında kaybolmasın. */
+  raised: "#21395A",
   border: "#26405F",
   text: "#EEF3FA",
   textMuted: "#9FB4CE",
@@ -41,6 +43,7 @@ export type Palette = typeof night;
 export const day: Palette = {
   bg: "#ECEFEA",
   surface: "#DCE1D8",
+  raised: "#FDFEFC",
   border: "#BBC3B5",
   text: "#191C17",
   textMuted: "#50574B",
