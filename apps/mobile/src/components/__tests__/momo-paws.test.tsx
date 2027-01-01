@@ -10,7 +10,7 @@ import { LENGTH } from "@/lib/momo-gesture";
 import { claws, CUSHION, PERCH, PRESSES, pricks } from "@/lib/momo-knead";
 import { HELD, NAP_HEAD } from "@/lib/momo-nap";
 import { BITES, sec, valueAt } from "@/lib/momo-plan";
-import { FRONT, SHIFT, SIDE, STROLLS, TURN } from "@/lib/momo-side";
+import { FRONT, SHIFT, shiftAt, SIDE, STROLLS, TURN } from "@/lib/momo-side";
 import { LEG_UP, UNDER, WASH_MOVES, WASH_TONGUE } from "@/lib/momo-wash";
 import { RISE, SEATED, SWIPES, TALL, UPRIGHT } from "@/lib/momo-stand";
 
@@ -129,14 +129,18 @@ it("yürürken yüzü gittiği yana döner: iki baş üst üsteyken değişir, o
   for (const t of steps) {
     expect(Math.max(valueAt(SIDE, t), valueAt(FRONT, t))).toBeCloseTo(1);
     // Değiştiği an dönüş yok denecek kadar azdır (yarım pikselden az): yüz atlamaz.
-    if (t > 0) expect(valueAt(TURN, t)).toBeLessThan(0.02);
+    if (t > 0) expect(Math.abs(valueAt(TURN, t))).toBeLessThan(0.02);
   }
   expect(TURN[0].every((t, i) => !i || t > TURN[0][i - 1])).toBe(true);
   expect(Math.max(...TURN[1])).toBe(1);
   for (const [from, to] of STROLLS) expect(valueAt(TURN, sec((from + to) / 2))).toBe(1);
   // Kutuyu ağzında tuttuğu her an ona dönüktür; uykuda ve otururken karşıya bakar.
   for (const t of BITES[0].filter((_, i) => BITES[1][i])) expect(valueAt(TURN, t)).toBe(1);
-  for (const t of [0, 5.3, 9, 13.5, 15.6, 18, 20.9]) expect(valueAt(FRONT, sec(t))).toBe(1);
+  for (const t of [0, 5.3, 9, 13.5, 15.7, 18, 20.9]) expect(valueAt(FRONT, sec(t))).toBe(1);
+  // Kutudan öbür yana çıkar: yüzü de o yana döner, gözleri yer değiştirip aynalanır.
+  expect(valueAt(TURN, sec(15))).toBe(-1);
+  expect(shiftAt(-1, SHIFT.farEye, SHIFT.nearEye)).toEqual({ x: -SHIFT.nearEye.x, wide: SHIFT.nearEye.wide });
+  expect(shiftAt(0, SHIFT.farEye, SHIFT.nearEye).wide).toBe(1);
   // Dönerken öne çıkan daha çok kayar.
   expect(SHIFT.nose.x).toBeLessThan(SHIFT.muzzle.x);
   expect(SHIFT.muzzle.x).toBeLessThan(SHIFT.nearEye.x);

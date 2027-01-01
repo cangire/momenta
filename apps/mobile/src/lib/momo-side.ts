@@ -1,5 +1,5 @@
 import type { Track } from "@/lib/momo-gesture";
-import { AWAY, BACK, HOME, LEAP_IN, LEAVE, PUSH, SAT } from "@/lib/momo-nap";
+import { AWAY, BACK, HOME, LEAP_IN, LEAP_OUT, LEAVE, OUT, PUSH, SAT } from "@/lib/momo-nap";
 import { EDGE, NAP_SECONDS, plan, sec } from "@/lib/momo-plan";
 
 /** Yürüdüğü aralıklar (saniye): gövdesi yandandır. */
@@ -11,20 +11,27 @@ export const STROLLS: [from: number, to: number][] = [
 /** Yola çıkmadan başını çevirmeye başlar, oturduktan sonra bitirir (saniye). */
 const EARLY = 0.25;
 const LATE = 0.1;
-/** Yüzünün yana dönük olduğu aralıklar: yürüyüşler ve kutuya atlayışı. Uçlarında yüzü tam karşıya bakar. */
-const TURNS: [from: number, start: number, end: number, to: number][] = [
-  ...STROLLS.map(([from, to]): [number, number, number, number] => [from - EARLY, from + LATE, to - LATE, to + EARLY]),
-  [LEAP_IN - EARLY, LEAP_IN + LATE, 6.3, 6.6],
+/** Yüzünün yana dönük olduğu aralıklar: yürüyüşler, kutuya atlayışı ve öbür yana (`way` -1) çıkışı. Uçlarında karşıya bakar. */
+const TURNS: [from: number, start: number, end: number, to: number, way: 1 | -1][] = [
+  ...STROLLS.map(([from, to]): [number, number, number, number, 1] => [
+    from - EARLY,
+    from + LATE,
+    to - LATE,
+    to + EARLY,
+    1,
+  ]),
+  [LEAP_IN - EARLY, LEAP_IN + LATE, 6.3, 6.6, 1],
+  [LEAP_OUT - EARLY, LEAP_OUT + 0.05, OUT - 0.05, OUT + EARLY, -1],
 ];
 TURNS.sort((a, b) => a[0] - b[0]);
 
-/** Yüzünün dönüşü: 0 karşıya bakar, 1 gittiği yana döner. */
+/** Yüzünün dönüşü: 0 karşıya bakar, 1 kutudan yana, -1 öbür yana döner. */
 export const TURN: Track = plan([
   [0, 0],
-  ...TURNS.flatMap(([from, start, end, to]): [number, number][] => [
+  ...TURNS.flatMap(([from, start, end, to, way]): [number, number][] => [
     [from, 0],
-    [start, 1],
-    [end, 1],
+    [start, way],
+    [end, way],
     [to, 0],
   ]),
   [NAP_SECONDS, 0],
@@ -61,4 +68,10 @@ export const SHIFT = {
   nearWhisker: { x: -25, wide: 1 },
   glasses: { x: -18, wide: 0.86 },
   hat: { x: -4, wide: 1 },
+};
+
+/** Dönüşün `v` anında bir parçanın yeri; öbür yana dönünce yüzün karşı yanındaki eşinin (`twin`) aynasıdır. */
+export const shiftAt = (v: number, to: { x: number; wide: number }, twin = to) => {
+  const part = v < 0 ? twin : to;
+  return { x: part.x * v, wide: 1 + (part.wide - 1) * Math.abs(v) };
 };

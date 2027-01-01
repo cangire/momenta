@@ -16,8 +16,8 @@ const LET_GO = 4.55;
 export const SAT = 4.95;
 export const LEAP_IN = 5.85;
 const IN = 6.65;
-const LEAP_OUT = 14.6;
-const OUT = 15.4;
+export const LEAP_OUT = 14.6;
+export const OUT = 15.4;
 export const PUSH = 16;
 export const HOME = 17.3;
 /** Patisiyle dokunduğu ve kutunun düştüğü an. */
