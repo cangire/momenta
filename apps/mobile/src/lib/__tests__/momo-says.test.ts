@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import type { MomoTopic } from "@/lib/momo-topic";
-import { DAILY, momoSays, GAP_MS, momentLine, takeTurn, WAIT_MS } from "@/lib/momo-says";
+import { DAILY, momoSays, momentLine, takeTurn, WAIT_MS } from "@/lib/momo-says";
 import { t } from "@/lib/i18n";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
@@ -28,13 +28,12 @@ beforeEach(async () => {
   await AsyncStorage.clear();
 });
 
-it("günde en çok 5 söz, aralarında en az 10 dakika; ertesi gün yeniden başlar", async () => {
+it("günde en çok 5 söz, arka arkaya da olabilir; ertesi gün yeniden başlar", async () => {
   const start = new Date(2027, 0, 5, 10, 0).getTime();
   const turns: (number | null)[] = [];
-  for (let i = 0; i < DAILY + 2; i++) turns.push(await takeTurn(new Date(start + i * GAP_MS)));
+  for (let i = 0; i < DAILY + 2; i++) turns.push(await takeTurn(new Date(start + i * 1000)));
   expect(turns).toEqual([1, 2, 3, 4, 5, null, null]);
   expect(await takeTurn(new Date(2027, 0, 6, 9, 0))).toBe(1);
-  expect(await takeTurn(new Date(2027, 0, 6, 9, 5))).toBeNull();
 });
 
 it("yapay zekânın cümlesi varsa o söylenir", async () => {

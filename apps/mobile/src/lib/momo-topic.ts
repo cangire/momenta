@@ -74,7 +74,7 @@ export async function momoTopic(m: MomoMoment): Promise<MomoTopic | null> {
   if (!found) return null;
   const works = await readWorks();
   const work = works.get(m.mediaId) ?? { topics: [], said: [] };
-  const again = m.kind === "in_progress" && work.topics.includes("completed");
+  const again = m.again || (m.kind === "in_progress" && work.topics.includes("completed"));
   if (again) work.topics = [];
   if (work.topics.includes(found.topic)) return null;
   // Bittiği, o an konuşulmasa da yazılır: tekrar izleme buradan anlaşılır.

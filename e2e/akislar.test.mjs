@@ -66,6 +66,27 @@ test("listeye eklerken Momo susar; başlayınca söz söyler (yapay zekâ yokken
   clean(errors);
 });
 
+test("dizide Momo sezon ortasında susar, sezon bitince konuşur", async () => {
+  const { page, errors } = await signIn(env, "deniz");
+  const soz = page.getByTestId("momo-says");
+  await open(page, `/media/${MEDIA.dizi}`);
+  const sonraki = page.getByText(/^(İlk|Sonraki) bölümü izledim$/).first();
+  const ilerle = async () => {
+    const kayit = page.waitForResponse((r) => r.request().method() !== "GET" && r.url().includes("/user_library"));
+    await sonraki.click();
+    assert.ok((await kayit).ok());
+  };
+  await ilerle();
+  await soz.waitFor();
+  await soz.waitFor({ state: "detached" });
+  for (let i = 2; i <= 7; i++) await ilerle();
+  await page.waitForTimeout(1500);
+  assert.equal(await soz.count(), 0);
+  await ilerle();
+  await soz.getByText("1. sezon", { exact: false }).waitFor();
+  clean(errors);
+});
+
 test("Momo'nun kuyruğu ilk turdan sonra da oynar", async () => {
   const { page } = await signIn(env, "deniz");
   const uc = page.getByTestId("momo-tail").first().locator("div").last();

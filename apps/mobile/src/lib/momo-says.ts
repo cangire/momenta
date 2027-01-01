@@ -6,24 +6,21 @@ import { finishVerb } from "@/lib/finish";
 import { t, type TKey } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
-/** Günde en çok bu kadar söz (sunucudaki yapay zekâ hakkı da 5) ve iki söz arasında en az bu kadar süre. */
+/** Günde en çok bu kadar söz (sunucuda da 5). Arada bekleme yok: Momo zaten yalnızca önemli anlarda konuşur. */
 export const DAILY = 5;
-export const GAP_MS = 10 * 60_000;
 /** Yapay zekâ bu sürede yetişmezse hazır cümle söylenir. */
 export const WAIT_MS = 4000;
 const KEY = "momenta.momoSays";
 
 const dayOf = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
-/** Sırası geldiyse hakkı düşer ve günün kaçıncı sözü olduğunu döner (1…5); gelmediyse null. */
+/** Hak kaldıysa düşer ve günün kaçıncı sözü olduğunu döner (1…5); kalmadıysa null. */
 export async function takeTurn(now = new Date()): Promise<number | null> {
   const raw = await AsyncStorage.getItem(KEY).catch(() => null);
-  const [day, count, at] = (raw ?? "").split("|");
+  const [day, count] = (raw ?? "").split("|");
   const used = day === dayOf(now) ? Number(count) || 0 : 0;
-  const since = now.getTime() - (Number(at) || 0);
-  // Saat geri alındıysa (since < 0) bekleme sayılmaz.
-  if (used >= DAILY || (since >= 0 && since < GAP_MS)) return null;
-  await AsyncStorage.setItem(KEY, `${dayOf(now)}|${used + 1}|${now.getTime()}`).catch(() => {});
+  if (used >= DAILY) return null;
+  await AsyncStorage.setItem(KEY, `${dayOf(now)}|${used + 1}`).catch(() => {});
   return used + 1;
 }
 
