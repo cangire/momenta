@@ -24,14 +24,31 @@ export function titleKey(title: string): string {
     .trim();
 }
 
+/** Devam filmi, sezon ve bölüm eki olmadan: "Toy Story 5", "Örümcek-Adam: Yepyeni Bir Gün", "Frieren Season 2". */
+function baseKey(title: string): string {
+  return titleKey(title.split(/: | [-–—] /)[0])
+    .replace(/ (season|part|sezon|kisim|bolum) \w+$| \d+(st|nd|rd|th)? season$| \d+ sezon$/, "")
+    .replace(/ (\d{1,4}|ii|iii|iv|v|vi)$/, "");
+}
+
+/** Anime, manga ve novel aynı eserin biçimleri: cümleler ortak. */
+const group = (type: string) => (type === "manga" || type === "novel" ? "anime" : type);
+
 const calm = new Set(seed.calm.titles.map(titleKey));
-const works = new Map<string, Lines>(seed.works.flatMap((w) => w.titles.map((t) => [`${w.type}|${titleKey(t)}`, w])));
+const works = new Map<string, Lines>();
+/** Eki atılmış adla: listedeki "EA SPORTS FC 27", gelecek yılın oyununu da tutsun. */
+const series = new Map<string, Lines>();
+for (const w of seed.works)
+  for (const t of w.titles) {
+    works.set(`${group(w.type)}|${titleKey(t)}`, w);
+    series.set(`${group(w.type)}|${baseKey(t)}`, w);
+  }
 
 /** Eserin hazır cümleleri; listede yoksa null. Türkçe, İngilizce ve orijinal adların hepsine bakılır. */
 export function seedLines(media: Media, lang: Lang): string[] | null {
   const meta = media.metadata ?? {};
   const en = (meta.en ?? {}) as Record<string, unknown>;
-  const keys = [
+  const titles = [
     media.title,
     media.original_title,
     meta.local_title,
@@ -39,10 +56,16 @@ export function seedLines(media: Media, lang: Lang): string[] | null {
     meta.orig_title,
     en.title,
     en.local_title,
-  ]
-    .filter((t): t is string => typeof t === "string")
-    .map(titleKey);
-  if (keys.some((k) => calm.has(k))) return seed.calm[lang];
-  const key = keys.find((k) => works.has(`${media.type}|${k}`));
-  return key === undefined ? null : works.get(`${media.type}|${key}`)![lang];
+  ].filter((t): t is string => typeof t === "string");
+  // Önce tam ad: kendi kaydı olan devam eseri (ör. hüzünlü olan) serinin cümlesini almasın.
+  for (const [map, keyOf] of [
+    [works, titleKey],
+    [series, baseKey],
+  ] as const) {
+    const keys = titles.map(keyOf);
+    if (keys.some((k) => calm.has(k))) return seed.calm[lang];
+    const found = keys.map((k) => map.get(`${group(media.type)}|${k}`)).find(Boolean);
+    if (found) return found[lang];
+  }
+  return null;
 }

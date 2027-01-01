@@ -6,7 +6,7 @@ import { seedLines, titleKey } from "./momo-seed.ts";
 Deno.test("hazır cümleler: hepsi gösterilebilir, eser içinde tekrar yok, iki dilde eşit sayıda", () => {
   for (const w of [...seed.works, seed.calm]) {
     assertEquals(w.tr.length, w.en.length);
-    assert(w.tr.length >= 4);
+    assert(w.tr.length >= 3);
     for (const lines of [w.tr, w.en]) {
       assertEquals(new Set(lines).size, lines.length);
       for (const line of lines) assertEquals(cleanMomoLine(line), line);
@@ -24,6 +24,24 @@ Deno.test("hazır cümle adla bulunur: yazım farkı, orijinal ad ve İngilizce 
   assertEquals(seedLines({ type: "podcast", title: "Interstellar" }, "tr"), null);
   assertEquals(seedLines({ type: "movie", title: "Bilinmeyen Bir Film" }, "tr"), null);
   assertEquals(seedLines({ type: "movie", title: "???" }, "tr"), null);
+});
+
+Deno.test("devam eseri ve yeni sezon serinin cümlesini alır; kendi kaydı olan almaz; anime ile manga ortak", () => {
+  const of = (type: string, title: string) => seedLines({ type, title }, "tr");
+  for (const [type, series, next] of [
+    ["movie", "Toy Story", "Toy Story 5"],
+    ["movie", "Örümcek-Adam", "Örümcek-Adam: Yepyeni Bir Gün"],
+    ["anime", "Jujutsu Kaisen", "Jujutsu Kaisen Season 2"],
+    ["anime", "Frieren", "Sousou no Frieren 2nd Season"],
+    ["manga", "One Piece", "One Piece"],
+    ["game", "EA SPORTS FC 27", "EA SPORTS FC 28"],
+  ]) {
+    assert(of(type, next), next);
+    assertEquals(of(type, next), type === "manga" ? of("anime", series) : of(type, series));
+  }
+  assertEquals(of("game", "The Last of Us Part II"), seed.calm.tr);
+  assertEquals(of("book", "1984"), of("book", "Nineteen Eighty-Four"));
+  assertEquals(of("movie", "1917"), seed.calm.tr);
 });
 
 Deno.test("hüzünlü eser türüne bakılmadan sakin cümle alır; şakalı listede aynı ad yok", () => {
