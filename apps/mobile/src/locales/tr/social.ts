@@ -658,6 +658,13 @@ const social = {
     own: "Kendi eserim",
     ownSub: "Kısa film, dizi, animasyon, oyun, müzik, kitap, makale",
   },
+  peopleSearch: {
+    recent: "Son baktıkların",
+    clear: "Temizle",
+    remove: "{name} listeden çıkar",
+    blocked: "Engelli",
+    members: "Momenta'dakiler",
+  },
   chatPicker: {
     search: "Kişi ara",
     noMatch: "Bu adla kimse yok.",
@@ -913,7 +920,7 @@ const social = {
     searchPeople: "Kişi ara",
     community: "Sizden gelenler",
     messages: "Mesajlar",
-    searchPlaceholder: "Arkadaşlarını bul (kullanıcı adı)…",
+    searchPlaceholder: "İsim ya da kullanıcı adı…",
     stripRecommended: "{name} sana “{title}” önerdi",
     stripReplied: "{name}, önerdiğin “{title}” için yazdı",
     stripWrote: "{name} yazdı: “{title}”",

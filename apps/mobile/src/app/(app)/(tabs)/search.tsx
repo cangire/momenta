@@ -54,6 +54,7 @@ import {
   type Filter,
   type Sort,
 } from "@/components/search/helpers";
+import { MembersRow, useMembers } from "@/components/search/members-row";
 import { PeopleList } from "@/components/search/people-list";
 import { styles } from "@/components/search/styles";
 
@@ -133,6 +134,7 @@ export default function SearchScreen() {
   const results = (current?.results ?? []).filter((r) => !hidden.has(r.type));
   const people = current?.people ?? [];
   const error = current?.error ?? null;
+  const members = useMembers(debounced);
 
   // Yalnızca sonuçlarda gerçekten bulunan türler için çip göster.
   // (React Compiler açık olduğu için useMemo'ya gerek yok.)
@@ -224,7 +226,7 @@ export default function SearchScreen() {
       </View>
       {loading ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {error ? <Text style={styles.message}>{error}</Text> : null}
-      {current && !error && results.length === 0 ? (
+      {current && !error && results.length === 0 && !members.length ? (
         <Text style={styles.message}>
           {current.results.length > 0
             ? t("search.onlyHidden", {
@@ -343,7 +345,10 @@ export default function SearchScreen() {
           ) : peopleActive ? (
             <PeopleList people={peopleGroups.find((g) => g.key === activeFilter)?.list ?? []} />
           ) : activeFilter === "all" && filterCount === 0 ? (
-            <PeopleRow people={people} />
+            <>
+              <MembersRow members={members} />
+              <PeopleRow people={people} />
+            </>
           ) : filterCount > 0 && shownCount === 0 ? (
             <Text style={styles.message}>{t("search.noFilterResults")}</Text>
           ) : undefined

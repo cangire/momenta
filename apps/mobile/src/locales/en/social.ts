@@ -662,6 +662,13 @@ const social: Shape<typeof tr> = {
     own: "My own creation",
     ownSub: "Short film, series, animation, game, music, book, article",
   },
+  peopleSearch: {
+    recent: "Recently viewed",
+    clear: "Clear",
+    remove: "Remove {name} from the list",
+    blocked: "Blocked",
+    members: "On Momenta",
+  },
   chatPicker: {
     search: "Search people",
     noMatch: "No one with that name.",
@@ -914,7 +921,7 @@ const social: Shape<typeof tr> = {
     searchPeople: "Find people",
     community: "From you",
     messages: "Messages",
-    searchPlaceholder: "Find your friends (username)…",
+    searchPlaceholder: "Name or username…",
     stripRecommended: "{name} recommended “{title}” to you",
     stripReplied: "{name} wrote about “{title}”, which you recommended",
     stripWrote: "{name} wrote: “{title}”",

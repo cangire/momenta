@@ -119,8 +119,15 @@ test("yarıda kalmış dizide 1. sezona dönünce sorulur, geldiği yer saklanı
 test("kişi arama: @ ve büyük İ ile yazınca da bulur", async () => {
   const { page, errors } = await signIn(env, "deniz");
   await open(page, "/find-friends");
-  await page.getByPlaceholder("Arkadaşlarını bul (kullanıcı adı)…").fill("@ELİF");
-  await page.getByTestId("find-friends-results").getByText("@elif").waitFor();
+  await page.getByPlaceholder("İsim ya da kullanıcı adı…").fill("@ELİF");
+  const sonuc = page.getByTestId("people-results");
+  await sonuc.getByText("Takip ediliyor ✓").waitFor();
+  await sonuc.getByText("@elif").click();
+  await page.waitForURL(/\/user\/elif/);
+  // Geri dönüp kutu boşalınca son baktıkların arasında.
+  await page.goBack();
+  await page.getByPlaceholder("İsim ya da kullanıcı adı…").fill("");
+  await page.getByTestId("recent-people").getByText("@elif").waitFor();
   clean(errors);
 });
 

@@ -1,10 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
-import { threadTitle, type FeedItem, type UserSummary } from "@momenta/shared";
+import { threadTitle, type FeedItem } from "@momenta/shared";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useOpenTime } from "@/lib/open-time";
@@ -16,18 +16,17 @@ import { FeedCard, isWide } from "@/components/feed-card";
 import { isPickItem, PickCard, type PickItem } from "@/components/pick-card";
 import { JustPosted } from "@/components/just-posted";
 import { PromoCard } from "@/components/promo-card";
+import { PeopleSearch } from "@/components/people-search";
 import { PeopleStrip, PeopleSuggestions } from "@/components/people-suggestions";
-import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
 import { loadCachedFeed, saveCachedFeed } from "@/lib/feed-cache";
 import { groupFeed, sectionByDay, type FeedGroup } from "@/lib/feed-groups";
 import { FEW_FOLLOWS, isPeopleStripItem, sectionsWithPeopleStrip, withPeopleStrip } from "@/lib/people-strip";
 import { getFeedPromos, isPromoItem, isPromoSlot, withPromos, type Promo } from "@/lib/ads";
-import { appendFeed, getFeed, getForYouFeed, myFollowingCount, searchUsers } from "@/lib/social";
+import { appendFeed, getFeed, getForYouFeed, myFollowingCount } from "@/lib/social";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
 import { useTabRepress } from "@/lib/use-scroll-top";
-import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
 import { useHiddenTypes } from "@/lib/content-types";
 import { useUnread } from "@/providers/unread-provider";
@@ -72,8 +71,6 @@ export default function FeedScreen() {
   const latest = latestUnread;
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const q = useDebounced(query.trim(), 300);
-  const [users, setUsers] = useState<{ q: string; list: UserSummary[] } | null>(null);
   const [filter, setFilter] = useState<"all" | "reviews" | "ratings" | "memes">("all");
   const [tab, setTab] = useState<"forYou" | "following">("forYou");
   const [forYou, setForYou] = useState<FeedItem[] | null>(null);
@@ -188,15 +185,6 @@ export default function FeedScreen() {
       };
     }, [myId]),
   );
-
-  useEffect(() => {
-    if (!myId || q.length < 2) return;
-    let cancelled = false;
-    searchUsers(q).then((list) => !cancelled && setUsers({ q, list }));
-    return () => {
-      cancelled = true;
-    };
-  }, [q, myId]);
 
   const loadingMore = useRef(false);
   async function loadMore() {
@@ -316,9 +304,6 @@ export default function FeedScreen() {
       </View>
     ) : undefined;
 
-  const searching = q.length >= 2;
-  const userResults = searching && users?.q === q ? users.list : null;
-
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
@@ -365,13 +350,15 @@ export default function FeedScreen() {
             value={query}
             onChangeText={setQuery}
             clearButtonMode="while-editing"
+            autoCapitalize="none"
+            autoCorrect={false}
             autoFocus
           />
         </View>
       ) : null}
 
       {/* Yeni öneri / mesaj varken ince bir şerit: kimden geldiği yazar. */}
-      {!searching && unread > 0 && latest ? (
+      {!searchOpen && unread > 0 && latest ? (
         <Link href="/inbox" asChild>
           <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
             <View style={styles.inboxStrip}>
@@ -394,7 +381,7 @@ export default function FeedScreen() {
         </Link>
       ) : null}
 
-      {!searching ? (
+      {!searchOpen ? (
         <View style={styles.tabs}>
           {(
             [
@@ -410,24 +397,15 @@ export default function FeedScreen() {
         </View>
       ) : null}
 
-      {searching ? (
-        <FlatList
-          {...listPerfClip}
-          {...scroll}
-          data={userResults ?? []}
-          keyExtractor={(u) => u.id}
+      {searchOpen ? (
+        <ScrollView
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          ListEmptyComponent={
-            userResults === null ? (
-              <ActivityIndicator color={colors.accent} style={styles.spinner} />
-            ) : (
-              <Text style={styles.empty}>{t("feed.noUser")}</Text>
-            )
-          }
-          renderItem={({ item }) => <UserRow user={item} />}
-        />
+          testID="feed-people-search"
+        >
+          <PeopleSearch query={query} />
+        </ScrollView>
       ) : tab === "forYou" ? (
         <FlatList
           {...listPerfClip}
