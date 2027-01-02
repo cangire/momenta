@@ -13,12 +13,15 @@ export function UserRow({
   right,
   note,
   detail,
+  onOpen,
 }: {
   user: UserSummary;
   right?: ReactNode;
   note?: string;
   /** Kullanıcı adının altında ayrı satır (ör. neden önerildiği). */
   detail?: string | null;
+  /** Profili açılırken. */
+  onOpen?: () => void;
 }) {
   const name = user.displayName ?? user.username;
   // Sağdaki düğme bağlantının dışında: içinde kalırsa VoiceOver onu ayrı bir düğme olarak görmez.
@@ -26,7 +29,7 @@ export function UserRow({
     <View style={styles.row}>
       <View style={styles.flex}>
         <Link href={{ pathname: "/user/[username]", params: { username: user.username } }} asChild>
-          <Pressable style={({ pressed }) => pressed && { opacity: 0.6 }}>
+          <Pressable onPress={onOpen} style={({ pressed }) => pressed && { opacity: 0.6 }}>
             <View style={styles.person}>
               <PersonAvatar name={name} photoUrl={user.avatarUrl} size={44} />
               <View style={styles.flex}>
