@@ -27,7 +27,12 @@ jest.mock("@/lib/use-debounced", () => ({ useDebounced: (v: string) => v }));
 const mockShare = jest.fn();
 jest.mock("@/lib/invite", () => ({ shareInvite: (u: string) => mockShare(u) }));
 const mockSearch = jest.fn();
-jest.mock("@/lib/social", () => ({ searchUsers: (q: string) => mockSearch(q), follow: jest.fn(), unfollow: jest.fn() }));
+jest.mock("@/lib/social", () => ({
+  searchUsers: (q: string) => mockSearch(q),
+  getBlockedIds: () => Promise.resolve(new Set()),
+  follow: jest.fn(),
+  unfollow: jest.fn(),
+}));
 jest.mock("@/components/people-suggestions", () => ({
   PeopleSuggestions: ({ onCount }: { onCount?: (n: number) => void }) =>
     // eslint-disable-next-line @typescript-eslint/no-require-imports

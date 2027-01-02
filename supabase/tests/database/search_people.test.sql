@@ -37,12 +37,12 @@ select is(pg_temp.ara('zqx_deniz'), '{}', 'alt çizgi joker değildir');
 select is(pg_temp.ara('zqx deniz_2'), '{zqxdeniz_2}', 'boşlukla yazılan kullanıcı adı bulunur');
 select is(pg_temp.ara('zqxdeniz'), '{zqxdeniz,zqxdeniz_2,ccc_zqxdeniz,bbb_zqxdeniz,aaa_zqxdeniz}',
   'sıra: tam, öyle başlayan, takip ettiğim, takip ettiğimin takip ettiği, diğerleri');
-select is(pg_temp.ara('zqxengel'), '{zqx_engel1}', 'beni engelleyen çıkmaz, benim engellediğim çıkar');
+select is(pg_temp.ara('zqxengel'), '{}', 'iki yönde de engelli çıkmaz');
 select is(pg_temp.ara('zqx_me'), '{}', 'kendim çıkmam');
 select is(pg_temp.ara('@z'), '{}', 'tek harfte arama yok');
 select is(pg_temp.ara('zq%iz'), '{}', 'yüzde işareti joker değildir');
 select results_eq($$select username, is_private, follow_state from search_people('zqx') where follow_state <> 'none' order by 1$$,
-  $$values ('ccc_zqxdeniz', false, 'following'), ('zqx_engel1', false, 'blocked'), ('zqx_irem', true, 'requested')$$, 'takip durumu gelir');
+  $$values ('ccc_zqxdeniz', false, 'following'), ('zqx_irem', true, 'requested')$$, 'takip durumu gelir');
 select is((select count(*) from search_people('zqx', 2)), 2::bigint, 'sınır uygulanır');
 reset role;
 set local role anon;

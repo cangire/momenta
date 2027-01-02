@@ -61,7 +61,7 @@ Komutlar (kökten): `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (`tes
 - **İçerik:** `media/[id]`, `person/[id]`, `discover`, `upcoming`, `calendar`, `reels`, `assistant`, `taste`,
   `bulk-add`, `video-import`, `music-import`.
 - **Sosyal:** `user/[username]`, `user-library`, `post-new`, `post/[id]`, `activity`, `recommendation/[id]`, `inbox`,
-  `group/*`, `notifications`, `follow-requests`, `muted`, `community`, `list/*`, `voice`.
+  `group/*`, `notifications`, `follow-requests`, `muted`, `blocked`, `community`, `list/*`, `voice`.
 - **Yaratıcı:** `meme-new`, `meme/[id]`, `meme-list`, `gifs`, `creation-new`, `creation/[id]`, `creator`.
 - **Ayarlar:** `settings`, `profile-edit`, `privacy-settings`, `notification-settings`, `content-types`,
   `membership`, `feedback`, `appeals`, `stats`, `guide`.

@@ -302,6 +302,12 @@ export default function SettingsScreen() {
           href: "/muted",
         },
         {
+          icon: "ban-outline",
+          label: t("blocked.title"),
+          hint: t("blocked.settingsHint"),
+          href: "/blocked",
+        },
+        {
           icon: "hand-left-outline",
           label: t("settings.removedPosts"),
           hint: t("settings.appealHint"),

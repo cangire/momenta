@@ -19,9 +19,11 @@ jest.mock("@/providers/auth-provider", () => ({ useAuth: () => mockAuth }));
 const mockSearch = jest.fn();
 const mockFollow = jest.fn();
 const mockUnfollow = jest.fn();
+const mockBlocked = jest.fn();
 jest.mock("@/lib/social", () => ({
   searchUsers: (q: string) => mockSearch(q),
   follow: (me: string, id: string) => mockFollow(me, id),
+  getBlockedIds: () => mockBlocked(),
   unfollow: (me: string, id: string) => mockUnfollow(me, id),
 }));
 jest.mock("@/components/people-suggestions", () => ({
@@ -53,17 +55,17 @@ const press = (el: Parameters<typeof fireEvent.press>[0]) => act(async () => fir
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  mockBlocked.mockResolvedValue(new Set());
   await AsyncStorage.clear();
 });
 
 it("sonuçta takip düğmesi durumu gösterir; gizli hesaba istek gider, geri alınır", async () => {
-  mockSearch.mockResolvedValue([person("ayse", "none", true), person("elif", "following"), person("mert", "blocked")]);
+  mockSearch.mockResolvedValue([person("ayse", "none", true), person("elif", "following")]);
   mockFollow.mockResolvedValue("requested");
   await render(<PeopleSearch query="e" />);
   expect(mockSearch).not.toHaveBeenCalled();
   await screen.rerender(<PeopleSearch query="el" />);
   expect(await screen.findByText(t("userScreen.followingBtn"))).toBeTruthy();
-  expect(screen.getByText(t("peopleSearch.blocked"))).toBeTruthy();
   await press(screen.getByText(t("userScreen.follow")));
   expect(mockFollow).toHaveBeenCalledWith("me", "ayse");
   await press(screen.getByText(t("userScreen.requested")));
@@ -101,6 +103,14 @@ it("boşken son baktıkların ve öneriler; açınca başa geçer, tek tek ya da
   expect(screen.queryByTestId("recent-people")).toBeNull();
   expect(await getRecentPeople("me")).toEqual([]);
   expect(await getRecentPeople("baska")).toHaveLength(1);
+});
+
+it("sonradan engellenen son baktıklarında görünmez", async () => {
+  for (const id of ["a", "b"]) await addRecentPerson("me", person(id));
+  mockBlocked.mockResolvedValue(new Set(["b"]));
+  await render(<PeopleSearch query="" />);
+  expect(await screen.findByText("@a")).toBeTruthy();
+  expect(screen.queryByText("@b")).toBeNull();
 });
 
 it("aramadan açılan kişi son baktıklarına girer, en fazla 8 kişi; önerisiz de kullanılır", async () => {

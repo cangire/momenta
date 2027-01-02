@@ -29,7 +29,7 @@ export function useMembers(query: string): FoundUser[] {
     searchUsers(query)
       .then((list) => {
         if (cancelled) return;
-        const close = list.filter((u) => u.followState !== "blocked" && isNameStart(query, u));
+        const close = list.filter((u) => isNameStart(query, u));
         setFound({ query, list: close.slice(0, MAX) });
       })
       .catch((e) => logError(e, "search.members"));

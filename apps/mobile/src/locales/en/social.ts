@@ -666,7 +666,6 @@ const social: Shape<typeof tr> = {
     recent: "Recently viewed",
     clear: "Clear",
     remove: "Remove {name} from the list",
-    blocked: "Blocked",
     members: "On Momenta",
   },
   chatPicker: {
@@ -820,6 +819,12 @@ const social: Shape<typeof tr> = {
     empty: "No pending follow requests.",
     accept: "Confirm",
     decline: "Delete",
+  },
+  blocked: {
+    title: "Blocked",
+    settingsHint: "People you can unblock",
+    hint: "You can't follow each other, send recommendations or see each other's reviews, and you don't show up in each other's search. Unblocking doesn't bring the follow back; you'd have to follow again.",
+    empty: "You haven't blocked anyone. On a profile, tap ••• → Block.",
   },
   muted: {
     title: "Muted accounts",

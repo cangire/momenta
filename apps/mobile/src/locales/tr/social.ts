@@ -662,7 +662,6 @@ const social = {
     recent: "Son baktıkların",
     clear: "Temizle",
     remove: "{name} listeden çıkar",
-    blocked: "Engelli",
     members: "Momenta'dakiler",
   },
   chatPicker: {
@@ -819,6 +818,12 @@ const social = {
     empty: "Bekleyen takip isteği yok.",
     accept: "Onayla",
     decline: "Sil",
+  },
+  blocked: {
+    title: "Engellediklerim",
+    settingsHint: "Engelini kaldırabileceğin kişiler",
+    hint: "Bu kişilerle birbirinizi takip edemez, öneri gönderemez ve yorumlarınızı görmezsiniz; aramada da çıkmazsınız. Engeli kaldırınca takip geri gelmez, yeniden takip etmen gerekir.",
+    empty: "Kimseyi engellemedin. Bir profilde ••• → Engelle.",
   },
   muted: {
     title: "Sessize aldıklarım",
