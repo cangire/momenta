@@ -153,7 +153,7 @@ export function SearchFilterSheet({
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           {genres.length > 0 ? (
             <>
               <Text style={styles.section}>{t("searchFilters.genre")}</Text>
@@ -216,7 +216,7 @@ export function SearchFilterSheet({
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
+    <Pressable testID={`filter-chip-${label}`} onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
       <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
     </Pressable>
   );

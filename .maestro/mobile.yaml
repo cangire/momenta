@@ -1,0 +1,156 @@
+appId: app.momenta.mobile
+name: Momenta native group journey
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: deny
+- runFlow:
+    when:
+      visible: "Quickstep isn't responding|Quickstep isn’t responding"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible:
+      id: auth-email
+    timeout: 45000
+- scrollUntilVisible:
+    element:
+      id: auth-submit
+- tapOn:
+    id: auth-submit
+- assertVisible: "Accept the Terms of Use to continue.|Devam etmek için Kullanım Şartları.*"
+- tapOn:
+    id: terms-checkbox
+- tapOn:
+    id: auth-submit
+- assertVisible: ".*(email and password are required|şifre gerekli).*"
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: auth-email
+- tapOn:
+    id: auth-email
+- inputText: reader@example.invalid
+- runFlow:
+    when:
+      platform: Android
+      true: ${USE_BACK == 'false'}
+    commands:
+      - pressKey: Enter
+- runFlow:
+    when:
+      true: ${USE_BACK == 'true'}
+    commands:
+      - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: auth-password
+- tapOn:
+    id: auth-password
+- inputText: Demo12345
+- runFlow:
+    when:
+      true: ${USE_BACK == 'false'}
+    commands:
+      - pressKey: Enter
+- runFlow:
+    when:
+      true: ${USE_BACK == 'true'}
+    commands:
+      - hideKeyboard
+      - scrollUntilVisible:
+          element:
+            id: auth-submit
+      - tapOn:
+          id: auth-submit
+# The iOS password manager can cover onboarding on a fresh simulator.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - waitForAnimationToEnd
+      - tapOn:
+          text: "Not Now|Şimdi Değil"
+          optional: true
+      # On A16 the system sheet can hide both accessibility trees.
+      - runFlow:
+          when:
+            true: ${TABLET == 'true'}
+          commands:
+            - tapOn:
+                point: "41%,59%"
+            - waitForAnimationToEnd
+            - tapOn:
+                point: "41%,59%"
+- extendedWaitUntil:
+    visible: "Skip for now|Şimdilik geç"
+    timeout: 25000
+- tapOn: "Skip for now|Şimdilik geç"
+- extendedWaitUntil:
+    visible: ".*(Invite your friends|Arkadaşlarını davet et).*"
+    timeout: 30000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      platform: iOS
+      visible: ".*(Speed up your typing|sliding your finger).*"
+    commands:
+      - tapOn: "Continue|Devam"
+      - hideKeyboard
+- tapOn: "Skip for now|Şimdilik geç"
+- waitForAnimationToEnd
+# Dismiss the keyboard if it intercepted the footer on iOS.
+- runFlow:
+    when:
+      platform: iOS
+      visible: ".*(Invite your friends|Arkadaşlarını davet et).*"
+    commands:
+      - tapOn: "Search by username|Kullanıcı adıyla ara"
+      - waitForAnimationToEnd
+      - tapOn: "Skip for now|Şimdilik geç"
+- extendedWaitUntil:
+    visible:
+      id: feed-bottom
+    timeout: 30000
+- runFlow:
+    when:
+      true: ${TABLET == 'true'}
+    commands:
+      - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
+      - assertVisible:
+          id: feed-bottom
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+      - assertVisible:
+          id: feed-side
+      - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
+      - assertVisible:
+          id: feed-bottom
+- tapOn:
+    id: feed-bottom
+- tapOn: "Recommendations and chats|Öneriler ve sohbetler"
+- tapOn: "Groups|Gruplar"
+- tapOn: ".*Film Club.*"
+- extendedWaitUntil:
+    visible:
+      id: group-input
+    timeout: 15000
+- runFlow: poll.yaml
+- runFlow: message.yaml
+- runFlow:
+    when:
+      true: ${TABLET == 'true'}
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+      - assertVisible:
+          id: group-input
+      - assertVisible: "This message was deleted|Bu mesaj silindi"
+      - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
+      - assertVisible:
+          id: group-input

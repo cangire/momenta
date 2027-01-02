@@ -256,7 +256,10 @@ export default function SearchScreen() {
             leading={
               !peopleActive && results.length > 1 && hasFilterOptions(genreOptions, authorOptions, options) ? (
                 <Pressable
-                  onPress={() => setFiltersOpen(true)}
+                  onPress={() => {
+                    input.current?.blur();
+                    setFiltersOpen(true);
+                  }}
                   style={[styles.filterChip, styles.filterButton, filterCount > 0 && styles.filterChipSelected]}
                 >
                   <Ionicons name="options-outline" size={15} color={colors.text} />

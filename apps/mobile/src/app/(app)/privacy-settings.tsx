@@ -111,7 +111,7 @@ export default function PrivacySettingsScreen() {
             {isPrivate === null ? (
               <ActivityIndicator color={colors.accent} />
             ) : (
-              <Switch value={isPrivate} onValueChange={togglePrivate} />
+              <Switch testID="account-private" value={isPrivate} onValueChange={togglePrivate} />
             )}
           </View>
           {isPrivate || requestCount > 0 ? (

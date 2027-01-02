@@ -1,4 +1,4 @@
-import { firstRouteTarget, keepsFirstLink, signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
+import { firstRouteTarget, keepsFirstLink, needsGuestSignIn, signedInHome, signedInRedirect, signInRedirect } from "@/lib/auth-route";
 
 it("oturum kapanınca KVKK / yasal sayfaya değil giriş ekranına", () => {
   expect(signInRedirect(false, false, true, "kvkk")).toEqual({ pending: true, go: true });
@@ -84,5 +84,22 @@ describe("keepsFirstLink", () => {
   it("oturum açıkken bağlantıya dokunulmaz", () => {
     expect(keepsFirstLink(false, "media/1")).toBe(true);
     expect(keepsFirstLink(false, null)).toBe(false);
+  });
+});
+
+describe("uygulama açıkken oturumsuz bağlantılar", () => {
+  it.each(["library", "settings", "profile", "group/123", "media/123"])("%s giriş gerektirir", (path) => {
+    expect(needsGuestSignIn("momenta://" + path)).toBe(true);
+    expect(needsGuestSignIn("momenta:///" + path + "?from=widget")).toBe(true);
+    expect(needsGuestSignIn("https://mymomenta.app/" + path)).toBe(true);
+  });
+
+  it.each([
+    "momenta://kvkk", "momenta://privacy", "momenta://terms", "momenta://delete-account",
+    "momenta://legal?doc=terms", "momenta://join/abc", "momenta://s/list/abc", "momenta://sign-in",
+    "momenta://auth-callback?type=recovery#token=x", "https://www.mymomenta.app/s/group/code",
+    "https://other.invalid/library", "momenta://%xx", "momenta://",
+  ])("izin verilen ya da işlenmeyen adresi yönlendirmez: %s", (url) => {
+    expect(needsGuestSignIn(url)).toBe(false);
   });
 });

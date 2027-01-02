@@ -72,3 +72,19 @@ export function firstRouteTarget(
   const home = signedOut ? { segment: "sign-in", href: "/sign-in" } : signedInHome(hasProfile, needsAge);
   return segment === home.segment ? null : home.href;
 }
+
+/** momenta://group/… biçiminde ilk bölüm host olarak okunabilir. Sorgu ve fragment rota değildir. */
+export function guestLinkPath(url: string): string | null {
+  const match = /^(?:momenta:\/\/|https:\/\/(?:(?:www\.)?mymomenta\.app|cangires-team-momenta\.expo\.app)\/)([^?#]*)/i.exec(url);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]).replace(/^\/+/, "");
+  } catch {
+    return null;
+  }
+}
+
+export function needsGuestSignIn(url: string): boolean {
+  const path = guestLinkPath(url);
+  return !!path && !keepsFirstLink(true, path);
+}

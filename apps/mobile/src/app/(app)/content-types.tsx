@@ -56,7 +56,7 @@ export default function ContentTypesScreen() {
           {MEDIA_TYPES.map((type, i) => (
             <View key={type} style={[styles.row, i > 0 && styles.divider]}>
               <Text style={styles.label}>{mediaTypeLabels()[type]}</Text>
-              <Switch
+              <Switch testID={`type-${type}`}
                 value={!hidden.has(type)}
                 onValueChange={(v) => toggle(type, v)}
                 trackColor={{ true: colors.accent }}
