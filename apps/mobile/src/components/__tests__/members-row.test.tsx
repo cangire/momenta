@@ -8,12 +8,12 @@ jest.mock("@/providers/auth-provider", () => ({ useAuth: () => ({ session: null 
 const mockSearch = jest.fn();
 jest.mock("@/lib/social", () => ({ searchUsers: (q: string) => mockSearch(q) }));
 
-const user = (username: string, displayName: string | null = null, followState = "none") => ({
+const user = (username: string, displayName: string | null = null) => ({
   id: username,
   username,
   displayName,
   avatarUrl: null,
-  followState,
+  followState: "none",
 });
 beforeEach(() => jest.clearAllMocks());
 
@@ -24,12 +24,8 @@ it("yalnızca kullanıcı adının ya da bir kelimenin başı tutar", () => {
   expect(isNameStart("dark", user("lordofdark", "Endark"))).toBe(false);
 });
 
-it("en fazla 3 kişi; engellenen ve adı ortadan tutan çıkmaz, 3 harften önce aranmaz", async () => {
-  mockSearch.mockResolvedValue([
-    user("dark0", null, "blocked"),
-    user("adark"),
-    ...[1, 2, 3, 4].map((n) => user(`dark${n}`)),
-  ]);
+it("en fazla 3 kişi; adı ortadan tutan çıkmaz, 3 harften önce aranmaz", async () => {
+  mockSearch.mockResolvedValue([user("adark"), ...[1, 2, 3, 4].map((n) => user(`dark${n}`))]);
   const { result, rerender } = await renderHook(({ q }: { q: string }) => useMembers(q), { initialProps: { q: "da" } });
   expect(mockSearch).not.toHaveBeenCalled();
   await rerender({ q: "dark" });

@@ -18,7 +18,7 @@ import {
   removeRecentPerson,
 } from "@/lib/recent-people";
 import { logError } from "@/lib/report-error";
-import { type FoundUser, searchUsers } from "@/lib/social";
+import { type FoundUser, getBlockedIds, searchUsers } from "@/lib/social";
 import { useDebounced } from "@/lib/use-debounced";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -39,7 +39,11 @@ export function PeopleSearch({ query, suggest = true }: { query: string; suggest
   const load = useCallback(() => {
     if (!myId) return;
     let cancelled = false;
-    if (q.length < 2) getRecentPeople(myId).then((list) => !cancelled && setRecent(list));
+    if (q.length < 2)
+      // Sonradan engellenen, son baktıklarında da durmasın.
+      Promise.all([getRecentPeople(myId), getBlockedIds(myId)])
+        .then(([list, blocked]) => !cancelled && setRecent(list.filter((p) => !blocked.has(p.id))))
+        .catch((e) => logError(e, "peopleSearch.recent"));
     else
       searchUsers(q)
         .then((list) => {

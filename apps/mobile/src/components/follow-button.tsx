@@ -17,7 +17,7 @@ export function useFollowStates(onFollowed?: () => void) {
   const pending = useRef(new Set<string>());
 
   async function toggle(id: string, current: FollowState) {
-    if (!myId || current === "blocked" || pending.current.has(id)) return;
+    if (!myId || pending.current.has(id)) return;
     const set = (v: FollowState) => setStates((s) => ({ ...s, [id]: v }));
     pending.current.add(id);
     set(current === "none" ? "following" : "none");
@@ -51,8 +51,6 @@ export function FollowButton({
   onPress: () => void;
   compact?: boolean;
 }) {
-  // Engeli kaldırmak profilinden: burada yanlışlıkla basılmasın.
-  if (state === "blocked") return <Text style={styles.blocked}>{t("peopleSearch.blocked")}</Text>;
   return (
     <Pressable
       onPress={onPress}
@@ -76,5 +74,4 @@ const styles = StyleSheet.create({
   on: { backgroundColor: colors.accentFill },
   off: { backgroundColor: colors.surface },
   text: { color: colors.text, fontSize: 13, fontWeight: "800" },
-  blocked: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
 });

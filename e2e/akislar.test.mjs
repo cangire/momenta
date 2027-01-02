@@ -131,6 +131,28 @@ test("kişi arama: @ ve büyük İ ile yazınca da bulur", async () => {
   clean(errors);
 });
 
+test("engellenen aramada çıkmaz; Ayarlar'daki listeden engeli kalkınca yeniden çıkar", async () => {
+  const { page, errors } = await signIn(env, "elif");
+  // Takipler testin sonunda geri konur: engel takibi siler.
+  await open(page, "/user/mert");
+  page.on("dialog", (d) => d.accept());
+  await page.getByText("•••").click();
+  await page.getByText("Engelle", { exact: true }).click();
+  await page.getByText("Engelle", { exact: true }).last().click();
+  await page.getByText("Bu kullanıcıyı engelledin.").waitFor();
+  await open(page, "/find-friends");
+  const kutu = page.getByPlaceholder("İsim ya da kullanıcı adı…");
+  await kutu.fill("mert");
+  await page.getByText("Bu adla kimse bulunamadı", { exact: false }).waitFor();
+  await open(page, "/blocked");
+  await page.getByText("Engeli kaldır").click();
+  await page.getByText("Kimseyi engellemedin", { exact: false }).waitFor();
+  await open(page, "/find-friends");
+  await kutu.fill("mert");
+  await page.getByTestId("people-results").getByText("@mert").waitFor();
+  clean(errors);
+});
+
 test("Momo'nun kuyruğu ilk turdan sonra da oynar", async () => {
   const { page } = await signIn(env, "deniz");
   const uc = page.getByTestId("momo-tail").first().locator("div").last();

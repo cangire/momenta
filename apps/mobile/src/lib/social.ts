@@ -38,10 +38,10 @@ const toUser = (p: ProfileRow): UserSummary => ({
 // Kullanıcılar
 
 /** Benim bu kişiyle ilişkim; aramada ve önerilerde satırın sağındaki düğme bunu gösterir. */
-export type FollowState = "none" | "following" | "requested" | "blocked";
+export type FollowState = "none" | "following" | "requested";
 export type FoundUser = UserSummary & { followState: FollowState };
 
-/** Kişi arama: Türkçe harf, "@" ve kelime sırası fark etmez; sıralama sunucuda (search_people). Kendim çıkmam. */
+/** Kişi arama: Türkçe harf, "@" ve kelime sırası fark etmez; sıralama sunucuda (search_people). Kendim ve aramızda engel olanlar çıkmaz. */
 export async function searchUsers(query: string): Promise<FoundUser[]> {
   const q = query.replace(/@/g, "").trim();
   if (q.length < 2) return [];
@@ -249,6 +249,18 @@ export async function blockUser(myId: string, otherId: string) {
 export async function unblockUser(myId: string, otherId: string) {
   const { error } = await supabase.from("blocks").delete().eq("blocker_id", myId).eq("blocked_id", otherId);
   if (error) throw error;
+}
+
+/** Engellediklerim (Ayarlar'daki liste), en son engellenen üstte. */
+export async function listBlocked(myId: string): Promise<UserSummary[]> {
+  const { data, error } = await supabase
+    .from("blocks")
+    .select("profiles!blocks_blocked_id_fkey(id, username, display_name, avatar_url)")
+    .eq("blocker_id", myId)
+    .order("created_at", { ascending: false })
+    .returns<{ profiles: ProfileRow | null }[]>();
+  if (error) throw error;
+  return (data ?? []).filter((r) => r.profiles).map((r) => toUser(r.profiles!));
 }
 
 /** Engellediğim kullanıcılar — yorumlarda ve listelerde gizlemek için. */

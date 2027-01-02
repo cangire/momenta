@@ -115,6 +115,7 @@ export default function AppLayout() {
         <Stack.Screen name="post-new" options={header(t("post.newTitle"))} />
         <Stack.Screen name="post/[id]" options={header(t("post.title"))} />
         <Stack.Screen name="muted" options={header(t("muted.title"))} />
+        <Stack.Screen name="blocked" options={header(t("blocked.title"))} />
         <Stack.Screen name="not-suggested" options={header(t("notSuggested.title"))} />
         <Stack.Screen name="content-types" options={header(t("contentTypes.title"))} />
         <Stack.Screen name="discover" options={header(t("discover.title"))} />
