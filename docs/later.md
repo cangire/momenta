@@ -69,6 +69,15 @@ tamamı: `docs/third-party-terms.md`.
   - Yarım kalan kod (yazar başına 7 gün önbellek, kişisel raf) `git stash`'te: "Yakında: Apple ön sipariş rafı".
   - Yeniden bakmak için seçenekler: MusicBrainz (önce MetaBrainz'e sorulur, `third-party-terms.md`) ya da Apple
     Music API (geliştirici anahtarı). Kütüphanedeki kitapların çıkış günü bildirimi zaten var (Open Library).
+- **Momo'ya aksesuar (destekçiye).** Ne zaman: 1.2.0 yayınlandıktan sonraki ilk güncelleme (2027-01-02 kararı).
+  Taslak çizimler Momo'nun gerçek görselleri üstünde denendi, açık ve koyu temada küçük boyda da okunuyor.
+  - İlk parti: papyon, zilli tasma, bere, taç, sihirbaz şapkası. Atkı patilerin arkasında kalıyor, pelerin kuyrukla
+    karışıyor; ikisi sonraya.
+  - En fazla bir şapka ve bir boyun aksesuarı; hepsi birden kalabalık duruyor.
+  - Destekçi teması sayfasında "Momo'nun kıyafeti" bölümü. Seçilen şapka mevsim şapkasının yerine geçer, seçilmezse
+    mevsimlik kalır. Kulaklık takınca şapka çıkar (`hatFits`). Destekçi olmayan önizler, kullanamaz.
+  - Zor kısım boyun: şapka başla birlikte hareket ediyor, boyundaki yatarken, tırmalarken ve kutuya girerken ayrıca
+    ayarlanmalı. Çizimler `scripts/momo-kedi.mjs`'e eklenir; seçim için profilde yeni sütun (migration) gerekir.
 - **Rehberden arkadaş bulma.** Ne zaman: kullanıcı sayısı artınca (2026-12-17'de 7 hesap vardı, eşleşme neredeyse
   sıfır olurdu); o zamana kadar "Arkadaşlarını bul" ekranındaki davet bağlantısı kullanılır. Instagram'dan bulma mümkün
   değil (takip listeleri dışarı verilmiyor). Gerekenler:
