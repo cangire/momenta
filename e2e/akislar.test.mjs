@@ -87,6 +87,35 @@ test("dizide Momo sezon ortasında susar, sezon bitince konuşur", async () => {
   clean(errors);
 });
 
+test("yarıda kalmış dizide 1. sezona dönünce sorulur, geldiği yer saklanır ve oraya dönülür", async () => {
+  const { page, errors } = await signIn(env, "deniz");
+  await open(page, `/media/${MEDIA.dizi}`);
+  const kaydet = async (dokun) => {
+    const kayit = page.waitForResponse(
+      (r) => r.request().method() !== "GET" && /user_library|restart_at/.test(r.url()),
+    );
+    await dokun();
+    assert.ok((await kayit).ok());
+  };
+  const birinci = page.getByText("1. sezon", { exact: true }).first();
+  await page.getByText("Kaldığın yeri yaz").click();
+  await page.getByLabel("Sezon", { exact: true }).fill("2");
+  await page.getByLabel("Bölüm", { exact: true }).fill("3");
+  await kaydet(() => page.getByText("Buraya kadar izledim").click());
+  await page.getByText("2. sezon · 3. bölüm").waitFor();
+  await birinci.click();
+  await kaydet(() => page.getByText("Evet, buradan başla: 1. sezon").click());
+  await page.getByText("1. sezon · başlamadın").waitFor();
+  assert.equal(await page.getByTestId("finished-banner").count(), 0);
+  // Sayfa yeniden açılınca da duruyor.
+  await open(page, `/media/${MEDIA.dizi}`);
+  const don = page.getByText("Geldiğin yere dön: 2. sezon 3. bölüm");
+  await kaydet(() => don.click());
+  await page.getByText("2. sezon · 3. bölüm").waitFor();
+  assert.equal(await don.count(), 0);
+  clean(errors);
+});
+
 test("Momo'nun kuyruğu ilk turdan sonra da oynar", async () => {
   const { page } = await signIn(env, "deniz");
   const uc = page.getByTestId("momo-tail").first().locator("div").last();

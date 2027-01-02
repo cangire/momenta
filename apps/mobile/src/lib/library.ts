@@ -11,7 +11,9 @@ import { supabase } from "@/lib/supabase";
 export async function getLibraryEntry(userId: string, mediaId: string): Promise<LibraryEntry | null> {
   const { data, error } = await supabase
     .from("user_library")
-    .select("status, rating, owned, owned_platform, watch_provider, updated_at, progress_season, progress_episode")
+    .select(
+      "status, rating, owned, owned_platform, watch_provider, updated_at, progress_season, progress_episode, kept_season, kept_episode",
+    )
     .eq("user_id", userId)
     .eq("media_id", mediaId)
     .maybeSingle();
@@ -25,6 +27,7 @@ export async function getLibraryEntry(userId: string, mediaId: string): Promise<
         watchProvider: data.watch_provider ?? null,
         updatedAt: data.updated_at,
         progress: data.progress_season ? { season: data.progress_season, episode: data.progress_episode ?? 0 } : null,
+        kept: data.kept_season ? { season: data.kept_season, episode: data.kept_episode ?? 0 } : null,
       }
     : null;
 }

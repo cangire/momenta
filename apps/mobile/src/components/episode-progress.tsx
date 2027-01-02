@@ -1,24 +1,36 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { hasReadProgress, type LibraryStatus, type MediaType } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { CatchUpButton } from "@/components/catch-up-button";
 import { EpisodeJump } from "@/components/episode-jump";
+import { EpisodeNext } from "@/components/episode-next";
 import { EpisodeShortcuts } from "@/components/episode-shortcuts";
 import { EpisodeStepper } from "@/components/episode-stepper";
 import { EpisodeTalkLink } from "@/components/episode-talk-link";
-import { FinishedBanner } from "@/components/finished-banner";
-import { Pressable } from "@/components/pressable";
 import { RewatchMenu } from "@/components/rewatch-menu";
 import { SeasonChips } from "@/components/season-chips";
+import { UndoLink } from "@/components/undo-link";
 import { logError } from "@/lib/report-error";
 import { colors } from "@/constants/colors";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
-import { startAgain, undoStartAgain } from "@/lib/finish";
+import { restartAt, startAgain, undoStartAgain } from "@/lib/finish";
 import { shortDate } from "@/lib/calendar";
-import { catchUpTarget, finishedAt, finishPlace, hasAired, isBefore, noticesPaused, rollSeason } from "@/lib/progress";
-import { progressTexts, progressUnit } from "@/lib/progress-texts";
+import {
+  canFinishSeason,
+  catchUpTarget,
+  finishedAt,
+  finishPlace,
+  hasAired,
+  isBefore,
+  isFarBack,
+  isLastEpisode,
+  noticesPaused,
+  percentOf,
+  rollSeason,
+} from "@/lib/progress";
+import { placeLabel, progressTexts, progressUnit } from "@/lib/progress-texts";
 import { useAuth } from "@/providers/auth-provider";
 import { t } from "@/lib/i18n";
 
@@ -28,6 +40,8 @@ interface Undo {
   status: LibraryStatus | null;
   /** Tekrar izlemeye başlanmıştı: geri alınca ilk bitirme tarihi de döner. */
   again?: boolean;
+  /** Geldiği yere dönülmüştü: geri alınca yeniden izlediği yere geçer, gelinen yer yine saklanır. */
+  restart?: boolean;
 }
 
 /**
@@ -36,7 +50,8 @@ interface Undo {
  *
  * Manga / novel okuma ilerlemesi de aynı kayıtta (progress_episode): mangada bölüm, novelde cilt; tek "sezon".
  * "Kaldığın yeri yaz" ile numara doğrudan yazılır; "Güncele gel" yayınlanan son bölüme götürür (geri alınabilir).
- * "Bitirdim" denince son bölümde durur; oradan geri gitmek (yeniden izlemek) önce sorulur.
+ * "Bitirdim" denince son bölümde durur. Oradan ya da yarıdan çok geri gitmek (yeniden izlemek) önce sorulur;
+ * yeniden izleyenin geldiği yer saklanır.
  */
 export function EpisodeProgress({
   mediaId,
@@ -75,11 +90,13 @@ export function EpisodeProgress({
     status: LibraryStatus | null;
     /** Büyük atlamadan önceki yer (güncele gel, numara yaz, "Bitirdim"): yanlış dokunuş geri alınabilsin. */
     undo: Undo | null;
+    /** Yeniden izlerken: daha önce geldiği yer. */
+    kept: { season: number; episode: number } | null;
   } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
-  /** Bitirilmişte geri gidilmek istenen yer: "tekrar mı izliyorsun?" penceresi açık. */
+  /** Geri gidilmek istenen yer: "yeniden mi izliyorsun?" penceresi açık. */
   const [rewatch, setRewatch] = useState<{ season: number; episode: number } | null>(null);
   const key = `${mediaId}:${syncKey}`;
 
@@ -102,6 +119,7 @@ export function EpisodeProgress({
             season,
             episode,
             status,
+            kept: e?.kept ?? null,
             undo: jumped ? { season: same.season, episode: same.episode, status: same.status } : (same?.undo ?? null),
           };
         });
@@ -138,20 +156,18 @@ export function EpisodeProgress({
 
   const here: Undo = { season: actual.season, episode: actual.episode, status: actual.status };
 
-  /** Kullanıcının seçtiği yer: bitirilmişte geri gidiliyorsa önce sorulur (durum "izliyorum"a döner). */
+  /** Kullanıcının seçtiği yer: bitirilmişte geri, yarıda kalmışta çok geri gidiliyorsa önce sorulur. */
   function go(season: number, episode: number, undoTo: Undo | null = null) {
-    if (finished && (actual.episode === 0 || isBefore({ season, episode }, current))) setRewatch({ season, episode });
+    const to = { season, episode };
+    if (finished ? actual.episode === 0 || isBefore(to, current) : isFarBack(to, actual)) setRewatch(to);
     else void save(season, episode, undoTo);
   }
 
-  async function save(season: number, episode: number, undoTo: Undo | null = null, restore?: Undo) {
+  async function save(season: number, episode: number, undoTo: Undo | null = null, restore?: Undo, again = false) {
     if (!userId) return;
     // Son sezonun son bölümü: bitti (yayınlanmadan bitmiş sayılmaz).
-    const done =
-      !!seasons &&
-      season === seasons.length &&
-      episode >= (seasons[season - 1] ?? Infinity) &&
-      hasAired({ season, episode }, lastAired);
+    const done = isLastEpisode(seasons, lastAired, { season, episode });
+    const restart = !!restore?.restart || again;
     const status = restore?.status
       ? restore.status
       : done
@@ -165,8 +181,18 @@ export function EpisodeProgress({
       const place = { season, episode };
       if (undoTo?.again) await startAgain(mediaId, place);
       else if (restore?.again) await undoStartAgain(mediaId, place);
+      else if (restart) await restartAt(mediaId, place);
       else await saveProgress(userId, mediaId, place, status);
-      setState({ key, season, episode, status: status ?? current.status ?? "in_progress", undo: undoTo });
+      const kept =
+        actual.kept ?? (restart || undoTo?.again ? { season: actual.season, episode: actual.episode } : null);
+      setState({
+        key,
+        season,
+        episode,
+        status: restart ? "in_progress" : (status ?? current.status ?? "in_progress"),
+        undo: undoTo,
+        kept: kept && isBefore(place, kept) ? kept : null,
+      });
       onChange?.();
     } catch {
       setError(t("episodeProgress.saveFailed"));
@@ -182,13 +208,15 @@ export function EpisodeProgress({
     return go(current.season, current.episode + 1, current.episode + 1 === inSeason ? here : null);
   }
 
+  function back() {
+    const first = current.episode === 0;
+    const [season, episode] = first ? [current.season - 1, prevCount - 1] : [current.season, current.episode - 1];
+    // Yarıda kalmışta tek adım düzeltmedir, sorulmaz.
+    return finished ? go(season, episode) : void save(season, episode);
+  }
+
   const text = progressTexts(progressUnit(type));
-  const placeText = (season: number, episode: number) =>
-    episode === 0
-      ? season > 1
-        ? t("episodeProgress.seasonN", { n: season })
-        : t("episodeProgress.notStarted")
-      : `${seasonCount && seasonCount > 1 ? `${t("episodeProgress.seasonN", { n: season })} ` : ""}${text.unitN(episode)}`;
+  const placeText = (season: number, episode: number) => placeLabel(progressUnit(type), seasonCount, season, episode);
   // Bitirdim deyip bölüm işaretlememiş olana gösterilmez.
   const target = read || (finished && actual.episode === 0) ? null : catchUpTarget(seasons, lastAired, current);
   // Yayınlanan her şeyi izlemiş: "Sonraki bölümü izledim" yerine sıradakinin günü. "+" yine ilerletir (erken izleyen olabilir).
@@ -207,27 +235,19 @@ export function EpisodeProgress({
     !target.all &&
     current.status === "in_progress" &&
     (current.episode > 0 || current.season > 1) &&
-    noticesPaused(seasons, lastAired, current);
+    noticesPaused(seasons, lastAired, current.kept ?? current);
   const before = current.undo;
+  // Son bölüme dönmek "bugün bitirdim" olurdu: orada düğme yok.
+  const kept = !finished && current.kept && !isLastEpisode(seasons, lastAired, current.kept) ? current.kept : null;
   const prevCount = seasons?.[current.season - 2] ?? 0;
-  // Önceki sezon bitti, bu sezonun ilk bölümü sırada.
-  const seasonDone = !read && !caughtUp && current.episode === 0 && prevCount > 0 && (!finished || actual.episode > 0);
-  // Tek bölüm kaldıysa "Sonraki bölümü izledim" aynı işi yapar.
-  const canFinishSeason =
-    !read &&
-    inSeason !== null &&
-    current.episode + 1 < inSeason &&
-    rollSeason(seasons, lastAired, { season: current.season, episode: inSeason }).season > current.season;
+  // Önceki sezonun son bölümü işaretli, bu sezonun ilk bölümü sırada. Sezonu kendisi seçende (geri dönen) kutu çıkmaz.
+  const seasonDone = !read && !caughtUp && actual.season < current.season;
+  const canFinish = !read && canFinishSeason(seasons, lastAired, current);
 
   const atEnd = !!seasons && current.season === seasons.length && current.episode >= (inSeason ?? Infinity);
   const showFinished = finished && (actual.episode === 0 || atEnd || (end ? !isBefore(current, end) : false));
   const allAired = atEnd && hasAired(current, lastAired);
-  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
-  const percent = showFinished
-    ? 100
-    : seasons
-      ? Math.min(100, Math.round(((sum(seasons.slice(0, current.season - 1)) + current.episode) / sum(seasons)) * 100))
-      : null;
+  const percent = showFinished ? 100 : percentOf(seasons, current);
 
   return (
     <View style={styles.card}>
@@ -261,9 +281,7 @@ export function EpisodeProgress({
         busy={saving}
         canBack={current.episode > 0 || prevCount > 0}
         canForward={inSeason === null || current.episode < inSeason}
-        onBack={() =>
-          current.episode > 0 ? go(current.season, current.episode - 1) : go(current.season - 1, prevCount - 1)
-        }
+        onBack={back}
         onForward={next}
         onType={() => setTyping(true)}
       />
@@ -282,39 +300,26 @@ export function EpisodeProgress({
           onClose={() => setTyping(false)}
         />
       ) : null}
-      {seasonDone ? (
-        <FinishedBanner
-          title={t("episodeProgress.seasonFinished", { n: current.season - 1 })}
-          sub={t("episodeProgress.upNext", { at: placeText(current.season, 1) })}
-          pop={!!before}
-          type={type}
-        />
-      ) : null}
-      {showFinished ? (
-        <FinishedBanner
-          title={t("episodeProgress.finishedTitle")}
-          sub={read ? null : (upcoming ?? t("episodeProgress.finished"))}
-        />
-      ) : caughtUp && !allAired ? (
-        <FinishedBanner title={t("episodeProgress.caughtUp")} sub={upcoming} pop={!!before} type={type} />
-      ) : caughtUp ? (
-        // Son bölüm yayınlanmadan önce işaretlenmiş, dizi artık bitti.
-        <Pressable onPress={() => save(current.season, current.episode)} disabled={saving} style={styles.next}>
-          <Ionicons name="checkmark" size={18} color={colors.text} />
-          <Text style={styles.nextText}>{t("episodeProgress.watchedAll")}</Text>
-        </Pressable>
-      ) : (
-        <Pressable onPress={next} disabled={saving || atEnd} style={[styles.next, atEnd && styles.nextOff]}>
-          {saving ? (
-            <ActivityIndicator color={colors.text} size="small" />
-          ) : (
-            <>
-              <Ionicons name="checkmark" size={18} color={colors.text} />
-              <Text style={styles.nextText}>{current.episode === 0 ? text.first : text.next}</Text>
-            </>
-          )}
-        </Pressable>
-      )}
+      <EpisodeNext
+        type={type}
+        seasonDone={
+          seasonDone
+            ? {
+                title: t("episodeProgress.seasonFinished", { n: current.season - 1 }),
+                sub: t("episodeProgress.upNext", { at: placeText(current.season, 1) }),
+              }
+            : null
+        }
+        state={showFinished ? "finished" : caughtUp ? (allAired ? "allAired" : "caughtUp") : "next"}
+        upcoming={upcoming}
+        read={read}
+        pop={!!before}
+        label={current.episode === 0 ? text.first : text.next}
+        saving={saving}
+        atEnd={atEnd}
+        onNext={next}
+        onFinish={() => save(current.season, current.episode)}
+      />
       {target ? (
         <CatchUpButton
           label={
@@ -326,44 +331,52 @@ export function EpisodeProgress({
           onPress={() => save(target.season, target.episode, here)}
         />
       ) : null}
+      {kept ? (
+        <CatchUpButton
+          label={t("episodeProgress.backToKept", { at: placeText(kept.season, kept.episode) })}
+          busy={saving}
+          onPress={() => save(kept.season, kept.episode, { ...here, restart: true })}
+        />
+      ) : null}
       {paused ? <Text style={styles.paused}>{t("episodeProgress.noticesPaused")}</Text> : null}
       {!showFinished ? (
         <EpisodeShortcuts
           season={current.season}
           busy={saving}
-          onSeasonDone={canFinishSeason ? () => go(current.season, inSeason, here) : null}
+          onSeasonDone={canFinish && inSeason ? () => go(current.season, inSeason, here) : null}
           onType={() => setTyping(true)}
         />
       ) : null}
       {before ? (
-        <Pressable
+        <UndoLink
+          at={placeText(before.season, before.episode)}
+          busy={saving}
           onPress={() => save(before.season, before.episode, null, before)}
-          disabled={saving}
-          hitSlop={8}
-          accessibilityRole="button"
-        >
-          <Text style={styles.undo}>
-            {t("episodeProgress.undoCatchUp", { at: placeText(before.season, before.episode) })}
-          </Text>
-        </Pressable>
+        />
       ) : null}
       {!read ? (
         <EpisodeTalkLink mediaId={mediaId} season={actual.season} episode={Math.max(1, actual.episode)} />
       ) : null}
       {read && ongoing ? <Text style={styles.of}>{t("episodeProgress.ongoing")}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <RewatchMenu
-        ask={rewatch ? text.again : null}
-        at={
-          !rewatch
-            ? ""
-            : rewatch.episode === 0 && seasonCount && seasonCount > 1
+      {rewatch ? (
+        <RewatchMenu
+          ask={finished ? text.again : text.restart}
+          from={finished ? null : placeText(actual.season, actual.episode)}
+          at={
+            rewatch.episode === 0 && seasonCount && seasonCount > 1
               ? t("episodeProgress.seasonN", { n: rewatch.season })
               : placeText(rewatch.season, Math.max(1, rewatch.episode))
-        }
-        onYes={() => rewatch && void save(rewatch.season, rewatch.episode, { ...here, again: true })}
-        onClose={() => setRewatch(null)}
-      />
+          }
+          onYes={() =>
+            finished
+              ? void save(rewatch.season, rewatch.episode, { ...here, again: true })
+              : void save(rewatch.season, rewatch.episode, null, undefined, true)
+          }
+          onFix={finished ? undefined : () => void save(rewatch.season, rewatch.episode, here)}
+          onClose={() => setRewatch(null)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -381,19 +394,7 @@ const styles = StyleSheet.create({
   title: { flex: 1, color: colors.text, fontSize: 16, fontWeight: "800" },
   percent: { color: colors.accent, fontSize: 14, fontWeight: "800" },
   of: { color: colors.textMuted, fontSize: 12 },
-  next: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    backgroundColor: colors.accentFill,
-    borderRadius: 12,
-    paddingVertical: 11,
-  },
   percentDone: { color: colors.ok },
-  nextOff: { opacity: 0.4 },
-  nextText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   paused: { color: colors.textMuted, fontSize: 12, lineHeight: 17, textAlign: "center" },
-  undo: { color: colors.accent, fontSize: 14, fontWeight: "700", textAlign: "center" },
   error: { color: colors.danger, fontSize: 12 },
 });

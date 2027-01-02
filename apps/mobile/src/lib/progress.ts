@@ -92,6 +92,31 @@ export function stepProgress(
 export const isBefore = (a: Place, b: Place): boolean =>
   a.season < b.season || (a.season === b.season && a.episode < b.episode);
 
+/** "1. sezonu bitirdim" gösterilsin mi: sonraki sezon yayında. Tek bölüm kaldıysa "Sonraki bölümü izledim" aynı işi yapar. */
+export function canFinishSeason(seasons: number[] | null, last: Place | null | undefined, at: Place): boolean {
+  const count = seasons?.[at.season - 1];
+  if (!count || at.episode + 1 >= count) return false;
+  return rollSeason(seasons, last, { season: at.season, episode: count }).season > at.season;
+}
+
+/** Dizinin yüzde kaçı izlendi; sezonlar bilinmiyorsa null. */
+export function percentOf(seasons: number[] | null, at: Place): number | null {
+  if (!seasons) return null;
+  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+  return Math.min(100, Math.round(((sum(seasons.slice(0, at.season - 1)) + at.episode) / sum(seasons)) * 100));
+}
+
+/** Aynı sezonda en az bu kadar bölüm geri gitmek düzeltme mi yeniden izleme mi belli değil: sorulur. */
+const FAR_BACK = 5;
+
+/** Önceki bir sezona ya da çok geriye mi gidiliyor? */
+export const isFarBack = (to: Place, from: Place): boolean =>
+  to.season < from.season || (to.season === from.season && from.episode - to.episode >= FAR_BACK);
+
+/** `p` dizinin son bölümü ve yayınlanmış mı: oraya gelen bitirmiş olur. */
+export const isLastEpisode = (seasons: number[] | null | undefined, last: Place | null | undefined, p: Place) =>
+  !!seasons && p.season === seasons.length && p.episode >= (seasons[p.season - 1] ?? Infinity) && hasAired(p, last);
+
 /** "Bitirdim" deyince ilerlemenin geçeceği yer: yayınlanan son bölüm. Bilinmiyorsa (film, süren manga…) null. */
 export function finishPlace(type: MediaType, info: ProgressInfo | null | undefined): Place | null {
   const seasons = seasonsOf(type, info);

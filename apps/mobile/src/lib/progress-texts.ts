@@ -66,6 +66,14 @@ export function progressTexts(unit: ProgressUnit) {
     next: t(own.next),
     label: t(own.label),
     upToHere: t(watch ? "episodeProgress.jumpWatched" : "episodeProgress.jumpRead"),
+    restart: t(watch ? "episodeProgress.restartAsk" : "episodeProgress.restartAskRead"),
     again: t(watch ? "episodeProgress.rewatchAsk" : "episodeProgress.rereadAsk"),
   };
+}
+
+/** Yer: "2. sezon 5. bölüm"; tek sezonda "5. bölüm", bölüm 0'da "2. sezon" ya da "Başlamadın". */
+export function placeLabel(unit: ProgressUnit, seasonCount: number | null, season: number, episode: number): string {
+  const inSeason = t("episodeProgress.seasonN", { n: season });
+  if (episode === 0) return season > 1 ? inSeason : t("episodeProgress.notStarted");
+  return `${seasonCount && seasonCount > 1 ? `${inSeason} ` : ""}${progressTexts(unit).unitN(episode)}`;
 }
