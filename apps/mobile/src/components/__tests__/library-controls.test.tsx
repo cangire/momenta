@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Text } from "react-native";
 
 import { LibraryControls } from "@/components/library-controls";
 import { t } from "@/lib/i18n";
@@ -159,7 +160,7 @@ it("YouTube kanalında 'bitirdim' yok; film gibi türlerde sahiplik yok", async 
 });
 
 describe("Nerede izliyorsun?", () => {
-  it("izlenen dizide içeriğin platformları çıkar; seçince kaydedilir, tekrar basınca kalkar", async () => {
+  it("izlenen dizide içeriğin platformları çıkar; seçince tek satıra iner, “Değiştir” ile kaldırılır", async () => {
     jest.mocked(getLibraryEntry).mockResolvedValue(entry() as never);
     await render(<LibraryControls mediaId="m1" type="tv" watchOptions={["Netflix", "Amazon Prime Video"]} />);
     await loaded();
@@ -174,6 +175,9 @@ describe("Nerede izliyorsun?", () => {
       { quiet: true },
     );
     expect(screen.getByText(t("libraryControls.watchingOn", { provider: "Netflix" }))).toBeTruthy();
+    expect(screen.queryByText("Prime Video")).toBeNull();
+    await press(t("libraryControls.changeWatch"));
+    expect(screen.getByText("Prime Video")).toBeTruthy();
     await press("Netflix");
     expect(saveLibraryEntry).toHaveBeenLastCalledWith("me", "m1", expect.objectContaining({ watchProvider: null }), {
       quiet: true,
@@ -264,4 +268,28 @@ it("dizide kutu ilerleme kartında: burada ikinci kez çıkmaz", async () => {
   await render(<LibraryControls mediaId="m1" type="tv" />);
   expect(await screen.findByText(`✓ ${label("tv", "completed")}`)).toBeTruthy();
   expect(screen.queryByTestId("finished-banner")).toBeNull();
+});
+
+describe("sıra: önce en sık yapılan iş", () => {
+  const order = (...ids: string[]) => {
+    const tree = JSON.stringify(screen.toJSON());
+    const at = ids.map((s) => tree.indexOf(s));
+    expect(at.every((n) => n >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  };
+  const show = async (status: "in_progress" | "completed") => {
+    jest.mocked(getLibraryEntry).mockResolvedValue(entry({ status }) as never);
+    await render(<LibraryControls mediaId="m1" type="tv" progress={<Text>ilerleme kartı</Text>} />);
+    await screen.findByText(`✓ ${label("tv", status)}`);
+  };
+
+  it("izlerken ilerleme kartı durum düğmelerinin hemen altında, puan ondan sonra", async () => {
+    await show("in_progress");
+    order(label("tv", "planned"), "ilerleme kartı", t("libraryControls.yourRating"), "watch-provider");
+  });
+
+  it("bitince puan ilerleme kartının da üstünde", async () => {
+    await show("completed");
+    order(label("tv", "planned"), t("libraryControls.yourRating"), "ilerleme kartı", "watch-provider");
+  });
 });

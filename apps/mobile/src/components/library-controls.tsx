@@ -1,17 +1,18 @@
 import { hasReadProgress, type LibraryEntry, type LibraryStatus, type MediaType } from "@momenta/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { FinishRow } from "@/components/finish-row";
 import { FinishedBanner } from "@/components/finished-banner";
 import { Pressable } from "@/components/pressable";
 import { RatingPicker } from "@/components/rating-picker";
+import { WatchProvider } from "@/components/watch-provider";
 import { colors } from "@/constants/colors";
 import { finishVerb } from "@/lib/finish";
 import { getAiring, getLibraryEntry, removeLibraryEntry, saveLibraryEntry } from "@/lib/library";
 import { useAuth } from "@/providers/auth-provider";
 import { tap } from "@/lib/haptics";
-import { libraryStatusLabel, ownedPlatformLabels, shortProvider } from "@/lib/labels";
+import { libraryStatusLabel, ownedPlatformLabels } from "@/lib/labels";
 import { t } from "@/lib/i18n";
 
 const MAIN_STATUSES: LibraryStatus[] = ["completed", "in_progress", "planned"];
@@ -23,23 +24,6 @@ type Entry = Pick<LibraryEntry, "status" | "rating" | "owned" | "ownedPlatform" 
 
 /** "Nerede izliyorsun?" sorulan türler ve durumlar. */
 const WATCHABLE: MediaType[] = ["movie", "tv", "anime"];
-/** İçeriğin Türkiye'deki platformu bilinmiyorsa gösterilen yaygın platformlar. */
-export const COMMON_WATCH_PROVIDERS = [
-  "Netflix",
-  "Amazon Prime Video",
-  "Disney Plus",
-  "HBO Max",
-  "Exxen",
-  "Gain",
-  "TOD",
-  "Tabii",
-  "puhutv",
-  "TV+",
-  "Apple TV+",
-  "MUBI",
-  "YouTube",
-];
-
 /** Sahiplik seçeneği gösterilen türler (satın alınan şeyler). */
 const OWNABLE: MediaType[] = ["game", "book", "manga", "novel", "comic", "audiobook"];
 const GAME_PLATFORMS = ["steam", "epic", "gog", "playstation", "xbox", "switch", "physical", "other"];
@@ -57,9 +41,20 @@ interface Props {
   onChange?: () => void;
   /** İçeriğin Türkiye'de izlenebildiği platformlar ("Nerede izliyorsun?" seçenekleri; boşsa yaygın platformlar). */
   watchOptions?: string[];
+  /** Bölüm / sayfa takibi kartı: en sık yapılan iş olduğu için durum düğmelerinin hemen altında durur. */
+  progress?: ReactNode;
 }
 
-export function LibraryControls({ mediaId, type, sub, airing = false, syncKey = 0, onChange, watchOptions }: Props) {
+export function LibraryControls({
+  mediaId,
+  type,
+  sub,
+  airing = false,
+  syncKey = 0,
+  onChange,
+  watchOptions,
+  progress,
+}: Props) {
   const { session } = useAuth();
   const userId = session?.user.id;
   // `loadedFor`: kaydın hangi içerik için yüklendiği — başka içeriğe geçince eski veri görünmesin.
@@ -152,18 +147,26 @@ export function LibraryControls({ mediaId, type, sub, airing = false, syncKey = 
   const watchProvider = entry?.watchProvider ?? null;
   const askWatch =
     WATCHABLE.includes(type) && !!entry && (entry.status === "in_progress" || entry.status === "completed");
-  const watchList = (() => {
-    const base = watchOptions?.length ? watchOptions : COMMON_WATCH_PROVIDERS;
-    // Seçili platform listede yoksa (ör. içerik platformdan kalktı) yine görünsün.
-    return watchProvider && !base.includes(watchProvider) ? [watchProvider, ...base] : base;
-  })();
-
   // Daha önce "İzledim" denmişse seçimi görünür kalır.
   const unfinished = (airing || (loaded && !!state.active)) && entry?.status !== "completed";
   // Bölüm takibi olan türlerde kutu ilerleme kartında (EpisodeProgress).
   const ownBanner =
     type === "tv" || type === "anime" || hasReadProgress(type) || (type === "youtube" && sub === "playlist");
   const statuses = sub === "channel" ? CHANNEL_STATUSES : unfinished ? AIRING_STATUSES : MAIN_STATUSES;
+
+  // Yeni bitende sıradaki soru "kaç puan?": puan, ilerleme kartının da üstüne çıkar.
+  const finished = entry?.status === "completed";
+  const ratingBlock =
+    entry && entry.status !== "planned" ? (
+      <View style={styles.ratingBlock}>
+        <Text style={styles.ratingLabel}>
+          {entry.rating
+            ? t("libraryControls.yourRatingValue", { rating: entry.rating })
+            : t("libraryControls.yourRating")}
+        </Text>
+        <RatingPicker value={entry.rating} onChange={setRating} />
+      </View>
+    ) : null;
 
   return (
     <View style={[styles.container, !loaded && styles.loading]} pointerEvents={loaded ? "auto" : "none"}>
@@ -184,6 +187,22 @@ export function LibraryControls({ mediaId, type, sub, airing = false, syncKey = 
           sub={t("libraryControls.doneSub")}
           pop={justDone === mediaId}
           type={type}
+        />
+      ) : null}
+      {finished ? ratingBlock : null}
+      {progress ? <View style={styles.progress}>{progress}</View> : null}
+      {finished ? null : ratingBlock}
+      {userId && entry?.status === "completed" ? (
+        <FinishRow userId={userId} mediaId={mediaId} type={type} syncKey={syncKey} onChange={onChange} />
+      ) : null}
+
+      {askWatch ? (
+        <WatchProvider
+          key={mediaId}
+          value={watchProvider}
+          done={finished}
+          options={watchOptions}
+          onPick={setWatchProvider}
         />
       ) : null}
       {OWNABLE.includes(type) ? (
@@ -220,34 +239,6 @@ export function LibraryControls({ mediaId, type, sub, airing = false, syncKey = 
         </View>
       ) : null}
 
-      {askWatch ? (
-        <View style={styles.ownedBlock} testID="watch-provider">
-          <Text style={styles.watchLabel}>
-            {watchProvider
-              ? t(entry?.status === "completed" ? "libraryControls.watchedOn" : "libraryControls.watchingOn", {
-                  provider: watchProvider,
-                })
-              : t("libraryControls.whereWatching")}
-          </Text>
-          <View style={styles.platformRow}>
-            {watchList.map((p) => (
-              <Pressable
-                key={p}
-                onPress={() => setWatchProvider(p)}
-                style={[styles.platformChip, watchProvider === p && styles.platformChipOn]}
-                hitSlop={4}
-                accessibilityRole="button"
-                accessibilityState={{ selected: watchProvider === p }}
-              >
-                <Text style={[styles.platformText, watchProvider === p && styles.platformTextOn]}>
-                  {shortProvider(p)}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
       {unfinished ? null : (
         <Pressable onPress={() => toggleStatus("dropped")} hitSlop={8}>
           <Text style={[styles.dropped, entry?.status === "dropped" && styles.droppedSelected]}>
@@ -255,21 +246,6 @@ export function LibraryControls({ mediaId, type, sub, airing = false, syncKey = 
           </Text>
         </Pressable>
       )}
-
-      {entry && entry.status !== "planned" ? (
-        <View style={styles.ratingBlock}>
-          <Text style={styles.ratingLabel}>
-            {entry.rating
-              ? t("libraryControls.yourRatingValue", { rating: entry.rating })
-              : t("libraryControls.yourRating")}
-          </Text>
-          <RatingPicker value={entry.rating} onChange={setRating} />
-        </View>
-      ) : null}
-
-      {userId && entry?.status === "completed" ? (
-        <FinishRow userId={userId} mediaId={mediaId} type={type} syncKey={syncKey} onChange={onChange} />
-      ) : null}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
@@ -310,6 +286,8 @@ function StatusButton({
 const styles = StyleSheet.create({
   container: { paddingHorizontal: 20, marginTop: 20, gap: 10 },
   loading: { opacity: 0.4 },
+  // Kartın kendi kenar boşluğu var: kapsayıcınınkine eklenmesin.
+  progress: { marginHorizontal: -20, marginTop: -10 },
   statusRow: { flexDirection: "row", gap: 8 },
   statusButton: {
     flex: 1,
@@ -337,7 +315,6 @@ const styles = StyleSheet.create({
   ownedText: { color: colors.textSoft, fontSize: 13, fontWeight: "700" },
   ownedTextOn: { color: colors.text },
   platformRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  watchLabel: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   platformChip: { borderRadius: 8, backgroundColor: colors.surface, paddingHorizontal: 10, paddingVertical: 5 },
   platformChipOn: { backgroundColor: colors.okFill },
   platformText: { color: colors.textMuted, fontSize: 12, fontWeight: "600" },

@@ -10,7 +10,7 @@ import {
 import { Image } from "expo-image";
 import { Link, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { NotSuggestedButton } from "@/components/not-suggested-button";
@@ -31,12 +31,14 @@ import { FallbackCover } from "@/components/fallback-cover";
 import { YoutubeSection } from "@/components/youtube-section";
 import { colors } from "@/constants/colors";
 import { fonts } from "@/constants/fonts";
+import { HEADER_SPACE } from "@/constants/layout";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels, typeLabelOf } from "@/lib/labels";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
 import { genreLabel } from "@/lib/genres";
 import { useOpenTime } from "@/lib/open-time";
 import { isAiring } from "@/lib/progress";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { useHideTitleMemes } from "@/lib/title-memes-pref";
 
 const kindLabels = (): Record<AvailabilityKind, string> => ({
@@ -157,6 +159,10 @@ export default function MediaDetailScreen() {
   // Kütüphane butonları ile yorumlar aynı puanı gösterir; biri değişince diğeri yeniden okur.
   const [syncKey, setSyncKey] = useState(0);
   const hideMemes = useHideTitleMemes();
+  // Yorumlar sayfanın sonunda: üstteki kısayol oraya indirir.
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const commentsY = useRef(0);
+  const reduced = useReducedMotion();
   const bumpSync = () => setSyncKey((k) => k + 1);
 
   if (!current) {
@@ -191,9 +197,11 @@ export default function MediaDetailScreen() {
     .join(" · ");
   // Müzik ve podcastte kapak kare, arka plan kapağın bulanık hâli.
   const music = isSquareCover(d.type);
+  const tracked = d.type === "tv" || d.type === "anime" || hasReadProgress(d.type) || d.youtube?.kind === "playlist";
 
   return (
     <ScrollView
+      ref={scroller}
       style={styles.container}
       contentContainerStyle={styles.content}
       automaticallyAdjustKeyboardInsets
@@ -270,6 +278,16 @@ export default function MediaDetailScreen() {
               })}
             </Text>
           ) : null}
+          <Pressable
+            onPress={() => scroller.current?.scrollTo({ y: commentsY.current - HEADER_SPACE + 20, animated: !reduced })}
+            accessibilityRole="button"
+            hitSlop={8}
+            style={styles.toComments}
+          >
+            <Ionicons name="chatbox-ellipses-outline" size={15} color={colors.accent} />
+            <Text style={styles.groupLinkText}>{t("reviewsSection.title")}</Text>
+            <Ionicons name="arrow-down" size={14} color={colors.accent} />
+          </Pressable>
         </View>
       </View>
 
@@ -288,32 +306,37 @@ export default function MediaDetailScreen() {
         onChange={bumpSync}
         watchOptions={[
           ...new Set(
-            d.availability.filter((a) => !a.global && (a.kind === "stream" || a.kind === "free")).map((a) => a.provider),
+            d.availability
+              .filter((a) => !a.global && (a.kind === "stream" || a.kind === "free"))
+              .map((a) => a.provider),
           ),
         ]}
-      />
-      {d.type === "book" ? (
-        <BookProgress key={d.id} mediaId={d.id} pages={d.pages} syncKey={syncKey} onChange={bumpSync} />
-      ) : null}
-      <EpisodeProgress
-        mediaId={d.id}
-        type={d.type}
-        seasonEpisodes={d.seasonEpisodes}
-        lastAired={d.lastAired}
-        nextAiring={d.nextAiring}
-        readTotal={
-          d.type === "novel"
-            ? d.volumes
-            : d.type === "comic"
-              ? d.issues
-              : d.type === "youtube"
-                ? d.youtube?.itemCount
-                : d.chapters
+        progress={
+          d.type === "book" ? (
+            <BookProgress key={d.id} mediaId={d.id} pages={d.pages} syncKey={syncKey} onChange={bumpSync} />
+          ) : tracked ? (
+            <EpisodeProgress
+              mediaId={d.id}
+              type={d.type}
+              seasonEpisodes={d.seasonEpisodes}
+              lastAired={d.lastAired}
+              nextAiring={d.nextAiring}
+              readTotal={
+                d.type === "novel"
+                  ? d.volumes
+                  : d.type === "comic"
+                    ? d.issues
+                    : d.type === "youtube"
+                      ? d.youtube?.itemCount
+                      : d.chapters
+              }
+              ongoing={d.publishStatus === "releasing" || d.publishStatus === "hiatus"}
+              videoSeries={d.youtube?.kind === "playlist"}
+              syncKey={syncKey}
+              onChange={bumpSync}
+            />
+          ) : null
         }
-        ongoing={d.publishStatus === "releasing" || d.publishStatus === "hiatus"}
-        videoSeries={d.youtube?.kind === "playlist"}
-        syncKey={syncKey}
-        onChange={bumpSync}
       />
       <View style={styles.recommend}>
         <RecommendButton mediaId={d.id} title={d.title} />
@@ -367,7 +390,12 @@ export default function MediaDetailScreen() {
           <Text style={styles.sectionTitle}>
             {d.castKind === "characters" ? t("mediaDetail.characters") : t("mediaDetail.actors")}
           </Text>
-          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.castRow}>
+          <ScrollView
+            horizontal
+            scrollsToTop={false}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.castRow}
+          >
             {d.cast.map((c) => {
               const card = (
                 <View style={styles.castItem}>
@@ -421,7 +449,14 @@ export default function MediaDetailScreen() {
         </>
       )}
 
-      <ReviewsSection mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} title={d.title} />
+      <View
+        testID="comments"
+        onLayout={(e) => {
+          commentsY.current = e.nativeEvent.layout.y;
+        }}
+      >
+        <ReviewsSection mediaId={d.id} type={d.type} syncKey={syncKey} onChange={bumpSync} title={d.title} />
+      </View>
 
       {d.sources.length > 0 ? <Text style={styles.attribution}>{attributionText(d.sources)}</Text> : null}
       {d.sourceLinks && Object.keys(d.sourceLinks).length > 0 ? (
@@ -632,6 +667,7 @@ const styles = StyleSheet.create({
   chip: { backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { color: colors.textSoft, fontSize: 13, fontWeight: "600" },
   recommend: { paddingHorizontal: 20, marginTop: 10, flexDirection: "row", flexWrap: "wrap", columnGap: 18, rowGap: 4 },
+  toComments: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", marginTop: 4 },
   groupLink: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 },
   groupLinkText: { color: colors.accent, fontSize: 14, fontWeight: "700" },
   staffName: { color: colors.textSoft, fontWeight: "600" },

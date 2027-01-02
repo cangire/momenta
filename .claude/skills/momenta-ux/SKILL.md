@@ -27,6 +27,11 @@ description: "Momenta'nın arayüz ve ürün kararları: hızlı işlemler (bas�
   (ör. "Öne çıkar" ücretli sponsorlu panel → profil özelliği "Profiline sabitle" oldu).
 - Kullanıcıya görünen her metin `tr` ve `en` yerelleştirmesinde; sayılı metinler `{ one, other }`.
 
+# Eser sayfası
+
+- Sıra, yapılma sıklığına göredir: durum düğmeleri, bölüm / sayfa takibi, puan, sonra isteğe bağlı sorular. Bitince
+  puan en üste çıkar. Bir kez seçilen isteğe bağlı bilgi (ör. platform) tek satıra iner.
+
 # Ayarlar
 
 - `settings` yalnızca kategorileri gösterir. Yeni ayar ait olduğu kategoriye (`components/settings/`) eklenir; ilk
