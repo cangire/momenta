@@ -37,17 +37,20 @@ const toUser = (p: ProfileRow): UserSummary => ({
 // ---------------------------------------------------------------------------
 // Kullanıcılar
 
-export async function searchUsers(query: string, myId: string): Promise<UserSummary[]> {
-  const q = query.trim().replace(/[%_,()]/g, "");
+/** Benim bu kişiyle ilişkim; aramada ve önerilerde satırın sağındaki düğme bunu gösterir. */
+export type FollowState = "none" | "following" | "requested" | "blocked";
+export type FoundUser = UserSummary & { followState: FollowState };
+
+/** Kişi arama: Türkçe harf, "@" ve kelime sırası fark etmez; sıralama sunucuda (search_people). Kendim çıkmam. */
+export async function searchUsers(query: string): Promise<FoundUser[]> {
+  const q = query.replace(/@/g, "").trim();
   if (q.length < 2) return [];
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, username, display_name, avatar_url")
-    .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
-    .neq("id", myId)
-    .limit(20);
+  const { data, error } = await supabase.rpc("search_people", { p_query: q });
   if (error) throw error;
-  return (data ?? []).map(toUser);
+  return ((data ?? []) as (ProfileRow & { follow_state: FollowState })[]).map((p) => ({
+    ...toUser(p),
+    followState: p.follow_state,
+  }));
 }
 
 export async function getUserByUsername(username: string): Promise<UserSummary | null> {

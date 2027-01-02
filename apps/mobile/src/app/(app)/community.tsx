@@ -87,7 +87,7 @@ export default function CommunityScreen() {
           : Promise.resolve([]),
         wantMemes ? getMemes({ query: search, kind: memeFilter ?? undefined }) : Promise.resolve([]),
         // Aramada kişiler de: profiline gidip yaptıklarını görmek için.
-        search && myId ? searchUsers(search, myId).catch(() => []) : Promise.resolve([]),
+        search && myId ? searchUsers(search).catch(() => []) : Promise.resolve([]),
       ])
         .then(([cs, ms, us]) => {
           if (cancelled) return;

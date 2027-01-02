@@ -76,8 +76,8 @@ export function ShareListSheet({
     if (q.length < 2) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      searchUsers(q, myId)
-        .then((p) => !cancelled && setFound({ q, people: p }))
+      searchUsers(q)
+        .then((p) => !cancelled && setFound({ q, people: p.filter((x) => x.followState !== "blocked") }))
         .catch((e) => logError(e, "share-list-sheet.load"));
     }, 300);
     return () => {

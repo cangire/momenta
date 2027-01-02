@@ -38,7 +38,7 @@ export default function FindFriendsScreen() {
   useEffect(() => {
     if (!myId || q.length < 2) return;
     let cancelled = false;
-    searchUsers(q, myId)
+    searchUsers(q)
       .then((list) => !cancelled && setFound({ q, list }))
       .catch(() => !cancelled && setFound({ q, list: [] }));
     return () => {
