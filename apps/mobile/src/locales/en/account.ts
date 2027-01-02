@@ -43,10 +43,20 @@ const account: Shape<typeof tr> = {
     deleteConfirmBody: "Your account and all your data will be deleted now.",
     reauthTitle: "Sign in again",
     reauthBody:
-      "For your security, you need to sign in again before deleting your account. Sign out, sign back in, then delete your account from Settings.",
+      "For your security, you need to sign in again before deleting your account. Sign out, sign back in, then delete your account in Settings → Account.",
     deleteMine: "Delete my account",
     deleteFailed: "Couldn't delete",
     groupAccount: "Account",
+    groupAppearance: "Appearance",
+    groupContent: "Content and suggestions",
+    accountHint: "Profile, password, your data, account deletion",
+    privacyHint: "Private account, comments, blocked people",
+    appearanceHint: "Theme, language, content titles, Momo",
+    contentHint: "Types, your taste, not suggested",
+    supportHint: "Feedback, guide, invite a friend",
+    legalHint: "Privacy policy, terms, data sources",
+    privateAndComments: "Private account and comments",
+    privateAndCommentsHint: "Follow requests, who can comment",
     editProfile: "Edit profile",
     membership: "Membership",
     membershipHint: "Creator · supporter",
@@ -55,7 +65,7 @@ const account: Shape<typeof tr> = {
     updateTaste: "Update my taste",
     updateTasteHint: "For recommendations",
     switchAccount: "Switch / add account",
-    theme: "Appearance",
+    theme: "Theme",
     themeSystem: "Match device",
     themeNight: "Night",
     themeDay: "Day",
@@ -72,8 +82,7 @@ const account: Shape<typeof tr> = {
     titleModeLocalHint: "Everything in English: Anatomy of a Fall, The Last Wish",
     groupConnections: "Connections",
     connections: "Steam, Xbox and music",
-    connectionsHint: "“Account connections” in your library",
-    groupSupport: "Support",
+    groupSupport: "Help",
     sendFeedback: "Send feedback",
     sendFeedbackHint: "Bugs, ideas",
     webVersion: "Use on your computer",
@@ -175,7 +184,7 @@ const account: Shape<typeof tr> = {
     errTaken: "This username is taken.",
     errReserved: "This username isn't available.",
     restoreFailed:
-      "Your account was created but your backup couldn't be restored. You can try again from Settings → My data.",
+      "Your account was created but your backup couldn't be restored. You can try again from Settings → Account → Restore from backup.",
     inviteFailed: "Your account was created but we couldn't connect you to the person who invited you.",
     errFormat: "Username must be 3-24 characters; you can only use lowercase letters, digits and _.",
     title: "Create your profile",
@@ -184,7 +193,7 @@ const account: Shape<typeof tr> = {
     displayNamePlaceholder: "Display name (optional)",
     interestsTitle: "What are you into?",
     interestsHint:
-      "Tap the ones you're not into to turn them off; they won't show up in search, discover or suggestions. You can change this later in Settings → Content I'm into.",
+      "Tap the ones you're not into to turn them off; they won't show up in search, discover or suggestions. You can change this later in Settings → Content and suggestions → Content I'm into.",
     inviterPlaceholder: "Who invited you? (username, optional)",
     birthYearPlaceholder: "Birth year (e.g. 2001)",
     birthYearNote: "Momenta is for ages {age} and up. Only used to check the age limit, not stored.",
@@ -230,7 +239,7 @@ const account: Shape<typeof tr> = {
     confirming: "Signing you in…",
   },
   authErrors: {
-    needCode: "Two-step sign-in is on for this account. Enter the code in Settings → Two-step sign-in first, then change your password.",
+    needCode: "Two-step sign-in is on for this account. Enter the code in Settings → Admin → Two-step sign-in first, then change your password.",
     invalidCredentials: "Incorrect email or password.",
     emailNotConfirmed: "You haven't confirmed your email address yet. Check your inbox.",
     alreadyRegistered: "An account with this email already exists.",
@@ -528,7 +537,7 @@ const account: Shape<typeof tr> = {
         'Tap Momo the cat on the home screen, or the bar below, and write what you want: length, mood, who with, platform…',
       step2:
         "The assistant gives you 3-5 options from your want-to-watch list and your personal recommendations, with reasons and the platforms where they're available in Turkey.",
-      step3: "The more you add to your library and rate, the better the picks get. You have 20 questions a day. If you'd rather not have the cat, turn it off in Settings → Momo the cat.",
+      step3: "The more you add to your library and rate, the better the picks get. You have 20 questions a day. If you'd rather not have the cat, turn it off in Settings → Appearance → Momo the cat.",
       go: "Open the assistant",
     },
     recommend: {
@@ -667,7 +676,7 @@ const account: Shape<typeof tr> = {
         "In the Search tab, with the search box empty, tap “Discover with filters”: pick a type, genre, year and minimum rating without typing. E.g. 8+ fantasy anime since 2020.",
       step2: "Sort by popularity, rating or newest; “Load more” brings the rest.",
       step3:
-        "Turn off types you're not into (e.g. manga, music) in Settings → Content I'm into: they won't show up in search, discover, home shelves or suggestions. Your library stays as is.",
+        "Turn off types you're not into (e.g. manga, music) in Settings → Content and suggestions → Content I'm into: they won't show up in search, discover, home shelves or suggestions. Your library stays as is.",
       go: "Open search",
     },
     types: {
@@ -680,21 +689,21 @@ const account: Shape<typeof tr> = {
     },
     invite: {
       title: "Invite friends and share",
-      step1: "Settings → Invite a friend: send your link. When your friend joins, you follow each other automatically.",
+      step1: "Settings → Help → Invite a friend: send your link. When your friend joins, you follow each other automatically.",
       step2:
         "“Share” on profiles, lists, works and moments / clips: anyone opening the link sees a preview; if the app is installed it opens right in the app.",
       go: "Open settings",
     },
     data: {
       title: "Download your data, restore from a backup",
-      step1: "Settings → Download my data: your library, ratings, reviews, lists and follows in one file (JSON).",
+      step1: "Settings → Account → Download my data: your library, ratings, reviews, lists and follows in one file (JSON).",
       step2:
-        "When creating a new account, pick that file with “Restore from backup” on the profile screen: your username is filled in and everything comes back once the profile is created. For an existing account: Settings → Restore from backup.",
+        "When creating a new account, pick that file with “Restore from backup” on the profile screen: your username is filled in and everything comes back once the profile is created. For an existing account: Settings → Account → Restore from backup.",
       step3: "Messages, moments and works aren't restored from a backup.",
     },
     feedback: {
       title: "Feedback",
-      step1: "Settings → Send feedback: a bug, a suggestion or anything else on your mind.",
+      step1: "Settings → Help → Send feedback: a bug, a suggestion or anything else on your mind.",
       step2: "We read every message; when we reply you get a notification and you see it on the same screen.",
       go: "Send feedback",
     },
@@ -991,7 +1000,7 @@ const account: Shape<typeof tr> = {
     itad: "Game price comparison",
     youtube: "Trailers and scenes (YouTube Terms of Service apply)",
     footer:
-      "Momenta is not affiliated with or endorsed by any of these services. If you have a rights claim about any content, contact us via Settings → Send feedback.",
+      "Momenta is not affiliated with or endorsed by any of these services. If you have a rights claim about any content, contact us via Settings → Help → Send feedback.",
   },
   adminMfa: {
     title: "Two-step sign-in",

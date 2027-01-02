@@ -111,7 +111,7 @@ const media = {
     allArrow: "Tümü →",
   },
   search: {
-    onlyHidden: "Sonuçlar kapattığın türlerde: {types}. Ayarlar → İlgilendiğim türler'den açabilirsin.",
+    onlyHidden: "Sonuçlar kapattığın türlerde: {types}. Ayarlar → İçerik ve öneriler → İlgilendiğim türler'den açabilirsin.",
     reportMissing: "Aradığını bulamadın mı? Bize bildir",
     momentaScore: "Momenta",
     steamScore: "Steam %{pct}",

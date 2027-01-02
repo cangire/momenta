@@ -67,7 +67,7 @@ Apple Developer hesabında ([developer.apple.com](https://developer.apple.com/ac
 3. **Dikkat:** Apple / Google e-postası uygulamadaki bir hesapla aynıysa Supabase girişi o hesaba bağlar, yeni hesap
    açmaz; o hesabı silmek asıl hesabı siler. Deneme için Apple Kimliği ayarlarından (Parola ve Güvenlik → Apple ile
    Giriş) Momenta'yı kaldır, sonra Apple ile girişte **E-postamı Gizle**'yi seç: yeni bir hesap açılır.
-4. Apple ile açılan bir deneme hesabını Ayarlar'dan sil → `delete-account` logunda `Apple bağlantısı: revoked`.
+4. Apple ile açılan bir deneme hesabını Ayarlar → Hesap'tan sil → `delete-account` logunda `Apple bağlantısı: revoked`.
    Apple Kimliği ayarlarında (Parola ve Güvenlik → Apple ile Giriş) Momenta artık görünmemeli.
 
 ## Notlar

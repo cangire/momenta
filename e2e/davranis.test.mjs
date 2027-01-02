@@ -144,6 +144,15 @@ check("blocked", "/blocked", "kimse engelli değilken kaldırma düğmesi sunulm
   await see(p, /Kimseyi engellemedin/);
   assert.equal(await p.getByRole("button", { name: "Engeli kaldır" }).count(), 0);
 });
+check("settings", "/settings", "kategoriden ayara, oradan sayfasına gidilir; başlık kategoriyi söyler", async (p) => {
+  await see(p, /Çıkış yap/);
+  assert.equal(await p.getByText("Hesabımı sil", { exact: true }).count(), 0);
+  await p.getByText("Gizlilik", { exact: true }).click();
+  await p.waitForURL(/settings\/privacy/);
+  await p.getByRole("heading", { name: "Gizlilik" }).waitFor();
+  await p.getByText("Engellediklerim", { exact: true }).click();
+  await see(p, /Kimseyi engellemedin/);
+});
 check("notification-settings", "/notification-settings", "bildirim tercihi değiştirilebilir", async (p) => {
   const f = p.locator("input[type=checkbox]").first();
   const old = await f.isChecked();

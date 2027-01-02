@@ -40,7 +40,7 @@ Oynatıcı (`apps/mobile/src/components/youtube-player.tsx`):
 - **İndirme / önbellek yok:** video ya da ses kaydedilmez, çevrimdışı oynatılmaz. Kesitler YouTube videosuna başlangıç /
   bitiş saniyesi olarak bağlanır, video kopyalanmaz.
 - **Hukuki metinler:** gizlilik politikasında YouTube API Hizmetleri, YouTube Hizmet Şartları ve Google Gizlilik
-  Politikası bağlantıları var (`constants/legal.json`); Ayarlar → Veri kaynakları'nda YouTube şartları bağlantısı var.
+  Politikası bağlantıları var (`constants/legal.json`); Ayarlar → Yasal → Veri kaynakları'nda YouTube şartları bağlantısı var.
 
 - **Oynatıcı her zaman dokunma alır,** denetimler her videoda açık (kısa videolar dahil). Kaydırma yalnızca videonun
   dışındaki alandan: videonun etrafında başparmak sığacak boşluk bırakılır, oynatıcıya `pointerEvents="none"`
@@ -62,7 +62,7 @@ Oynatıcı (`apps/mobile/src/components/youtube-player.tsx`):
 
 Durum: **Bekliyor**. 2026-12-03'te ticari kullanım için e-posta gönderildi (taslak: `docs/api-requests.md`).
 - TMDB logosu + "This product uses the TMDB API but is not endorsed or certified by TMDB" notu görünür kalmalı
-  (Ayarlar → Veri kaynakları).
+  (Ayarlar → Yasal → Veri kaynakları).
 - 6 aydan eski TMDB verisi silinir (söz verildi): günlük yenileme > 150 gün, silme > 180 gün (pg_cron, PR #155).
   Bu işler kapatılmaz.
 
@@ -77,7 +77,7 @@ yanıtladı: yeni ortaklık başvuruları geçici olarak durduruldu, en geç Oca
   sürdükçe).
 - Tek Client ID ile kendi sunucumuzdan herkese hizmet uygun; Client ID / gizli anahtar asla istemciye çıkmamalı
   (yalnızca `_shared/igdb.ts`, sırlarda).
-- Kullanıcıya görünür, kolay erişilen IGDB.com atfı (logo şart değil): Ayarlar → Veri kaynakları'nda bağlantılı
+- Kullanıcıya görünür, kolay erişilen IGDB.com atfı (logo şart değil): Ayarlar → Yasal → Veri kaynakları'nda bağlantılı
   "IGDB" satırı ve oyun sayfasında "oyun bilgileri IGDB'den" var. "Game data provided by IGDB" + bağlantı onaylandı.
 - Hız sınırı 4 istek/sn; ortaklıkla toplu veri dökümleri (data dumps) açılır.
 - Üçüncü taraf hakları (ör. kapaklardaki telif) IGDB lisanslamaz; sorumluluk bizde.

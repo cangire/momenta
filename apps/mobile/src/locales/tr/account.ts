@@ -43,9 +43,19 @@ const account = {
     deleteMine: "Hesabımı sil",
     reauthTitle: "Yeniden giriş yap",
     reauthBody:
-      "Güvenliğin için hesabını silmeden önce yeniden giriş yapman gerekiyor. Çıkış yapıp tekrar giriş yap, ardından Ayarlar'dan hesabını sil.",
+      "Güvenliğin için hesabını silmeden önce yeniden giriş yapman gerekiyor. Çıkış yapıp tekrar giriş yap, ardından Ayarlar → Hesap'tan hesabını sil.",
     deleteFailed: "Silinemedi",
     groupAccount: "Hesap",
+    groupAppearance: "Görünüm",
+    groupContent: "İçerik ve öneriler",
+    accountHint: "Profil, şifre, verilerin, hesap silme",
+    privacyHint: "Gizli hesap, yorumlar, engellediklerim",
+    appearanceHint: "Tema, dil, içerik adları, Momo",
+    contentHint: "Türler, zevkin, önerilmeyenler",
+    supportHint: "Geri bildirim, rehber, arkadaşını davet et",
+    legalHint: "Gizlilik politikası, şartlar, veri kaynakları",
+    privateAndComments: "Gizli hesap ve yorumlar",
+    privateAndCommentsHint: "Takip istekleri, kimler yorum yazabilir",
     editProfile: "Profili düzenle",
     membership: "Üyelik",
     membershipHint: "Üretici · destekçi",
@@ -54,7 +64,7 @@ const account = {
     updateTaste: "Zevkimi güncelle",
     updateTasteHint: "Öneriler için",
     switchAccount: "Hesap değiştir / ekle",
-    theme: "Görünüm",
+    theme: "Tema",
     themeSystem: "Cihazla aynı",
     themeNight: "Gece",
     themeDay: "Gündüz",
@@ -71,8 +81,7 @@ const account = {
     titleModeLocalHint: "Hepsi Türkçe adıyla: Baba, Harry Potter ve Ateş Kadehi",
     groupConnections: "Bağlantılar",
     connections: "Steam, Xbox ve müzik",
-    connectionsHint: "Kütüphanendeki “Hesap bağlantıları”",
-    groupSupport: "Destek",
+    groupSupport: "Yardım",
     sendFeedback: "Geri bildirim gönder",
     sendFeedbackHint: "Hata, öneri",
     webVersion: "Bilgisayardan kullan",
@@ -173,7 +182,7 @@ const account = {
     hintOk: "Uygun ✓",
     errTaken: "Bu kullanıcı adı alınmış.",
     errReserved: "Bu kullanıcı adı kullanılamaz.",
-    restoreFailed: "Hesabın oluşturuldu ama yedeğin geri yüklenemedi. Ayarlar → Verilerim'den tekrar deneyebilirsin.",
+    restoreFailed: "Hesabın oluşturuldu ama yedeğin geri yüklenemedi. Ayarlar → Hesap → Yedekten yükle ile tekrar deneyebilirsin.",
     inviteFailed: "Hesabın oluşturuldu ama davet eden kişiye bağlanamadın.",
     errFormat: "Kullanıcı adı 3-24 karakter olmalı; sadece küçük harf, rakam ve _ kullanabilirsin.",
     title: "Profilini oluştur",
@@ -182,7 +191,7 @@ const account = {
     displayNamePlaceholder: "Görünen ad (isteğe bağlı)",
     interestsTitle: "Neyle ilgileniyorsun?",
     interestsHint:
-      "İlgilenmediklerine dokunup kapat; arama, keşif ve önerilerde gelmezler. Sonradan Ayarlar → İlgilendiğim türler'den değiştirebilirsin.",
+      "İlgilenmediklerine dokunup kapat; arama, keşif ve önerilerde gelmezler. Sonradan Ayarlar → İçerik ve öneriler → İlgilendiğim türler'den değiştirebilirsin.",
     inviterPlaceholder: "Seni kim davet etti? (kullanıcı adı, isteğe bağlı)",
     birthYearPlaceholder: "Doğum yılın (örn. 2001)",
     birthYearNote: "Momenta {age} yaş ve üzeri içindir. Yalnızca yaş sınırı için sorulur, saklanmaz.",
@@ -213,7 +222,7 @@ const account = {
     change: "Başka yedek seç",
     hint: "Verilerimi indir dosyası",
     selected: "Yedek seçildi: {library} içerik, {lists} liste, {follows} takip. Profil oluşunca yüklenecek.",
-    badFile: "Bu bir Momenta yedeği değil. Ayarlar > Verilerimi indir ile aldığın dosyayı seç.",
+    badFile: "Bu bir Momenta yedeği değil. Ayarlar → Hesap → Verilerimi indir ile aldığın dosyayı seç.",
     doneTitle: "Yedek yüklendi",
     doneBody:
       "{library} içerik, {reviews} yorum, {lists} liste, {follows} takip, {people} kişi eklendi. Zaten olanlar değişmedi.",
@@ -227,7 +236,7 @@ const account = {
     confirming: "Giriş yapılıyor…",
   },
   authErrors: {
-    needCode: "Bu hesapta iki adımlı giriş açık. Önce Ayarlar → İki adımlı giriş'te kodu gir, sonra şifreni değiştir.",
+    needCode: "Bu hesapta iki adımlı giriş açık. Önce Ayarlar → Yönetim → İki adımlı giriş'te kodu gir, sonra şifreni değiştir.",
     invalidCredentials: "E-posta veya şifre hatalı.",
     emailNotConfirmed: "E-posta adresini henüz onaylamadın. Gelen kutunu kontrol et.",
     alreadyRegistered: "Bu e-posta ile zaten bir hesap var.",
@@ -523,7 +532,7 @@ const account = {
       step1: "Ana sayfadaki kedi Momo'ya ya da altındaki çubuğa dokun, ne istediğini yaz: süre, ruh hali, kiminle, platform…",
       step2:
         "Asistan izleyeceğim listenden ve sana özel önerilerden 3-5 seçenek, gerekçesi ve Türkiye'de izlenebildiği platformlarla birlikte verir.",
-      step3: "Kütüphanen ve puanların arttıkça seçimler sana daha uygun olur. Günde 20 soru hakkın var. Kediyi istemezsen Ayarlar → Kedi Momo'dan kapatabilirsin.",
+      step3: "Kütüphanen ve puanların arttıkça seçimler sana daha uygun olur. Günde 20 soru hakkın var. Kediyi istemezsen Ayarlar → Görünüm → Kedi Momo'dan kapatabilirsin.",
       go: "Asistanı aç",
     },
     recommend: {
@@ -661,7 +670,7 @@ const account = {
         "Ara sekmesinde, arama kutusu boşken “Filtreyle keşfet”e dokun: yazmadan tür, alt tür, yıl ve en düşük puan seç. Ör. 2020 sonrası, fantastik, 8+ animeler.",
       step2: "Sonuçları popülerliğe, puana ya da yeniliğe göre sırala; “Daha fazla” ile devamı gelir.",
       step3:
-        "İlgilenmediğin türleri (ör. manga, müzik) Ayarlar → İlgilendiğim türler'den kapat: aramada, keşifte, ana sayfa raflarında ve önerilerde gelmezler. Kütüphanendekiler silinmez.",
+        "İlgilenmediğin türleri (ör. manga, müzik) Ayarlar → İçerik ve öneriler → İlgilendiğim türler'den kapat: aramada, keşifte, ana sayfa raflarında ve önerilerde gelmezler. Kütüphanendekiler silinmez.",
       go: "Aramayı aç",
     },
     types: {
@@ -675,7 +684,7 @@ const account = {
     invite: {
       title: "Arkadaşını davet et ve paylaş",
       step1:
-        "Ayarlar → Arkadaşını davet et: bağlantını gönder. Arkadaşın katılınca birbirinizi otomatik takip edersiniz.",
+        "Ayarlar → Yardım → Arkadaşını davet et: bağlantını gönder. Arkadaşın katılınca birbirinizi otomatik takip edersiniz.",
       step2:
         "Profil, liste, eser ve anlık / kesit sayfalarında “Paylaş”: bağlantıyı açan herkes önizlemeyi görür; uygulama yüklüyse doğrudan uygulamada açılır.",
       go: "Ayarları aç",
@@ -683,14 +692,14 @@ const account = {
     data: {
       title: "Verilerini indir, yedekten yükle",
       step1:
-        "Ayarlar → Verilerimi indir: kütüphanen, puanların, yorumların, listelerin ve takiplerin tek dosyada (JSON).",
+        "Ayarlar → Hesap → Verilerimi indir: kütüphanen, puanların, yorumların, listelerin ve takiplerin tek dosyada (JSON).",
       step2:
-        "Yeni hesap açarken profil ekranında “Yedekten yükle” ile bu dosyayı seç: kullanıcı adın dolar, profil oluşunca hepsi geri gelir. Var olan hesaba Ayarlar → Yedekten yükle.",
+        "Yeni hesap açarken profil ekranında “Yedekten yükle” ile bu dosyayı seç: kullanıcı adın dolar, profil oluşunca hepsi geri gelir. Var olan hesaba Ayarlar → Hesap → Yedekten yükle.",
       step3: "Mesajlar, anlıklar ve eserler yedekten geri gelmez.",
     },
     feedback: {
       title: "Geri bildirim",
-      step1: "Ayarlar → Geri bildirim gönder: hata, öneri ya da aklındaki başka bir şey.",
+      step1: "Ayarlar → Yardım → Geri bildirim gönder: hata, öneri ya da aklındaki başka bir şey.",
       step2: "Her mesajı okuyoruz; cevap yazdığımızda bildirim gelir ve aynı ekranda görürsün.",
       go: "Geri bildirim gönder",
     },
@@ -988,7 +997,7 @@ const account = {
     itad: "Oyun fiyat karşılaştırması",
     youtube: "Fragmanlar ve sahneler (YouTube Hizmet Şartları geçerlidir)",
     footer:
-      "Momenta bu hizmetlerin hiçbiriyle bağlantılı değildir ve onlar tarafından desteklenmemektedir. Bir içerikle ilgili hak talebin varsa Ayarlar → Geri bildirim gönder'den bize ulaş.",
+      "Momenta bu hizmetlerin hiçbiriyle bağlantılı değildir ve onlar tarafından desteklenmemektedir. Bir içerikle ilgili hak talebin varsa Ayarlar → Yardım → Geri bildirim gönder'den bize ulaş.",
   },
   adminMfa: {
     title: "İki adımlı giriş",
