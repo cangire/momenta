@@ -22,7 +22,7 @@ const common: Shape<typeof tr> = {
   yes: "Yes",
   no: "No",
   error: "Error",
-  errorGeneric: "That didn't work. Try again; if it keeps happening, tell us in Settings → Send feedback.",
+  errorGeneric: "That didn't work. Try again; if it keeps happening, tell us in Settings → Help → Send feedback.",
   aiPaused: "AI features are temporarily turned off right now. Try again in a little while.",
   loading: "Loading…",
   seeAll: "See all",

@@ -164,7 +164,7 @@ const topics = (): Topic[] => [
     icon: "gift",
     title: t("guide.invite.title"),
     steps: [t("guide.invite.step1"), t("guide.invite.step2")],
-    go: { label: t("guide.invite.go"), href: "/settings" },
+    go: { label: t("guide.invite.go"), href: "/settings/help" },
   },
   {
     key: "people",

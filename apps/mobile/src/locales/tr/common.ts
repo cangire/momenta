@@ -20,7 +20,7 @@ const common = {
   yes: "Evet",
   no: "Hayır",
   error: "Hata",
-  errorGeneric: "İşlem tamamlanamadı. Tekrar dene; sürerse Ayarlar → Geri bildirim gönder'den bize yaz.",
+  errorGeneric: "İşlem tamamlanamadı. Tekrar dene; sürerse Ayarlar → Yardım → Geri bildirim gönder'den bize yaz.",
   aiPaused: "Yapay zekâ özellikleri şu an geçici olarak kapalı. Biraz sonra yeniden dene.",
   loading: "Yükleniyor…",
   seeAll: "Tümünü gör",

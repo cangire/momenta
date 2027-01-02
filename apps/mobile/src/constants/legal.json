@@ -62,13 +62,13 @@
         {
           "h": "Ne kadar saklıyoruz",
           "p": [
-            "Hesabın açık olduğu sürece. Hesabını sildiğinde (Ayarlar → Hesabı sil) profilin, kütüphanen, paylaşımların, mesajların ve yüklediğin dosyalar silinir; kaldırılan içeriklerin kopyaları inceleme için en fazla 30 gün, yasal yükümlülükler gereken kayıtlar ise ilgili süre boyunca tutulur. Topluluk kurallarını ihlal ettiği için kapatılan hesaplar 30 gün itiraz için saklanır, sonra silinir. Aynı e-postayla yeni hesap açılmasını önlemek için e-posta adresinin geri çevrilemez bir özeti 1 yıl tutulur."
+            "Hesabın açık olduğu sürece. Hesabını sildiğinde (Ayarlar → Hesap → Hesabımı sil) profilin, kütüphanen, paylaşımların, mesajların ve yüklediğin dosyalar silinir; kaldırılan içeriklerin kopyaları inceleme için en fazla 30 gün, yasal yükümlülükler gereken kayıtlar ise ilgili süre boyunca tutulur. Topluluk kurallarını ihlal ettiği için kapatılan hesaplar 30 gün itiraz için saklanır, sonra silinir. Aynı e-postayla yeni hesap açılmasını önlemek için e-posta adresinin geri çevrilemez bir özeti 1 yıl tutulur."
           ]
         },
         {
           "h": "Hakların",
           "p": [
-            "Verilerine erişme, düzeltme, silme, işlenmesine itiraz etme ve KVKK'nın 11. maddesindeki diğer hakların için uygulamadan (Ayarlar → Geri bildirim gönder) ya da {contact} adresinden bize ulaşabilirsin. Profilini ve paylaşımlarını uygulamadan düzenleyebilir, hesabını uygulamadan silebilirsin."
+            "Verilerine erişme, düzeltme, silme, işlenmesine itiraz etme ve KVKK'nın 11. maddesindeki diğer hakların için uygulamadan (Ayarlar → Yardım → Geri bildirim gönder) ya da {contact} adresinden bize ulaşabilirsin. Profilini ve paylaşımlarını uygulamadan düzenleyebilir, hesabını uygulamadan silebilirsin."
           ]
         },
         {
@@ -288,13 +288,13 @@
           {
             "h": "How long we keep it",
             "p": [
-              "For as long as your account is open. When you delete your account (Settings → Delete my account), your profile, library, posts, messages and uploaded files are deleted; copies of removed content are kept for review for up to 30 days, and records required by legal obligations are kept for the applicable period. Accounts closed for violating the community guidelines are kept for 30 days for appeals, then deleted. To prevent a new account with the same email, an irreversible hash of the email address is kept for 1 year."
+              "For as long as your account is open. When you delete your account (Settings → Account → Delete my account), your profile, library, posts, messages and uploaded files are deleted; copies of removed content are kept for review for up to 30 days, and records required by legal obligations are kept for the applicable period. Accounts closed for violating the community guidelines are kept for 30 days for appeals, then deleted. To prevent a new account with the same email, an irreversible hash of the email address is kept for 1 year."
             ]
           },
           {
             "h": "Your rights",
             "p": [
-              "To access, correct or delete your data, object to its processing, and exercise your other rights under Article 11 of KVKK, contact us in the app (Settings → Send feedback) or at {contact}. You can edit your profile and posts and delete your account from within the app."
+              "To access, correct or delete your data, object to its processing, and exercise your other rights under Article 11 of KVKK, contact us in the app (Settings → Help → Send feedback) or at {contact}. You can edit your profile and posts and delete your account from within the app."
             ]
           },
           {

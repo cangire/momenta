@@ -57,4 +57,4 @@ Kasım 2023'ten sonra açılmış kişisel geliştirici hesaplarında, yayına b
 > 2. "Test kullanıcısı ol"a dokun, sonra "Google Play'den indir" linkiyle uygulamayı kur.
 > 3. Uygulamayı en az 14 gün silme ve testten çıkma (Google'ın yayın şartı için önemli).
 >
-> Hata ya da öneri olursa uygulamadaki Ayarlar → Geri bildirim gönder bölümünden ya da bana doğrudan yazabilirsin. Teşekkürler!
+> Hata ya da öneri olursa uygulamadaki Ayarlar → Yardım → Geri bildirim gönder bölümünden ya da bana doğrudan yazabilirsin. Teşekkürler!

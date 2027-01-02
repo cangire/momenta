@@ -63,6 +63,7 @@ const UYE = {
   "profile-edit": "/profile-edit",
   "recommendation/[id]": "/recommendation/50000000-0000-4000-8000-000000000001",
   settings: "/settings",
+  "settings/[section]": "/settings/account",
   stats: "/stats",
   "steam-linked": "/steam-linked",
   "supporter-theme": "/supporter-theme",

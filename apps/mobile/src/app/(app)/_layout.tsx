@@ -90,6 +90,7 @@ export default function AppLayout() {
         />
         <Stack.Screen name="meme-new" options={header(t("appLayout.makeMoment"))} />
         <Stack.Screen name="settings" options={header(t("appLayout.settings"))} />
+        <Stack.Screen name="settings/[section]" options={header("")} />
         <Stack.Screen name="feedback" options={header(t("appLayout.feedback"))} />
         <Stack.Screen name="admin-feedback" options={header(t("appLayout.feedbacks"))} />
         <Stack.Screen name="voice" options={header(t("appLayout.voiceChat"))} />

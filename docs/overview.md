@@ -63,7 +63,7 @@ Komutlar (kökten): `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (`tes
 - **Sosyal:** `user/[username]`, `user-library`, `post-new`, `post/[id]`, `activity`, `recommendation/[id]`, `inbox`,
   `group/*`, `notifications`, `follow-requests`, `muted`, `blocked`, `community`, `list/*`, `voice`.
 - **Yaratıcı:** `meme-new`, `meme/[id]`, `meme-list`, `gifs`, `creation-new`, `creation/[id]`, `creator`.
-- **Ayarlar:** `settings`, `profile-edit`, `privacy-settings`, `notification-settings`, `content-types`,
+- **Ayarlar:** `settings` (kategoriler), `settings/[section]` (satırları `components/settings/`), `profile-edit`, `privacy-settings`, `notification-settings`, `content-types`,
   `membership`, `feedback`, `appeals`, `stats`, `guide`.
 - **Yönetici:** `admin`, `admin-appeals`, `admin-feedback`, `admin-members`, `admin-team`, `admin-usage`, `admin-ads`.
 - **Herkese açık web:** `privacy`, `terms`, `kvkk`, `delete-account`, `s/[kind]/[id]` (paylaşım bağlantısı önizlemesi).
