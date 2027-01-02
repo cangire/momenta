@@ -33,7 +33,7 @@ jest.mock("@/lib/social", () => ({
 const user = { id: "x", username: "mert", displayName: "Mert", avatarUrl: null };
 const press = (label: string) => act(async () => fireEvent.press(screen.getByText(label)));
 
-beforeEach(() => jest.resetAllMocks());
+beforeEach(() => jest.clearAllMocks());
 
 it("engeli kaldırınca satır gider, akıştaki gizleme de kalkar", async () => {
   mockSocial.listBlocked.mockResolvedValue([user]);

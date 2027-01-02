@@ -194,7 +194,7 @@ const account: Shape<typeof tr> = {
     lead: "Momenta is better with friends: see what they watch, read and play in your Feed. Start by following a few people.",
     invite: "Invite your friends",
     inviteSub: "Send it via WhatsApp, Instagram or anywhere. When they join, you follow each other automatically.",
-    search: "Search by username",
+    search: "Search people",
     noResults: "No one found with that name.",
     done: "Done",
     progress: "Continue · {count}/{goal} followed",

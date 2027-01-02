@@ -132,20 +132,20 @@ test("kişi arama: @ ve büyük İ ile yazınca da bulur", async () => {
 });
 
 test("engellenen aramada çıkmaz; Ayarlar'daki listeden engeli kalkınca yeniden çıkar", async () => {
-  const { page, errors } = await signIn(env, "elif");
-  // Takipler testin sonunda geri konur: engel takibi siler.
+  const { page, errors } = await signIn(env, "deniz");
   await open(page, "/user/mert");
-  page.on("dialog", (d) => d.accept());
+  // Webde menü sırayla sorulur: "Paylaş?" ve "Sessize al?" hayır, "Engelle?" ve onayı evet.
+  page.on("dialog", (d) => (/Engelle\?|engellensin mi/.test(d.message()) ? d.accept() : d.dismiss()));
   await page.getByText("•••").click();
-  await page.getByText("Engelle", { exact: true }).click();
-  await page.getByText("Engelle", { exact: true }).last().click();
   await page.getByText("Bu kullanıcıyı engelledin.").waitFor();
   await open(page, "/find-friends");
   const kutu = page.getByPlaceholder("İsim ya da kullanıcı adı…");
   await kutu.fill("mert");
   await page.getByText("Bu adla kimse bulunamadı", { exact: false }).waitFor();
   await open(page, "/blocked");
-  await page.getByText("Engeli kaldır").click();
+  const silindi = page.waitForResponse((r) => r.request().method() === "DELETE" && r.url().includes("/blocks"));
+  await page.getByRole("button", { name: "Engeli kaldır" }).click();
+  assert.ok((await silindi).ok());
   await page.getByText("Kimseyi engellemedin", { exact: false }).waitFor();
   await open(page, "/find-friends");
   await kutu.fill("mert");

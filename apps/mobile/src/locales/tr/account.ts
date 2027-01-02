@@ -192,7 +192,7 @@ const account = {
     lead: "Momenta arkadaşlarınla güzel: kimin ne izlediğini, okuduğunu, oynadığını Akış'ta görürsün. Birkaç kişiyi takip ederek başla.",
     invite: "Arkadaşlarını davet et",
     inviteSub: "WhatsApp, Instagram ya da istediğin yerden gönder. Katılınca birbirinizi otomatik takip edersiniz.",
-    search: "Kullanıcı adıyla ara",
+    search: "Kişi ara",
     noResults: "Bu adla kimse bulunamadı.",
     done: "Tamam",
     progress: "Devam et · {count}/{goal} takip",

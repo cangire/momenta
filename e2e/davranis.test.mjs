@@ -140,6 +140,10 @@ check("muted", "/muted", "boş engel listesinde kaldırma eylemi sunulmaz", asyn
   await see(p, /Kimseyi sessize almadın/);
   assert.equal(await text(p, "Sesi aç").count(), 0);
 });
+check("blocked", "/blocked", "kimse engelli değilken kaldırma düğmesi sunulmaz", async (p) => {
+  await see(p, /Kimseyi engellemedin/);
+  assert.equal(await p.getByRole("button", { name: "Engeli kaldır" }).count(), 0);
+});
 check("notification-settings", "/notification-settings", "bildirim tercihi değiştirilebilir", async (p) => {
   const f = p.locator("input[type=checkbox]").first();
   const old = await f.isChecked();

@@ -52,6 +52,7 @@ const UYE = {
   "meme/[id]": "/meme/40000000-0000-4000-8000-000000000001",
   "music-import": "/music-import",
   muted: "/muted",
+  blocked: "/blocked",
   "new-password": "/new-password",
   "not-suggested": "/not-suggested",
   "notification-settings": "/notification-settings",
