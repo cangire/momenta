@@ -60,6 +60,17 @@ def commands(steps):
             }
 
 
+def signup_password(value):
+    # New-password AutoFill can interrupt the first iOS keystroke when the rule
+    # list appears. Enter individual characters and verify the live rules.
+    return [
+        {"runFlow": {"when": {"platform": "Android"}, "commands": [{"inputText": value}]}},
+        {"runFlow": {"when": {"platform": "iOS"},
+                     "commands": [{"inputText": ch} for ch in value] +
+                                 [{"scrollUntilVisible": {"element": {"text": ".*✓ At least 8 characters.*"}, "timeout": 12000}}]}},
+    ]
+
+
 def case(route, *steps, path=None, name=None, kind=None, guest=False):
     key = name or route.split("/")[0] or "home"
     assert key not in cases
@@ -273,10 +284,10 @@ case("creator", ".*Last 7 days.*")
 case("data-sources", ".*Information and images.*")
 case(
     "feedback",
-    "tap:Bug",
+    "tap:(?:.*, )?Bug",
     "choose:Send",
     ".*more detail.*",
-    "tap:Other",
+    "tap:(?:.*, )?Other",
     ".*Write what.*",
 )
 case(
@@ -368,7 +379,7 @@ case(
     "tap:Search movies.*",
     "=Compass",
     "enter",
-    "tap:Filter",
+    "tap:(?:.*, )?Filter",
     "Genre",
     "waitForAnimationToEnd",
     {"tapOn": {"id": "filter-chip-Drama", "retryTapIfNoChange": False}},
@@ -379,7 +390,7 @@ case(
     "tap:Show 1 result",
     ".*North.*",
     "absent:.*East.*",
-    "tap:Filter .*3",
+    "tap:(?:.*, )?Filter .*3",
     "Genre",
     "waitForAnimationToEnd",
     {"tapOn": {"id": "filter-chip-Comedy", "retryTapIfNoChange": False}},
@@ -398,7 +409,10 @@ case(
 )
 case(
     "discover",
-    "choose:Drama",
+    # Result rows also contain the genre. Only the chip precedes the year filter.
+    "scroll:Genre",
+    "scroll:Release year",
+    {"tapOn": {"text": "Drama", "above": {"text": "Release year"}}},
     "choose:2020 and later",
     "choose:8[+] .*",
     "scroll:.*North.*",
@@ -442,7 +456,7 @@ case(
     "=reader@example.invalid",
     "hide",
     "tap:#auth-password",
-    "=abc12345",
+    *signup_password("abc12345"),
     "hide",
     "choose:#terms-checkbox",
     "choose:#auth-submit",
@@ -458,7 +472,7 @@ case(
     "=reader@example.invalid",
     "hide",
     "tap:#auth-password",
-    "=Reader2026Sample",
+    *signup_password("Reader2026Sample"),
     "hide",
     "choose:#terms-checkbox",
     "choose:#auth-submit",
@@ -535,7 +549,7 @@ case("library", "choose:.*Bulk add.*", ".*Search for what.*", name="library-add"
 case("profile-edit", "choose:Save", ".*save, please try again.*", name="edit-offline")
 case(
     "feedback",
-    "tap:Bug",
+    "tap:(?:.*, )?Bug",
     "tap:.*What were you doing.*",
     "=DisplayProblem",
     "hide",
@@ -552,8 +566,10 @@ case(
     "post-new",
     "tap:.*What.s on your mind.*",
     "=ReadingGroup",
-    "hide",
-    "choose:Post",
+    {"runFlow":{"when":{"platform":"Android"},"commands":["hideKeyboard"]}},
+    # An iOS keyboard dismissal by tapping the page can launch the poll composer.
+    {"scrollUntilVisible":{"element":{"text":"Post","below":{"text":".*Only my followers.*"}},"timeout":18000}},
+    {"tapOn":{"text":"Post","below":{"text":".*Only my followers.*"}}},
     ".*Post rejected by fixture.*",
     ".*ReadingGroup.*",
     name="post-retry",
@@ -562,7 +578,7 @@ case(
     "list-edit",
     "tap:.*summer playlist.*",
     "=Weekend",
-    "hide",
+    {"runFlow":{"when":{"platform":"Android"},"commands":["hideKeyboard"]}},
     "choose:Create list",
     ".*save, try again.*",
     ".*Weekend.*",
@@ -581,7 +597,7 @@ case(
     "tap:Search movies.*",
     "=Compass",
     "enter",
-    "tap:Filter",
+    "tap:(?:.*, )?Filter",
     "Genre",
     "waitForAnimationToEnd",
     {"tapOn": {"id": "filter-chip-Drama", "retryTapIfNoChange": False}},
@@ -590,7 +606,7 @@ case(
     "tap:Show 1 result",
     ".*South.*",
     "absent:.*North.*",
-    "tap:Filter .*3",
+    "tap:(?:.*, )?Filter .*3",
     "Genre",
     "waitForAnimationToEnd",
     "tap:Clear",
@@ -603,7 +619,7 @@ case(
     "tap:Search movies.*",
     "=Compass",
     "enter",
-    "tap:Filter",
+    "tap:(?:.*, )?Filter",
     "Genre",
     "waitForAnimationToEnd",
     {"tapOn": {"id": "filter-chip-Comedy", "retryTapIfNoChange": False}},
@@ -627,7 +643,7 @@ case(
     ".*New password.*",
     name="settings-password",
 )
-case("settings", "choose:Privacy", ".*Private account.*", name="settings-privacy")
+case("settings", "choose:Privacy|.*Privacy, Private account, follow requests, comments.*", ".*Private account.*", name="settings-privacy")
 case(
     "library",
     "tap:#library-sort",
@@ -701,13 +717,13 @@ case(
 )
 case(
     "feedback",
-    "tap:Other",
+    "tap:(?:.*, )?Other",
     "tap:.*Write what.*",
     "=IdeaForReader",
     "hide",
-    "tap:Bug",
+    "tap:(?:.*, )?Bug",
     ".*IdeaForReader.*",
-    "tap:Suggestion",
+    "tap:(?:.*, )?Suggestion",
     ".*IdeaForReader.*",
     name="feedback-draft",
 )
@@ -737,15 +753,13 @@ def build(dest):
         raise ValueError("Unmapped routes " + str(diff))
     dest.mkdir(parents=True, exist_ok=True)
     source = Path(".maestro/mobile.yaml").read_text()
-    prefix = source[
-        source.index("- scrollUntilVisible:") : source.index(
-            "# The iOS password manager"
-        )
-    ]
+    # Use the same Save Password dismissal on iPad as the main member journey.
+    prefix = source[source.index("- scrollUntilVisible:"):source.index(
+        '- extendedWaitUntil:\n    visible: "Skip for now'
+    )]
     (dest / "login.yaml").write_text(
         "appId: app.momenta.mobile\n---\n"
-        + prefix.replace("reader@example.invalid", "${EMAIL}")
-        + '- runFlow:\n    when:\n      platform: iOS\n    commands:\n      - tapOn:\n          text: "Not Now|Şimdi Değil"\n          optional: true\n'
+        + prefix.replace("reader@example.invalid", "${EMAIL}").replace("Demo12345", "reader27184")
     )
     for name, c in cases.items():
         folder = dest / c["suite"]

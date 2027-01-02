@@ -163,7 +163,8 @@ class Story:
                 r + "@example.invalid": r
                 for r in ["newprofile", "underage", "unknownage"]
             }
-            if email not in [EMAIL, *roles] or data.get("password") != "Demo12345":
+            expected = "reader27184" if email in roles else "Demo12345"
+            if email not in [EMAIL, *roles] or data.get("password") != expected:
                 raise ValueError("Unexpected fixture credentials")
             role = roles.get(email)
             if role:

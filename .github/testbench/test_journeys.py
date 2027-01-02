@@ -36,6 +36,21 @@ class Journeys(unittest.TestCase):
                 self.assertEqual(dialog["commands"][0], {"tapOn": "Open"})
         self.assertGreater(links, 80)
 
+    def test_discover_genre_is_not_a_result_row(self):
+        taps = [c["tapOn"] for c in cases["discover"]["commands"] if "tapOn" in c]
+        self.assertEqual(taps[0]["text"], "Drama")
+        self.assertEqual(taps[0]["above"]["text"], "Release year")
+
+    def test_age_credentials(self):
+        for role in ("newprofile", "underage", "unknownage"):
+            story = Story()
+            body = {"email": role + "@example.invalid", "password": "reader27184"}
+            result = story.call("POST", "/auth/v1/token", body, None)
+            self.assertEqual(result["access_token"], role)
+            self.assertEqual(story.events, ["login-" + role])
+            with self.assertRaises(ValueError):
+                story.call("POST", "/auth/v1/token", dict(body, password="wrong"), None)
+
     def test_catalog(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
