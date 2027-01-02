@@ -79,7 +79,9 @@ export async function getList(listId: string): Promise<{ summary: ListSummary; e
       voteAverage: typeof m.metadata?.vote_average === "number" ? m.metadata.vote_average : null,
       voteCount: typeof m.metadata?.vote_count === "number" ? m.metadata.vote_count : 0,
     };
-    return [{ media, position: i.position, note: i.note }];
+    const kind = m.type === "music" ? m.metadata?.music_kind : null;
+    const musicKind: ListEntry["musicKind"] = kind === "track" || kind === "album" ? kind : undefined;
+    return [{ media, position: i.position, note: i.note, ...(musicKind ? { musicKind } : {}) }];
   });
   return { summary: toSummary(row), entries };
 }
@@ -123,6 +125,24 @@ export async function addToList(listId: string, mediaId: string) {
   const next = ((data?.[0]?.position as number | undefined) ?? -1) + 1;
   const { error } = await supabase.from("list_items").insert({ list_id: listId, media_id: mediaId, position: next });
   if (error && error.code !== "23505") throw error;
+}
+
+/** Birden çok içeriği verilen sırayla sona ekler; zaten listede olanlar atlanır. */
+export async function addManyToList(listId: string, mediaIds: string[]) {
+  if (mediaIds.length === 0) return;
+  const { data, error: readError } = await supabase
+    .from("list_items")
+    .select("position")
+    .eq("list_id", listId)
+    .order("position", { ascending: false })
+    .limit(1);
+  if (readError) throw readError;
+  const next = ((data?.[0]?.position as number | undefined) ?? -1) + 1;
+  const { error } = await supabase.from("list_items").upsert(
+    mediaIds.map((id, i) => ({ list_id: listId, media_id: id, position: next + i })),
+    { onConflict: "list_id,media_id", ignoreDuplicates: true },
+  );
+  if (error) throw error;
 }
 
 export async function removeFromList(listId: string, mediaId: string) {
@@ -225,4 +245,70 @@ export async function getListSharedWith(
 export async function unshareList(listId: string, userId: string) {
   const { error } = await supabase.from("list_shares").delete().eq("list_id", listId).eq("user_id", userId);
   if (error) throw error;
+}
+
+/** Liste sayfasının ekleri: puanım, ortalama (en az 3 puanda gelir), bendeki kopyası, kopyaysa kaynağı. */
+export interface ListExtras {
+  myRating: number | null;
+  average: number | null;
+  ratingCount: number;
+  myCopy: string | null;
+  source: { id: string; title: string; owner: string } | null;
+}
+
+export async function getListExtras(listId: string): Promise<ListExtras | null> {
+  const { data, error } = await supabase.rpc("list_extras", { p_list: listId });
+  if (error) throw error;
+  const r = (
+    data as
+      | {
+          my_rating: number | null;
+          avg_rating: number | string | null;
+          rating_count: number;
+          my_copy: string | null;
+          source_id: string | null;
+          source_title: string | null;
+          source_owner: string | null;
+        }[]
+      | null
+  )?.[0];
+  if (!r) return null;
+  return {
+    myRating: r.my_rating,
+    average: r.avg_rating === null ? null : Number(r.avg_rating),
+    ratingCount: r.rating_count,
+    myCopy: r.my_copy,
+    source: r.source_id ? { id: r.source_id, title: r.source_title ?? "", owner: r.source_owner ?? "" } : null,
+  };
+}
+
+/** Başkasının listesine puan ver; `null` puanı siler. */
+export async function rateList(listId: string, rating: number | null) {
+  const { error } = await supabase.rpc("rate_list", { p_list: listId, p_rating: rating });
+  if (error) throw error;
+}
+
+/** Başkasının listesini gizli bir liste olarak kendine aktar; daha önce aktardıysan o kopya döner. */
+export async function copyList(listId: string): Promise<string> {
+  const { data, error } = await supabase.rpc("copy_list", { p_list: listId });
+  if (error) throw error;
+  return data as string;
+}
+
+export interface LikedList {
+  id: string;
+  title: string;
+  owner: string;
+  rating: number | null;
+  itemCount: number;
+  covers: string[];
+}
+
+/** O yıl beğendiğin ya da 7 ve üstü puan verdiğin listeler (en çok 5). */
+export async function getLikedLists(year: number): Promise<LikedList[]> {
+  const { data, error } = await supabase.rpc("my_liked_lists", { p_year: year });
+  if (error) throw error;
+  return ((data as (Omit<LikedList, "itemCount"> & { item_count: number })[] | null) ?? []).map(
+    ({ item_count, ...l }) => ({ ...l, itemCount: item_count }),
+  );
 }

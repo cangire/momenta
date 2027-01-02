@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text } from "react-native";
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 
@@ -24,7 +25,7 @@ export function SeasonChips({
   useEffect(() => show(current), [current]);
 
   return (
-    <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+    <ScrollView ref={scroll} horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       {seasons.map((count, i) => {
         const n = i + 1;
         const on = n === current;

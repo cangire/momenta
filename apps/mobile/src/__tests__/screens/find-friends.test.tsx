@@ -10,6 +10,10 @@ jest.mock("expo-router", () => ({
   get router() {
     return mockRouter;
   },
+  useFocusEffect: (cb: () => void) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("react").useEffect(cb, [cb]);
+  },
   Link: ({ children }: { children: unknown }) => children,
 }));
 jest.mock("react-native-safe-area-context", () => ({
@@ -23,7 +27,12 @@ jest.mock("@/lib/use-debounced", () => ({ useDebounced: (v: string) => v }));
 const mockShare = jest.fn();
 jest.mock("@/lib/invite", () => ({ shareInvite: (u: string) => mockShare(u) }));
 const mockSearch = jest.fn();
-jest.mock("@/lib/social", () => ({ searchUsers: (q: string, me: string) => mockSearch(q, me) }));
+jest.mock("@/lib/social", () => ({
+  searchUsers: (q: string) => mockSearch(q),
+  getBlockedIds: () => Promise.resolve(new Set()),
+  follow: jest.fn(),
+  unfollow: jest.fn(),
+}));
 jest.mock("@/components/people-suggestions", () => ({
   PeopleSuggestions: ({ onCount }: { onCount?: (n: number) => void }) =>
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -48,11 +57,11 @@ it("davet, arama ve önerilen kişiler tek ekranda; davet kendi bağlantını pa
 });
 
 it("kullanıcı adıyla arar, sonuçları ya da bulunamadı'yı gösterir", async () => {
-  mockSearch.mockResolvedValueOnce([{ id: "x", username: "ayse", display_name: "Ayşe" }]);
+  mockSearch.mockResolvedValueOnce([{ id: "x", username: "ayse", displayName: "Ayşe", followState: "none" }]);
   await render(<FindFriendsScreen />);
   await act(async () => fireEvent.changeText(screen.getByPlaceholderText(t("feed.searchPlaceholder")), "ay"));
   expect(await screen.findByText("@ayse")).toBeTruthy();
-  expect(mockSearch).toHaveBeenCalledWith("ay", "u1");
+  expect(mockSearch).toHaveBeenCalledWith("ay");
 
   mockSearch.mockResolvedValueOnce([]);
   await act(async () => fireEvent.changeText(screen.getByPlaceholderText(t("feed.searchPlaceholder")), "zzz"));

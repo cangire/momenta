@@ -1,19 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
-import { threadTitle, type FeedItem, type UserSummary } from "@momenta/shared";
+import { threadTitle, type FeedItem } from "@momenta/shared";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  SectionList,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useOpenTime } from "@/lib/open-time";
@@ -21,20 +12,21 @@ import { logError } from "@/lib/report-error";
 import { klipyAvailable } from "@/lib/klipy";
 import { t } from "@/lib/i18n";
 import { TextField } from "@/components/form";
-import { FeedCard } from "@/components/feed-card";
+import { FeedCard, isWide } from "@/components/feed-card";
 import { isPickItem, PickCard, type PickItem } from "@/components/pick-card";
 import { JustPosted } from "@/components/just-posted";
 import { PromoCard } from "@/components/promo-card";
+import { PeopleSearch } from "@/components/people-search";
 import { PeopleStrip, PeopleSuggestions } from "@/components/people-suggestions";
-import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { loadCachedFeed, saveCachedFeed } from "@/lib/feed-cache";
 import { groupFeed, sectionByDay, type FeedGroup } from "@/lib/feed-groups";
 import { FEW_FOLLOWS, isPeopleStripItem, sectionsWithPeopleStrip, withPeopleStrip } from "@/lib/people-strip";
 import { getFeedPromos, isPromoItem, isPromoSlot, withPromos, type Promo } from "@/lib/ads";
-import { appendFeed, getFeed, getForYouFeed, myFollowingCount, searchUsers } from "@/lib/social";
+import { appendFeed, getFeed, getForYouFeed, myFollowingCount } from "@/lib/social";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
-import { useDebounced } from "@/lib/use-debounced";
+import { useTabRepress } from "@/lib/use-scroll-top";
 import { useAuth } from "@/providers/auth-provider";
 import { useHiddenTypes } from "@/lib/content-types";
 import { useUnread } from "@/providers/unread-provider";
@@ -79,8 +71,6 @@ export default function FeedScreen() {
   const latest = latestUnread;
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const q = useDebounced(query.trim(), 300);
-  const [users, setUsers] = useState<{ q: string; list: UserSummary[] } | null>(null);
   const [filter, setFilter] = useState<"all" | "reviews" | "ratings" | "memes">("all");
   const [tab, setTab] = useState<"forYou" | "following">("forYou");
   const [forYou, setForYou] = useState<FeedItem[] | null>(null);
@@ -106,6 +96,20 @@ export default function FeedScreen() {
     saveCachedFeed(myId, { forYou: picks, following: items });
     refreshUnread();
   }, [myId, refreshUnread]);
+
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    await load().catch((e) => logError(e, "feed.refresh"));
+    setRefreshing(false);
+  }, [load]);
+  const onRepress = useCallback(() => {
+    // Kişi araması açıksa önce akışa dön.
+    if (searchOpen) {
+      setSearchOpen(false);
+      setQuery("");
+    } else void refresh();
+  }, [searchOpen, refresh]);
+  const { list: scroll, toTop } = useTabRepress(onRepress);
 
   // Açık olan sekme; odak etkisi okur (sekme değişince yeniden yüklenmesin diye bağımlılık değil).
   const tabRef = useRef(tab);
@@ -181,27 +185,6 @@ export default function FeedScreen() {
       };
     }, [myId]),
   );
-
-  useEffect(() => {
-    if (!myId || q.length < 2) return;
-    let cancelled = false;
-    searchUsers(q, myId).then((list) => !cancelled && setUsers({ q, list }));
-    return () => {
-      cancelled = true;
-    };
-  }, [q, myId]);
-
-  async function refresh() {
-    setRefreshing(true);
-    try {
-      await load();
-    } catch (e) {
-      // Bağlantı yok: eldeki akış kalır, dönen simge durur.
-      logError(e, "feed.refresh");
-    } finally {
-      setRefreshing(false);
-    }
-  }
 
   const loadingMore = useRef(false);
   async function loadMore() {
@@ -298,12 +281,7 @@ export default function FeedScreen() {
 
   const chips =
     (current ?? []).length > 0 ? (
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.chipScroll}
-        contentContainerStyle={styles.chips}
-      >
+      <View style={styles.chips}>
         {(
           [
             ["all", t("feed.all")],
@@ -313,14 +291,18 @@ export default function FeedScreen() {
           ] as const
         ).map(([key, label]) => (
           <Pressable key={key} onPress={() => setFilter(key)} style={[styles.chip, filter === key && styles.chipOn]}>
-            <Text style={[styles.chipText, filter === key && styles.chipTextOn]}>{label}</Text>
+            <Text
+              style={[styles.chipText, filter === key && styles.chipTextOn]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              {label}
+            </Text>
           </Pressable>
         ))}
-      </ScrollView>
+      </View>
     ) : undefined;
-
-  const searching = q.length >= 2;
-  const userResults = searching && users?.q === q ? users.list : null;
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -368,20 +350,24 @@ export default function FeedScreen() {
             value={query}
             onChangeText={setQuery}
             clearButtonMode="while-editing"
+            autoCapitalize="none"
+            autoCorrect={false}
             autoFocus
           />
         </View>
       ) : null}
 
       {/* Yeni öneri / mesaj varken ince bir şerit: kimden geldiği yazar. */}
-      {!searching && unread > 0 && latest ? (
+      {!searchOpen && unread > 0 && latest ? (
         <Link href="/inbox" asChild>
           <Pressable style={({ pressed }) => pressed && { opacity: 0.8 }}>
             <View style={styles.inboxStrip}>
               <Ionicons name="paper-plane" size={15} color={colors.text} />
               <Text style={styles.inboxStripText} numberOfLines={1}>
                 {t(
-                  latest.direction === "received" && !latest.recReadAt
+                  !threadTitle(latest)
+                    ? "feed.stripMessage"
+                    : latest.direction === "received" && !latest.recReadAt
                     ? "feed.stripRecommended"
                     : latest.direction === "sent"
                       ? "feed.stripReplied"
@@ -395,7 +381,7 @@ export default function FeedScreen() {
         </Link>
       ) : null}
 
-      {!searching ? (
+      {!searchOpen ? (
         <View style={styles.tabs}>
           {(
             [
@@ -403,7 +389,7 @@ export default function FeedScreen() {
               ["following", t("feed.following")],
             ] as const
           ).map(([key, label]) => (
-            <Pressable key={key} onPress={() => setTab(key)} style={styles.tab}>
+            <Pressable key={key} onPress={() => (tab === key ? toTop() : setTab(key))} style={styles.tab}>
               <Text style={[styles.tabText, tab === key && styles.tabTextOn]}>{label}</Text>
               <View style={[styles.tabBar, tab === key && styles.tabBarOn]} />
             </Pressable>
@@ -411,38 +397,26 @@ export default function FeedScreen() {
         </View>
       ) : null}
 
-      {searching ? (
-        <FlatList
-          {...listPerfClip}
-          data={userResults ?? []}
-          keyExtractor={(u) => u.id}
+      {searchOpen ? (
+        <ScrollView
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={
-            userResults === null ? (
-              <ActivityIndicator color={colors.accent} style={styles.spinner} />
-            ) : (
-              <Text style={styles.empty}>{t("feed.noUser")}</Text>
-            )
-          }
-          renderItem={({ item }) => <UserRow user={item} />}
-        />
+          keyboardDismissMode="on-drag"
+          testID="feed-people-search"
+        >
+          <PeopleSearch query={query} />
+        </ScrollView>
       ) : tab === "forYou" ? (
         <FlatList
           {...listPerfClip}
+          {...scroll}
           testID="feed-for-you"
           data={forYouList}
           keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              tintColor={colors.accent}
-              onRefresh={refresh}
-            />
-          }
+          refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={refresh} />}
           ListHeaderComponent={
             <>
               {postedCard}
@@ -459,7 +433,9 @@ export default function FeedScreen() {
               <PickCard pick={item.pick} />
             ) : (
               <View>
-                {reasonOf(item) ? <Text style={styles.reason}>{reasonOf(item)}</Text> : null}
+                {reasonOf(item) ? (
+                  <Text style={[styles.reason, isWide(item) && styles.reasonWide]}>{reasonOf(item)}</Text>
+                ) : null}
                 <FeedCard group={item} />
               </View>
             )
@@ -483,19 +459,14 @@ export default function FeedScreen() {
       ) : (
         <SectionList
           {...listPerfClip}
+          {...scroll}
           sections={followingSections}
           keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}
           stickySectionHeadersEnabled={false}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              tintColor={colors.accent}
-              onRefresh={refresh}
-            />
-          }
+          refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={refresh} />}
           ListHeaderComponent={
             <>
               {postedCard}
@@ -557,14 +528,14 @@ const styles = StyleSheet.create({
   heading: {
     color: colors.text,
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: fonts.display,
     marginTop: 8,
   },
   badge: {
     position: "absolute",
     top: -2,
     right: -4,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerFill,
     borderRadius: 9,
     minWidth: 18,
     height: 18,
@@ -608,6 +579,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: -6,
   },
+  // Geniş kapaklı kartta kapağın üstüne binmesin.
+  reasonWide: { marginBottom: 8 },
   list: { paddingHorizontal: 16, paddingBottom: 40 },
   spinner: { marginTop: 30 },
   empty: {
@@ -626,7 +599,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   // Arama kutusundan ayrık ve ortalı dursun.
-  chipScroll: { flexGrow: 0, flexShrink: 0, marginTop: 14, marginBottom: 6 },
   composer: {
     flexDirection: "row",
     alignItems: "center",
@@ -640,13 +612,17 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   composerText: { color: colors.textMuted, fontSize: 15, flex: 1 },
-  chips: { gap: 8, flexGrow: 1, justifyContent: "center" },
+  // Dört süzgeç tek satırda, sayfa genişliğini paylaşır; kaydırma ve alt satır yok.
+  chips: { flexDirection: "row", gap: 4, marginTop: 14, marginBottom: 6 },
   chip: {
+    flexGrow: 1,
+    flexShrink: 1,
+    alignItems: "center",
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: 4,
+    paddingVertical: 7,
   },
   chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
@@ -672,7 +648,7 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1, gap: 4 },
   mediaTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },
-  rating: { color: "#FBBF24", fontSize: 13, fontWeight: "700" },
+  rating: { color: colors.star, fontSize: 13, fontWeight: "700" },
   body: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   spoiler: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
 });

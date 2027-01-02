@@ -5,6 +5,7 @@ import { BadgeUnlock } from "@/components/badge-unlock";
 import { BadgesSection } from "@/components/badges-section";
 import { emitFinished } from "@/lib/finished-event";
 import { t } from "@/lib/i18n";
+import { setOwnTheme } from "@/lib/own-season";
 import { BadgeShape, ringOf } from "@/components/badge-shape";
 import { getRepeats, type Repeat } from "@/lib/repeat-badges";
 import { badgesOf, getFinishesByYear, shapeOf, thisYear, type YearFinish } from "@/lib/badges";
@@ -48,6 +49,17 @@ it("20. kitap bitince kart çıkar, dokununca rozetlere gider", async () => {
   await fireEvent.press(await screen.findByText(emoji(20)));
   expect(mockPush).toHaveBeenCalledWith("/badges");
   expect(screen.queryByTestId("badge-unlock")).toBeNull();
+});
+
+it("destekçide kart seçtiği mevsimin emojileriyle gelir", async () => {
+  jest.mocked(getFinishesByYear).mockResolvedValueOnce(books(19)).mockResolvedValueOnce(books(20));
+  setOwnTheme("u", "spring");
+  await render(<BadgeUnlock userId="u" />);
+  await waitFor(async () => expect(await AsyncStorage.getItem("momenta.badges:u")).toContain(":book:5"));
+  await act(async () => emitFinished());
+  expect(await screen.findByTestId("sparks-spring", { includeHiddenElements: true })).toBeTruthy();
+  await act(async () => setOwnTheme(null, null));
+  expect(screen.queryByTestId("sparks-spring", { includeHiddenElements: true })).toBeNull();
 });
 
 describe("tekrar rozeti", () => {
@@ -99,6 +111,13 @@ it("bu yıl henüz rozet yoksa son rozetli yıl gösterilir", async () => {
   await render(<BadgesSection userId="a" />);
   expect(await screen.findByText(t("badges.yearTitle", { year: last }))).toBeTruthy();
   expect(screen.getByText(emoji(40, last))).toBeTruthy();
+});
+
+it("destekçinin hiç rozeti yoksa da destekçi rozeti görünür", async () => {
+  jest.mocked(getFinishesByYear).mockResolvedValueOnce([]);
+  await render(<BadgesSection userId="a" supporter />);
+  expect(await screen.findByText("💛")).toBeTruthy();
+  expect(screen.queryByText(t("badges.empty"))).toBeNull();
 });
 
 it("2026 öncesinin bitirdikleri rozet bölümü açmaz", async () => {

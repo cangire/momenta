@@ -1,23 +1,21 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerf } from "@/lib/list-perf";
 import {
   MEDIA_TYPES,
   isReadType,
-  type LibraryStatus,
   type MediaType,
   type ReadFormat,
   type PersonSummary,
   type SearchResult,
 } from "@momenta/shared";
 import { Link } from "expo-router";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, SectionList, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { ActivityIndicator, SectionList, Text, View, type TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMediaMenu } from "@/components/media-menu";
-import { tap } from "@/lib/haptics";
-import { saveLibraryEntries } from "@/lib/library";
-import { useAuth } from "@/providers/auth-provider";
+import { PickButton, PickRow, usePick } from "@/components/pick-mode";
 import { TextField } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { PeopleRow } from "@/components/people-row";
@@ -40,6 +38,7 @@ import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
 import { useHiddenTypes } from "@/lib/content-types";
 import { supabase } from "@/lib/supabase";
+import { useTabRepress } from "@/lib/use-scroll-top";
 import { useSettled } from "@/lib/use-debounced";
 import { mediaTypeLabels, readFormatLabel } from "@/lib/labels";
 import { dateLocale, t } from "@/lib/i18n";
@@ -55,6 +54,7 @@ import {
   type Filter,
   type Sort,
 } from "@/components/search/helpers";
+import { MembersRow, useMembers } from "@/components/search/members-row";
 import { PeopleList } from "@/components/search/people-list";
 import { styles } from "@/components/search/styles";
 
@@ -62,37 +62,11 @@ const SEARCH_DELAY_MS = 700;
 
 export default function SearchScreen() {
   const media = useMediaMenu();
-  const { session } = useAuth();
-  const userId = session?.user.id;
-  // Çoklu seçim: null = kapalı. Seçilenlere alttaki çubuktan tek seferde durum verilir (her tür için ortak adlar).
-  const [picked, setPicked] = useState<Map<string, SearchResult> | null>(null);
-  const [savingPick, setSavingPick] = useState(false);
-
-  function togglePick(item: SearchResult) {
-    tap();
-    setPicked((cur) => {
-      const next = new Map(cur ?? []);
-      if (next.has(item.id)) next.delete(item.id);
-      else next.set(item.id, item);
-      return next;
-    });
-  }
-
-  async function applyPick(status: LibraryStatus) {
-    if (!userId || !picked || picked.size === 0) return;
-    setSavingPick(true);
-    try {
-      await saveLibraryEntries(userId, [...picked.keys()], { status });
-      tap();
-      Alert.alert(t("search.pick.saved", { count: picked.size }));
-      setPicked(null);
-    } catch {
-      Alert.alert(t("search.pick.failed"));
-    } finally {
-      setSavingPick(false);
-    }
-  }
+  const { picked, start: startPick, toggle: togglePick, bar: pickBar } = usePick();
   const [query, setQuery] = useState("");
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const focusInput = useCallback(() => input.current?.focus(), []);
+  const { list: scroll, toTop } = useTabRepress(focusInput);
   // Öneri listesi yalnızca kutu odaktayken ve kullanıcı yazarken görünür.
   const [suggesting, setSuggesting] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
@@ -160,6 +134,7 @@ export default function SearchScreen() {
   const results = (current?.results ?? []).filter((r) => !hidden.has(r.type));
   const people = current?.people ?? [];
   const error = current?.error ?? null;
+  const members = useMembers(debounced);
 
   // Yalnızca sonuçlarda gerçekten bulunan türler için çip göster.
   // (React Compiler açık olduğu için useMemo'ya gerek yok.)
@@ -219,9 +194,11 @@ export default function SearchScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <Text style={styles.heading}>{t("search.heading")}</Text>
       <TextField
+        ref={input}
         placeholder={t("search.placeholder")}
         value={query}
         onChangeText={(text) => {
+          toTop(false);
           setQuery(text);
           setSuggesting(true);
         }}
@@ -235,11 +212,21 @@ export default function SearchScreen() {
         clearButtonMode="while-editing"
       />
       <View style={styles.suggestAnchor}>
-        <SearchSuggestions query={query} visible={suggesting} onPick={() => setSuggesting(false)} />
+        <SearchSuggestions
+          query={query}
+          visible={suggesting}
+          onPick={() => setSuggesting(false)}
+          onComplete={(text) => {
+            toTop(false);
+            setQuery(text);
+            searchNow(text.trim());
+            setSuggesting(false);
+          }}
+        />
       </View>
       {loading ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {error ? <Text style={styles.message}>{error}</Text> : null}
-      {current && !error && results.length === 0 ? (
+      {current && !error && results.length === 0 && !members.length ? (
         <Text style={styles.message}>
           {current.results.length > 0
             ? t("search.onlyHidden", {
@@ -253,7 +240,10 @@ export default function SearchScreen() {
           <FilterChoice<Filter>
             title={t("filterChoice.type")}
             value={activeFilter}
-            onChange={setFilter}
+            onChange={(next) => {
+              toTop(false);
+              setFilter(next);
+            }}
             // Kişi grupları Tümü'nün hemen yanında (sonda gözden kaçıyordu).
             options={(["all", ...peopleGroups.map((g) => g.key), ...availableTypes] as Filter[]).map((f) => {
               const group = peopleGroups.find((g) => g.key === f);
@@ -287,7 +277,10 @@ export default function SearchScreen() {
           <FilterChoice<string>
             title={t("filterChoice.subject")}
             value={activeSubject ?? ""}
-            onChange={(sub) => setSubject(sub || null)}
+            onChange={(sub) => {
+              toTop(false);
+              setSubject(sub || null);
+            }}
             options={["", ...subjects].map((sub) => ({
               key: sub,
               label: sub
@@ -305,14 +298,27 @@ export default function SearchScreen() {
         <View style={styles.sortRow}>
           <Text style={styles.sortLabel}>{t("search.sortBy")}</Text>
           {sorts.map((s) => (
-            <Pressable key={s} onPress={() => setSort(s)} hitSlop={6}>
+            <Pressable
+              key={s}
+              onPress={() => {
+                toTop(false);
+                setSort(s);
+              }}
+              hitSlop={6}
+            >
               <Text style={[styles.sortOption, s === appliedSort && styles.sortOptionSelected]}>{sortLabels()[s]}</Text>
             </Pressable>
           ))}
         </View>
       ) : null}
+      {results.length > 1 && !peopleActive && !picked ? (
+        <View style={styles.pickStart}>
+          <PickButton onPress={() => startPick()} />
+        </View>
+      ) : null}
       <SectionList
         {...listPerf}
+        {...scroll}
         ListHeaderComponent={
           // Arama yokken boş ekran yerine kişiye özel öneriler.
           debounced.length < 2 ? (
@@ -330,12 +336,19 @@ export default function SearchScreen() {
                   </View>
                 </Pressable>
               </Link>
-              <SuggestionsList />
+              <SuggestionsList
+                selected={picked ? new Set(picked.keys()) : undefined}
+                onToggle={picked ? togglePick : undefined}
+                onStart={startPick}
+              />
             </>
           ) : peopleActive ? (
             <PeopleList people={peopleGroups.find((g) => g.key === activeFilter)?.list ?? []} />
           ) : activeFilter === "all" && filterCount === 0 ? (
-            <PeopleRow people={people} />
+            <>
+              <MembersRow members={members} />
+              <PeopleRow people={people} />
+            </>
           ) : filterCount > 0 && shownCount === 0 ? (
             <Text style={styles.message}>{t("search.noFilterResults")}</Text>
           ) : undefined
@@ -350,21 +363,9 @@ export default function SearchScreen() {
         )}
         renderItem={({ item }) =>
           picked ? (
-            <Pressable
-              onPress={() => togglePick(item)}
-              style={({ pressed }) => [styles.pickRow, pressed && { opacity: 0.6 }]}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: picked.has(item.id) }}
-            >
-              <Ionicons
-                name={picked.has(item.id) ? "checkmark-circle" : "ellipse-outline"}
-                size={24}
-                color={picked.has(item.id) ? colors.accent : colors.textMuted}
-              />
-              <View style={styles.pickFlex}>
-                <MediaRow item={item} />
-              </View>
-            </Pressable>
+            <PickRow on={picked.has(item.id)} onPress={() => togglePick(item)}>
+              <MediaRow item={item} />
+            </PickRow>
           ) : (
             <Link href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
               <Pressable
@@ -374,7 +375,7 @@ export default function SearchScreen() {
                     {
                       label: t("search.pick.select"),
                       icon: "checkbox-outline",
-                      onPress: () => setPicked(new Map([[item.id, item]])),
+                      onPress: () => startPick(item),
                     },
                   ])
                 }
@@ -426,34 +427,7 @@ export default function SearchScreen() {
         onClose={() => setFiltersOpen(false)}
         resultCount={shownCount}
       />
-      {picked ? (
-        <View style={styles.pickBar}>
-          <View style={styles.pickHead}>
-            <Text style={styles.pickCount}>
-              {picked.size > 0 ? t("bulkAdd.selectedCount", { count: picked.size }) : t("search.pick.hint")}
-            </Text>
-            <Pressable onPress={() => setPicked(null)} hitSlop={8}>
-              <Text style={styles.pickCancel}>{t("common.cancel")}</Text>
-            </Pressable>
-          </View>
-          <View style={styles.pickActions}>
-            {(["planned", "in_progress", "completed"] as const).map((s) => (
-              <Pressable
-                key={s}
-                onPress={() => applyPick(s)}
-                disabled={picked.size === 0 || savingPick}
-                style={({ pressed }) => [
-                  styles.pickButton,
-                  (picked.size === 0 || savingPick) && { opacity: 0.4 },
-                  pressed && { opacity: 0.7 },
-                ]}
-              >
-                <Text style={styles.pickButtonText}>{t(`search.pick.${s}`)}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      ) : null}
+      <View style={styles.pickBar}>{pickBar}</View>
       {media.menu}
     </SafeAreaView>
   );

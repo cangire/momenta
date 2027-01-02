@@ -11,11 +11,12 @@ jest.mock("expo-router", () => ({
   },
 }));
 
-it("boş kütüphanede zevk seçimi ve iki aktarma yolu sunar", async () => {
+it("boş kütüphanede rehber, zevk seçimi ve iki aktarma yolu sunar", async () => {
   await render(<EmptyLibrary />);
   expect(screen.getByText(t("library.empty"))).toBeTruthy();
   expect(screen.getByText(t("library.startTaste"))).toBeTruthy();
   expect(screen.getByText(t("library.importVideo"))).toBeTruthy();
   expect(screen.getByText(t("library.importMusic"))).toBeTruthy();
-  expect(mockHrefs).toEqual(["/taste", "/video-import", "/music-import"]);
+  expect(screen.getByText(t("library.startGuide"))).toBeTruthy();
+  expect(mockHrefs).toEqual(["/guide?topic=library", "/taste", "/video-import", "/music-import"]);
 });

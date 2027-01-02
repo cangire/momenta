@@ -317,7 +317,7 @@ Deno.serve(withLang(async (req) => {
       const statuses = e.kind === "release" ? wanted.filter((s) => s !== "completed") : wanted;
       const { data: holders } = await db
         .from("user_library")
-        .select("user_id, status, progress_season, progress_episode")
+        .select("user_id, status, progress_season, progress_episode, kept_season, kept_episode")
         .eq("media_id", e.media_id)
         .in("status", statuses);
       // Dizi / animede yeni bölüm yalnızca güncel takip edene (takvimde yine görünür).

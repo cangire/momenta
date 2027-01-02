@@ -1,7 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useState } from "react";
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, StyleSheet, Text, View } from "react-native";
 
+import { LoadError } from "@/components/load-error";
+import { Pressable } from "@/components/pressable";
 import { showError } from "@/lib/report-error";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { colors } from "@/constants/colors";
@@ -27,12 +29,17 @@ export function CreationUpdates({ creationId, mine }: { creationId: string; mine
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
     getCreationUpdates(creationId)
-      .then((u) => active && setItems(u))
-      .catch(() => active && setItems([]));
+      .then((u) => {
+        if (!active) return;
+        setItems(u);
+        setFailed(false);
+      })
+      .catch(() => active && setFailed(true));
     return () => {
       active = false;
     };
@@ -72,6 +79,16 @@ export function CreationUpdates({ creationId, mine }: { creationId: string; mine
     ]);
   }
 
+  // Yalnızca sahibine: ziyaretçi için gelişme olup olmadığı bilinmiyor, boş kutu göstermeyelim.
+  if (items === null && failed && mine)
+    return (
+      <LoadError
+        onRetry={() => {
+          setFailed(false);
+          setVersion((v) => v + 1);
+        }}
+      />
+    );
   if (items === null || (!mine && items.length === 0)) return null;
 
   return (

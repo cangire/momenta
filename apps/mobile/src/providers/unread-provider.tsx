@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { AppState } from "react-native";
 
 import { getMyGroups } from "@/lib/groups";
+import { unreadOf } from "@/lib/conversations";
 import { getThreads } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -22,7 +23,6 @@ const UnreadContext = createContext<UnreadState>({ count: 0, incoming: [], lates
 // Anlık güncellemeler realtime + uygulamaya dönüşte; yoklama yalnızca kaçanlar için emniyet ağı.
 const POLL_MS = 5 * 60_000;
 const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
-export const unreadOf = (t: RecommendationThread) => t.unread + (t.direction === "received" && !t.recReadAt ? 1 : 0);
 
 /**
  * Önerilerin okunmamış durumunu tek yerde tutar: sekme rozeti, ana sayfa kartı ve Akış'taki giriş

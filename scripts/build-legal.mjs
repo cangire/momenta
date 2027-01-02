@@ -35,7 +35,7 @@ for (const id of ids) {
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 720px;
          margin: 0 auto; padding: 32px 20px 64px; line-height: 1.6; color: #1f1f27; }
   h1 { margin-bottom: 4px; } h2 { margin-top: 28px; font-size: 1.15rem; }
-  .muted { color: #71717a; font-size: 0.9rem; } a { color: #7c3aed; }
+  .muted { color: #71717a; font-size: 0.9rem; } a { color: #7a4b00; }
 </style>
 </head>
 <body>

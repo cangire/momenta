@@ -1,8 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as WebBrowser from "expo-web-browser";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { t } from "@/lib/i18n";
 
 // Kitapçılar fiyatlarını açık bir arayüzle vermiyor (çoğu otomatik okumayı da yasaklıyor); bu yüzden fiyatlar
@@ -54,7 +56,7 @@ export function BookStores({ title, author }: { title: string; author?: string |
 
 const styles = StyleSheet.create({
   box: { marginTop: 24, marginHorizontal: 20, gap: 10 },
-  title: { color: colors.text, fontSize: 19, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 19, fontFamily: fonts.display },
   compare: {
     flexDirection: "row",
     alignItems: "center",
@@ -65,7 +67,7 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
   compareTitle: { color: colors.text, fontSize: 15, fontWeight: "800" },
-  compareSub: { color: "rgba(255,255,255,0.85)", fontSize: 12, marginTop: 1 },
+  compareSub: { color: colors.text, fontSize: 12, marginTop: 1 },
   stores: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   store: {
     flexDirection: "row",

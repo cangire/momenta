@@ -229,18 +229,21 @@ Deno.serve(withLang(async (req) => {
   const blocked = new Set((blocks ?? []).flatMap((b) => [b.blocker_id, b.blocked_id]));
   // Gizli hesapların eserleri yalnızca takipçilerine.
   const owners = [...new Set((creations ?? []).map((c) => c.user_id as string))];
-  const [{ data: privateRows }, { data: followRows }] = owners.length
+  const [{ data: privateRows }, { data: followRows }, { data: closedRows }] = owners.length
     ? await Promise.all([
         db.from("profiles").select("id").in("id", owners).eq("is_private", true),
         db.from("follows").select("following_id").eq("follower_id", userId).in("following_id", owners),
+        // Yöneticinin kapattığı ya da dondurduğu hesaplar.
+        db.from("account_closures").select("user_id, until").in("user_id", owners),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }];
   const hidden = hiddenPrivateOwners(
     (privateRows ?? []).map((r) => r.id as string),
     (followRows ?? []).map((r) => r.following_id as string),
     userId,
   );
   for (const id of hidden) blocked.add(id);
+  for (const c of closedRows ?? []) if (!c.until || Date.parse(c.until) > Date.now()) blocked.add(c.user_id);
   // Takip ettiğin üreticilerin eserleri önce.
   const followed = new Set((followRows ?? []).map((r) => r.following_id as string));
   const creationReels: Reel[] = followedFirst(

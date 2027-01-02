@@ -1,12 +1,15 @@
 import { Link, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CommunityComments } from "@/components/community-comments";
 import { PersonAvatar } from "@/components/people-row";
 import { PosterImage } from "@/components/poster-image";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import { getLibraryActivity, type LibraryActivity } from "@/lib/community";
 import { libraryActionText } from "@/lib/feed-groups";
 import { t } from "@/lib/i18n";
@@ -76,6 +79,7 @@ export default function ActivityScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
         <View style={styles.head}>
@@ -122,7 +126,7 @@ export default function ActivityScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg, padding: 24 },
-  content: { padding: 16, paddingTop: 100, paddingBottom: 40, gap: 18 },
+  content: { padding: 16, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 18 },
   head: { flexDirection: "row", alignItems: "center", gap: 10 },
   flex: { flex: 1, gap: 3 },
   headText: { color: colors.textSoft, fontSize: 15 },
@@ -130,6 +134,6 @@ const styles = StyleSheet.create({
   muted: { color: colors.textMuted, fontSize: 13 },
   media: { flexDirection: "row", gap: 14, alignItems: "center" },
   poster: { width: 90, height: 135, borderRadius: 8 },
-  title: { color: colors.text, fontSize: 18, fontWeight: "800" },
-  rating: { color: "#FBBF24", fontSize: 14, fontWeight: "700" },
+  title: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
+  rating: { color: colors.star, fontSize: 14, fontWeight: "700" },
 });

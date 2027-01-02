@@ -1,13 +1,15 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerf } from "@/lib/list-perf";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText, TextField } from "@/components/form";
 import { withAdminGate } from "@/components/admin-gate";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -120,10 +122,10 @@ export default withAdminGate(AdminTeamScreen);
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 10 },
+  list: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 10 },
   header: { gap: 10, marginBottom: 6 },
   lead: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
-  ok: { color: "#22C55E", fontSize: 13 },
+  ok: { color: colors.ok, fontSize: 13 },
   section: { color: colors.text, fontSize: 17, fontWeight: "800", marginTop: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.surface, borderRadius: 12, padding: 12 },
   info: { flex: 1 },

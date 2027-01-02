@@ -1,7 +1,10 @@
+import { type MomoMoment, onMomoMoment } from "@/lib/momo-moment";
 import type { LibraryItem } from "@momenta/shared";
 
 import { refreshCalendarFor } from "@/lib/calendar";
 import {
+  listFinishedIn,
+  addToPlanned,
   getLibraryEntry,
   importLibraryEntries,
   listInProgress,
@@ -40,6 +43,8 @@ describe("getLibraryEntry", () => {
         updated_at: "2026-12-01",
         progress_season: 2,
         progress_episode: null,
+        kept_season: 4,
+        kept_episode: 3,
       },
     });
     expect(await getLibraryEntry("u1", "m1")).toEqual({
@@ -50,6 +55,7 @@ describe("getLibraryEntry", () => {
       watchProvider: "Netflix",
       updatedAt: "2026-12-01",
       progress: { season: 2, episode: 0 },
+      kept: { season: 4, episode: 3 },
     });
     // user_library herkese açık okunur: user_id filtresi şart.
     expect(mockDb.call("from:user_library").args("eq")).toEqual([
@@ -123,6 +129,32 @@ describe("saveLibraryEntry", () => {
 });
 
 describe("saveProgress", () => {
+  it("listeye eklemede Momo susar, başlayınca ve bitirince konuşur", async () => {
+    const kinds: string[] = [];
+    const stop = onMomoMoment((m) => kinds.push(m.kind));
+    for (const status of ["planned", "in_progress", "dropped", "completed"] as const)
+      await saveLibraryEntry("u1", "m1", { status, rating: null });
+    stop();
+    expect(kinds).toEqual(["in_progress", "completed"]);
+  });
+
+  it("Momo'ya önceki yeri de bildirir; yeni kayıt başlama sayılır, geri alınan bölümde susar", async () => {
+    const seen: MomoMoment[] = [];
+    const stop = onMomoMoment((m) => seen.push(m));
+    await saveProgress("u1", "m1", { season: 1, episode: 3 });
+    for (const episode of [4, 2]) {
+      mockDb.respond("from:user_library", {
+        data: { status: "in_progress", progress_season: 1, progress_episode: 3 },
+      });
+      await saveProgress("u1", "m1", { season: 1, episode });
+    }
+    stop();
+    expect(seen).toEqual([
+      { mediaId: "m1", kind: "in_progress", season: 1, episode: 3 },
+      { mediaId: "m1", kind: "progress", season: 1, episode: 4, from: { season: 1, episode: 3 } },
+    ]);
+  });
+
   it("kayıt yoksa izliyorum olarak oluşturur", async () => {
     await saveProgress("u1", "m1", { season: 1, episode: 3 });
     expect(mockDb.call("from:user_library", 1).first("insert")).toMatchObject({
@@ -341,4 +373,36 @@ describe("titleKey", () => {
     expect(titleKey("game", "Dune")).not.toBe(titleKey("book", "Dune"));
     expect(titleKey("game", "Doom")).not.toBe(titleKey("game", "Doom II"));
   });
+});
+
+it("listedekileri sonraya eklerken kütüphanede olanlara dokunmaz, yeni eklenenleri sayar", async () => {
+  mockDb.respond("from:user_library", { data: [{ media_id: "a" }] });
+  expect(await addToPlanned("me", ["a", "b"])).toBe(1);
+  expect(mockDb.call("from:user_library").args("upsert")[0]).toEqual([
+    [
+      { user_id: "me", media_id: "a", status: "planned", source: "manual" },
+      { user_id: "me", media_id: "b", status: "planned", source: "manual" },
+    ],
+    { onConflict: "user_id,media_id", ignoreDuplicates: true },
+  ]);
+});
+
+it("yılın bitenleri bitirme tarihine göre: sonradan puanlanan eski film yok, tekrar okunan var", async () => {
+  const row = (id: string, finished_on: string | null, past_finishes: (string | null)[] = []) => ({
+    status: "completed",
+    source: "manual",
+    updated_at: "2026-12-01",
+    finished_on,
+    past_finishes,
+    media_items: { id, type: "movie", title: id, genres: [] },
+  });
+  mockDb.respond("from:user_library", {
+    data: [
+      row("bilinmiyor", null, [null]),
+      row("mart", "2026-03-01"),
+      row("eski", "2023-05-01", ["2021-01-01"]),
+      row("tekrar", "2027-01-02", ["2026-08-01", "2020-01-01"]),
+    ],
+  });
+  expect((await listFinishedIn("me", 2026)).map((i) => i.media.id)).toEqual(["tekrar", "mart"]);
 });

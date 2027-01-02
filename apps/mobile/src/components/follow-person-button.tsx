@@ -1,15 +1,16 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import type { PersonDetail } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
+import { ReactionButton } from "@/components/reaction-button";
 import { colors } from "@/constants/colors";
+import { isMusician } from "@/lib/concerts";
 import { followPerson, getPersonFollow, unfollowPerson } from "@/lib/person-follows";
 import { formatNumber, t } from "@/lib/i18n";
 
 /** Kişi türüne göre "neyi haber veririz" metni. */
 function promise(p: PersonDetail): string {
-  if (p.id.startsWith("dz:")) return t("followPerson.promise.music");
+  if (isMusician(p.id)) return t("followPerson.promise.music");
   if (p.id.startsWith("igdb:")) return t("followPerson.promise.game");
   if (p.id.startsWith("ol:")) return t("followPerson.promise.book");
   if (p.id.startsWith("oa:")) return t("followPerson.promise.article");
@@ -55,26 +56,23 @@ export function FollowPersonButton({ person }: { person: PersonDetail }) {
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
-        <Pressable
+        <ReactionButton
+          effect="bell"
+          active={!!current?.following}
+          icon={current?.following ? "notifications" : "notifications-outline"}
+          size={16}
+          color={colors.text}
           onPress={toggle}
           disabled={!current || busy}
-          style={({ pressed }) => [styles.button, current?.following && styles.buttonOn, pressed && { opacity: 0.7 }]}
+          style={[styles.button, current?.following && styles.buttonOn]}
+          placeholder={!current || busy ? <ActivityIndicator size="small" color={colors.text} /> : null}
         >
-          {!current || busy ? (
-            <ActivityIndicator size="small" color={colors.text} />
-          ) : (
-            <>
-              <Ionicons
-                name={current.following ? "notifications" : "notifications-outline"}
-                size={16}
-                color={colors.text}
-              />
-              <Text style={styles.buttonText}>
-                {current.following ? t("followPerson.following") : t("followPerson.follow")}
-              </Text>
-            </>
-          )}
-        </Pressable>
+          {current && !busy ? (
+            <Text style={styles.buttonText}>
+              {current.following ? t("followPerson.following") : t("followPerson.follow")}
+            </Text>
+          ) : null}
+        </ReactionButton>
         {current && current.followers > 0 ? (
           <Text style={styles.count}>{t("followPerson.followers", { count: formatNumber(current.followers) })}</Text>
         ) : null}

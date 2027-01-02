@@ -1,10 +1,11 @@
 import { Image } from "expo-image";
 import { useCallback, useEffect, useState } from "react";
 import * as WebBrowser from "expo-web-browser";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
 
 import { TextField } from "@/components/form";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { timeAgoTr } from "@/lib/reviews";
 import { connectXboxWithKey, getXboxLink, OPENXBL_SITE, syncXbox, unlinkXbox, type XboxLink } from "@/lib/xbox";

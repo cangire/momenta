@@ -90,7 +90,7 @@ export async function sendFeedback(kind: FeedbackKind, body: string, extra: Reco
 }
 
 /** Yapay zekâ çıktısını üreten özellik (bildirimde hangi ekrandan geldiği). */
-export type AiFeature = "assistant" | "creatorInsights" | "creatorPolish";
+export type AiFeature = "assistant" | "momo" | "creatorInsights" | "creatorPolish";
 
 /**
  * Uygunsuz / yanlış yapay zekâ çıktısını bildir (Google Play yapay zekâ içerik politikası). Geri bildirim olarak

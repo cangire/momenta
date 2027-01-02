@@ -1,14 +1,16 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerf } from "@/lib/list-perf";
 import type { UserSummary } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, FlatList, Modal, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { logError } from "@/lib/report-error";
 import { Button } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { success } from "@/lib/haptics";
 import { getListSharedWith, shareList, unshareList } from "@/lib/lists";
 import { searchUsers } from "@/lib/social";
@@ -74,7 +76,7 @@ export function ShareListSheet({
     if (q.length < 2) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      searchUsers(q, myId)
+      searchUsers(q)
         .then((p) => !cancelled && setFound({ q, people: p }))
         .catch((e) => logError(e, "share-list-sheet.load"));
     }, 300);
@@ -156,6 +158,7 @@ export function ShareListSheet({
           data={people}
           keyExtractor={(p) => p.id}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             shared.length > 0 ? (
@@ -213,7 +216,7 @@ export function ShareListSheet({
 const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: colors.bg },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16 },
-  title: { color: colors.text, fontSize: 18, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 18, fontFamily: fonts.display },
   note: { color: colors.textMuted, fontSize: 13, paddingHorizontal: 16 },
   quick: { flexDirection: "row", flexWrap: "wrap", gap: 8, padding: 16, paddingBottom: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.border },

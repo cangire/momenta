@@ -80,6 +80,29 @@ describe("yorumlar", () => {
     await expect(createPost({ body: "…", mediaId: null, hasSpoiler: false })).rejects.toThrow("Hakaret içeriyor.");
   });
 
+  it("ekli yorum: GIF ya da anlık bağı gönderilir; gelen ek eşlenir, göremediğin anlık işaretlenir", async () => {
+    const gif = { kind: "gif" as const, slug: "s", url: "https://static.klipy.com/a.webp", width: 2, height: 1 };
+    await postComment("post", "p1", "", false, null, { gif });
+    await postComment("post", "p1", "", false, null, { memeId: "m1" });
+    const bodies = mockDb.calls.map((c) => (c.first("invoke") as { body: object }).body);
+    expect(bodies[0]).toMatchObject({ body: "", gif });
+    expect(bodies[1]).toMatchObject({ body: "", memeId: "m1" });
+
+    const row = { created_at: "t", body: "", is_critique: false, user_id: "u", username: "a", display_name: null };
+    const meme = { id: "m1", imageUrl: "u", aspect: 1, topText: null, bottomText: null, hasSpoiler: true };
+    mockDb.respond("rpc:comment_list", {
+      data: [
+        { ...row, id: "1", gif },
+        { ...row, id: "2", meme_id: "m1", meme },
+        { ...row, id: "3", meme_id: "m2", meme: null },
+      ],
+    });
+    const list = await getComments("post", "p1");
+    expect(list[0]).toMatchObject({ gif, meme: null, memeGone: false });
+    expect(list[1]).toMatchObject({ gif: null, meme, memeGone: false });
+    expect(list[2]).toMatchObject({ meme: null, memeGone: true });
+  });
+
   it("sunucu mesajı okunamazsa genel hata", async () => {
     mockDb.respond("fn:community", { error: { message: "ağ" } });
     await expect(postComment("post", "p1", "x", false)).rejects.toThrow("Gönderilemedi");

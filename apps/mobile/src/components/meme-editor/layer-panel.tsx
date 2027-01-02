@@ -1,8 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { TextField } from "@/components/form";
 import { TEXT_COLORS, type MemeLayer } from "@/components/meme-canvas";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { FONT_KEYS } from "@/lib/editor-presets";
 import { t } from "@/lib/i18n";
@@ -17,12 +18,17 @@ export function LayerPanel({
   update,
   bringFront,
   removeCurrent,
+  onCut,
+  cutting = false,
 }: {
   current: MemeLayer;
   pro: boolean;
   update: (patch: Partial<MemeLayer>) => void;
   bringFront: () => void;
   removeCurrent: () => void;
+  /** Fotoğrafın arka planını sil; cihaz desteklemiyorsa verilmez. */
+  onCut?: () => void;
+  cutting?: boolean;
 }) {
   return (
     <View style={styles.panel}>
@@ -35,7 +41,7 @@ export function LayerPanel({
             maxLength={60}
           />
           <Text style={styles.rowTitle}>{t("memeFx.shape")}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
+          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
             {BUBBLE_SHAPES.map((sh) => (
               <Pressable key={sh.key} onPress={() => update({ shape: sh.key })} style={styles.chip}>
                 <Text style={[styles.chipText, (current.shape ?? "speech") === sh.key && { color: colors.accent }]}>
@@ -65,7 +71,7 @@ export function LayerPanel({
             <Text style={styles.rowTitle}>{t("memeFx.anim")}</Text>
             {!pro ? <ProLock /> : null}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
+          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
             <Pressable onPress={() => update({ anim: undefined })} style={styles.chip}>
               <Text style={[styles.chipText, !current.anim && { color: colors.accent }]}>{t("memeFx.animNone")}</Text>
             </Pressable>
@@ -109,7 +115,7 @@ export function LayerPanel({
           </View>
           {pro ? (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
+              <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colors}>
                 {FONT_KEYS.map((f) => (
                   <Pressable key={f} onPress={() => update({ font: f })} style={styles.chip}>
                     <Text style={[styles.chipText, (current.font ?? "default") === f && { color: colors.accent }]}>
@@ -143,10 +149,33 @@ export function LayerPanel({
           ) : null}
         </>
       ) : null}
-      {current.kind === "image" ? (
-        <Pressable onPress={() => update({ round: !current.round })} style={styles.chip}>
-          <Text style={[styles.chipText, current.round && { color: colors.accent }]}>{t("memeNew.roundCrop")}</Text>
+      {current.kind === "image" && current.cutout ? (
+        <Pressable
+          onPress={() => {
+            const { plain, outlined } = current.cutout!;
+            update({ uri: current.uri === outlined ? plain : outlined });
+          }}
+          accessibilityState={{ selected: current.uri === current.cutout.outlined }}
+          style={styles.chip}
+        >
+          <Text style={[styles.chipText, current.uri === current.cutout.outlined && { color: colors.accent }]}>
+            {t("cutout.edge")}
+          </Text>
         </Pressable>
+      ) : current.kind === "image" ? (
+        <View style={styles.colors}>
+          <Pressable onPress={() => update({ round: !current.round })} style={styles.chip}>
+            <Text style={[styles.chipText, current.round && { color: colors.accent }]}>{t("memeNew.roundCrop")}</Text>
+          </Pressable>
+          {onCut ? (
+            <Pressable onPress={onCut} disabled={cutting} style={[styles.chip, (!pro || cutting) && styles.dim]}>
+              <Text style={styles.chipText}>
+                <Ionicons name="cut-outline" size={13} /> {t(cutting ? "cutout.cutting" : "cutout.remove")}
+              </Text>
+            </Pressable>
+          ) : null}
+          {onCut && !pro ? <ProLock /> : null}
+        </View>
       ) : null}
       <View style={styles.tools}>
         {/* Büyütme / döndürme tuşları yerine tuvalde iki parmak ya da katmanın köşesindeki tutamaç. */}

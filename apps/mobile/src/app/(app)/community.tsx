@@ -1,4 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { LoadError } from "@/components/load-error";
+import { Pressable } from "@/components/pressable";
 import { listPerf } from "@/lib/list-perf";
 import type { CreationKind, UserSummary } from "@momenta/shared";
 import { Link, router, useFocusEffect } from "expo-router";
@@ -7,7 +9,6 @@ import {
   ActivityIndicator,
   FlatList,
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -23,7 +24,10 @@ import { entryTarget, useEntryMenu } from "@/components/entry-menu";
 import { FeaturedStrip } from "@/components/featured-strip";
 import { TextField } from "@/components/form";
 import { PersonAvatar } from "@/components/people-row";
+import { FilterChoice } from "@/components/filter-choice";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import { getCreations } from "@/lib/community";
 import { getMemes, type MemeKind } from "@/lib/memes";
 import { searchUsers } from "@/lib/social";
@@ -63,6 +67,7 @@ export default function CommunityScreen() {
   const [choosing, setChoosing] = useState(false);
   // Basılı tutma menüsünden değişiklik (silme vb.) olunca yeniden yükle.
   const [version, setVersion] = useState(0);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   const { open, menu } = useEntryMenu(() => setVersion((v) => v + 1));
   const key = `${filter}|${q}`;
   const entries = loaded?.key === key ? loaded.entries : null;
@@ -82,10 +87,14 @@ export default function CommunityScreen() {
           : Promise.resolve([]),
         wantMemes ? getMemes({ query: search, kind: memeFilter ?? undefined }) : Promise.resolve([]),
         // Aramada kişiler de: profiline gidip yaptıklarını görmek için.
-        search && myId ? searchUsers(search, myId).catch(() => []) : Promise.resolve([]),
+        search && myId ? searchUsers(search).catch(() => []) : Promise.resolve([]),
       ])
-        .then(([cs, ms, us]) => !cancelled && setLoaded({ key, entries: mergeEntries(cs, ms), people: us }))
-        .catch(() => !cancelled && setLoaded({ key, entries: [], people: [] }));
+        .then(([cs, ms, us]) => {
+          if (cancelled) return;
+          setLoaded({ key, entries: mergeEntries(cs, ms), people: us });
+          setFailedKey(null);
+        })
+        .catch(() => !cancelled && setFailedKey(key));
       return () => {
         cancelled = true;
       };
@@ -103,6 +112,7 @@ export default function CommunityScreen() {
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListHeaderComponent={
           <View>
             <TextField
@@ -112,18 +122,19 @@ export default function CommunityScreen() {
               clearButtonMode="while-editing"
               autoCorrect={false}
             />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              {filters().map(([k, label]) => (
-                <Pressable key={k} onPress={() => setFilter(k)} style={[styles.chip, filter === k && styles.chipOn]}>
-                  <Text style={[styles.chipText, filter === k && styles.chipTextOn]}>{label}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+            <View style={styles.chips}>
+              <FilterChoice<Filter>
+                title={t("filterChoice.type")}
+                value={filter}
+                onChange={setFilter}
+                options={filters().map(([key, label]) => ({ key, label }))}
+              />
+            </View>
             {filter === "all" && q.length < 2 ? <FeaturedStrip /> : null}
             {people.length ? (
               <View style={styles.people}>
                 <Text style={styles.peopleTitle}>{t("communityScreen.people")}</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.peopleRow}>
+                <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.peopleRow}>
                   {people.map((u) => {
                     const name = u.displayName ?? u.username;
                     return (
@@ -152,7 +163,15 @@ export default function CommunityScreen() {
           </View>
         }
         ListEmptyComponent={
-          entries === null ? (
+          entries === null && failedKey === key ? (
+            <LoadError
+              onRetry={() => {
+                setFailedKey(null);
+                setVersion((v) => v + 1);
+              }}
+              style={styles.spinner}
+            />
+          ) : entries === null ? (
             <ActivityIndicator color={colors.accent} style={styles.spinner} />
           ) : (
             <Text style={styles.empty}>
@@ -247,13 +266,9 @@ export default function CommunityScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  list: { padding: 20, paddingTop: 100, paddingBottom: 110 },
+  list: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 110 },
   row: { gap: GAP, marginBottom: 16 },
-  chips: { gap: 8, paddingVertical: 12 },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
-  chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
-  chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "700" },
-  chipTextOn: { color: colors.text },
+  chips: { paddingVertical: 12 },
   people: { marginBottom: 14, gap: 8 },
   peopleTitle: { color: colors.text, fontSize: 15, fontWeight: "800" },
   peopleRow: { gap: 14 },
@@ -277,7 +292,7 @@ const styles = StyleSheet.create({
   fabText: { color: colors.text, fontSize: 15, fontWeight: "800" },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 12 },
-  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 4 },
+  sheetTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginBottom: 4 },
   option: {
     flexDirection: "row",
     alignItems: "center",

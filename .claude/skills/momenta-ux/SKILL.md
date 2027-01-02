@@ -27,6 +27,12 @@ description: "Momenta'nın arayüz ve ürün kararları: hızlı işlemler (bas�
   (ör. "Öne çıkar" ücretli sponsorlu panel → profil özelliği "Profiline sabitle" oldu).
 - Kullanıcıya görünen her metin `tr` ve `en` yerelleştirmesinde; sayılı metinler `{ one, other }`.
 
+# Ayarlar
+
+- `settings` yalnızca kategorileri gösterir. Yeni ayar ait olduğu kategoriye (`components/settings/`) eklenir; ilk
+  sayfaya satır eklenmez.
+- Metinlerde ve belgelerde yol kategorisiyle yazılır: "Ayarlar → Yardım → Geri bildirim gönder".
+
 # Akış ve yorumlar
 
 - Kart altındaki önizlemede yalnızca gönderiye yapılmış üst düzey yorumlar (son 2); cevaplar önizlemede yok,

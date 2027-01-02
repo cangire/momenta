@@ -1,8 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Linking, Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { YouTubePlayer } from "@/components/youtube-player";
 import { colors } from "@/constants/colors";
@@ -69,7 +70,7 @@ export function CreationExtrasView({ creationId, version }: { creationId: string
       ) : null}
 
       {x.gallery.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
+        <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
           {x.gallery.map((u, i) => (
             <Pressable
               key={u}
@@ -106,7 +107,12 @@ export function CreationExtrasView({ creationId, version }: { creationId: string
       ) : null}
 
       <Modal visible={!!viewing} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
-        <Pressable style={styles.viewer} onPress={() => setViewing(null)} accessibilityLabel={t("common.close")}>
+        <Pressable
+          style={styles.viewer}
+          onPress={() => setViewing(null)}
+          accessibilityLabel={t("common.close")}
+          feedback={false}
+        >
           {viewing ? <Image source={viewing} style={styles.full} contentFit="contain" /> : null}
           <Ionicons name="close" size={28} color="#fff" style={styles.close} />
         </Pressable>

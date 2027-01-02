@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { albumItem, albumTitle, capPerArtist, cleanTitle, leadArtist, trackItem } from "./applemusic.ts";
+import { albumItem, albumTitle, capPerArtist, cleanTitle, leadArtist, pickTrack, trackItem } from "./applemusic.ts";
 
 Deno.test("albumTitle: Single / EP eki ayrılır", () => {
   assertEquals(albumTitle("Karma - Single"), { title: "Karma", kind: "Single" });
@@ -66,4 +66,13 @@ Deno.test("capPerArtist: sanatçı başına en fazla 2, sıra korunur, sınır",
   assertEquals(capPerArtist(list, (a) => a), ["BLOK3", "BLOK3 & Motive", "manifest", "Mabel Matiz", "manifest", "Zeki"]);
   assertEquals(capPerArtist(list, (a) => a, 2, 3), ["BLOK3", "BLOK3 & Motive", "manifest"]);
   assertEquals(capPerArtist(list, (a) => a, 1), ["BLOK3", "manifest", "Mabel Matiz", "Zeki"]);
+});
+
+Deno.test("pickTrack: adı tam uyan kayıt akustik sürümün önüne geçer, başka sanatçı seçilmez", () => {
+  const song = (artistName: string, trackName: string) =>
+    ({ wrapperType: "track", artistName, trackName }) as Parameters<typeof pickTrack>[0][number];
+  const list = [song("Radiohead", "Creep (Acoustic)"), song("TLC", "Creep"), song("Radiohead", "Creep")];
+  assertEquals(pickTrack(list, "Creep", "Radiohead"), list[2]);
+  assertEquals(pickTrack(list.slice(0, 2), "Creep", "Radiohead"), list[0]);
+  assertEquals(pickTrack(list, "Creep", "Duman"), null);
 });

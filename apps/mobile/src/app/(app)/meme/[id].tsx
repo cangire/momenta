@@ -2,15 +2,18 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { type Meme, type SearchResult } from "@momenta/shared";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CommunityComments } from "@/components/community-comments";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { MemeView } from "@/components/meme-view";
 import { PersonAvatar } from "@/components/people-row";
+import { Pressable } from "@/components/pressable";
+import { ReactionButton } from "@/components/reaction-button";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { deleteMeme, getMeme, isMemeStarred, MEME_WORDS, memeKind, setMemeLike, setMemeStar } from "@/lib/memes";
 import { MediaLinkPicker } from "@/components/media-link-picker";
 import { updateMeme } from "@/lib/community";
@@ -129,6 +132,7 @@ export default function MemeScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
         <Link href={{ pathname: "/user/[username]", params: { username: meme.user.username } }} asChild>
@@ -146,14 +150,20 @@ export default function MemeScreen() {
         <MemeView meme={meme} spoiler={meme.hasSpoiler} />
 
         <View style={styles.actions}>
-          <Pressable onPress={toggleLike} style={styles.action} hitSlop={8}>
-            <Ionicons
-              name={meme.likedByMe ? "heart" : "heart-outline"}
-              size={22}
-              color={meme.likedByMe ? colors.danger : colors.text}
-            />
+          <ReactionButton
+            effect="like"
+            active={meme.likedByMe}
+            icon={meme.likedByMe ? "heart" : "heart-outline"}
+            size={22}
+            color={meme.likedByMe ? colors.danger : colors.text}
+            onPress={toggleLike}
+            style={styles.action}
+            hitSlop={8}
+            accessibilityLabel={t("common.a11y.like")}
+            accessibilityValue={{ text: String(meme.likeCount) }}
+          >
             <Text style={styles.actionText}>{meme.likeCount}</Text>
-          </Pressable>
+          </ReactionButton>
           <Pressable
             onPress={() => shareLink("meme", meme.id, t("share.memeText", { author: name }))}
             style={styles.action}
@@ -162,10 +172,19 @@ export default function MemeScreen() {
           >
             <Ionicons name="share-outline" size={20} color={colors.text} />
           </Pressable>
-          <Pressable onPress={toggleStar} style={styles.action} hitSlop={8} accessibilityLabel={t("memeDetail.star")}>
-            <Ionicons name={starred ? "star" : "star-outline"} size={21} color={starred ? "#FBBF24" : colors.text} />
+          <ReactionButton
+            effect="star"
+            active={starred}
+            icon={starred ? "star" : "star-outline"}
+            size={21}
+            color={starred ? colors.star : colors.text}
+            onPress={toggleStar}
+            style={styles.action}
+            hitSlop={8}
+            accessibilityLabel={t("memeDetail.star")}
+          >
             <Text style={styles.actionText}>{starred ? t("memeDetail.starred") : t("memeDetail.star")}</Text>
-          </Pressable>
+          </ReactionButton>
           <Link
             href={{
               pathname: "/meme-new",
@@ -285,7 +304,11 @@ export default function MemeScreen() {
       >
         {editing ? (
           <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-            <ScrollView contentContainerStyle={styles.editContent} keyboardShouldPersistTaps="handled">
+            <ScrollView
+              contentContainerStyle={styles.editContent}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            >
               <View style={styles.editHeader}>
                 <Text style={styles.editTitle}>{t("memeDetail.editTitle", { item: w.acc })}</Text>
                 <Pressable
@@ -372,7 +395,7 @@ export default function MemeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 40, gap: 14 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 14 },
   spinner: { marginTop: 140 },
   empty: { color: colors.textMuted, fontSize: 15, textAlign: "center", marginTop: 140 },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },

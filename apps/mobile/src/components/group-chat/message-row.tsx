@@ -1,18 +1,25 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link } from "expo-router";
-import type { Dispatch, SetStateAction } from "react";
-import { Pressable, Text, View } from "react-native";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { Text, View } from "react-native";
 
 import { ChatGifView } from "@/components/chat-gif";
+import { DeletedMessage } from "@/components/deleted-message";
 import { MemeView } from "@/components/meme-view";
+import { MessageReactions } from "@/components/message-reactions";
 import { PersonAvatar } from "@/components/people-row";
 import { PosterImage } from "@/components/poster-image";
+import { PollCard } from "@/components/poll-card";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import type { GroupMember, GroupMessage } from "@/lib/groups";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
+import type { MessageReaction } from "@/lib/message-reactions";
+import type { PollOption } from "@/lib/polls";
 import { timeAgoTr } from "@/lib/reviews";
 
+import { ChatPostCard } from "./post-card";
 import { SeenLabel } from "./seen-label";
 import { styles } from "./styles";
 
@@ -25,6 +32,12 @@ export function GroupMessageRow({
   revealed,
   setRevealed,
   seen,
+  onDelete,
+  onReport,
+  reactions,
+  onReactions,
+  onPlan,
+  quote,
 }: {
   item: GroupMessage;
   prevSenderId: string | undefined;
@@ -34,6 +47,17 @@ export function GroupMessageRow({
   revealed: Set<string>;
   setRevealed: Dispatch<SetStateAction<Set<string>>>;
   seen: Map<string, string>;
+  /** Kendi mesajına basılı tutunca. */
+  onDelete: (m: GroupMessage) => void;
+  /** Başkasının mesajına basılı tutunca. */
+  onReport: (m: GroupMessage) => void;
+  reactions: MessageReaction[];
+  /** Balonun altındaki tepkilere dokununca. */
+  onReactions: () => void;
+  /** Biten anketin kazananı için etkinlik aç. */
+  onPlan: (o: PollOption) => void;
+  /** Yanıtladığı mesajın alıntısı. */
+  quote?: ReactNode;
 }) {
   const mine = item.senderId === myId;
   const sender = members.get(item.senderId);
@@ -42,6 +66,8 @@ export function GroupMessageRow({
   const showSender = !mine && prevSenderId !== item.senderId;
   // Spoiler herkes için (gönderen dahil) kapalı başlar; dokununca açılır / kapanır.
   const hidden = item.hasSpoiler && !revealed.has(item.id);
+  const gone = item.deleted || item.reported;
+  const poll = item.post?.type === "poll" ? item.post : null;
   return (
     <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
       {!mine ? (
@@ -52,10 +78,13 @@ export function GroupMessageRow({
       <View style={styles.bubbleCol}>
         {showSender ? <Text style={styles.sender}>{senderName}</Text> : null}
         <Pressable
-          disabled={!item.hasSpoiler}
+          disabled={!item.hasSpoiler && gone}
+          onLongPress={gone ? undefined : () => (mine ? onDelete : onReport)(item)}
+          delayLongPress={350}
           // Yalnızca spoiler gizliyken tek düğme ("göster"); açıkken içindeki bağlantılar tek tek okunur.
           accessible={item.hasSpoiler && hidden}
           onPress={() =>
+            item.hasSpoiler &&
             setRevealed((prev) => {
               const next = new Set(prev);
               if (next.has(item.id)) next.delete(item.id);
@@ -69,6 +98,8 @@ export function GroupMessageRow({
             item.hasSpoiler && styles.bubbleSpoiler,
           ]}
         >
+          {gone ? null : quote}
+          {gone ? <DeletedMessage reported={item.reported} byAdmin={item.removedByAdmin} /> : null}
           {item.hasSpoiler ? (
             <View style={styles.spoilerRow}>
               <Ionicons name={hidden ? "eye-off" : "eye"} size={14} color={colors.text} />
@@ -114,10 +145,14 @@ export function GroupMessageRow({
               <MemeView meme={item.meme} radius={10} />
             </View>
           ) : null}
+          {!hidden && poll ? <PollCard pollId={poll.id} onPlan={onPlan} /> : null}
+          {!hidden && item.post && !poll ? <ChatPostCard post={item.post} /> : null}
           {!hidden && item.gif ? <ChatGifView gif={item.gif} /> : null}
-          {hidden || !item.body ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
+          {/* Anketin sorusu kartta; mesaj metni eski sürümler için. */}
+          {hidden || poll || gone || !item.body ? null : <Text style={styles.bubbleText}>{item.body}</Text>}
           <Text style={styles.bubbleTime}>{timeAgoTr(item.createdAt)}</Text>
         </Pressable>
+        {gone ? null : <MessageReactions reactions={reactions} myId={myId} right={mine} onPress={onReactions} />}
         {mine && isLastMine ? <SeenLabel seen={seen} at={item.createdAt} others={members.size - 1} /> : null}
       </View>
     </View>

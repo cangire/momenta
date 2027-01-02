@@ -1,80 +1,16 @@
-import type { UserSummary } from "@momenta/shared";
-import { listPerfClip } from "@/lib/list-perf";
-import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-
-import { UserRow } from "@/components/user-row";
-import { colors } from "@/constants/colors";
+import { UserListScreen } from "@/components/user-list-screen";
 import { t } from "@/lib/i18n";
 import { listMuted, unmuteUser } from "@/lib/social";
-import { useAuth } from "@/providers/auth-provider";
 
 /** Sessize aldıklarım: paylaşımları akışta ve eser sayfalarında görünmeyenler; buradan sesleri açılır. */
 export default function MutedScreen() {
-  const { session } = useAuth();
-  const myId = session?.user.id;
-  const [users, setUsers] = useState<UserSummary[] | null>(null);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!myId) return;
-      let cancelled = false;
-      listMuted(myId)
-        .then((u) => !cancelled && setUsers(u))
-        .catch(() => !cancelled && setUsers([]));
-      return () => {
-        cancelled = true;
-      };
-    }, [myId]),
-  );
-
-  async function unmute(u: UserSummary) {
-    if (!myId) return;
-    setUsers((list) => list?.filter((x) => x.id !== u.id) ?? null);
-    await unmuteUser(myId, u.id).catch(() => setUsers((list) => (list ? [u, ...list] : list)));
-  }
-
   return (
-    <SafeAreaView style={styles.container} edges={["bottom"]}>
-      {!users ? (
-        <ActivityIndicator color={colors.accent} style={styles.loading} />
-      ) : (
-        <FlatList
-          {...listPerfClip}
-          data={users}
-          keyExtractor={(u) => u.id}
-          contentContainerStyle={styles.list}
-          ListHeaderComponent={<Text style={styles.hint}>{t("muted.hint")}</Text>}
-          ListEmptyComponent={<Text style={styles.empty}>{t("muted.empty")}</Text>}
-          renderItem={({ item }) => (
-            <UserRow
-              user={item}
-              right={
-                <Pressable onPress={() => unmute(item)} style={styles.button} hitSlop={6}>
-                  <Text style={styles.buttonText}>{t("userScreen.unmute")}</Text>
-                </Pressable>
-              }
-            />
-          )}
-        />
-      )}
-    </SafeAreaView>
+    <UserListScreen
+      load={listMuted}
+      hint={t("muted.hint")}
+      empty={t("muted.empty")}
+      action={t("userScreen.unmute")}
+      onAction={unmuteUser}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
-  loading: { marginTop: 140 },
-  list: { paddingHorizontal: 16, paddingTop: 100, paddingBottom: 32 },
-  hint: { color: colors.textMuted, fontSize: 13, lineHeight: 18, marginVertical: 12 },
-  empty: { color: colors.textMuted, textAlign: "center", marginTop: 32 },
-  button: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: colors.surface,
-  },
-  buttonText: { color: colors.text, fontSize: 13, fontWeight: "700" },
-});

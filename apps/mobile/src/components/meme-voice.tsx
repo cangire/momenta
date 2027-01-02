@@ -1,8 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioPlayer } from "expo-audio";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
+import { colors, night } from "@/constants/colors";
 import { DubPlayer } from "@/components/dub-player";
 import { LazyOwnVideoPlayer } from "@/components/own-video-lazy";
 import { getMemeAudio, type MemeAudio } from "@/lib/meme-audio";
@@ -150,7 +152,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: "rgba(124,58,237,0.92)",
+    // Görselin üstünde beyaz yazı: gündüzün açık dolgusunda okunmaz.
+    backgroundColor: night.accentFill,
   },
   dubText: { color: "#fff", fontSize: 14, fontWeight: "800" },
   button: {
@@ -164,6 +167,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "rgba(0,0,0,0.6)",
   },
-  on: { backgroundColor: "#7C3AED" },
+  on: { backgroundColor: colors.accentFill },
   badge: { width: 24, height: 24, borderRadius: 12, right: 6, bottom: 6 },
 });

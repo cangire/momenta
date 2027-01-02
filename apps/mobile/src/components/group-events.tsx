@@ -1,24 +1,17 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { SearchResult } from "@momenta/shared";
+import type { MediaType, SearchResult } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { logError } from "@/lib/report-error";
 import { formatDate, t } from "@/lib/i18n";
 import { Button, ErrorText } from "@/components/form";
 import { MediaSearchSheet } from "@/components/media-link-picker";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import {
   createEvent,
   deleteEvent,
@@ -77,6 +70,16 @@ function nextDays(n: number) {
   return out;
 }
 
+/** Dışarıdan (biten anketten) istenen plan. */
+export interface PlanRequest {
+  id: string;
+  title: string;
+  type: MediaType;
+}
+
+/** Birlikte izlenen türler izleme planı, diğerleri sesli tartışma olarak açılır. */
+const WATCHED: MediaType[] = ["movie", "tv", "anime", "youtube"];
+
 /**
  * Grup sohbetinin üstünde: yaklaşan izleme planları (katılım düğmeleriyle) ve "İzleme planla".
  * `media`: grubun konusu varsa plan ona bağlanır.
@@ -86,11 +89,14 @@ export function GroupEvents({
   groupName,
   myId,
   media,
+  request = null,
 }: {
   groupId: string;
   groupName: string;
   myId: string | undefined;
   media: { id: string; title: string } | null;
+  /** Yeni bir nesne gelince plan penceresi o içerikle açılır. */
+  request?: PlanRequest | null;
 }) {
   const [events, setEvents] = useState<GroupEvent[]>([]);
   const [open, setOpen] = useState(false);
@@ -124,6 +130,16 @@ export function GroupEvents({
       cancelled = true;
     };
   }, [groupId]);
+
+  const [handled, setHandled] = useState<PlanRequest | null>(null);
+  if (request && request !== handled) {
+    setHandled(request);
+    setKind(WATCHED.includes(request.type) ? "watch" : "meeting");
+    setTopic({ id: request.id, title: request.title });
+    setTitle("");
+    setError(null);
+    setOpen(true);
+  }
 
   const days = nextDays(30);
   const defaultTitle =
@@ -245,7 +261,7 @@ export function GroupEvents({
               asChild
             >
               <Pressable style={styles.joinButton}>
-                <Ionicons name="mic" size={15} color="#fff" />
+                <Ionicons name="mic" size={15} color={colors.text} />
                 <Text style={styles.joinText}>
                   {t("groupEvents.joinVoice")}
                 </Text>
@@ -317,6 +333,7 @@ export function GroupEvents({
           <ScrollView
             contentContainerStyle={styles.sheetBody}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
           >
             <Text style={styles.label}>{t("groupEvents.topic")}</Text>
             <Pressable onPress={() => setPicking(true)} style={styles.input}>
@@ -339,6 +356,7 @@ export function GroupEvents({
             <Text style={styles.label}>{t("groupEvents.day")}</Text>
             <ScrollView
               horizontal
+              scrollsToTop={false}
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.chips}
             >
@@ -431,7 +449,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.accentFill,
   },
-  joinText: { color: "#fff", fontWeight: "800", fontSize: 14 },
+  joinText: { color: colors.text, fontWeight: "800", fontSize: 14 },
   flex: { flex: 1, gap: 2 },
   card: {
     backgroundColor: colors.surface,
@@ -472,7 +490,7 @@ const styles = StyleSheet.create({
   planText: { color: colors.text, fontSize: 13, fontWeight: "700" },
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHeader: { flexDirection: "row", alignItems: "center", padding: 20 },
-  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
+  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, fontFamily: fonts.display },
   sheetBody: { paddingHorizontal: 20, gap: 10, paddingBottom: 20 },
   label: {
     color: colors.textSoft,

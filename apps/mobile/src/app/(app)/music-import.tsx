@@ -2,17 +2,20 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { LibraryStatus, SearchResult } from "@momenta/shared";
 import * as DocumentPicker from "expo-document-picker";
 import { FileDropHint, FileDropOverlay } from "@/components/file-drop-overlay";
+import { Pressable } from "@/components/pressable";
 import { type DroppedFile, useFileDrop } from "@/lib/file-drop";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorText } from "@/components/form";
 import { MediaRow } from "@/components/media-row";
 import { PersonAvatar } from "@/components/people-row";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import { t, type TKey } from "@/lib/i18n";
 import { importLibraryEntries } from "@/lib/library";
 import { listPerfClip } from "@/lib/list-perf";
@@ -162,7 +165,7 @@ export default function MusicImportScreen() {
   if (done) {
     return (
       <SafeAreaView style={styles.center} edges={["bottom"]}>
-        <Ionicons name="checkmark-circle" size={56} color="#34D399" />
+        <Ionicons name="checkmark-circle" size={56} color={colors.ok} />
         <Text style={styles.doneText}>{done}</Text>
         <Button title={t("musicImport.goLibrary")} onPress={() => router.replace("/library")} />
       </SafeAreaView>
@@ -213,6 +216,7 @@ export default function MusicImportScreen() {
                   {followArtists ? (
                     <ScrollView
                       horizontal
+                      scrollsToTop={false}
                       showsHorizontalScrollIndicator={false}
                       contentContainerStyle={styles.artists}
                     >
@@ -376,7 +380,7 @@ export default function MusicImportScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
-  content: { padding: 20, paddingTop: 100, gap: 14, paddingBottom: 30 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, gap: 14, paddingBottom: 30 },
   flex: { flex: 1 },
   tabs: { flexDirection: "row", gap: 8 },
   tab: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 8 },
@@ -405,16 +409,16 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 10 },
   progressBlock: { gap: 6 },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: "hidden" },
-  barFill: { height: 6, backgroundColor: colors.accentFill },
+  barFill: { height: 6, backgroundColor: colors.accent },
   footer: { padding: 20, gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   secondary: { alignItems: "center" },
   summary: { color: colors.textSoft, fontSize: 14, lineHeight: 20 },
   block: { gap: 6 },
-  resultList: { padding: 20, paddingTop: 100, paddingBottom: 30 },
+  resultList: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 30 },
   headerBlock: { gap: 14 },
   itemGap: { height: 6 },
   sectionHead: { marginTop: 22, marginBottom: 6 },
-  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 8 },
+  sectionTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 8 },
   count: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   itemRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   dim: { opacity: 0.35 },

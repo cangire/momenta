@@ -1,19 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, router } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { FollowButton, useFollowStates } from "@/components/follow-button";
 import { PersonAvatar } from "@/components/people-row";
 
+import { Pressable } from "@/components/pressable";
 import { UserRow } from "@/components/user-row";
 import { colors } from "@/constants/colors";
 import { genreLabel } from "@/lib/genres";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { logError } from "@/lib/report-error";
-import { follow, type PersonSuggestion, suggestPeople, type SuggestionReason, unfollow } from "@/lib/social";
-import { useAuth } from "@/providers/auth-provider";
-
-type FollowState = "none" | "following" | "requested";
+import { type PersonSuggestion, suggestPeople, type SuggestionReason } from "@/lib/social";
 
 /** "İkiniz de oynuyorsunuz: GTA VI", "Ortak: Dexter", "İkiniz de dinliyorsunuz: BLOK3", "Aynı tür · Film: Korku" */
 export function reasonText(r: SuggestionReason | null): string | null {
@@ -37,13 +36,8 @@ export function reasonText(r: SuggestionReason | null): string | null {
  */
 /** Öneri listesi ve takip düğmesi durumu (alt alta liste ve akıştaki yatay şerit ortak). */
 function useSuggestions(limit: number, onFollowed?: () => void) {
-  const { session } = useAuth();
-  const myId = session?.user.id ?? null;
   const [people, setPeople] = useState<PersonSuggestion[] | null>(null);
-  const [states, setStates] = useState<Record<string, FollowState>>({});
-  // Sunucu cevabı beklenen kişiler: düğme beklemeden değişir (iyimser), aynı kişiye ikinci basış cevap gelene kadar
-  // yok sayılır; diğer kişiler aynı anda takip edilebilir.
-  const pending = useRef(new Set<string>());
+  const { states, toggle } = useFollowStates(onFollowed);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,43 +52,7 @@ function useSuggestions(limit: number, onFollowed?: () => void) {
     };
   }, [limit]);
 
-  async function toggle(p: PersonSuggestion) {
-    if (!myId || pending.current.has(p.id)) return;
-    const current = states[p.id] ?? "none";
-    const set = (v: FollowState) => setStates((s) => ({ ...s, [p.id]: v }));
-    pending.current.add(p.id);
-    set(current === "none" ? "following" : "none");
-    try {
-      if (current === "none") set(await follow(myId, p.id));
-      else await unfollow(myId, p.id);
-      onFollowed?.();
-    } catch (e) {
-      set(current);
-      logError(e, "peopleSuggestions.follow");
-    } finally {
-      pending.current.delete(p.id);
-    }
-  }
-
   return { people, states, toggle };
-}
-
-function FollowButton({ state, onPress, compact }: { state: FollowState; onPress: () => void; compact?: boolean }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={[styles.button, compact && styles.buttonCompact, state === "none" ? styles.buttonOn : styles.buttonOff]}
-    >
-      <Text style={styles.buttonText}>
-        {state === "none"
-          ? t("userScreen.follow")
-          : state === "requested"
-            ? t("userScreen.requested")
-            : t("userScreen.followingBtn")}
-      </Text>
-    </Pressable>
-  );
 }
 
 export function PeopleSuggestions({
@@ -124,7 +82,7 @@ export function PeopleSuggestions({
             user={p}
             note={p.common > 0 ? t("feed.suggestCommon", { count: p.common }) : undefined}
             detail={reasonText(p.reason)}
-            right={<FollowButton state={state} onPress={() => toggle(p)} />}
+            right={<FollowButton state={state} onPress={() => toggle(p.id, state)} />}
           />
         );
       })}
@@ -147,7 +105,7 @@ export function PeopleStrip() {
           <Text style={styles.all}>{t("feed.suggestAll")}</Text>
         </Pressable>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stripRow}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stripRow}>
         {people.map((p) => {
           const name = p.displayName ?? p.username;
           return (
@@ -167,7 +125,7 @@ export function PeopleStrip() {
                   </View>
                 </Pressable>
               </Link>
-              <FollowButton state={states[p.id] ?? "none"} onPress={() => toggle(p)} compact />
+              <FollowButton state={states[p.id] ?? "none"} onPress={() => toggle(p.id, states[p.id] ?? "none")} compact />
             </View>
           );
         })}
@@ -200,13 +158,8 @@ const styles = StyleSheet.create({
     maxWidth: 112,
     textAlign: "center",
   },
-  buttonCompact: { minWidth: 0, alignSelf: "stretch" },
   container: { alignSelf: "stretch", marginTop: 8 },
   spinner: { marginTop: 16 },
   title: { color: colors.text, fontSize: 17, fontWeight: "800" },
   sub: { color: colors.textMuted, fontSize: 13, marginTop: 2, marginBottom: 6 },
-  button: { minWidth: 104, alignItems: "center", paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999 },
-  buttonOn: { backgroundColor: colors.accentFill },
-  buttonOff: { backgroundColor: colors.surface },
-  buttonText: { color: colors.text, fontSize: 13, fontWeight: "800" },
 });

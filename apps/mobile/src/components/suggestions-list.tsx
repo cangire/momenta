@@ -2,12 +2,17 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { type MediaType } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { t } from "@/lib/i18n";
 import { useMediaMenu } from "@/components/media-menu";
 import { MediaRow } from "@/components/media-row";
+import { PickButton } from "@/components/pick-mode";
+import { FilterChoice } from "@/components/filter-choice";
+import { TYPE_ICONS } from "@/components/type-picker";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { getSuggestions, type Suggestion } from "@/lib/suggestions";
 import { useHiddenTypes } from "@/lib/content-types";
 import {
@@ -32,10 +37,13 @@ export function SuggestionsList({
   selected,
   onToggle,
   exclude,
+  onStart,
 }: {
   selected?: Set<string>;
   onToggle?: (item: Suggestion) => void;
   exclude?: Set<string>;
+  /** Toplu seçimi başlatır (düğme ya da satıra basılı tutma); verilmezse düğme yok. */
+  onStart?: (item?: Suggestion) => void;
 }) {
   const [items, setItems] = useState<Suggestion[] | null>(null);
   const [error, setError] = useState(false);
@@ -109,30 +117,30 @@ export function SuggestionsList({
       <Text style={styles.sub}>{t("suggestions.sub")}</Text>
 
       {visible.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipScroll}
-          contentContainerStyle={styles.chips}
-        >
-          <Pressable
-            onPress={() => setFiltersOpen(true)}
-            style={[styles.chip, styles.filterChip, filterCount > 0 && styles.chipOn]}
-          >
-            <Ionicons name="options-outline" size={14} color={colors.text} />
-            <Text style={[styles.chipText, filterCount > 0 && styles.chipTextOn]}>
-              {t("suggestions.filter")}
-              {filterCount ? ` · ${filterCount}` : ""}
-            </Text>
-          </Pressable>
-          {(types.length > 1 ? (["all", ...types] as (MediaType | "all")[]) : []).map((ty) => (
-            <Pressable key={ty} onPress={() => setType(ty)} style={[styles.chip, activeType === ty && styles.chipOn]}>
-              <Text style={[styles.chipText, activeType === ty && styles.chipTextOn]}>
-                {ty === "all" ? t("suggestions.all") : mediaTypeLabels()[ty]}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <View style={styles.filters}>
+          <FilterChoice<MediaType | "all">
+            title={t("filterChoice.type")}
+            value={activeType}
+            onChange={setType}
+            options={(types.length > 1 ? (["all", ...types] as (MediaType | "all")[]) : []).map((ty) => ({
+              key: ty,
+              label: ty === "all" ? t("suggestions.all") : mediaTypeLabels()[ty],
+              icon: ty === "all" ? "apps-outline" : TYPE_ICONS[ty],
+            }))}
+            leading={
+              <Pressable
+                onPress={() => setFiltersOpen(true)}
+                style={[styles.chip, styles.filterChip, filterCount > 0 && styles.chipOn]}
+              >
+                <Ionicons name="options-outline" size={14} color={colors.text} />
+                <Text style={[styles.chipText, filterCount > 0 && styles.chipTextOn]}>
+                  {t("suggestions.filter")}
+                  {filterCount ? ` · ${filterCount}` : ""}
+                </Text>
+              </Pressable>
+            }
+          />
+        </View>
       ) : null}
 
       {visible.length > 1 ? (
@@ -153,6 +161,8 @@ export function SuggestionsList({
             ))}
         </View>
       ) : null}
+
+      {onStart && !onToggle && shown.length > 1 ? <PickButton onPress={() => onStart()} /> : null}
 
       {items === null && !error ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : null}
       {error ? <Text style={styles.sub}>{t("suggestions.error")}</Text> : null}
@@ -194,7 +204,14 @@ export function SuggestionsList({
           <Link key={item.id} href={{ pathname: "/media/[id]", params: { id: item.id } }} asChild>
             <Pressable
               style={({ pressed }) => pressed && { opacity: 0.6 }}
-              onLongPress={() => media.open({ id: item.id, type: item.type, title: item.title, ytKind: item.ytKind })}
+              onLongPress={() =>
+                media.open(
+                  { id: item.id, type: item.type, title: item.title, ytKind: item.ytKind },
+                  onStart
+                    ? [{ label: t("search.pick.select"), icon: "checkbox-outline", onPress: () => onStart(item) }]
+                    : [],
+                )
+              }
               delayLongPress={350}
             >
               <MediaRow item={item} footer={reason} />
@@ -219,16 +236,15 @@ export function SuggestionsList({
 const styles = StyleSheet.create({
   block: { gap: 4, marginTop: 8 },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" },
+  title: { flex: 1, color: colors.text, fontSize: 18, fontFamily: fonts.display },
   sub: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   spinner: { marginTop: 20 },
   sortRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 6 },
   sortLabel: { color: colors.textMuted, fontSize: 13 },
   sortOption: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   sortOn: { color: colors.accent, fontWeight: "800" },
-  filterChip: { flexDirection: "row", alignItems: "center", gap: 4 },
-  chipScroll: { flexGrow: 0, flexShrink: 0, marginVertical: 8 },
-  chips: { gap: 8 },
+  filters: { marginVertical: 8 },
+  filterChip: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6 },
   chipOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
   chipText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },

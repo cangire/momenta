@@ -1,12 +1,15 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { isSquareCover, type SearchResult } from "@momenta/shared";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { FallbackCover } from "@/components/fallback-cover";
 import { Button } from "@/components/form";
 import { PosterImage } from "@/components/poster-image";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
+import { HEADER_SPACE } from "@/constants/layout";
 import { useHiddenTypes } from "@/lib/content-types";
 import { useNotSuggested } from "@/lib/not-suggested";
 import { t } from "@/lib/i18n";
@@ -139,13 +142,13 @@ export function TasteResult({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingTop: 100, paddingBottom: 30 },
-  title: { color: colors.text, fontSize: 24, fontWeight: "800" },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 30 },
+  title: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
   picks: { flexDirection: "row", gap: 8, marginTop: 14, alignItems: "flex-end" },
   small: { width: 56, height: 84, borderRadius: 8, backgroundColor: colors.surface },
   smallSquare: { height: 56 },
   loading: { marginTop: 32, gap: 10, alignItems: "center" },
-  section: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 28 },
+  section: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 28 },
   sub: { color: colors.textMuted, fontSize: 14, marginTop: 4 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 },
   cell: { width: 100 },

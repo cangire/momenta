@@ -4,7 +4,9 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/form";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { exchangeCodeOnce } from "@/lib/oauth";
+import { authErrorTr } from "@/lib/auth-errors";
 import { logError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 
@@ -15,7 +17,9 @@ import { t } from "@/lib/i18n";
 export default function AuthCallback() {
   // type=recovery: şifre sıfırlama bağlantısı; oturum açılınca yeni şifre ekranına gidilir.
   const params = useLocalSearchParams<{ code?: string; error_description?: string; type?: string }>();
-  const [error, setError] = useState<string | null>(params.error_description ?? null);
+  const [error, setError] = useState<string | null>(
+    params.error_description ? authErrorTr(params.error_description) : null,
+  );
 
   useEffect(() => {
     if (!params.code) return;
@@ -59,7 +63,7 @@ export default function AuthCallback() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
-  title: { color: colors.text, fontSize: 20, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
   body: { color: colors.textMuted, fontSize: 15, textAlign: "center", lineHeight: 22 },
   button: { alignSelf: "stretch", marginTop: 12 },
 });

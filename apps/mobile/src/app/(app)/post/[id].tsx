@@ -1,14 +1,17 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CommunityComments } from "@/components/community-comments";
 import { PersonAvatar } from "@/components/people-row";
+import { PollCard } from "@/components/poll-card";
 import { PosterImage } from "@/components/poster-image";
+import { Pressable } from "@/components/pressable";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { deletePost, getPost, type PostDetail } from "@/lib/community";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
@@ -96,6 +99,7 @@ export default function PostScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
         <Link href={{ pathname: "/user/[username]", params: { username: p.user.username } }} asChild>
@@ -141,6 +145,7 @@ export default function PostScreen() {
             </Pressable>
           </Link>
         ) : null}
+        {hidden ? null : <PollCard postId={p.id} />}
         <CommunityComments targetType="post" targetId={p.id} ownerId={p.user.id} spoilerGuard={guard} />
       </ScrollView>
       <ReportSheet
@@ -157,7 +162,7 @@ export default function PostScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg, padding: 24 },
-  content: { padding: 16, paddingTop: 100, paddingBottom: 40, gap: 16 },
+  content: { padding: 16, paddingTop: HEADER_SPACE, paddingBottom: 40, gap: 16 },
   head: { flexDirection: "row", alignItems: "center", gap: 10 },
   flex: { flex: 1, gap: 3 },
   name: { color: colors.text, fontSize: 15, fontWeight: "800" },

@@ -80,5 +80,5 @@ const styles = StyleSheet.create({
   original: { color: colors.textMuted, fontSize: 13 },
   meta: { color: colors.accent, fontSize: 13, fontWeight: "600" },
   genres: { color: colors.textMuted, fontSize: 13 },
-  score: { color: "#FBBF24" },
+  score: { color: colors.star },
 });

@@ -1,9 +1,13 @@
 import { useEffect, useId, useState } from "react";
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Platform, StyleSheet, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 
+import { Pressable } from "@/components/pressable";
+import { themeMode } from "@/lib/theme";
 import { colors } from "@/constants/colors";
 import { getLocale, t } from "@/lib/i18n";
+
+const CAPTCHA_THEME = themeMode === "day" ? "light" : "dark";
 
 /**
  * Bot koruması: Cloudflare Turnstile. Supabase Auth'ta CAPTCHA açıkken giriş, kayıt ve şifre sıfırlama isteklerine
@@ -82,7 +86,7 @@ function NativeCaptcha({ onToken }: Props) {
 onerror="post({error:true})"></script>
 </head><body><div id="w"></div><script>
 function post(m){window.ReactNativeWebView.postMessage(JSON.stringify(m))}
-function onl(){turnstile.render('#w',{sitekey:${JSON.stringify(CAPTCHA_SITE_KEY)},theme:'dark',
+function onl(){turnstile.render('#w',{sitekey:${JSON.stringify(CAPTCHA_SITE_KEY)},theme:'${CAPTCHA_THEME}',
 language:${JSON.stringify(getLocale())},callback:function(t){post({token:t})},
 'expired-callback':function(){post({token:null})},'error-callback':function(){post({error:true})}});post({ready:true})}
 </script></body></html>`;
@@ -149,7 +153,7 @@ function WebCaptcha({ onToken }: Props) {
       if (cancelled || !el || !w.turnstile) return;
       widget = w.turnstile.render(el, {
         sitekey: CAPTCHA_SITE_KEY,
-        theme: "dark",
+        theme: CAPTCHA_THEME,
         language: getLocale(),
         callback: (t: string) => onToken(t),
         "expired-callback": () => onToken(null),

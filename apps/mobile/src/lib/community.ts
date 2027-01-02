@@ -1,4 +1,13 @@
-import type { CommunityComment, Creation, CreationKind, LibraryStatus, MediaType, UserSummary } from "@momenta/shared";
+import type {
+  ChatGif,
+  CommunityComment,
+  MemeImage,
+  Creation,
+  CreationKind,
+  LibraryStatus,
+  MediaType,
+  UserSummary,
+} from "@momenta/shared";
 
 import { dateLocale, t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
@@ -69,7 +78,7 @@ export async function getCreation(id: string): Promise<Creation | null> {
 }
 
 /** Sunucu fonksiyonu hata mesajını (ör. dil denetimi gerekçesi) okunur biçimde döndürür. */
-async function invokeCommunity<T>(body: Record<string, unknown>): Promise<T> {
+export async function invokeCommunity<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke<T>("community", { body });
   if (error) {
     let message = t("communityLib.sendFailed");
@@ -152,6 +161,9 @@ export async function getComments(targetType: CommentTarget, targetId: string): 
     parent_id?: string | null;
     like_count?: number | null;
     liked_by_me?: boolean | null;
+    gif?: ChatGif | null;
+    meme_id?: string | null;
+    meme?: (MemeImage & { hasSpoiler: boolean }) | null;
   };
   return ((data as Row[]) ?? []).map((r) => ({
     id: r.id,
@@ -162,6 +174,9 @@ export async function getComments(targetType: CommentTarget, targetId: string): 
     parentId: r.parent_id ?? null,
     likeCount: Number(r.like_count ?? 0),
     likedByMe: !!r.liked_by_me,
+    gif: r.gif ?? null,
+    meme: r.meme ?? null,
+    memeGone: !!r.meme_id && !r.meme,
   }));
 }
 
@@ -176,6 +191,7 @@ export async function postComment(
   body: string,
   isCritique: boolean,
   parentId?: string | null,
+  attach?: { gif?: ChatGif; memeId?: string } | null,
   episode?: EpisodeRef,
 ): Promise<void> {
   await invokeCommunity({
@@ -185,6 +201,7 @@ export async function postComment(
     body,
     isCritique,
     parentId: parentId ?? null,
+    ...(attach?.gif ? { gif: attach.gif } : attach?.memeId ? { memeId: attach.memeId } : {}),
     ...(episode ? { episode } : {}),
   });
 }

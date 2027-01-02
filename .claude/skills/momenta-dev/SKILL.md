@@ -57,6 +57,8 @@ pgTAP testleri yerelde çalışmaz (Docker yok); CI'daki `db` işi çalıştır�
 - **Edge function mantığı:** `supabase/functions/_shared/*_test.ts` (deno). Test edilecek mantık `index.ts`'ten
   `_shared`'e çıkarılır.
 - **RLS, tetikleyici, security definer, yetkiler:** `supabase/tests/database/*.test.sql` (pgTAP).
+- **Uçtan uca:** `e2e/` (gerçek tarayıcı, yerel Supabase; CI'daki `e2e` işi). Yeni sayfanın adresi `e2e/sayfalar.test.mjs`'e
+  yazılır. Edge function üzerinden giden yeni bir akış burada görünmez; önemliyse `akislar.test.mjs`'e eklenir.
 - Test sayıları PR açıklamasına yazılır. Kırmızı ya da atlanmış bir test grubu varsa PR açılmaz.
 - Test edilmemiş bir alana dokunulduysa, en azından dokunulan kısım için test eklenir.
 - Ekran testleri `apps/mobile/src/__tests__/screens/` altında; **`src/app` altına test koyma**: Expo Router oradaki her
@@ -147,6 +149,21 @@ U=$(curl -s -H "expo-platform: ios" -H "accept: application/json" http://localho
 - `Alert.alert` web'de çalışmaz (sessiz geçer); web'de doğrularken Alert'e bağlı akışları ayrıca not et.
 - Detay sayfasındaki bir pencereyi başka yerden de açmak gerekirse düğmeden ayır, denetimli bileşen yap
   (ör. `AddToListButton` → `ListPickerSheet`).
+
+## Çözülmüş hatalar (belirti → sebep → çözüm)
+
+Bir hata zor bulunduysa buraya ekle; yeni bir hatada önce belirtiyi burada ara.
+
+- **iPhone'da canlandırılan parça (ör. Momo'nun gövdesi) kayboluyor, web'de sorun yok.** Sebep: `useNativeDriver`'lı
+  canlandırma yarıda kesilip stil sabit değere geçince iPhone son kareyi (ör. `opacity: 0`) bırakıyor. Çözüm: parça
+  hareketsizken de bir `Animated.Value`'ya bağlı kalsın (`momo-cat.tsx`, `at`; düz çizelgeler `FLAT` ve `FULL`).
+  Yakalama: simülatörde jesti rastgele anda kesip video al, kareleri tara; web ve jest bunu göstermez.
+- **Jestin ortasında gövde yok, sonra geri geliyor (tırmalama).** Sebep: o jestin kendi gövde resmi var
+  (`upright.png`); resim gecikince ya da hata verince jest yine de başlıyordu. Çözüm: `GestureImage`'lerin hepsi
+  gelmeden jest başlamaz, hata verirse atlanır (`lib/momo-play.ts`). Yakalama: Metro'da
+  `config.server.enhanceMiddleware` ile o resmin isteğini geciktir.
+- **`e2e/calistir.sh … | tail` bitmiyor.** Sebep: testler biter ama arkadaki `deno` sunucusu kapanmayıp çıktıyı açık
+  tutar. Çözüm: çıktıyı dosyaya yaz, dosyayı oku; kalan `deno` sürecini kapat.
 
 ## Tarayıcıda doğrulama
 

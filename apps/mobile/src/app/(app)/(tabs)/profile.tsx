@@ -1,23 +1,38 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { type MediaType } from "@momenta/shared";
+import { isSquareCover, type MediaType } from "@momenta/shared";
 import { Link, router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { LoadError } from "@/components/load-error";
+import { Pressable } from "@/components/pressable";
 import { formatNumber, t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { BadgesSection } from "@/components/badges-section";
 import { PersonAvatar } from "@/components/people-row";
 import { ListsShelf } from "@/components/lists-shelf";
+import { SeasonCard } from "@/components/season-card";
 import { SupporterBadge } from "@/components/supporter-badge";
+import { SEASONS, useSupporterSeason } from "@/lib/supporter-theme";
 import { UserCreations } from "@/components/user-creations";
 import { colors } from "@/constants/colors";
-import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
+import { fonts } from "@/constants/fonts";
+import {
+  getLibraryStats,
+  getRecentActivity,
+  getTypeCovers,
+  type ActivityItem,
+  type LibraryStatRow,
+  type TypeCover,
+  type TypeCovers,
+} from "@/lib/profile";
+import { logError } from "@/lib/report-error";
 import { getFollowCounts } from "@/lib/social";
 import { timeAgoTr } from "@/lib/reviews";
 import { useAuth } from "@/providers/auth-provider";
 import { libraryStatusLabel } from "@/lib/labels";
+import { useTabRepress } from "@/lib/use-scroll-top";
 import { shareLink } from "@/lib/share";
 
 /** Her tür için "bitirdim" ve "devam ediyorum" sayaçlarının etiketi. */
@@ -43,6 +58,13 @@ export default function ProfileScreen() {
   const { session, profile } = useAuth();
   const userId = session?.user.id;
   const [stats, setStats] = useState<LibraryStatRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
+  const [covers, setCovers] = useState<TypeCovers>({});
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   // Son hareketler kısa başlar (son 2); kullanıcı isterse açar.
   const [showAll, setShowAll] = useState(false);
@@ -58,13 +80,22 @@ export default function ProfileScreen() {
           setStats(s);
           setActivity(a);
           setCounts(c);
+          setFailed(false);
+          // Kapaklar süs: gelmezse kart yalnızca sayıyla kalır.
+          return getTypeCovers(userId, s)
+            .then((x) => !cancelled && setCovers(x))
+            .catch((e) => logError(e, "profile.covers"));
         })
-        .catch(() => !cancelled && setStats([]));
+        .catch(() => !cancelled && setFailed(true));
       return () => {
         cancelled = true;
       };
-    }, [userId]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- attempt: "Tekrar dene"
+    }, [userId, attempt]),
   );
+
+  const { list: scroll } = useTabRepress();
+  const season = useSupporterSeason(userId, profile?.is_supporter);
 
   const count = (type: MediaType, pred: (r: LibraryStatRow) => boolean) =>
     (stats ?? []).filter((r) => r.type === type && pred(r)).reduce((n, r) => n + r.items, 0);
@@ -77,7 +108,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView {...scroll} contentContainerStyle={styles.content}>
         <View style={styles.topBar}>
           <TopIcon icon="person-add-outline" label={t("findFriends.open")} href="/find-friends" />
           <TopIcon icon="chatbubbles-outline" label={t("profile.inbox")} href="/inbox" />
@@ -92,29 +123,48 @@ export default function ProfileScreen() {
           </Pressable>
           <TopIcon icon="settings-outline" label={t("profile.settings")} href="/settings" />
         </View>
-        <View style={styles.identity}>
-          <PersonAvatar name={name} photoUrl={profile.avatar_url} size={84} />
-          <View style={styles.flex}>
-            <Text style={styles.name}>{name}</Text>
-            {profile.is_supporter ? <SupporterBadge /> : null}
-            <Text style={styles.username}>@{profile.username}</Text>
-            {counts ? (
-              <Text style={styles.username}>
-                <Text style={styles.countValue}>{counts.followers}</Text>{" "}
-                {t("userScreen.followers", { count: counts.followers })}
-                {"   "}
-                <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
-              </Text>
-            ) : null}
-            <Link href="/profile-edit" asChild>
-              <Pressable style={styles.editButton} hitSlop={6}>
-                <Text style={styles.editText}>{t("profile.edit")}</Text>
-              </Pressable>
-            </Link>
+        <SeasonCard season={season}>
+          <View style={styles.identity}>
+            <PersonAvatar name={name} photoUrl={profile.avatar_url} size={84} />
+            <View style={styles.flex}>
+              <Text style={styles.name}>{name}</Text>
+              {profile.is_supporter ? <SupporterBadge emoji={season ? SEASONS[season].emojis[0] : undefined} /> : null}
+              <Text style={styles.username}>@{profile.username}</Text>
+              {counts ? (
+                <View style={styles.counts}>
+                  <Pressable
+                    onPress={() => router.push({ pathname: "/follows", params: { tab: "followers" } })}
+                    accessibilityRole="button"
+                    hitSlop={8}
+                  >
+                    <Text style={styles.countText}>
+                      <Text style={styles.countValue}>{counts.followers}</Text>{" "}
+                      {t("userScreen.followers", { count: counts.followers })}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => router.push({ pathname: "/follows", params: { tab: "following" } })}
+                    accessibilityRole="button"
+                    hitSlop={8}
+                  >
+                    <Text style={styles.countText}>
+                      <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+              <Link href="/profile-edit" asChild>
+                <Pressable style={styles.editButton} hitSlop={6}>
+                  <Text style={styles.editText}>{t("profile.edit")}</Text>
+                </Pressable>
+              </Link>
+            </View>
           </View>
-        </View>
+        </SeasonCard>
 
-        {stats === null ? (
+        {stats === null && failed ? (
+          <LoadError onRetry={retry} style={styles.spinner} />
+        ) : stats === null ? (
           <ActivityIndicator color={colors.accent} style={styles.spinner} />
         ) : (
           <>
@@ -130,14 +180,25 @@ export default function ProfileScreen() {
                 const done = count(c.type, (r) => r.status === "completed");
                 const doing = count(c.type, (r) => r.status === "in_progress");
                 if (done === 0 && doing === 0) return null;
+                const openList = (section: "done" | "now") =>
+                  router.push({ pathname: "/user-library", params: { userId, name: "", section, type: c.type } });
                 return (
                   <View key={c.type} style={styles.statCard}>
-                    <Text style={styles.statValue}>{done}</Text>
-                    <Text style={styles.statLabel}>{c.done}</Text>
+                    <Pressable
+                      onPress={() => openList(done > 0 ? "done" : "now")}
+                      accessibilityRole="button"
+                      style={({ pressed }) => pressed && { opacity: 0.6 }}
+                    >
+                      <Text style={styles.statValue}>{done}</Text>
+                      <Text style={styles.statLabel}>{c.done}</Text>
+                      <Covers type={c.type} items={covers[c.type]} />
+                    </Pressable>
                     {doing > 0 ? (
-                      <Text style={styles.statSub}>
-                        {doing} {c.doing}
-                      </Text>
+                      <Pressable onPress={() => openList("now")} accessibilityRole="button" hitSlop={6}>
+                        <Text style={styles.statSub}>
+                          {doing} {c.doing}
+                        </Text>
+                      </Pressable>
                     ) : null}
                   </View>
                 );
@@ -146,7 +207,7 @@ export default function ProfileScreen() {
           </>
         )}
 
-        {userId ? <BadgesSection userId={userId} own /> : null}
+        {userId ? <BadgesSection userId={userId} own supporter={profile.is_supporter} /> : null}
         {session ? <UserCreations userId={session.user.id} title={t("profile.creations")} /> : null}
         {userId ? <ListsShelf userId={userId} own title={t("profile.lists")} /> : null}
 
@@ -214,6 +275,33 @@ function TopIcon({ icon, label, href }: { icon: keyof typeof Ionicons.glyphMap; 
   );
 }
 
+/** Karttaki sayının neler olduğu: son üç kapak; hiç kapağı yoksa (makale) son başlık. */
+function Covers({ type, items }: { type: MediaType; items?: TypeCover[] }) {
+  if (!items?.length) return null;
+  const withPoster = items.filter((i) => i.posterUrl);
+  if (withPoster.length === 0) {
+    return (
+      <Text style={styles.coverTitle} numberOfLines={2}>
+        {items[0].title}
+      </Text>
+    );
+  }
+  return (
+    <View style={styles.covers}>
+      {withPoster.map((i) => (
+        <PosterImage
+          key={i.id}
+          source={i.posterUrl!}
+          type={type}
+          style={[styles.cover, isSquareCover(type) && styles.coverSquare]}
+          contentFit="cover"
+          accessibilityLabel={i.title}
+        />
+      ))}
+    </View>
+  );
+}
+
 function Summary({ value, label }: { value: number; label: string }) {
   return (
     <View style={styles.summaryItem}>
@@ -240,8 +328,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   identity: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 8 },
-  name: { color: colors.text, fontSize: 24, fontWeight: "800" },
+  name: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
   username: { color: colors.textMuted, fontSize: 14, marginTop: 2 },
+  counts: { flexDirection: "row", gap: 16, marginTop: 4 },
+  countText: { color: colors.textMuted, fontSize: 14 },
   countValue: { color: colors.text, fontWeight: "800" },
   editButton: {
     alignSelf: "flex-start",
@@ -261,14 +351,18 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   summaryItem: { flex: 1, alignItems: "center" },
-  summaryValue: { color: colors.text, fontSize: 20, fontWeight: "800" },
+  summaryValue: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
   summaryLabel: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 },
   statCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 14, width: "48%", flexGrow: 1 },
-  statValue: { color: colors.text, fontSize: 26, fontWeight: "800" },
+  statValue: { color: colors.text, fontSize: 26, fontFamily: fonts.display },
   statLabel: { color: colors.textSoft, fontSize: 13, fontWeight: "600" },
-  statSub: { color: colors.accent, fontSize: 12, fontWeight: "700", marginTop: 4 },
-  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 28, marginBottom: 8 },
+  statSub: { color: colors.accent, fontSize: 12, fontWeight: "700", marginTop: 8 },
+  covers: { flexDirection: "row", gap: 6, marginTop: 10 },
+  cover: { width: 38, height: 57, borderRadius: 4, backgroundColor: colors.bg },
+  coverSquare: { height: 38 },
+  coverTitle: { color: colors.textMuted, fontSize: 12, lineHeight: 17, marginTop: 8 },
+  sectionTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 28, marginBottom: 8 },
   activity: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
   thumb: { width: 36, height: 54, borderRadius: 4, backgroundColor: colors.surface },
   activityTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },

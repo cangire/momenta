@@ -83,10 +83,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       # Edge fonksiyon birim testleri + (SUPABASE_URL / SUPABASE_ANON_KEY depo değişkenleri varsa) canlı salt-okuma testleri.
-      - run: deno test --config supabase/tests/deno.json --allow-env --allow-net --allow-read=supabase/functions,share-worker,poll-worker supabase/functions/_shared/ supabase/tests/ share-worker/src/ poll-worker/src/
+      - run: deno test --config supabase/tests/deno.json --allow-env --allow-net --allow-read=supabase/functions,share-worker,poll-worker,web-host supabase/functions/_shared/ supabase/tests/ share-worker/src/ poll-worker/src/ web-host/src/
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      # Birim testleri yalnızca _shared'i yükler: fonksiyonların kendisi burada tip kontrolünden geçer.
+      - run: deno check --config supabase/tests/deno.json supabase/functions/*/index.ts
 
   # Veritabanı kural testleri (pgTAP): bütün migration'lar yerel bir Postgres'e (Docker) uygulanır, sonra
   # supabase/tests/database/*.test.sql çalışır. Uzak veritabanına dokunmaz; gizli anahtar gerekmez.
@@ -94,6 +96,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # Supabase'in portları (54320-54329) Linux'un giden bağlantılara rastgele verdiği aralıkta: arada bir dolu çıkıp
+      # "address already in use" ile kalıyordu. Ayrılınca sistem bu portları başka bağlantıya vermez. İlk adım olmalı:
+      # ayırma, önceki adımların (checkout, kurulumlar) çoktan aldığı portu geri almaz.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
@@ -101,3 +107,29 @@ jobs:
           version: 3.6.0
       - run: supabase db start
       - run: supabase test db
+
+  # Uçtan uca: geçici bir Supabase kurulur, uydurma örnek veriler yüklenir, web uygulaması derlenip gerçek tarayıcıda
+  # gezilir (bütün sayfalar + ana akışlar). Uzak veritabanına dokunmaz; gizli anahtar gerekmez. Yerelde: docs/overview.md.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # `db` işiyle aynı neden: Supabase'in portları başka bağlantıya verilmesin; ilk adım olarak kalmalı.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329,54390
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - run: pnpm install --frozen-lockfile
+      - run: supabase start -x studio,postgres-meta,logflare,vector,imgproxy,edge-runtime,mailpit,supavisor,realtime
+      - run: e2e/calistir.sh
+        env:
+          DENO_BIN: deno

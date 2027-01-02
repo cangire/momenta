@@ -5,8 +5,9 @@ import {
   follow,
   getBlockedIds,
   getInbox,
+  getMessages,
   getRelation,
-  markThreadRead,
+  markThreadsRead,
   muteUser,
   report,
   searchUsers,
@@ -14,6 +15,11 @@ import {
   sendRecommendations,
   unblockUser,
   unfollow,
+  clearConversation,
+  deleteMessage,
+  getThreads,
+  listFollowers,
+  removeFollower,
 } from "@/lib/social";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
 
@@ -27,16 +33,33 @@ jest.mock("@/lib/supabase", () => ({
 beforeEach(() => mockDb.reset());
 
 describe("searchUsers", () => {
-  it("filtre sözdizimini bozabilecek karakterler atılır, kendim hariç", async () => {
-    await searchUsers("  a%l_i,(x)  ", "me");
-    const c = mockDb.call("from:profiles");
-    expect(c.args("or")).toEqual([["username.ilike.%alix%,display_name.ilike.%alix%"]]);
-    expect(c.args("neq")).toEqual([["id", "me"]]);
+  it("sunucuda arar; @ ve boşluk atılır, takip durumu gelir", async () => {
+    mockDb.respond("rpc:search_people", {
+      data: [
+        {
+          id: "u1",
+          username: "irem",
+          display_name: "İrem",
+          avatar_url: null,
+          is_private: true,
+          follow_state: "requested",
+        },
+      ],
+    });
+    expect(await searchUsers("  @irem ")).toEqual([
+      { id: "u1", username: "irem", displayName: "İrem", avatarUrl: null, isPrivate: true, followState: "requested" },
+    ]);
+    expect(mockDb.call("rpc:search_people").first("rpc")).toEqual({ p_query: "irem" });
   });
 
   it("2 harften kısa aramada istek atılmaz", async () => {
-    expect(await searchUsers(" a%", "me")).toEqual([]);
+    expect(await searchUsers(" @a")).toEqual([]);
     expect(mockDb.calls).toHaveLength(0);
+  });
+
+  it("hata yutulmaz", async () => {
+    mockDb.respond("rpc:search_people", { error: { message: "x" } });
+    await expect(searchUsers("irem")).rejects.toBeTruthy();
   });
 });
 
@@ -160,23 +183,110 @@ describe("mesajlar", () => {
     });
   });
 
-  it("markThreadRead yalnızca karşı tarafın mesajlarını ve bana gelen öneriyi okundu yapar", async () => {
-    await markThreadRead("me", "r1");
+  it("sendMessage yanıtlanan mesajı ya da öneriyi yazar", async () => {
+    const row = { data: { id: "x", sender_id: "me", body: "s", created_at: "t", read_at: null, reply_to: "m1" } };
+    mockDb.respond("from:recommendation_messages", row);
+    expect((await sendMessage("me", "r1", "s", undefined, { kind: "message", id: "m1" })).replyTo).toBe("m1");
+    expect(mockDb.call("from:recommendation_messages").first("insert")).toMatchObject({ reply_to: "m1" });
+    mockDb.reset();
+    mockDb.respond("from:recommendation_messages", { data: { ...row.data, reply_to: null, replies_rec: true } });
+    expect((await sendMessage("me", "r1", "s", undefined, { kind: "rec", id: "r1" })).repliesRec).toBe(true);
+    expect(mockDb.call("from:recommendation_messages").first("insert")).toMatchObject({ replies_rec: true });
+  });
+
+  it("markThreadsRead yalnızca karşı tarafın mesajlarını ve bana gelen önerileri okundu yapar", async () => {
+    await markThreadsRead("me", ["r1", "r2"]);
     const msgs = mockDb.call("from:recommendation_messages");
     expect(msgs.args("neq")).toEqual([["sender_id", "me"]]);
-    expect(mockDb.call("from:recommendations").args("eq")).toEqual([
-      ["id", "r1"],
-      ["to_user", "me"],
-    ]);
-    expect(mockDb.call("from:notifications").args("eq")).toEqual([
-      ["user_id", "me"],
-      ["url", "/recommendation/r1"],
+    expect(msgs.args("in")).toEqual([["recommendation_id", ["r1", "r2"]]]);
+    const recs = mockDb.call("from:recommendations");
+    expect(recs.args("in")).toEqual([["id", ["r1", "r2"]]]);
+    expect(recs.args("eq")).toEqual([["to_user", "me"]]);
+    const notes = mockDb.call("from:notifications");
+    expect(notes.args("eq")).toEqual([["user_id", "me"]]);
+    expect(notes.args("in")).toEqual([["url", ["/recommendation/r1", "/recommendation/r2"]]]);
+  });
+
+  it("markThreadsRead boş listede istek atmaz", async () => {
+    await markThreadsRead("me", []);
+    expect(mockDb.calls).toHaveLength(0);
+  });
+
+  it("getMessages çok öneride istekleri böler, mesajları eskiden yeniye birleştirir", async () => {
+    const row = (id: string, at: string) => ({ id, recommendation_id: "r", sender_id: "o", body: id, created_at: at });
+    mockDb.respond(
+      "from:recommendation_messages",
+      { data: [row("c", "2026-12-03"), row("a", "2026-12-01")] },
+      { data: [row("b", "2026-12-02")] },
+    );
+    const got = await getMessages(Array.from({ length: 61 }, (_, i) => `r${i}`));
+    expect(got.map((m) => m.id)).toEqual(["a", "b", "c"]);
+    expect(mockDb.calls.filter((c) => c.target === "from:recommendation_messages")).toHaveLength(2);
+  });
+
+  it("şikâyet ettiğim mesajın içeriği gelmez, diğerleri gelir", async () => {
+    const row = (id: string) => ({ id, recommendation_id: "r", sender_id: "o", body: id, created_at: id });
+    mockDb.respond("from:recommendation_messages", { data: [row("b"), row("a")] });
+    mockDb.respond("rpc:my_reported_messages", { data: ["b"] });
+    const got = await getMessages(["r"]);
+    expect(got.map((m) => [m.body, !!m.reported])).toEqual([
+      ["a", false],
+      ["", true],
     ]);
   });
+});
+
+it("mesaj şikâyeti doğrudan tabloya değil fonksiyona gider", async () => {
+  await report("me", "message", "m1", "Spam");
+  await report("me", "group_message", "m2", "Spam");
+  expect(mockDb.calls.map((c) => c.target)).toEqual(["rpc:report_message", "rpc:report_message"]);
+  expect(mockDb.call("rpc:report_message").first("rpc")).toEqual({ p_id: "m1", p_group: false, p_reason: "Spam" });
+});
+
+it("deleteMessage ve clearConversation RPC argümanları; hata yukarı çıkar", async () => {
+  mockDb.respond("rpc:delete_message", { data: null }, { error: { message: "message_not_found" } });
+  await deleteMessage("m1", true);
+  expect(mockDb.call("rpc:delete_message").first("rpc")).toEqual({ p_id: "m1", p_group: true });
+  await expect(deleteMessage("m1")).rejects.toMatchObject({ message: "message_not_found" });
+  await clearConversation("o");
+  expect(mockDb.call("rpc:clear_conversation").first("rpc")).toEqual({ p_other: "o" });
+});
+
+it("getThreads sildiğim sohbetleri vermez, istenirse verir", async () => {
+  const row = (id: string, cleared_at: string | null) => ({
+    id,
+    created_at: "2026-12-01",
+    unread: 0,
+    cleared_at,
+    media_id: "m",
+    media_type: "movie",
+  });
+  const data = [row("r1", null), row("r2", "2026-12-05")];
+  mockDb.respond("rpc:my_recommendation_threads", { data }, { data });
+  expect((await getThreads("me")).map((x) => x.id)).toEqual(["r1"]);
+  expect((await getThreads("me", { cleared: true })).map((x) => x.id)).toEqual(["r1", "r2"]);
 });
 
 it("canCommentOn sunucu hata verirse izin verir (sunucu yine denetler)", async () => {
   mockDb.respond("rpc:can_comment_on", { data: false }, { error: { message: "ağ" } });
   expect(await canCommentOn("o")).toBe(false);
   expect(await canCommentOn("o")).toBe(true);
+});
+
+it("takipçiler: benim takip edildiğim satırlardan, en yeni önce; 1000'den fazlası da gelir", async () => {
+  const row = (id: string) => ({ profiles: { id, username: id, display_name: null, avatar_url: null } });
+  mockDb.respond(
+    "from:follows",
+    { data: Array.from({ length: 1000 }, (_, i) => row(`u${i}`)) },
+    { data: [row("son"), { profiles: null }] },
+  );
+  const list = await listFollowers("me");
+  expect(list).toHaveLength(1001);
+  expect(list[1000].id).toBe("son");
+  expect(mockDb.calls[0].args("eq")).toEqual([["following_id", "me"]]);
+});
+
+it("takipçi çıkarma sunucu hata verirse sessiz kalmaz", async () => {
+  mockDb.respond("rpc:remove_follower", { error: { message: "yok" } });
+  await expect(removeFollower("o")).rejects.toEqual({ message: "yok" });
 });

@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable } from "@/components/pressable";
 import { listPerfClip } from "@/lib/list-perf";
 import type { UserSummary } from "@momenta/shared";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 
 import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
@@ -28,6 +29,7 @@ export function FriendPicker({
       keyExtractor={(f) => f.id}
       ListHeaderComponent={header}
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       contentContainerStyle={styles.list}
       ListEmptyComponent={<Text style={styles.empty}>{t("friendPicker.empty")}</Text>}
       renderItem={({ item }) => {

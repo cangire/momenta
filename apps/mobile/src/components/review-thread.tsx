@@ -2,8 +2,10 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { Review, ReviewReply } from "@momenta/shared";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
+import { ReactionButton } from "@/components/reaction-button";
 import { showError } from "@/lib/report-error";
 import { t } from "@/lib/i18n";
 import { PersonAvatar } from "@/components/people-row";
@@ -101,10 +103,20 @@ export function ReviewThread({
   return (
     <View style={styles.container}>
       <View style={styles.actions}>
-        <Pressable onPress={toggleLike} hitSlop={8} style={styles.action}>
-          <Ionicons name={liked ? "heart" : "heart-outline"} size={18} color={liked ? "#F43F5E" : colors.textMuted} />
+        <ReactionButton
+          effect="like"
+          active={liked}
+          icon={liked ? "heart" : "heart-outline"}
+          size={18}
+          color={liked ? colors.danger : colors.textMuted}
+          onPress={toggleLike}
+          hitSlop={8}
+          style={styles.action}
+          accessibilityLabel={t("common.a11y.like")}
+          accessibilityValue={{ text: String(likes) }}
+        >
           {likes > 0 ? <Text style={[styles.actionText, liked && styles.liked]}>{likes}</Text> : null}
-        </Pressable>
+        </ReactionButton>
         <Pressable onPress={toggleOpen} hitSlop={8} style={styles.action}>
           <Ionicons name="chatbubble-outline" size={17} color={colors.textMuted} />
           <Text style={styles.actionText}>
@@ -185,7 +197,8 @@ function ReplyItem({
           {timeAgoTr(reply.createdAt)}
         </Text>
         {reply.hasSpoiler && !revealed ? (
-          <Pressable onPress={() => setRevealed(true)}>
+          <Pressable onPress={() => setRevealed(true)} style={styles.spoilerRow}>
+            <Ionicons name="warning-outline" size={14} color={colors.textMuted} />
             <Text style={styles.spoilerCover}>{t("reviewThread.spoilerCover")}</Text>
           </Pressable>
         ) : (
@@ -206,14 +219,15 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 18 },
   action: { flexDirection: "row", alignItems: "center", gap: 5 },
   actionText: { color: colors.textMuted, fontSize: 13, fontWeight: "600" },
-  liked: { color: "#F43F5E" },
+  liked: { color: colors.danger },
   thread: { gap: 10, borderLeftWidth: 2, borderLeftColor: colors.border, paddingLeft: 10, marginTop: 2 },
   reply: { flexDirection: "row", gap: 8 },
   replyMeta: { color: colors.textMuted, fontSize: 12 },
   replyName: { color: colors.text, fontWeight: "700", fontSize: 13 },
   replyBody: { color: colors.textSoft, fontSize: 14, lineHeight: 20, marginTop: 2 },
   replyAction: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
-  spoilerCover: { color: colors.textMuted, fontSize: 13, fontWeight: "600", marginTop: 2 },
+  spoilerRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
+  spoilerCover: { flexShrink: 1, color: colors.textMuted, fontSize: 13, fontWeight: "600" },
   composer: { gap: 6 },
   input: {
     backgroundColor: colors.bg,

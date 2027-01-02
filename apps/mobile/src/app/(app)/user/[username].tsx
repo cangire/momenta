@@ -2,25 +2,32 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { type MediaType, type UserSummary } from "@momenta/shared";
 import { Link, Redirect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { t } from "@/lib/i18n";
 import { PosterImage } from "@/components/poster-image";
 import { BadgesSection } from "@/components/badges-section";
+import { openChatWith } from "@/components/new-chat-sheet";
 import { PersonAvatar } from "@/components/people-row";
 import { ReportSheet } from "@/components/report-sheet";
 import { ListsShelf } from "@/components/lists-shelf";
 import { UserCreations } from "@/components/user-creations";
 import { UserLibraryShelves } from "@/components/user-library-shelves";
+import { SeasonCard } from "@/components/season-card";
 import { SupporterBadge } from "@/components/supporter-badge";
+import { SEASONS, useSupporterSeason } from "@/lib/supporter-theme";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
+import { fonts } from "@/constants/fonts";
 import { getLibraryStats, getRecentActivity, type ActivityItem, type LibraryStatRow } from "@/lib/profile";
 import { timeAgoTr } from "@/lib/reviews";
 import {
   blockUser,
   muteUser,
   follow,
+  followsMe,
   getFollowCounts,
   getRelation,
   getUserByUsername,
@@ -54,6 +61,8 @@ interface State {
   user: UserSummary;
   counts: { followers: number; following: number };
   relation: { following: boolean; blocked: boolean; muted: boolean; requested: boolean };
+  /** Seni takip ediyor: sen de onu takip ediyorsan mesaj yazabilirsin. */
+  followsMe: boolean;
   stats: LibraryStatRow[];
   activity: ActivityItem[];
 }
@@ -71,13 +80,14 @@ export default function UserScreen() {
     if (!myId) return null;
     const user = await getUserByUsername(username);
     if (!user) return null;
-    const [counts, relation, stats, activity] = await Promise.all([
+    const [counts, relation, back, stats, activity] = await Promise.all([
       getFollowCounts(user.id),
       getRelation(myId, user.id),
+      followsMe(myId, user.id).catch(() => false),
       getLibraryStats(user.id),
       getRecentActivity(user.id, 10),
     ]);
-    return { user, counts, relation, stats, activity };
+    return { user, counts, relation, followsMe: back, stats, activity };
   }, [myId, username]);
 
   useEffect(() => {
@@ -91,7 +101,9 @@ export default function UserScreen() {
   }, [load, username]);
 
   const current = state?.username === username ? state : null;
+  const season = useSupporterSeason(current?.data?.user.id, current?.data?.user.isSupporter);
   if (profile && username === profile.username) return <Redirect href="/profile" />;
+
   if (!current) {
     return (
       <View style={styles.center}>
@@ -193,46 +205,64 @@ export default function UserScreen() {
         title={t("userScreen.reportTitle", { name })}
       />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.identity}>
-          <PersonAvatar name={name} photoUrl={user.avatarUrl} size={84} />
-          <View style={styles.flex}>
-            <Text style={styles.name}>{name}</Text>
-            {user.isSupporter ? <SupporterBadge /> : null}
-            <Text style={styles.muted}>@{user.username}</Text>
-            <Text style={styles.counts}>
-              <Text style={styles.countValue}>{counts.followers}</Text>{" "}
-              {t("userScreen.followers", { count: counts.followers })} ·{" "}
-              <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
-            </Text>
+        <SeasonCard season={season}>
+          <View style={styles.identity}>
+            <PersonAvatar name={name} photoUrl={user.avatarUrl} size={84} />
+            <View style={styles.flex}>
+              <Text style={styles.name}>{name}</Text>
+              {user.isSupporter ? <SupporterBadge emoji={season ? SEASONS[season].emojis[0] : undefined} /> : null}
+              <Text style={styles.muted}>@{user.username}</Text>
+              <Text style={styles.counts}>
+                <Text style={styles.countValue}>{counts.followers}</Text>{" "}
+                {t("userScreen.followers", { count: counts.followers })} ·{" "}
+                <Text style={styles.countValue}>{counts.following}</Text> {t("userScreen.following")}
+              </Text>
+            </View>
+            <Pressable onPress={openMenu} hitSlop={10}>
+              <Text style={styles.menu}>•••</Text>
+            </Pressable>
           </View>
-          <Pressable onPress={openMenu} hitSlop={10}>
-            <Text style={styles.menu}>•••</Text>
-          </Pressable>
-        </View>
+        </SeasonCard>
 
         {relation.muted && !relation.blocked ? <Text style={styles.mutedNote}>{t("userScreen.mutedNote")}</Text> : null}
         {relation.blocked ? (
           <Text style={styles.blockedNote}>{t("userScreen.blockedNote")}</Text>
         ) : (
-          <Pressable
-            onPress={toggleFollow}
-            disabled={busy}
-            style={[styles.followButton, (relation.following || relation.requested) && styles.followingButton]}
-          >
-            {busy ? (
-              <ActivityIndicator color={colors.text} />
-            ) : (
-              <Text style={styles.followText}>
-                {relation.following
-                  ? t("userScreen.followingBtn")
-                  : relation.requested
-                    ? t("userScreen.requested")
-                    : user.isPrivate
-                      ? t("userScreen.requestFollow")
-                      : t("userScreen.follow")}
-              </Text>
-            )}
-          </Pressable>
+          <View style={styles.actions}>
+            <Pressable
+              onPress={toggleFollow}
+              disabled={busy}
+              style={[styles.followButton, (relation.following || relation.requested) && styles.followingButton]}
+            >
+              {busy ? (
+                <ActivityIndicator color={colors.text} />
+              ) : (
+                <Text style={styles.followText}>
+                  {relation.following
+                    ? t("userScreen.followingBtn")
+                    : relation.requested
+                      ? t("userScreen.requested")
+                      : user.isPrivate
+                        ? t("userScreen.requestFollow")
+                        : t("userScreen.follow")}
+                </Text>
+              )}
+            </Pressable>
+            {relation.following && current.data.followsMe ? (
+              <Pressable
+                onPress={async () => {
+                  setBusy(true);
+                  await openChatWith(user.id);
+                  setBusy(false);
+                }}
+                disabled={busy}
+                accessibilityRole="button"
+                style={styles.followButton}
+              >
+                <Text style={styles.followText}>{t("userScreen.message")}</Text>
+              </Pressable>
+            ) : null}
+          </View>
         )}
 
         {locked && !relation.blocked ? (
@@ -254,7 +284,7 @@ export default function UserScreen() {
           </View>
         ) : null}
 
-        {!hidden ? <BadgesSection userId={user.id} /> : null}
+        {!hidden ? <BadgesSection userId={user.id} supporter={user.isSupporter} /> : null}
 
         {!hidden ? <UserLibraryShelves userId={user.id} name={user.displayName ?? user.username} /> : null}
 
@@ -304,17 +334,18 @@ export default function UserScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingTop: 100, paddingBottom: 48 },
+  content: { padding: 20, paddingTop: HEADER_SPACE, paddingBottom: 48 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
   flex: { flex: 1 },
   identity: { flexDirection: "row", alignItems: "center", gap: 16 },
-  name: { color: colors.text, fontSize: 24, fontWeight: "800" },
+  name: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
   muted: { color: colors.textMuted, fontSize: 13 },
   counts: { color: colors.textMuted, fontSize: 13, marginTop: 6 },
   countValue: { color: colors.text, fontWeight: "800" },
-  menu: { color: colors.textMuted, fontSize: 18, fontWeight: "800" },
+  menu: { color: colors.textMuted, fontSize: 18, fontFamily: fonts.display },
+  actions: { flexDirection: "row", gap: 10, marginTop: 18 },
   followButton: {
-    marginTop: 18,
+    flex: 1,
     backgroundColor: colors.accentFill,
     borderRadius: 10,
     paddingVertical: 12,
@@ -337,8 +368,8 @@ const styles = StyleSheet.create({
   mutedNote: { color: colors.textMuted, fontSize: 13, marginTop: 14 },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 18 },
   stat: { backgroundColor: colors.surface, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, minWidth: 80 },
-  statValue: { color: colors.text, fontSize: 20, fontWeight: "800" },
-  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "800", marginTop: 26, marginBottom: 8 },
+  statValue: { color: colors.text, fontSize: 20, fontFamily: fonts.display },
+  sectionTitle: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginTop: 26, marginBottom: 8 },
   activity: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
   thumb: { width: 36, height: 54, borderRadius: 4, backgroundColor: colors.surface },
   activityTitle: { color: colors.text, fontSize: 15, fontWeight: "700" },

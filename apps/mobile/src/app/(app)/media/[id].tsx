@@ -11,7 +11,7 @@ import { Image } from "expo-image";
 import { Link, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { NotSuggestedButton } from "@/components/not-suggested-button";
 import { PosterImage } from "@/components/poster-image";
@@ -21,6 +21,7 @@ import { LibraryControls } from "@/components/library-controls";
 import { AddToListButton } from "@/components/add-to-list-button";
 import { BookProgress } from "@/components/book-progress";
 import { EpisodeProgress } from "@/components/episode-progress";
+import { Pressable } from "@/components/pressable";
 import { RecommendButton } from "@/components/recommend-button";
 import { BookStores } from "@/components/book-stores";
 import { MemesSection } from "@/components/memes-section";
@@ -29,6 +30,7 @@ import { StorePrices } from "@/components/store-prices";
 import { FallbackCover } from "@/components/fallback-cover";
 import { YoutubeSection } from "@/components/youtube-section";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { supabase } from "@/lib/supabase";
 import { mediaTypeLabels, typeLabelOf } from "@/lib/labels";
 import { dateLocale, formatNumber, t } from "@/lib/i18n";
@@ -196,6 +198,7 @@ export default function MediaDetailScreen() {
       contentContainerStyle={styles.content}
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
     >
       <View style={styles.hero}>
         {d.backdropUrl ? (
@@ -270,6 +273,12 @@ export default function MediaDetailScreen() {
         </View>
       </View>
 
+      {/* Şarkı tek tek işaretlenecek bir şey değil: müzikte önce listeye ekleme gelir. */}
+      {d.type === "music" ? (
+        <View style={styles.playlistAdd}>
+          <AddToListButton mediaId={d.id} title={d.title} filled />
+        </View>
+      ) : null}
       <LibraryControls
         mediaId={d.id}
         type={d.type}
@@ -308,7 +317,7 @@ export default function MediaDetailScreen() {
       />
       <View style={styles.recommend}>
         <RecommendButton mediaId={d.id} title={d.title} />
-        <AddToListButton mediaId={d.id} title={d.title} />
+        {d.type === "music" ? null : <AddToListButton mediaId={d.id} title={d.title} />}
         <Link href={{ pathname: "/group-new", params: { mediaId: d.id, title: d.title } }} asChild>
           <Pressable style={({ pressed }) => pressed && { opacity: 0.7 }}>
             <View style={styles.groupLink}>
@@ -358,7 +367,7 @@ export default function MediaDetailScreen() {
           <Text style={styles.sectionTitle}>
             {d.castKind === "characters" ? t("mediaDetail.characters") : t("mediaDetail.actors")}
           </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.castRow}>
+          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.castRow}>
             {d.cast.map((c) => {
               const card = (
                 <View style={styles.castItem}>
@@ -592,6 +601,7 @@ function ProviderChip({ availability: a }: { availability: Availability }) {
 }
 
 const styles = StyleSheet.create({
+  playlistAdd: { paddingHorizontal: 20, marginTop: 20 },
   creationLink: {
     flexDirection: "row",
     alignItems: "center",
@@ -607,15 +617,15 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 48 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", padding: 24 },
   hero: { height: 240, backgroundColor: colors.surface },
-  heroShade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(14,14,18,0.45)" },
+  heroShade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.shade },
   header: { flexDirection: "row", gap: 16, paddingHorizontal: 20, marginTop: -60 },
   poster: { width: 110, height: 165, borderRadius: 10, backgroundColor: colors.surface },
   posterSquare: { height: 110 },
   posterEmpty: { borderWidth: 1, borderColor: colors.border },
   headerInfo: { flex: 1, justifyContent: "flex-end", gap: 4 },
-  title: { color: colors.text, fontSize: 24, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 24, fontFamily: fonts.display },
   facts: { color: colors.textSoft, fontSize: 14 },
-  score: { color: "#FBBF24", fontSize: 15, fontWeight: "700" },
+  score: { color: colors.star, fontSize: 15, fontWeight: "700" },
   momentaScore: { color: colors.accent, fontSize: 13, fontWeight: "700" },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 20, marginTop: 16 },
@@ -632,7 +642,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: colors.text,
     fontSize: 19,
-    fontWeight: "800",
+    fontFamily: fonts.display,
     paddingHorizontal: 20,
     marginTop: 28,
     marginBottom: 10,
@@ -652,7 +662,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   providerLogo: { width: 36, height: 36 },
-  price: { color: "#34D399", fontSize: 14, fontWeight: "700" },
+  price: { color: colors.ok, fontSize: 14, fontWeight: "700" },
   providerNoLogo: { paddingLeft: 12, paddingVertical: 9 },
   note: { color: colors.textMuted, fontSize: 12, marginTop: 8 },
   providerName: { color: colors.text, fontSize: 14, fontWeight: "600", maxWidth: 140 },

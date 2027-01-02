@@ -1,8 +1,9 @@
 import type { PersonSummary } from "@momenta/shared";
 import { Link } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { PersonAvatar } from "@/components/people-row";
+import { Pressable } from "@/components/pressable";
 
 import { styles } from "./styles";
 

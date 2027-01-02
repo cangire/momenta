@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 
 import { ErrorText } from "@/components/form";
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { t } from "@/lib/i18n";
 import { type OAuthProvider, signInWithProvider } from "@/lib/oauth";
@@ -26,6 +27,7 @@ export function SocialSignIn({ accepted }: { accepted: boolean }) {
     try {
       const result = await signInWithProvider(provider);
       if (result === "error") setError(t("signIn.oauthFailed"));
+      if (result === "closed") setError(t("authErrors.closed"));
     } catch {
       setError(t("signIn.oauthFailed"));
     } finally {

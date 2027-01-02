@@ -20,6 +20,9 @@ jest.mock("react-native-safe-area-context", () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   SafeAreaView: require("react-native").View,
 }));
+jest.mock("@/components/meme-picker", () => ({ MemePicker: () => null }));
+jest.mock("@/components/meme-view", () => ({ MemeView: () => null }));
+jest.mock("@/components/reaction-button", () => ({ ReactionButton: () => null }));
 jest.mock("@/components/poster-image", () => ({ PosterImage: () => null }));
 jest.mock("@/components/people-row", () => ({ PersonAvatar: () => null }));
 jest.mock("@/components/report-sheet", () => ({ ReportSheet: () => null }));

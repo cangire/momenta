@@ -1,12 +1,14 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { FallbackCover } from "@/components/fallback-cover";
 import { useMediaMenu } from "@/components/media-menu";
+import { Pressable } from "@/components/pressable";
 import { PosterImage } from "@/components/poster-image";
 import { colors } from "@/constants/colors";
+import { fonts } from "@/constants/fonts";
 import { dayTitle } from "@/lib/calendar";
 import { useHiddenTypes } from "@/lib/content-types";
 import {
@@ -269,7 +271,7 @@ export function DayReleaseList({
 
 const styles = StyleSheet.create({
   section: { marginTop: 22, gap: 2 },
-  heading: { color: colors.text, fontSize: 18, fontWeight: "800", marginBottom: 6 },
+  heading: { color: colors.text, fontSize: 18, fontFamily: fonts.display, marginBottom: 6 },
   tabs: { flexDirection: "row", flexWrap: "wrap", columnGap: 18 },
   headingOff: { color: colors.textMuted },
   spinner: { alignSelf: "flex-start", marginVertical: 10 },

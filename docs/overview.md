@@ -61,9 +61,9 @@ Komutlar (kökten): `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (`tes
 - **İçerik:** `media/[id]`, `person/[id]`, `discover`, `upcoming`, `calendar`, `reels`, `assistant`, `taste`,
   `bulk-add`, `video-import`, `music-import`.
 - **Sosyal:** `user/[username]`, `user-library`, `post-new`, `post/[id]`, `activity`, `recommendation/[id]`, `inbox`,
-  `group/*`, `notifications`, `follow-requests`, `muted`, `community`, `list/*`, `voice`.
+  `group/*`, `notifications`, `follow-requests`, `muted`, `blocked`, `community`, `list/*`, `voice`.
 - **Yaratıcı:** `meme-new`, `meme/[id]`, `meme-list`, `gifs`, `creation-new`, `creation/[id]`, `creator`.
-- **Ayarlar:** `settings`, `profile-edit`, `privacy-settings`, `notification-settings`, `content-types`,
+- **Ayarlar:** `settings` (kategoriler), `settings/[section]` (satırları `components/settings/`), `profile-edit`, `privacy-settings`, `notification-settings`, `content-types`,
   `membership`, `feedback`, `appeals`, `stats`, `guide`.
 - **Yönetici:** `admin`, `admin-appeals`, `admin-feedback`, `admin-members`, `admin-team`, `admin-usage`, `admin-ads`.
 - **Herkese açık web:** `privacy`, `terms`, `kvkk`, `delete-account`, `s/[kind]/[id]` (paylaşım bağlantısı önizlemesi).
@@ -147,7 +147,8 @@ Postgres, Auth, Storage, Realtime ve Edge Functions kullanılır. Yalnızca uzak
 - **Sosyal ve yaratıcı:** `community` (gönderi ve yorum yazma, dil denetimi, yorum izni), `voice` (LiveKit anahtarı,
   VoIP push).
 - **Yapay zekâ:** `assistant`, `suggestions`, `meme-ai`, `creator-ai` (Haiku); `feedback-triage` (Opus); moderasyon
-  `moderate-meme` ve `moderate-report` (Haiku); `spoiler-check`.
+  `moderate-meme` ve `moderate-report` (Haiku); `spoiler-check`; `momo` (kedinin başlama, sezon sonu ve bitirmedeki sözü, günde 5, en çok 2'si Sonnet'e yazdırılır;
+  yazılan cümle `momo_lines`ta saklanır, aynı esere aynı şeyi yapanlara ondan gösterilir; çok bilinen eserlerinki, sezon sezon, hazır: `_shared/momo-seed.json`).
 - **Hesap:** `username-login`, `delete-account`, `export-data` (KVKK / GDPR veri indirme), `revenuecat-webhook`.
 - **Gece işleri (pg_cron):**
   - takvim ve bildirim: `release-calendar`, `availability-watch`, `price-watch`, `person-releases`;
@@ -208,9 +209,10 @@ Comic Vine ve Deezer şartlara uymadığı için çıkarıldı.
 - **Paylaşım sayfaları:** `mymomenta.app/s/<tür>/<kimlik>`, Cloudflare Worker (`share-worker/`). Sunucuda üretilen
   ~10 KB HTML ve bağlantı önizlemesi (og:*); mymomenta.app'teki diğer adresler expo.app'e yönlenir. Yayın:
   `share-worker/wrangler.toml`.
-- **CI** (`.github/workflows/ci.yml`), her PR'da iki iş çalışır:
-  - `check`: tip kontrolü, lint, jest, Deno testleri.
+- **CI** (`.github/workflows/ci.yml`), her PR'da üç iş çalışır:
+  - `check`: tip kontrolü (uygulama ve edge fonksiyonları), lint, jest, Deno testleri.
   - `db`: bütün migration'lar boş bir yerel Postgres'e uygulanır, ardından pgTAP kural testleri çalışır.
+  - `e2e`: örnek verili geçici bir Supabase'e karşı web uygulaması gerçek tarayıcıda gezilir.
 - **Mağaza:** App Store ve Google Play hazırlığı (`docs/app-store.md`,
   `docs/google-play.md`, `docs/testflight.md`).
 
@@ -224,7 +226,13 @@ Comic Vine ve Deezer şartlara uymadığı için çıkarıldı.
 | Veritabanı kuralları | pgTAP                      | `supabase/tests/database/*.test.sql`                      | 23       |
 
 Kural: her geliştirme aynı PR'da testleriyle gelir. RLS, tetikleyici ya da security definer değişikliğine pgTAP testi
-yazılır. Uçtan uca arayüz testi yok; `scripts/load/k6-read.js` okuma yük testi.
+yazılır. `scripts/load/k6-read.js` okuma yük testi.
+
+Uçtan uca testler `e2e/` klasöründedir: `sayfalar.test.mjs` bütün sayfaları açar (çökme, boş ekran, reddedilen veritabanı
+isteği), `akislar.test.mjs` ana akışları kullanıcı gibi dener. Yeni sayfa eklenince adresi `sayfalar.test.mjs`'e yazılır,
+yoksa test kalır. Yerelde (Docker ve Chrome gerekir): `supabase start`, sonra `pnpm e2e`. Yalnızca yerel Supabase'e karşı
+çalışır. Dış servis isteyen fonksiyonlar (arama, öneri, kişi sayfası, reels) ve telefona özgü parçalar (kamera, bildirim,
+sesli sohbet) burada denenmez.
 
 ## 8. Hukuk ve gizlilik
 

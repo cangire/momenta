@@ -13,7 +13,7 @@ import { logError } from "@/lib/report-error";
 import { supabase } from "@/lib/supabase";
 
 export type OAuthProvider = "google" | "apple";
-export type OAuthResult = "ok" | "cancelled" | "error";
+export type OAuthResult = "ok" | "cancelled" | "error" | "closed";
 
 /** Dönüş adresinden kod ya da sağlayıcı hatası (sorgu ya da # kısmında gelebilir). */
 export function parseAuthReturn(url: string): { code: string | null; error: string | null } {
@@ -109,7 +109,7 @@ export async function signInWithProvider(provider: OAuthProvider): Promise<OAuth
     rememberProvider(null);
     return "cancelled";
   }
-  const { code } = parseAuthReturn(result.url);
-  if (!code) return "error";
+  const { code, error: returned } = parseAuthReturn(result.url);
+  if (!code) return /banned/i.test(returned ?? "") ? "closed" : "error";
   return (await exchangeCodeOnce(code)) ? "ok" : "error";
 }

@@ -11,10 +11,10 @@ import type { MomentaWidgetProps } from "./widget-props";
  */
 const MomentaWidget = (props: MomentaWidgetProps) => {
   "widget";
-  const BG = "#0E0E12";
-  const ACCENT = "#A78BFA";
-  const TEXT = "#FFFFFF";
-  const MUTED = "#A1A1AA";
+  const BG = "#1A080D";
+  const ACCENT = "#FF7A4F";
+  const TEXT = "#FBEFEA";
+  const MUTED = "#CFA5A3";
   const current = props.current ?? [];
   const upcoming = props.upcoming ?? [];
   const empty = !props.signedIn || (current.length === 0 && upcoming.length === 0);

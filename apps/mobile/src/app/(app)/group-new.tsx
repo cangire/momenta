@@ -2,13 +2,15 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { UserSummary } from "@momenta/shared";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pressable } from "@/components/pressable";
 import { t } from "@/lib/i18n";
 import { Button, ErrorText, TextField } from "@/components/form";
 import { FriendPicker } from "@/components/friend-picker";
 import { colors } from "@/constants/colors";
+import { HEADER_SPACE } from "@/constants/layout";
 import { createGroup, getMyGroups, type GroupSummary } from "@/lib/groups";
 import { listMutuals } from "@/lib/social";
 import { useAuth } from "@/providers/auth-provider";
@@ -125,7 +127,7 @@ export default function NewGroupScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg, paddingTop: 90 },
+  container: { flex: 1, backgroundColor: colors.bg, paddingTop: HEADER_SPACE - 10 },
   spinner: { marginTop: 30 },
   header: { gap: 8, paddingTop: 10 },
   label: { color: colors.textSoft, fontSize: 13, fontWeight: "700", marginTop: 8 },

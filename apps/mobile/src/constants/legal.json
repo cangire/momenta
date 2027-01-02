@@ -19,11 +19,12 @@
             "Hesap: e-posta adresin, kullanıcı adın, görünen adın, profil fotoğrafın ve şifren (şifre yalnızca şifrelenmiş olarak saklanır).",
             "Google ya da Apple ile giriş (isteğe bağlı): bu yolu seçersen sağlayıcı bize e-posta adresini ve izin verdiysen adını iletir; Apple'da gerçek e-postan yerine Apple'ın yönlendirme adresi olabilir. Google ya da Apple şifren bize gelmez. Apple ile girişte, hesabını sildiğinde Apple bağlantısını da kaldırabilmek için Apple'ın verdiği bir anahtar saklanır; hesabınla birlikte silinir.",
             "Kütüphane ve etkinlik: eklediğin içerikler, seçtiğin sevdiğin türler, önerilmesini istemediğin içerikler, durumları, bitirme tarihleri, okuma ve izleme ilerlemen, puanların, yorumların, eleştirilerin, listelerin, takip ettiğin kişiler, beğenilerin.",
-            "Paylaşımların: eserlerin (metin, görsel, bağlantılar), anlıklar ve kesitler (görsel, video, ses kaydı), yorumların, mesajların ve grup sohbetlerin.",
+            "Konserlerin: takvimine eklediğin konserlerin sanatçısı, tarihi ve yazdıysan yeri. Yalnızca sen görürsün; sildiğinde ya da hesabını kapattığında silinir.",
+            "Paylaşımların: eserlerin (metin, görsel, bağlantılar), anlıklar ve kesitler (görsel, video, ses kaydı), yorumların, mesajların, grup sohbetlerin, açtığın anketler, verdiğin oylar ve mesajlara ve önerilere verdiğin tepkiler.",
             "Sesli sohbet: görüşmeler canlı iletilir, kaydedilmez. Kimin hangi odaya katıldığı ve arama bildirimleri tutulur.",
             "Cihaz: bildirim göndermek için bildirim ve arama (VoIP) anahtarları, cihaz türü.",
             "Bağladığın hesaplar: Steam ya da Xbox hesabını bağlarsan oyun kütüphanen ve oynama süren; içe aktardığın müzik dosyalarındaki liste bilgileri.",
-            "Satın almalar: üyelik ve öne çıkarma satın alımlarının durumu (ödeme bilgilerini Apple / Google işler, biz görmeyiz).",
+            "Satın almalar: üyelik ve öne çıkarma satın alımlarının durumu (ödeme bilgilerini Apple / Google işler, biz görmeyiz). RevenueCat, satın alma işlemleri için IP adresinden ülkeni belirleyebilir; kesin konumun alınmaz.",
             "Kullanım: eser sayfası görüntülenmeleri, sponsorlu kart görülme / tıklanma sayıları (üreticilere toplu istatistik olarak gösterilir). Uygulamayı geliştirmek için hangi ekranın ve özelliğin günde kaç kez kullanıldığını ve ekranların kaç saniyede açıldığını da sayarız; bu sayılar kimliğinle, cihazınla ya da IP adresinle ilişkilendirilmez, yalnızca gün ve platform (iOS / Android / web) başına toplam olarak tutulur. Kötüye kullanımı önlemek için IP adresinin tek yönlü, tuzlu bir özeti en fazla 2 saat saklanır ve bu sayılarla ilişkilendirilmez.",
             "Hata ve çökme kayıtları: uygulama hata verdiğinde ya da çöktüğünde hatanın ayrıntıları, cihaz ve uygulama sürümü, kullanıcı kimliğin (e-posta ya da adın değil) ve hatadan önceki ekranın kısa bir kaydı Sentry'ye gönderilir. Bu kayıtta ekrandaki tüm yazılar ve görseller maskelenir; yalnızca ekranın yerleşimi ve dokunuşlar görünür. Kayıtlar hataları bulup düzeltmek için kullanılır ve en fazla 90 gün saklanır.",
             "Yapay zekâyla meme düzenleme: meme editöründe yapay zekâya bir komut yazarsan, komutun ve düzenlediğin görselin küçültülmüş bir kopyası (üstündeki yazı ve çıkartmalarla) düzenleme adımlarını önermesi için Anthropic'e gönderilir. Görsel ve komut bizim tarafımızda saklanmaz; yalnızca kullanım sayısı ve maliyet takibi için istek sayısı kaydedilir. Bu özelliği kullanmak isteğe bağlıdır."
@@ -34,7 +35,7 @@
           "p": [
             "Hizmeti sunmak: hesabını açmak, kütüphaneni tutmak, paylaşımlarını ve mesajlarını iletmek, bildirim göndermek, sesli sohbeti kurmak.",
             "Kişiselleştirme: zevkine göre öneriler, \"Sana özel\" akış ve ilgilenebileceğin sponsorlu kartlar.",
-            "Güvenlik ve topluluk kuralları: hakaret, nefret söylemi, müstehcenlik ve spam'i önlemek için paylaşılan metin ve görseller otomatik denetimden (yapay zekâ) geçer; şikâyet edilen içerikler yönetici tarafından incelenir.",
+            "Güvenlik ve topluluk kuralları: hakaret, nefret söylemi, müstehcenlik ve spam'i önlemek için paylaşılan metin ve görseller otomatik denetimden (yapay zekâ) geçer; şikâyet edilen içerikler yönetici tarafından incelenir. Bir mesajı şikâyet edersen yalnızca o mesajın bir kopyası incelemeye alınır: yapay zekâ (Anthropic) ön değerlendirme yapar, kararı yönetici verir. Sohbetin geri kalanı incelenmez. Kopya en fazla 30 gün saklanır.",
             "Ödemeler: üyeliğini ve öne çıkarmalarını etkinleştirmek.",
             "Hataları bulup düzeltmek ve uygulamayı geliştirmek."
           ]
@@ -42,11 +43,13 @@
         {
           "h": "Kimlerle paylaşıyoruz",
           "p": [
-            "Hizmeti sunmamıza yardım eden hizmet sağlayıcılar (veri işleyenler): Supabase (veritabanı, oturum, dosya depolama, sunucu fonksiyonları), RevenueCat (satın alma doğrulama), Apple ve Google (uygulama mağazası, ödeme, bildirim, isteğe bağlı Google / Apple ile giriş), Expo (bildirim iletimi, uygulama derleme), LiveKit (sesli sohbet iletimi), Anthropic (içerik denetimi, asistan önerileri ve yapay zekâyla meme düzenleme; yalnızca denetlenen ya da düzenlenen metin / görsel gönderilir), Brevo (e-posta gönderimi), Sentry (hata ve çökme takibi), Cloudflare Turnstile (giriş ve kayıtta bot koruması; tarayıcı ve cihaz sinyalleri doğrulama için işlenir, saklanmaz).",
+            "Hizmeti sunmamıza yardım eden hizmet sağlayıcılar (veri işleyenler): Supabase (veritabanı, oturum, dosya depolama, sunucu fonksiyonları), RevenueCat (satın alma doğrulama), Apple ve Google (uygulama mağazası, ödeme, bildirim, isteğe bağlı Google / Apple ile giriş), Expo (bildirim iletimi, uygulama derleme), LiveKit (sesli sohbet iletimi), Anthropic (içerik denetimi, asistan önerileri, kedi Momo'nun kısa cümleleri ve yapay zekâyla meme düzenleme; yalnızca denetlenen ya da düzenlenen metin / görsel gönderilir, Momo için yalnızca içeriğin adı, türü, tarzı ve onunla ne yaptığın (ör. 2. sezonu bitirdin)), Brevo (e-posta gönderimi), Sentry (hata ve çökme takibi), Cloudflare Turnstile (giriş ve kayıtta bot koruması; tarayıcı ve cihaz sinyalleri doğrulama için işlenir, saklanmaz).",
             "İçerik bilgisi aldığımız servislere (TMDB, IGDB, Steam, Xbox, Open Library, Apple, IsThereAnyDeal, YouTube) kişisel verin gönderilmez; yalnızca içerik aramaları ve bağladığın hesaplar için gereken kimlikler iletilir.",
             "Momenta, fragman, sahne ve video aramaları için YouTube API Hizmetleri'ni kullanır. YouTube videolarını izlediğinde YouTube Hizmet Şartları (https://www.youtube.com/t/terms) ve Google Gizlilik Politikası (https://policies.google.com/privacy) geçerlidir. Momenta'nın YouTube verilerine erişimini Google güvenlik ayarlarından (https://security.google.com/settings/security/permissions) kaldırabilirsin.",
-            "GIF'ler KLIPY (KIKLIKO, Inc., ABD) tarafından sağlanır. GIF ekranını açtığında ve arama yaptığında istekler doğrudan cihazından KLIPY'ye gider; KLIPY bu sırada IP adresini ve cihaz / uygulama bilgisini görür. Aramaların ve paylaştığın GIF'ler, kim olduğunu göstermeyen sabit bir kodla (hesap kimliğinin geri çevrilemez özeti) KLIPY'ye bildirilir; adın, e-postan ya da hesap kimliğin gönderilmez. KLIPY'nin gizlilik politikası: https://klipy.com/support/privacy-policy",
-            "Herkese açık olanlar: profilin, herkese açık listelerin, yorumların, paylaşımların, yeniden gönderilerin ve beğeni sayıları diğer kullanıcılara görünür. Mesajların yalnızca karşı taraf / grup üyeleri tarafından görülür. Bir grubun davet bağlantısını paylaşırsan, bağlantıyı açan herkes grubun adını ve üye sayısını görür; üyelerin kim olduğunu ve mesajları görmez. Bir gönderiyi \"Yalnızca takipçilerim\" olarak paylaşırsan onu yalnızca takipçilerin görür ve yeniden gönderilemez. Ayarlar → Gizlilik'ten kimlerin yorum yazabileceğini (herkes ya da yalnızca takipçilerin) seçebilirsin. Aynı ekrandan hesabını gizli yapabilirsin: o zaman seni takip etmek için istek gönderilir, takipçin olmayanlar yalnızca adını, fotoğrafını ve takipçi sayılarını görür. Takip istekleri kabul ya da reddedilene, hesabın silinene kadar saklanır ve veri dışa aktarımına dahildir.",
+            "GIF'ler KLIPY (KIKLIKO, Inc., ABD) tarafından sağlanır. GIF ekranını açtığında ve arama yaptığında istekler doğrudan cihazından KLIPY'ye gider; KLIPY bu sırada IP adresini ve cihaz / uygulama bilgisini görür. Sohbette, akışta ya da yorumlarda bir GIF gördüğünde de görsel doğrudan KLIPY'den yüklenir. Aramaların ve paylaştığın GIF'ler, kim olduğunu göstermeyen sabit bir kodla (hesap kimliğinin geri çevrilemez özeti) KLIPY'ye bildirilir; adın, e-postan ya da hesap kimliğin gönderilmez. KLIPY'nin gizlilik politikası: https://klipy.com/support/privacy-policy",
+            "Android'de fotoğraftan arka plan silerken Google ML Kit kullanılır. Fotoğrafın telefonunda işlenir, Google'a gönderilmez; Google yalnızca cihaz ve uygulama bilgisi, kurulum kimliği ve performans gibi teknik ölçümleri alır.",
+            "Herkese açık olanlar: profilin, herkese açık listelerin, yorumların, paylaşımların, yeniden gönderilerin ve beğeni sayıları diğer kullanıcılara görünür. Mesajların yalnızca karşı taraf / grup üyeleri tarafından görülür. Bir grubun davet bağlantısını paylaşırsan, bağlantıyı açan herkes grubun adını ve üye sayısını görür; üyelerin kim olduğunu ve mesajları görmez. Grup sohbetindeki bir ankette verdiğin oy o grubun üyelerine, kişi sohbetindeki ankette ise karşı tarafa adınla görünür; akıştaki anketlerde yalnızca oy sayıları görünür, kimin neye oy verdiği diğer kullanıcılara gösterilmez. Bir mesaja ya da öneriye verdiğin tepkiyi, adınla birlikte yalnızca o sohbettekiler görür. Bir gönderiyi \"Yalnızca takipçilerim\" olarak paylaşırsan onu yalnızca takipçilerin görür ve yeniden gönderilemez. Ayarlar → Gizlilik'ten kimlerin yorum yazabileceğini (herkes ya da yalnızca takipçilerin) seçebilirsin. Aynı ekrandan hesabını gizli yapabilirsin: o zaman seni takip etmek için istek gönderilir, takipçin olmayanlar yalnızca adını, fotoğrafını ve takipçi sayılarını görür. Takip istekleri kabul ya da reddedilene, hesabın silinene kadar saklanır ve veri dışa aktarımına dahildir.",
+            "Grup fotoğrafı: bir gruba fotoğraf koyarsan yalnızca grubun üyeleri görür. Fotoğraf değiştirilince, kaldırılınca, grup dağıtılınca ya da hesabını silince silinir.",
             "Yasal zorunluluk hâlinde yetkili kurumlarla."
           ]
         },
@@ -59,13 +62,13 @@
         {
           "h": "Ne kadar saklıyoruz",
           "p": [
-            "Hesabın açık olduğu sürece. Hesabını sildiğinde (Ayarlar → Hesabı sil) profilin, kütüphanen, paylaşımların, mesajların ve yüklediğin dosyalar silinir; kaldırılan içeriklerin kopyaları inceleme için en fazla 30 gün, yasal yükümlülükler gereken kayıtlar ise ilgili süre boyunca tutulur."
+            "Hesabın açık olduğu sürece. Hesabını sildiğinde (Ayarlar → Hesap → Hesabımı sil) profilin, kütüphanen, paylaşımların, mesajların ve yüklediğin dosyalar silinir; kaldırılan içeriklerin kopyaları inceleme için en fazla 30 gün, yasal yükümlülükler gereken kayıtlar ise ilgili süre boyunca tutulur. Topluluk kurallarını ihlal ettiği için kapatılan hesaplar 30 gün itiraz için saklanır, sonra silinir. Aynı e-postayla yeni hesap açılmasını önlemek için e-posta adresinin geri çevrilemez bir özeti 1 yıl tutulur."
           ]
         },
         {
           "h": "Hakların",
           "p": [
-            "Verilerine erişme, düzeltme, silme, işlenmesine itiraz etme ve KVKK'nın 11. maddesindeki diğer hakların için uygulamadan (Ayarlar → Geri bildirim gönder) ya da {contact} adresinden bize ulaşabilirsin. Profilini ve paylaşımlarını uygulamadan düzenleyebilir, hesabını uygulamadan silebilirsin."
+            "Verilerine erişme, düzeltme, silme, işlenmesine itiraz etme ve KVKK'nın 11. maddesindeki diğer hakların için uygulamadan (Ayarlar → Yardım → Geri bildirim gönder) ya da {contact} adresinden bize ulaşabilirsin. Profilini ve paylaşımlarını uygulamadan düzenleyebilir, hesabını uygulamadan silebilirsin."
           ]
         },
         {
@@ -156,7 +159,7 @@
         {
           "h": "İşlenen veriler ve amaçlar",
           "p": [
-            "Kimlik ve iletişim (kullanıcı adı, görünen ad, e-posta), kullanıcı işlem verileri (kütüphane, puanlar, yorumlar, mesajlar, paylaşımlar, beğeniler, takipler), görsel ve işitsel veriler (profil fotoğrafı, yüklediğin görsel / video / ses), işlem güvenliği verileri (oturum, cihaz bildirim anahtarları, hata kayıtları) ve müşteri işlem verileri (abonelik ve satın alma durumu).",
+            "Kimlik ve iletişim (kullanıcı adı, görünen ad, e-posta), kullanıcı işlem verileri (kütüphane, puanlar, yorumlar, mesajlar, paylaşımlar, beğeniler, takipler, anketler, anket oyları, mesaj ve öneri tepkileri), görsel ve işitsel veriler (profil fotoğrafı, yüklediğin görsel / video / ses), işlem güvenliği verileri (oturum, cihaz bildirim anahtarları, hata kayıtları) ve müşteri işlem verileri (abonelik ve satın alma durumu, satın alma sırasında IP adresinden belirlenen ülke).",
             "Bu veriler; üyelik sözleşmesinin kurulması ve ifası, hizmetin sunulması ve kişiselleştirilmesi, topluluk güvenliğinin ve içerik denetiminin sağlanması, bilgi güvenliği ve hukuki yükümlülüklerin yerine getirilmesi amaçlarıyla işlenir."
           ]
         },
@@ -169,7 +172,8 @@
         {
           "h": "Aktarım",
           "p": [
-            "Verilerin, hizmetin sunulması için çalıştığımız ve sunucuları yurt dışında (Avrupa Birliği, Amerika Birleşik Devletleri) bulunan hizmet sağlayıcılarına (barındırma, ödeme doğrulama, bildirim, Google / Apple ile giriş, sesli sohbet iletimi, içerik denetimi ve yapay zekâyla düzenleme, e-posta, hata takibi, bot koruması) KVKK'nın 8. ve 9. maddelerine uygun olarak aktarılır. Gizlilik Politikası'nda bu sağlayıcılar listelenmiştir."
+            "Verilerin, hizmetin sunulması için çalıştığımız ve sunucuları yurt dışında (Avrupa Birliği, Amerika Birleşik Devletleri) bulunan hizmet sağlayıcılarına (barındırma, ödeme doğrulama, bildirim, Google / Apple ile giriş, sesli sohbet iletimi, içerik denetimi ve yapay zekâyla düzenleme, e-posta, hata takibi, bot koruması) KVKK'nın 8. ve 9. maddelerine uygun olarak aktarılır. Gizlilik Politikası'nda bu sağlayıcılar listelenmiştir.",
+            "Android'de fotoğraftan arka plan silerken Google ML Kit kullanılır. Fotoğrafın telefonunda işlenir, Google'a gönderilmez; Google yalnızca cihaz ve uygulama bilgisi, kurulum kimliği ve performans gibi teknik ölçümleri alır."
           ]
         },
         {
@@ -208,7 +212,7 @@
         {
           "h": "Neler silinir",
           "p": [
-            "Profilin, kullanıcı adın, kütüphanen, puanların, yorumların, eleştirilerin, listelerin, paylaşımların (eserler, anlıklar, kesitler), mesajların ve grup sohbetlerin, yüklediğin dosyalar, bağladığın hesaplar (Steam, Xbox) ve cihazının bildirim anahtarları."
+            "Profilin, kullanıcı adın, kütüphanen, puanların, yorumların, eleştirilerin, listelerin, paylaşımların (eserler, anlıklar, kesitler), mesajların ve grup sohbetlerin, anketlerin ve oyların, yüklediğin dosyalar, bağladığın hesaplar (Steam, Xbox) ve cihazının bildirim anahtarları."
           ]
         },
         {
@@ -241,11 +245,12 @@
               "Account: your email address, username, display name, profile photo and password (the password is only stored encrypted).",
               "Sign in with Google or Apple (optional): if you choose this, the provider sends us your email address and, if you allow it, your name; with Apple this may be Apple's relay address instead of your real email. Your Google or Apple password never reaches us. With Apple sign-in we keep a token issued by Apple so we can also remove the Apple connection when you delete your account; it is deleted together with your account.",
               "Library and activity: the titles you add, the favorite genres you pick, the titles you don't want suggested, their statuses, finish dates, your reading and watching progress, your ratings, reviews, critiques, lists, the people you follow and your likes.",
-              "Your posts: your creations (text, images, links), moments and clips (images, video, voice recordings), your comments, messages and group chats.",
+              "Your concerts: the artist, date and, if you enter it, venue of the concerts you add to your calendar. Only you can see them; they are deleted when you delete them or close your account.",
+              "Your posts: your creations (text, images, links), moments and clips (images, video, voice recordings), your comments, messages, group chats, the polls you start, the votes you cast and your reactions to messages and recommendations.",
               "Voice chat: calls are transmitted live and are not recorded. We keep who joined which room and call notifications.",
               "Device: notification and call (VoIP) tokens used to send notifications, and the device type.",
               "Linked accounts: if you link your Steam or Xbox account, your game library and playtime; list information from music files you import.",
-              "Purchases: the status of membership and promotion purchases (payment details are handled by Apple / Google; we never see them).",
+              "Purchases: the status of membership and promotion purchases (payment details are handled by Apple / Google; we never see them). RevenueCat may use your IP address to determine your country for purchases; your precise location is not collected.",
               "Usage: creation page views, sponsored card impressions / clicks (shown to creators as aggregate statistics). To improve the app we also count how many times a day each screen and feature is used and how many seconds screens take to open; these counts are not linked to your identity, device or IP address and are kept only as totals per day and platform (iOS / Android / web). To prevent abuse, a one-way, salted summary of your IP address is kept for at most 2 hours and is not linked to these counts.",
               "Error and crash logs: when the app hits an error or crashes, the error details, device and app version, your user ID (not your email or name) and a short recording of the screen before the error are sent to Sentry. All text and images on screen are masked in this recording; only the screen layout and taps are visible. These logs are used to find and fix bugs and are kept for at most 90 days.",
               "AI meme editing: if you type a command to the AI in the meme editor, your command and a downscaled copy of the image you're editing (with its text and stickers) are sent to Anthropic so it can suggest the editing steps. We don't store the image or the command; we only record the number of requests for usage limits and cost tracking. Using this feature is optional."
@@ -256,7 +261,7 @@
             "p": [
               "To provide the service: creating your account, keeping your library, delivering your posts and messages, sending notifications and setting up voice chat.",
               "Personalization: recommendations based on your taste, the \"For you\" feed and sponsored cards you may be interested in.",
-              "Safety and community guidelines: shared text and images go through automated (AI) moderation to prevent insults, hate speech, obscenity and spam; reported content is reviewed by an administrator.",
+              "Safety and community guidelines: shared text and images go through automated (AI) moderation to prevent insults, hate speech, obscenity and spam; reported content is reviewed by an administrator. If you report a message, a copy of only that message is taken for review: AI (Anthropic) makes a first assessment and an administrator decides. The rest of the chat is not reviewed. The copy is kept for up to 30 days.",
               "Payments: activating your membership and promotions.",
               "Finding and fixing bugs and improving the app."
             ]
@@ -264,11 +269,13 @@
           {
             "h": "Who we share it with",
             "p": [
-              "Service providers that help us run the service (data processors): Supabase (database, sign-in, file storage, server functions), RevenueCat (purchase validation), Apple and Google (app stores, payments, notifications, optional sign-in with Google / Apple), Expo (notification delivery, app builds), LiveKit (voice chat transmission), Anthropic (content moderation, assistant recommendations and AI meme editing; only the text / image being moderated or edited is sent), Brevo (email delivery), Sentry (error and crash tracking) and Cloudflare Turnstile (bot protection at sign-in and sign-up; browser and device signals are processed for verification, not stored).",
+              "Service providers that help us run the service (data processors): Supabase (database, sign-in, file storage, server functions), RevenueCat (purchase validation), Apple and Google (app stores, payments, notifications, optional sign-in with Google / Apple), Expo (notification delivery, app builds), LiveKit (voice chat transmission), Anthropic (content moderation, assistant recommendations, short lines from Momo the cat and AI meme editing; only the text / image being moderated or edited is sent, and for Momo only the title, type, genre and what you did with it (e.g. finished season 2)), Brevo (email delivery), Sentry (error and crash tracking) and Cloudflare Turnstile (bot protection at sign-in and sign-up; browser and device signals are processed for verification, not stored).",
               "Your personal data is not sent to the services we get title information from (TMDB, IGDB, Steam, Xbox, Open Library, Apple, IsThereAnyDeal, YouTube); only content searches and the IDs needed for the accounts you link are transmitted.",
               "Momenta uses YouTube API Services for trailers, scenes and video search. When you watch YouTube videos, the YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply. You can revoke Momenta's access to YouTube data in your Google security settings (https://security.google.com/settings/security/permissions).",
-              "GIFs are provided by KLIPY (KIKLIKO, Inc., USA). When you open the GIF screen or search, requests go directly from your device to KLIPY, which sees your IP address and device / app information. Your searches and the GIFs you share are reported to KLIPY with a fixed code that doesn't identify you (an irreversible hash of your account ID); your name, email and account ID are not sent. KLIPY's privacy policy: https://klipy.com/support/privacy-policy",
-              "Public information: your profile, public lists, reviews, posts, reposts and like counts are visible to other users. Your messages are only seen by the other person / group members. If you share a group's invite link, anyone who opens it sees the group's name and number of members, but not who the members are or the messages. If you share a post as \"Only my followers\", only your followers see it and it can't be reposted. In Settings → Privacy you can choose who can comment (everyone or only your followers). On the same screen you can make your account private: people then send a request to follow you, and non-followers only see your name, photo and follower counts. Follow requests are kept until accepted or declined, or until your account is deleted, and are included in your data export.",
+              "GIFs are provided by KLIPY (KIKLIKO, Inc., USA). When you open the GIF screen or search, requests go directly from your device to KLIPY, which sees your IP address and device / app information. When you see a GIF in a chat, the feed or comments, the image is also loaded directly from KLIPY. Your searches and the GIFs you share are reported to KLIPY with a fixed code that doesn't identify you (an irreversible hash of your account ID); your name, email and account ID are not sent. KLIPY's privacy policy: https://klipy.com/support/privacy-policy",
+              "On Android, removing the background from a photo uses Google ML Kit. Your photo is processed on your phone and is not sent to Google; Google only receives technical metrics such as device and app information, an installation identifier and performance.",
+              "Public information: your profile, public lists, reviews, posts, reposts and like counts are visible to other users. Your messages are only seen by the other person / group members. If you share a group's invite link, anyone who opens it sees the group's name and number of members, but not who the members are or the messages. In a group chat poll, your vote is shown with your name to the members of that group, and in a one-to-one chat poll, to the other person; in feed polls only the vote counts are shown, and other users are not shown who voted for what. Your reaction to a message or recommendation is seen, with your name, only by the people in that chat. If you share a post as \"Only my followers\", only your followers see it and it can't be reposted. In Settings → Privacy you can choose who can comment (everyone or only your followers). On the same screen you can make your account private: people then send a request to follow you, and non-followers only see your name, photo and follower counts. Follow requests are kept until accepted or declined, or until your account is deleted, and are included in your data export.",
+              "Group photo: if you add a photo to a group, only the group's members see it. The photo is deleted when it is changed or removed, when the group is disbanded, or when you delete your account.",
               "With competent authorities where legally required."
             ]
           },
@@ -281,13 +288,13 @@
           {
             "h": "How long we keep it",
             "p": [
-              "For as long as your account is open. When you delete your account (Settings → Delete my account), your profile, library, posts, messages and uploaded files are deleted; copies of removed content are kept for review for up to 30 days, and records required by legal obligations are kept for the applicable period."
+              "For as long as your account is open. When you delete your account (Settings → Account → Delete my account), your profile, library, posts, messages and uploaded files are deleted; copies of removed content are kept for review for up to 30 days, and records required by legal obligations are kept for the applicable period. Accounts closed for violating the community guidelines are kept for 30 days for appeals, then deleted. To prevent a new account with the same email, an irreversible hash of the email address is kept for 1 year."
             ]
           },
           {
             "h": "Your rights",
             "p": [
-              "To access, correct or delete your data, object to its processing, and exercise your other rights under Article 11 of KVKK, contact us in the app (Settings → Send feedback) or at {contact}. You can edit your profile and posts and delete your account from within the app."
+              "To access, correct or delete your data, object to its processing, and exercise your other rights under Article 11 of KVKK, contact us in the app (Settings → Help → Send feedback) or at {contact}. You can edit your profile and posts and delete your account from within the app."
             ]
           },
           {
@@ -378,7 +385,7 @@
           {
             "h": "Data processed and purposes",
             "p": [
-              "Identity and contact (username, display name, email), user transaction data (library, ratings, reviews, messages, posts, likes, follows), visual and audio data (profile photo, images / video / audio you upload), transaction security data (sessions, device notification tokens, error logs) and customer transaction data (subscription and purchase status).",
+              "Identity and contact (username, display name, email), user transaction data (library, ratings, reviews, messages, posts, likes, follows, polls, poll votes, and reactions to messages and recommendations), visual and audio data (profile photo, images / video / audio you upload), transaction security data (sessions, device notification tokens, error logs) and customer transaction data (subscription and purchase status, and the country determined from your IP address during purchases).",
               "This data is processed to establish and perform the membership agreement, provide and personalize the service, ensure community safety and content moderation, and fulfill information security and legal obligations."
             ]
           },
@@ -391,7 +398,8 @@
           {
             "h": "Transfers",
             "p": [
-              "Your data is transferred, in accordance with Articles 8 and 9 of KVKK, to the service providers we work with to provide the service and whose servers are abroad (European Union, United States) (hosting, payment validation, notifications, sign-in with Google / Apple, voice chat transmission, content moderation and AI editing, email, error tracking, bot protection). These providers are listed in the Privacy Policy."
+              "Your data is transferred, in accordance with Articles 8 and 9 of KVKK, to the service providers we work with to provide the service and whose servers are abroad (European Union, United States) (hosting, payment validation, notifications, sign-in with Google / Apple, voice chat transmission, content moderation and AI editing, email, error tracking, bot protection). These providers are listed in the Privacy Policy.",
+              "On Android, removing the background from a photo uses Google ML Kit. Your photo is processed on your phone and is not sent to Google; Google only receives technical metrics such as device and app information, an installation identifier and performance."
             ]
           },
           {
@@ -430,7 +438,7 @@
           {
             "h": "What is deleted",
             "p": [
-              "Your profile, username, library, ratings, reviews, critiques, lists, posts (works, moments, clips), messages and group chats, uploaded files, connected accounts (Steam, Xbox) and your device's notification tokens."
+              "Your profile, username, library, ratings, reviews, critiques, lists, posts (works, moments, clips), messages and group chats, polls and votes, uploaded files, connected accounts (Steam, Xbox) and your device's notification tokens."
             ]
           },
           {

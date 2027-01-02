@@ -11,6 +11,9 @@ export interface WatchEntry {
   status: string;
   progress_season: number | null;
   progress_episode: number | null;
+  /** Yeniden izleyenin daha önce geldiği yer: bildirim ona göre gider. */
+  kept_season?: number | null;
+  kept_episode?: number | null;
 }
 
 /** Yeni bölümden önce izlenmemiş en çok bu kadar bölümü olan "güncel" sayılır (birkaç haftayı biriktirenler). İstemcide de var: lib/progress.ts. */
@@ -29,8 +32,9 @@ export function episodeOf(label: string): EpisodeRef | null {
 
 /** Yeni bölümden önce izlenmemiş kaç bölüm var; hesaplanamıyorsa null. */
 function missed(entry: WatchEntry, ep: EpisodeRef, seasonEpisodes: number[] | null): number | null {
-  const at = entry.progress_episode!;
-  const season = entry.progress_season ?? 1;
+  const kept = entry.kept_season != null;
+  const at = (kept ? entry.kept_episode : entry.progress_episode) ?? 0;
+  const season = (kept ? entry.kept_season : entry.progress_season) ?? 1;
   // Sezonsuz numara (anime) yalnızca tek sezon tutulan kayıtla karşılaştırılabilir.
   if (ep.season === null) return season === 1 ? ep.episode - at - 1 : null;
   if (season >= ep.season) return season > ep.season ? 0 : ep.episode - at - 1;

@@ -3,8 +3,9 @@ import type { MediaDetail, YoutubeVideo } from "@momenta/shared";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Pressable } from "@/components/pressable";
 import { colors } from "@/constants/colors";
 import { formatDate, formatNumber, t } from "@/lib/i18n";
 
@@ -51,7 +52,7 @@ export function YoutubeSection({ detail }: { detail: MediaDetail }) {
         <>
           <Text style={styles.sectionTitle}>{channel ? t("youtube.recentVideos") : t("youtube.seriesVideos")}</Text>
           {channel ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+            <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
               {y.videos.map((v) => (
                 <Pressable key={v.id} onPress={() => openVideo(v)} style={styles.card}>
                   <Image source={v.thumbUrl} style={styles.thumb} contentFit="cover" />
@@ -83,7 +84,7 @@ export function YoutubeSection({ detail }: { detail: MediaDetail }) {
       {channel && y.playlists.length > 0 ? (
         <>
           <Text style={styles.sectionTitle}>{t("youtube.series")}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
             {y.playlists.map((p) => (
               <Link key={p.id} href={{ pathname: "/media/[id]", params: { id: p.id } }} asChild>
                 <Pressable>

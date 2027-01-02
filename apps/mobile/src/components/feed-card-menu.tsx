@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { FeedItem } from "@momenta/shared";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet } from "react-native";
+import { Alert, StyleSheet } from "react-native";
 
 import { ActionMenu } from "@/components/action-menu";
+import { Pressable } from "@/components/pressable";
 import { ReportSheet } from "@/components/report-sheet";
 import { colors } from "@/constants/colors";
 import { markBlocked } from "@/lib/blocked-store";
@@ -26,7 +27,7 @@ export function reportTarget(item: FeedItem): Target {
  * Akış kartının "⋯" menüsü: içeriği şikâyet et ya da paylaşanı engelle (Apple 1.2: her paylaşımdan şikâyet ve
  * engelleme). Engellenince kişinin paylaşımları akıştan anında kalkar; engelleme bize de şikâyet olarak düşer.
  */
-export function FeedCardMenu({ item }: { item: FeedItem }) {
+export function FeedCardMenu({ item, onImage = false }: { item: FeedItem; onImage?: boolean }) {
   const { session } = useAuth();
   const [open, setOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -54,12 +55,12 @@ export function FeedCardMenu({ item }: { item: FeedItem }) {
       <Pressable
         onPress={() => setOpen(true)}
         hitSlop={10}
-        style={styles.button}
+        style={[styles.button, onImage && styles.onImage]}
         accessibilityRole="button"
         accessibilityLabel={t("feedMenu.more")}
         testID="feed-card-menu"
       >
-        <Ionicons name="ellipsis-horizontal" size={18} color={colors.textMuted} />
+        <Ionicons name="ellipsis-horizontal" size={18} color={onImage ? colors.onImage : colors.textMuted} />
       </Pressable>
       <ActionMenu
         title={open ? name : null}
@@ -96,5 +97,7 @@ export function FeedCardMenu({ item }: { item: FeedItem }) {
 }
 
 const styles = StyleSheet.create({
+  // Kapağın üstünde her görselde seçilsin.
+  onImage: { backgroundColor: "rgba(0,0,0,0.7)", borderRadius: 999 },
   button: { position: "absolute", top: 8, right: 8, padding: 6, zIndex: 2 },
 });
