@@ -43,6 +43,8 @@ describe("getLibraryEntry", () => {
         updated_at: "2026-12-01",
         progress_season: 2,
         progress_episode: null,
+        kept_season: 4,
+        kept_episode: 3,
       },
     });
     expect(await getLibraryEntry("u1", "m1")).toEqual({
@@ -53,6 +55,7 @@ describe("getLibraryEntry", () => {
       watchProvider: "Netflix",
       updatedAt: "2026-12-01",
       progress: { season: 2, episode: 0 },
+      kept: { season: 4, episode: 3 },
     });
     // user_library herkese açık okunur: user_id filtresi şart.
     expect(mockDb.call("from:user_library").args("eq")).toEqual([

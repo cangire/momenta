@@ -59,3 +59,9 @@ Deno.test("wantsEpisode: sezonsuz anime bölümü", () => {
   // Kişi sezonlu, takvim sezonsuz sayıyor: karşılaştırılamaz, gelir.
   assertEquals(wantsEpisode(at(20, 3), "1100. bölüm", null), true);
 });
+
+Deno.test("wantsEpisode: yeniden izleyene, daha önce geldiği yere göre bildirilir", () => {
+  const label = "2. sezon 9. bölüm";
+  assertEquals(wantsEpisode({ ...at(1, 1), kept_season: 2, kept_episode: 8 }, label, [10, 10]), true);
+  assertEquals(wantsEpisode({ ...at(1, 1), kept_season: 1, kept_episode: 9 }, label, [10, 10]), false);
+});

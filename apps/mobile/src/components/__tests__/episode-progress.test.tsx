@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { EpisodeProgress } from "@/components/episode-progress";
 import { shortDate } from "@/lib/calendar";
 import { t } from "@/lib/i18n";
-import { startAgain, undoStartAgain } from "@/lib/finish";
+import { restartAt, startAgain, undoStartAgain } from "@/lib/finish";
 import { getLibraryEntry, saveProgress } from "@/lib/library";
 
 jest.mock("@/components/episode-talk-link", () => ({ EpisodeTalkLink: () => null }));
@@ -12,6 +12,7 @@ jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/lib/report-error", () => ({ logError: jest.fn() }));
 jest.mock("@/lib/library", () => ({ getLibraryEntry: jest.fn(), saveProgress: jest.fn(() => Promise.resolve()) }));
 jest.mock("@/lib/finish", () => ({
+  restartAt: jest.fn(() => Promise.resolve()),
   startAgain: jest.fn(() => Promise.resolve()),
   undoStartAgain: jest.fn(() => Promise.resolve()),
 }));
@@ -284,5 +285,80 @@ describe("sezon bitince", () => {
     await screen.unmount();
     await open({ status: "in_progress", progress: { season: 2, episode: 4 } });
     expect(screen.queryByText(t("episodeProgress.finishSeason", { n: 2 }))).toBeNull();
+  });
+});
+
+describe("yarıda kalmış dizide geri dönüş", () => {
+  const four = { seasonEpisodes: [10, 10, 10, 10], lastAired: { season: 4, episode: 10 } };
+  const season = (n: number) => t("episodeProgress.seasonN", { n });
+  const yes = t("episodeProgress.rewatchYes", { at: season(1) });
+  const back = t("episodeProgress.backToKept", { at: place(4, 3) });
+
+  it("önce sorulur; evet deyince geldiği yer saklanır, oraya dönülür ve dönüş geri alınabilir", async () => {
+    await open({ status: "in_progress", progress: { season: 4, episode: 3 } }, four);
+    await press(season(1));
+    expect(screen.getByText(t("episodeProgress.restartAsk"))).toBeTruthy();
+    expect(screen.getByText(t("episodeProgress.restartBody", { at: place(4, 3) }))).toBeTruthy();
+    await press(t("common.cancel"));
+    expect(screen.queryByText(back)).toBeNull();
+    await press(season(1));
+    await press(yes);
+    expect(restartAt).toHaveBeenLastCalledWith("m", { season: 1, episode: 0 });
+    expect(saveProgress).not.toHaveBeenCalled();
+    await press(back);
+    expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 4, episode: 3 }, undefined);
+    expect(screen.queryByText(back)).toBeNull();
+    await press(t("episodeProgress.undoCatchUp", { at: t("episodeProgress.notStarted") }));
+    expect(restartAt).toHaveBeenLastCalledWith("m", { season: 1, episode: 0 });
+    expect(screen.getByText(back)).toBeTruthy();
+  });
+
+  it("yerini düzeltende eski yer saklanmaz ama geri alınabilir", async () => {
+    await open({ status: "in_progress", progress: { season: 4, episode: 3 } }, four);
+    await press(season(3));
+    await press(t("episodeProgress.restartNo"));
+    expect(restartAt).not.toHaveBeenCalled();
+    expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 3, episode: 0 }, undefined);
+    expect(screen.queryByText(back)).toBeNull();
+    expect(screen.getByText(t("episodeProgress.undoCatchUp", { at: place(4, 3) }))).toBeTruthy();
+  });
+
+  it("tek adım geri gitmek, sezon değişse de, sorulmaz", async () => {
+    await open({ status: "in_progress", progress: { season: 2, episode: 0 } }, four);
+    await fireEvent.press(screen.getByLabelText(t("common.a11y.decrease")));
+    await act(async () => {});
+    expect(screen.queryByText(t("episodeProgress.restartAsk"))).toBeNull();
+    expect(saveProgress).toHaveBeenLastCalledWith("me", "m", { season: 1, episode: 9 }, undefined);
+  });
+
+  it("saklanan yer sonradan da görünür, oraya varınca düğme kalkar; dizinin sonuysa düğme çıkmaz", async () => {
+    await open({ status: "in_progress", progress: { season: 4, episode: 2 }, kept: { season: 4, episode: 3 } }, four);
+    expect(screen.getByText(back)).toBeTruthy();
+    await press(t("episodeProgress.watchedNext"));
+    expect(screen.queryByText(back)).toBeNull();
+    await screen.unmount();
+    await open({ status: "in_progress", progress: { season: 1, episode: 1 }, kept: { season: 4, episode: 10 } }, four);
+    expect(screen.queryByText(t("episodeProgress.backToKept", { at: place(4, 10) }))).toBeNull();
+  });
+
+  it("geri dönülen sezonun başında 'önceki sezonu bitirdin' kutusu çıkmaz", async () => {
+    await open({ status: "in_progress", progress: { season: 4, episode: 10 } }, four);
+    for (const n of [3, 2, 1]) {
+      await press(season(n));
+      await press(t("episodeProgress.rewatchYes", { at: n > 1 ? season(n) : season(1) }));
+      expect(screen.queryByText(t("episodeProgress.seasonFinished", { n: n - 1 }))).toBeNull();
+      expect(screen.getByText(t("episodeProgress.watchedFirst"))).toBeTruthy();
+    }
+  });
+
+  it("mangada çok geri gidince okuma diliyle sorulur", async () => {
+    await open(
+      { status: "in_progress", progress: { season: 1, episode: 40 } },
+      { type: "manga", seasonEpisodes: null, lastAired: null, readTotal: 100 },
+    );
+    await press(t("episodeProgress.jump"));
+    await fireEvent.changeText(screen.getByLabelText(t("episodeProgress.jumpUnit.episode")), "3");
+    await press(t("episodeProgress.jumpRead"));
+    expect(screen.getByText(t("episodeProgress.restartAskRead"))).toBeTruthy();
   });
 });
