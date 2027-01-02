@@ -33,16 +33,33 @@ jest.mock("@/lib/supabase", () => ({
 beforeEach(() => mockDb.reset());
 
 describe("searchUsers", () => {
-  it("filtre sözdizimini bozabilecek karakterler atılır, kendim hariç", async () => {
-    await searchUsers("  a%l_i,(x)  ", "me");
-    const c = mockDb.call("from:profiles");
-    expect(c.args("or")).toEqual([["username.ilike.%alix%,display_name.ilike.%alix%"]]);
-    expect(c.args("neq")).toEqual([["id", "me"]]);
+  it("sunucuda arar; @ ve boşluk atılır, takip durumu gelir", async () => {
+    mockDb.respond("rpc:search_people", {
+      data: [
+        {
+          id: "u1",
+          username: "irem",
+          display_name: "İrem",
+          avatar_url: null,
+          is_private: true,
+          follow_state: "requested",
+        },
+      ],
+    });
+    expect(await searchUsers("  @irem ")).toEqual([
+      { id: "u1", username: "irem", displayName: "İrem", avatarUrl: null, isPrivate: true, followState: "requested" },
+    ]);
+    expect(mockDb.call("rpc:search_people").first("rpc")).toEqual({ p_query: "irem" });
   });
 
   it("2 harften kısa aramada istek atılmaz", async () => {
-    expect(await searchUsers(" a%", "me")).toEqual([]);
+    expect(await searchUsers(" @a")).toEqual([]);
     expect(mockDb.calls).toHaveLength(0);
+  });
+
+  it("hata yutulmaz", async () => {
+    mockDb.respond("rpc:search_people", { error: { message: "x" } });
+    await expect(searchUsers("irem")).rejects.toBeTruthy();
   });
 });
 

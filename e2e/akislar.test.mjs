@@ -116,6 +116,14 @@ test("yarıda kalmış dizide 1. sezona dönünce sorulur, geldiği yer saklanı
   clean(errors);
 });
 
+test("kişi arama: @ ve büyük İ ile yazınca da bulur", async () => {
+  const { page, errors } = await signIn(env, "deniz");
+  await open(page, "/find-friends");
+  await page.getByPlaceholder("Arkadaşlarını bul (kullanıcı adı)…").fill("@ELİF");
+  await page.getByTestId("find-friends-results").getByText("@elif").waitFor();
+  clean(errors);
+});
+
 test("Momo'nun kuyruğu ilk turdan sonra da oynar", async () => {
   const { page } = await signIn(env, "deniz");
   const uc = page.getByTestId("momo-tail").first().locator("div").last();

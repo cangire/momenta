@@ -23,7 +23,7 @@ jest.mock("@/lib/use-debounced", () => ({ useDebounced: (v: string) => v }));
 const mockShare = jest.fn();
 jest.mock("@/lib/invite", () => ({ shareInvite: (u: string) => mockShare(u) }));
 const mockSearch = jest.fn();
-jest.mock("@/lib/social", () => ({ searchUsers: (q: string, me: string) => mockSearch(q, me) }));
+jest.mock("@/lib/social", () => ({ searchUsers: (q: string) => mockSearch(q) }));
 jest.mock("@/components/people-suggestions", () => ({
   PeopleSuggestions: ({ onCount }: { onCount?: (n: number) => void }) =>
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -52,7 +52,7 @@ it("kullanıcı adıyla arar, sonuçları ya da bulunamadı'yı gösterir", asyn
   await render(<FindFriendsScreen />);
   await act(async () => fireEvent.changeText(screen.getByPlaceholderText(t("feed.searchPlaceholder")), "ay"));
   expect(await screen.findByText("@ayse")).toBeTruthy();
-  expect(mockSearch).toHaveBeenCalledWith("ay", "u1");
+  expect(mockSearch).toHaveBeenCalledWith("ay");
 
   mockSearch.mockResolvedValueOnce([]);
   await act(async () => fireEvent.changeText(screen.getByPlaceholderText(t("feed.searchPlaceholder")), "zzz"));

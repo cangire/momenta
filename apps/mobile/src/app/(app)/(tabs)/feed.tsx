@@ -192,7 +192,7 @@ export default function FeedScreen() {
   useEffect(() => {
     if (!myId || q.length < 2) return;
     let cancelled = false;
-    searchUsers(q, myId).then((list) => !cancelled && setUsers({ q, list }));
+    searchUsers(q).then((list) => !cancelled && setUsers({ q, list }));
     return () => {
       cancelled = true;
     };
