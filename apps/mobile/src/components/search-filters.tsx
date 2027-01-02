@@ -153,7 +153,7 @@ export function SearchFilterSheet({
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.content}>
           {genres.length > 0 ? (
             <>
               <Text style={styles.section}>{t("searchFilters.genre")}</Text>
