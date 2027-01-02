@@ -1,7 +1,9 @@
 import type { MediaDetail } from "@momenta/shared";
-import { act, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { ScrollView } from "react-native";
 
 import MediaDetailScreen from "@/app/(app)/media/[id]";
+import { HEADER_SPACE } from "@/constants/layout";
 import { t } from "@/lib/i18n";
 import { mediaTypeLabels } from "@/lib/labels";
 import { createSupabaseMock } from "@/test-utils/supabase-mock";
@@ -79,9 +81,7 @@ it("başlık, tür · yıl · süre satırı, puan; kütüphane düğmeleri doğ
     screen.getByText(`${mediaTypeLabels().movie} · 2021 · ${t("mediaDetail.hoursMinutes", { h: 2, m: 35 })}`),
   ).toBeTruthy();
   expect(screen.getByText("★ 8.0")).toBeTruthy();
-  expect(mockLibraryControls).toHaveBeenLastCalledWith(
-    expect.objectContaining({ mediaId: "m1", type: "movie" }),
-  );
+  expect(mockLibraryControls).toHaveBeenLastCalledWith(expect.objectContaining({ mediaId: "m1", type: "movie" }));
 });
 
 it("Steam inceleme oranı ve Momenta puanı gösterilir", async () => {
@@ -113,6 +113,27 @@ it("TMDB kullanılmadıysa TMDB notu yok", async () => {
   await render(<MediaDetailScreen />);
   await waitFor(() => expect(screen.getByText(has(t("mediaDetail.attribution.igdb")))).toBeTruthy());
   expect(screen.queryByText(has(t("mediaDetail.attribution.tmdbNotice").slice(0, 30)))).toBeNull();
+});
+
+it("bölüm kartı kütüphane düğmelerinin içinde durur; filmde yok", async () => {
+  mockDb.respond("fn:media-detail", { data: detail({ type: "tv", seasonEpisodes: [8] }) });
+  await render(<MediaDetailScreen />);
+  await waitFor(() => expect(mockLibraryControls.mock.lastCall?.[0].progress).toBeTruthy());
+  await screen.unmount();
+  mockDb.respond("fn:media-detail", { data: detail() });
+  await render(<MediaDetailScreen />);
+  await waitFor(() => expect(screen.getByText("Dune")).toBeTruthy());
+  expect(mockLibraryControls.mock.lastCall?.[0].progress).toBeNull();
+});
+
+it("üstteki Yorumlar kısayolu sayfayı yorumlara indirir", async () => {
+  const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: (o: object) => void }, "scrollTo");
+  mockDb.respond("fn:media-detail", { data: detail() });
+  await render(<MediaDetailScreen />);
+  await fireEvent(await screen.findByTestId("comments"), "layout", { nativeEvent: { layout: { y: 1800 } } });
+  await fireEvent.press(screen.getByText(t("reviewsSection.title")));
+  expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 1800 - HEADER_SPACE + 20 }));
+  scrollTo.mockRestore();
 });
 
 describe("arkada tazelenen bilgi", () => {

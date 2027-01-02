@@ -637,6 +637,7 @@ const media = {
     source: "Türkiye fiyatları (TL karşılığı) · IsThereAnyDeal · birkaç saatte bir güncellenir",
   },
   libraryControls: {
+    changeWatch: "Değiştir",
     whereWatching: "Nerede izliyorsun? (isteğe bağlı)",
     watchingOn: "İzlediğin yer: {provider}",
     watchedOn: "İzlediğin yer: {provider}",
